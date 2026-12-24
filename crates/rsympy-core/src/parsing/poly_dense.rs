@@ -323,6 +323,48 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
             not_ported("a function for ZZ over another domain");
         }
     };
+    // (what SymPy's function does not look at, and fails on later)
+    match name {
+        "qq_i_factor" if !matches!(k, Dom::QQI | Dom::Alg(_)) => raise(
+            ErrorKind::AttributeError,
+            "no attribute 'as_AlgebraicField'",
+        ),
+        "zz_i_factor" if !matches!(k, Dom::ZZI | Dom::QQI | Dom::Alg(_)) => raise(
+            ErrorKind::AttributeError,
+            "no attribute 'as_AlgebraicField'",
+        ),
+        "qq_i_factor" | "zz_i_factor" if matches!(k, Dom::Alg(_)) => {
+            not_ported("a function for Gaussian numbers over another domain")
+        }
+        "zz_mignotte_bound" if k.is_zz() && db::dmp_zero_p(&x.p(0), u) => {
+            not_ported("the Mignotte bound of 0")
+        }
+        "zz_collins_resultant" | "qq_collins_resultant" | "primitive" | "rr_lcm"
+            if !dup && u == 0 =>
+        {
+            not_ported("a function for several variables at level 0")
+        }
+        "qq_collins_resultant" | "qq_heu_gcd" if !k.is_qq() => {
+            not_ported("a function for QQ over another domain")
+        }
+        "add_term" | "sub_term" | "mul_term"
+            if u > 0 && x.ring.is_none() && !matches!(x.arg(1), Obj::List(_)) =>
+        {
+            not_ported("a term of another level")
+        }
+        "ground_nth" if x.list(1).len() != u + 1 => not_ported("too few or too many exponents"),
+        "trunc" | "content" | "permute" if !dup && u == 0 && x.shape(0).is_empty() => {
+            not_ported("a function for several variables at level 0")
+        }
+        "eval_tail" if x.ring.is_none() && u == 0 && x.p(0).is_empty() => return Some(L(vec![])),
+        "zz_irreducible_p" if k.is_zz() && x.p(0).is_empty() => return Some(Val::None),
+        "inflate" if !dup && x.list(1).len() <= u => not_ported("too few exponents to inflate"),
+        "gff_list" | "euclidean_prs" | "primitive_prs" if u > 0 => raise(
+            ErrorKind::MultivariatePolynomialError,
+            "a polynomial in one variable is needed",
+        ),
+        _ => {}
+    }
     Some(match name {
         // densearith
         "add_term" => P(da::dmp_add_term(&x.p(0), &x.q(1), x.n(2), u, k)),
@@ -383,6 +425,7 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         "nth" if dup => C(db::dup_nth(&x.p(0), x.i(1), k)),
         // (the zero polynomial `dmp_zero(-1)`)
         "nth" if u == 0 && x.i(1) >= x.p(0).len() as i64 => L(vec![]),
+        "nth" if u == 0 && x.i(1) >= 0 => C(db::dup_nth(&x.p(0), x.i(1), k)),
         "nth" => Q(El::List(db::dmp_nth(&x.p(0), x.i(1), u)), 0),
         "ground_nth" => C(db::dmp_ground_nth(&x.p(0), &monom(x.arg(1)), u, k)),
         "zero_p" => B(db::dmp_zero_p(&x.p(0), u)),
@@ -453,7 +496,8 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
             L(v.into_iter().map(|(m, c)| T(vec![M(m), C(c)])).collect())
         }
         "random" if dup => P(db::dup_random(x.i(0), x.i(1), x.i(2), k)),
-        "slice" => P(db::dup_slice(&x.p(0), x.n(1), x.n(2), k)),
+        "slice" if u == 0 => P(db::dup_slice(&x.p(0), x.n(1), x.n(2), k)),
+        "slice" => P(db::dmp_slice_in(&x.p(0), x.i(1), x.i(2), 0, u, k)),
 
         // densetools
         "integrate" => P(dt::dmp_integrate(&x.p(0), x.i(1), u, k)),
@@ -1001,7 +1045,6 @@ const EMPTY: &[&str] = &[
     "dmp_primitive",
     "dmp_prs_resultant",
     "dmp_resultant",
-    "dmp_slice",
     "dmp_sqf_list",
     "dmp_sqf_list_include",
     "dmp_sqf_part",
@@ -1179,6 +1222,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
                 } else {
                     Obj::list(vec![])
                 }),
+                ("validate", Some((_, [_, ..]))) => {
+                    type_error("dmp_validate() takes from 1 to 2 positional arguments")
+                }
                 ("validate", _) | ("nest", _) => special(name, &src(before, 0), before),
                 (_, Some((u, rest))) if let Some(u) = index(u).and_then(|u| u.as_i64()) => {
                     match usize::try_from(u) {
@@ -1224,6 +1270,8 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
             type_error("'int' object is not subscriptable")
         }
         None => made().ok_or(args),
+        // (it counts the lists, whatever they hold)
+        Some(Misfit::TooDeep) if name == "dmp_degree_in" => made().ok_or(args),
         Some(Misfit::Empty) if !EMPTY.contains(&name) => made().ok_or(args),
         Some(_) => not_ported("a dense polynomial of another level"),
     }
@@ -1420,7 +1468,10 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
                 .borrow()
                 .iter()
                 .map(|(m, c)| (monom(m), ground(k, c)))
-                .collect();
+                .collect::<rsympy_poly::densebasic::Terms>();
+            if d.keys().any(|m| m.len() != u + 1) {
+                not_ported("monomials of another length than the level");
+            }
             list_of(db::dmp_from_dict(&d, u, k))
         }
         "dup_to_raw_dict" | "dup_to_dict" | "dmp_to_dict" => {
@@ -1451,6 +1502,9 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
             dict(d)
         }
         "dmp_inject" => {
+            if !matches!(k, Dom::Poly(_) | Dom::Frac(_)) {
+                raise(ErrorKind::AttributeError, "no attribute 'ngens'");
+            }
             let (f, v) = db::dmp_inject(&x.p(0), u, k, x.flag("front", false));
             Obj::tuple(vec![
                 plain(&k.dom(), El::List(f)),
@@ -1459,6 +1513,9 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
         }
         "dmp_eject" => {
             let ground_ring = k.dom();
+            if matches!(k, Dom::Poly(r) | Dom::Frac(r) if r.ngens() > u) {
+                not_ported("dmp_eject of all the variables");
+            }
             let f = list(nested(&ground_ring, x.arg(0)));
             list_of(db::dmp_eject(&f, u, k, x.flag("front", false)))
         }

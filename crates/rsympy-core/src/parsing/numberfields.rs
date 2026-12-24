@@ -678,7 +678,7 @@ fn module_method(m: &Module, name: &str, mut args: Args) -> Obj {
         }
         "parent" if let Some(p) = m.parent() => {
             // `module.parent(spec)`
-            super::eval::call(&module(&p), args.pos, args.kw)
+            super::eval::call(&module(p), args.pos, args.kw)
         }
         "endomorphism_ring" => {
             no_arguments(args);

@@ -555,6 +555,8 @@ pub fn dup_sign_variations(f: &[El], k: &Dom) -> i64 {
             .unwrap_or_else(&unsupported),
         _ => unsupported(),
     };
+    // (SymPy asks the domain before it looks at the polynomial)
+    is_negative(&k.zero());
     let (mut prev, mut n) = (k.zero(), 0);
     for c in f {
         if is_negative(&k.mul(c, &prev)) {

@@ -1,0 +1,6058 @@
+{
+ "doc": "sympy.polys as its docstrings use it",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nQQ(int_1, int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1/2"
+     },
+     {
+      "str": "1/2"
+     },
+     {
+      "str": "\\mathtt{\\text{1/2}}"
+     },
+     {
+      "str": "1/2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 3 as int_3\nQQ(int_3)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "\\mathtt{\\text{3}}"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 3 as int_3\nZZ(int_3)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 5 as int_5\nint 3 as int_3\nGF(int_5)(int_3)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3 mod 5"
+     },
+     {
+      "str": "3 mod 5"
+     },
+     {
+      "str": "\\mathtt{\\text{3 mod 5}}"
+     },
+     {
+      "str": "3 mod 5"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 5 as int_5\nint 3 as int_3\nGF(int_5, symmetric=False)(int_3)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3 mod 5"
+     },
+     {
+      "str": "3 mod 5"
+     },
+     {
+      "str": "\\mathtt{\\text{3 mod 5}}"
+     },
+     {
+      "str": "3 mod 5"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nQQ_I(int_1, int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1 + 2*I"
+     },
+     {
+      "str": "(1 + 2*I)"
+     },
+     {
+      "str": "\\mathtt{\\text{1 + 2*I}}"
+     },
+     {
+      "str": "1 + 2*I"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nZZ_I(int_1, -int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1 - 2*I"
+     },
+     {
+      "str": "(1 + -2*I)"
+     },
+     {
+      "str": "\\mathtt{\\text{1 - 2*I}}"
+     },
+     {
+      "str": "1 - 2*I"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "float 1.5 as float_1_5\nRR(float_1_5)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1.5"
+     },
+     {
+      "str": "1.5"
+     },
+     {
+      "str": "\\mathtt{\\text{1.5}}"
+     },
+     {
+      "str": "1.5"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "float 1.5 as float_1_5\nint 2 as int_2\nCC(float_1_5, int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(1.5 + 2.0j)"
+     },
+     {
+      "str": "(1.5 + 2.0j)"
+     },
+     {
+      "str": "\\mathtt{\\text{(1.5 + 2.0j)}}"
+     },
+     {
+      "str": "(1.5 + 2.0j)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 2 as int_2\nCC(int_0, int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(0.0 + 2.0j)"
+     },
+     {
+      "str": "(0.0 + 2.0j)"
+     },
+     {
+      "str": "\\mathtt{\\text{(0.0 + 2.0j)}}"
+     },
+     {
+      "str": "(0.0 + 2.0j)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 2 as int_2\nEX(Symbol('x') / int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "EX(x/2)"
+     },
+     {
+      "str": "EX(x/2)"
+     },
+     {
+      "str": "\\mathtt{\\text{EX(x/2)}}"
+     },
+     {
+      "str": "EX(x/2)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 2 as int_2\nEXRAW(Symbol('x') / int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "Mul(Rational(1, 2), Symbol('x'))"
+     },
+     {
+      "str": "x/2"
+     },
+     {
+      "str": "\\frac{x}{2}"
+     },
+     {
+      "str": "x\n─\n2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 2 as int_2\nint 1 as int_1\nQQ.algebraic_field(sqrt(int_2))([int_1, int_2])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "ANP([MPQ(1,1), MPQ(2,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)"
+     },
+     {
+      "str": "ANP([MPQ(1,1), MPQ(2,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{ANP([MPQ(1,1), MPQ(2,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)}}"
+     },
+     {
+      "str": "ANP([MPQ(1,1), MPQ(2,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nint 7 as int_7\nint 5 as int_5\n[QQ(int_1, int_2), ZZ(int_2), GF(int_7)(int_5)]"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[1/2, 2, 5 mod 7]"
+     },
+     {
+      "str": "[1/2, 2, 5 mod 7]"
+     },
+     {
+      "str": "\\left[ \\mathtt{\\text{1/2}}, \\  2, \\  \\mathtt{\\text{5 mod 7}}\\right]"
+     },
+     {
+      "str": "[1/2, 2, 5 mod 7]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nfloat 0.5 as float_0_5\n{QQ(int_1, int_2): RR(float_0_5)}"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{1/2: 0.5}"
+     },
+     {
+      "str": "{1/2: 0.5}"
+     },
+     {
+      "str": "\\left\\{ \\mathtt{\\text{1/2}} : \\mathtt{\\text{0.5}}\\right\\}"
+     },
+     {
+      "str": "{1/2: 0.5}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "ZZ_I"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "ZZ_I"
+     },
+     {
+      "str": "ZZ_I"
+     },
+     {
+      "str": "\\mathtt{\\text{ZZ\\_I}}"
+     },
+     {
+      "str": "ZZ_I"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "QQ_I.get_ring()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "ZZ_I"
+     },
+     {
+      "str": "ZZ_I"
+     },
+     {
+      "str": "\\mathtt{\\text{ZZ\\_I}}"
+     },
+     {
+      "str": "ZZ_I"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 5 as int_5\nGF(int_5)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "GF(5)"
+     },
+     {
+      "str": "GF(5)"
+     },
+     {
+      "str": "\\mathbb{F}_{5}"
+     },
+     {
+      "str": "ℤ₅"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "RR"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "RR"
+     },
+     {
+      "str": "RR"
+     },
+     {
+      "str": "\\mathbb{R}"
+     },
+     {
+      "str": "ℝ"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "CC"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "CC"
+     },
+     {
+      "str": "CC"
+     },
+     {
+      "str": "\\mathbb{C}"
+     },
+     {
+      "str": "ℂ"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "EX"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "EX"
+     },
+     {
+      "str": "EX"
+     },
+     {
+      "str": "\\mathtt{\\text{EX}}"
+     },
+     {
+      "str": "EX"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "ZZ[Symbol('x'), Symbol('y')]"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "ZZ[x,y]"
+     },
+     {
+      "str": "ZZ[x,y]"
+     },
+     {
+      "str": "\\mathbb{Z}\\left[x, y\\right]"
+     },
+     {
+      "str": "ℤ[x, y]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "QQ.frac_field(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "FractionField(FracField((Symbol('x'),), QQ, lex))"
+     },
+     {
+      "str": "QQ(x)"
+     },
+     {
+      "str": "\\mathbb{Q}\\left(x\\right)"
+     },
+     {
+      "str": "ℚ(x)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 2 as int_2\nQQ.algebraic_field(sqrt(int_2))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "QQ<sqrt(2)>"
+     },
+     {
+      "str": "QQ<sqrt(2)>"
+     },
+     {
+      "str": "\\mathtt{\\text{QQ<sqrt(2)>}}"
+     },
+     {
+      "str": "QQ<sqrt(2)>"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "ZZ.dtype"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "<'builtins.int'>"
+     },
+     {
+      "str": "<class 'int'>"
+     },
+     {
+      "str": "\\mathtt{\\text{<class 'int'>}}"
+     },
+     {
+      "str": "<class 'int'>"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('u, v', QQ)[int_1] ** int_2 / int_3 - int_2 * ring('u, v', QQ)[int_1] * ring('u, v', QQ)[int_2] + int_1"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('u'), Symbol('v')), QQ, lex), [((2, 0), 1/3), ((1, 1), -2), ((0, 0), 1)])"
+     },
+     {
+      "str": "1/3*u**2 - 2*u*v + 1"
+     },
+     {
+      "str": "\\mathtt{\\text{1/3}} {u}^{2} - \\mathtt{\\text{2}} u v + \\mathtt{\\text{1}}"
+     },
+     {
+      "str": "1/3*u**2 - 2*u*v + 1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\n(field('p, q', ZZ)[int_1] + int_1) / (field('p, q', ZZ)[int_2] - field('p, q', ZZ)[int_1])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "FracElement(FracField((Symbol('p'), Symbol('q')), ZZ, lex), [((1, 0), -1), ((0, 0), -1)], [((1, 0), 1), ((0, 1), -1)])"
+     },
+     {
+      "str": "(-p - 1)/(p - q)"
+     },
+     {
+      "str": "\\frac{-p - 1}{p - q}"
+     },
+     {
+      "str": "(-p - 1)/(p - q)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.ddm.DDM as DDM\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nDDM([[int_1, int_2], [int_3, int_4]], (int_2, int_2), QQ).to_dfm()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.dfm.DFM_dummy as DFM\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nDFM([[int_1, int_2], [int_3, int_4]], (int_2, int_2), ZZ)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\nint 6 as int_6\nDomainMatrix([[int_1, int_2], [int_3, int_4], [int_5, int_6]], (int_3, int_2), QQ).qr()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(DomainMatrix([[1, 26/35], [3, 8/35], [5, -2/7]], (3, 2), QQ), DomainMatrix([[1, 44/35], [0, 1]], (2, 2), QQ))"
+     },
+     {
+      "str": "(DomainMatrix([[1, 26/35], [3, 8/35], [5, -2/7]], (3, 2), QQ), DomainMatrix([[1, 44/35], [0, 1]], (2, 2), QQ))"
+     },
+     {
+      "str": "\\left( \\mathtt{\\text{DomainMatrix([[1, 26/35], [3, 8/35], [5, -2/7]], (3, 2), QQ)}}, \\  \\mathtt{\\text{DomainMatrix([[1, 44/35], [0, 1]], (2, 2), QQ)}}\\right)"
+     },
+     {
+      "str": "(DomainMatrix([[1, 26/35], [3, 8/35], [5, -2/7]], (3, 2), QQ), DomainMatrix([[ ↪\n\n↪ 1, 44/35], [0, 1]], (2, 2), QQ))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.dense.ddm_idet as ddm_idet\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nddm_idet([[QQ(int_1), QQ(int_2)], [QQ(int_3), QQ(int_4)]], QQ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "-2"
+     },
+     {
+      "str": "-2"
+     },
+     {
+      "str": "\\mathtt{\\text{-2}}"
+     },
+     {
+      "str": "-2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.dense.ddm_idet as ddm_idet\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nddm_idet([[int_1, int_2], [int_3, int_4]], QQ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "-2"
+     },
+     {
+      "str": "-2"
+     },
+     {
+      "str": "\\mathtt{\\text{-2}}"
+     },
+     {
+      "str": "-2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.dense.ddm_imatmul as ddm_imatmul\nint 1 as int_1\nddm_imatmul([[QQ(int_1)]], [[QQ(int_1)]], [[None]])"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.ddm.DDM as DDM\nint 0 as int_0\nint 2 as int_2\nint 1 as int_1\nDDM.from_dod({int_0: {int_0: int_1}, int_2: {int_0: int_2}}, (int_2, int_2), QQ)"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.ddm.DDM as DDM\nint 0 as int_0\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nDDM.from_dok({(int_0, int_0): int_1, (int_0, int_3): int_2}, (int_2, int_2), QQ)"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.sdm.SDM as SDM\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nSDM.from_dok({(int_0, int_0): QQ(int_1), (int_0, int_1): QQ(int_2)}, (int_2, int_2), QQ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: 1, 1: 2}}"
+     },
+     {
+      "str": "{0: {0: 1, 1: 2}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : \\mathtt{\\text{1}}, \\  1 : \\mathtt{\\text{2}}\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: 1, 1: 2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nDomainMatrix([[int_1, int_2], [int_3, int_4]], (int_2, int_2), ZZ).__eq__(DomainMatrix([[int_1, int_2], [int_3, int_4]], (int_2, int_2), ZZ))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "True"
+     },
+     {
+      "str": "True"
+     },
+     {
+      "str": "\\text{True}"
+     },
+     {
+      "str": "True"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.domainmatrix._collect_factors as _collect_factors\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nint 3 as int_3\nint 5 as int_5\n_collect_factors([([int_1, int_2], int_2), ([int_1, int_4], int_3), ([int_1, int_2], int_5)])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[([1, 4], 3), ([1, 2], 7)]"
+     },
+     {
+      "str": "[([1, 4], 3), ([1, 2], 7)]"
+     },
+     {
+      "str": "\\left[ \\left( \\left[ 1, \\  4\\right], \\  3\\right), \\  \\left( \\left[ 1, \\  2\\right], \\  7\\right)\\right]"
+     },
+     {
+      "str": "[([1, 4], 3), ([1, 2], 7)]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.domainmatrix._collect_factors as _collect_factors\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\n_collect_factors([([int_1, int_2, int_3], int_2), ([int_1, int_4], int_3), ([int_1, -int_2], int_3)])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[([1, -2], 3), ([1, 4], 3), ([1, 2, 3], 2)]"
+     },
+     {
+      "str": "[([1, -2], 3), ([1, 4], 3), ([1, 2, 3], 2)]"
+     },
+     {
+      "str": "\\left[ \\left( \\left[ 1, \\  -2\\right], \\  3\\right), \\  \\left( \\left[ 1, \\  4\\right], \\  3\\right), \\  \\left( \\left[ 1, \\  2, \\  3\\right], \\  2\\right)\\right]"
+     },
+     {
+      "str": "[([1, -2], 3), ([1, 4], 3), ([1, 2, 3], 2)]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.linsolve._lin_eq2dict as _lin_eq2dict\nint 2 as int_2\nint 3 as int_3\n_lin_eq2dict(Symbol('x') + int_2 * Symbol('y') + int_3, {Symbol('x'), Symbol('y')})"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(Integer(3), {Symbol('x'): Integer(1), Symbol('y'): Integer(2)})"
+     },
+     {
+      "str": "(3, {x: 1, y: 2})"
+     },
+     {
+      "str": "\\left( 3, \\  \\left\\{ x : 1, \\  y : 2\\right\\}\\right)"
+     },
+     {
+      "str": "(3, {x: 1, y: 2})"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.linsolve._lin_eq2dict as _lin_eq2dict\nint 3 as int_3\n_lin_eq2dict(Symbol('x') * Symbol('y') + int_3, {Symbol('x'), Symbol('y')})"
+    }
+   ],
+   "out": {
+    "error": "PolyNonlinearError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.matrices.linsolve._linear_eq_to_dict as _linear_eq_to_dict\nint 2 as int_2\nint 3 as int_3\nint 5 as int_5\n_linear_eq_to_dict([int_2 * Symbol('x') + int_3, Eq(Symbol('x'), int_5)], {Symbol('x')})"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([{Symbol('x'): Integer(2)}, {Symbol('x'): Integer(1)}], [Integer(3), Integer(-5)])"
+     },
+     {
+      "str": "([{x: 2}, {x: 1}], [3, -5])"
+     },
+     {
+      "str": "\\left( \\left[ \\left\\{ x : 2\\right\\}, \\  \\left\\{ x : 1\\right\\}\\right], \\  \\left[ 3, \\  -5\\right]\\right)"
+     },
+     {
+      "str": "([{x: 2}, {x: 1}], [3, -5])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.modulargcd._LC as _LC\nint 1 as int_1\nint 2 as int_2\n_LC(ring('r, s', ZZ)[int_1] ** int_2 * ring('r, s', ZZ)[int_2] ** int_2 + ring('r, s', ZZ)[int_1] ** int_2 * ring('r, s', ZZ)[int_2] - int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('s'),), ZZ, lex), [((2,), 1), ((1,), 1)])"
+     },
+     {
+      "str": "s**2 + s"
+     },
+     {
+      "str": "{s}^{2} + s"
+     },
+     {
+      "str": "s**2 + s"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.modulargcd._deg as _deg\nint 1 as int_1\nint 2 as int_2\n_deg(ring('r, s', ZZ)[int_1] ** int_2 * ring('r, s', ZZ)[int_2] ** int_2 + ring('r, s', ZZ)[int_1] ** int_2 * ring('r, s', ZZ)[int_2] - int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(2,)"
+     },
+     {
+      "str": "(2,)"
+     },
+     {
+      "str": "\\left( 2,\\right)"
+     },
+     {
+      "str": "(2,)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.modulargcd._deg as _deg\nint 0 as int_0\nint 3 as int_3\n_deg(ring('r, s', ZZ)[int_0](int_3))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(0,)"
+     },
+     {
+      "str": "(0,)"
+     },
+     {
+      "str": "\\left( 0,\\right)"
+     },
+     {
+      "str": "(0,)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.modulargcd._primitive as _primitive\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\n_primitive(ring('r, s', ZZ)[int_1] ** int_2 * ring('r, s', ZZ)[int_2] ** int_2 + ring('r, s', ZZ)[int_1] ** int_2 * ring('r, s', ZZ)[int_2] - ring('r, s', ZZ)[int_2] ** int_2 - ring('r, s', ZZ)[int_2], int_3)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(PolyElement(PolyRing((Symbol('s'),), ZZ, lex), [((2,), 1), ((1,), 1)]), PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((2, 0), 1), ((0, 0), -1)]))"
+     },
+     {
+      "str": "(s**2 + s, r**2 - 1)"
+     },
+     {
+      "str": "\\left( {s}^{2} + s, \\  {r}^{2} - 1\\right)"
+     },
+     {
+      "str": "(s**2 + s, r**2 - 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.monomials.monomial_deg as monomial_deg\nint 1 as int_1\nint 2 as int_2\nmonomial_deg((int_1, int_2))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\n(ring('r, s', ZZ)[int_1] + ring('r, s', ZZ)[int_2] ** int_2).imul_num(int_3)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((1, 0), 3), ((0, 2), 3)])"
+     },
+     {
+      "str": "3*r + 3*s**2"
+     },
+     {
+      "str": "3 r + 3 {s}^{2}"
+     },
+     {
+      "str": "3*r + 3*s**2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 3 as int_3\nring('r, s', ZZ)[int_1].imul_num(int_3)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((1, 0), 3)])"
+     },
+     {
+      "str": "3*r"
+     },
+     {
+      "str": "3 r"
+     },
+     {
+      "str": "3*r"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 3 as int_3\nring('r, s', ZZ)[int_1].imul_num(int_3) is ring('r, s', ZZ)[int_1]"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 0 as int_0\nring('r, s', ZZ)[int_1].imul_num(int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [])"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 2 as int_2\nint 0 as int_0\n(ring('r, s', ZZ)[int_1] + ring('r, s', ZZ)[int_2]).imul_num(int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "None"
+     },
+     {
+      "str": "None"
+     },
+     {
+      "str": "\\text{None}"
+     },
+     {
+      "str": "None"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 4 as int_4\nint 2 as int_2\nint 5 as int_5\n(ring('r, s', ZZ)[int_1] ** int_4 + int_2 * ring('r, s', ZZ)[int_2])._iadd_monom(((int_1, int_2), int_5))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((4, 0), 1), ((1, 2), 5), ((0, 1), 2)])"
+     },
+     {
+      "str": "r**4 + 5*r*s**2 + 2*s"
+     },
+     {
+      "str": "{r}^{4} + 5 r {s}^{2} + 2 s"
+     },
+     {
+      "str": "r**4 + 5*r*s**2 + 2*s"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 4 as int_4\nint 2 as int_2\nint 0 as int_0\n(ring('r, s', ZZ)[int_1] ** int_4 + int_2 * ring('r, s', ZZ)[int_2])._iadd_monom(((int_0, int_1), -int_2))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((4, 0), 1)])"
+     },
+     {
+      "str": "r**4"
+     },
+     {
+      "str": "{r}^{4}"
+     },
+     {
+      "str": "r**4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\n(ring('r, s', ZZ)[int_1] ** int_4 + int_2 * ring('r, s', ZZ)[int_2])._iadd_poly_monom(ring('r, s', ZZ)[int_1] + ring('r, s', ZZ)[int_2], ((int_1, int_2), int_3))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((4, 0), 1), ((2, 2), 3), ((1, 3), 3), ((0, 1), 2)])"
+     },
+     {
+      "str": "r**4 + 3*r**2*s**2 + 3*r*s**3 + 2*s"
+     },
+     {
+      "str": "{r}^{4} + 3 {r}^{2} {s}^{2} + 3 r {s}^{3} + 2 s"
+     },
+     {
+      "str": "r**4 + 3*r**2*s**2 + 3*r*s**3 + 2*s"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 0 as int_0\nring('r, s', ZZ)[int_1] - ring('r, s', ZZ)[int_0]"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 2 as int_2\nint 0 as int_0\nint_2 * ring('r, s', ZZ)[int_0]"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "vring('m,n', ZZ, lex)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyRing((Symbol('m'), Symbol('n')), ZZ, lex)"
+     },
+     {
+      "str": "Polynomial ring in m, n over ZZ with lex order"
+     },
+     {
+      "str": "\\mathtt{\\text{Polynomial ring in m, n over ZZ with lex order}}"
+     },
+     {
+      "str": "Polynomial ring in m, n over ZZ with lex order"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 1 as int_1\nint 2 as int_2\nring('r, s', ZZ)[int_0].dmp_rr_lcm(ring('r, s', ZZ)[int_1] ** int_2 + int_2 * ring('r, s', ZZ)[int_1] * ring('r, s', ZZ)[int_2] + ring('r, s', ZZ)[int_2] ** int_2, ring('r, s', ZZ)[int_1] ** int_2 + ring('r, s', ZZ)[int_1] * ring('r, s', ZZ)[int_2])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((3, 0), 1), ((2, 1), 2), ((1, 2), 1)])"
+     },
+     {
+      "str": "r**3 + 2*r**2*s + r*s**2"
+     },
+     {
+      "str": "{r}^{3} + 2 {r}^{2} s + r {s}^{2}"
+     },
+     {
+      "str": "r**3 + 2*r**2*s + r*s**2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nint 9 as int_9\nring('r, s', ZZ)[int_0].dmp_inner_subresultants(int_3 * ring('r, s', ZZ)[int_1] ** int_2 * ring('r, s', ZZ)[int_2] - ring('r, s', ZZ)[int_2] ** int_3 - int_4, ring('r, s', ZZ)[int_1] ** int_2 + ring('r, s', ZZ)[int_1] * ring('r, s', ZZ)[int_2] ** int_3 - int_9)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((2, 1), 3), ((0, 3), -1), ((0, 0), -4)]), PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((2, 0), 1), ((1, 3), 1), ((0, 0), -9)]), PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((1, 4), 3), ((0, 3), 1), ((0, 1), -27), ((0, 0), 4)]), PolyElement(PolyRing((Symbol('r'), Symbol('s')), ZZ, lex), [((0, 10), -3), ((0, 7), -12), ((0, 6), 1), ((0, 4), -54), ((0, 3), 8), ((0, 2), 729), ((0, 1), -216), ((0, 0), 16)])], [[1], [1], [3, 0, 0, 0, 0], [-3, 0, 0, -12, 1, 0, -54, 8, 729, -216, 16]])"
+     },
+     {
+      "str": "([3*r**2*s - s**3 - 4, r**2 + r*s**3 - 9, 3*r*s**4 + s**3 - 27*s + 4, -3*s**10 - 12*s**7 + s**6 - 54*s**4 + 8*s**3 + 729*s**2 - 216*s + 16], [[1], [1], [3, 0, 0, 0, 0], [-3, 0, 0, -12, 1, 0, -54, 8, 729, -216, 16]])"
+     },
+     {
+      "str": "\\left( \\left[ 3 {r}^{2} s - {s}^{3} - 4, \\  {r}^{2} + r {s}^{3} - 9, \\  3 r {s}^{4} + {s}^{3} - 27 s + 4, \\  -3 {s}^{10} - 12 {s}^{7} + {s}^{6} - 54 {s}^{4} + 8 {s}^{3} + 729 {s}^{2} - 216 s + 16\\right], \\  \\left[ \\left[ 1\\right], \\  \\left[ 1\\right], \\  \\left[ 3, \\  0, \\  0, \\  0, \\  0\\right], \\  \\left[ -3, \\  0, \\  0, \\  -12, \\  1, \\  0, \\  -54, \\  8, \\  729, \\  -216, \\  16\\right]\\right]\\right)"
+     },
+     {
+      "str": "([3*r**2*s - s**3 - 4, r**2 + r*s**3 - 9, 3*r*s**4 + s**3 - 27*s + 4, -3*s**10 ↪\n\n↪  - 12*s**7 + s**6 - 54*s**4 + 8*s**3 + 729*s**2 - 216*s + 16], [[1], [1], [3 ↪\n\n↪ , 0, 0, 0, 0], [-3, 0, 0, -12, 1, 0, -54, 8, 729, -216, 16]])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nring('u, v', QQ)[int_0].dmp_ff_lcm(QQ(int_1, int_4) * ring('u, v', QQ)[int_1] ** int_2 + ring('u, v', QQ)[int_1] * ring('u, v', QQ)[int_2] + ring('u, v', QQ)[int_2] ** int_2, QQ(int_1, int_2) * ring('u, v', QQ)[int_1] ** int_2 + ring('u, v', QQ)[int_1] * ring('u, v', QQ)[int_2])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('u'), Symbol('v')), QQ, lex), [((3, 0), 1), ((2, 1), 4), ((1, 2), 4)])"
+     },
+     {
+      "str": "u**3 + 4*u**2*v + 4*u*v**2"
+     },
+     {
+      "str": "{u}^{3} + \\mathtt{\\text{4}} {u}^{2} v + \\mathtt{\\text{4}} u {v}^{2}"
+     },
+     {
+      "str": "u**3 + 4*u**2*v + 4*u*v**2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nring('w', ZZ)[int_0].dup_rr_lcm(ring('w', ZZ)[int_1] ** int_2 - int_1, ring('w', ZZ)[int_1] ** int_2 - int_3 * ring('w', ZZ)[int_1] + int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('w'),), ZZ, lex), [((3,), 1), ((2,), -2), ((1,), -1), ((0,), 2)])"
+     },
+     {
+      "str": "w**3 - 2*w**2 - w + 2"
+     },
+     {
+      "str": "{w}^{3} - 2 {w}^{2} - w + 2"
+     },
+     {
+      "str": "w**3 - 2*w**2 - w + 2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 2 as int_2\nint 1 as int_1\nint 4 as int_4\nring('w', ZZ)[int_0].dup_rr_lcm(-int_2 * ring('w', ZZ)[int_1], int_4 * ring('w', ZZ)[int_1])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('w'),), ZZ, lex), [((1,), 4)])"
+     },
+     {
+      "str": "4*w"
+     },
+     {
+      "str": "4 w"
+     },
+     {
+      "str": "4*w"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 7 as int_7\nint 4 as int_4\nint 3 as int_3\nring('z', QQ)[int_0].dup_ff_lcm(QQ(int_1, int_2) * ring('z', QQ)[int_1] ** int_2 + QQ(int_7, int_4) * ring('z', QQ)[int_1] + QQ(int_3, int_2), QQ(int_1, int_2) * ring('z', QQ)[int_1] ** int_2 + ring('z', QQ)[int_1])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('z'),), QQ, lex), [((3,), 1), ((2,), 7/2), ((1,), 3)])"
+     },
+     {
+      "str": "z**3 + 7/2*z**2 + 3*z"
+     },
+     {
+      "str": "{z}^{3} + \\mathtt{\\text{7/2}} {z}^{2} + \\mathtt{\\text{3}} z"
+     },
+     {
+      "str": "z**3 + 7/2*z**2 + 3*z"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 0 as int_0\nint 1 as int_1\nring('z', QQ)[int_0].dup_mul(ring('w', ZZ)[int_1], ring('z', QQ)[int_1])"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.solvers.sympy_eqs_to_ring as sympy_eqs_to_ring\nsympy_eqs_to_ring([Symbol('x') - Symbol('y'), Symbol('x') + Symbol('a') * Symbol('y')], [Symbol('x'), Symbol('y')])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([PolyElement(PolyRing((Symbol('x'), Symbol('y')), FractionField(FracField((Symbol('a'),), ZZ, lex)), lex), [((1, 0), FracElement(FracField((Symbol('a'),), ZZ, lex), [((0,), 1)], [((0,), 1)])), ((0, 1), FracElement(FracField((Symbol('a'),), ZZ, lex), [((0,), -1)], [((0,), 1)]))]), PolyElement(PolyRing((Symbol('x'), Symbol('y')), FractionField(FracField((Symbol('a'),), ZZ, lex)), lex), [((1, 0), FracElement(FracField((Symbol('a'),), ZZ, lex), [((0,), 1)], [((0,), 1)])), ((0, 1), FracElement(FracField((Symbol('a'),), ZZ, lex), [((1,), 1)], [((0,), 1)]))])], ZZ(a)[x,y])"
+     },
+     {
+      "str": "([x - y, x + a*y], ZZ(a)[x,y])"
+     },
+     {
+      "str": "\\left( \\left[ x - y, \\  x + a y\\right], \\  \\mathbb{Z}\\left(a\\right)\\left[x, y\\right]\\right)"
+     },
+     {
+      "str": "([x - y, x + a*y], ℤ(a)[x, y])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.solvers.sympy_eqs_to_ring as sympy_eqs_to_ring\nint 2 as int_2\nsympy_eqs_to_ring([Symbol('x') - Symbol('y'), Symbol('x') + sqrt(int_2) * Symbol('y')], [Symbol('x'), Symbol('y')])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([PolyElement(PolyRing((Symbol('x'), Symbol('y')), QQ<sqrt(2)>, lex), [((1, 0), ANP([MPQ(1,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)), ((0, 1), ANP([MPQ(-1,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ))]), PolyElement(PolyRing((Symbol('x'), Symbol('y')), QQ<sqrt(2)>, lex), [((1, 0), ANP([MPQ(1,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)), ((0, 1), ANP([MPQ(1,1), MPQ(0,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ))])], QQ<sqrt(2)>[x,y])"
+     },
+     {
+      "str": "([x - y, x + ANP([MPQ(1,1), MPQ(0,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)*y], QQ<sqrt(2)>[x,y])"
+     },
+     {
+      "str": "\\left( \\left[ x - y, \\  x + \\mathtt{\\text{ANP([MPQ(1,1), MPQ(0,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)}} y\\right], \\  \\mathtt{\\text{QQ<sqrt(2)>}}\\left[x, y\\right]\\right)"
+     },
+     {
+      "str": "([x - y, x + ANP([MPQ(1,1), MPQ(0,1)], [MPQ(1,1), MPQ(0,1), MPQ(-2,1)], QQ)*y] ↪\n\n↪ , QQ<sqrt(2)>[x, y])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.solvers.solve_lin_sys as solve_lin_sys\nfunction sympy.polys.solvers.sympy_eqs_to_ring as sympy_eqs_to_ring\nint 2 as int_2\nsolve_lin_sys(*sympy_eqs_to_ring([Symbol('x') - Symbol('y'), Symbol('x') + Symbol('y') - int_2], [Symbol('x'), Symbol('y')]))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{PolyElement(PolyRing((Symbol('x'), Symbol('y')), QQ, lex), [((1, 0), 1)]): 1, PolyElement(PolyRing((Symbol('x'), Symbol('y')), QQ, lex), [((0, 1), 1)]): 1}"
+     },
+     {
+      "str": "{y: 1, x: 1}"
+     },
+     {
+      "str": "\\left\\{ y : \\mathtt{\\text{1}}, \\  x : \\mathtt{\\text{1}}\\right\\}"
+     },
+     {
+      "str": "{y: 1, x: 1}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.solvers.solve_lin_sys as solve_lin_sys\nfunction sympy.polys.solvers.sympy_eqs_to_ring as sympy_eqs_to_ring\nint 1 as int_1\nsolve_lin_sys(*sympy_eqs_to_ring([Symbol('x') - Symbol('y'), Symbol('x') + Symbol('a') * Symbol('y') - int_1], [Symbol('x'), Symbol('y')]))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{PolyElement(PolyRing((Symbol('x'), Symbol('y')), FractionField(FracField((Symbol('a'),), ZZ, lex)), lex), [((1, 0), FracElement(FracField((Symbol('a'),), ZZ, lex), [((0,), 1)], [((0,), 1)]))]): FracElement(FracField((Symbol('a'),), ZZ, lex), [((0,), 1)], [((1,), 1), ((0,), 1)]), PolyElement(PolyRing((Symbol('x'), Symbol('y')), FractionField(FracField((Symbol('a'),), ZZ, lex)), lex), [((0, 1), FracElement(FracField((Symbol('a'),), ZZ, lex), [((0,), 1)], [((0,), 1)]))]): FracElement(FracField((Symbol('a'),), ZZ, lex), [((0,), 1)], [((1,), 1), ((0,), 1)])}"
+     },
+     {
+      "str": "{y: 1/(a + 1), x: 1/(a + 1)}"
+     },
+     {
+      "str": "\\left\\{ y : \\frac{1}{a + 1}, \\  x : \\frac{1}{a + 1}\\right\\}"
+     },
+     {
+      "str": "{y: 1/(a + 1), x: 1/(a + 1)}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 1 as int_1\nPoly(Symbol('x') ** int_2 + int_1).per(DMP([ZZ(int_1), ZZ(int_1)], ZZ), gens=[Symbol('y')])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "Poly(Add(Integer(1), Symbol('y')), Symbol('y'))"
+     },
+     {
+      "str": "Poly(y + 1, y, domain='ZZ')"
+     },
+     {
+      "str": "\\operatorname{Poly}{\\left( y + 1, y, domain=\\mathbb{Z} \\right)}"
+     },
+     {
+      "str": "Poly(y + 1, y, domain='ZZ')"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 1 as int_1\nPoly(Symbol('x') ** int_2 + int_1).per(DMP([ZZ(int_1), ZZ(int_1)], ZZ), gens=[Symbol('x'), Symbol('y')])"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nDMP([[[ZZ(int_2)], [ZZ(int_1), ZZ(int_0)]], [[]]], ZZ).permute([int_1, int_0, int_2])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DMP_Python([[[2], []], [[1, 0], []]], ZZ)"
+     },
+     {
+      "str": "DMP_Python([[[2], []], [[1, 0], []]], ZZ)"
+     },
+     {
+      "str": "!AttributeError"
+     },
+     {
+      "str": "!AttributeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.polyclasses.DMP as DMP\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nDMP([[[ZZ(int_2)], [ZZ(int_1), ZZ(int_0)]], [[]]], ZZ).permute([int_1, int_2, int_0])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DMP_Python([[[1], []], [[2, 0], []]], ZZ)"
+     },
+     {
+      "str": "DMP_Python([[[1], []], [[2, 0], []]], ZZ)"
+     },
+     {
+      "str": "!AttributeError"
+     },
+     {
+      "str": "!AttributeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_permute as dmp_permute\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nint 3 as int_3\ndmp_permute(ZZ.map([[[int_2], [int_1, int_0]], []]), [int_1, int_0, int_3], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_permute as dmp_permute\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\ndmp_permute(ZZ.map([[[int_2], [int_1, int_0]], []]), [int_1, int_0, -int_1], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[2], []], [[1, 0], []]]"
+     },
+     {
+      "str": "[[[2], []], [[1, 0], []]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 2\\right], \\  \\left[ \\right]\\right], \\  \\left[ \\left[ 1, \\  0\\right], \\  \\left[ \\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[2], []], [[1, 0], []]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_tuple as dmp_to_tuple\nint 1 as int_1\nint 2 as int_2\ndmp_to_tuple(ZZ.map([[int_1], [int_1, int_2]]), int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "((1,), (1, 2))"
+     },
+     {
+      "str": "((1,), (1, 2))"
+     },
+     {
+      "str": "\\left( \\left( 1,\\right), \\  \\left( 1, \\  2\\right)\\right)"
+     },
+     {
+      "str": "((1,), (1, 2))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dup_to_tuple as dup_to_tuple\nint 1 as int_1\nint 2 as int_2\ndup_to_tuple(ZZ.map([int_1, int_2]))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(1, 2)"
+     },
+     {
+      "str": "(1, 2)"
+     },
+     {
+      "str": "\\left( 1, \\  2\\right)"
+     },
+     {
+      "str": "(1, 2)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 1 as int_1\nint 2 as int_2\nint 5 as int_5\nint 0 as int_0\ndmp_nth(ZZ.map([int_1, int_2]), int_5, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[]"
+     },
+     {
+      "str": "[]"
+     },
+     {
+      "str": "\\left[ \\right]"
+     },
+     {
+      "str": "[]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densetools.dmp_alg_inject as dmp_alg_inject\nint 2 as int_2\nint 0 as int_0\ndmp_alg_inject([QQ.algebraic_field(sqrt(int_2)).from_sympy(sqrt(int_2)), QQ.algebraic_field(sqrt(int_2)).zero, QQ.algebraic_field(sqrt(int_2)).one], int_0, QQ.algebraic_field(sqrt(int_2)))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([[1, 0, 0], [1]], 1, QQ)"
+     },
+     {
+      "str": "([[1, 0, 0], [1]], 1, QQ)"
+     },
+     {
+      "str": "\\left( \\left[ \\left[ \\mathtt{\\text{1}}, \\  \\mathtt{\\text{0}}, \\  \\mathtt{\\text{0}}\\right], \\  \\left[ \\mathtt{\\text{1}}\\right]\\right], \\  1, \\  \\mathbb{Q}\\right)"
+     },
+     {
+      "str": "([[1, 0, 0], [1]], 1, ℚ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.polyroots._integer_basis as _integer_basis\nint 5 as int_5\nint 512 as int_512\nint 1024 as int_1024\n_integer_basis(Poly(Symbol('x') ** int_5 + int_512 * Symbol('x') + int_1024, Symbol('x'), domain='ZZ'))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "4"
+     },
+     {
+      "str": "4"
+     },
+     {
+      "str": "4"
+     },
+     {
+      "str": "4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.polyroots._integer_basis as _integer_basis\nint 5 as int_5\nint 3 as int_3\nint 7 as int_7\n_integer_basis(Poly(Symbol('x') ** int_5 + int_3 * Symbol('x') + int_7, Symbol('x'), domain='ZZ'))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "None"
+     },
+     {
+      "str": "None"
+     },
+     {
+      "str": "\\text{None}"
+     },
+     {
+      "str": "None"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.polyroots._inv_totient_estimate as _inv_totient_estimate\nint 192 as int_192\n_inv_totient_estimate(int_192)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(192, 840)"
+     },
+     {
+      "str": "(192, 840)"
+     },
+     {
+      "str": "\\left( 192, \\  840\\right)"
+     },
+     {
+      "str": "(192, 840)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.polyroots._inv_totient_estimate as _inv_totient_estimate\nint 400 as int_400\n_inv_totient_estimate(int_400)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(400, 1750)"
+     },
+     {
+      "str": "(400, 1750)"
+     },
+     {
+      "str": "\\left( 400, \\  1750\\right)"
+     },
+     {
+      "str": "(400, 1750)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.polyroots._roots_quartic_euler as _roots_quartic_euler\nint 64 as int_64\nint 5 as int_5\nint 512 as int_512\nint 125 as int_125\nint 1024 as int_1024\nint 3125 as int_3125\nint 0 as int_0\n_roots_quartic_euler(-S(int_64) / int_5, -S(int_512) / int_125, -S(int_1024) / int_3125, S(int_0))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[Add(Mul(Integer(-1), Pow(Add(Rational(16, 5), Mul(Rational(32, 125), Pow(Integer(5), Rational(1, 2)))), Rational(1, 2))), Mul(Rational(4, 5), Pow(Integer(5), Rational(1, 2)))), Add(Mul(Integer(-1), Pow(Add(Rational(16, 5), Mul(Rational(-32, 125), Pow(Integer(5), Rational(1, 2)))), Rational(1, 2))), Mul(Rational(-4, 5), Pow(Integer(5), Rational(1, 2)))), Add(Pow(Add(Rational(16, 5), Mul(Rational(-32, 125), Pow(Integer(5), Rational(1, 2)))), Rational(1, 2)), Mul(Rational(-4, 5), Pow(Integer(5), Rational(1, 2)))), Add(Pow(Add(Rational(16, 5), Mul(Rational(32, 125), Pow(Integer(5), Rational(1, 2)))), Rational(1, 2)), Mul(Rational(4, 5), Pow(Integer(5), Rational(1, 2))))]"
+     },
+     {
+      "str": "[-sqrt(32*sqrt(5)/125 + 16/5) + 4*sqrt(5)/5, -4*sqrt(5)/5 - sqrt(16/5 - 32*sqrt(5)/125), -4*sqrt(5)/5 + sqrt(16/5 - 32*sqrt(5)/125), 4*sqrt(5)/5 + sqrt(32*sqrt(5)/125 + 16/5)]"
+     },
+     {
+      "str": "\\left[ - \\sqrt{\\frac{32 \\sqrt{5}}{125} + \\frac{16}{5}} + \\frac{4 \\sqrt{5}}{5}, \\  - \\frac{4 \\sqrt{5}}{5} - \\sqrt{\\frac{16}{5} - \\frac{32 \\sqrt{5}}{125}}, \\  - \\frac{4 \\sqrt{5}}{5} + \\sqrt{\\frac{16}{5} - \\frac{32 \\sqrt{5}}{125}}, \\  \\frac{4 \\sqrt{5}}{5} + \\sqrt{\\frac{32 \\sqrt{5}}{125} + \\frac{16}{5}}\\right]"
+     },
+     {
+      "str": "⎡      ____________                      ____________               __________ ↪\n⎢     ╱ 32⋅√5   16    4⋅√5    4⋅√5      ╱ 16   32⋅√5     4⋅√5      ╱ 16   32⋅√ ↪\n⎢-   ╱  ───── + ──  + ────, - ──── -   ╱  ── - ───── , - ──── +   ╱  ── - ──── ↪\n⎣  ╲╱    125    5      5       5     ╲╱   5     125       5     ╲╱   5     125 ↪\n\n↪ __             ____________⎤\n↪ 5   4⋅√5      ╱ 32⋅√5   16 ⎥\n↪ ─ , ──── +   ╱  ───── + ── ⎥\n↪      5     ╲╱    125    5  ⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.numberfields.minpoly._minpoly_pow as _minpoly_pow\nint 1 as int_1\nint 2 as int_2\n_minpoly_pow(sqrt(int_1 + sqrt(int_2)), int_2, Symbol('x'), QQ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)), Mul(Integer(-2), Symbol('x')))"
+     },
+     {
+      "str": "x**2 - 2*x - 1"
+     },
+     {
+      "str": "x^{2} - 2 x - 1"
+     },
+     {
+      "str": " 2          \nx  - 2⋅x - 1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.numberfields.minpoly._minpoly_pow as _minpoly_pow\nint 2 as int_2\nint 1 as int_1\n_minpoly_pow(sqrt(int_2), -int_1, Symbol('x'), QQ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "Add(Integer(1), Mul(Integer(-2), Pow(Symbol('x'), Integer(2))))"
+     },
+     {
+      "str": "1 - 2*x**2"
+     },
+     {
+      "str": "1 - 2 x^{2}"
+     },
+     {
+      "str": "       2\n1 - 2⋅x "
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.numberfields.minpoly._minpoly_pow as _minpoly_pow\nint 1 as int_1\nint 3 as int_3\n_minpoly_pow(Symbol('y'), Rational(int_1, int_3), Symbol('x'), QQ.frac_field(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-1), Symbol('y')))"
+     },
+     {
+      "str": "x**3 - y"
+     },
+     {
+      "str": "x^{3} - y"
+     },
+     {
+      "str": " 3    \nx  - y"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.numberfields.minpoly._minimal_polynomial_sq as _minimal_polynomial_sq\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\n_minimal_polynomial_sq(int_1 + sqrt(int_2) + sqrt(int_3), int_3, Symbol('x'))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "Add(Integer(-8), Pow(Symbol('x'), Integer(12)), Mul(Integer(-4), Pow(Symbol('x'), Integer(6))), Mul(Integer(-4), Pow(Symbol('x'), Integer(9))), Mul(Integer(16), Pow(Symbol('x'), Integer(3))))"
+     },
+     {
+      "str": "x**12 - 4*x**9 - 4*x**6 + 16*x**3 - 8"
+     },
+     {
+      "str": "x^{12} - 4 x^{9} - 4 x^{6} + 16 x^{3} - 8"
+     },
+     {
+      "str": " 12      9      6       3    \nx   - 4⋅x  - 4⋅x  + 16⋅x  - 8"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.numberfields.minpoly._minimal_polynomial_sq as _minimal_polynomial_sq\nint 1 as int_1\nint 2 as int_2\n_minimal_polynomial_sq(int_1 + sqrt(int_2), int_1, Symbol('x'))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)), Mul(Integer(-2), Symbol('x')))"
+     },
+     {
+      "str": "x**2 - 2*x - 1"
+     },
+     {
+      "str": "x^{2} - 2 x - 1"
+     },
+     {
+      "str": " 2          \nx  - 2⋅x - 1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.numberfields.minpoly._minimal_polynomial_sq as _minimal_polynomial_sq\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\n_minimal_polynomial_sq(int_1 + int_2 ** Rational(int_1, int_3), int_1, Symbol('x'))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "None"
+     },
+     {
+      "str": "None"
+     },
+     {
+      "str": "\\text{None}"
+     },
+     {
+      "str": "None"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.puiseux.puiseux_ring as puiseux_ring\nfunction sympy.polys.ring_series.rs_exp as rs_exp\nfunction sympy.polys.ring_series.rs_puiseux as rs_puiseux\nint 1 as int_1\nint 2 as int_2\nint 5 as int_5\nint 3 as int_3\nrs_puiseux(rs_exp, puiseux_ring('X', QQ)[int_1] ** QQ(int_2, int_5) + puiseux_ring('X', QQ)[int_1] ** QQ(int_2, int_3) + puiseux_ring('X', QQ)[int_1], puiseux_ring('X', QQ)[int_1], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1 + X**(2/5) + X**(2/3) + 1/2*X**(4/5)"
+     },
+     {
+      "str": "1 + X**(2/5) + X**(2/3) + 1/2*X**(4/5)"
+     },
+     {
+      "str": "\\mathtt{\\text{1 + X**(2/5) + X**(2/3) + 1/2*X**(4/5)}}"
+     },
+     {
+      "str": "1 + X**(2/5) + X**(2/3) + 1/2*X**(4/5)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.puiseux.puiseux_ring as puiseux_ring\nint 1 as int_1\nint 2 as int_2\npuiseux_ring('X', QQ)[int_1].ground_new(int_2)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.puiseux.puiseux_ring as puiseux_ring\nint 1 as int_1\npuiseux_ring('X', QQ)[int_1].from_poly(ring('z', QQ)[int_1])"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.ring_series.rs_cot as rs_cot\nint 1 as int_1\nint 6 as int_6\nrs_cot(ring('z', QQ)[int_1], ring('z', QQ)[int_1], int_6)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('z'),), QQ, lex), [((5,), -2/945), ((3,), -1/45), ((1,), -1/3), ((-1,), 1)])"
+     },
+     {
+      "str": "-2/945*z**5 - 1/45*z**3 - 1/3*z + z**(-1)"
+     },
+     {
+      "str": "!TypeError"
+     },
+     {
+      "str": "-2/945*z**5 - 1/45*z**3 - 1/3*z + z**(-1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.ring_series.rs_series_inversion as rs_series_inversion\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nrs_series_inversion(ring('z', QQ)[int_1] + ring('z', QQ)[int_1] ** int_2, ring('z', QQ)[int_1], int_4)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PolyElement(PolyRing((Symbol('z'),), QQ, lex), [((3,), 1), ((2,), -1), ((1,), 1), ((0,), -1), ((-1,), 1)])"
+     },
+     {
+      "str": "z**3 - z**2 + z - 1 + z**(-1)"
+     },
+     {
+      "str": "!TypeError"
+     },
+     {
+      "str": "z**3 - z**2 + z - 1 + z**(-1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 3 as int_3\nint 2 as int_2\nint 8 as int_8\nQQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)).maximal_order().parent(int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[0, 0, 1]"
+     },
+     {
+      "str": "[0, 0, 1]"
+     },
+     {
+      "str": "\\mathtt{\\text{[0, 0, 1]}}"
+     },
+     {
+      "str": "[0, 0, 1]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 3 as int_3\nint 2 as int_2\nint 8 as int_8\nint 0 as int_0\nQQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)).maximal_order().parent(int_2) - int_3 * QQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)).maximal_order().parent(int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[-3, 0, 1]"
+     },
+     {
+      "str": "[-3, 0, 1]"
+     },
+     {
+      "str": "\\mathtt{\\text{[-3, 0, 1]}}"
+     },
+     {
+      "str": "[-3, 0, 1]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 3 as int_3\nint 2 as int_2\nint 8 as int_8\nint 0 as int_0\n((QQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)).maximal_order().parent(int_2) - int_3 * QQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)).maximal_order().parent(int_0)) * QQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)).maximal_order()).reduce_element(QQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)).maximal_order().parent(int_2))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[3, 0, 0]"
+     },
+     {
+      "str": "[3, 0, 0]"
+     },
+     {
+      "str": "\\mathtt{\\text{[3, 0, 0]}}"
+     },
+     {
+      "str": "[3, 0, 0]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 3 as int_3\nint 2 as int_2\nint 8 as int_8\nround_two(QQ.alg_field_from_poly(Poly(Symbol('t') ** int_3 + Symbol('t') ** int_2 - int_2 * Symbol('t') + int_8)))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(Submodule[[2, 0, 0], [0, 2, 0], [0, 1, 1]]/2, Integer(-503))"
+     },
+     {
+      "str": "(Submodule[[2, 0, 0], [0, 2, 0], [0, 1, 1]]/2, -503)"
+     },
+     {
+      "str": "\\left( \\mathtt{\\text{Submodule[[2, 0, 0], [0, 2, 0], [0, 1, 1]]/2}}, \\  -503\\right)"
+     },
+     {
+      "str": "(Submodule[[2, 0, 0], [0, 2, 0], [0, 1, 1]]/2, -503)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 4 as int_4\nint 1 as int_1\ngalois_group(Symbol('x') ** int_4 + int_1, by_name=True)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(S4TransitiveSubgroups.V, True)"
+     },
+     {
+      "str": "(S4TransitiveSubgroups.V, True)"
+     },
+     {
+      "str": "\\left( \\mathtt{\\text{S4TransitiveSubgroups.V}}, \\  \\text{True}\\right)"
+     },
+     {
+      "str": "(S4TransitiveSubgroups.V, True)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "int 4 as int_4\nint 1 as int_1\nint 0 as int_0\ngalois_group(Symbol('x') ** int_4 + int_1, by_name=True)[int_0].get_perm_group()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "PermutationGroup(Permutation(0, 1)(2, 3), Permutation(0, 2)(1, 3))"
+     },
+     {
+      "str": "PermutationGroup([\n    (0 1)(2 3),\n    (0 2)(1 3)])"
+     },
+     {
+      "str": "\\operatorname{PermutationGroup}\\left(\\left( 0\\; 1\\right)\\left( 2\\; 3\\right), \\left( 0\\; 2\\right)\\left( 1\\; 3\\right)\\right)"
+     },
+     {
+      "str": "PermutationGroup([\n     (0 1)(2 3),  \n     (0 2)(1 3)]) "
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\ndmp_slice(ZZ.map([[int_1, int_2], [int_3], [int_4, int_5]]), int_1, int_2, int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[3], [5, 7]]"
+     },
+     {
+      "str": "[[3], [5, 7]]"
+     },
+     {
+      "str": "\\left[ \\left[ 3\\right], \\  \\left[ 5, \\  7\\right]\\right]"
+     },
+     {
+      "str": "[[3], [5, 7]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\ndmp_slice(ZZ.map([int_1, int_2, int_3]), int_0, int_2, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[2, 3]"
+     },
+     {
+      "str": "[2, 3]"
+     },
+     {
+      "str": "\\left[ 2, \\  3\\right]"
+     },
+     {
+      "str": "[2, 3]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\ndmp_nth(ZZ.map([int_1, int_2, int_3]), int_0, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densearith.dmp_sub as dmp_sub\nint 1 as int_1\nint 2 as int_2\nint 0 as int_0\ndmp_sub([[ZZ(int_1)]], [[ZZ(int_2)]], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_validate as dmp_validate\nint 1 as int_1\ndmp_validate([[ZZ(int_1)]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_inject as dmp_inject\nint 1 as int_1\ndmp_inject([[ZZ(int_1)]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.euclidtools.dmp_primitive_prs as dmp_primitive_prs\nint 1 as int_1\nint 2 as int_2\ndmp_primitive_prs([[ZZ(int_1)]], [[ZZ(int_2)]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "error": "MultivariatePolynomialError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.sqfreetools.dmp_gff_list as dmp_gff_list\nint 1 as int_1\ndmp_gff_list([[ZZ(int_1)]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "error": "MultivariatePolynomialError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.factortools.dmp_qq_i_factor as dmp_qq_i_factor\nint 1 as int_1\ndmp_qq_i_factor([[ZZ(int_1)], [ZZ(int_1)]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.factortools.dup_zz_irreducible_p as dup_zz_irreducible_p\ndup_zz_irreducible_p([], ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "None"
+     },
+     {
+      "str": "None"
+     },
+     {
+      "str": "\\text{None}"
+     },
+     {
+      "str": "None"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densetools.dup_sign_variations as dup_sign_variations\nint 5 as int_5\ndup_sign_variations([], GF(int_5))"
+    }
+   ],
+   "out": {
+    "error": "DomainError"
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densetools.dup_sign_variations as dup_sign_variations\nint 1 as int_1\nint 2 as int_2\nint 0 as int_0\nint 3 as int_3\ndup_sign_variations([ZZ(int_1), ZZ(-int_2), ZZ(int_0), ZZ(int_3)], ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densetools.dmp_eval_tail as dmp_eval_tail\nint 2 as int_2\nint 0 as int_0\ndmp_eval_tail([], [ZZ(int_2)], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[]"
+     },
+     {
+      "str": "[]"
+     },
+     {
+      "str": "\\left[ \\right]"
+     },
+     {
+      "str": "[]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_list as dmp_degree_list\nint 4 as int_4\nint 2 as int_2\ndmp_degree_list([[[int_4], [int_4, int_4]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(0, 1, 1)"
+     },
+     {
+      "str": "(0, 1, 1)"
+     },
+     {
+      "str": "\\left( 0, \\  1, \\  1\\right)"
+     },
+     {
+      "str": "(0, 1, 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 4 as int_4\nint 1 as int_1\nint 0 as int_0\ndmp_nth([int_4], int_1, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[]"
+     },
+     {
+      "str": "[]"
+     },
+     {
+      "str": "\\left[ \\right]"
+     },
+     {
+      "str": "[]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 1 as int_1\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\ndmp_ground_LC([[int_1, int_4, int_3], [int_2, int_1, int_3]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 1 as int_1\nint 0 as int_0\ndmp_ground_LC([int_1], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_strip as dmp_strip\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\ndmp_strip([[int_4], [int_1, int_2, int_4], [int_2, int_3]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[4], [1, 2, 4], [2, 3]]"
+     },
+     {
+      "str": "[[4], [1, 2, 4], [2, 3]]"
+     },
+     {
+      "str": "\\left[ \\left[ 4\\right], \\  \\left[ 1, \\  2, \\  4\\right], \\  \\left[ 2, \\  3\\right]\\right]"
+     },
+     {
+      "str": "[[4], [1, 2, 4], [2, 3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_in as dmp_degree_in\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\ndmp_degree_in([[[int_1, int_4], [int_1, int_2, int_3]]], int_1, int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\ndmp_degree([[[int_4, int_2, int_3], [int_4, int_4], [int_1, int_4, int_2]], [[int_4, int_2], [int_3, int_1], [int_1, int_2]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_tuple as dmp_to_tuple\nint 1 as int_1\nint 4 as int_4\nint 3 as int_3\ndmp_to_tuple([[int_1, int_4], [int_3]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "((1, 4), (3,))"
+     },
+     {
+      "str": "((1, 4), (3,))"
+     },
+     {
+      "str": "\\left( \\left( 1, \\  4\\right), \\  \\left( 3,\\right)\\right)"
+     },
+     {
+      "str": "((1, 4), (3,))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_list_terms as dmp_list_terms\nint 2 as int_2\nint 1 as int_1\nint 4 as int_4\nint 3 as int_3\ndmp_list_terms([[[int_2, int_2], [int_2, int_1, int_2], [int_2, int_4, int_3]], [[int_4, int_3], [int_1, int_4, int_2], [int_2, int_4, int_1]], [[int_2, int_4], [int_3, int_4]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[((2, 2, 1), 2), ((2, 2, 0), 2), ((2, 1, 2), 2), ((2, 1, 1), 1), ((2, 1, 0), 2), ((2, 0, 2), 2), ((2, 0, 1), 4), ((2, 0, 0), 3), ((1, 2, 1), 4), ((1, 2, 0), 3), ((1, 1, 2), 1), ((1, 1, 1), 4), ((1, 1, 0), 2), ((1, 0, 2), 2), ((1, 0, 1), 4), ((1, 0, 0), 1), ((0, 1, 1), 2), ((0, 1, 0), 4), ((0, 0, 1), 3), ((0, 0, 0), 4)]"
+     },
+     {
+      "str": "[((2, 2, 1), 2), ((2, 2, 0), 2), ((2, 1, 2), 2), ((2, 1, 1), 1), ((2, 1, 0), 2), ((2, 0, 2), 2), ((2, 0, 1), 4), ((2, 0, 0), 3), ((1, 2, 1), 4), ((1, 2, 0), 3), ((1, 1, 2), 1), ((1, 1, 1), 4), ((1, 1, 0), 2), ((1, 0, 2), 2), ((1, 0, 1), 4), ((1, 0, 0), 1), ((0, 1, 1), 2), ((0, 1, 0), 4), ((0, 0, 1), 3), ((0, 0, 0), 4)]"
+     },
+     {
+      "str": "\\left[ \\left( \\left( 2, \\  2, \\  1\\right), \\  2\\right), \\  \\left( \\left( 2, \\  2, \\  0\\right), \\  2\\right), \\  \\left( \\left( 2, \\  1, \\  2\\right), \\  2\\right), \\  \\left( \\left( 2, \\  1, \\  1\\right), \\  1\\right), \\  \\left( \\left( 2, \\  1, \\  0\\right), \\  2\\right), \\  \\left( \\left( 2, \\  0, \\  2\\right), \\  2\\right), \\  \\left( \\left( 2, \\  0, \\  1\\right), \\  4\\right), \\  \\left( \\left( 2, \\  0, \\  0\\right), \\  3\\right), \\  \\left( \\left( 1, \\  2, \\  1\\right), \\  4\\right), \\  \\left( \\left( 1, \\  2, \\  0\\right), \\  3\\right), \\  \\left( \\left( 1, \\  1, \\  2\\right), \\  1\\right), \\  \\left( \\left( 1, \\  1, \\  1\\right), \\  4\\right), \\  \\left( \\left( 1, \\  1, \\  0\\right), \\  2\\right), \\  \\left( \\left( 1, \\  0, \\  2\\right), \\  2\\right), \\  \\left( \\left( 1, \\  0, \\  1\\right), \\  4\\right), \\  \\left( \\left( 1, \\  0, \\  0\\right), \\  1\\right), \\  \\left( \\left( 0, \\  1, \\  1\\right), \\  2\\right), \\  \\left( \\left( 0, \\  1, \\  0\\right), \\  4\\right), \\  \\left( \\left( 0, \\  0, \\  1\\right), \\  3\\right), \\  \\left( \\left( 0, \\  0, \\  0\\right), \\  4\\right)\\right]"
+     },
+     {
+      "str": "[((2, 2, 1), 2), ((2, 2, 0), 2), ((2, 1, 2), 2), ((2, 1, 1), 1), ((2, 1, 0), 2 ↪\n\n↪ ), ((2, 0, 2), 2), ((2, 0, 1), 4), ((2, 0, 0), 3), ((1, 2, 1), 4), ((1, 2, 0 ↪\n\n↪ ), 3), ((1, 1, 2), 1), ((1, 1, 1), 4), ((1, 1, 0), 2), ((1, 0, 2), 2), ((1,  ↪\n\n↪ 0, 1), 4), ((1, 0, 0), 1), ((0, 1, 1), 2), ((0, 1, 0), 4), ((0, 0, 1), 3), ( ↪\n\n↪ (0, 0, 0), 4)]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_one_p as dmp_one_p\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\nint 0 as int_0\ndmp_one_p([int_3, int_4, int_1], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\ndmp_nth([int_2, int_2, int_1], int_1, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\ndmp_nth([[[int_1, int_1, int_1]], [[int_3], [int_3]]], int_1, int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[1, 1, 1]]"
+     },
+     {
+      "str": "[[1, 1, 1]]"
+     },
+     {
+      "str": "\\left[ \\left[ 1, \\  1, \\  1\\right]\\right]"
+     },
+     {
+      "str": "[[1, 1, 1]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\ndmp_degree([[[int_1, int_2], [int_3]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_tuple as dmp_to_tuple\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\ndmp_to_tuple([int_3, int_3, int_4], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(3, 3, 4)"
+     },
+     {
+      "str": "(3, 3, 4)"
+     },
+     {
+      "str": "\\left( 3, \\  3, \\  4\\right)"
+     },
+     {
+      "str": "(3, 3, 4)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_list_terms as dmp_list_terms\nint 1 as int_1\nint 4 as int_4\nint 3 as int_3\ndmp_list_terms([[int_1, int_1], [int_4, int_3]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[((1, 1), 1), ((1, 0), 1), ((0, 1), 4), ((0, 0), 3)]"
+     },
+     {
+      "str": "[((1, 1), 1), ((1, 0), 1), ((0, 1), 4), ((0, 0), 3)]"
+     },
+     {
+      "str": "\\left[ \\left( \\left( 1, \\  1\\right), \\  1\\right), \\  \\left( \\left( 1, \\  0\\right), \\  1\\right), \\  \\left( \\left( 0, \\  1\\right), \\  4\\right), \\  \\left( \\left( 0, \\  0\\right), \\  3\\right)\\right]"
+     },
+     {
+      "str": "[((1, 1), 1), ((1, 0), 1), ((0, 1), 4), ((0, 0), 3)]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_negative_p as dmp_negative_p\nint 1 as int_1\nint 3 as int_3\nint 0 as int_0\ndmp_negative_p([int_1, int_3], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_strip as dmp_strip\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\ndmp_strip([[[int_4, int_1, int_2]], [[int_2, int_1]], [[int_4], [int_4, int_2, int_4], [int_1]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[4, 1, 2]], [[2, 1]], [[4], [4, 2, 4], [1]]]"
+     },
+     {
+      "str": "[[[4, 1, 2]], [[2, 1]], [[4], [4, 2, 4], [1]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 4, \\  1, \\  2\\right]\\right], \\  \\left[ \\left[ 2, \\  1\\right]\\right], \\  \\left[ \\left[ 4\\right], \\  \\left[ 4, \\  2, \\  4\\right], \\  \\left[ 1\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[4, 1, 2]], [[2, 1]], [[4], [4, 2, 4], [1]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_negative_p as dmp_negative_p\nint 4 as int_4\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\ndmp_negative_p([[[int_4, int_1, int_3], [int_2]], [[int_1, int_1]], [[int_2, int_4], [int_3, int_2, int_1]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_tuple as dmp_to_tuple\nint 2 as int_2\nint 4 as int_4\nint 0 as int_0\ndmp_to_tuple([int_2, int_4, int_2], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(2, 4, 2)"
+     },
+     {
+      "str": "(2, 4, 2)"
+     },
+     {
+      "str": "\\left( 2, \\  4, \\  2\\right)"
+     },
+     {
+      "str": "(2, 4, 2)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\ndmp_slice([[[int_4], [int_3], [int_2]], [[int_4, int_2, int_4], [int_4], [int_4, int_1]], [[int_4, int_3, int_1], [int_2]]], int_0, int_1, int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[4, 2, 8], [4, 3, 8], [4, 5]]]"
+     },
+     {
+      "str": "[[[4, 2, 8], [4, 3, 8], [4, 5]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 4, \\  2, \\  8\\right], \\  \\left[ 4, \\  3, \\  8\\right], \\  \\left[ 4, \\  5\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[4, 2, 8], [4, 3, 8], [4, 5]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nint 4 as int_4\nint 0 as int_0\ndmp_slice([[int_3], [int_2, int_3], [int_1, int_4, int_3]], int_0, int_1, int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[1, 6, 9]]"
+     },
+     {
+      "str": "[[1, 6, 9]]"
+     },
+     {
+      "str": "\\left[ \\left[ 1, \\  6, \\  9\\right]\\right]"
+     },
+     {
+      "str": "[[1, 6, 9]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_strip as dmp_strip\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\ndmp_strip([[[int_2, int_1, int_1], [int_2]], [[int_2]], [[int_3, int_3], [int_3, int_1]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[2, 1, 1], [2]], [[2]], [[3, 3], [3, 1]]]"
+     },
+     {
+      "str": "[[[2, 1, 1], [2]], [[2]], [[3, 3], [3, 1]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 2, \\  1, \\  1\\right], \\  \\left[ 2\\right]\\right], \\  \\left[ \\left[ 2\\right]\\right], \\  \\left[ \\left[ 3, \\  3\\right], \\  \\left[ 3, \\  1\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[2, 1, 1], [2]], [[2]], [[3, 3], [3, 1]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_zero_p as dmp_zero_p\nint 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\ndmp_zero_p([int_4, int_2, int_1], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_one_p as dmp_one_p\nint 1 as int_1\nint 4 as int_4\nint 0 as int_0\ndmp_one_p([int_1, int_4], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 3 as int_3\nint 0 as int_0\nint 1 as int_1\ndmp_slice([int_3], int_0, int_1, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[3]"
+     },
+     {
+      "str": "[3]"
+     },
+     {
+      "str": "\\left[ 3\\right]"
+     },
+     {
+      "str": "[3]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\ndmp_degree([[[int_2], [int_1, int_3, int_3]], [[int_1, int_4, int_3], [int_1]], [[int_1], [int_4]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 2 as int_2\nint 0 as int_0\ndmp_degree([int_2], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 4 as int_4\nint 2 as int_2\nint 1 as int_1\ndmp_nth([[[int_4]], [[int_2, int_2, int_1]]], int_1, int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[4]]"
+     },
+     {
+      "str": "[[4]]"
+     },
+     {
+      "str": "\\left[ \\left[ 4\\right]\\right]"
+     },
+     {
+      "str": "[[4]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_negative_p as dmp_negative_p\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\ndmp_negative_p([[int_3, int_4], [int_1, int_2], [int_3, int_1, int_1]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\ndmp_ground_LC([[int_3, int_4, int_4], [int_4, int_1], [int_3]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_dict as dmp_to_dict\nint 2 as int_2\nint 4 as int_4\nint 1 as int_1\ndmp_to_dict([[int_2, int_4]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0, 0): 4, (0, 1): 2}"
+     },
+     {
+      "str": "{(0, 0): 4, (0, 1): 2}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0, \\  0\\right) : 4, \\  \\left( 0, \\  1\\right) : 2\\right\\}"
+     },
+     {
+      "str": "{(0, 0): 4, (0, 1): 2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_deflate as dmp_deflate\nint 2 as int_2\nint 1 as int_1\ndmp_deflate([[int_2], [int_2, int_2]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "((1, 1), [[2], [2, 2]])"
+     },
+     {
+      "str": "((1, 1), [[2], [2, 2]])"
+     },
+     {
+      "str": "\\left( \\left( 1, \\  1\\right), \\  \\left[ \\left[ 2\\right], \\  \\left[ 2, \\  2\\right]\\right]\\right)"
+     },
+     {
+      "str": "((1, 1), [[2], [2, 2]])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 2 as int_2\nint 4 as int_4\nint 1 as int_1\nint 3 as int_3\ndmp_degree([[[int_2, int_4], [int_1, int_3], [int_3]], [[int_2, int_3], [int_1], [int_2]], [[int_4]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\ndmp_degree([[int_1], [int_1], [int_3, int_4]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_copy as dmp_copy\nint 3 as int_3\nint 0 as int_0\ndmp_copy([int_3], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[3]"
+     },
+     {
+      "str": "[3]"
+     },
+     {
+      "str": "\\left[ 3\\right]"
+     },
+     {
+      "str": "[3]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\ndmp_degree([[[int_2]], [[int_3, int_1]], [[int_3, int_2, int_2], [int_1], [int_2, int_2]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_zero_p as dmp_zero_p\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\ndmp_zero_p([[int_1], [int_2, int_3, int_1], [int_4, int_4, int_3]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_tuple as dmp_to_tuple\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\ndmp_to_tuple([[int_1, int_4], [int_2, int_3], [int_1, int_4]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "((1, 4), (2, 3), (1, 4))"
+     },
+     {
+      "str": "((1, 4), (2, 3), (1, 4))"
+     },
+     {
+      "str": "\\left( \\left( 1, \\  4\\right), \\  \\left( 2, \\  3\\right), \\  \\left( 1, \\  4\\right)\\right)"
+     },
+     {
+      "str": "((1, 4), (2, 3), (1, 4))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_dict as dmp_to_dict\nint 3 as int_3\nint 0 as int_0\ndmp_to_dict([int_3], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0,): 3}"
+     },
+     {
+      "str": "{(0,): 3}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0,\\right) : 3\\right\\}"
+     },
+     {
+      "str": "{(0,): 3}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_dict as dmp_to_dict\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\ndmp_to_dict([int_2, int_2, int_3], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0,): 3, (1,): 2, (2,): 2}"
+     },
+     {
+      "str": "{(0,): 3, (1,): 2, (2,): 2}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0,\\right) : 3, \\  \\left( 1,\\right) : 2, \\  \\left( 2,\\right) : 2\\right\\}"
+     },
+     {
+      "str": "{(0,): 3, (1,): 2, (2,): 2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 4 as int_4\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\ndmp_slice([[int_4, int_2, int_1], [int_4]], int_0, int_1, int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[4, 2, 5]]"
+     },
+     {
+      "str": "[[4, 2, 5]]"
+     },
+     {
+      "str": "\\left[ \\left[ 4, \\  2, \\  5\\right]\\right]"
+     },
+     {
+      "str": "[[4, 2, 5]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 3 as int_3\nint 4 as int_4\nint 2 as int_2\nint 0 as int_0\ndmp_ground_LC([int_3, int_4, int_2], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_in as dmp_degree_in\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\ndmp_degree_in([[int_4, int_2, int_4], [int_3, int_2]], int_1, int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 3 as int_3\nint 2 as int_2\nint 0 as int_0\ndmp_ground_LC([int_3, int_2, int_2], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_zero_p as dmp_zero_p\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nint 1 as int_1\ndmp_zero_p([[int_3, int_2], [int_4, int_1, int_1], [int_4, int_2, int_2]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_zero_p as dmp_zero_p\nint 1 as int_1\nint 4 as int_4\ndmp_zero_p([[int_1, int_4, int_4]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_list_terms as dmp_list_terms\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\ndmp_list_terms([[[int_2, int_1, int_1], [int_1, int_3]], [[int_2], [int_1, int_4, int_2], [int_4, int_4]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[((1, 1, 2), 2), ((1, 1, 1), 1), ((1, 1, 0), 1), ((1, 0, 1), 1), ((1, 0, 0), 3), ((0, 2, 0), 2), ((0, 1, 2), 1), ((0, 1, 1), 4), ((0, 1, 0), 2), ((0, 0, 1), 4), ((0, 0, 0), 4)]"
+     },
+     {
+      "str": "[((1, 1, 2), 2), ((1, 1, 1), 1), ((1, 1, 0), 1), ((1, 0, 1), 1), ((1, 0, 0), 3), ((0, 2, 0), 2), ((0, 1, 2), 1), ((0, 1, 1), 4), ((0, 1, 0), 2), ((0, 0, 1), 4), ((0, 0, 0), 4)]"
+     },
+     {
+      "str": "\\left[ \\left( \\left( 1, \\  1, \\  2\\right), \\  2\\right), \\  \\left( \\left( 1, \\  1, \\  1\\right), \\  1\\right), \\  \\left( \\left( 1, \\  1, \\  0\\right), \\  1\\right), \\  \\left( \\left( 1, \\  0, \\  1\\right), \\  1\\right), \\  \\left( \\left( 1, \\  0, \\  0\\right), \\  3\\right), \\  \\left( \\left( 0, \\  2, \\  0\\right), \\  2\\right), \\  \\left( \\left( 0, \\  1, \\  2\\right), \\  1\\right), \\  \\left( \\left( 0, \\  1, \\  1\\right), \\  4\\right), \\  \\left( \\left( 0, \\  1, \\  0\\right), \\  2\\right), \\  \\left( \\left( 0, \\  0, \\  1\\right), \\  4\\right), \\  \\left( \\left( 0, \\  0, \\  0\\right), \\  4\\right)\\right]"
+     },
+     {
+      "str": "[((1, 1, 2), 2), ((1, 1, 1), 1), ((1, 1, 0), 1), ((1, 0, 1), 1), ((1, 0, 0), 3 ↪\n\n↪ ), ((0, 2, 0), 2), ((0, 1, 2), 1), ((0, 1, 1), 4), ((0, 1, 0), 2), ((0, 0, 1 ↪\n\n↪ ), 4), ((0, 0, 0), 4)]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_list as dmp_degree_list\nint 4 as int_4\nint 1 as int_1\ndmp_degree_list([[int_4], [int_1]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(1, 0)"
+     },
+     {
+      "str": "(1, 0)"
+     },
+     {
+      "str": "\\left( 1, \\  0\\right)"
+     },
+     {
+      "str": "(1, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_negative_p as dmp_negative_p\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nint 1 as int_1\ndmp_negative_p([[[int_3], [int_2, int_4]], [[int_1, int_2, int_4], [int_1, int_1, int_2], [int_2, int_2]], [[int_2], [int_3, int_3]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\ndmp_slice([[[int_3, int_4, int_4]], [[int_4]]], int_0, int_1, int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[3, 4, 8]]]"
+     },
+     {
+      "str": "[[[3, 4, 8]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 3, \\  4, \\  8\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[3, 4, 8]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_in as dmp_degree_in\nint 1 as int_1\ndmp_degree_in([[int_1]], int_1, int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_dict as dmp_to_dict\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\ndmp_to_dict([[[int_2, int_1], [int_3, int_3, int_4], [int_3, int_3, int_1]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0, 0, 0): 1, (0, 0, 1): 3, (0, 0, 2): 3, (0, 1, 0): 4, (0, 1, 1): 3, (0, 1, 2): 3, (0, 2, 0): 1, (0, 2, 1): 2}"
+     },
+     {
+      "str": "{(0, 0, 0): 1, (0, 0, 1): 3, (0, 0, 2): 3, (0, 1, 0): 4, (0, 1, 1): 3, (0, 1, 2): 3, (0, 2, 0): 1, (0, 2, 1): 2}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0, \\  0, \\  0\\right) : 1, \\  \\left( 0, \\  0, \\  1\\right) : 3, \\  \\left( 0, \\  0, \\  2\\right) : 3, \\  \\left( 0, \\  1, \\  0\\right) : 4, \\  \\left( 0, \\  1, \\  1\\right) : 3, \\  \\left( 0, \\  1, \\  2\\right) : 3, \\  \\left( 0, \\  2, \\  0\\right) : 1, \\  \\left( 0, \\  2, \\  1\\right) : 2\\right\\}"
+     },
+     {
+      "str": "{(0, 0, 0): 1, (0, 0, 1): 3, (0, 0, 2): 3, (0, 1, 0): 4, (0, 1, 1): 3, (0, 1,  ↪\n\n↪ 2): 3, (0, 2, 0): 1, (0, 2, 1): 2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\ndmp_degree([[int_3, int_3], [int_4, int_3, int_4], [int_4]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_negative_p as dmp_negative_p\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\nint 0 as int_0\ndmp_negative_p([int_1, int_3, int_2], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_strip as dmp_strip\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\ndmp_strip([[int_4, int_3, int_2], [int_2, int_3], [int_1, int_4, int_4]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[4, 3, 2], [2, 3], [1, 4, 4]]"
+     },
+     {
+      "str": "[[4, 3, 2], [2, 3], [1, 4, 4]]"
+     },
+     {
+      "str": "\\left[ \\left[ 4, \\  3, \\  2\\right], \\  \\left[ 2, \\  3\\right], \\  \\left[ 1, \\  4, \\  4\\right]\\right]"
+     },
+     {
+      "str": "[[4, 3, 2], [2, 3], [1, 4, 4]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_negative_p as dmp_negative_p\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\ndmp_negative_p([[int_1, int_4, int_2], [int_3, int_1, int_4], [int_2, int_4, int_3]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 1 as int_1\nint 0 as int_0\ndmp_slice([int_1], int_0, int_1, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[1]"
+     },
+     {
+      "str": "[1]"
+     },
+     {
+      "str": "\\left[ 1\\right]"
+     },
+     {
+      "str": "[1]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_one_p as dmp_one_p\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nint 1 as int_1\ndmp_one_p([[int_3, int_2], [int_3, int_4], [int_4]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_tuple as dmp_to_tuple\nint 1 as int_1\nint 4 as int_4\nint 0 as int_0\ndmp_to_tuple([int_1, int_4], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(1, 4)"
+     },
+     {
+      "str": "(1, 4)"
+     },
+     {
+      "str": "\\left( 1, \\  4\\right)"
+     },
+     {
+      "str": "(1, 4)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\ndmp_degree([[int_4, int_1, int_2]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_to_tuple as dmp_to_tuple\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\ndmp_to_tuple([[[int_4], [int_3, int_3, int_2], [int_2, int_2, int_3]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(((4,), (3, 3, 2), (2, 2, 3)),)"
+     },
+     {
+      "str": "(((4,), (3, 3, 2), (2, 2, 3)),)"
+     },
+     {
+      "str": "\\left( \\left( \\left( 4,\\right), \\  \\left( 3, \\  3, \\  2\\right), \\  \\left( 2, \\  2, \\  3\\right)\\right),\\right)"
+     },
+     {
+      "str": "(((4,), (3, 3, 2), (2, 2, 3)),)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_zero_p as dmp_zero_p\nint 3 as int_3\nint 0 as int_0\ndmp_zero_p([int_3], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_copy as dmp_copy\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\ndmp_copy([[[int_2], [int_3, int_3], [int_2, int_4, int_4]], [[int_3, int_3]], [[int_3], [int_2, int_1, int_4], [int_4, int_2]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[2], [3, 3], [2, 4, 4]], [[3, 3]], [[3], [2, 1, 4], [4, 2]]]"
+     },
+     {
+      "str": "[[[2], [3, 3], [2, 4, 4]], [[3, 3]], [[3], [2, 1, 4], [4, 2]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 2\\right], \\  \\left[ 3, \\  3\\right], \\  \\left[ 2, \\  4, \\  4\\right]\\right], \\  \\left[ \\left[ 3, \\  3\\right]\\right], \\  \\left[ \\left[ 3\\right], \\  \\left[ 2, \\  1, \\  4\\right], \\  \\left[ 4, \\  2\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[2], [3, 3], [2, 4, 4]], [[3, 3]], [[3], [2, 1, 4], [4, 2]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 2 as int_2\nint 1 as int_1\ndmp_nth([[int_2]], int_1, int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[]"
+     },
+     {
+      "str": "[]"
+     },
+     {
+      "str": "\\left[ \\right]"
+     },
+     {
+      "str": "[]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\nint 0 as int_0\ndmp_slice([[[int_2, int_3, int_4], [int_2, int_2, int_2], [int_4, int_3, int_3]], [[int_1], [int_2, int_3, int_1]]], int_0, int_1, int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[2, 3, 4], [2, 2, 3], [6, 6, 4]]]"
+     },
+     {
+      "str": "[[[2, 3, 4], [2, 2, 3], [6, 6, 4]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 2, \\  3, \\  4\\right], \\  \\left[ 2, \\  2, \\  3\\right], \\  \\left[ 6, \\  6, \\  4\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[2, 3, 4], [2, 2, 3], [6, 6, 4]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree as dmp_degree\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\ndmp_degree([int_3, int_4], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_strip as dmp_strip\nint 1 as int_1\nint 0 as int_0\ndmp_strip([int_1], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[1]"
+     },
+     {
+      "str": "[1]"
+     },
+     {
+      "str": "\\left[ 1\\right]"
+     },
+     {
+      "str": "[1]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\ndmp_ground_LC([[[int_1, int_4, int_4]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_one_p as dmp_one_p\nint 2 as int_2\nint 1 as int_1\nint 4 as int_4\ndmp_one_p([[[int_2, int_1, int_2]], [[int_4], [int_4, int_2]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_in as dmp_degree_in\nint 4 as int_4\nint 0 as int_0\ndmp_degree_in([int_4, int_4], int_0, int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_in as dmp_degree_in\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\ndmp_degree_in([[int_3, int_4], [int_1, int_2, int_1], [int_1]], int_1, int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\nint 0 as int_0\ndmp_nth([int_3, int_4], int_1, int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_slice as dmp_slice\nint 2 as int_2\nint 4 as int_4\nint 0 as int_0\nint 1 as int_1\ndmp_slice([[[int_2, int_2]], [[int_4]]], int_0, int_1, int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[2, 6]]]"
+     },
+     {
+      "str": "[[[2, 6]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 2, \\  6\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[2, 6]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_list as dmp_degree_list\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\ndmp_degree_list([[[int_4, int_3, int_2]], [[int_3, int_1]], [[int_1, int_2, int_1]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(2, 0, 2)"
+     },
+     {
+      "str": "(2, 0, 2)"
+     },
+     {
+      "str": "\\left( 2, \\  0, \\  2\\right)"
+     },
+     {
+      "str": "(2, 0, 2)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_strip as dmp_strip\nint 1 as int_1\nint 2 as int_2\ndmp_strip([[int_1, int_2]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[1, 2]]"
+     },
+     {
+      "str": "[[1, 2]]"
+     },
+     {
+      "str": "\\left[ \\left[ 1, \\  2\\right]\\right]"
+     },
+     {
+      "str": "[[1, 2]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nint 1 as int_1\ndmp_ground_LC([[int_3], [int_2, int_4, int_4], [int_3, int_3]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_deflate as dmp_deflate\nint 2 as int_2\ndmp_deflate([[[int_2]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "((1, 1, 1), [[[2]]])"
+     },
+     {
+      "str": "((1, 1, 1), [[[2]]])"
+     },
+     {
+      "str": "\\left( \\left( 1, \\  1, \\  1\\right), \\  \\left[ \\left[ \\left[ 2\\right]\\right]\\right]\\right)"
+     },
+     {
+      "str": "((1, 1, 1), [[[2]]])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_one_p as dmp_one_p\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nint 2 as int_2\ndmp_one_p([[int_1, int_3, int_4], [int_2, int_4, int_1], [int_3, int_1, int_3]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_list as dmp_degree_list\nint 1 as int_1\nint 0 as int_0\ndmp_degree_list([int_1], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(0,)"
+     },
+     {
+      "str": "(0,)"
+     },
+     {
+      "str": "\\left( 0,\\right)"
+     },
+     {
+      "str": "(0,)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_strip as dmp_strip\nint 1 as int_1\nint 0 as int_0\ndmp_strip([int_1, int_1], int_0)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[1, 1]"
+     },
+     {
+      "str": "[1, 1]"
+     },
+     {
+      "str": "\\left[ 1, \\  1\\right]"
+     },
+     {
+      "str": "[1, 1]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_deflate as dmp_deflate\nint 4 as int_4\nint 3 as int_3\nint 1 as int_1\nint 0 as int_0\ndmp_deflate([int_4, int_3, int_1], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "((1,), [4, 3, 1])"
+     },
+     {
+      "str": "((1,), [4, 3, 1])"
+     },
+     {
+      "str": "\\left( \\left( 1,\\right), \\  \\left[ 4, \\  3, \\  1\\right]\\right)"
+     },
+     {
+      "str": "((1,), [4, 3, 1])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_one_p as dmp_one_p\nint 1 as int_1\nint 0 as int_0\ndmp_one_p([int_1], int_0, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "True"
+     },
+     {
+      "str": "True"
+     },
+     {
+      "str": "\\text{True}"
+     },
+     {
+      "str": "True"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_copy as dmp_copy\nint 4 as int_4\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\ndmp_copy([[[int_4, int_1, int_3], [int_3]]], int_2)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[[4, 1, 3], [3]]]"
+     },
+     {
+      "str": "[[[4, 1, 3], [3]]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\left[ 4, \\  1, \\  3\\right], \\  \\left[ 3\\right]\\right]\\right]"
+     },
+     {
+      "str": "[[[4, 1, 3], [3]]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_nth as dmp_nth\nint 1 as int_1\nint 4 as int_4\ndmp_nth([[int_1, int_4]], int_1, int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[]"
+     },
+     {
+      "str": "[]"
+     },
+     {
+      "str": "\\left[ \\right]"
+     },
+     {
+      "str": "[]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\ndmp_ground_LC([[[int_2, int_3, int_4], [int_3]], [[int_2, int_2]]], int_2, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_one_p as dmp_one_p\nint 4 as int_4\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\ndmp_one_p([[int_4, int_1], [int_4], [int_1, int_3, int_2]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "False"
+     },
+     {
+      "str": "False"
+     },
+     {
+      "str": "\\text{False}"
+     },
+     {
+      "str": "False"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_in as dmp_degree_in\nint 3 as int_3\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\ndmp_degree_in([[int_3, int_1, int_4], [int_2, int_1]], int_1, int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_ground_LC as dmp_ground_LC\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\ndmp_ground_LC([[int_3, int_4, int_3], [int_3, int_3], [int_1, int_1]], int_1, ZZ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "function sympy.polys.densebasic.dmp_degree_list as dmp_degree_list\nint 3 as int_3\nint 1 as int_1\nint 4 as int_4\ndmp_degree_list([[int_3, int_1], [int_3, int_4], [int_3, int_4]], int_1)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(2, 1)"
+     },
+     {
+      "str": "(2, 1)"
+     },
+     {
+      "str": "\\left( 2, \\  1\\right)"
+     },
+     {
+      "str": "(2, 1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[-int_3]], (int_1, int_1), QQ).to_sparse().rep.add(DomainMatrix([[-int_3]], (int_1, int_1), QQ).to_sparse().rep)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: -6}}"
+     },
+     {
+      "str": "{0: {0: -6}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : -6\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: -6}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nDomainMatrix([[QQ(int_1, int_3), int_2, int_2], [int_4, int_2, -int_1], [int_1, QQ(-int_1, int_1), QQ(int_3, int_3)]], (int_3, int_3), QQ).to_list()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[1/3, 2, 2], [4, 2, -1], [1, -1, 1]]"
+     },
+     {
+      "str": "[[1/3, 2, 2], [4, 2, -1], [1, -1, 1]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\mathtt{\\text{1/3}}, \\  2, \\  2\\right], \\  \\left[ 4, \\  2, \\  -1\\right], \\  \\left[ 1, \\  \\mathtt{\\text{-1}}, \\  \\mathtt{\\text{1}}\\right]\\right]"
+     },
+     {
+      "str": "[[1/3, 2, 2], [4, 2, -1], [1, -1, 1]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\nDomainMatrix([[QQ(int_1, int_1), int_1, QQ(-int_2, int_1)], [-int_1, int_3, QQ(int_2, int_2)], [int_1, int_0, int_0]], (int_3, int_3), QQ).to_sparse().to_field()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix({0: {0: 1, 1: 1, 2: -2}, 1: {0: -1, 1: 3, 2: 1}, 2: {0: 1}}, (3, 3), QQ)"
+     },
+     {
+      "str": "DomainMatrix({0: {0: 1, 1: 1, 2: -2}, 1: {0: -1, 1: 3, 2: 1}, 2: {0: 1}}, (3, 3), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix(\\{0: \\{0: 1, 1: 1, 2: -2\\}, 1: \\{0: -1, 1: 3, 2: 1\\}, 2: \\{0: 1\\}\\}, (3, 3), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix({0: {0: 1, 1: 1, 2: -2}, 1: {0: -1, 1: 3, 2: 1}, 2: {0: 1}}, (3,  ↪\n\n↪ 3), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 4 as int_4\nint 2 as int_2\nint 1 as int_1\nDomainMatrix([[QQ(int_4, int_2)]], (int_1, int_1), QQ).to_dense().rep.to_dok()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0, 0): 2}"
+     },
+     {
+      "str": "{(0, 0): 2}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0, \\  0\\right) : \\mathtt{\\text{2}}\\right\\}"
+     },
+     {
+      "str": "{(0, 0): 2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[int_3]], (int_1, int_1), QQ).to_dense().rep.transpose()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[3]]"
+     },
+     {
+      "str": "[[3]]"
+     },
+     {
+      "str": "\\left[ \\left[ 3\\right]\\right]"
+     },
+     {
+      "str": "[[3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[int_3, int_4], [int_1, -int_3]], (int_2, int_2), QQ).to_sparse().sub(DomainMatrix([[int_3, int_4], [int_1, -int_3]], (int_2, int_2), QQ).to_sparse())"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix({}, (2, 2), QQ)"
+     },
+     {
+      "str": "DomainMatrix({}, (2, 2), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix(\\{\\}, (2, 2), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix({}, (2, 2), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[QQ(int_2, int_3), int_1, int_3], [int_1, -int_1, -int_1], [-int_1, QQ(-int_3, int_3), -int_3]], (int_3, int_3), QQ).to_dense().rep.to_ddm()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[2/3, 1, 3], [1, -1, -1], [-1, -1, -3]]"
+     },
+     {
+      "str": "[[2/3, 1, 3], [1, -1, -1], [-1, -1, -3]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\mathtt{\\text{2/3}}, \\  1, \\  3\\right], \\  \\left[ 1, \\  -1, \\  -1\\right], \\  \\left[ -1, \\  \\mathtt{\\text{-1}}, \\  -3\\right]\\right]"
+     },
+     {
+      "str": "[[2/3, 1, 3], [1, -1, -1], [-1, -1, -3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nint 0 as int_0\nDomainMatrix([[QQ(-int_3, int_1), -int_3, int_4], [int_2, QQ(int_4, int_2), QQ(int_4, int_2)], [int_2, -int_1, QQ(-int_1, int_2)]], (int_3, int_3), QQ).extract([int_0], [int_0])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[-3]], (1, 1), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[-3]], (1, 1), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[-3]], (1, 1), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[-3]], (1, 1), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nDomainMatrix([[int_3, QQ(int_1, int_3)], [int_1, int_4]], (int_2, int_2), QQ).to_dense().rep.copy()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[3, 1/3], [1, 4]]"
+     },
+     {
+      "str": "[[3, 1/3], [1, 4]]"
+     },
+     {
+      "str": "\\left[ \\left[ 3, \\  \\mathtt{\\text{1/3}}\\right], \\  \\left[ 1, \\  4\\right]\\right]"
+     },
+     {
+      "str": "[[3, 1/3], [1, 4]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[int_3, -int_1, -int_1], [-int_3, -int_1, -int_2], [QQ(-int_1, int_1), int_3, -int_3]], (int_3, int_3), QQ).to_sparse().rep.convert_to(QQ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: 3, 1: -1, 2: -1}, 1: {0: -3, 1: -1, 2: -2}, 2: {0: -1, 1: 3, 2: -3}}"
+     },
+     {
+      "str": "{0: {0: 3, 1: -1, 2: -1}, 1: {0: -3, 1: -1, 2: -2}, 2: {0: -1, 1: 3, 2: -3}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : 3, \\  1 : -1, \\  2 : -1\\right\\}, \\  1 : \\left\\{ 0 : -3, \\  1 : -1, \\  2 : -2\\right\\}, \\  2 : \\left\\{ 0 : \\mathtt{\\text{-1}}, \\  1 : 3, \\  2 : -3\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: 3, 1: -1, 2: -1}, 1: {0: -3, 1: -1, 2: -2}, 2: {0: -1, 1: 3, 2: -3}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[QQ(-int_3, int_1), QQ(int_3, int_3)], [QQ(-int_2, int_3), int_1]], (int_2, int_2), QQ).to_dok()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0, 0): -3, (0, 1): 1, (1, 0): -2/3, (1, 1): 1}"
+     },
+     {
+      "str": "{(0, 0): -3, (0, 1): 1, (1, 0): -2/3, (1, 1): 1}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0, \\  0\\right) : \\mathtt{\\text{-3}}, \\  \\left( 0, \\  1\\right) : \\mathtt{\\text{1}}, \\  \\left( 1, \\  0\\right) : \\mathtt{\\text{-2/3}}, \\  \\left( 1, \\  1\\right) : 1\\right\\}"
+     },
+     {
+      "str": "{(0, 0): -3, (0, 1): 1, (1, 0): -2/3, (1, 1): 1}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 4 as int_4\nint 3 as int_3\nint 0 as int_0\nDomainMatrix([[QQ(-int_2, int_1), int_4, QQ(int_4, int_1)], [int_4, int_3, int_0], [int_1, QQ(int_1, int_3), QQ(int_0, int_3)]], (int_3, int_3), QQ).to_sparse().add(DomainMatrix([[QQ(-int_2, int_1), int_4, QQ(int_4, int_1)], [int_4, int_3, int_0], [int_1, QQ(int_1, int_3), QQ(int_0, int_3)]], (int_3, int_3), QQ).to_sparse())"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix({0: {0: -4, 1: 8, 2: 8}, 1: {0: 8, 1: 6}, 2: {0: 2, 1: 2/3}}, (3, 3), QQ)"
+     },
+     {
+      "str": "DomainMatrix({0: {0: -4, 1: 8, 2: 8}, 1: {0: 8, 1: 6}, 2: {0: 2, 1: 2/3}}, (3, 3), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix(\\{0: \\{0: -4, 1: 8, 2: 8\\}, 1: \\{0: 8, 1: 6\\}, 2: \\{0: 2, 1: 2/3\\}\\}, (3, 3), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix({0: {0: -4, 1: 8, 2: 8}, 1: {0: 8, 1: 6}, 2: {0: 2, 1: 2/3}}, (3, ↪\n\n↪  3), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[QQ(-int_3, int_3)]], (int_1, int_1), QQ).to_sparse().to_sdm()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: -1}}"
+     },
+     {
+      "str": "{0: {0: -1}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : \\mathtt{\\text{-1}}\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: -1}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 4 as int_4\nint 1 as int_1\nDomainMatrix([[int_4]], (int_1, int_1), QQ).to_flat_nz()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([4], (((0, 0),), (1, 1)))"
+     },
+     {
+      "str": "([4], (((0, 0),), (1, 1)))"
+     },
+     {
+      "str": "\\left( \\left[ 4\\right], \\  \\left( \\left( \\left( 0, \\  0\\right),\\right), \\  \\left( 1, \\  1\\right)\\right)\\right)"
+     },
+     {
+      "str": "([4], (((0, 0),), (1, 1)))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 0 as int_0\nint 3 as int_3\nint 2 as int_2\nDomainMatrix([[int_1, int_0, -int_1], [int_3, -int_3, QQ(-int_1, int_2)], [int_1, int_1, int_0]], (int_3, int_3), QQ).to_sparse().rep.add(DomainMatrix([[int_1, int_0, -int_1], [int_3, -int_3, QQ(-int_1, int_2)], [int_1, int_1, int_0]], (int_3, int_3), QQ).to_sparse().rep)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: 2, 2: -2}, 1: {0: 6, 1: -6, 2: -1}, 2: {0: 2, 1: 2}}"
+     },
+     {
+      "str": "{0: {0: 2, 2: -2}, 1: {0: 6, 1: -6, 2: -1}, 2: {0: 2, 1: 2}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : 2, \\  2 : -2\\right\\}, \\  1 : \\left\\{ 0 : 6, \\  1 : -6, \\  2 : \\mathtt{\\text{-1}}\\right\\}, \\  2 : \\left\\{ 0 : 2, \\  1 : 2\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: 2, 2: -2}, 1: {0: 6, 1: -6, 2: -1}, 2: {0: 2, 1: 2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nDomainMatrix([[int_2]], (int_1, int_1), QQ).extract([int_0], [int_0])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[2]], (1, 1), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[2]], (1, 1), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[2]], (1, 1), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[2]], (1, 1), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 4 as int_4\nint 3 as int_3\nint 1 as int_1\nint 0 as int_0\nint 2 as int_2\nDomainMatrix([[int_4, -int_3, -int_1], [int_0, int_4, -int_2], [-int_1, int_0, -int_3]], (int_3, int_3), QQ).to_flat_nz()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([4, -3, -1, 4, -2, -1, -3], (((0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 0), (2, 2)), (3, 3)))"
+     },
+     {
+      "str": "([4, -3, -1, 4, -2, -1, -3], (((0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 0), (2, 2)), (3, 3)))"
+     },
+     {
+      "str": "\\left( \\left[ 4, \\  -3, \\  -1, \\  4, \\  -2, \\  -1, \\  -3\\right], \\  \\left( \\left( \\left( 0, \\  0\\right), \\  \\left( 0, \\  1\\right), \\  \\left( 0, \\  2\\right), \\  \\left( 1, \\  1\\right), \\  \\left( 1, \\  2\\right), \\  \\left( 2, \\  0\\right), \\  \\left( 2, \\  2\\right)\\right), \\  \\left( 3, \\  3\\right)\\right)\\right)"
+     },
+     {
+      "str": "([4, -3, -1, 4, -2, -1, -3], (((0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 0), ↪\n\n↪  (2, 2)), (3, 3)))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\nDomainMatrix([[int_0, int_1, QQ(-int_3, int_2)], [int_0, int_0, int_2], [int_3, int_2, -int_2]], (int_3, int_3), QQ).extract([int_0], [int_0])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[0]], (1, 1), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[0]], (1, 1), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[0]], (1, 1), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[0]], (1, 1), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nDomainMatrix([[int_2]], (int_1, int_1), QQ).to_ddm()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[2]]"
+     },
+     {
+      "str": "[[2]]"
+     },
+     {
+      "str": "\\left[ \\left[ 2\\right]\\right]"
+     },
+     {
+      "str": "[[2]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 3 as int_3\nint 2 as int_2\nDomainMatrix([[int_0, -int_3], [-int_2, int_3]], (int_2, int_2), QQ).to_list()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[0, -3], [-2, 3]]"
+     },
+     {
+      "str": "[[0, -3], [-2, 3]]"
+     },
+     {
+      "str": "\\left[ \\left[ 0, \\  -3\\right], \\  \\left[ -2, \\  3\\right]\\right]"
+     },
+     {
+      "str": "[[0, -3], [-2, 3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\nDomainMatrix([[int_2, QQ(int_2, int_1), QQ(int_2, int_3)], [-int_1, int_1, int_4], [int_3, int_0, -int_1]], (int_3, int_3), QQ).to_sparse().rep.to_list()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[2, 2, 2/3], [-1, 1, 4], [3, 0, -1]]"
+     },
+     {
+      "str": "[[2, 2, 2/3], [-1, 1, 4], [3, 0, -1]]"
+     },
+     {
+      "str": "\\left[ \\left[ 2, \\  \\mathtt{\\text{2}}, \\  \\mathtt{\\text{2/3}}\\right], \\  \\left[ -1, \\  1, \\  4\\right], \\  \\left[ 3, \\  \\mathtt{\\text{0}}, \\  -1\\right]\\right]"
+     },
+     {
+      "str": "[[2, 2, 2/3], [-1, 1, 4], [3, 0, -1]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 1 as int_1\nDomainMatrix([[int_0]], (int_1, int_1), QQ).to_dense().rep.to_sdm()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{}"
+     },
+     {
+      "str": "{}"
+     },
+     {
+      "str": "\\left\\{ \\right\\}"
+     },
+     {
+      "str": "{}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nDomainMatrix([[-int_3, QQ(int_1, int_2), int_4], [QQ(-int_2, int_1), int_2, -int_3], [int_4, -int_1, -int_1]], (int_3, int_3), QQ).add(DomainMatrix([[-int_3, QQ(int_1, int_2), int_4], [QQ(-int_2, int_1), int_2, -int_3], [int_4, -int_1, -int_1]], (int_3, int_3), QQ))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[-6, 1, 8], [-4, 4, -6], [8, -2, -2]], (3, 3), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[-6, 1, 8], [-4, 4, -6], [8, -2, -2]], (3, 3), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[-6, 1, 8], [-4, 4, -6], [8, -2, -2]], (3, 3), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[-6, 1, 8], [-4, 4, -6], [8, -2, -2]], (3, 3), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 4 as int_4\nDomainMatrix([[QQ(int_2, int_1), QQ(-int_1, int_2)], [int_4, -int_1]], (int_2, int_2), QQ).to_sparse().rep.det()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "\\mathtt{\\text{0}}"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nDomainMatrix([[QQ(-int_3, int_3), -int_1, -int_2], [int_3, int_3, int_2], [int_4, QQ(int_4, int_3), QQ(-int_3, int_1)]], (int_3, int_3), QQ).to_sparse().rep.to_list_flat()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[-1, -1, -2, 3, 3, 2, 4, 4/3, -3]"
+     },
+     {
+      "str": "[-1, -1, -2, 3, 3, 2, 4, 4/3, -3]"
+     },
+     {
+      "str": "\\left[ \\mathtt{\\text{-1}}, \\  -1, \\  -2, \\  3, \\  3, \\  2, \\  4, \\  \\mathtt{\\text{4/3}}, \\  \\mathtt{\\text{-3}}\\right]"
+     },
+     {
+      "str": "[-1, -1, -2, 3, 3, 2, 4, 4/3, -3]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\nint 1 as int_1\nDomainMatrix([[int_2, QQ(int_2, int_3), QQ(int_0, int_3)], [int_0, QQ(int_2, int_1), QQ(-int_3, int_2)], [QQ(int_3, int_2), int_1, -int_3]], (int_3, int_3), QQ).to_dense().rep.copy()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[2, 2/3, 0], [0, 2, -3/2], [3/2, 1, -3]]"
+     },
+     {
+      "str": "[[2, 2/3, 0], [0, 2, -3/2], [3/2, 1, -3]]"
+     },
+     {
+      "str": "\\left[ \\left[ 2, \\  \\mathtt{\\text{2/3}}, \\  \\mathtt{\\text{0}}\\right], \\  \\left[ 0, \\  \\mathtt{\\text{2}}, \\  \\mathtt{\\text{-3/2}}\\right], \\  \\left[ \\mathtt{\\text{3/2}}, \\  1, \\  -3\\right]\\right]"
+     },
+     {
+      "str": "[[2, 2/3, 0], [0, 2, -3/2], [3/2, 1, -3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nDomainMatrix([[QQ(int_1, int_2), QQ(int_4, int_1)], [-int_1, QQ(-int_2, int_1)]], (int_2, int_2), QQ).to_sparse().rep.add(DomainMatrix([[QQ(int_1, int_2), QQ(int_4, int_1)], [-int_1, QQ(-int_2, int_1)]], (int_2, int_2), QQ).to_sparse().rep)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: 1, 1: 8}, 1: {0: -2, 1: -4}}"
+     },
+     {
+      "str": "{0: {0: 1, 1: 8}, 1: {0: -2, 1: -4}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : \\mathtt{\\text{1}}, \\  1 : \\mathtt{\\text{8}}\\right\\}, \\  1 : \\left\\{ 0 : -2, \\  1 : \\mathtt{\\text{-4}}\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: 1, 1: 8}, 1: {0: -2, 1: -4}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 4 as int_4\nint 0 as int_0\nDomainMatrix([[QQ(-int_2, int_1), QQ(int_4, int_2)], [-int_1, int_0]], (int_2, int_2), QQ).to_sparse().neg()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix({0: {0: 2, 1: -2}, 1: {0: 1}}, (2, 2), QQ)"
+     },
+     {
+      "str": "DomainMatrix({0: {0: 2, 1: -2}, 1: {0: 1}}, (2, 2), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix(\\{0: \\{0: 2, 1: -2\\}, 1: \\{0: 1\\}\\}, (2, 2), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix({0: {0: 2, 1: -2}, 1: {0: 1}}, (2, 2), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 2 as int_2\nint 4 as int_4\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[QQ(int_0, int_2), int_4, int_0], [int_3, QQ(int_4, int_1), -int_1], [int_3, -int_3, -int_1]], (int_3, int_3), QQ).to_dense().rep.sub(DomainMatrix([[QQ(int_0, int_2), int_4, int_0], [int_3, QQ(int_4, int_1), -int_1], [int_3, -int_3, -int_1]], (int_3, int_3), QQ).to_dense().rep)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[0, 0, 0], [0, 0, 0], [0, 0, 0]]"
+     },
+     {
+      "str": "[[0, 0, 0], [0, 0, 0], [0, 0, 0]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\mathtt{\\text{0}}, \\  0, \\  0\\right], \\  \\left[ 0, \\  \\mathtt{\\text{0}}, \\  0\\right], \\  \\left[ 0, \\  0, \\  0\\right]\\right]"
+     },
+     {
+      "str": "[[0, 0, 0], [0, 0, 0], [0, 0, 0]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nint 0 as int_0\nDomainMatrix([[-int_1, QQ(-int_2, int_1)], [int_4, int_0]], (int_2, int_2), QQ).to_dense().rep.det()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "8"
+     },
+     {
+      "str": "8"
+     },
+     {
+      "str": "\\mathtt{\\text{8}}"
+     },
+     {
+      "str": "8"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\nDomainMatrix([[QQ(int_0, int_1), -int_1, int_0], [-int_1, -int_3, int_3], [QQ(-int_3, int_3), QQ(int_0, int_3), -int_2]], (int_3, int_3), QQ).to_dense().rep.to_list()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[0, -1, 0], [-1, -3, 3], [-1, 0, -2]]"
+     },
+     {
+      "str": "[[0, -1, 0], [-1, -3, 3], [-1, 0, -2]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\mathtt{\\text{0}}, \\  -1, \\  0\\right], \\  \\left[ -1, \\  -3, \\  3\\right], \\  \\left[ \\mathtt{\\text{-1}}, \\  \\mathtt{\\text{0}}, \\  -2\\right]\\right]"
+     },
+     {
+      "str": "[[0, -1, 0], [-1, -3, 3], [-1, 0, -2]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nint 0 as int_0\nint 1 as int_1\nDomainMatrix([[-int_3, -int_2, int_4], [QQ(int_0, int_1), int_1, int_3], [QQ(-int_1, int_3), QQ(int_2, int_3), QQ(int_4, int_2)]], (int_3, int_3), QQ).to_sparse().rep.to_dod()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: -3, 1: -2, 2: 4}, 1: {1: 1, 2: 3}, 2: {0: -1/3, 1: 2/3, 2: 2}}"
+     },
+     {
+      "str": "{0: {0: -3, 1: -2, 2: 4}, 1: {1: 1, 2: 3}, 2: {0: -1/3, 1: 2/3, 2: 2}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : -3, \\  1 : -2, \\  2 : 4\\right\\}, \\  1 : \\left\\{ 1 : 1, \\  2 : 3\\right\\}, \\  2 : \\left\\{ 0 : \\mathtt{\\text{-1/3}}, \\  1 : \\mathtt{\\text{2/3}}, \\  2 : \\mathtt{\\text{2}}\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: -3, 1: -2, 2: 4}, 1: {1: 1, 2: 3}, 2: {0: -1/3, 1: 2/3, 2: 2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[int_3, int_0, int_1], [-int_1, QQ(int_1, int_3), QQ(-int_2, int_2)], [-int_1, int_1, int_1]], (int_3, int_3), QQ).to_list_flat()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[3, 0, 1, -1, 1/3, -1, -1, 1, 1]"
+     },
+     {
+      "str": "[3, 0, 1, -1, 1/3, -1, -1, 1, 1]"
+     },
+     {
+      "str": "\\left[ 3, \\  0, \\  1, \\  -1, \\  \\mathtt{\\text{1/3}}, \\  \\mathtt{\\text{-1}}, \\  -1, \\  1, \\  1\\right]"
+     },
+     {
+      "str": "[3, 0, 1, -1, 1/3, -1, -1, 1, 1]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 0 as int_0\nDomainMatrix([[int_1]], (int_1, int_1), QQ).extract([int_0], [int_0])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[1]], (1, 1), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[1]], (1, 1), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[1]], (1, 1), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[1]], (1, 1), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[int_0, int_0, int_4], [int_0, -int_2, -int_3], [int_3, -int_1, -int_1]], (int_3, int_3), QQ).to_sparse().rep.transpose()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{2: {0: 4, 1: -3, 2: -1}, 1: {1: -2, 2: -1}, 0: {2: 3}}"
+     },
+     {
+      "str": "{0: {2: 3}, 1: {1: -2, 2: -1}, 2: {0: 4, 1: -3, 2: -1}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 2 : 3\\right\\}, \\  1 : \\left\\{ 1 : -2, \\  2 : -1\\right\\}, \\  2 : \\left\\{ 0 : 4, \\  1 : -3, \\  2 : -1\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {2: 3}, 1: {1: -2, 2: -1}, 2: {0: 4, 1: -3, 2: -1}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[int_3]], (int_1, int_1), QQ).copy()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[3]], (1, 1), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[3]], (1, 1), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[3]], (1, 1), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[3]], (1, 1), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[-int_1, -int_1], [int_1, int_1]], (int_2, int_2), QQ).to_dense().rep.det()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "0"
+     },
+     {
+      "str": "\\mathtt{\\text{0}}"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 4 as int_4\nint 3 as int_3\nDomainMatrix([[-int_2, int_4], [-int_3, int_2]], (int_2, int_2), QQ).to_list()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[-2, 4], [-3, 2]]"
+     },
+     {
+      "str": "[[-2, 4], [-3, 2]]"
+     },
+     {
+      "str": "\\left[ \\left[ -2, \\  4\\right], \\  \\left[ -3, \\  2\\right]\\right]"
+     },
+     {
+      "str": "[[-2, 4], [-3, 2]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[int_3]], (int_1, int_1), QQ).to_dok()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0, 0): 3}"
+     },
+     {
+      "str": "{(0, 0): 3}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0, \\  0\\right) : 3\\right\\}"
+     },
+     {
+      "str": "{(0, 0): 3}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 0 as int_0\nint 2 as int_2\nint 1 as int_1\nDomainMatrix([[int_3, QQ(int_0, int_2), QQ(-int_1, int_3)], [QQ(int_1, int_3), QQ(-int_2, int_3), int_3], [int_0, -int_1, QQ(int_0, int_2)]], (int_3, int_3), QQ).to_dense().rep.copy()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[3, 0, -1/3], [1/3, -2/3, 3], [0, -1, 0]]"
+     },
+     {
+      "str": "[[3, 0, -1/3], [1/3, -2/3, 3], [0, -1, 0]]"
+     },
+     {
+      "str": "\\left[ \\left[ 3, \\  \\mathtt{\\text{0}}, \\  \\mathtt{\\text{-1/3}}\\right], \\  \\left[ \\mathtt{\\text{1/3}}, \\  \\mathtt{\\text{-2/3}}, \\  3\\right], \\  \\left[ 0, \\  -1, \\  \\mathtt{\\text{0}}\\right]\\right]"
+     },
+     {
+      "str": "[[3, 0, -1/3], [1/3, -2/3, 3], [0, -1, 0]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 4 as int_4\nint 1 as int_1\nint 3 as int_3\nint 2 as int_2\nDomainMatrix([[int_4, -int_1], [-int_3, -int_3]], (int_2, int_2), QQ).to_dense().rep.neg()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[-4, 1], [3, 3]]"
+     },
+     {
+      "str": "[[-4, 1], [3, 3]]"
+     },
+     {
+      "str": "\\left[ \\left[ -4, \\  1\\right], \\  \\left[ 3, \\  3\\right]\\right]"
+     },
+     {
+      "str": "[[-4, 1], [3, 3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nDomainMatrix([[-int_2]], (int_1, int_1), QQ).convert_to(QQ)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[-2]], (1, 1), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[-2]], (1, 1), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[-2]], (1, 1), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[-2]], (1, 1), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 3 as int_3\nint 2 as int_2\nDomainMatrix([[QQ(int_0, int_3), QQ(int_0, int_2)], [int_2, int_2]], (int_2, int_2), QQ).to_sparse().rep.transpose()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {1: 2}, 1: {1: 2}}"
+     },
+     {
+      "str": "{0: {1: 2}, 1: {1: 2}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 1 : 2\\right\\}, \\  1 : \\left\\{ 1 : 2\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {1: 2}, 1: {1: 2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nDomainMatrix([[-int_3, QQ(-int_1, int_2)], [int_4, QQ(-int_2, int_3)]], (int_2, int_2), QQ).to_dense().rep.transpose()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[-3, 4], [-1/2, -2/3]]"
+     },
+     {
+      "str": "[[-3, 4], [-1/2, -2/3]]"
+     },
+     {
+      "str": "\\left[ \\left[ -3, \\  4\\right], \\  \\left[ \\mathtt{\\text{-1/2}}, \\  \\mathtt{\\text{-2/3}}\\right]\\right]"
+     },
+     {
+      "str": "[[-3, 4], [-1/2, -2/3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\nDomainMatrix([[int_1, int_2], [-int_3, int_4]], (int_2, int_2), QQ).to_sparse().extract([int_0], [int_0])"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix({0: {0: 1}}, (1, 1), QQ)"
+     },
+     {
+      "str": "DomainMatrix({0: {0: 1}}, (1, 1), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix(\\{0: \\{0: 1\\}\\}, (1, 1), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix({0: {0: 1}}, (1, 1), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[QQ(int_2, int_3), int_1, int_2], [-int_3, -int_2, -int_3], [int_2, QQ(int_2, int_1), int_2]], (int_3, int_3), QQ).to_dense().rep.transpose()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[2/3, -3, 2], [1, -2, 2], [2, -3, 2]]"
+     },
+     {
+      "str": "[[2/3, -3, 2], [1, -2, 2], [2, -3, 2]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\mathtt{\\text{2/3}}, \\  -3, \\  2\\right], \\  \\left[ 1, \\  -2, \\  \\mathtt{\\text{2}}\\right], \\  \\left[ 2, \\  -3, \\  2\\right]\\right]"
+     },
+     {
+      "str": "[[2/3, -3, 2], [1, -2, 2], [2, -3, 2]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nDomainMatrix([[int_4, QQ(-int_3, int_2), int_2], [-int_1, int_3, QQ(int_3, int_2)], [int_1, QQ(-int_3, int_3), QQ(int_0, int_2)]], (int_3, int_3), QQ).to_dense().rep.to_ddm()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[4, -3/2, 2], [-1, 3, 3/2], [1, -1, 0]]"
+     },
+     {
+      "str": "[[4, -3/2, 2], [-1, 3, 3/2], [1, -1, 0]]"
+     },
+     {
+      "str": "\\left[ \\left[ 4, \\  \\mathtt{\\text{-3/2}}, \\  2\\right], \\  \\left[ -1, \\  3, \\  \\mathtt{\\text{3/2}}\\right], \\  \\left[ 1, \\  \\mathtt{\\text{-1}}, \\  \\mathtt{\\text{0}}\\right]\\right]"
+     },
+     {
+      "str": "[[4, -3/2, 2], [-1, 3, 3/2], [1, -1, 0]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nDomainMatrix([[-int_2, QQ(-int_1, int_2), int_3], [int_1, int_1, -int_2], [int_4, QQ(int_1, int_1), -int_2]], (int_3, int_3), QQ).to_sparse().to_ddm()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[-2, -1/2, 3], [1, 1, -2], [4, 1, -2]]"
+     },
+     {
+      "str": "[[-2, -1/2, 3], [1, 1, -2], [4, 1, -2]]"
+     },
+     {
+      "str": "\\left[ \\left[ -2, \\  \\mathtt{\\text{-1/2}}, \\  3\\right], \\  \\left[ 1, \\  1, \\  -2\\right], \\  \\left[ 4, \\  \\mathtt{\\text{1}}, \\  -2\\right]\\right]"
+     },
+     {
+      "str": "[[-2, -1/2, 3], [1, 1, -2], [4, 1, -2]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\nDomainMatrix([[-int_1, QQ(int_2, int_1), QQ(-int_3, int_2)], [QQ(-int_1, int_1), int_3, int_0], [QQ(-int_1, int_3), QQ(-int_2, int_2), QQ(int_0, int_2)]], (int_3, int_3), QQ).to_dense().rep.neg()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[1, -2, 3/2], [1, -3, 0], [1/3, 1, 0]]"
+     },
+     {
+      "str": "[[1, -2, 3/2], [1, -3, 0], [1/3, 1, 0]]"
+     },
+     {
+      "str": "\\left[ \\left[ 1, \\  \\mathtt{\\text{-2}}, \\  \\mathtt{\\text{3/2}}\\right], \\  \\left[ \\mathtt{\\text{1}}, \\  -3, \\  0\\right], \\  \\left[ \\mathtt{\\text{1/3}}, \\  \\mathtt{\\text{1}}, \\  \\mathtt{\\text{0}}\\right]\\right]"
+     },
+     {
+      "str": "[[1, -2, 3/2], [1, -3, 0], [1/3, 1, 0]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 1 as int_1\nint 0 as int_0\nDomainMatrix([[int_2, -int_3, int_4], [QQ(int_1, int_1), -int_3, -int_2], [-int_1, int_0, int_1]], (int_3, int_3), QQ).to_sparse().rep.nnz()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "8"
+     },
+     {
+      "str": "8"
+     },
+     {
+      "str": "8"
+     },
+     {
+      "str": "8"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nint 0 as int_0\nint 2 as int_2\nDomainMatrix([[QQ(int_3, int_1), int_0], [int_0, QQ(int_1, int_3)]], (int_2, int_2), QQ).to_dense().rep.add(DomainMatrix([[QQ(int_3, int_1), int_0], [int_0, QQ(int_1, int_3)]], (int_2, int_2), QQ).to_dense().rep)"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[6, 0], [0, 2/3]]"
+     },
+     {
+      "str": "[[6, 0], [0, 2/3]]"
+     },
+     {
+      "str": "\\left[ \\left[ \\mathtt{\\text{6}}, \\  0\\right], \\  \\left[ 0, \\  \\mathtt{\\text{2/3}}\\right]\\right]"
+     },
+     {
+      "str": "[[6, 0], [0, 2/3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 2 as int_2\nDomainMatrix([[-int_3, -int_2], [QQ(int_3, int_3), int_2]], (int_2, int_2), QQ).to_dense().rep.to_dok()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0, 0): -3, (0, 1): -2, (1, 0): 1, (1, 1): 2}"
+     },
+     {
+      "str": "{(0, 0): -3, (0, 1): -2, (1, 0): 1, (1, 1): 2}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0, \\  0\\right) : -3, \\  \\left( 0, \\  1\\right) : -2, \\  \\left( 1, \\  0\\right) : \\mathtt{\\text{1}}, \\  \\left( 1, \\  1\\right) : 2\\right\\}"
+     },
+     {
+      "str": "{(0, 0): -3, (0, 1): -2, (1, 0): 1, (1, 1): 2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 4 as int_4\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[QQ(int_4, int_3), int_4, int_4], [QQ(-int_1, int_3), int_1, int_3], [int_1, -int_3, QQ(-int_3, int_2)]], (int_3, int_3), QQ).to_sparse().to_flat_nz()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "([4/3, 4, 4, -1/3, 1, 3, 1, -3, -3/2], (((0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)), (3, 3)))"
+     },
+     {
+      "str": "([4/3, 4, 4, -1/3, 1, 3, 1, -3, -3/2], (((0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)), (3, 3)))"
+     },
+     {
+      "str": "\\left( \\left[ \\mathtt{\\text{4/3}}, \\  4, \\  4, \\  \\mathtt{\\text{-1/3}}, \\  1, \\  3, \\  1, \\  -3, \\  \\mathtt{\\text{-3/2}}\\right], \\  \\left( \\left( \\left( 0, \\  0\\right), \\  \\left( 0, \\  1\\right), \\  \\left( 0, \\  2\\right), \\  \\left( 1, \\  0\\right), \\  \\left( 1, \\  1\\right), \\  \\left( 1, \\  2\\right), \\  \\left( 2, \\  0\\right), \\  \\left( 2, \\  1\\right), \\  \\left( 2, \\  2\\right)\\right), \\  \\left( 3, \\  3\\right)\\right)\\right)"
+     },
+     {
+      "str": "([4/3, 4, 4, -1/3, 1, 3, 1, -3, -3/2], (((0, 0), (0, 1), (0, 2), (1, 0), (1, 1 ↪\n\n↪ ), (1, 2), (2, 0), (2, 1), (2, 2)), (3, 3)))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 4 as int_4\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[int_4, QQ(int_4, int_3), -int_1], [int_3, -int_2, -int_3], [-int_3, -int_3, int_1]], (int_3, int_3), QQ).to_dok()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{(0, 0): 4, (0, 1): 4/3, (0, 2): -1, (1, 0): 3, (1, 1): -2, (1, 2): -3, (2, 0): -3, (2, 1): -3, (2, 2): 1}"
+     },
+     {
+      "str": "{(0, 0): 4, (0, 1): 4/3, (0, 2): -1, (1, 0): 3, (1, 1): -2, (1, 2): -3, (2, 0): -3, (2, 1): -3, (2, 2): 1}"
+     },
+     {
+      "str": "\\left\\{ \\left( 0, \\  0\\right) : 4, \\  \\left( 0, \\  1\\right) : \\mathtt{\\text{4/3}}, \\  \\left( 0, \\  2\\right) : -1, \\  \\left( 1, \\  0\\right) : 3, \\  \\left( 1, \\  1\\right) : -2, \\  \\left( 1, \\  2\\right) : -3, \\  \\left( 2, \\  0\\right) : -3, \\  \\left( 2, \\  1\\right) : -3, \\  \\left( 2, \\  2\\right) : 1\\right\\}"
+     },
+     {
+      "str": "{(0, 0): 4, (0, 1): 4/3, (0, 2): -1, (1, 0): 3, (1, 1): -2, (1, 2): -3, (2, 0) ↪\n\n↪ : -3, (2, 1): -3, (2, 2): 1}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\nDomainMatrix([[-int_2, -int_2, QQ(int_1, int_3)], [int_2, QQ(-int_1, int_3), int_2], [int_3, QQ(int_4, int_1), int_0]], (int_3, int_3), QQ).charpoly()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[1, 7/3, -13/3, -7]"
+     },
+     {
+      "str": "[1, 7/3, -13/3, -7]"
+     },
+     {
+      "str": "\\left[ \\mathtt{\\text{1}}, \\  \\mathtt{\\text{7/3}}, \\  \\mathtt{\\text{-13/3}}, \\  \\mathtt{\\text{-7}}\\right]"
+     },
+     {
+      "str": "[1, 7/3, -13/3, -7]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 0 as int_0\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nDomainMatrix([[int_0, QQ(int_0, int_2), int_0], [QQ(int_1, int_2), QQ(-int_3, int_3), int_1], [-int_1, QQ(-int_3, int_2), QQ(int_2, int_3)]], (int_3, int_3), QQ).to_dense().rep.neg()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "[[0, 0, 0], [-1/2, 1, -1], [1, 3/2, -2/3]]"
+     },
+     {
+      "str": "[[0, 0, 0], [-1/2, 1, -1], [1, 3/2, -2/3]]"
+     },
+     {
+      "str": "\\left[ \\left[ 0, \\  \\mathtt{\\text{0}}, \\  0\\right], \\  \\left[ \\mathtt{\\text{-1/2}}, \\  \\mathtt{\\text{1}}, \\  -1\\right], \\  \\left[ 1, \\  \\mathtt{\\text{3/2}}, \\  \\mathtt{\\text{-2/3}}\\right]\\right]"
+     },
+     {
+      "str": "[[0, 0, 0], [-1/2, 1, -1], [1, 3/2, -2/3]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\nDomainMatrix([[-int_2, QQ(int_1, int_3), int_1], [QQ(int_1, int_3), int_4, QQ(int_0, int_3)], [int_1, int_0, -int_1]], (int_3, int_3), QQ).transpose()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[-2, 1/3, 1], [1/3, 4, 0], [1, 0, -1]], (3, 3), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[-2, 1/3, 1], [1/3, 4, 0], [1, 0, -1]], (3, 3), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[-2, 1/3, 1], [1/3, 4, 0], [1, 0, -1]], (3, 3), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[-2, 1/3, 1], [1/3, 4, 0], [1, 0, -1]], (3, 3), QQ)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[-int_3]], (int_1, int_1), QQ).to_dense().rep.det()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "-3"
+     },
+     {
+      "str": "-3"
+     },
+     {
+      "str": "\\mathtt{\\text{-3}}"
+     },
+     {
+      "str": "-3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 1 as int_1\nDomainMatrix([[-int_3]], (int_1, int_1), QQ).to_sparse().rep.neg()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "{0: {0: 3}}"
+     },
+     {
+      "str": "{0: {0: 3}}"
+     },
+     {
+      "str": "\\left\\{ 0 : \\left\\{ 0 : 3\\right\\}\\right\\}"
+     },
+     {
+      "str": "{0: {0: 3}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "code",
+   "args": [
+    {
+     "str": "class sympy.polys.matrices.domainmatrix.DomainMatrix as DomainMatrix\nint 3 as int_3\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nDomainMatrix([[-int_3, int_0], [int_1, QQ(int_1, int_1)]], (int_2, int_2), QQ).copy()"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "DomainMatrix([[-3, 0], [1, 1]], (2, 2), QQ)"
+     },
+     {
+      "str": "DomainMatrix([[-3, 0], [1, 1]], (2, 2), QQ)"
+     },
+     {
+      "str": "\\mathtt{\\text{DomainMatrix([[-3, 0], [1, 1]], (2, 2), QQ)}}"
+     },
+     {
+      "str": "DomainMatrix([[-3, 0], [1, 1]], (2, 2), QQ)"
+     }
+    ]
+   }
+  }
+ ]
+}
