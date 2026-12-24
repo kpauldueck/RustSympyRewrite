@@ -34,7 +34,8 @@ impl PSpaceOps for PSpaces {
     fn domain(&self, ps: &Expr) -> Expr {
         let rvs = random_symbols(ps.arg(1));
         if rvs.is_empty() {
-            not_ported("class SingleDomain");
+            let set = distribution_set(ps.arg(1));
+            return crate::construct::raw(C::SingleDomain, vec![ps.arg(0).clone(), set]);
         }
         rv::product_domain(rvs.iter().map(|r| rv::domain(pspace_of(r))).collect())
     }
