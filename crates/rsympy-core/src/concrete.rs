@@ -682,3 +682,31 @@ pub(crate) fn product_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
         &[tuple(vec![h, a.clone(), b.clone()])],
     ))
 }
+
+/// `AddWithLimits._eval_factor()`: factors free of the variables move out.
+pub(crate) fn eval_factor(e: &Expr) -> Expr {
+    use crate::polys::polytools::factor;
+    let (cls, function, limits) = (e.cls(), e.arg(0), limits(e));
+    let (last, inner) = limits.split_last().expect("at least one limit");
+    if inner.is_empty() {
+        let summand = factor(function);
+        if summand.is_Mul() {
+            let x = last.arg(0);
+            let (out, rest): (Vec<Expr>, Vec<Expr>) =
+                summand.args().iter().cloned().partition(|w| {
+                    w.is_commutative() == Some(true) && !w.free_symbols().contains(x)
+                });
+            let rest = with_limits(cls, &crate::mul::mul(rest), limits);
+            return ops::mul(&crate::mul::mul(out), &rest);
+        }
+    } else {
+        let summand = factor(&with_limits(cls, function, inner));
+        if !has(&summand, &[Pattern::Expr(last.arg(0).clone())]) {
+            let one = with_limits(cls, &s::one(), std::slice::from_ref(last));
+            return ops::mul(&one.doit(&Hints::default()), &summand);
+        } else if summand.is_Mul() {
+            return factor(&with_limits(cls, &summand, std::slice::from_ref(last)));
+        }
+    }
+    e.clone()
+}

@@ -28,7 +28,6 @@ use crate::polys::polytools;
 use crate::py::PyDict;
 use crate::relational::{canonical, equality, eval_relation, negated, new_rel, reversed, strict};
 use crate::simplify::{SimplifyOptions, simplify_with};
-use crate::univariate::{NoCoeffs, poly_coeffs};
 
 /// `simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {

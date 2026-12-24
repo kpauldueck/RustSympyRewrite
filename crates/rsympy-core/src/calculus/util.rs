@@ -14,6 +14,7 @@ use crate::facts::Fact;
 use crate::functions::trigonometric::period as trig_period;
 use crate::functions::{Hints, call, im, re};
 use crate::generated::{ClassId as C, Tag};
+use crate::kind::{Kind, kind};
 use crate::limit::compute_limit;
 use crate::numbers::{equal_valued, py_eq, s};
 use crate::ops;
@@ -358,8 +359,7 @@ pub fn not_empty_in(finset_intersection: &Expr, syms: &[Expr]) -> Option<Expr> {
 /// `periodicity(f, symbol, check)`: a period of `f`, zero for a constant,
 /// `None` when it is aperiodic or has a complex period.
 pub fn periodicity(f: &Expr, symbol: &Expr, check: bool) -> Option<Expr> {
-    // symbol.kind is NumberKind
-    if symbol.is_commutative() != Some(true) {
+    if kind(symbol) != Kind::Number {
         not_implemented("Cannot use symbol of this kind");
     }
     let temp = dummy(Some("x"), &[(Fact::Real, true)]);

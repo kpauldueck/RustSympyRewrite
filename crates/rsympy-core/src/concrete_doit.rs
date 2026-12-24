@@ -54,10 +54,10 @@ fn doit_shallow(e: &Expr) -> Expr {
     e.doit(&Hints::flags(&[("deep", false)]))
 }
 
-/// `_dummy_with_inherited_properties_concrete(limits)`: a Dummy that
+/// `_dummy_with_inherited_properties_concrete((x, a, b))`: a Dummy that
 /// inherits as many assumptions as possible from the symbol and the limits,
 /// if the symbol does not have them all.
-fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
+pub(crate) fn dummy_with_inherited_properties(x: &Expr, a: &Expr, b: &Expr) -> Option<Expr> {
     use Fact as F;
     let facts = [
         F::ExtendedNonnegative,
@@ -75,7 +75,6 @@ fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
         F::Real,
         F::ExtendedReal,
     ];
-    let (x, a, b) = (limit.arg(0), limit.arg(1), limit.arg(2));
     let known = x.assumptions_kb().items(false);
     let (mut keep, mut new) = (Vec::new(), Vec::new());
     for f in facts {
@@ -97,7 +96,7 @@ fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
 fn doit_with_dummies(e: &Expr, hints: &Hints) -> Option<Expr> {
     let (mut reps, mut undo) = (PyDict::new(), PyDict::new());
     for limit in concrete::limits(e) {
-        if let Some(d) = dummy_with_inherited_properties(limit) {
+        if let Some(d) = dummy_with_inherited_properties(limit.arg(0), limit.arg(1), limit.arg(2)) {
             undo.insert(d.clone(), limit.arg(0).clone());
             reps.insert(limit.arg(0).clone(), d);
         }
