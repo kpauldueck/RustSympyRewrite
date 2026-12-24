@@ -172,9 +172,9 @@ impl PrettyPrinter {
         self.sym.unicode
     }
 
-    /// `self.emptyPrinter(expr)`.
+    /// `self.emptyPrinter(expr)`: `str(expr)`, with the class's own `__str__`.
     fn empty(&self, e: &Expr) -> Pict {
-        Pict::from(str_of(e))
+        Pict::from(crate::parsing::areas::text(e, "__str__").unwrap_or_else(|| str_of(e)))
     }
 
     /// `self._print(expr)`.
