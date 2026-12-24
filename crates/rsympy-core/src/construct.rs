@@ -379,6 +379,24 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             };
             crate::polys::algebraicnumber::with_args(a, args)
         }
+        (
+            "sympy.tensor.tensor.TensorIndexType"
+            | "sympy.tensor.tensor.TensAdd"
+            | "sympy.tensor.tensor.TensMul",
+            _,
+        ) => crate::tensor::tensor::from_attributes(class, args, attrs),
+        ("sympy.combinatorics.permutations.Permutation", _) => {
+            // (`_cyclic_form`, `_rank`, ... follow from the array form)
+            let Some(Obj::List(form)) = get("_array_form") else {
+                unknown()
+            };
+            let form = form.borrow();
+            let form = form.iter().map(|i| match i {
+                Obj::Int(i) => i.as_usize().unwrap_or_else(|| unknown()),
+                _ => unknown(),
+            });
+            crate::combinatorics::perm::permutation(form.collect())
+        }
         ("sympy.polys.polytools.GroebnerBasis", _) => {
             let opt = get("_options").and_then(crate::polys::options::Options::of);
             let (Some(Obj::Tuple(basis)), Some(opt)) = (get("_basis"), opt) else {
