@@ -23,7 +23,7 @@ OUT = (pathlib.Path(__file__).parent.parent
        / "crates/rsympy-core/src/parsing/generated_objects.rs")
 
 # Classes whose objects have their own representation, and what is Python-bound.
-SKIP = ("sympy.testing", "sympy.plotting", "sympy.utilities.lambdify", "sympy.utilities._compilation",
+SKIP = ("sympy.testing", "sympy.plotting.pygletplot", "sympy.utilities.lambdify", "sympy.utilities._compilation",
         "sympy.interactive", "sympy.parsing", "sympy.polys", "sympy.external", "sympy.benchmarks",
         "sympy.deprecated", "sympy.utilities.mathml", "sympy.strategies", "sympy.multipledispatch",
         "sympy.this", "sympy.conftest", "sympy.release", "sympy.galgebra")
