@@ -59,7 +59,8 @@ pub(crate) fn prec(e: &Expr) -> f64 {
     f64::from(match entry {
         Precedence::Value(v) => v,
         Precedence::Default => PREC_ATOM,
-        // precedence_Mul: (no Function has a `precedence` attribute)
+        // precedence_Mul
+        Precedence::Mul if e.args().iter().any(is_low_function) => PREC_MUL,
         Precedence::Mul => sign(e.could_extract_minus_sign(), PREC_MUL),
         Precedence::Rational => sign(rational_p_negative(e), PREC_MUL),
         Precedence::Integer => sign(rational_p_negative(e), PREC_ATOM),
@@ -68,6 +69,14 @@ pub(crate) fn prec(e: &Expr) -> f64 {
         Precedence::PolyElement => no_attribute(e, "is_generator"),
         Precedence::FracElement => no_attribute(e, "denom"),
     })
+}
+
+/// Whether `arg` is a function with a `precedence` attribute below that of a
+/// product. (Only a class written in Python has one.)
+fn is_low_function(arg: &Expr) -> bool {
+    arg.is_Function()
+        && crate::parsing::areas::python_attribute(arg, "precedence").is_some()
+        && prec(arg) < f64::from(PREC_MUL)
 }
 
 /// `item.p < 0`.

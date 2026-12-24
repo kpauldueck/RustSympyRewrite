@@ -847,6 +847,316 @@
    "op": "ask",
    "args": [
     {
+     "str": "StrPrinter().doprint(0.5*x + 1.25)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'0.5*x + 1.25'"
+     },
+     {
+      "str": "0.5*x + 1.25"
+     },
+     {
+      "str": "\\mathtt{\\text{0.5*x + 1.25}}"
+     },
+     {
+      "str": "0.5*x + 1.25"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "StrPrinter({'min': -1, 'max': 1}).doprint(0.5*x + 12.25)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'5.0e-1*x + 1.225e+1'"
+     },
+     {
+      "str": "5.0e-1*x + 1.225e+1"
+     },
+     {
+      "str": "\\mathtt{\\text{5.0e-1*x + 1.225e+1}}"
+     },
+     {
+      "str": "5.0e-1*x + 1.225e+1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "StrPrinter({'dps': 3}).doprint(pi.evalf()*x)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'3.14*x'"
+     },
+     {
+      "str": "3.14*x"
+     },
+     {
+      "str": "\\mathtt{\\text{3.14*x}}"
+     },
+     {
+      "str": "3.14*x"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "latex(x**2/3 + sqrt(y))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'\\\\frac{x^{2}}{3} + \\\\sqrt{y}'"
+     },
+     {
+      "str": "\\frac{x^{2}}{3} + \\sqrt{y}"
+     },
+     {
+      "str": "\\mathtt{\\text{\\textbackslashfrac\\{x\\textasciicircum\\{2\\}\\}\\{3\\} + \\textbackslashsqrt\\{y\\}}}"
+     },
+     {
+      "str": "\\frac{x^{2}}{3} + \\sqrt{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "latex(Rational(3, 2)*x, mode='equation', fold_short_frac=True)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'\\\\begin{equation}3 x / 2\\\\end{equation}'"
+     },
+     {
+      "str": "\\begin{equation}3 x / 2\\end{equation}"
+     },
+     {
+      "str": "\\mathtt{\\text{\\textbackslashbegin\\{equation\\}3 x / 2\\textbackslashend\\{equation\\}}}"
+     },
+     {
+      "str": "\\begin{equation}3 x / 2\\end{equation}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "latex(x, foo=1)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "latex()"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "srepr(x**2 + 1)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "\"Add(Pow(Symbol('x'), Integer(2)), Integer(1))\""
+     },
+     {
+      "str": "Add(Pow(Symbol('x'), Integer(2)), Integer(1))"
+     },
+     {
+      "str": "\\mathtt{\\text{Add(Pow(Symbol('x'), Integer(2)), Integer(1))}}"
+     },
+     {
+      "str": "Add(Pow(Symbol('x'), Integer(2)), Integer(1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "sstrrepr('a')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "\"'a'\""
+     },
+     {
+      "str": "'a'"
+     },
+     {
+      "str": "\\mathtt{\\text{'a'}}"
+     },
+     {
+      "str": "'a'"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "pretty(x**2/3, use_unicode=False)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "' 2\\nx \\n--\\n3 '"
+     },
+     {
+      "str": " 2\nx \n--\n3 "
+     },
+     {
+      "str": "\\mathtt{\\text{ 2\nx \n--\n3 }}"
+     },
+     {
+      "str": " 2\nx \n--\n3 "
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "mathml(x**2)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'<apply><power/><ci>x</ci><cn>2</cn></apply>'"
+     },
+     {
+      "str": "<apply><power/><ci>x</ci><cn>2</cn></apply>"
+     },
+     {
+      "str": "\\mathtt{\\text{<apply><power/><ci>x</ci><cn>2</cn></apply>}}"
+     },
+     {
+      "str": "<apply><power/><ci>x</ci><cn>2</cn></apply>"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "[latex(solve(x**2 - 2, x)), pretty(Matrix([[1, x]]))]"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "['\\\\left[ - \\\\sqrt{2}, \\\\  \\\\sqrt{2}\\\\right]', '[1  x]']"
+     },
+     {
+      "str": "[\\left[ - \\sqrt{2}, \\  \\sqrt{2}\\right], [1  x]]"
+     },
+     {
+      "str": "\\left[ \\mathtt{\\text{\\textbackslashleft[ - \\textbackslashsqrt\\{2\\}, \\textbackslash  \\textbackslashsqrt\\{2\\}\\textbackslashright]}}, \\  \\mathtt{\\text{[1  x]}}\\right]"
+     },
+     {
+      "str": "[\\left[ - \\sqrt{2}, \\  \\sqrt{2}\\right], [1  x]]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "sstr(pi.evalf(), dps=5, min=-2, max=2)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'3.1416'"
+     },
+     {
+      "str": "3.1416"
+     },
+     {
+      "str": "\\mathtt{\\text{3.1416}}"
+     },
+     {
+      "str": "3.1416"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "StrPrinter({'order': 'grevlex', 'sympy_integers': True}).doprint(x + y**2/3 + 1)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'y**S(2)/S(3) + x + S(1)'"
+     },
+     {
+      "str": "y**S(2)/S(3) + x + S(1)"
+     },
+     {
+      "str": "\\mathtt{\\text{y**S(2)/S(3) + x + S(1)}}"
+     },
+     {
+      "str": "y**S(2)/S(3) + x + S(1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
      "str": "Matrix.irregular(1, ones(2, 2), ones(1, 2)*2, ones(1, 2)*3)"
     }
    ],

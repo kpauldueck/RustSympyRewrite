@@ -132,6 +132,20 @@ fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
 
 const STR_PRINTER: &str = "sympy.printing.str.StrPrinter";
 
+/// `StrPrinter._default_settings`.
+fn str_printer_defaults() -> [(&'static str, Obj); 8] {
+    [
+        ("order", Obj::None),
+        ("full_prec", Obj::str("auto")),
+        ("sympy_integers", Obj::Bool(false)),
+        ("abbrev", Obj::Bool(false)),
+        ("perm_cyclic", Obj::Bool(true)),
+        ("min", Obj::None),
+        ("max", Obj::None),
+        ("dps", Obj::None),
+    ]
+}
+
 /// `StrPrinter(settings).doprint(expr)`.
 fn sstr_with(settings: &[(String, Obj)], expr: Obj) -> Obj {
     let args = Args::new(vec![expr], settings.to_vec());
@@ -599,6 +613,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             // (a setting that it does not know is an error at once)
             sstr_with(&settings, Obj::Int(0.into()));
+            let all = str_printer_defaults().map(|(k, v)| {
+                let given = settings.iter().find(|(name, _)| name == k);
+                (k.to_string(), given.map_or(v, |(_, v)| v.clone()))
+            });
+            let settings = all.to_vec();
             Obj::Printer(Rc::new(PrinterObj {
                 class: STR_PRINTER,
                 settings,

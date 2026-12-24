@@ -2433,6 +2433,11 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                     );
                 }
                 Some(cls) => new_node(cls, args),
+                // `latex`, `pretty`, `sstr`, ... (`printer.print_function`)
+                None if e.target == "object:_PrintFunction" => {
+                    let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
+                    return super::dispatch::call(&f, args.pos, args.kw);
+                }
                 // (the functions behind functools' lru_cache)
                 None if e.target == "object:_lru_cache_wrapper" => {
                     let target = match e.name {

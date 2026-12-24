@@ -458,8 +458,10 @@ pub(crate) fn str_settings(args: &mut Args) -> StrSettings {
 fn fixed(v: &Obj, what: &str) -> Option<i64> {
     match v {
         Obj::None => None,
-        Obj::Int(i) => i.as_i64(),
-        _ => not_ported(format!("printing with this {what}")),
+        v => match index(v).and_then(|i| i.as_i64()) {
+            Some(i) => Some(i),
+            None => not_ported(format!("printing with this {what}")),
+        },
     }
 }
 
