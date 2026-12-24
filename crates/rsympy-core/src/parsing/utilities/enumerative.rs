@@ -527,3 +527,10 @@ pub fn visit(which: Which, multiplicities: &[i64], visit: &mut dyn FnMut(&State)
         visit(&s);
     }
 }
+
+/// `MultisetPartitionTraverser().count_partitions(multiplicities)`.
+pub fn count_partitions(multiplicities: &[i64]) -> Int {
+    let mut s = State::default();
+    s.count(multiplicities, &mut vec![], &mut DpMap::default());
+    s.pcount
+}

@@ -357,15 +357,11 @@ fn nt(n: &Obj, k: Option<Int>, k_obj: &Obj) -> Obj {
             Some(k) => Expr::integer(eval_stirling(total, k, true)),
         });
     }
-    if total > 16 {
-        not_ported("nT of a multiset this large");
-    }
+    let Some(k) = k else {
+        return int(enumerative::count_partitions(&m));
+    };
     let mut count = 0;
-    enumerative::enum_all(&m, &mut |state| {
-        if k.is_none_or(|k| state.lpart as i64 + 1 == k) {
-            count += 1;
-        }
-    });
+    enumerative::visit(enumerative::Which::Range(k - 1, k), &m, &mut |_| count += 1);
     int(count)
 }
 
