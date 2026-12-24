@@ -205,9 +205,7 @@ fn new(mut args: Args) -> GroebnerBasis {
     let f = match &f {
         Obj::Set(v) => v.to_vec(),
         f => items(f).unwrap_or_else(|| match f {
-            Obj::Expr(e) => {
-                type_error(format!("object of type '{}' has no len()", e.class_name()))
-            }
+            Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
             _ => not_ported("groebner of this object"),
         }),
     };

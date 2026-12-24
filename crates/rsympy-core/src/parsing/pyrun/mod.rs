@@ -1250,8 +1250,7 @@ impl Session {
     fn statement(&mut self, source: &str) -> Result<Option<Obj>, SympyError> {
         let tree = catch(|| {
             let module = super::parser::parse_module(source);
-            let body = module.borrow().children("body");
-            body
+            module.borrow().children("body")
         });
         tree.and_then(|body| {
             let made = catch(|| match body.as_slice() {
