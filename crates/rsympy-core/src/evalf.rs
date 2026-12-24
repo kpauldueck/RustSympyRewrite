@@ -1411,21 +1411,11 @@ pub fn log_bound(x: &Expr) -> i64 {
     }
 }
 
-/// `_evalf_with_bounded_error(x, m=m)`: within `2^(-m)` of `x`.
-fn evalf_with_bounded_error(x: &Expr, m: i64) -> Res {
-    let Res::Quad(q) = evalf_(x, 1, &mut Options::default()) else {
-        not_ported("_evalf_with_bounded_error of zoo")
-    };
-    let n = fastlog(q.re.as_ref()).max(fastlog(q.im.as_ref())) + 1;
-    let p = (Acc::from(m) + n + 1).max(1);
-    evalf_(x, to_prec(p), &mut Options::default())
-}
-
 /// `|ev(a) - ev(b)|**2 < bound`, where `ev` evaluates with an error below
 /// `2^(-m)` (`Poly.same_root`).
 pub fn close_with_bounded_error(a: &Expr, b: &Expr, m: i64, bound: &Expr) -> bool {
     use rsympy_mpf::{ctx, pynum::N as Num};
-    let ev = |x: &Expr| match quad_to_mpmath(evalf_with_bounded_error(x, m)) {
+    let ev = |x: &Expr| match quad_to_mpmath(evalf_with_bounded_error(x, None, m)) {
         Mpm::Mpf(x) => (Num::from(x), Num::from(FZERO)),
         Mpm::Mpc(x, y) => (Num::from(x), Num::from(y)),
         Mpm::Int(_) => unreachable!("an evaluated number"),
