@@ -500,6 +500,11 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),
     };
+    if let Some(v) = super::routes_trig::call_closure(f, &x)
+        .or_else(|| super::routes_integrals::hyper::objects::call_closure(f, &x))
+    {
+        return v;
+    }
     match (module, f.name.as_str()) {
         // lambda x: not isinstance(x, Basic) or x.is_Atom
         ("util", "<lambda>") if f.index == 0 => match &x {

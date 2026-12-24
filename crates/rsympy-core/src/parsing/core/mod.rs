@@ -15,6 +15,8 @@ mod misc;
 pub(crate) mod mpnum;
 mod ntheory;
 mod pyhash;
+mod rules;
+mod sieve;
 mod small;
 mod textplot;
 
@@ -41,6 +43,8 @@ pub(crate) const AREA: Area = Area {
     unary: |op, a| mpnum::unary(Some(op), a),
     eq,
     iterate: misc::iterate,
+    subscript: |o, i| sieve::subscript(o, i).or_else(|| rules::subscript(o, i)),
+    contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
     ..Area::NONE
 };
 
@@ -48,7 +52,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 12] = [
+    let parts: [Call; 14] = [
         args::call,
         assume::call,
         basics::call,
@@ -59,6 +63,8 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         iters::call,
         misc::call,
         ntheory::call,
+        rules::call,
+        sieve::call,
         small::call,
         textplot::call,
     ];
@@ -73,7 +79,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 8] = [
+    let parts: [Method; 10] = [
         assume::method,
         basics::method,
         counting::method,
@@ -81,6 +87,8 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         extras::method,
         funcs::method,
         misc::method,
+        rules::method,
+        sieve::method,
         small::method,
     ];
     let mut args = args;
@@ -125,6 +133,8 @@ pub(super) fn known(path: &str) -> bool {
         args::CLASSES,
         extras::CLASSES,
         iters::CLASSES,
+        rules::CLASSES,
+        sieve::CLASSES,
         small::CLASSES,
         &[VECTORIZE],
     ]
