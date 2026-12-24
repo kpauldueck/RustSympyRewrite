@@ -9,7 +9,9 @@ Writes crates/rsympy-core/src/parsing/generated_attributes.rs: every name
 has but the evaluator does not know.
 """
 
+import inspect
 import pathlib
+import re
 
 from sympy import S
 
@@ -35,6 +37,20 @@ def table(name, doc, names):
     return "\n".join(lines) + "\n];\n"
 
 
+def flags(classes):
+    """The attributes that are a plain bool in the class (`is_Transpose`,
+    `is_symbol`), and those of each class as the bits (there, true)."""
+    def of(cls):
+        found = {a: inspect.getattr_static(cls, a) for a in dir(cls)
+                 if re.fullmatch("is_([A-Z].*|symbol|scalar|comparable|physical_constant)", a)}
+        return {a: v for a, v in found.items() if type(v) is bool}
+    of_class = [of(cls) for cls in classes]
+    names = sorted(set().union(*of_class))
+    bit = {a: 1 << i for i, a in enumerate(names)}
+    assert len(names) <= 64
+    return names, [(sum(bit[a] for a in f), sum(bit[a] for a in f if f[a])) for f in of_class]
+
+
 def main():
     classes = [cls for _, cls in gen_core_tables.CLASSES]
     attributes = sorted(set().union(*(dir(cls) for cls in classes)))
@@ -44,6 +60,8 @@ def main():
         bits = sum(1 << attributes.index(a) for a in dir(cls))
         row = ", ".join(f"{bits >> 64*i & 2**64 - 1:#x}" for i in range(words))
         rows.append(f"    [{row}], // {name}")
+    flag_names, bits = flags(classes)
+    flag_rows = [f"    ({there:#x}, {true:#x}), // {name}" for (there, true), (name, _) in zip(bits, gen_core_tables.CLASSES)]
     singletons = set(dir(S)) | set(S._classes_to_install)
     objects = []
     for v in POLYS:
@@ -60,6 +78,11 @@ def main():
         + "/// Per class, in the class table's order: a bit for each of `ATTRIBUTES`.\n"
         + f"#[rustfmt::skip]\npub(crate) static CLASS_ATTRIBUTES: &[[u64; {words}]] = &[\n"
         + "\n".join(rows) + "\n];\n\n"
+        + table("FLAGS", "Attributes that are True or False for a whole class, sorted.", flag_names)
+        + "\n"
+        + "/// Per class, a bit for each of `FLAGS` that it has, and for each that is True.\n"
+        + "#[rustfmt::skip]\npub(crate) static CLASS_FLAGS: &[(u64, u64)] = &[\n"
+        + "\n".join(flag_rows) + "\n];\n\n"
         + "/// Per class of sympy.polys, its methods and its other attributes, sorted.\n"
         + "#[rustfmt::skip]\n#[allow(clippy::type_complexity)]\n"
         + "pub(crate) static POLYS_ATTRIBUTES: &[(&str, &[&str], &[&str])] = &[\n"

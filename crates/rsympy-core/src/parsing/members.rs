@@ -39,7 +39,7 @@ fn lookup(class: Row, name: &str) -> Option<Found> {
         r.3.split(' ').find_map(|n| {
             let rest = n.strip_prefix(name)?;
             match rest {
-                "" => Some(Found::Plain),
+                "" | "=" => Some(Found::Plain),
                 "*" => Some(Found::Code),
                 "+" => Some(Found::Slot),
                 "(" => Some(Found::Method),
@@ -58,7 +58,7 @@ pub(super) fn is_matrix_method(path: &str, name: &str) -> bool {
         && !name.starts_with('_')
         && !name.starts_with("is_")
         && !matches!(name, "one" | "zero" | "default_assumptions")
-        && row(path).is_some_and(|r| lookup(r, name) == Some(Found::Plain))
+        && row(path).is_some_and(|r| matches!(lookup(r, name), Some(Found::Plain | Found::Method)))
 }
 
 /// `getattr(o, name)` as [`getattr`], and `o.name` for a method that is only
@@ -90,10 +90,17 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
     (mro.filter(|r| {
         r.3.split(' ')
-            .any(|n| n.trim_end_matches(['*', '+', '(']) == name)
+            .any(|n| n.trim_end_matches(['*', '+', '=', '(']) == name)
     }))
     .map(|r| r.0)
     .next()
+}
+
+/// Whether `name` is a function in the class of this path, or in the first of
+/// its MRO that has the name.
+pub(super) fn is_function(path: &str, name: &str) -> bool {
+    let owner = owner(path, name).and_then(row);
+    owner.is_some_and(|r| r.3.split(' ').any(|n| n.trim_end_matches('(') == name))
 }
 
 /// Whether the class `a` derives from `b`, for classes of the table. (Others

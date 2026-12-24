@@ -53,9 +53,7 @@ pub fn refine(expr: &Expr, assumptions: &Expr) -> Expr {
         C::MatrixElement => refine_matrix_element(&expr, assumptions),
         C::MatDeterminant => refine_determinant(&expr, assumptions),
         C::MatInverse => refine_inverse(&expr, assumptions),
-        C::MatTranspose => {
-            yes(C::SymmetricPredicate, &expr, assumptions).then(|| expr.arg(0).clone())
-        }
+        C::MatTranspose => Some(refine_transpose(&expr, assumptions)),
         C::MatMul => Some(refine_mat_mul(&expr, assumptions)),
         _ => return expr,
     };
@@ -78,6 +76,10 @@ pub fn handler(name: &str) -> Option<fn(&Expr, &Expr) -> Option<Expr>> {
         "refine_im" => refine_im,
         "refine_arg" => refine_arg,
         "refine_sign" => |e, a| Some(refine_sign(e, a)),
+        "refine_Determinant" => refine_determinant,
+        "refine_Inverse" => refine_inverse,
+        "refine_MatMul" => |e, a| Some(refine_mat_mul(e, a)),
+        "refine_Transpose" => |e, a| Some(refine_transpose(e, a)),
         "refine_matrixelement" => refine_matrix_element,
         _ => return None,
     })
@@ -384,6 +386,14 @@ fn refine_determinant(e: &Expr, a: &Expr) -> Option<Expr> {
         Some(s::zero())
     } else {
         yes(C::UnitTriangularPredicate, m, a).then(s::one)
+    }
+}
+
+/// `refine_Transpose(expr, assumptions)`.
+fn refine_transpose(e: &Expr, a: &Expr) -> Expr {
+    match yes(C::SymmetricPredicate, e, a) {
+        true => e.arg(0).clone(),
+        false => e.clone(),
     }
 }
 

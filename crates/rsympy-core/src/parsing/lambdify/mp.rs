@@ -6,7 +6,7 @@ use rsympy_mpf::pynum::{self, N};
 use rsympy_mpf::{Mpf, special};
 use rsympy_num::Int;
 
-use super::super::core::mpnum::{from_value, py_float, raw_mpf, value};
+use super::super::core::mpnum::{from_value, mpf_tuple, py_float, raw_mpf, value};
 use super::super::dispatch;
 use super::super::eval::{Args, type_name};
 use super::super::pyobj::Obj;
@@ -185,6 +185,7 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
     Some(match (name, args.pos.as_slice()) {
         ("mpf", []) => from_value(&Value::Mpf(rsympy_mpf::FZERO)),
         ("mpf", [x]) => from_value(&mpf(x)),
+        ("mpc", [z @ Obj::Complex(..)]) => from_value(&converted(z)),
         ("mpc", [re]) => match value(re) {
             Some(Value::Mpc(z)) => from_value(&Value::Mpc(z)),
             _ => from_value(&Value::Mpc(ok(mp::mpc_new(&num(re), &Num::Int(Int::ZERO))))),
@@ -236,9 +237,23 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
 
 /// `mpmath.<name>(*args, **kwargs)`.
 pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
-    if constant(&format!("mpmath.{name}")).is_some() {
-        not_ported("calling a constant of mpmath");
+    if let Some(v) = constant(&format!("mpmath.{name}")) {
+        return match args.pos.is_empty() && args.kw.is_empty() {
+            true => Ok(from_value(&v)),
+            false => not_ported("calling a constant of mpmath with settings"),
+        };
     }
+    if name == "libmp.libmpf.from_float"
+        && let ([Obj::Float(x)], []) = (args.pos.as_slice(), args.kw.as_slice())
+    {
+        return Ok(mpf_tuple(&rsympy_mpf::from_float(*x, 53, mp::rounding())));
+    }
+    // (where they are written)
+    let name = match name.rsplit_once('.') {
+        Some(("ctx_mp_python", name @ ("mpf" | "mpc"))) => name,
+        Some((module, name)) if module.starts_with("functions.") => name,
+        _ => name,
+    };
     if has_constant(&args.pos) && !is_direct(name) {
         if let ("re" | "conj", [x @ Obj::Entry(_)]) = (name, args.pos.as_slice()) {
             return Ok(x.clone());
@@ -267,6 +282,14 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             _ => not_ported(format!("mpmath.{name} with {k}=")),
         }
+    }
+    // (their argument is what mpmath keeps as `_mpf_` and `_mpc_`)
+    match (&*name, args.pos.as_slice()) {
+        ("make_mpf", [v @ Obj::Tuple(_)]) => return Ok(from_value(&Value::Mpf(raw_mpf(v)))),
+        ("make_mpc", [Obj::Tuple(v)]) if v.len() == 2 => {
+            return Ok(from_value(&Value::Mpc((raw_mpf(&v[0]), raw_mpf(&v[1])))));
+        }
+        _ => {}
     }
     if args.pos.is_empty()
         || matches!(

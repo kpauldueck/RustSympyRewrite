@@ -5,7 +5,7 @@
 //! `StateSpace` in attributes of the class that the constructors change;
 //! here [`is_ss`] reads it off the args.
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::expr::{AttrValue, Expr};
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
@@ -1639,7 +1639,11 @@ fn series_div(a: &V, b: &V) -> V {
             match res.len() {
                 0 => feedback(a.clone(), first.clone(), &minus),
                 1 => feedback(a.clone(), res.remove(0), &minus),
-                _ => not_ported("Series.__truediv__: the order of a set"),
+                _ => {
+                    needs_set_order("Series.__truediv__: the order of a set");
+                    let rest = series(res);
+                    feedback(a.clone(), rest, &minus)
+                }
             }
         }
         _ => value_error("This transfer function expression is invalid."),

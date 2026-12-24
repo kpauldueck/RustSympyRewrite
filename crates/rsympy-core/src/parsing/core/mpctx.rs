@@ -11,7 +11,7 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::Args;
 use crate::parsing::ext::PyObject;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::{ast::Kind, lambdify};
+use crate::parsing::{ast::Kind, lambdify, modules};
 use crate::relational::CmpOp;
 
 use super::{int, mpnum, required};
@@ -48,6 +48,7 @@ impl PyObject for Context {
         match name {
             "dps" => Some(int(mp::dps())),
             "prec" => Some(int(mp::prec())),
+            "NoConvergence" => modules::member("mpmath.libmp", name),
             // (the module has the functions of this context)
             name => lambdify::mpmath_attribute(name),
         }

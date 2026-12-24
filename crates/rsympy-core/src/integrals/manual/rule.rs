@@ -85,7 +85,8 @@ impl Field {
     fn rules(&self) -> &[RuleRef] {
         match self {
             Field::Rules(r) => r,
-            _ => unreachable!("a list of rules"),
+            Field::Exprs(v) if v.is_empty() => &[],
+            _ => raise(ErrorKind::TypeError, "a rule's field that is no list"),
         }
     }
 }
@@ -318,7 +319,8 @@ impl Rule {
     pub fn cases(&self) -> &[(RuleRef, Field)] {
         match &self.fields[0] {
             Field::Cases(c) => c,
-            _ => unreachable!("a PiecewiseRule"),
+            Field::Exprs(v) if v.is_empty() => &[],
+            _ => raise(ErrorKind::TypeError, "a rule's field that is no list"),
         }
     }
 
@@ -450,7 +452,7 @@ impl Rule {
         let e = |name: &str| self.field(name).expr();
         let (a, b, c, x) = (&e("a"), &e("b"), &e("c"), &self.variable.expr());
         let Field::Exprs(coeffs) = self.field("coeffs") else {
-            unreachable!("coeffs is a list")
+            raise(ErrorKind::AttributeError, "coeffs has no attribute 'copy'")
         };
         let mut coeffs = coeffs.clone();
         // Integrate poly/sqrt(a+b*x+c*x**2) using recursion.

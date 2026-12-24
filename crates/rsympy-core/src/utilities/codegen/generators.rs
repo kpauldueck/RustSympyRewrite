@@ -213,7 +213,7 @@ fn by_text(v: Vec<Obj>) -> Vec<Obj> {
     let mut v: Vec<(String, Obj)> = v.into_iter().map(|x| (text_of(&x), x)).collect();
     v.sort_by(|a, b| a.0.cmp(&b.0));
     if v.windows(2).any(|w| w[0].0 == w[1].0) {
-        not_ported("two symbols of one name: Python's set order");
+        crate::error::needs_set_order("two symbols of one name: Python's set order");
     }
     v.into_iter().map(|x| x.1).collect()
 }

@@ -218,6 +218,8 @@ pub enum ErrorKind {
     GeometryError,
     /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
     Undecidable,
+    /// A class of Python code that derives from `Exception`, by its name.
+    OfPython(&'static str),
     NotPortedYet,
 }
 
@@ -239,6 +241,7 @@ impl ErrorKind {
         ErrorKind::TokenError,
         ErrorKind::UnicodeDecodeError,
         ErrorKind::SympifyError,
+        ErrorKind::CoeffExpValueError,
         ErrorKind::PrecisionExhausted,
         ErrorKind::InconsistentAssumptions,
         ErrorKind::ComplexResult,
@@ -250,15 +253,22 @@ impl ErrorKind {
         ErrorKind::KeyError,
         ErrorKind::AssertionError,
         ErrorKind::BadSignatureError,
+        ErrorKind::VectorTypeError,
         ErrorKind::BadArgumentsError,
         ErrorKind::ArgumentIndexError,
         ErrorKind::PolynomialError,
         ErrorKind::NonCommutativeExpression,
+        ErrorKind::NoShapeError,
+        ErrorKind::ImportError,
+        ErrorKind::ModuleNotFoundError,
+        ErrorKind::QuantumError,
+        ErrorKind::ContractionAppliesOnlyToFermions,
+        ErrorKind::SubstitutionOfAmbigousOperatorFailed,
+        ErrorKind::ViolationOfPauliPrinciple,
         ErrorKind::UnhandledInput,
         ErrorKind::IndexException,
         ErrorKind::IndexConformanceException,
         ErrorKind::PrintMethodNotImplementedError,
-        ErrorKind::MDNotImplementedError,
         ErrorKind::AssignmentError,
         ErrorKind::CodeGenError,
         ErrorKind::CodeGenArgumentListError,
@@ -271,6 +281,7 @@ impl ErrorKind {
         ErrorKind::ModularGCDFailed,
         ErrorKind::HomomorphismFailed,
         ErrorKind::IsomorphismFailed,
+        ErrorKind::MaxTriesException,
         ErrorKind::ExtraneousFactors,
         ErrorKind::EvaluationFailed,
         ErrorKind::RefinementFailed,
@@ -290,11 +301,46 @@ impl ErrorKind {
         ErrorKind::FlagError,
         ErrorKind::PolyNonlinearError,
         ErrorKind::MatrixError,
+        ErrorKind::DMError,
+        ErrorKind::DMBadInputError,
+        ErrorKind::DMDomainError,
+        ErrorKind::DMNotAField,
+        ErrorKind::DMFormatError,
+        ErrorKind::DMNonInvertibleMatrixError,
+        ErrorKind::DMRankError,
         ErrorKind::DMShapeError,
+        ErrorKind::DMNonSquareMatrixError,
+        ErrorKind::DMValueError,
+        ErrorKind::ClosureFailure,
+        ErrorKind::StructureError,
+        ErrorKind::MissingUnityError,
         ErrorKind::ShapeError,
         ErrorKind::NonSquareMatrixError,
         ErrorKind::NonInvertibleMatrixError,
         ErrorKind::NonPositiveDefiniteMatrixError,
+        ErrorKind::ODEMatchError,
+        ErrorKind::NonlinearError,
+        ErrorKind::ODENonlinearError,
+        ErrorKind::ODEOrderError,
+        ErrorKind::SolveFailed,
+        ErrorKind::UnboundedLPError,
+        ErrorKind::InfeasibleLPError,
+        ErrorKind::IntegralTransformError,
+        ErrorKind::MellinTransformStripError,
+        ErrorKind::NonElementaryIntegralException,
+        ErrorKind::NotPowerSeriesError,
+        ErrorKind::NotHolonomicError,
+        ErrorKind::SingularityError,
+        ErrorKind::NotHyperSeriesError,
+        ErrorKind::PoleError,
+        ErrorKind::MDNotImplementedError,
+        ErrorKind::StopIteration,
+        ErrorKind::LaTeXParsingError,
+        ErrorKind::UnexpectedCharacters,
+        ErrorKind::UnexpectedEOF,
+        ErrorKind::VisitError,
+        ErrorKind::GeometryError,
+        ErrorKind::Undecidable,
         ErrorKind::NotPortedYet,
         ErrorKind::CoeffExpValueError,
         ErrorKind::VectorTypeError,
@@ -481,6 +527,7 @@ impl ErrorKind {
             ErrorKind::VisitError => "VisitError",
             ErrorKind::GeometryError => "GeometryError",
             ErrorKind::Undecidable => "Undecidable",
+            ErrorKind::OfPython(name) => name,
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -687,6 +734,14 @@ pub fn raise(kind: ErrorKind, message: impl Into<String>) -> ! {
 /// Marks a SymPy code path that is not ported yet.
 pub fn not_ported(what: impl Into<String>) -> ! {
     raise(ErrorKind::NotPortedYet, what)
+}
+
+/// Says `what` is not ported because it depends on the order of a Python set,
+/// unless any order will do ([`crate::ctx::allow_any_set_order`]).
+pub fn needs_set_order(what: impl Into<String>) {
+    if !crate::ctx::any_set_order() {
+        not_ported(what);
+    }
 }
 
 /// For a loop that goes on until nothing changes. Under `evaluate(False)`

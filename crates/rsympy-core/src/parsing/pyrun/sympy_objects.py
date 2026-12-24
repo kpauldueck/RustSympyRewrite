@@ -1,0 +1,165 @@
+# Objects of SymPy to which code around it adds something, or gives functions
+# of its own. `library.rs` runs this file and takes the names from it.
+import re
+from functools import wraps
+from sympy import *
+from sympy.matrices.expressions.matexpr import MatrixExpr
+from sympy.multipledispatch.dispatcher import Dispatcher, ambiguity_register_error_ignore_dup
+
+
+# sympy.core.power
+power = Dispatcher("power")
+power.add((object, object), Pow)
+
+
+# sympy.core.operations
+class AssocOpDispatcher:
+    def __init__(self, name, doc=None):
+        self.name = name
+        self.doc = doc
+        self.handlerattr = "_%s_handler" % name
+        self._dispatcher = Dispatcher(name)
+
+    def __repr__(self):
+        return "<dispatched %s>" % self.name
+
+    def _handlergetter(self, arg):
+        # (Expr and MatrixExpr have these two)
+        if type(arg).__module__.startswith("sympy.") and self.name in ("add", "mul"):
+            if isinstance(arg, MatrixExpr):
+                return MatAdd if self.name == "add" else MatMul
+            if isinstance(arg, Expr):
+                return Add if self.name == "add" else Mul
+        return getattr(arg, self.handlerattr)
+
+    def register_handlerclass(self, classes, typ, on_ambiguity=ambiguity_register_error_ignore_dup):
+        if not len(classes) == 2:
+            raise RuntimeError(
+                "Only binary dispatch is supported, but got %s types: <%s>." % (
+                len(classes), ", ".join(c.__name__ for c in classes)))
+        if len(set(classes)) == 1:
+            raise RuntimeError("Duplicate types <%s> cannot be dispatched." %
+                ", ".join(c.__name__ for c in classes))
+        self._dispatcher.add(tuple(classes), typ, on_ambiguity=on_ambiguity)
+        self._dispatcher.add(tuple(reversed(classes)), typ, on_ambiguity=on_ambiguity)
+
+    def __call__(self, *args, _sympify=True, **kwargs):
+        if _sympify:
+            args = tuple(map(sympify, args))
+        # (SymPy goes through a set of classes, in the order of their places)
+        handlers = []
+        for arg in args:
+            handler = self._handlergetter(arg)
+            if handler not in handlers:
+                handlers.append(handler)
+        return self.dispatch(handlers)(*args, **kwargs)
+
+    def dispatch(self, handlers):
+        handler = None
+        for typ in handlers:
+            if not isinstance(typ, type):
+                raise RuntimeError("Handler {!r} is not a type.".format(typ))
+            if handler is None:
+                handler = typ
+                continue
+            before = handler
+            handler = self._dispatcher.dispatch(before, typ)
+            if not isinstance(handler, type):
+                raise RuntimeError(
+                    "Dispatcher for {!r} and {!r} must return a type, but got {!r}".format(
+                    before, typ, handler))
+        return handler
+
+
+add = AssocOpDispatcher("add")
+mul = AssocOpDispatcher("mul")
+
+
+# sympy.core.decorators
+def _sympifyit(arg, retval=None):
+    def deco(func):
+        if retval is None:
+            @wraps(func)
+            def wrapper(a, b):
+                return func(a, sympify(b, strict=True))
+        else:
+            @wraps(func)
+            def wrapper(a, b):
+                try:
+                    if not hasattr(b, "_op_priority"):
+                        b = sympify(b, strict=True)
+                    return func(a, b)
+                except SympifyError:
+                    return retval
+        return wrapper
+    return deco
+
+
+# sympy.utilities.memoization
+def recurrence_memo(initial):
+    cache = initial
+
+    def decorator(f):
+        @wraps(f)
+        def g(n):
+            L = len(cache)
+            if n < L:
+                return cache[n]
+            for i in range(L, n + 1):
+                cache.append(f(i, cache))
+            return cache[-1]
+        g.cache_length = lambda: len(cache)
+        g.fetch_item = lambda x: cache[x]
+        return g
+    return decorator
+
+
+def assoc_recurrence_memo(base_seq):
+    cache = []
+
+    def decorator(f):
+        @wraps(f)
+        def g(n, m):
+            L = len(cache)
+            if n < L:
+                return cache[n][m]
+            for i in range(L, n + 1):
+                F_i_cache = [base_seq(i)]
+                cache.append(F_i_cache)
+                for j in range(1, i + 1):
+                    F_i_cache.append(f(i, j, cache))
+            return cache[n][m]
+        return g
+    return decorator
+
+
+# sympy.interactive.session, with what `tokenize` and `untokenize` do to one
+# line after the other
+_TOKENS = re.compile(
+    r"""(?P<space>[ \t\f]+)|(?P<newline>\n)"""
+    r"""|(?P<number>0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+"""
+    r"""|(?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)(?:[eE][-+]?[0-9_]+)?[jJ]?)"""
+    r"""|(?P<name>[A-Za-z_][A-Za-z_0-9]*)"""
+    r"""|(?P<string>'[^'\n]*'|"[^"\n]*")"""
+    r"""|(?P<op>\*\*=|//=|>>=|<<=|\.\.\.|\*\*|//|>>|<<|<=|>=|==|!=|->|:=|[-+*/%&|^@]=|[^\s\w])""")
+
+
+def int_to_Integer(s):
+    out, string, at = "", False, 0
+    while at < len(s):
+        found = _TOKENS.match(s, at)
+        at = found.end()
+        token = found.group()
+        kind = found.lastgroup
+        if kind == "space":
+            continue
+        if kind == "string":
+            out += " " + token if string else token
+        elif kind == "number" and not ("." in token or "j" in token.lower() or "e" in token.lower()):
+            out += "Integer (" + token + " )"
+        elif kind in ("name", "number"):
+            out += token + " "
+        else:
+            out += token
+        string = kind == "string"
+    return out

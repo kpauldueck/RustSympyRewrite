@@ -23,8 +23,11 @@ use crate::sympify::{SympifyOptions, sympify_str_with};
 use super::eval::{
     Args, convert, index, is_plain, new_integer, sympify, sympify_error, type_error, type_name,
 };
-use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
+use super::generated_attributes::{
+    ATTRIBUTES, CLASS_ATTRIBUTES, CLASS_FLAGS, FLAGS, SINGLETON_ATTRIBUTES,
+};
 use super::pyobj::Obj;
+use super::pyrun::library::{StandardNumber, standard_number};
 use super::routes;
 use super::routes_array;
 use super::routes_gaps;
@@ -78,6 +81,13 @@ pub(crate) fn class_has(c: C, name: &str) -> bool {
 /// Whether the class of `e` has the attribute `name`.
 pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
     class_has(e.cls(), name)
+}
+
+/// `cls.is_Transpose` and the like: what is True or False for a whole class.
+pub(crate) fn class_flag(c: C, name: &str) -> Option<bool> {
+    let i = FLAGS.binary_search(&name).ok()?;
+    let (there, yes) = CLASS_FLAGS[c as usize];
+    (there >> i & 1 == 1).then_some(yes >> i & 1 == 1)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
@@ -173,6 +183,9 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         || e.is_cls(C::Tuple)
         || crate::tensor::is_array(e)
         || matches!(e.cls(), C::ArrayComprehension | C::ArrayComprehensionMap);
+    if !known && let Some(v) = class_flag(e.cls(), name) {
+        return Obj::Bool(v);
+    }
     if !known && !e.is_a(Tag::GeometryEntity) && !(e.is_cls(C::Indexed) && name == "subs") {
         // What Basic gives the classes of an area that have none of their own
         // (areas::attribute has looked).
@@ -236,6 +249,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
     routes::attribute(e, name)
+        .or_else(|| class_flag(e.cls(), name).map(Obj::Bool))
         .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", e.class_name())))
 }
 
@@ -631,6 +645,19 @@ fn sympify_with(a: &Obj, options: &SympifyOptions, bad_locals: bool) -> Obj {
 pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Expr {
     let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
     let (dps, precision) = (given(dps), given(precision));
+    if let Some(StandardNumber::Decimal(_, text)) = standard_number(n) {
+        match text.as_str() {
+            "Infinity" => return crate::numbers::s::infinity(),
+            "-Infinity" => return crate::numbers::s::negative_infinity(),
+            _ => {}
+        }
+        // (only a string's digits are counted)
+        let dps = match (dps, &precision) {
+            (None, None) => Some(Obj::Int(15.into())),
+            (dps, _) => dps,
+        };
+        return new_float(&Obj::str(&text), dps, precision);
+    }
     if super::core::mpnum::is_ours(n) || matches!(n, Obj::Elem(_)) {
         return super::core::mpnum::new_float(n, dps, precision);
     }

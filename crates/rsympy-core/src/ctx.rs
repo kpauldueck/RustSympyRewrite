@@ -19,8 +19,10 @@ thread_local! {
     static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
         RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
     static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
+    static ANY_SET_ORDER: Cell<bool> = const { Cell::new(false) };
     /// What `print` printed, while someone asks for it.
     static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// `Permutation.print_cyclic`.
     static PRINT_CYCLIC: Cell<Option<bool>> = const { Cell::new(None) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
@@ -84,6 +86,11 @@ fn with_flag<T>(
     f()
 }
 
+/// `global_parameters.evaluate = value`.
+pub fn set_evaluate(value: bool) {
+    EVALUATE.set(value);
+}
+
 /// `with evaluate(value): f()`.
 pub fn with_evaluate<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EVALUATE, value, f)
@@ -108,6 +115,18 @@ pub fn adjoint_is_dagger() -> bool {
 /// `with` the modules of `sympy.physics.quantum` imported or not: `f()`.
 pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&ADJOINT_IS_DAGGER, value, f)
+}
+
+/// Whether an answer may depend on the order of a set, which Python changes
+/// from process to process. SymPy's own tests pass with any order, so
+/// `oracle/direct.py` allows it; a comparison of answers does not.
+pub fn any_set_order() -> bool {
+    ANY_SET_ORDER.get()
+}
+
+/// Until the next [`reset`].
+pub fn allow_any_set_order() {
+    ANY_SET_ORDER.set(true);
 }
 
 /// Runs `f` on the generator of Python's `random` module, which a few
@@ -196,6 +215,11 @@ pub fn set_class_attribute(name: &str, value: &str) -> bool {
 }
 
 /// The next `Dummy.dummy_index` (`Dummy._count += 1`).
+/// `Dummy._count`.
+pub(crate) fn dummy_count() -> u64 {
+    DUMMY_COUNT.get()
+}
+
 pub(crate) fn next_dummy_index() -> u64 {
     DUMMY_COUNT.with(|c| {
         let v = c.get();
@@ -211,8 +235,8 @@ pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
+    ANY_SET_ORDER.set(false);
     WARNED.with(|w| w.set(false));
-    PRINT_CYCLIC.set(None);
     crate::warnings::reset();
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();

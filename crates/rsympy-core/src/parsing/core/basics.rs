@@ -218,6 +218,55 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.matrices.dense.symarray" => {
             raise(ErrorKind::ModuleNotFoundError, "No module named 'numpy'")
         }
+        _ if let Some(name) = target.strip_prefix("sympy.core.random.")
+            && RANDOM_NAMES.contains(&name) =>
+        {
+            let pos = random_args(name, args);
+            ctx::with_nt(|nt| random_number(&mut nt.rng, name, &pos))
+        }
+        "sympy.core.random._assumptions_shuffle" => {
+            let pos = random_args("shuffle", args);
+            ASSUMPTIONS_RANDOM.with_borrow_mut(|rng| random_number(rng, "shuffle", &pos))
+        }
+        // (Python's own generator, which starts anywhere)
+        _ if let Some(name) = target.strip_prefix("random.")
+            && RANDOM_NAMES.contains(&name) =>
+        {
+            let pos = random_args(name, args);
+            ctx::with_py_random(|rng| random_number(rng, name, &pos))
+        }
+        "random._new" => {
+            let [a] = args.bind(["seed"], 1);
+            let mut rng = ctx::with_py_random(|rng| rng.clone());
+            if let Some(Obj::Int(i)) = given(a) {
+                rng.seed(&i);
+            }
+            OWN_RANDOM.with_borrow_mut(|all| {
+                all.push(rng);
+                Obj::Int(Int::from(all.len() as i64 - 1))
+            })
+        }
+        "random._own" => {
+            let [Obj::Int(at), Obj::Str(name)] = [args.pos.remove(0), args.pos.remove(0)] else {
+                not_ported("random._own of these arguments");
+            };
+            let pos = random_args(&name, args);
+            let at = at.as_usize().expect("a place");
+            // (taken out: it is not in use twice)
+            let mut rng = OWN_RANDOM.with_borrow(|all| all[at].clone());
+            let v = random_number(&mut rng, &name, &pos);
+            OWN_RANDOM.with_borrow_mut(|all| all[at] = rng);
+            v
+        }
+        "random.seed" => {
+            let [a] = args.bind(["a"], 0);
+            match given(a) {
+                Some(Obj::Int(i)) => ctx::with_py_random(|rng| rng.seed(&i)),
+                None => {}
+                _ => not_ported("random.seed with other than an int"),
+            }
+            Obj::None
+        }
         "sympy.core.random.seed" => {
             let [a, _version] = args.bind(["a", "version"], 0);
             match given(a) {
@@ -260,6 +309,110 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+thread_local! {
+    /// The generators of the `random.Random` objects.
+    static OWN_RANDOM: std::cell::RefCell<Vec<rsympy_num::PyRandom>> =
+        const { std::cell::RefCell::new(vec![]) };
+}
+
+thread_local! {
+    /// `sympy.core.random._assumptions_rng`.
+    static ASSUMPTIONS_RANDOM: std::cell::RefCell<rsympy_num::PyRandom> =
+        std::cell::RefCell::new(rsympy_num::PyRandom::new(&Int::ZERO));
+}
+
+/// What `sympy.core.random.seed` does to it.
+pub(in crate::parsing) fn seed_assumptions(seed: &Int) {
+    ASSUMPTIONS_RANDOM.with_borrow_mut(|rng| rng.seed(seed));
+}
+
+const RANDOM_NAMES: &[&str] = &[
+    "random",
+    "uniform",
+    "choice",
+    "shuffle",
+    "sample",
+    "randint",
+    "randrange",
+];
+
+/// The arguments of [`random_number`], as Python's own numbers and lists.
+fn random_args(name: &str, args: Args) -> Vec<Obj> {
+    args.no_more_keywords();
+    let float = dispatch::object("builtins.float", true);
+    let from_sequence = matches!(name, "choice" | "sample");
+    let pos = args.pos.into_iter().enumerate();
+    pos.map(|(i, o)| match o {
+        o if name == "uniform" => dispatch::call(&float, vec![o], vec![]),
+        o if from_sequence && i == 0 => Obj::list(dispatch::iterate(&o)),
+        o => o,
+    })
+    .collect()
+}
+
+/// `rng.name(*args)` of a `random.Random`.
+fn random_number(rng: &mut rsympy_num::PyRandom, name: &str, args: &[Obj]) -> Obj {
+    let number = |o: &Obj| match o {
+        Obj::Float(x) => *x,
+        _ => unreachable!("random_args makes a float"),
+    };
+    let whole = |o: &Obj| {
+        super::super::eval::index(o).unwrap_or_else(|| type_error("an integer is needed"))
+    };
+    match (name, args) {
+        ("random", []) => Obj::Float(rng.random()),
+        ("uniform", [a, b]) => {
+            let (a, b) = (number(a), number(b));
+            Obj::Float(a + (b - a) * rng.random())
+        }
+        ("choice", [from]) => {
+            let from = dispatch::iterate(from);
+            if from.is_empty() {
+                raise(
+                    ErrorKind::IndexError,
+                    "Cannot choose from an empty sequence",
+                );
+            }
+            let i = rng.randbelow(&Int::from(from.len() as i64));
+            from[i.as_usize().expect("a place")].clone()
+        }
+        ("shuffle", [Obj::List(l)]) => {
+            let mut l = l.borrow_mut();
+            for i in (1..l.len()).rev() {
+                let j = rng.randbelow(&Int::from(i as i64 + 1));
+                l.swap(i, j.as_usize().expect("a place"));
+            }
+            Obj::None
+        }
+        ("sample", [from, k]) => {
+            let from = dispatch::iterate(from);
+            let k = whole(k).as_usize();
+            match k.and_then(|k| rng.sample(from.len(), k)) {
+                Some(places) => Obj::list(places.into_iter().map(|i| from[i].clone()).collect()),
+                None => raise(
+                    ErrorKind::ValueError,
+                    "Sample larger than population or is negative",
+                ),
+            }
+        }
+        ("randint", [a, b]) => match rng.randint(&whole(a), &whole(b)) {
+            Ok(i) => Obj::Int(i),
+            Err(_) => raise(ErrorKind::ValueError, "empty range for randrange()"),
+        },
+        ("randrange", [a, more @ ..]) if more.len() <= 1 => {
+            let (a, b) = match more {
+                [b] => (whole(a), whole(b)),
+                _ => (Int::ZERO, whole(a)),
+            };
+            match rng.randrange(&a, &b) {
+                Ok(i) => Obj::Int(i),
+                Err(_) => raise(ErrorKind::ValueError, "empty range for randrange()"),
+            }
+        }
+        _ => not_ported(format!("random.{name} with these arguments")),
+    }
+}
+
 const LISTED_RANDINT: &str = "sympy.core.random._randint.<locals>.give";
 const LISTED_RANDRANGE: &str = "sympy.core.random._randrange.<locals>.give";
 
@@ -269,6 +422,13 @@ fn random_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Obj::Inst(i) = o else {
         return Err(args);
     };
+    if i.is(super::super::objects::RANDOM)
+        && RANDOM_NAMES.contains(&name)
+        && !matches!(name, "randint" | "randrange")
+    {
+        let pos = random_args(name, args);
+        return Ok(ctx::with_nt(|nt| random_number(&mut nt.rng, name, &pos)));
+    }
     let listed = i.is(LISTED_RANDINT) || i.is(LISTED_RANDRANGE);
     let below = match name {
         "randint" if i.is(super::super::objects::RANDOM) => false,
@@ -355,6 +515,13 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         (Obj::Entry(e), "fromiter") if e.target == "sympy.core.containers.Tuple" => {
             return fromiter(args);
+        }
+        (Obj::Entry(e), "fromiter")
+            if matches!(e.target, "sympy.core.mul.Mul" | "sympy.core.add.Add")
+                && args.pos.len() == 1 =>
+        {
+            // return cls(*list(args), **assumptions)
+            return Ok(dispatch::call(o, dispatch::iterate(&args.pos[0]), args.kw));
         }
         _ => {}
     }
@@ -511,6 +678,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         (Obj::Expr(e), "dummy_index") if e.is_cls(C::Dummy) => {
             e.symbol_data()?.dummy_index.map(int)
         }
+        // (how many there were, for the class and all objects)
+        (Obj::Expr(e), "_count") if e.is_cls(C::Dummy) => Some(int(ctx::dummy_count())),
         (Obj::Expr(e), "_args") => Some(Obj::tuple(exprs(e.args().to_vec()))),
         (Obj::Expr(e), "_assumptions_orig") => {
             let item =

@@ -1,6 +1,8 @@
 //! `expr.kind`: `sympy/core/kind.py`, `sympy/matrices/kind.py`, and the
 //! `kind` property of each class.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 
@@ -40,12 +42,22 @@ const QUANTUM: [(Kind, &str); 3] = [
     (Kind::Operator, "sympy.physics.quantum.kind._OperatorKind"),
 ];
 
+thread_local! {
+    /// The objects of [`QUANTUM`]: there is one of each.
+    static MADE: RefCell<HashMap<&'static str, Rc<instance::Instance>>> = RefCell::default();
+}
+
 impl Kind {
     /// The Python object. (Those of the quantum package are written with
     /// their class, the core's by name.)
     pub fn to_obj(self) -> Obj {
         match QUANTUM.iter().find(|(k, _)| *k == self) {
-            Some((_, path)) => Obj::Inst(instance::Inst::bare(path)),
+            Some((_, path)) => Obj::Inst(MADE.with(|made| {
+                let mut made = made.borrow_mut();
+                made.entry(path)
+                    .or_insert_with(|| instance::Inst::bare(path))
+                    .clone()
+            })),
             None => Obj::Kind(Rc::new(self)),
         }
     }

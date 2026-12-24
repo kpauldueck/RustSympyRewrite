@@ -25,8 +25,8 @@ use super::substitutions::{
     find_substitutions, is_exp, is_inverse_trig, manual_subs1, orthogonal_var_index,
 };
 use super::trig::{
-    hyperbolic_rule, trig_powers_products_rule, trig_product_rule, trig_rule,
-    trig_substitution_rule,
+    hyperbolic_rule, trig_cotcsc_rule, trig_powers_products_rule, trig_product_rule, trig_rule,
+    trig_sincos_rule, trig_sindouble_rule, trig_substitution_rule, trig_tansec_rule,
 };
 use super::with_state;
 
@@ -1383,3 +1383,45 @@ pub(super) fn integral_steps(integrand: &Expr, symbol: &Expr) -> RuleRef {
     with_state(|s| s.integral_cache.remove(&cachekey));
     result
 }
+
+/// The function of SymPy's module called `name` that takes an integral and
+/// gives its rule or None; `degenerate` is the second argument of those
+/// which have one.
+pub(super) fn by_name(name: &str) -> Option<RuleFunction> {
+    Some(match name {
+        "add_rule" => add_rule,
+        "cancel_rule" => cancel_rule,
+        "constant_rule" => |e, x| Some(constant_rule(e, x)),
+        "derivative_rule" => derivative_rule,
+        "dirac_delta_rule" => dirac_delta_rule,
+        "distribute_expand_rule" => distribute_expand_rule,
+        "exp_rule" => exp_rule,
+        "fallback_rule" => |e, x| Some(dont_know(e, x)),
+        "heaviside_rule" => heaviside_rule,
+        "hyperbolic_rule" => hyperbolic_rule,
+        "mul_rule" => mul_rule,
+        "nested_pow_rule" => nested_pow_rule,
+        "orthogonal_poly_rule" => orthogonal_poly_rule,
+        "partial_fractions_rule" => partial_fractions_rule,
+        "parts_rule" => parts_rule,
+        "power_rule" => power_rule,
+        "quadratic_denom_rule" => quadratic_denom_rule,
+        "rewrites_rule" => rewrites_rule,
+        "special_function_rule" => special_function_rule,
+        "sqrt_linear_rule" => sqrt_linear_rule,
+        "substitution_rule" => substitution_rule,
+        "trig_cotcsc_rule" => trig_cotcsc_rule,
+        "trig_expand_rule" => trig_expand_rule,
+        "trig_powers_products_rule" => trig_powers_products_rule,
+        "trig_product_rule" => trig_product_rule,
+        "trig_rule" => trig_rule,
+        "trig_sincos_rule" => trig_sincos_rule,
+        "trig_sindouble_rule" => trig_sindouble_rule,
+        "trig_substitution_rule" => trig_substitution_rule,
+        "trig_tansec_rule" => trig_tansec_rule,
+        _ => return None,
+    })
+}
+
+/// A rule's function: the integrand and the symbol.
+pub(super) type RuleFunction = fn(&Expr, &Expr) -> Option<RuleRef>;

@@ -875,7 +875,7 @@ class Problems:
         out.sort(key=lambda a: bool(re.match(r"\w+=[^=]", a)))
         return ", ".join(out)
 
-    SKIP = ("print", "Error", "Failed", "Exception", "NotAlgebraic", "NotInvertible", "NotReversible", "NotSupported", "numpy", "public", "FunctionClass", "MatrixBase", "handler", "preview", "plot", "test", "doctest", "init_", "random", "rand", "show", "lambdify", "source", "free_symbols_in_domain", "cse", "mpmath")
+    SKIP = ("print", "interactive", "Error", "Failed", "Exception", "NotAlgebraic", "NotInvertible", "NotReversible", "NotSupported", "numpy", "public", "FunctionClass", "MatrixBase", "handler", "preview", "plot", "test", "doctest", "init_", "random", "rand", "show", "lambdify", "source", "free_symbols_in_domain", "cse", "mpmath")
 
     def member(self):
         """A method or attribute of an object."""
@@ -1074,7 +1074,13 @@ def session(steps):
     fresh_state()
     names, out = {"__name__": "__main__"}, []
     try:
-        for kind, code in steps:
+        for kind, code, *value in steps:
+            if kind in ("value", "missing"):  # (its name, how `ask.rs` reads it, where it is)
+                module, name = value[-1]
+                with contextlib.suppress(ImportError, AttributeError):
+                    module = importlib.import_module(module)
+                    names[code] = getattr(module, name) if name else module
+                continue
             if kind == "import":
                 if code == "*":
                     exec("from sympy import *", names)

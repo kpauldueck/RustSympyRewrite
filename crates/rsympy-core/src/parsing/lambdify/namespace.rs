@@ -136,6 +136,13 @@ pub(super) fn get_namespace(m: &Obj) -> Layer {
             }
             t => not_ported(format!("lambdify with the module {t}")),
         },
+        o if let Some(name) = crate::parsing::objects::module_name(o) => match &*name {
+            "math" => Layer::Table(MODULE_MATH),
+            "cmath" => Layer::Table(MODULE_CMATH),
+            "mpmath" => Layer::Table(MODULE_MPMATH),
+            "sympy" => Layer::Sympy,
+            name => not_ported(format!("lambdify with the module {name}")),
+        },
         Obj::None
         | Obj::Bool(_)
         | Obj::Int(_)

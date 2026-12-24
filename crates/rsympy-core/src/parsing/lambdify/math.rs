@@ -840,7 +840,7 @@ pub(in crate::parsing) fn float_of_str(s: &str) -> f64 {
 }
 
 /// `math.<name>(*args)`.
-pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
+pub(in crate::parsing) fn call(name: &str, args: Args) -> Result<Obj, Args> {
     if matches!(
         name,
         "isclose" | "prod" | "sumprod" | "nextafter" | "ulp" | "ldexp"
@@ -895,6 +895,13 @@ pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
             Obj::Float(vector_norm(&mut d.collect::<Vec<_>>()))
         }
         ("fsum", [seq]) => Obj::Float(fsum(dispatch::iterate(seq))),
+        ("isqrt", [n]) => match int(n).isqrt() {
+            Some(r) => Obj::Int(r),
+            None => raise(
+                ErrorKind::ValueError,
+                "isqrt() argument must be nonnegative",
+            ),
+        },
         ("factorial", [n]) => Obj::Int(factorial(&int(n))),
         ("gcd", v) => Obj::Int(v.iter().fold(Int::ZERO, |a, b| a.gcd(&int(b)))),
         ("lcm", v) => Obj::Int(v.iter().fold(Int::ONE, |a, b| {

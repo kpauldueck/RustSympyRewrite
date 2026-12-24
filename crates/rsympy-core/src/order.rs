@@ -663,7 +663,7 @@ fn first_solution(f: &Expr, d: &Expr) -> Expr {
             .filter(|x| !without.contains(x))
             .collect();
         if left.len() > 1 {
-            not_ported("the first item of a Python set");
+            crate::error::needs_set_order("the first item of a Python set");
         }
         Box::new(left.into_iter())
     } else {
