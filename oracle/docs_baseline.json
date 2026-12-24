@@ -15,7 +15,7 @@
  "doc/explanation": 8,
  "doc/guides": 4,
  "doc/install": 0,
- "doc/modules": 16,
+ "doc/modules": 7,
  "doc/tutorials": 0,
  "external": 8,
  "functions": 1,
@@ -26,7 +26,7 @@
  "logic": 3,
  "matrices": 0,
  "multipledispatch": 1,
- "ntheory": 6,
+ "ntheory": 4,
  "parsing": 0,
  "physics": 11,
  "plotting": 0,
@@ -42,6 +42,6 @@
  "tensor": 9,
  "testing": 8,
  "unify": 2,
- "utilities": 49,
+ "utilities": 16,
  "vector": 1
 }
