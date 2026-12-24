@@ -1428,6 +1428,10 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "is_hermitian" => fuzzy(m.is_hermitian()),
         "is_echelon" => Obj::Bool(m.is_echelon()),
         "is_weakly_diagonally_dominant" => fuzzy(m.is_diagonally_dominant(false)),
+        "is_positive_definite" => fuzzy(m.is_positive_definite()),
+        "is_positive_semidefinite" => fuzzy(m.is_positive_semidefinite()),
+        "is_negative_definite" => fuzzy(m.is_negative_definite()),
+        "is_negative_semidefinite" => fuzzy(m.is_negative_semidefinite()),
         "is_strongly_diagonally_dominant" => fuzzy(m.is_diagonally_dominant(true)),
         "free_symbols" => Obj::Set(Rc::new(
             m.free_symbols().into_iter().map(Obj::Expr).collect(),

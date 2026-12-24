@@ -131,17 +131,6 @@ pub fn with_norm(q: &Expr, norm: Option<Expr>) -> Expr {
     node(q.args().to_vec(), real_field(q), norm)
 }
 
-/// `trigsimp(e)` for the sums and quotients made here.
-fn trigsimp(e: &Expr) -> Expr {
-    // futrig's rules, and the hyperbolic ones, leave alone whatever has none
-    // of these functions in it.
-    let trig = |e: &Expr| e.is_a(Tag::TrigonometricFunction) || e.is_a(Tag::HyperbolicFunction);
-    if crate::traversal::preorder_traversal(e, crate::traversal::Keys::None).any(|x| trig(&x)) {
-        not_ported("sympy.simplify.trigsimp.trigsimp");
-    }
-    e.clone()
-}
-
 /// `type(q1)` is `Quaternion` where the caller needs one.
 fn check_quaternion(q: &Expr, method: &str) {
     if !is_quaternion(q) {
@@ -322,7 +311,7 @@ pub fn from_euler(angles: &[Expr], seq: &str) -> Expr {
     } else {
         generic_mul(&generic_mul(&q[0], &q[1]), &q[2])
     };
-    trigsimp(&product)
+    crate::trigsimp::trigsimp(&product)
 }
 
 fn atan2(y: &Expr, x: &Expr) -> Expr {
@@ -612,7 +601,12 @@ pub fn norm(q: &Expr) -> Expr {
         return n.clone();
     }
     let (a, b, c, d) = parts(q);
-    sqrt(&trigsimp(&sum(&[&sq(a), &sq(b), &sq(c), &sq(d)])))
+    sqrt(&crate::trigsimp::trigsimp(&sum(&[
+        &sq(a),
+        &sq(b),
+        &sq(c),
+        &sq(d),
+    ])))
 }
 
 /// `q.normalize()`.
@@ -730,10 +724,10 @@ pub fn to_axis_angle(q: &Expr) -> ([Expr; 3], Expr) {
     }
     let q = normalize(&q);
     let (a, b, c, d) = parts(&q);
-    let angle = trigsimp(&mul(&two(), &call(C::Acos, vec![a.clone()])));
+    let angle = crate::trigsimp::trigsimp(&mul(&two(), &call(C::Acos, vec![a.clone()])));
     // Since quaternion is normalised, q.a is less than 1.
     let st = sqrt(&ops::reflected::sub(&s::one(), &mul(a, a)));
-    let v = [b, c, d].map(|x| trigsimp(&div(x, &st)));
+    let v = [b, c, d].map(|x| crate::trigsimp::trigsimp(&div(x, &st)));
     (v, angle)
 }
 

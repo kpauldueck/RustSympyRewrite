@@ -27,6 +27,13 @@ pub(super) fn eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cd
 
 /// `x in o` for an Order `o`.
 fn is_in(x: &Expr, o: &Expr) -> bool {
+    if !o.is_Order() {
+        // (the Order of nan is nan)
+        raise(
+            ErrorKind::TypeError,
+            format!("argument of type '{}' is not iterable", o.class_name()),
+        );
+    }
     contains(o, x)
         .unwrap_or_else(|| raise(ErrorKind::TypeError, "contains did not evaluate to a bool"))
 }

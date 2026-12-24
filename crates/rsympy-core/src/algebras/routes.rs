@@ -115,6 +115,18 @@ fn call_class_method(name: &str, mut args: Args) -> Obj {
     }
 }
 
+/// `q.integrate(*args)`.
+fn integrate(q: &Expr, args: &Args) -> Obj {
+    args.no_more_keywords();
+    let f = dispatch::object("sympy.integrals.integrals.integrate", false);
+    let part = |a: &Expr| {
+        let pos = std::iter::once(expr(a.clone())).chain(args.pos.iter().cloned());
+        sympify_expr(&dispatch::call(&f, pos.collect(), vec![]))
+    };
+    let [a, b, c, d] = [0, 1, 2, 3].map(|i| part(q.arg(i)));
+    expr(q::new([a, b, c, d], true, None))
+}
+
 fn static_method(name: &str, mut args: Args) -> Obj {
     match name {
         "_generic_mul" => {
@@ -247,7 +259,7 @@ fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             expr(crate::derivative::diff(e, &args.sympify()))
         }
-        "integrate" => not_ported("sympy.integrals.integrals.integrate"),
+        "integrate" => integrate(e, &args),
         "pow" => {
             let [p] = args.bind(["p"], 1);
             let p = p.expect("required");
@@ -385,6 +397,15 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 pub(crate) static AREA: Area = Area {
     call: |target, args| match target {
         CLASS => Ok(call(args)),
+        // Integral(q, ...) is q._eval_Integral(...)
+        "sympy.integrals.integrals.integrate" if matches!(args.pos.first(), Some(Obj::Expr(q)) if q.is_cls(C::Quaternion)) =>
+        {
+            let mut args = args;
+            match args.pos.remove(0) {
+                Obj::Expr(q) => Ok(integrate(&q, &args)),
+                _ => unreachable!("just tested"),
+            }
+        }
         _ => Err(args),
     },
     method: |obj, name, args| match obj {

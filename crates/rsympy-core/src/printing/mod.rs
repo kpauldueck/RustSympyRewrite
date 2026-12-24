@@ -25,6 +25,7 @@ mod fortran;
 mod jscode;
 mod julia;
 pub mod latex;
+mod latex_special;
 mod loops;
 mod mathematica;
 pub mod mathml;

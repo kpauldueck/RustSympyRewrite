@@ -190,14 +190,30 @@ pub fn transformation(from: &Expr, to: &Expr) -> (Vec<Expr>, Vec<Expr>) {
 
 /// `CoordSystem._solve_inverse(sym1, sym2, exprs, sys1_name, sys2_name)`:
 /// the values of `sym1`.
-fn solve_inverse(sym1: &[Expr], sym2: &[Expr], exprs: &[Expr], _names: [&Expr; 2]) -> Vec<Expr> {
-    let _equations: Vec<Expr> = sym2
+fn solve_inverse(sym1: &[Expr], sym2: &[Expr], exprs: &[Expr], names: [&Expr; 2]) -> Vec<Expr> {
+    let equations: Vec<Expr> = sym2
         .iter()
         .zip(exprs)
         .map(|(a, b)| ops::sub(a, b))
         .collect();
-    let _ = sym1;
-    not_ported("sympy.solvers.solvers.solve")
+    let found = crate::solver_calls::solve_list_dicts(&equations, sym1);
+    let [from, to] = names.map(crate::printing::str::sstr);
+    let values = match found.as_slice() {
+        [] => raise(
+            ErrorKind::NotImplementedError,
+            format!("Cannot solve inverse relation from {from} to {to}."),
+        ),
+        [values] => values,
+        _ => raise(
+            ErrorKind::ValueError,
+            format!("Obtained multiple inverse relation from {from} to {to}."),
+        ),
+    };
+    let value = |s: &Expr| match values.iter().find(|(k, _)| k == s) {
+        Some((_, v)) => v.clone(),
+        None => raise(ErrorKind::KeyError, crate::printing::repr::srepr(s)),
+    };
+    sym1.iter().map(value).collect()
 }
 
 /// `CoordSystem._inverse_transformation(sys1, sys2)`: the relation from

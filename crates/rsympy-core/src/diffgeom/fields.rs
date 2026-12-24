@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use super::coords::{self, jacobian, node, symbols, sys_dim};
 use crate::add::add;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::exprtools::via::subs_list;
 use crate::functions::{Hints, call_undefined, undefined_function};
@@ -59,17 +59,7 @@ pub(crate) fn find_coords(e: &Expr) -> Vec<Expr> {
     systems(&atoms(e, &[C::BaseScalarField, C::BaseVectorField]))
 }
 
-/// `simplify(e)`, for what `simplify` returns as it is.
-pub(crate) fn simplify(e: &Expr) -> Expr {
-    // expr.is_zero: S.Zero if not expr.is_Number else expr
-    if e.is_zero() == Some(true) && !e.is_Number() {
-        return s::zero();
-    }
-    if e.is_Atom() && e.args().is_empty() {
-        return e.clone();
-    }
-    not_ported("sympy.simplify.simplify.simplify")
-}
+pub(crate) use crate::simplify::simplify;
 
 // ---------------------------------------------------------------------------
 // Orders

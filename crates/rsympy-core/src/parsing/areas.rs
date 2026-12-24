@@ -87,6 +87,7 @@ static AREAS: &[&Area] = &[
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
     &super::domainmatrix::AREA,
+    &super::numberfields::AREA,
     &crate::geometry::routes::AREA,
     &crate::physics::biomechanics::AREA,
     &crate::physics::continuum_mechanics::AREA,
@@ -116,7 +117,7 @@ static AREAS: &[&Area] = &[
 
 /// Methods of the packages' classes that take no `self`: a first argument of
 /// the class is not the object they belong to.
-const STATIC: [&str; 11] = [
+const STATIC: [&str; 12] = [
     "affine_rank",
     "are_collinear",
     "are_concurrent",
@@ -128,6 +129,7 @@ const STATIC: [&str; 11] = [
     "locate_new",
     "project",
     "sample",
+    "vector_coplanar",
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
@@ -204,7 +206,12 @@ fn check(obj: &Obj, name: &str) {
 
 /// Whether the core's own dispatch has the methods of this area class.
 pub(crate) fn in_core(e: &Expr) -> bool {
-    const MODULES: [&str; 5] = [
+    const MODULES: [&str; 10] = [
+        "sympy.algebras.",
+        "sympy.categories.",
+        "sympy.codegen.",
+        "sympy.diffgeom.",
+        "sympy.tensor.",
         "sympy.integrals.",
         "sympy.polys.rootoftools.",
         "sympy.geometry.",

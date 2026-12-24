@@ -76,6 +76,7 @@ pub mod construct;
 pub mod containers;
 pub mod crypto;
 pub mod cse;
+pub mod cse_diff;
 pub mod ctx;
 pub mod derivative;
 pub mod diffgeom;

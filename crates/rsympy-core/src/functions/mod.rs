@@ -122,7 +122,6 @@
 //! - `trigonometric`: the trigonometric functions and their inverses;
 //! - `hyperbolic`: the hyperbolic functions and their inverses;
 //! - `integers`: `floor`, `ceiling`, `frac`;
-//! - `integers`: `floor`, `ceiling`;
 //! - `factorials`: `functions.combinatorial.factorials`;
 //! - `combnumbers`: `functions.combinatorial.numbers`;
 //! - `gamma`, `zeta`, `delta`, `tensor`, `chebyshev`: the classes of
@@ -623,7 +622,6 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         }
         _ => special::head(cls)
             .or_else(|| crate::logic::boolmap::head(cls))
-            .or_else(|| crate::codegen::head(cls))
             .unwrap_or(&GENERIC[cls as usize]),
     }
 }

@@ -446,6 +446,10 @@ pub(crate) fn set_decoded(n: u64, o: Obj) {
 /// The numbers given to objects in the texts of one answer.
 #[derive(Default)]
 struct Writer {
+    /// The attributes of number fields, by address, and what is there: an
+    /// address must not get another object while the answer is written.
+    fields: super::numberfields::Instances,
+    kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
     /// Written in the text at hand.
     written: HashSet<u64>,
@@ -597,6 +601,10 @@ fn write(out: &mut String, o: &Obj) {
         Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
         Obj::Inst(i) => write_instance(out, i),
+        Obj::Py(_) if let Some(i) = writer(|w| w.fields.of(o)) => {
+            writer(|w| w.kept.push(o.clone()));
+            write_instance(out, &i);
+        }
         Obj::MadeClass(c) => write_made_class(out, c),
         Obj::Method(m) => {
             out.push_str("Method_(");
@@ -646,16 +654,11 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         out.push(')');
         return;
     }
-    if path == super::objects::NDARRAY {
-        let args = i.args();
-        out.push_str("ImmutableDenseNDimArray(");
-        write(out, &args[0]);
-        let shape = super::dispatch::iterate(&args[1]);
-        let shape: Vec<String> = shape.iter().map(encode).collect();
-        out.push_str(&match &shape[..] {
-            [n] => format!(", ({n},))"),
-            v => format!(", ({}))", v.join(", ")),
-        });
+    if path == super::objects::MPF {
+        let parts = super::dispatch::iterate(&i.get("_mpf_"));
+        out.push_str("mpf_((");
+        separated(out, &parts, write);
+        out.push_str("))");
         return;
     }
     if i.plain {

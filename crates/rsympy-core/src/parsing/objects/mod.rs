@@ -55,9 +55,6 @@ pub(crate) const PLAIN: &[&str] = &[
 /// A number of mpmath, with its `_mpf_`.
 pub(super) const MPF: &str = "mpmath.ctx_mp_python.mpf";
 
-/// Arrays, which only `Prufer` holds here: their items and shape.
-pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
-
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
 /// The classes with state that the submodules know.
@@ -100,7 +97,7 @@ const STATEFUL: &[&str] = &[
 ];
 
 /// Those of them that are `Basic`.
-const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
+const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON];
 
 /// Whether objects of this class are modelled.
 pub(crate) fn known(path: &str) -> bool {

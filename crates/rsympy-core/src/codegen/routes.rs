@@ -27,6 +27,7 @@ pub(crate) static AREA: Area = Area {
     method,
     attribute,
     binop,
+    head: super::head,
     eq: ast::eq,
     subscript,
     contains,

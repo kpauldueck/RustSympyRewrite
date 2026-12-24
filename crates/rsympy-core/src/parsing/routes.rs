@@ -299,6 +299,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     };
     if let Some(v) = super::matobj::isinstance(o, e)
         .or_else(|| super::domainmatrix::isinstance(o, e.target))
+        .or_else(|| super::numberfields::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
     {
         return v;
@@ -1444,7 +1445,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
-            if let Some(text) = super::domainmatrix::py_str(&o, name == "repr") {
+            if let Some(text) = super::domainmatrix::py_str(&o, name == "repr")
+                .or_else(|| super::numberfields::py_str(&o, name == "repr"))
+            {
                 return Ok(Obj::str(&text));
             }
             if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {
@@ -2433,9 +2436,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
             let mut r = r.expect("required");
-            if let Obj::Dict(d) = &mut r
-                && super::matobj::is_matrix_expr(e)
-            {
+            if let Obj::Dict(d) = &mut r {
                 // (a mutable matrix in the place of an arg: the class
                 // sympifies it)
                 let item = |(k, v): &(Obj, Obj)| match v {

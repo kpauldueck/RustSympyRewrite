@@ -459,7 +459,7 @@ fn path_names(sig: &Signature) -> Vec<String> {
 
 fn event(v: &Vector) -> Value {
     instance::forget();
-    let d = instance::parse(v.str(0));
+    let d = rsympy_core::testing::parse_object(v.str(0));
     let args: Vec<Json> = serde_json::from_str(v.str(2)).expect("JSON");
     fn decode(j: &Json) -> Obj {
         let (tag, v) = j.as_object().and_then(|o| o.iter().next()).expect("tagged");
@@ -481,7 +481,7 @@ fn event(v: &Vector) -> Value {
         Err(e) if e.kind == ErrorKind::NotPortedYet => rsympy_core::error::reraise(e),
         Err(e) => e.kind.python_name().to_string(),
     };
-    let after = testing::number_objects(&instance::text(&d));
+    let after = testing::number_objects(&instance::encode(&d));
     texts([answer, after])
 }
 

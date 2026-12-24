@@ -597,11 +597,17 @@ fn same(got: &Json, want: &Json) -> bool {
                 }
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
             }
-            (Json::String(x), Json::String(y)) if a == "expr" && x.contains("New_(") => {
+            (Json::String(x), Json::String(y))
+                if a == "expr" && x.contains("New_(") && !by_args(x) =>
+            {
                 same_text(x, y)
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
-                match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {
+                let read = |text: &str| {
+                    instance::forget();
+                    catch(|| testing::parse(text))
+                };
+                match (read(x), read(y)) {
                     (Ok(x), Ok(y)) => {
                         x == y
                             && testing::with_sorted_terms(|| {
@@ -620,6 +626,13 @@ fn same(got: &Json, want: &Json) -> bool {
         },
         _ => false,
     }
+}
+
+/// Whether an object in this text is one of `sympy.diffgeom`, whose args tell
+/// all, but for attributes that refer to the object itself: only the args are
+/// written.
+fn by_args(text: &str) -> bool {
+    text.contains("'sympy.diffgeom.")
 }
 
 /// Whether two texts with objects in them are the same but for how the digits

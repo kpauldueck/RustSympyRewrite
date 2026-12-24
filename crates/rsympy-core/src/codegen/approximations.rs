@@ -1,13 +1,10 @@
 //! `sympy.codegen.approximations`: `SumApprox` and `SeriesApprox`, which
 //! trade precision for speed.
-//!
-//! Not ported: what they need of other modules, `is_increasing` and
-//! `is_decreasing` (`sympy.calculus.singularities`).
 
 use std::cell::RefCell;
 
 use crate::codegen::rewriting::Optimization;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::exprtools::{py_ge, py_gt, py_le, py_lt};
 use crate::functions::abs;
@@ -102,9 +99,14 @@ impl SumApprox {
 }
 
 /// `is_increasing(term, Interval(lo, hi), symbol)`, or `is_decreasing`.
-fn is_monotonic(term: &Expr, _lo: &Expr, _hi: &Expr, symbol: &Expr, increasing: bool) -> bool {
-    let _ = (term, symbol, increasing);
-    not_ported("calculus.singularities.is_increasing")
+fn is_monotonic(term: &Expr, lo: &Expr, hi: &Expr, symbol: &Expr, increasing: bool) -> bool {
+    use crate::calculus::singularities::{is_decreasing, is_increasing};
+    let interval = crate::sets::interval_with(lo, hi, false, false);
+    let answer = match increasing {
+        true => is_increasing(term, &interval, Some(symbol)),
+        false => is_decreasing(term, &interval, Some(symbol)),
+    };
+    answer == Some(true)
 }
 
 /// `SeriesApprox(bounds, reltol, max_order, n_point_checks)`: functions of

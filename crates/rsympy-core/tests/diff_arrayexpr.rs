@@ -11,7 +11,7 @@ use rsympy_core::printing::latex::{LatexSettings, latex_with};
 use rsympy_core::printing::pretty::{PrettySettings, pretty};
 use rsympy_core::printing::{self, repr::srepr};
 use rsympy_core::py::PyDict;
-use rsympy_core::symbol::{str_, symbol};
+use rsympy_core::symbol::{str, symbol};
 use rsympy_core::tensor::array::expressions::array_symbol;
 use rsympy_core::testing::encode;
 
@@ -27,10 +27,10 @@ fn locals() -> PyDict<String, Obj> {
         set(name, Obj::Expr(symbol(name)));
     }
     for name in ["A", "B", "C", "M", "N"] {
-        set(name, Obj::Expr(matrix_symbol(&str_(name), &k, &k)));
+        set(name, Obj::Expr(matrix_symbol(&str(name), &k, &k)));
     }
     for name in ["a", "b", "c", "x", "y"] {
-        set(name, Obj::Expr(matrix_symbol(&str_(name), &k, &one)));
+        set(name, Obj::Expr(matrix_symbol(&str(name), &k, &one)));
     }
     set("I_", Obj::Expr(identity(&k)));
     set("I1", Obj::Expr(identity(&one)));

@@ -18,7 +18,7 @@ pub(crate) mod routes;
 pub mod routine;
 pub mod scipy_nodes;
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions::{Head, RewriteFn};
 use crate::generated::ClassId as C;
@@ -31,12 +31,9 @@ pub(crate) fn head(cls: C) -> Option<&'static dyn Head> {
         .or_else(|| fnodes::head(cls))
 }
 
-/// `e.simplify()` for the expressions `simplify` returns as they are.
+/// `e.simplify()`.
 fn simplify(e: &Expr) -> Expr {
-    if e.args().is_empty() {
-        return e.clone();
-    }
-    not_ported("the method simplify")
+    crate::simplify::simplify(e)
 }
 
 /// `e.factor()`.

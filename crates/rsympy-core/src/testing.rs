@@ -40,6 +40,7 @@ use crate::symbol;
 use crate::tensor::array::{Class, NDimArray};
 
 mod polys;
+pub(crate) use polys::anp_text;
 pub use polys::{
     domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
 };
@@ -1014,6 +1015,11 @@ impl Parser<'_> {
                     instance::set_decoded(n, made.clone());
                     made
                 }
+                Obj::Inst(i) if crate::parsing::numberfields::is_class(i.path()) => {
+                    let made = crate::parsing::numberfields::from_instance(&i);
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
                 o => o,
             },
         };
@@ -1043,7 +1049,8 @@ impl Parser<'_> {
                 match instance::class_row(&path) {
                     Some(row) => ObjClass::Known(row),
                     None if crate::parsing::objects::known(&path)
-                        || crate::parsing::domainmatrix::is_class(&path) =>
+                        || crate::parsing::domainmatrix::is_class(&path)
+                        || crate::parsing::numberfields::is_class(&path) =>
                     {
                         ObjClass::of_path(&path)
                     }
@@ -1591,6 +1598,10 @@ fn write_expr(out: &mut String, e: &Expr) {
             write_coordinate_symbol(out, e);
             return;
         }
+        C::CategoryObject => {
+            write_category_object(out, e);
+            return;
+        }
         C::Symbol | C::Dummy | C::Wild | C::CoordinateSym | C::Pauli => {
             let d = e.symbol_data().expect("a symbol");
             if let Some(x) = &d.extra {
@@ -1820,7 +1831,7 @@ fn needs_state(e: &Expr) -> bool {
         .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
     !e.is_cls(C::CoordinateSymbol) && e.symbol_data().is_some_and(|d| d.extra.is_some())
         || attrs && !silent
-        || matches!(e.cls(), C::CoordinateSym | C::Pauli)
+        || matches!(e.cls(), C::CoordinateSym | C::Pauli | C::CategoryObject)
         // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
         || e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one()
         || e.args().iter().any(needs_state)
@@ -1828,17 +1839,6 @@ fn needs_state(e: &Expr) -> bool {
 
 /// The inverse of `Parser::area_node`.
 fn write_area_node(out: &mut String, e: &Expr) {
-    if e.is_cls(C::CategoryObject) {
-        let name = Obj::str(e.name().expect("a symbol"));
-        let commutative = Obj::tuple(vec![Obj::str("commutative"), Obj::Bool(true)]);
-        let attrs = [
-            ("name", name),
-            ("_assumptions_orig", Obj::dict(vec![])),
-            ("_assumptions0", Obj::tuple(vec![commutative])),
-        ];
-        instance::write_expr_state(out, e.address(), e.info().path, &[], &attrs);
-        return;
-    }
     let plain = e
         .attrs()
         .is_none_or(|a| a.iter().all(|x| x.0 == "hilbert_space"));
@@ -1909,6 +1909,19 @@ fn write_area_node(out: &mut String, e: &Expr) {
 /// functions.
 fn fact(name: &str) -> Fact {
     Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
+}
+
+/// A `sympy.categories.Object`: a Symbol without a constructor that takes its
+/// name.
+fn write_category_object(out: &mut String, e: &Expr) {
+    let name = Obj::str(e.name().expect("a symbol"));
+    let commutative = Obj::tuple(vec![Obj::str("commutative"), Obj::Bool(true)]);
+    let attrs = [
+        ("name", name),
+        ("_assumptions_orig", Obj::dict(vec![])),
+        ("_assumptions0", Obj::tuple(vec![commutative])),
+    ];
+    instance::write_expr_state(out, e.address(), e.info().path, &[], &attrs);
 }
 
 /// A `CoordinateSymbol` with what [`Parser::coordinate_symbol`] reads.

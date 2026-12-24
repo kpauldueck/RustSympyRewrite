@@ -11,6 +11,8 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::expr::Expr;
+use crate::functions::{Hints, eval_rewrite_as_of};
 use crate::generated::{ClassId as C, Tag};
 use crate::series::{sequences, series_class};
 
@@ -185,6 +187,14 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
         // An attribute that raises does it first; any other is a method
         // without a route.
         calls::check_attribute(e, name);
+        if let Some(rule) = name.strip_prefix("_eval_rewrite_as_")
+            && args.kw.is_empty()
+        {
+            let pos: Vec<Expr> = args.pos.iter().map(eval::sympify_expr).collect();
+            if let Some(answer) = eval_rewrite_as_of(e, rule, &pos, &Hints::default()) {
+                return answer.map_or(Obj::None, Obj::Expr);
+            }
+        }
         not_ported(format!("the method {name}"));
     }
     eval::call(&attribute(obj, name), args.pos, args.kw)

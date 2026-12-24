@@ -136,6 +136,11 @@ pub enum ErrorKind {
     /// A `DMShapeError`.
     DMNonSquareMatrixError,
     DMValueError,
+    // sympy.polys.numberfields.exceptions
+    ClosureFailure,
+    StructureError,
+    /// A `StructureError`.
+    MissingUnityError,
     /// `ShapeError` (a `ValueError` and `MatrixError`).
     ShapeError,
     /// `NonSquareMatrixError` (a `ShapeError`).
@@ -276,6 +281,9 @@ impl ErrorKind {
             ErrorKind::DMShapeError => "DMShapeError",
             ErrorKind::DMNonSquareMatrixError => "DMNonSquareMatrixError",
             ErrorKind::DMValueError => "DMValueError",
+            ErrorKind::ClosureFailure => "ClosureFailure",
+            ErrorKind::StructureError => "StructureError",
+            ErrorKind::MissingUnityError => "MissingUnityError",
             ErrorKind::ShapeError => "ShapeError",
             ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
@@ -370,6 +378,7 @@ impl ErrorKind {
                         ErrorKind::DMError
                     )
                     | (ErrorKind::DMNotAField, ErrorKind::DMDomainError)
+                    | (ErrorKind::MissingUnityError, ErrorKind::StructureError)
                     | (ErrorKind::DMNonSquareMatrixError, ErrorKind::DMShapeError)
             )
     }

@@ -27,6 +27,18 @@ COUNTS = {
 }
 
 
+# random nested problems that once went wrong
+FOUND = [
+    "limit((3*x/2)**a + (a + x)*x, x, 0, dir='+-')",
+    "limit((Ei(x) + sin(x))*digamma(E*x), x, -oo)",
+    "limit(Ei(2*a*csc(x)), x, -oo, dir='+-')",
+    "limit(besselj(1, sec(x)), x, oo)",
+    "limit(1/(sqrt(csc(x))*erf(x**x)), x, 0)",
+    "limit(atan(1/(x*sin(x))), x, oo)",
+    "limit(2*x*(x + 1)/besselj(1, x), x, Symbol('a', integer=True), dir='+-')"
+    .replace("x", "Symbol('x', negative=True)"),
+]
+
 # these give an object that is a series; its first terms are asked for
 SERIES = ("fourier_series", "fps")
 
@@ -421,6 +433,7 @@ def main():
             made += 1
             if made == count:
                 break
+    vectors += [vector("found", [code], evaluate) for code in FOUND]
     write("student", vectors, __doc__.split("\n")[0])
 
 
