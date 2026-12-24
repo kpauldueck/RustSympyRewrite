@@ -376,6 +376,16 @@ fn dense_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Vec<Expr>) {
                 let m = mex::as_explicit(e);
                 return (m.rows(), m.cols(), m.flat());
             }
+            // (`isinstance(args[0], mp.matrix)`)
+            if let Obj::Inst(m) = o
+                && m.path() == super::objects::MPMATRIX
+            {
+                let rows = super::dispatch::iterate(&m.base());
+                let rows: Vec<_> = rows.iter().map(super::dispatch::iterate).collect();
+                let cols = rows.first().map_or(0, Vec::len);
+                let flat = rows.concat().iter().map(sympify_expr).collect();
+                return (rows.len(), cols, flat);
+            }
             let Some(dat) = sequence(o) else {
                 if let Obj::Entry(e) = o {
                     not_ported(format!("a matrix of {}", e.target));
@@ -406,14 +416,6 @@ fn dense_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Vec<Expr>) {
                 );
             }
             (rows, cols, flat.iter().map(sympify_expr).collect())
-        }
-        // (`isinstance(args[0], mp.matrix)`)
-        [Obj::Inst(m)] if m.path() == super::objects::MPMATRIX => {
-            let rows = super::dispatch::iterate(&m.base());
-            let row = |r: &Obj| super::dispatch::iterate(r);
-            let cols = rows.first().map_or(0, |r| row(r).len());
-            let flat = rows.iter().flat_map(|r| row(r)).map(|e| sympify_expr(&e));
-            (rows.len(), cols, flat.collect())
         }
         _ => not_understood(),
     }
