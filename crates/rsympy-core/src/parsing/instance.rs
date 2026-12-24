@@ -33,6 +33,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::plotting::numeric;
+use crate::polys::options::Value;
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -328,6 +329,11 @@ impl Instance {
         }
     }
 
+    /// Forgets the attributes.
+    pub(super) fn clear(&self) {
+        self.attributes.borrow_mut().clear();
+    }
+
     /// `del self.name`.
     pub fn delete(&self, name: &str) {
         let mut attributes = self.attributes.borrow_mut();
@@ -437,6 +443,7 @@ pub fn forget() {
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop(decoded);
     super::objects::forget();
+    super::pyrun::nodes::forget();
 }
 
 /// The type that the recordings give with an object's text.
@@ -452,9 +459,12 @@ pub fn is_instance(text: &str) -> bool {
         .any(|m| text.contains(m))
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
+        || text.starts_with("Random_(")
+        || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
+        || text.starts_with("ImmutableDenseNDimArray(")
         || text
             .split_once('(')
             .is_some_and(|(p, _)| super::objects::PLAIN.contains(&p) || numeric::is_plain(p))
@@ -478,8 +488,12 @@ struct Writer {
     /// The attributes of number fields, by address, and what is there: an
     /// address must not get another object while the answer is written.
     fields: super::numberfields::Instances,
+    /// Those of finite extensions.
+    extensions: super::routes_agca::Instances,
     kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
+    /// What the text at hand added to `numbers`.
+    added: Vec<(u8, u64)>,
     /// Written in the text at hand.
     written: HashSet<u64>,
     /// How often each list, dict and set comes in the text at hand; with
@@ -502,12 +516,26 @@ impl Writer {
     fn number(&mut self, kind: u8, id: u64) -> (u64, bool) {
         let next = self.numbers.len() as u64 + 1;
         let n = *self.numbers.entry((kind, id)).or_insert(next);
+        if n == next {
+            self.added.push((kind, id));
+        }
         (n, !self.written.insert(n))
     }
 }
 
 fn writer<T>(f: impl FnOnce(&mut Writer) -> T) -> T {
     WRITER.with(|w| f(&mut w.borrow_mut()))
+}
+
+/// Replaces the objects read so far that `f` has something else for.
+pub(crate) fn complete(f: impl Fn(&Obj) -> Option<Obj>) {
+    DECODED.with(|d| {
+        for o in d.borrow_mut().values_mut() {
+            if let Some(done) = f(o) {
+                *o = done;
+            }
+        }
+    });
 }
 
 /// Starts the numbers of objects over.
@@ -528,20 +556,22 @@ pub(crate) fn one_text(f: &dyn Fn() -> String) -> String {
         }
     }
     let _leave = Leave;
-    let numbers = writer(|w| {
+    writer(|w| {
         w.depth = 1;
         w.sharing = false;
         w.blank = false;
         w.places.clear();
         w.written.clear();
-        w.numbers.clone()
+        w.added.clear();
     });
     let text = f();
     if !writer(|w| w.places.values().any(|n| *n > 1)) {
         return text;
     }
     writer(|w| {
-        w.numbers = numbers;
+        for k in std::mem::take(&mut w.added) {
+            w.numbers.remove(&k);
+        }
         w.written.clear();
         w.sharing = true;
     });
@@ -628,7 +658,10 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }),
         Obj::FrozenSet(v) => write_set(out, "FrozenSet_", v),
         Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
-        Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
+        Obj::Expr(e) => {
+            writer(|w| w.extensions.of(o));
+            out.push_str(&crate::testing::encode(e));
+        }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
         Obj::Inst(i) if i.is(super::objects::ARRAY) => {
             out.push_str("Array_(");
@@ -637,20 +670,26 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             write(out, &i.base());
             out.push(')');
         }
+        Obj::Inst(i) if i.is(super::objects::RANDOM) => {
+            out.push_str("Random_(");
+            write(out, &i.base());
+            out.push(')');
+        }
         Obj::Inst(i) => write_instance(out, i),
         Obj::Options(opt) => {
-            // (those that a GroebnerBasis has)
-            let gens = opt.gens.iter().cloned().map(Obj::Expr).collect();
-            let mut items = vec![
-                (Obj::str("order"), Obj::Order(opt.order())),
-                (Obj::str("gens"), Obj::tuple(gens)),
-            ];
-            if let Some(d) = &opt.domain {
-                items.push((Obj::str("domain"), Obj::Domain(d.clone())));
-            }
-            if let Some(p) = opt.polys {
-                items.push((Obj::str("polys"), Obj::Bool(p)));
-            }
+            let value = |v| match v {
+                Value::Flag(b) => Obj::Bool(b),
+                Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
+                Value::Domain(d) => Obj::Domain(d.clone()),
+                Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
+                Value::Order(o) => Obj::Order(o.clone()),
+                Value::Int(n) => Obj::Int(n.clone()),
+            };
+            let items = opt.items();
+            let items: Vec<_> = items
+                .into_iter()
+                .map(|(k, v)| (Obj::str(k), value(v)))
+                .collect();
             let at = Rc::as_ptr(opt) as *const u8 as usize;
             let (n, _) = writer(|w| w.number(CONTAINER, at as u64));
             out.push_str(&format!("New_({n}, '{}', ", super::objects::OPTIONS));
@@ -658,6 +697,10 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             out.push_str(", {})");
         }
         Obj::Py(_) if let Some(i) = writer(|w| w.fields.of(o)) => {
+            writer(|w| w.kept.push(o.clone()));
+            write_instance(out, &i);
+        }
+        o if let Some(i) = writer(|w| w.extensions.of(o)) => {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
@@ -681,12 +724,18 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::Run(p) => match &**p {
             PyObj::Class(c) => write_python_class(out, c),
             PyObj::Native(n) => write_native(out, p, n),
+            PyObj::Closure(f) => write_closure(out, p, f),
             _ => not_ported(format!("writing a {}", type_name(o))),
         },
         Obj::Method(m) => {
             out.push_str("Method_(");
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
+        }
+        Obj::Entry(e) if e.target == "object:SingletonRegistry" => out.push_str("sympy.S"),
+        Obj::Entry(e) if e.target == "sympy.core.basic.Basic.__new__" => {
+            let new = super::strategies::shared("sympy.core.basic", "Basic.__new__", 0);
+            write(out, &new.expect("known"));
         }
         Obj::Entry(e)
             if ["sympy.", "builtins.", "numpy."]
@@ -700,7 +749,13 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
                 _ => out.push_str(e.target),
             }
         }
+        Obj::PyRange(..) => out.push_str(&format!("{o:?}")),
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
+        Obj::Iter(it) if let Some(state) = it.numbered_state() => {
+            out.push_str("numbered_symbols_(");
+            separated(out, &state, write);
+            out.push(')');
+        }
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),
@@ -728,6 +783,10 @@ fn anonymous(o: &Obj) -> String {
 }
 
 fn write_instance(out: &mut String, i: &Rc<Instance>) {
+    if let Some((_, t)) = crate::testing::encode_obj(&Obj::Inst(i.clone())) {
+        out.push_str(&t);
+        return;
+    }
     let path = i.path();
     if path == super::objects::CYCLE {
         out.push_str("Cycle_(");
@@ -760,7 +819,7 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         });
         return;
     }
-    if let Some(text) = super::frontends::pattern::text(i) {
+    if let Some(text) = super::core::mpnum::text(i).or_else(|| super::frontends::pattern::text(i)) {
         out.push_str(&text);
         return;
     }
@@ -948,6 +1007,14 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
     }
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
         out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+    }
+}
+
+fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
+    if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
+        out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
+        write_names(out, &f.captured.borrow());
+        out.push(')');
     }
 }
 

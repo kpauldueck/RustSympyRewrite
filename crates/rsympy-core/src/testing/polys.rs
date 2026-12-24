@@ -13,7 +13,8 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::{Obj, domainmatrix, numberfields};
+use crate::parsing::{Obj, domainmatrix, numberfields, routes_agca};
+use crate::polys::dmf::Dmf;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
 use crate::polys::matrices::sdm::Sdm;
@@ -30,6 +31,18 @@ pub(crate) fn anp_text(rep: &[El], modulus: &[El]) -> String {
     out.push_str(", ");
     write_nested(&mut out, &Dom::QQ, modulus);
     out.push_str(", QQ)");
+    out
+}
+
+/// The text of a `DMF`.
+pub(crate) fn dmf_text(f: &Dmf) -> String {
+    let mut out = String::from("DMF_(");
+    write_nested(&mut out, &f.dom, &f.num);
+    out.push_str(", ");
+    write_nested(&mut out, &f.dom, &f.den);
+    out.push_str(", ");
+    write_domain(&mut out, &f.dom);
+    let _ = write!(out, ", {})", f.lev);
     out
 }
 
@@ -107,6 +120,20 @@ impl Parser<'_> {
                 let (rep, modulus) = self.anp();
                 self.expect(b')');
                 numberfields::anp(rep, modulus)
+            }
+            "DMF_" => {
+                self.ident();
+                self.expect(b'(');
+                let num = self.nested();
+                self.expect(b',');
+                let den = self.nested();
+                self.expect(b',');
+                let dom = self.domain();
+                self.expect(b',');
+                let lev = self.int().as_usize().unwrap_or_else(|| self.fail("lev"));
+                self.expect(b')');
+                let (num, den) = (in_domain(&dom, num), in_domain(&dom, den));
+                Obj::Py(Rc::new(Dmf { num, den, lev, dom }))
             }
             "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_"
             | "PolyDomain_" | "FracDomain_" | "AlgField_" => Obj::Domain(self.domain()),
@@ -474,7 +501,6 @@ fn write_domain(out: &mut String, k: &Dom) {
         Dom::CC(p) => {
             let _ = write!(out, "CC_({p})");
         }
-        Dom::Ext(_) => not_ported("the text of a FiniteExtension"),
         Dom::Alg(a) => {
             out.push_str("AlgField_(QQ, ");
             write_tuple(out, &a.orig_ext, |out, e| {
@@ -482,6 +508,7 @@ fn write_domain(out: &mut String, k: &Dom) {
             });
             out.push_str(", None)");
         }
+        Dom::Ext(_) => not_ported("the short text of a domain over an extension"),
         Dom::Poly(r) => {
             out.push_str("PolyDomain_(");
             write_ring(out, "PolyRing_", r);
@@ -592,6 +619,7 @@ fn write_elem(out: &mut String, k: &Dom, a: &El) {
             };
             out.push_str(&anp_text(v, &f.modulus));
         }
+        El::Ext(_) => not_ported("the short text of an ExtensionElement"),
         El::Poly(p) => write_poly_elem(out, p),
         El::Frac(f) => {
             out.push_str("FracElement_(");
@@ -735,6 +763,9 @@ fn write_option(out: &mut String, v: Value) {
             let v: Vec<String> = v.iter().map(|n| crate::py::repr_str(n)).collect();
             let _ = write!(out, "[{}]", v.join(", "));
         }
+        Value::Int(n) => {
+            let _ = write!(out, "{n}");
+        }
         Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
     }
 }
@@ -743,6 +774,9 @@ fn write_option(out: &mut String, v: Value) {
 /// objects with an encoding of their own.
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
     let mut out = String::new();
+    if let Some(text) = routes_agca::state_text(o) {
+        return Some((routes_agca::type_path(o)?, text));
+    }
     let kind = match o {
         Obj::Array(a) => {
             let a = a.borrow();
@@ -773,7 +807,10 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             let _ = write!(out, ", {})", p.lev);
             "sympy.polys.polyclasses.DMP_Python"
         }
-        Obj::Py(p) if domainmatrix::is_ours(o) || p.class() == numberfields::ANP => {
+        Obj::Py(p)
+            if domainmatrix::is_ours(o)
+                || [numberfields::ANP, routes_agca::DMF].contains(&p.class()) =>
+        {
             out = p.text();
             p.class()
         }
@@ -805,7 +842,7 @@ pub fn domain_type(k: &Dom) -> &'static str {
         Dom::RR(_) => "sympy.polys.domains.realfield.RealField",
         Dom::CC(_) => "sympy.polys.domains.complexfield.ComplexField",
         Dom::Alg(_) => "sympy.polys.domains.algebraicfield.AlgebraicField",
-        Dom::Ext(_) => "sympy.polys.agca.extensions.MonogenicFiniteExtension",
+        Dom::Ext(_) => routes_agca::EXTENSION,
         Dom::Poly(_) => "sympy.polys.domains.polynomialring.PolynomialRing",
         Dom::Frac(_) => "sympy.polys.domains.fractionfield.FractionField",
         Dom::EX(_) => "sympy.polys.domains.expressiondomain.ExpressionDomain",
@@ -824,7 +861,7 @@ pub fn element_type(k: &Dom) -> &'static str {
         Dom::RR(_) => "mpmath.ctx_mp_python.mpf",
         Dom::CC(_) => "mpmath.ctx_mp_python.mpc",
         Dom::Alg(_) => "sympy.polys.polyclasses.ANP",
-        Dom::Ext(_) => "sympy.polys.agca.extensions.ExtensionElement",
+        Dom::Ext(_) => routes_agca::EXT_ELEMENT,
         Dom::Poly(_) => "sympy.polys.rings.PolyElement",
         Dom::Frac(_) => "sympy.polys.fields.FracElement",
         Dom::EX(_) => "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression",

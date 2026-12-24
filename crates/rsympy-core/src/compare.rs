@@ -848,12 +848,12 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
         | "Expr._hashable_content"
         | "Token._hashable_content"
         | "NoneToken._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
+        // (its args are no args of Basic's)
+        "Hyper_Function._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
         "Pauli._hashable_content" => {
             let (i, label) = crate::physics::paulialgebra::index_and_label(e).expect("a Pauli");
             vec![Hc::Int(Int::from(i)), Hc::Str(label.to_string())]
         }
-        // (its args are no args of Basic's)
-        "Hyper_Function._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
         "Rational._hashable_content" => vec![Hc::Int(e.p()), Hc::Int(e.q())],
         "Float._hashable_content" => {
             let (m, prec) = e.as_float().expect("a Float");
@@ -1117,8 +1117,10 @@ fn class_rank(n: &str) -> Option<usize> {
 
 /// `_cmp_name(a.__class__, b.__class__)`.
 fn cmp_class(a: &Expr, b: &Expr) -> Ordering {
-    // (an applied undefined function has the name the user gave it)
-    if a.is_cls(C::AppliedUndef) || b.is_cls(C::AppliedUndef) {
+    // (an applied undefined function has the name the user gave it, and a class
+    // of Python code its own)
+    let named = |e: &Expr| e.is_cls(C::AppliedUndef) || e.python().is_some();
+    if named(a) || named(b) {
         return cmp_name(a.class_name(), b.class_name());
     } else if a.cls() == b.cls() {
         return Ordering::Equal;
@@ -1187,7 +1189,10 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         return crate::functions::head_of(e).class_key();
     }
     let (a, b, n) = info(e).class_key;
-    let n = if e.is_cls(C::Adjoint) {
+    if e.python().is_some() && e.is_a(Tag::Function) {
+        return crate::functions::head_of(e).class_key();
+    }
+    let n = if e.is_cls(C::Adjoint) || e.python().is_some() {
         e.class_name()
     } else {
         n
@@ -1628,6 +1633,18 @@ pub fn as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
 
 /// `Expr.as_ordered_terms(order, data=False)`.
 fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
+    match ordered_term_data(e, order) {
+        Ok((terms, _)) => terms.into_iter().map(|t| t.term).collect(),
+        Err(terms) => terms,
+    }
+}
+
+/// `Expr.as_ordered_terms(order, data=True)`: `(ordered, gens)`, or the
+/// plain terms it returns for a number and a negative multiple.
+pub(crate) fn ordered_term_data(
+    e: &Expr,
+    order: Option<&str>,
+) -> Result<(Vec<TermData>, Vec<Expr>), Vec<Expr>> {
     if order.is_none() && e.is_Add() {
         // Spot the special case of Add(Number, Mul(Number, expr)) with the
         // first number positive and the second number negative
@@ -1639,7 +1656,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
                 && add_args[0].is_positive() == Some(true)
                 && mul_args[0].is_negative() == Some(true)
             {
-                return add_args;
+                return Err(add_args);
             }
         }
     }
@@ -1652,7 +1669,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
         None => (None, false),
     };
     let monom_key = monomial_key(order);
-    let (terms, _gens) = as_terms(e);
+    let (terms, gens) = as_terms(e);
     let sort = |mut ts: Vec<TermData>, reverse: bool| {
         let keys = ts.iter().map(|t| term_key(&monom_key, order, t)).collect();
         sort_with_keys(&mut ts, keys, key_lt, reverse);
@@ -1667,7 +1684,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
         out.extend(sort(order_terms, true));
         out
     };
-    ordered.into_iter().map(|t| t.term).collect()
+    Ok((ordered, gens))
 }
 
 /// `expr.as_terms()`: each term's complex coefficient, monomial over the

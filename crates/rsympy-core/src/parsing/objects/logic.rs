@@ -13,6 +13,7 @@ use crate::logic::{boolalg, inference};
 use crate::parsing::eval::{Args, py_eq, sympify_expr, type_error, type_name};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
+use crate::relational::CmpOp;
 
 pub(super) const PROP_KB: &str = "sympy.logic.inference.PropKB";
 pub(super) const LITERAL: &str = "sympy.assumptions.cnf.Literal";
@@ -387,4 +388,35 @@ pub(super) fn eq(a: &Instance, b: &Instance) -> Option<bool> {
         CONTEXT => Some(py_eq(&a.base(), &b.base())),
         _ => None,
     }
+}
+
+/// `a < b` and `a > b` of the objects of `sympy.core.logic`
+/// (`Logic.__cmp__`); there are no other orderings.
+pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
+    let ours = |o: &Obj| match o {
+        Obj::Inst(i) if i.path().starts_with("sympy.core.logic.") => Some(i.clone()),
+        _ => None,
+    };
+    // `a > b` is `b < a`, which Python asks when `a` has no `__gt__`
+    let (x, y) = match op {
+        CmpOp::Lt => (a, b),
+        CmpOp::Gt => (b, a),
+        _ => return None,
+    };
+    let left = ours(x)?;
+    let less = match ours(y) {
+        Some(right) if left.path() == right.path() => {
+            let (v, w) = (items(&left.get("args")), items(&right.get("args")));
+            let other = v.iter().zip(&w).find(|(p, q)| !py_eq(p, q));
+            match other {
+                Some((p, q)) => crate::parsing::eval::order(CmpOp::Lt, p, q).truthy(),
+                None => v.len() < w.len(),
+            }
+        }
+        // str(type(self)) and str(type(other))
+        Some(right) => left.path() < right.path(),
+        None if matches!(y, Obj::Expr(_) | Obj::Inst(_)) => return None,
+        None => left.path() < type_name(y).as_str(),
+    };
+    Some(Obj::Bool(less))
 }

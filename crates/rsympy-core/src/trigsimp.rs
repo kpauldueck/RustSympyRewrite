@@ -71,7 +71,7 @@ pub enum TrigsimpMethod {
 
 /// The keyword arguments of `trigsimp`. `None` is an option that was not
 /// given: the methods raise `TypeError` for options they do not know.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct TrigsimpOptions {
     /// Cancel compositions such as `asin(sin(x))`.
     pub inverse: bool,
@@ -83,6 +83,8 @@ pub struct TrigsimpOptions {
     pub recursive: Option<bool>,
     pub compare: Option<bool>,
     pub first: Option<bool>,
+    /// `measure`, which `fu` takes.
+    pub measure: Option<crate::simplify::Measure>,
     /// The options of [`trigsimp_groebner`].
     pub groebner: GroebnerOptions,
 }
@@ -124,11 +126,18 @@ pub fn trigsimp_with(expr: &Expr, options: &TrigsimpOptions) -> Expr {
     } else {
         options.method.unwrap_or(TrigsimpMethod::Matching)
     };
+    if options.measure.is_some() && !matches!(method, TrigsimpMethod::Fu | TrigsimpMethod::Matching)
+    {
+        crate::error::not_ported("this method of trigsimp with a measure");
+    }
     let simplified = match method {
         TrigsimpMethod::Fu => {
             options.reject_old_options("fu");
             options.groebner.reject_all("fu");
-            fu::fu(expr)
+            match &options.measure {
+                Some(f) => fu::fu_with(expr, &**f),
+                None => fu::fu(expr),
+            }
         }
         TrigsimpMethod::Matching => futrig(expr, true),
         TrigsimpMethod::Groebner => {

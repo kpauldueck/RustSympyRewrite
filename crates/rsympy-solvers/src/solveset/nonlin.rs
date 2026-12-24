@@ -562,11 +562,13 @@ impl Substitution<'_> {
 }
 
 /// `substitution(system, symbols, result, known_symbols, exclude,
-/// all_symbols)`. (`result=[{}]` is one empty dict.)
+/// all_symbols)`. (`result=[{}]` is one empty dict.) The solutions that it
+/// removes from that list are missing in `left` afterwards.
 pub fn substitution(
     system: &[Expr],
     symbols: &[Expr],
     result: Vec<PyDict<Expr, Expr>>,
+    left: &RefCell<Vec<PyDict<Expr, Expr>>>,
     known_symbols: &[Expr],
     exclude: &[Expr],
     all_symbols: Option<&[Expr]>,
@@ -576,6 +578,7 @@ pub fn substitution(
             system,
             symbols,
             result.clone(),
+            left,
             known_symbols,
             exclude,
             all_symbols,
@@ -587,6 +590,7 @@ fn substitute(
     system: &[Expr],
     symbols: &[Expr],
     result: Vec<PyDict<Expr, Expr>>,
+    left: &RefCell<Vec<PyDict<Expr, Expr>>>,
     known_symbols: &[Expr],
     exclude: &[Expr],
     all_symbols: Option<&[Expr]>,
@@ -636,6 +640,11 @@ fn substitute(
     let (new_result_real, solve_call1, cnd_call1) = st.solve_using_known_values(&old_result, true);
     let (new_result_complex, solve_call2, cnd_call2) =
         st.solve_using_known_values(&old_result, false);
+    *left.borrow_mut() = old_result
+        .borrow()
+        .iter()
+        .map(|d| d.borrow().clone())
+        .collect();
 
     // If total_solveset_call is equal to total_conditionset
     // then solveset failed to solve all of the equations.
@@ -905,7 +914,15 @@ pub fn nonlinsolve(system: &[Expr], symbols: &[Expr]) -> Expr {
     //  1. The Groebner basis if solve_poly_system failed.
     //  2. The Groebner basis in the positive-dimensional case.
     //  3. Any non-polynomial equations
-    let subs_res = substitution(&remaining, &symbols, poly_sol, &[], &denominators, None);
+    let subs_res = substitution(
+        &remaining,
+        &symbols,
+        poly_sol,
+        &RefCell::default(),
+        &[],
+        &denominators,
+        None,
+    );
     if !is_finite_set(&subs_res) || unrad_changed.is_empty() {
         return subs_res;
     }

@@ -79,7 +79,8 @@ fn dispatch_op(v: &Vector) -> Value {
         }
         "expand_pow" => {
             let limit = target.parse().expect("a limit");
-            let optim = rewriting::create_expand_pow_optimization(limit, std::rc::Rc::new(Expr::is_Symbol));
+            let optim =
+                rewriting::create_expand_pow_optimization(limit, std::rc::Rc::new(Expr::is_Symbol));
             Obj::Expr(optim.apply(&v.expr(0)))
         }
         "series_approx" => {

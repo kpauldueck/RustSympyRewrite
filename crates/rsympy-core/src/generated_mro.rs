@@ -526,6 +526,13 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["MatrixSolve", "Token", "CodegenAST", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatrixSolve
     &["amin", "Token", "CodegenAST", "Basic", "Printable", "object"], // Amin
     &["amax", "Token", "CodegenAST", "Basic", "Printable", "object"], // Amax
+    &["AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AtomicExpr
+    &["Application", "Basic", "Printable", "object"], // Application
+    &["DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DefinedFunction
+    &["NumberSymbol", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NumberSymbol
+    &["MultiFactorial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MultiFactorial
+    &["carmichael", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Carmichael
+    &["BooleanFunction", "Application", "Boolean", "Basic", "Printable", "object"], // BooleanFunction
     &["Manifold", "Basic", "Printable", "object"], // Manifold
     &["Patch", "Basic", "Printable", "object"], // Patch
     &["CoordSystem", "Basic", "Printable", "object"], // CoordSystem
@@ -770,6 +777,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["GroebnerBasis", "Basic", "Printable", "object"], // GroebnerBasis
     &["ComplexRootOf", "RootOf", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ComplexRootOf
     &["RootSum", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RootSum
+    &["Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FunctionBase
     &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
     &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
     &["SingleContinuousDomain", "ContinuousDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleContinuousDomain
@@ -889,6 +897,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CircularOrthogonalEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularOrthogonalEnsembleModel
     &["CircularSymplecticEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularSymplecticEnsembleModel
     &["RandomDomain", "Basic", "Printable", "object"], // RandomDomain
+    &["SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleDomain
     &["MatrixDomain", "RandomDomain", "Basic", "Printable", "object"], // MatrixDomain
     &["PSpace", "Basic", "Printable", "object"], // PSpace
     &["RandomSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RandomSymbol

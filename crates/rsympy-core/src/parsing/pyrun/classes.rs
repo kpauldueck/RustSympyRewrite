@@ -16,6 +16,7 @@ use crate::parsing::calls;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error, type_name};
 use crate::parsing::instance::Instance;
+use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::pyobj::Obj;
 use crate::relational::CmpOp;
@@ -399,7 +400,7 @@ fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
             PyObj::Static(f) => f.clone(),
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
             PyObj::Property(f) => eval::call(f, vec![me.clone()], vec![]),
-            PyObj::Native(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
+            PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
         _ => v,
@@ -444,10 +445,13 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             Found::Outside(_) if name == "__class__" => class,
             Found::Outside(_) if name == "args" && c.is_basic() => i.base(),
             Found::Outside(_) if name == "func" && c.is_basic() => class,
-            Found::Outside(b) => not_ported(format!(
-                "the attribute {name} that a class derived from {} inherits",
-                type_name_of_class(&b)
-            )),
+            Found::Outside(b) => match super::nodes::node(o) {
+                Some(e) => eval::getattr(&Obj::Expr(e), name),
+                None => not_ported(format!(
+                    "the attribute {name} that a class derived from {} inherits",
+                    type_name_of_class(&b)
+                )),
+            },
             Found::Nothing => match find(&c, "__getattr__", None) {
                 Found::Own(f) => eval::call(&f, vec![o.clone(), Obj::str(name)], vec![]),
                 _ => no_attribute(o, name),
@@ -670,6 +674,7 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
         },
         PyObj::Static(g) => eval::call(g, args.pos, args.kw),
         PyObj::Native(n) => derived::call_native(n, args),
+        PyObj::Closure(f) => crate::parsing::strategies::call_closure(f, args),
         _ => type_error(format!("'{}' object is not callable", p.type_name())),
     })
 }
@@ -847,12 +852,9 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
     (!refused).then_some(v)
 }
 
-/// `a op b` where one is an object of Python code's class.
-pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
-    if class_of(a).is_none() && class_of(b).is_none() {
-        return None;
-    }
-    let name = match op {
+/// `add` of `__add__`.
+pub(super) fn operator_name(op: Kind) -> &'static str {
+    match op {
         Kind::Add => "add",
         Kind::Sub => "sub",
         Kind::Mult => "mul",
@@ -867,7 +869,15 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         Kind::BitXor => "xor",
         Kind::BitAnd => "and",
         _ => unreachable!("not a binary operator"),
-    };
+    }
+}
+
+/// `a op b` where one is an object of Python code's class.
+pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if class_of(a).is_none() && class_of(b).is_none() {
+        return None;
+    }
+    let name = operator_name(op);
     let (left, right) = (format!("__{name}__"), format!("__r{name}__"));
     if class_of(a).is_some() {
         if let Some(v) = special(a, &left, vec![b.clone()]) {
@@ -892,7 +902,10 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
     let c = class_of(o)?;
     if c.is_basic() {
-        not_ported(format!("a {} in an expression", c.name));
+        return match super::nodes::node(o) {
+            Some(e) => Some(Obj::Expr(e)),
+            None => not_ported(format!("a {} in an expression", c.name)),
+        };
     }
     let has = |n: &str| !matches!(find(&c, n, None), Found::Nothing);
     if ["__sympy__", "flat", "shape", "__array__", "dtype"]
@@ -929,6 +942,8 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
         // (its `_op_priority` is below that of a matrix, whose reflected
         // operator is asked)
         Obj::Expr(e) if eval::is_plain(e) && matrices::is_matrix(other) => true,
+        // (Basic itself has no operators, and its `==` knows only Basic)
+        Obj::Expr(e) if e.is_cls(C::Basic) && !c.is_basic() => true,
         Obj::Expr(e) if eval::is_plain(e) && !c.is_basic() => {
             if !matches!(find(&c, "_op_priority", None), Found::Nothing) {
                 not_ported(format!("an operator of a {} on a {}", type_name(o), c.name));
@@ -1002,6 +1017,15 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
     }))
 }
 
+/// [`foreign_operand`] for `==`.
+fn compared(o: &Obj, other: &Obj) -> Option<Obj> {
+    match matobj::matrix(o) {
+        // (what is no matrix then is unequal, as for `NotImplemented`)
+        Some(_) => converted(other).filter(|v| matobj::matrix(v).is_some()),
+        None => foreign_operand(o, other),
+    }
+}
+
 pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     let same = |a: &Obj, b: &Obj| match (a, b) {
         (Obj::Lambda(x), Obj::Lambda(y)) => Some(Rc::ptr_eq(x, y)),
@@ -1028,14 +1052,14 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         if let Some(v) = special(a, "__eq__", vec![b.clone()]) {
             return Some(v.truthy());
         }
-    } else if let Some(b) = foreign_operand(a, b) {
+    } else if let Some(b) = compared(a, b) {
         return Some(eval::py_eq(a, &b));
     }
     if class_of(b).is_some() {
         if let Some(v) = special(b, "__eq__", vec![a.clone()]) {
             return Some(v.truthy());
         }
-    } else if let Some(a) = foreign_operand(b, a) {
+    } else if let Some(a) = compared(b, a) {
         return Some(eval::py_eq(&a, b));
     }
     Some(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)))
@@ -1077,6 +1101,9 @@ fn eq_unaware(a: &Obj, b: &Obj) -> Option<bool> {
 pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return None;
+    }
+    if let Some(v) = super::nodes::order(op, a, b) {
+        return Some(v);
     }
     let name = |op: CmpOp| match op {
         CmpOp::Lt => "__lt__",
@@ -1196,4 +1223,10 @@ pub(super) fn builtin(name: &str, o: &Obj) -> Option<Obj> {
         }
         _ => type_error(format!("{name}() of a {}", c.name)),
     }
+}
+
+/// Whether an object of Python code's class can be indexed and iterated.
+pub(in crate::parsing) fn is_sequence(o: &Obj) -> bool {
+    let has = |c: &Rc<PyClass>, n: &str| !matches!(find(c, n, None), Found::Nothing);
+    class_of(o).is_some_and(|c| !c.is_basic() && has(&c, "__getitem__") && has(&c, "__iter__"))
 }

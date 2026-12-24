@@ -92,6 +92,7 @@ static PREREQS: [u64; PREREQ.len()] = PREREQ;
 /// `_ask(fact, obj)`.
 fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
     let handlers = obj.info().handlers;
+    let python = obj.python().is_some();
     let mut to_check = vec![fact];
     let mut queued = fact.bit();
     let mut i = 0;
@@ -101,7 +102,9 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
         if obj.assumptions_kb().contains(fact_i) {
             continue;
         }
-        let value = if handlers & fact_i.bit() != 0 {
+        let value = if python && let Some(v) = area_handler(obj, fact_i) {
+            v
+        } else if handlers & fact_i.bit() != 0 {
             handler(obj, fact_i)
         } else {
             None
@@ -128,7 +131,7 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
 /// The `_eval_is_<fact>` of a class outside the core, if it has its own.
 fn area_handler(obj: &Expr, fact: Fact) -> Option<Option<bool>> {
     use crate::parsing::{Obj, areas};
-    if obj.is_a(crate::generated::Tag::Application) {
+    if obj.is_a(crate::generated::Tag::Application) && obj.python().is_none() {
         return None; // (has a head)
     }
     let name = format!("_eval_is_{}", fact.name());

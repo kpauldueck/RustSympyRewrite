@@ -292,7 +292,11 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 ("query", closure(EXPAND_POW, 0, captured)),
                 ("value", closure(EXPAND_POW, 1, vec![])),
             ];
-            return Ok(Obj::Inst(Instance::new(REPLACE_OPTIM, Obj::None, attributes)));
+            return Ok(Obj::Inst(Instance::new(
+                REPLACE_OPTIM,
+                Obj::None,
+                attributes,
+            )));
         }
         "pyutils.render_as_module" => {
             let [content, standard] = args.bind(["content", "standard"], 1);
@@ -430,7 +434,9 @@ fn replace_optim(i: &Rc<Instance>) -> Option<Vec<Optim>> {
     let cost = match i.get("cost_function") {
         Obj::None => None,
         // (log2_opt's)
-        f if matches!(place(&f)?, ("<lambda>", 5, _)) => Some(rewriting::log2_cost as fn(&Expr) -> i64),
+        f if matches!(place(&f)?, ("<lambda>", 5, _)) => {
+            Some(rewriting::log2_cost as fn(&Expr) -> i64)
+        }
         _ => return None,
     };
     if let (Obj::Expr(query), Obj::Expr(value)) = (&query, &value) {
@@ -460,11 +466,14 @@ fn replace_optim(i: &Rc<Instance>) -> Option<Vec<Optim>> {
                 Rc::new(|b| b.is_symbol())
             } else {
                 Rc::new(move |b| {
-                    crate::parsing::eval::call(&base_req, vec![Obj::Expr(b.clone())], vec![]).truthy()
+                    crate::parsing::eval::call(&base_req, vec![Obj::Expr(b.clone())], vec![])
+                        .truthy()
                 })
             };
             let limit = limit.as_i64()?;
-            Some(vec![rewriting::create_expand_pow_optimization(limit, base_req)])
+            Some(vec![rewriting::create_expand_pow_optimization(
+                limit, base_req,
+            )])
         }
         _ => None,
     }

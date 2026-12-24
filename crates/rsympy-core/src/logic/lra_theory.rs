@@ -388,6 +388,11 @@ impl LraSolver {
         (solver, conflicts)
     }
 
+    /// Whether every constraint was found to be true or false.
+    pub fn is_empty(&self) -> bool {
+        self.vars.is_empty()
+    }
+
     /// `self.reset_bounds()`.
     pub fn reset_bounds(&mut self) {
         self.result = None;

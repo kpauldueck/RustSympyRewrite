@@ -1219,6 +1219,16 @@ pub(crate) static STATS_CLASSES: &[StatsClass] = &[
         properties: &[],
     },
     StatsClass {
+        cls: C::SingleDomain,
+        argnames: &[],
+        new: "SingleDomain",
+        is_finite: Some(false),
+        is_continuous: Some(false),
+        is_discrete: Some(false),
+        is_product_domain: Some(false),
+        properties: &[],
+    },
+    StatsClass {
         cls: C::MatrixDomain,
         argnames: &[],
         new: "MatrixDomain",

@@ -38,6 +38,12 @@ pub fn precedence_traditional(e: &Expr) -> i32 {
 /// undefined function's class is named by the user: `Function('Add')(x)`
 /// has the precedence of a sum.
 pub(crate) fn prec(e: &Expr) -> f64 {
+    if let Some(v) = crate::parsing::areas::python_attribute(e, "precedence") {
+        return match v {
+            crate::parsing::Obj::Int(n) => n.to_f64().unwrap_or(f64::MAX),
+            _ => crate::error::not_ported("a precedence that is no int"),
+        };
+    }
     if e.is_cls(C::TypeCast) && super::rust::is_explicit(e) {
         return f64::from(PREC_FUNC + 10);
     }
@@ -86,6 +92,9 @@ fn first(v: &[Expr]) -> &Expr {
 
 /// `precedence_traditional(item)`.
 pub(crate) fn prec_traditional(e: &Expr) -> f64 {
+    if e.is_cls(C::UnevaluatedExpr) {
+        return prec_traditional(first(e.args()));
+    }
     let t = if e.is_cls(C::AppliedUndef) {
         PRECEDENCE_TRADITIONAL
             .iter()

@@ -716,9 +716,7 @@ pub fn inverse(e: &Expr) -> Expr {
         if !m.is_square() {
             crate::matrices::non_square();
         }
-        // _eval_inverse(): the method defaults to GE, or LDL for a sparse one
-        let method = if m.cls.is_sparse() { "LDL" } else { "GE" };
-        return m.inv(Some(method), false).to_expr();
+        return m.eval_inverse().to_expr();
     }
     if !is_matrix(e) {
         raise(

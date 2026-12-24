@@ -72,14 +72,14 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
-        if e.info().area
+        if e.has_hooks()
             && let Some(t) = crate::vector::sympyrepr(self, e)
         {
             return t;
         }
         match self.derived() {
             Some(p) => p.dispatch(e),
-            None if e.info().area
+            None if e.has_hooks()
                 && let Some(s) = crate::parsing::areas::sympyrepr(self, e) =>
             {
                 s
@@ -252,10 +252,18 @@ impl ReprPrinter {
                     self.print_terms(&f.numer),
                     self.print_terms(&f.denom)
                 ),
+                El::Ext(v) => {
+                    let Dom::Ext(k) = &e.0 else {
+                        unreachable!("an element of an extension")
+                    };
+                    let rep = self.print_dmp(v, &k.domain);
+                    format!("ExtElem({rep}, {})", self.print_domain(&e.0))
+                }
                 _ => return None,
             },
+            O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
+            O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
-            O::Dmp(_) => not_ported("ReprPrinter._print_DMP"),
             _ => return None,
         })
     }
@@ -264,7 +272,44 @@ impl ReprPrinter {
     fn print_domain(&self, k: &Dom) -> String {
         match k {
             Dom::Frac(r) => format!("FractionField({})", self.print_ring("FracField", r)),
+            // _print_MonogenicFiniteExtension
+            Dom::Ext(k) => {
+                let modulus = super::str_of(&crate::polys::agca::extensions::modulus(k).expr());
+                format!("FiniteExtension({modulus})")
+            }
             k => domains::name(k),
+        }
+    }
+
+    /// `_print_DMP`.
+    fn print_dmp(&self, rep: &[El], k: &Dom) -> String {
+        fn list(p: &ReprPrinter, v: &[El], k: &Dom) -> String {
+            let item = |c: &El| match c {
+                El::List(v) => list(p, v, k),
+                c => p.print_coeff(c, k),
+            };
+            format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))
+        }
+        format!(
+            "DMP_Python({}, {})",
+            list(self, rep, k),
+            self.print_domain(k)
+        )
+    }
+
+    /// `self._print(c)` for an element of `k`.
+    fn print_coeff(&self, c: &El, k: &Dom) -> String {
+        match c {
+            El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
+            El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
+            El::Ff(n) => match k {
+                Dom::FF(f) => format!("{n} mod {}", f.modulus),
+                _ => unreachable!("an element of a finite field"),
+            },
+            _ => {
+                let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c.clone())));
+                self.print_obj(&Obj::Other(c))
+            }
         }
     }
 
@@ -283,15 +328,7 @@ impl ReprPrinter {
         let terms = p.terms(None).into_iter().map(|(m, c)| {
             let m: Vec<String> = m.iter().map(ToString::to_string).collect();
             let comma = if m.len() == 1 { "," } else { "" };
-            let k = &p.ring.domain;
-            let c = match &c {
-                El::Ex(_) if k.is_exraw() => self.print(&domains::ex(&c)),
-                El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
-                _ => {
-                    let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c)));
-                    self.print_obj(&Obj::Other(c))
-                }
-            };
+            let c = self.print_coeff(&c, &p.ring.domain);
             format!("(({}{comma}), {c})", m.join(", "))
         });
         format!("[{}]", terms.collect::<Vec<_>>().join(", "))

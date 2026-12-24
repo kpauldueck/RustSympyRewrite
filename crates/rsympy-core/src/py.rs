@@ -36,7 +36,7 @@ const SET_DUMMY: u64 = u64::MAX;
 
 /// `hash(k)` of a Python int: `|k| mod (2**61 - 1)` with the sign of `k`,
 /// and -2 for -1.
-fn py_int_hash(k: &rsympy_num::Int) -> u64 {
+pub fn py_int_hash(k: &rsympy_num::Int) -> u64 {
     if let Some(small) = k.as_i64()
         && small.unsigned_abs() < (1 << 61) - 1
     {
@@ -53,6 +53,22 @@ fn py_int_hash(k: &rsympy_num::Int) -> u64 {
         false => h as u64,
         true if h == 1 => -2i64 as u64,
         true => -h as u64,
+    }
+}
+
+/// `hash(t)` of a tuple whose items have these hashes (`tuplehash`).
+pub fn py_tuple_hash(items: &[u64]) -> u64 {
+    const PRIME_1: u64 = 11_400_714_785_074_694_791;
+    const PRIME_2: u64 = 14_029_467_366_897_019_727;
+    const PRIME_5: u64 = 2_870_177_450_012_600_261;
+    let acc = items.iter().fold(PRIME_5, |acc, lane| {
+        acc.wrapping_add(lane.wrapping_mul(PRIME_2))
+            .rotate_left(31)
+            .wrapping_mul(PRIME_1)
+    });
+    match acc.wrapping_add(items.len() as u64 ^ (PRIME_5 ^ 3_527_539)) {
+        u64::MAX => 1_546_275_796,
+        h => h,
     }
 }
 
@@ -153,6 +169,11 @@ impl PyIntSet {
     /// `s.add(k)` (`set_add_entry`).
     pub fn add(&mut self, k: rsympy_num::Int) {
         let hash = py_int_hash(&k);
+        self.add_hashed(k, hash);
+    }
+
+    /// `s.add(o)` for an object with this hash that `k` stands for.
+    pub fn add_hashed(&mut self, k: rsympy_num::Int, hash: u64) {
         let (j, found, dummy) = self.search(&k, hash);
         if found {
             return;

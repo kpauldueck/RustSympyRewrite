@@ -7,6 +7,7 @@ use rsympy_num::Rational;
 use super::*;
 use crate::concrete::{hooks, products, summations};
 use crate::numbers::py_eq;
+use crate::polys::poly::Poly;
 use crate::univariate::{Coeffs, div_rem, gcd};
 
 /// `prec` where Python has `float('inf')`.
@@ -92,6 +93,30 @@ fn percent_i(x: &Rational) -> Int {
     x.numer().div_rem_trunc(x.denom()).expect("a denominator").0
 }
 
+/// What is left of `hypsum` for a quotient `num/den` of successive terms
+/// whose coefficients are not all rational.
+fn hypsum_other(expr: &Expr, n: &Expr, num: &Expr, den: &Expr) -> ! {
+    let gens = std::slice::from_ref(n);
+    let degree = |e: &Expr| {
+        let d = Poly::with_gens(e, gens).degree(0);
+        d.unwrap_or_else(|| not_ported("hypsum of a zero quotient"))
+    };
+    let h = degree(den) - degree(num);
+    if h < 0 {
+        raise(
+            ErrorKind::ValueError,
+            format!("Sum diverges like (n!)^{}", -h),
+        );
+    }
+    if expr.subs(n, &s::zero()).as_rational().is_some() {
+        not_ported("hypsum of a series with other than rational coefficients");
+    }
+    raise(
+        ErrorKind::NotImplementedError,
+        "Non rational term functionality is not implemented.",
+    )
+}
+
 /// `hypsum(expr, n, start, prec)`: sums a rapidly convergent infinite
 /// hypergeometric series.
 fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
@@ -110,12 +135,10 @@ fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
         )
     };
     let (num, den) = hs.as_numer_denom();
-    let coeffs = |e: &Expr| {
-        hooks::as_rational_poly(e, n)
-            .filter(|p| !p.is_empty())
-            .unwrap_or_else(|| not_ported("hypsum: hypersimp (sympy.simplify)"))
+    let coeffs = |e: &Expr| hooks::as_rational_poly(e, n).filter(|p| !p.is_empty());
+    let (Some(num), Some(den)) = (coeffs(&num), coeffs(&den)) else {
+        hypsum_other(&expr, n, &num, &den)
     };
-    let (num, den) = (coeffs(&num), coeffs(&den));
     let common = gcd(&num, &den);
     let (num, den) = (div_rem(&num, &common).0, div_rem(&den, &common).0);
     let ratio = Quotient::new(&num, &den);

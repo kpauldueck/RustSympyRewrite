@@ -481,7 +481,7 @@ fn collect_on_free(expr: &Expr, wild_part: &[Expr]) -> Vec<Expr> {
 }
 
 /// Every order of `items`.
-fn permutations(items: &[Expr]) -> Vec<Vec<Expr>> {
+pub(crate) fn permutations(items: &[Expr]) -> Vec<Vec<Expr>> {
     if items.len() <= 1 {
         return vec![items.to_vec()];
     }

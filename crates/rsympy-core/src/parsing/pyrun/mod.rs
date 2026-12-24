@@ -13,9 +13,10 @@
 
 pub mod classes;
 mod derived;
-mod matrices;
+pub(super) mod matrices;
 mod methods;
 mod multidispatch;
+pub(crate) mod nodes;
 
 pub(super) use multidispatch::DISPATCHER;
 
@@ -39,11 +40,13 @@ pub use classes::PyClass;
 
 /// The interpreter's hooks on the evaluator.
 pub(crate) static AREA: Area = Area {
-    call: methods::call,
-    method: classes::method,
-    attribute: classes::attribute,
+    call: nodes::call,
+    method: nodes::method,
+    attribute: nodes::attribute,
+    sympystr: nodes::sympystr,
+    latex: nodes::latex,
     unary: classes::unary,
-    eq: classes::eq,
+    eq: nodes::eq,
     subscript: classes::subscript,
     contains: classes::contains,
     iterate: classes::iterate,
@@ -54,7 +57,7 @@ pub(crate) static AREA: Area = Area {
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
 pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
-    classes::known_instance(o, class)
+    classes::known_instance(nodes::plain(o).as_ref().unwrap_or(o), class)
 }
 
 /// `issubclass(a, b)` where `a` is a class of Python code.
@@ -120,6 +123,29 @@ pub enum PyObj {
     Bound(Obj, Obj),
     /// A decorator of SymPy, or what it returned.
     Native(Native),
+    Closure(Closure),
+}
+
+/// A function made in SymPy's own source: a lambda or a local function (the
+/// recordings' `Closure_`).
+pub struct Closure {
+    pub module: String,
+    /// `__qualname__`.
+    pub name: String,
+    /// Which one of this name it is in the module.
+    pub index: i64,
+    pub captured: RefCell<Vec<(String, Obj)>>,
+}
+
+impl Closure {
+    pub fn object(module: &str, name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
+        Obj::Run(Rc::new(PyObj::Closure(Closure {
+            module: module.to_string(),
+            name: name.to_string(),
+            index,
+            captured: RefCell::new(captured),
+        })))
+    }
 }
 
 /// A function of SymPy that returns functions of its own, with the arguments
@@ -163,6 +189,14 @@ impl Native {
             .iter()
             .find(|r| r.0.rsplit_once('.') == Some((module, outer)) && (r.1, r.2) == (inner, k))?;
         Some(Self::returned(found.0, v.clone()))
+    }
+
+    /// Whether [`Self::by_place`] knows such a function.
+    pub fn is_returned(module: &str, name: &str) -> bool {
+        name.split_once(".<locals>.").is_some_and(|(outer, inner)| {
+            (Self::RETURNED.iter())
+                .any(|r| r.0.rsplit_once('.') == Some((module, outer)) && r.1 == inner)
+        })
     }
 
     /// If it is one of [`Self::returned`]: the module and qualified name, the
@@ -210,7 +244,7 @@ impl PyObj {
             PyObj::ClassMethod(_) => "classmethod",
             PyObj::Property(_) => "property",
             PyObj::Bound(..) => "method",
-            PyObj::Native(_) => "function",
+            PyObj::Native(_) | PyObj::Closure(_) => "function",
         }
         .to_string()
     }
@@ -262,26 +296,113 @@ const REWRITING: &str = "sympy.codegen.rewriting";
 /// `sympy.codegen.rewriting` are never run: `codegen::routes` knows what
 /// they stand for.
 static INNER: [Inner; 13] = [
-    Inner { module: "sympy.plotting.series", name: "SurfaceBaseSeries.__init__.<locals>.<lambda>", index: 0, captures: &[], source: "lambda x, y, z: z" },
-    Inner { module: "sympy.plotting.series", name: "ParametricSurfaceSeries.__init__.<locals>.<lambda>", index: 0, captures: &[], source: "lambda x, y, z, u, v: z" },
-    Inner { module: REWRITING, name: "<lambda>", index: 0, captures: &[], source: "lambda p: p.is_Pow and p.base == 2" },
-    Inner { module: REWRITING, name: "<lambda>", index: 1, captures: &[], source: "lambda p: exp2(p.exp)" },
-    Inner { module: REWRITING, name: "<lambda>", index: 4, captures: &[], source: "lambda x: x.is_number" },
-    Inner { module: REWRITING, name: "<lambda>", index: 5, captures: &[], source: "lambda expr: expr.count(lambda e: e.is_Pow and e.exp.is_negative or (isinstance(e, (log, log2)) and not e.args[0].is_number))" },
-    Inner { module: REWRITING, name: "<lambda>", index: 8, captures: &[], source: "lambda e: isinstance(e, log)" },
-    Inner { module: REWRITING, name: "<lambda>", index: 9, captures: &[], source: "lambda l: expand_log(l.replace(log, lambda arg: log(arg.factor()))).replace(log(_u+1), log1p(_u))" },
-    Inner { module: REWRITING, name: "<lambda>", index: 10, captures: &[], source: "lambda b: b.is_symbol" },
-    Inner { module: REWRITING, name: "FuncMinusOneOptim.__init__.<locals>.<lambda>", index: 0, captures: &[], source: "lambda e: e.is_Add" },
-    Inner { module: REWRITING, name: "FuncMinusOneOptim.__init__.<locals>.<lambda>", index: 1, captures: &["func_m_1", "weight"], source: "lambda expr: expr.count_ops() - weight*expr.count(func_m_1)" },
-    Inner { module: REWRITING, name: "create_expand_pow_optimization.<locals>.<lambda>", index: 0, captures: &["base_req", "limit"], source: "lambda e: e.is_Pow and base_req(e.base) and e.exp.is_Integer and abs(e.exp) <= limit" },
-    Inner { module: REWRITING, name: "create_expand_pow_optimization.<locals>.<lambda>", index: 1, captures: &[], source: "lambda p: UnevaluatedExpr(Mul(*([p.base]*+p.exp), evaluate=False)) if p.exp > 0 else 1/UnevaluatedExpr(Mul(*([p.base]*-p.exp), evaluate=False))" },
+    Inner {
+        module: "sympy.plotting.series",
+        name: "SurfaceBaseSeries.__init__.<locals>.<lambda>",
+        index: 0,
+        captures: &[],
+        source: "lambda x, y, z: z",
+    },
+    Inner {
+        module: "sympy.plotting.series",
+        name: "ParametricSurfaceSeries.__init__.<locals>.<lambda>",
+        index: 0,
+        captures: &[],
+        source: "lambda x, y, z, u, v: z",
+    },
+    Inner {
+        module: REWRITING,
+        name: "<lambda>",
+        index: 0,
+        captures: &[],
+        source: "lambda p: p.is_Pow and p.base == 2",
+    },
+    Inner {
+        module: REWRITING,
+        name: "<lambda>",
+        index: 1,
+        captures: &[],
+        source: "lambda p: exp2(p.exp)",
+    },
+    Inner {
+        module: REWRITING,
+        name: "<lambda>",
+        index: 4,
+        captures: &[],
+        source: "lambda x: x.is_number",
+    },
+    Inner {
+        module: REWRITING,
+        name: "<lambda>",
+        index: 5,
+        captures: &[],
+        source: "lambda expr: expr.count(lambda e: e.is_Pow and e.exp.is_negative or (isinstance(e, (log, log2)) and not e.args[0].is_number))",
+    },
+    Inner {
+        module: REWRITING,
+        name: "<lambda>",
+        index: 8,
+        captures: &[],
+        source: "lambda e: isinstance(e, log)",
+    },
+    Inner {
+        module: REWRITING,
+        name: "<lambda>",
+        index: 9,
+        captures: &[],
+        source: "lambda l: expand_log(l.replace(log, lambda arg: log(arg.factor()))).replace(log(_u+1), log1p(_u))",
+    },
+    Inner {
+        module: REWRITING,
+        name: "<lambda>",
+        index: 10,
+        captures: &[],
+        source: "lambda b: b.is_symbol",
+    },
+    Inner {
+        module: REWRITING,
+        name: "FuncMinusOneOptim.__init__.<locals>.<lambda>",
+        index: 0,
+        captures: &[],
+        source: "lambda e: e.is_Add",
+    },
+    Inner {
+        module: REWRITING,
+        name: "FuncMinusOneOptim.__init__.<locals>.<lambda>",
+        index: 1,
+        captures: &["func_m_1", "weight"],
+        source: "lambda expr: expr.count_ops() - weight*expr.count(func_m_1)",
+    },
+    Inner {
+        module: REWRITING,
+        name: "create_expand_pow_optimization.<locals>.<lambda>",
+        index: 0,
+        captures: &["base_req", "limit"],
+        source: "lambda e: e.is_Pow and base_req(e.base) and e.exp.is_Integer and abs(e.exp) <= limit",
+    },
+    Inner {
+        module: REWRITING,
+        name: "create_expand_pow_optimization.<locals>.<lambda>",
+        index: 1,
+        captures: &[],
+        source: "lambda p: UnevaluatedExpr(Mul(*([p.base]*+p.exp), evaluate=False)) if p.exp > 0 else 1/UnevaluatedExpr(Mul(*([p.base]*-p.exp), evaluate=False))",
+    },
 ];
+
+fn inner_at(module: &str, name: &str, index: i64) -> Option<&'static Inner> {
+    INNER
+        .iter()
+        .find(|f| (f.module, f.name, f.index) == (module, name, index))
+}
+
+/// Whether [`inner`] knows a function at this place.
+pub fn is_inner(module: &str, name: &str, index: i64) -> bool {
+    inner_at(module, name, index).is_some()
+}
 
 /// The function at this place in SymPy's own code, with what it captured.
 pub fn inner(module: &str, name: &str, index: i64, captured: Vec<(String, Obj)>) -> Option<Obj> {
-    let f = INNER
-        .iter()
-        .find(|f| (f.module, f.name, f.index) == (module, name, index))?;
+    let f = inner_at(module, name, index)?;
     let names = captured.iter().map(|(k, _)| k.as_str());
     names
         .eq(f.captures.iter().copied())

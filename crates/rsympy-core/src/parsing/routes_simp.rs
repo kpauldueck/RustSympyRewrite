@@ -19,7 +19,7 @@ use super::pyobj::Obj;
 use super::routes::{basic, dict, expr, flag, fuzzy, given, small, sympified};
 
 /// The `measure` argument of `simplify`.
-fn measure(f: &Obj) -> Option<Measure> {
+pub(super) fn measure(f: &Obj) -> Option<Measure> {
     if matches!(f, Obj::Entry(e) if e.target == "sympy.core.function.count_ops") {
         return None;
     }

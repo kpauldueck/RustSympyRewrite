@@ -239,7 +239,7 @@ fn gf_pow_mod_less_one(f: &[Int], n: &Int, g: &[Int], p: &Int) -> NtResult<Vec<I
 }
 
 /// `_csolve_prime_las_vegas(f, p)`.
-fn csolve_prime_las_vegas(nt: &mut NtCtx, f: &[Int], p: &Int) -> NtResult<Vec<Int>> {
+pub fn csolve_prime_las_vegas(nt: &mut NtCtx, f: &[Int], p: &Int) -> NtResult<Vec<Int>> {
     let mut root = std::collections::BTreeSet::new();
     let x = [Int::ONE, Int::ZERO];
     let g = gf_pow_mod_less_one(&x, &(p - 1), f, p)?;

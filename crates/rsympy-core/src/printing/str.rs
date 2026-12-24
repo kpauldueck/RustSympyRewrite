@@ -283,7 +283,7 @@ impl StrPrinter {
         }
         match self.derived() {
             Some(p) => p.dispatch(e),
-            None if e.info().area
+            None if e.has_hooks()
                 && let Some(s) = crate::parsing::areas::sympystr(self, e) =>
             {
                 s

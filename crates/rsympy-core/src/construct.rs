@@ -97,6 +97,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
 
 /// `e.func(*args)`.
 pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
+    if e.python().is_some() {
+        return crate::parsing::pyrun::nodes::rebuild(e, args, None);
+    }
     if e.info().area
         && !crate::parsing::areas::in_core(e)
         && let Some(v) = crate::parsing::areas::construct(e.info().path, args.clone())
@@ -343,15 +346,14 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             .expr()
         }
         ("sympy.polys.polytools.GroebnerBasis", _) => {
-            let (Some(Obj::Tuple(basis)), Some(Obj::Options(opt))) =
-                (get("_basis"), get("_options"))
-            else {
+            let opt = get("_options").and_then(crate::polys::options::Options::of);
+            let (Some(Obj::Tuple(basis)), Some(opt)) = (get("_basis"), opt) else {
                 unknown()
             };
             let basis: Option<Vec<_>> = basis.iter().map(poly).collect();
             crate::polys::groebner::GroebnerBasis {
                 basis: basis.unwrap_or_else(|| unknown()),
-                opt: (**opt).clone(),
+                opt,
             }
             .expr()
         }
@@ -406,6 +408,15 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 return crate::codegen::ast::with_state(cls, args, attrs);
             }
             let area = crate::generated::CLASSES[cls as usize].area;
+            // `nargs` of an applied function, which its class gives
+            if !area
+                && attrs.iter().all(|(k, _)| k == "nargs")
+                && crate::generated::CLASSES[cls as usize]
+                    .mro
+                    .contains(&"sympy.core.function.Application")
+            {
+                return raw(cls, args);
+            }
             if !area && matches!(cls, C::Add | C::Mul | C::Pow) {
                 // `is_commutative`, a slot of these
                 let e = match cls {

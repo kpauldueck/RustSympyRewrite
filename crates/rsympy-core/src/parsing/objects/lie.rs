@@ -784,28 +784,16 @@ fn weyl_group(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
     let n = c.n;
     Some(match name {
         "generators" => Obj::list((1..=n).map(|i| Obj::str(&format!("r{i}"))).collect()),
-        // mpmath's fac(n) times a power of two
-        "group_order" if matches!(c.series, 'A'..='D') => {
-            let (n, shift) = match c.series {
+        "group_order" if matches!(c.series, 'A' | 'B' | 'C' | 'D') => {
+            // mpmath's factorial
+            let (n, twos) = match c.series {
                 'A' => (n + 1, 0),
                 'D' => (n, n - 1),
                 _ => (n, n),
             };
-            let near = rsympy_mpf::Rnd::Nearest;
-            let n = rsympy_mpf::from_int(&Int::from(n), 53, near);
-            let fac = rsympy_mpf::mpf_gamma(&n, 53, near, rsympy_mpf::GammaType::Factorial);
-            let fac = fac.expect("the rank is positive");
-            let order = rsympy_mpf::mpf_shift(&fac, shift);
-            // an mpf of mpmath's own context, no element of RR
-            let part = |i: i64| Obj::Int(Int::from(i));
-            let parts = vec![
-                part(order.sign.into()),
-                Obj::Int(order.man.clone()),
-                part(order.exp),
-                part(order.bc),
-            ];
-            let value = vec![("_mpf_", Obj::tuple(parts))];
-            Obj::Inst(Instance::new(MPF, Obj::None, value))
+            let f = crate::parsing::core::mpnum::factorial(n);
+            let twos = Obj::Int(Int::from(2).pow(twos as u64));
+            crate::parsing::dispatch::binary("*", &f, &twos)
         }
         "group_order" => int(match (c.series, n) {
             ('E', 6) => 51_840,

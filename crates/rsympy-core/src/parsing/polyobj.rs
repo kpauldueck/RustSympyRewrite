@@ -61,7 +61,7 @@ pub(super) fn type_name(o: &Obj) -> &'static str {
 }
 
 /// The element `a` of `k` as a Python object.
-pub(super) fn elem(k: &Dom, a: El) -> Obj {
+pub(crate) fn elem(k: &Dom, a: El) -> Obj {
     match a {
         El::Int(n) => Obj::Int(n),
         // (a matrix over ZZ may hold one)
@@ -71,7 +71,7 @@ pub(super) fn elem(k: &Dom, a: El) -> Obj {
     }
 }
 
-pub(super) fn poly_elem(p: PolyElem) -> Obj {
+pub(crate) fn poly_elem(p: PolyElem) -> Obj {
     Obj::Elem(Rc::new((Dom::Poly(p.ring.clone()), El::Poly(Box::new(p)))))
 }
 
@@ -143,7 +143,10 @@ fn coercion_failed(k: &Dom, o: &Obj) -> ! {
 }
 
 /// `K.convert(o)`.
-pub(super) fn convert(k: &Dom, o: &Obj) -> El {
+pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
+    if k.is_ext() {
+        return super::routes_agca::ext_convert(k, o);
+    }
     if let Obj::Expr(e) = o {
         if let Some(p) = Poly::of(e)
             && k.is_numerical()
@@ -178,6 +181,7 @@ pub(super) fn convert(k: &Dom, o: &Obj) -> El {
             coercion_failed(k, o)
         }
         o if let Some(e) = super::numberfields::in_field(k, o) => e,
+        o if super::routes_agca::is_ours(o) => coercion_failed(k, o),
         o => not_ported(format!("converting a {} to a domain", eval::type_name(o))),
     }
 }
@@ -246,6 +250,12 @@ pub(super) fn mpq(args: &[Obj]) -> Obj {
                 }
             }
             Obj::Elem(_) | Obj::Expr(_) | Obj::None | Obj::List(_) | Obj::Tuple(_) => bad(),
+            Obj::Inst(i) if i.is("fractions.Fraction") || i.is("decimal.Decimal") => {
+                match eval::convert(p).as_ref().and_then(Expr::as_rational) {
+                    Some(q) => q,
+                    None => not_ported("PythonMPQ of this object"),
+                }
+            }
             _ => not_ported("PythonMPQ of this object"),
         },
         _ => bad(),
@@ -313,9 +323,9 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
             }
             a => k.convert_from(&convert(&Dom::QQ, a), &Dom::QQ),
         },
-        Dom::Ext(_) => not_ported("an element of a FiniteExtension"),
         Dom::Poly(r) => return ring_new(r, one()),
         Dom::Frac(r) => return field_new(r, one()),
+        Dom::Ext(_) => super::routes_agca::ext_convert(k, one()),
         Dom::EX(_) => match one() {
             Obj::Elem(e) if e.0.is_ex() => e.1.clone(),
             a => match eval::sympify(a) {
@@ -529,11 +539,11 @@ fn method(op: Kind, own: &Obj, other: &Obj, reflected: bool) -> Option<Obj> {
                 Dom::Frac(_) => field_method(op, k, a, other, reflected),
                 Dom::EX(_) => ex_method(op, k, a, other, reflected),
                 Dom::Alg(_) => alg_method(op, k, a, other, reflected),
-                Dom::Ext(_) => not_ported("operators of ExtensionElement"),
+                Dom::Ext(_) => super::routes_agca::ext_method(op, k, a, other, reflected),
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }
         }
-        Obj::Dmp(_) => not_ported("operators of DMP"),
+        Obj::Dmp(p) => super::routes_agca::dmp_method(op, p, other, reflected),
         Obj::Domain(k) if op == Kind::Div && !reflected => {
             not_ported(format!("{} / an ideal", domains::name(k)))
         }
@@ -555,7 +565,7 @@ fn holds_ground(a: &Obj, b: &Obj) -> bool {
 }
 
 /// `a op b` with an object of `sympy.polys` among the two.
-pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let Obj::Method(_) | Obj::Lambda(_) | Obj::Dict(_) = b {
         not_ported("operators on this object");
     }
@@ -615,6 +625,11 @@ fn arithmetic(op: Kind) -> bool {
 fn no_truth(exp: &Obj, what: &str) -> ! {
     match exp {
         Obj::Expr(e) if e.is_Symbol() => type_error("cannot determine truth value of Relational"),
+        // (int ** PythonMPQ, and `[] < 0`)
+        Obj::Elem(e) if e.0.is_qq() => type_error("unsupported operand type(s) for ** or pow()"),
+        Obj::List(_) | Obj::Tuple(_) | Obj::Str(_) | Obj::Dict(_) | Obj::None => {
+            type_error("'<' not supported between instances")
+        }
         _ => not_ported(what),
     }
 }
@@ -1099,9 +1114,18 @@ pub(super) fn divmod(a: &Obj, b: &Obj) -> Obj {
             Dom::Alg(_) => not_ported("divmod of ANP"),
             _ => false,
         },
-        Obj::Dmp(_) => not_ported("divmod of DMP"),
         _ => false,
     };
+    if let Obj::Dmp(p) = a {
+        let Obj::Dmp(q) = b else {
+            raise(ErrorKind::UnificationFailed, "Cannot unify the operands");
+        };
+        let (q, r) = p.div(q);
+        return Obj::tuple(vec![Obj::Dmp(Rc::new(q)), Obj::Dmp(Rc::new(r))]);
+    }
+    if let Obj::Dmp(_) = b {
+        type_error("unsupported operand type(s) for divmod()");
+    }
     let refuses = |o: &Obj| matches!(o, Obj::Elem(e) if !has(o) && !e.0.is_frac());
     let plain = |o: &Obj| matches!(o, Obj::Expr(e) if !is_poly(e));
     let ring = |o: &Obj| matches!(o, Obj::Elem(e) if e.0.is_poly());
@@ -1177,7 +1201,7 @@ pub(super) fn abs(a: &Obj) -> Obj {
 }
 
 /// `a == b`.
-pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
+pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
     if let (Obj::Expr(e), Obj::Elem(x)) = (a, b)
         && e.is_cls(C::ImaginaryUnit)
         && x.0.is_cc()
@@ -1308,13 +1332,14 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
                         None => raise(ErrorKind::SympifyError, "an element of EX == this"),
                     },
                 },
+                Dom::Ext(_) => match other {
+                    Obj::Elem(e) if e.0 == *k => Some(e.1 == *a),
+                    Obj::Elem(e) if e.0.is_ext() => Some(false),
+                    _ => None,
+                },
                 Dom::Alg(_) => match other {
                     Obj::Elem(e) if e.0 == *k => Some(e.1 == *a),
                     o => Some(k.convert_from(&try_convert(&Dom::QQ, o)?, &Dom::QQ) == *a),
-                },
-                Dom::Ext(_) => match other {
-                    Obj::Elem(e) => Some(**e == **x),
-                    _ => None,
                 },
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }
@@ -1325,6 +1350,9 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
 
 /// `a.__cmp__(b)` for the orderings; `None` where neither has one.
 pub(super) fn order(a: &Obj, b: &Obj) -> Option<Ordering> {
+    if let Some(c) = super::routes_agca::order(a, b) {
+        return Some(c);
+    }
     let ((Obj::Elem(x), _) | (_, Obj::Elem(x))) = (a, b) else {
         return None;
     };

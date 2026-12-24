@@ -93,7 +93,10 @@ pub fn convert_indexed_to_array(e: &Expr, first: &[Expr]) -> Expr {
                         not_ported("an ArrayElement with a FrozenSet");
                     };
                     // the comparisons before this one may end the search
-                    if v.iter().zip(shape).any(|(i, n)| ops::ge(i, n) == s::true_()) {
+                    if v.iter()
+                        .zip(shape)
+                        .any(|(i, n)| ops::ge(i, n) == s::true_())
+                    {
                         raise(ErrorKind::ValueError, "shape is out of bounds");
                     }
                     raise(

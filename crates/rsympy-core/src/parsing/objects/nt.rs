@@ -905,6 +905,13 @@ pub(in crate::parsing) fn factor_product(
         for (p, v) in with_nt(|c| nt::factorint(c, &key, opts)).iter() {
             bump(&mut f, p.clone(), v as i64 * e);
         }
+        // (`factordict` is the dict that was given)
+        if let Obj::Dict(d) = n {
+            *d.borrow_mut() = f
+                .iter()
+                .map(|(p, e)| (Obj::Int(p.clone()), int(*e)))
+                .collect();
+        }
     }
     if multiple {
         f.sort();

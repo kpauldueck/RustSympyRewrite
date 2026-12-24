@@ -80,6 +80,27 @@ pub(super) fn new_quantity(
     Expr::make_with_attrs(cls, args, attrs)
 }
 
+/// `Quantity(name, abbrev, **keywords)`, as `oracle/suite/codec.py` writes it
+/// where it writes no `New_`.
+pub(crate) fn quantity_with(args: Vec<Expr>, keywords: &[(String, AttrValue)]) -> Expr {
+    let Ok([name, abbrev]) = <[Expr; 2]>::try_from(args) else {
+        not_ported("a Quantity written with other than two args")
+    };
+    let kw = |key: &str| {
+        let found = keywords.iter().find(|(k, _)| k == key);
+        found.map(|(_, v)| v.to_obj())
+    };
+    let texts = [
+        "latex_repr",
+        "pretty_unicode_repr",
+        "pretty_ascii_repr",
+        "mathml_presentation_repr",
+    ];
+    let texts = texts.map(|key| kw(key).unwrap_or(Obj::None));
+    let prefixed = kw("is_prefixed").unwrap_or(Obj::Bool(false));
+    new_quantity(C::Quantity, name, abbrev, texts, prefixed)
+}
+
 /// `Quantity.func(*args)`.
 pub(crate) fn rebuild(cls: C, args: Vec<Expr>) -> Expr {
     let args = Args {

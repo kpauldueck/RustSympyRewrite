@@ -90,6 +90,13 @@ impl Poly {
         let inf = Corner::new(inf, &s::negative_infinity());
         let sup = Corner::new(sup, &s::infinity());
         let (f, k) = (&self.rep.rep, self.dom());
+        if self.rep.lev > 0 && !self.rep.is_ground() {
+            // (it takes the coefficients, which are polynomials, for numbers)
+            match k {
+                Dom::Alg(_) => raise(ErrorKind::AttributeError, "no attribute 'convert'"),
+                _ => raise(ErrorKind::TypeError, "requires numeric or string argument"),
+            }
+        }
         if matches!(
             (&inf, &sup),
             (Corner::Complex(_), _) | (_, Corner::Complex(_))

@@ -633,9 +633,19 @@ fn new_prufer(args: &[Obj]) -> Obj {
     let Some(first) = args.first() else {
         raise(ErrorKind::IndexError, "tuple index out of range");
     };
-    if !is_list(first) {
-        not_ported(format!("Prufer of a {}", type_name(first)));
-    }
+    let first = &match first {
+        Obj::Inst(i) if i.path() == NDARRAY => match array(first) {
+            (flat, shape) if shape.len() == 2 && shape[1] > 0 => Obj::tuple(
+                (flat.chunks(shape[1]))
+                    .map(|c| Obj::tuple(c.to_vec()))
+                    .collect(),
+            ),
+            (flat, shape) if shape.len() == 1 => Obj::tuple(flat),
+            _ => not_ported("Prufer of an array of this shape"),
+        },
+        o if is_list(o) => o.clone(),
+        o => not_ported(format!("Prufer of a {}", type_name(o))),
+    };
     let v = items(first);
     let rows = v.iter().filter(|x| is_list(x)).count();
     let mut out = Vec::new();
@@ -1906,6 +1916,15 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         ("partitions", "Partition") => new_partition(&a.pos),
+        ("subsets", "ksubsets") => {
+            let [v, k] = a.bind(["superset", "k"], 2);
+            // (`itertools.combinations`)
+            let k = usize::try_from(point(&required(k)))
+                .unwrap_or_else(|_| value_error("r must be non-negative"));
+            let v = items(&required(v));
+            let v = crate::parsing::utilities::iterables::combinations(&v, k, false);
+            Obj::iter(v.into_iter().map(Obj::tuple))
+        }
         ("partitions", "random_integer_partition") => {
             let [n, seed] = a.bind(["n", "seed"], 1);
             let mut n = as_int(&required(n));
@@ -2077,5 +2096,12 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn py_str(i: &Rc<Instance>) -> Option<String> {
+    if i.is(PARTITION) {
+        // sorted(partition), its blocks
+        let mut blocks: Vec<Expr> = i.args().iter().map(sympify_strict).collect();
+        crate::compare::sorted_default(&mut blocks);
+        let blocks: Vec<String> = blocks.iter().map(ToString::to_string).collect();
+        return Some(format!("Partition({})", blocks.join(", ")));
+    }
     i.is(INTEGER_PARTITION).then(|| format!("{:?}", parts(i)))
 }

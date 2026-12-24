@@ -15,7 +15,7 @@ use rsympy_mpf::pynum::N;
 
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr, UndefData, WildFunctionData, WildFunctionName};
+use crate::expr::{AssumptionKey, Data, Expr, UndefData, WildFunctionData, WildFunctionName};
 use crate::facts::{Fact, Kb};
 use crate::functions::implementation::Implementation;
 use crate::functions::{Head, hook_owner};
@@ -454,7 +454,30 @@ pub fn undefined_function(
     if !assumptions.iter().any(|(f, _)| *f == Fact::Commutative) {
         kwargs.remove(Fact::Commutative);
     }
-    make_undefined(name, kwargs, nargs)
+    make_undefined(name, kwargs, nargs, vec![])
+}
+
+/// The same with keywords that are no assumptions (`is_real=True`,
+/// `scalar=True`), which become attributes of the class.
+pub fn undefined_function_with(
+    name: &str,
+    keywords: &[(AssumptionKey, bool)],
+    nargs: Option<NargsArg>,
+) -> Arc<UndefData> {
+    let mut facts = vec![];
+    let mut attributes = vec![];
+    for (k, v) in keywords {
+        match k {
+            AssumptionKey::Fact(f) => facts.push((*f, *v)),
+            AssumptionKey::Other(k) => attributes.push((k.clone(), *v)),
+        }
+    }
+    attributes.sort();
+    let f = undefined_function(name, &facts, nargs);
+    if attributes.is_empty() {
+        return f;
+    }
+    make_undefined(name, f.kwargs, f.nargs.clone(), attributes)
 }
 
 /// `UndefinedFunction(sym, **kwargs)` for a Symbol `sym`: the function
@@ -492,7 +515,7 @@ pub fn undefined_function_from_symbol(
     for &(k, v) in assumptions {
         base.tell(k, Some(v));
     }
-    make_undefined(&d.name, base, nargs)
+    make_undefined(&d.name, base, nargs, vec![])
 }
 
 fn py_bool(b: bool) -> &'static str {
@@ -503,8 +526,21 @@ fn py_bool(b: bool) -> &'static str {
 /// the class's `is_<fact>` attributes become its `default_assumptions`
 /// (`StdFactKB` of them; `AppliedUndef` adds none of its own), and `nargs`
 /// is canonicalized (raising for an empty tuple).
-fn make_undefined(name: &str, kwargs: Kb, nargs: Option<NargsArg>) -> Arc<UndefData> {
-    let assumptions = Kb::deduced(&kwargs.items(false));
+fn make_undefined(
+    name: &str,
+    kwargs: Kb,
+    nargs: Option<NargsArg>,
+    attributes: Vec<(Arc<str>, bool)>,
+) -> Arc<UndefData> {
+    // (`__dict__.update(kwargs)` comes after the `is_*` of the assumptions)
+    let mut defs = kwargs.items(false);
+    for (k, v) in &attributes {
+        if let Some(f) = k.strip_prefix("is_").and_then(Fact::from_name) {
+            defs.retain(|(g, _)| *g != f);
+            defs.push((f, Some(*v)));
+        }
+    }
+    let assumptions = Kb::deduced(&defs);
     if let Some(n) = &nargs {
         n.function_class_nargs();
     }
@@ -513,6 +549,7 @@ fn make_undefined(name: &str, kwargs: Kb, nargs: Option<NargsArg>) -> Arc<UndefD
         kwargs,
         assumptions,
         nargs,
+        attributes,
         implementation: None,
     })
 }
@@ -595,6 +632,8 @@ pub fn undefined_kwargs_repr(f: &UndefData) -> Vec<(String, String)> {
     if let Some(n) = &f.nargs {
         out.push(("nargs".to_string(), n.repr()));
     }
+    let named = |(k, v): &(Arc<str>, bool)| (k.to_string(), py_bool(*v).to_string());
+    out.extend(f.attributes.iter().map(named));
     out.sort();
     out
 }

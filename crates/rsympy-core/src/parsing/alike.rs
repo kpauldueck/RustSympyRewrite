@@ -107,8 +107,10 @@ impl Comparison {
                 | Obj::Array(_),
                 _,
             ) => {
-                let text =
-                    |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+                let text = |o: &Obj| {
+                    begin_answer(); // (as above)
+                    crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o))
+                };
                 text(a).is_some_and(|x| text(b) == Some(x))
             }
             (Obj::Matrix(x), Obj::Matrix(y)) => {
@@ -125,6 +127,13 @@ impl Comparison {
                 if let (PyObj::Native(m), PyObj::Native(n)) = (&**x, &**y) =>
             {
                 m.target == n.target && self.all(&m.captured, &n.captured)
+            }
+            (Obj::Run(x), Obj::Run(y))
+                if let (PyObj::Closure(f), PyObj::Closure(g)) = (&**x, &**y) =>
+            {
+                Rc::ptr_eq(x, y)
+                    || (&f.module, &f.name, f.index) == (&g.module, &g.name, g.index)
+                        && self.named(&f.captured.borrow(), &g.captured.borrow())
             }
             (Obj::Run(x), Obj::Run(y)) => match (x.class(), y.class()) {
                 (Some(x), Some(y)) => match (&x.source, &y.source) {

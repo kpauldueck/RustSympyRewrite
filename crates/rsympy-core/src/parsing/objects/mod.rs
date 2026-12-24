@@ -109,8 +109,13 @@ pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableD
 /// Python's array: a list as the base, and its `typecode`.
 pub(crate) const ARRAY: &str = "array.array";
 
+/// Python's random numbers: the state, `(3, words, None)`, as the base.
+pub(crate) const RANDOM: &str = "random.Random";
+
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
+/// A `dict` that makes the entries it is asked for.
+pub(super) const DEFAULTDICT: &str = facts::DEFAULT_DICT;
 /// Read as `Obj::Options`.
 pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
@@ -131,6 +136,7 @@ const STATEFUL: &[&str] = &[
     factors::TERM,
     "collections.defaultdict",
     ARRAY,
+    RANDOM,
     EXCEPTION_INFO,
     // (what an ExceptionInfo holds)
     "builtins.NotImplementedError",
@@ -173,6 +179,12 @@ pub(crate) fn known(path: &str) -> bool {
         || crate::categories::grids::CLASSES.contains(&path)
         || arrays::OURS.contains(&path)
         || crate::multipledispatch::routes::CLASSES.contains(&path)
+        || super::routes_roots::OURS.contains(&path)
+        || super::core::args::CLASSES.contains(&path)
+        || path == super::routes_monomials::MONOMIAL
+        || super::routes_sdm::known(path)
+        || super::routes_polyoptions::known(path)
+        || super::routes_resultants::known(path)
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
         || super::routes_roots::OURS.contains(&path)
@@ -191,7 +203,11 @@ pub(super) fn forget() {
 }
 
 pub(super) fn is_basic(path: &str) -> bool {
-    path == TUPLE || PLAIN.contains(&path) || BASIC.contains(&path) || lie::is_basic(path)
+    path == TUPLE
+        || PLAIN.contains(&path)
+        || BASIC.contains(&path)
+        || lie::is_basic(path)
+        || super::core::args::CLASSES.contains(&path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.
@@ -761,6 +777,9 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             ))
         });
     }
+    if let Some(v) = logic::order(op, a, b) {
+        return v;
+    }
     if let Some(v) = free::order(op, a, b) {
         return v;
     }
@@ -964,8 +983,21 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         };
     }
     if let Obj::Inst(i) = o
+        && i.is(small::PARTITION)
+    {
+        let parts = items(&i.base());
+        let parts: Vec<String> = parts
+            .iter()
+            .map(|x| super::eval::sympify_expr(x).to_string())
+            .collect();
+        return format!("Partition({})", parts.join(", "));
+    }
+    if let Obj::Inst(i) = o
         && let Some(t) = logic::text(i).or_else(|| crate::holonomic::text(i))
     {
+        return t;
+    }
+    if let Some(t) = super::routes_sdm::order_text(o, repr) {
         return t;
     }
     match o {

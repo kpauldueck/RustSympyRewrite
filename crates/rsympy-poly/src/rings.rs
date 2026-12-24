@@ -381,7 +381,7 @@ impl PolyElem {
         }
     }
 
-    fn strip_zero(&mut self) {
+    pub(crate) fn strip_zero(&mut self) {
         let dead: Vec<Monom> = self
             .d
             .iter()
