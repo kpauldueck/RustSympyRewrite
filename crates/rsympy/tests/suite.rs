@@ -324,6 +324,17 @@ fn printer(v: &Json) -> Option<Obj> {
     }
 }
 
+/// `hash(a) == hash(b)`. Equal objects have to have the same hash value here
+/// too; others are taken to have different ones.
+fn same_hash(a: &Obj, b: &Obj) -> bool {
+    use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
+    let hasher = BuildHasherDefault::<DefaultHasher>::default();
+    match (a, b) {
+        (Obj::Expr(a), Obj::Expr(b)) => hasher.hash_one(a) == hasher.hash_one(b),
+        _ => dispatch::binary("==", a, b).truthy(),
+    }
+}
+
 /// `range(start, stop)`, as the `Range` that `sympify` makes of it.
 fn range(text: &str) -> Obj {
     let ends = text
@@ -851,6 +862,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "getattr" => dispatch::attribute(&args[0], member()),
         "getitem" => dispatch::subscript(&args[0], &args[1]),
         "setitem" => dispatch::set_subscript(&args[0], &args[1], &args[2]),
+        "cmp" if let Some(sign) = name.strip_prefix("hash ") => {
+            Obj::Bool(same_hash(&args[0], &args[1]) == (sign == "=="))
+        }
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),

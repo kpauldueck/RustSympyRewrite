@@ -4,6 +4,7 @@
 use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::polys::domains::truthy;
 
 use super::sdm::Sdm;
 use super::{Shape, check, elements_differ, shape_text, tolerated};
@@ -217,7 +218,11 @@ impl Ddm {
     }
 
     pub fn nnz(&self) -> usize {
-        self.rows.iter().flatten().filter(|e| e.truthy()).count()
+        self.rows
+            .iter()
+            .flatten()
+            .filter(|e| truthy(&self.domain, e))
+            .count()
     }
 
     pub fn rref(&self) -> (Ddm, Vec<usize>) {
@@ -501,8 +506,8 @@ pub fn irref(a: &mut [Vec<El>], k: &Dom, partial_pivot: bool) -> Vec<usize> {
             }
             a.swap(i, best);
         }
-        if !a[i][j].truthy() {
-            match (i + 1..m).find(|&ip| a[ip][j].truthy()) {
+        if !truthy(k, &a[i][j]) {
+            match (i + 1..m).find(|&ip| truthy(k, &a[ip][j])) {
                 Some(ip) => a.swap(i, ip),
                 None => continue,
             }
@@ -513,7 +518,7 @@ pub fn irref(a: &mut [Vec<El>], k: &Dom, partial_pivot: bool) -> Vec<usize> {
         }
         let ai = a[i].clone();
         for (r, ak) in a.iter_mut().enumerate() {
-            if r == i || !ak[j].truthy() {
+            if r == i || !truthy(k, &ak[j]) {
                 continue;
             }
             let akj = ak[j].clone();
@@ -547,8 +552,8 @@ pub fn irref_den(a: &mut [Vec<El>], k: &Dom) -> (El, Vec<usize>) {
     let mut no_pivots: Vec<usize> = vec![];
     let mut i = 0;
     for j in 0..n {
-        if !a[i][j].truthy() {
-            match (i + 1..m).find(|&ip| a[ip][j].truthy()) {
+        if !truthy(k, &a[i][j]) {
+            match (i + 1..m).find(|&ip| truthy(k, &a[ip][j])) {
                 Some(ip) => a.swap(i, ip),
                 None => {
                     no_pivots.push(j);
@@ -565,7 +570,7 @@ pub fn irref_den(a: &mut [Vec<El>], k: &Dom) -> (El, Vec<usize>) {
         }
         for &jnp in &no_pivots {
             for row in &mut a[..i] {
-                if row[jnp].truthy() {
+                if truthy(k, &row[jnp]) {
                     row[jnp] = divide(k.mul(&row[jnp], &aij), &d);
                 }
             }
@@ -605,8 +610,8 @@ pub fn idet(a: &mut [Vec<El>], k: &Dom) -> El {
     let n = a[0].len();
     let mut uf = k.one();
     for c in 0..n.saturating_sub(1) {
-        if !a[c][c].truthy() {
-            match (c + 1..n).find(|&i| a[i][c].truthy()) {
+        if !truthy(k, &a[c][c]) {
+            match (c + 1..n).find(|&i| truthy(k, &a[i][c])) {
                 Some(i) => {
                     a.swap(c, i);
                     uf = k.neg(&uf);
@@ -681,8 +686,8 @@ pub fn ilu(a: &mut [Vec<El>], k: &Dom) -> Vec<(usize, usize)> {
     let n = a[0].len();
     let mut swaps = vec![];
     for i in 0..m.min(n) {
-        if !a[i][i].truthy() {
-            match (i + 1..m).find(|&ip| a[ip][i].truthy()) {
+        if !truthy(k, &a[i][i]) {
+            match (i + 1..m).find(|&ip| truthy(k, &a[ip][i])) {
                 Some(ip) => {
                     swaps.push((i, ip));
                     a.swap(i, ip);
@@ -744,7 +749,7 @@ pub fn ilu_solve(
     // Ux = y
     for c in 0..o {
         for i in (0..n).rev() {
-            if !u[i][i].truthy() {
+            if !truthy(k, &u[i][i]) {
                 singular();
             }
             let mut rhs = y[i][c].clone();

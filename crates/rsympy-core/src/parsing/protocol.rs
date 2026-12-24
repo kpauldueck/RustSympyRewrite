@@ -435,7 +435,7 @@ pub(crate) fn matrix_of(i: &Inst) -> Option<Obj> {
         return None;
     }
     let rep = super::domainmatrix::domain_matrix(&i.find("_rep")?)?;
-    Some(super::matobj::wrap(super::domainmatrix::to_matrix(&rep)))
+    Some(super::matobj::wrap(crate::matrices::Mat::of_dm(&rep)))
 }
 
 /// What `a == b` or `a != b` gives where at least one is an [`Inst`] of a

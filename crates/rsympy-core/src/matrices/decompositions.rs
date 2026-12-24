@@ -3,7 +3,7 @@
 // The loops go over row and column numbers, as SymPy's do.
 #![allow(clippy::needless_range_loop)]
 
-use super::determinant::{IsZero, find_reasonable_pivot_naive};
+use super::determinant::{IsZero, Pivot, Simp, find_reasonable_pivot_naive};
 use super::reductions::SIMPLIFY;
 use super::sdm::stored;
 use super::{Mat, MatClass, simp, special};
@@ -51,7 +51,12 @@ fn not_positive() -> ! {
 impl Mat {
     /// `self.rank_decomposition()`.
     pub fn rank_decomposition(&self) -> (Mat, Mat) {
-        let (f, pivots) = self.rref(&simp::iszero, SIMPLIFY, true);
+        self.rank_decomposition_with(&simp::iszero, SIMPLIFY)
+    }
+
+    /// `self.rank_decomposition(iszerofunc, simplify)`.
+    pub fn rank_decomposition_with(&self, iszero: IsZero, simpfunc: Simp) -> (Mat, Mat) {
+        let (f, pivots) = self.rref(iszero, simpfunc, true);
         let c = self.extract(&(0..self.rows()).collect::<Vec<_>>(), &pivots);
         (c, f.block(0..pivots.len(), 0..f.cols()))
     }
@@ -246,8 +251,13 @@ impl Mat {
     }
 
     /// `self.LUdecomposition()`: L, U and the swaps.
-    pub fn lu(&self, iszero: IsZero, rankcheck: bool) -> (Mat, Mat, Vec<(usize, usize)>) {
-        let (combined, p) = self.lu_simple(iszero, rankcheck);
+    pub fn lu(
+        &self,
+        iszero: IsZero,
+        simpfunc: Option<Simp>,
+        rankcheck: bool,
+    ) -> (Mat, Mat, Vec<(usize, usize)>) {
+        let (combined, p) = self.lu_simple(iszero, simpfunc, rankcheck);
         let (rows, cols) = combined.shape();
         let l = self.like(rows, rows, |i, j| {
             if i == j {
@@ -265,7 +275,12 @@ impl Mat {
     }
 
     /// `self.LUdecomposition_Simple()`.
-    pub fn lu_simple(&self, iszero: IsZero, rankcheck: bool) -> (Mat, Vec<(usize, usize)>) {
+    pub fn lu_simple(
+        &self,
+        iszero: IsZero,
+        simpfunc: Option<Simp>,
+        rankcheck: bool,
+    ) -> (Mat, Vec<(usize, usize)>) {
         let rank_error = || {
             raise(
                 ErrorKind::ValueError,
@@ -282,11 +297,11 @@ impl Mat {
         let done = |lu: Rows, swaps| (from_rows(self.cls.mutable(), rows, cols, lu), swaps);
         let mut pc = 0;
         for pr in 0..rows - 1 {
-            let mut at = None;
+            let mut found = Default::default();
             while pc != cols {
                 let col: Vec<Expr> = lu[pr..].iter().map(|r| r[pc].clone()).collect();
-                at = find_reasonable_pivot_naive(&col, iszero).at;
-                if at.is_some() {
+                found = find_reasonable_pivot_naive(&col, iszero, simpfunc);
+                if found.at.is_some() {
                     break;
                 }
                 pc += 1;
@@ -294,9 +309,17 @@ impl Mat {
             if rankcheck && pc != pr {
                 rank_error();
             }
+            let Pivot {
+                at,
+                newly_determined,
+                ..
+            } = found;
             let Some((offset, _)) = at else {
                 return done(lu, swaps);
             };
+            for (i, val) in newly_determined {
+                lu[pr + i][pc] = stored(val);
+            }
             if offset != 0 {
                 let other = pr + offset;
                 swaps.push((pr, other));
@@ -341,6 +364,9 @@ impl Mat {
         let mut dd = vec![vec![s::zero(); n]; n];
         let mut old = s::one();
         for k in 0..n.saturating_sub(1) {
+            if k >= m {
+                raise(ErrorKind::IndexError, format!("Index out of range: a[{k}]"));
+            }
             if super::sdm::is_zero_value(&u[k][k]) {
                 let Some(kp) = (k + 1..n).find(|kp| super::sdm::nonzero(&u[*kp][k])) else {
                     raise(ErrorKind::ValueError, "Matrix is not full rank");

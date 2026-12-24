@@ -11,19 +11,18 @@ use std::sync::Arc;
 use rsympy_mpf::ctx as mp;
 use rsympy_mpf::ctx_gamma as mpg;
 use rsympy_mpf::pynum::N;
-use rsympy_num::Int;
 
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, Data, Expr, UndefData, WildFunctionData, WildFunctionName};
 use crate::facts::{Fact, Kb};
+use crate::functions::implementation::Implementation;
 use crate::functions::{Head, hook_owner};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_compare::{
     FUNCTION_CLASS_KEY_FUNCS, FUNCTION_CLASS_KEY_NATURALS0, FUNCTION_CLASS_KEY_OTHER,
 };
 use crate::generated_function::{FUNCTION_INFO, Hook};
-use crate::parsing::Obj;
 use crate::py::PyDict;
 
 // ---------------------------------------------------------------------------
@@ -327,29 +326,6 @@ pub fn function_class_key(name: &str, nargs: &Nargs) -> (i32, i32, String) {
     (4, i, name.to_string())
 }
 
-/// `Float(imp(*[i.evalf(prec) for i in args]), prec)`, `None` for a
-/// `TypeError` or a `ValueError`. (`prec` is in bits, and read as digits.)
-fn imp_evalf(imp: &Obj, args: &[Expr], prec: i64) -> Option<Expr> {
-    use crate::parsing::{dispatch, eval};
-    let digits = Obj::Int(Int::from(prec));
-    let value = crate::error::catch(|| {
-        let evalf = |i: &Expr| {
-            dispatch::method(&Obj::Expr(i.clone()), "evalf", vec![digits.clone()], vec![])
-        };
-        let value = eval::call(imp, args.iter().map(evalf).collect(), vec![]);
-        let float = dispatch::object("sympy.core.numbers.Float", true);
-        match eval::call(&float, vec![value, digits.clone()], vec![]) {
-            Obj::Expr(e) => e,
-            _ => unreachable!("Float gives a Float"),
-        }
-    });
-    match value {
-        Ok(e) => Some(e),
-        Err(e) if matches!(e.kind, ErrorKind::TypeError | ErrorKind::ValueError) => None,
-        Err(e) => crate::error::reraise(e),
-    }
-}
-
 /// `Function._eval_evalf(prec)`.
 pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Option<Expr> {
     // _eval_mpmath = getattr(self, '_eval_mpmath', None)
@@ -369,10 +345,8 @@ pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Opti
     };
     if func.is_empty() {
         // Fall-back evaluation
-        if let Data::Undef(f) = e.data()
-            && let Some(imp) = &f.imp
-        {
-            return imp_evalf(&imp.object(), e.args(), prec);
+        if let Some(imp) = e.undef_data().and_then(|u| u.implementation.as_ref()) {
+            return imp.evalf(e.args(), prec);
         }
         let imp = hook_owner(h, Hook::Imp);
         if !imp.is_empty() {
@@ -571,8 +545,16 @@ fn make_undefined(
         assumptions,
         nargs,
         attributes,
-        imp: None,
+        implementation: None,
     })
+}
+
+/// `UndefinedFunction(f.__name__, _imp_=staticmethod(implementation),
+/// **f._kwargs)`.
+pub fn implemented(f: &Arc<UndefData>, implementation: Implementation) -> Arc<UndefData> {
+    let mut f = (**f).clone();
+    f.implementation = Some(implementation);
+    Arc::new(f)
 }
 
 impl Head for Arc<UndefData> {

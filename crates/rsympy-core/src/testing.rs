@@ -29,6 +29,7 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
+use crate::functions::implementation::Implementation;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::parsing::core::mpnum;
@@ -227,12 +228,13 @@ pub fn class_by_path(path: &str) -> Option<C> {
 /// A name, its `assumption=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
-/// A `Function`'s name, its `fact=bool` keywords and its `nargs=`.
+/// A `Function`'s name, its `fact=bool` keywords, its `nargs=` and its
+/// `_imp_=`.
 type FunctionArgs = (
     String,
     Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
-    Option<Obj>,
+    Option<Implementation>,
 );
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
@@ -489,10 +491,7 @@ impl Parser<'_> {
 
     fn arg(&mut self) -> Arg {
         let save = self.pos;
-        if self
-            .peek()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
-        {
+        if (self.peek()).is_some_and(|c| c.is_ascii_alphabetic() || c == b'_') {
             let name = self.ident();
             if self.eat(b'=') {
                 let val = self.value();
@@ -910,7 +909,7 @@ impl Parser<'_> {
                 ] => Expr::make(C::Str, Data::Str(Arc::from(t.as_str())), vec![]),
                 _ => self.fail("Str('name')"),
             },
-            "Symbol" | "Dummy" => self.symbol(&name, &args),
+            "Symbol" | "Dummy" | "DeferredVector" => self.symbol(&name, &args),
             "Wild" => self.wild(args),
             "WildFunction" => match args.as_slice() {
                 // WildFunction('F'): the constructor, as the oracle's
@@ -1527,7 +1526,7 @@ impl Parser<'_> {
         let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("nargs"));
         let mut facts = Vec::new();
         let mut nargs = None;
-        let mut imp = None;
+        let mut implementation = None;
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1546,21 +1545,22 @@ impl Parser<'_> {
                     facts.push((AssumptionKey::new(k), *b));
                 }
                 (Some("_imp_"), Val::Obj(Obj::Run(p))) if let pyrun::PyObj::Static(f) = &**p => {
-                    imp = Some(f.clone());
+                    implementation = Some(Implementation::new(f));
                 }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, imp)
+        (name.clone(), facts, nargs, implementation)
     }
 
-    /// The class `Function('name', fact=bool, ...)`.
-    fn function(&self, args: &[Arg]) -> std::sync::Arc<crate::expr::UndefData> {
-        let (name, facts, nargs, imp) = self.function_args(args);
-        let f = crate::functions::application::undefined_function_with(&name, &facts, nargs);
-        match imp {
-            Some(imp) => f.with_imp(&imp),
+    /// `Function('name', ...)`, the function itself.
+    fn function(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
+        use crate::functions::application;
+        let (name, facts, nargs, implementation) = self.function_args(args);
+        let f = application::undefined_function_with(&name, &facts, nargs);
+        match implementation {
+            Some(i) => application::implemented(&f, i),
             None => f,
         }
     }
@@ -1618,6 +1618,7 @@ impl Parser<'_> {
         let (name, facts, ints) = self.name_and_assumptions(args, &["dummy_index"]);
         match cls {
             "Symbol" => symbol::symbol_keys(&name, &facts),
+            "DeferredVector" => symbol::deferred_vector(&name, &facts),
             _ => {
                 let [(_, index)] = ints.as_slice() else {
                     self.fail("Dummy needs dummy_index")
@@ -1660,7 +1661,7 @@ fn write_expr(out: &mut String, e: &Expr) {
         C::Pi => "pi",
         C::BooleanTrue => "true",
         C::BooleanFalse => "false",
-        C::Symbol | C::Dummy | C::Wild | C::CoordinateSym | C::Pauli => {
+        C::Symbol | C::Dummy | C::Wild | C::DeferredVector | C::CoordinateSym | C::Pauli => {
             let d = e.symbol_data().expect("a symbol");
             if let Some(x) = &d.extra {
                 write_symbol_state(out, e, d, x);
@@ -1935,12 +1936,9 @@ fn write_area_node(out: &mut String, e: &Expr) {
 fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
     out.push_str("Function(");
     out.push_str(&crate::py::repr_str(&u.name));
-    if let Some(imp) = &u.imp {
+    if let Some(f) = &u.implementation {
         out.push_str(", _imp_=Static_(");
-        match imp {
-            crate::expr::Implementation::Lambda(e) => write_expr(out, e),
-            imp => instance::write_into(out, &imp.object()),
-        }
+        instance::write(out, &f.object());
         out.push(')');
     }
     for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {

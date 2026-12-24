@@ -4,11 +4,10 @@
 
 mod common;
 #[path = "common/matrices.rs"]
-mod source;
+mod matrices;
 
 use common::run_partial;
 use rsympy_core::parsing::{Obj, dispatch};
-use source::{eval, text};
 
 /// `FUNCTIONS` in the generator.
 const FUNCTIONS: [&str; 7] = [
@@ -27,13 +26,8 @@ fn matsimp_matches_sympy() {
         let name = path.rsplit('.').next().expect("a name");
         (name, dispatch::object(path, false))
     };
-    run_partial("matsimp", 13, |v| {
-        let mut names: Vec<(&str, Obj)> = FUNCTIONS.into_iter().map(function).collect();
-        let f = "Function('f')";
-        names.push((
-            "f",
-            rsympy_core::parsing::parse_expr_with(f, None, &[], None, true),
-        ));
-        text(&eval(v, &names))
+    run_partial("matsimp", 0, |v| {
+        let names: Vec<(&str, Obj)> = FUNCTIONS.into_iter().map(function).collect();
+        matrices::answer(v, &[("f", "Function('f')")], &names)
     });
 }

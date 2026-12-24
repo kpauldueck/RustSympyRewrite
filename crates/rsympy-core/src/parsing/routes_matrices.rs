@@ -217,7 +217,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "Transpose" | "Adjoint" | "Inverse" | "Trace" | "Determinant" | "Permanent"
         | "Identity" | "GenericIdentity" | "GenericZeroMatrix" | "ZeroMatrix" | "HadamardPower"
         | "BlockDiagMatrix" | "DiagonalMatrix" | "DiagonalOf" | "DiagMatrix" | "DotProduct"
-        | "MatrixSet" => {
+        | "MatrixSet" | "PermutationMatrix" | "CompanionMatrix" | "DFT" | "IDFT" | "LofLU"
+        | "UofLU" | "LofCholesky" | "UofCholesky" | "QofQR" | "RofQR" | "EigenVectors"
+        | "EigenValues" | "UofSVD" | "SofSVD" | "VofSVD" => {
             if name == "MatrixSet" {
                 let [n, m, set] = args.bind(["n", "m", "set"], 3);
                 let set = match set.expect("a set") {
@@ -234,6 +236,17 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let cls = crate::testing::class_by_name(name).expect("a class");
             mex::try_construct(cls, exprs(&args))
                 .unwrap_or_else(|| not_ported(format!("the class {target}")))
+        }
+        "MatrixPermute" => {
+            let [mat, perm, axis] = args.bind(["mat", "perm", "axis"], 2);
+            let axis = axis.unwrap_or(Obj::Int(0.into()));
+            let v = vec![required(mat), required(perm), sympify_expr(&axis)];
+            mex::try_construct(C::MatrixPermute, v).expect("a class")
+        }
+        "lu" | "qr" | "eig" | "svd" => {
+            let [e] = args.bind(["expr"], 1);
+            let v = mex::named::factors(name, &required(e)).expect("one of them");
+            return Ok(Obj::tuple(v.into_iter().map(expr).collect()));
         }
         "transpose" | "trace" | "det" | "per" | "block_collapse" | "deblock"
         | "combine_kronecker" | "diagonalize_vector" => {
@@ -401,7 +414,9 @@ pub(crate) fn subscript(e: &Expr, key: &Obj) -> Obj {
     }
 }
 
-const METHODS: [&str; 41] = [
+const METHODS: [&str; 43] = [
+    "_blockadd",
+    "_blockmul",
     "LDUdecomposition",
     "LUdecomposition",
     "UDLdecomposition",
@@ -520,13 +535,23 @@ pub(super) fn contained(set: &Expr, other: &Obj) -> bool {
     all.unwrap_or_else(|| unknown())
 }
 
+/// `MatAdd.identity` and `MatMul.identity`.
+pub(super) fn class_attribute(target: &str, name: &str) -> Option<Obj> {
+    let cls = match (target, name) {
+        ("sympy.matrices.expressions.matadd.MatAdd", "identity") => C::GenericZeroMatrix,
+        ("sympy.matrices.expressions.matmul.MatMul", "identity") => C::GenericIdentity,
+        _ => return None,
+    };
+    mex::try_construct(cls, vec![]).map(expr)
+}
+
 /// `e.name`, or `None` where the ordinary rules apply.
 pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if !is_ours(e) {
         return None;
     }
     if METHODS.contains(&name) && operators::is_symbolic(e)
-        || name == "_normalize" && e.is_cls(C::MatTrace)
+        || matches!(name, "_normalize" | "as_explicit") && e.is_cls(C::MatTrace)
     {
         calls::check_attribute(e, name);
         return Some(Obj::Method(Rc::new((expr(e.clone()), name.to_string()))));
@@ -538,6 +563,11 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "T") if matrix => Some(expr(mex::transpose_method(e))),
         (_, "I") if matrix => Some(expr(mex::inverse(e))),
         (C::MatrixSet, "shape") => tuple(vec![size(e.arg(0).clone()), size(e.arg(1).clone())]),
+        (C::DiagonalOf, "shape" | "rows") if mex::diagonal_length(e.arg(0)).is_none() => match name
+        {
+            "rows" => Some(Obj::None),
+            _ => tuple(vec![Obj::None, size(s::one())]),
+        },
         (_, "shape") if matrix => {
             let (r, c) = dims(e);
             tuple(vec![r, c])
@@ -611,7 +641,7 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         return Err(args);
     }
     let matrix = operators::is_symbolic(e);
-    if !matrix && name != "_normalize" {
+    if !matrix && !(e.is_cls(C::MatTrace) && matches!(name, "_normalize" | "as_explicit")) {
         return Err(args);
     }
     calls::check_attribute(e, name);
@@ -628,7 +658,7 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     let all = |v: Vec<Expr>| v.into_iter().map(expr).collect::<Vec<_>>();
     Ok(match name {
         // Basic's and Expr's, which look at what these are made of
-        "doit" | "has" | "could_extract_minus_sign" => return Err(args),
+        "doit" | "has" | "could_extract_minus_sign" | "diff" => return Err(args),
         "_normalize" => {
             plain(args);
             expr(others::trace_normalize(e))
@@ -662,6 +692,11 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             }
             .map_or(Obj::None, expr)
         }
+        "as_explicit" if e.is_cls(C::MatTrace) => {
+            plain(args);
+            let m = mex::as_explicit(e.arg(0)).to_expr();
+            expr(mex::doit(&mex::trace_node(&m)))
+        }
         "as_explicit" => {
             plain(args);
             matobj::wrap(mex::as_explicit(e))
@@ -674,7 +709,10 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             plain(args);
             pair(mex::as_real_imag(e))
         }
-        "as_coeff_Mul" => pair((s::one(), e.clone())),
+        "as_coeff_Mul" => {
+            args.bind(["rational"], 0);
+            pair((s::one(), e.clone()))
+        }
         "as_coeff_mmul" => {
             plain(args);
             pair(mex::as_coeff_mmul(e))
@@ -726,6 +764,14 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 vec![o.clone()],
                 vec![],
             ));
+        }
+        "_blockmul" | "_blockadd" if mex::is_block(e) => {
+            let other = other(args);
+            expr(if name == "_blockmul" {
+                blockmatrix::blockmul(e, &other)
+            } else {
+                blockmatrix::blockadd(e, &other)
+            })
         }
         "applyfunc" => {
             let [f] = args.bind(["func"], 1);

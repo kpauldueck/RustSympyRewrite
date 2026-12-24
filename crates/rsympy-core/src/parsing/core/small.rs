@@ -244,20 +244,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [a] = args.bind(["args"], 1);
             plot_sympify(&required(a))
         }
-        "sympy.utilities.lambdify.implemented_function" => {
-            let [f, implementation] = args.bind(["symfunc", "implementation"], 2);
-            let made = match required(f) {
-                Obj::UndefFunction(f) => f,
-                Obj::Str(name) => {
-                    crate::functions::application::undefined_function(&name, &[], None)
-                }
-                _ => raise(
-                    ErrorKind::ValueError,
-                    "symfunc should be either a string or an UndefinedFunction instance.",
-                ),
-            };
-            Obj::UndefFunction(made.with_imp(&required(implementation)))
-        }
         "sympy.plotting.utils._create_ranges" => create_ranges(args),
         BUILDER => {
             let [op, a, validator, check] = args.bind(["op", "args", "validator", "check"], 1);

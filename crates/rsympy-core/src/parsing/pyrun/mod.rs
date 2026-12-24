@@ -244,6 +244,24 @@ impl Function {
         self.params.vararg.is_some()
     }
 
+    /// SymPy's `arity(f)`: a tuple if parameters have default values.
+    pub fn sympy_arity(&self) -> Obj {
+        let p = &self.params;
+        if p.vararg.is_some() {
+            return Obj::None;
+        }
+        // (only those that can be given by position and by name)
+        let all = p.names.len();
+        let optional = self.defaults.borrow().len();
+        let required = (all - optional).saturating_sub(p.positional_only);
+        let optional = optional.min(all - p.positional_only);
+        let int = |n: usize| Obj::Int(Int::from(n as i64));
+        match optional {
+            0 => int(required),
+            _ => Obj::tuple((required..=required + optional).map(int).collect()),
+        }
+    }
+
     /// `inspect.signature(f).parameters`.
     pub fn parameters(&self) -> Vec<String> {
         let p = &self.params;

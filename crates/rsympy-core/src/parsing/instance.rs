@@ -551,27 +551,6 @@ pub(crate) fn one_text(f: &dyn Fn() -> String) -> String {
     f()
 }
 
-/// The object that [`encode`] wrote as `text`, one for each text.
-pub(crate) fn function_of(text: &str) -> Obj {
-    thread_local! {
-        static FUNCTIONS: RefCell<HashMap<String, Obj>> = RefCell::default();
-    }
-    if let Some(o) = FUNCTIONS.with(|m| m.borrow().get(text).cloned()) {
-        return o;
-    }
-    // (the numbers in it are its own)
-    let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
-    let o = crate::testing::parse_object(text);
-    DECODED.with(|d| *d.borrow_mut() = decoded);
-    FUNCTIONS.with(|m| m.borrow_mut().insert(text.to_string(), o.clone()));
-    o
-}
-
-/// Writes an object into the text at hand.
-pub(crate) fn write_into(out: &mut String, o: &Obj) {
-    write(out, o);
-}
-
 /// The text of an object in the recorder's form.
 pub fn encode(o: &Obj) -> String {
     one_text(&|| {
@@ -624,7 +603,7 @@ fn write_dict(out: &mut String, items: &[(Obj, Obj)]) {
     out.push('}');
 }
 
-fn write(out: &mut String, o: &Obj) {
+pub(crate) fn write(out: &mut String, o: &Obj) {
     match o {
         Obj::None => out.push_str("None"),
         Obj::Bool(b) => out.push_str(if *b { "True" } else { "False" }),

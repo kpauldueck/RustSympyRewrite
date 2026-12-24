@@ -1,6 +1,6 @@
 //! `sympy.printing.rust`: the printer of Rust code.
 
-use super::codeprinter::{CodePrinter, holds, inlined, need_default};
+use super::codeprinter::{CodePrinter, holds, need_default};
 use super::str_of;
 use crate::basic::Pattern;
 use crate::construct::raw;
@@ -176,7 +176,7 @@ impl CodePrinter {
     fn print_rust_Function(&self, e: &Expr) -> String {
         let args = e.args();
         let Some(known) = self.known_function(e.class_name()) else {
-            if let Some(new) = inlined(e) {
+            if let Some(new) = super::codeprinter::inlined(e) {
                 return self.print(&new);
             }
             return self.print_not_supported(e);

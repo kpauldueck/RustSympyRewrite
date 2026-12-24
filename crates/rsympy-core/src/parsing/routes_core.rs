@@ -445,36 +445,41 @@ pub(super) fn ordered(seq: &Obj, warn: bool) -> Obj {
     Obj::list(v.into_iter().map(|t| t.2).collect())
 }
 
-/// `list(ordered(seq, keys, default, warn))` with at least one key.
-pub(super) fn ordered_by(seq: Vec<Obj>, keys: &[Obj], default: bool, warn: bool) -> Obj {
-    let (f, rest) = keys.split_first().expect("a key");
-    let mut groups: Vec<(Obj, Vec<Obj>)> = vec![];
-    for a in seq {
-        let k = eval::call(f, vec![a.clone()], vec![]);
-        match groups.iter_mut().find(|(l, _)| eval::py_eq(l, &k)) {
-            Some((_, v)) => v.push(a),
-            None => groups.push((k, vec![a])),
+/// `list(ordered(seq, keys, default, warn))` with keys, or without the
+/// default ones.
+pub(super) fn ordered_by(items: Vec<Obj>, keys: &[Obj], default: bool, warn: bool) -> Vec<Obj> {
+    let Some((f, rest)) = keys.split_first() else {
+        raise(
+            ErrorKind::ValueError,
+            "if default=False then keys must be provided",
+        )
+    };
+    // the items with equal keys
+    let mut groups: Vec<(Obj, Vec<Obj>)> = Vec::new();
+    for o in items {
+        let k = eval::call(f, vec![o.clone()], vec![]);
+        match groups.iter_mut().find(|(g, _)| eval::py_eq(g, &k)) {
+            Some((_, v)) => v.push(o),
+            None => groups.push((k, vec![o])),
         }
     }
     crate::compare::py_sort_by(&mut groups, |a, b| {
         dispatch::binary("<", &a.0, &b.0).truthy()
     });
-    let part = |(_, v): (Obj, Vec<Obj>)| {
-        if v.len() == 1 {
-            return v;
+    let mut out = Vec::new();
+    for (_, mut v) in groups {
+        if v.len() > 1 {
+            if !rest.is_empty() {
+                v = ordered_by(v, rest, default, warn);
+            } else if default {
+                v = dispatch::iterate(&ordered(&Obj::list(v), warn));
+            } else if warn && v.iter().any(|o| !eval::py_eq(o, &v[0])) {
+                raise(ErrorKind::ValueError, "not enough keys to break ties");
+            }
         }
-        if !rest.is_empty() {
-            return dispatch::iterate(&ordered_by(v, rest, default, warn));
-        }
-        if default {
-            return dispatch::iterate(&ordered(&Obj::list(v), warn));
-        }
-        if warn && v.iter().any(|x| !eval::py_eq(x, &v[0])) {
-            raise(ErrorKind::ValueError, "not enough keys to break ties");
-        }
-        v
-    };
-    Obj::list(groups.into_iter().flat_map(part).collect())
+        out.extend(v);
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------

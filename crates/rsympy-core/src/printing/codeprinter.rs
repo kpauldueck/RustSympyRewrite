@@ -14,11 +14,11 @@ use super::precedence::prec;
 use super::str::{Derived, FullPrec, StrPrinter, StrSettings};
 use super::{Obj, lt_zero, neg, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr, Implementation};
+use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::{PRINT_NAMES, PRINTERS};
 use crate::numbers::s;
-use crate::parsing::{Obj as Py, eval};
+use crate::parsing::Obj as Py;
 
 // ===========================================================================
 // What the generated tables hold
@@ -179,22 +179,6 @@ pub(super) fn is_valued(x: &Expr, p: i64, q: i64) -> bool {
 /// `Float(expr.evalf(n))`.
 fn float_of(e: &Expr, n: i64) -> Expr {
     crate::evalf::evalf(e, n)
-}
-
-/// `expr._imp_(*expr.args)` if `_imp_` is a `Lambda`: an
-/// `implemented_function` is inlined.
-pub(super) fn inlined(e: &Expr) -> Option<Expr> {
-    let Data::Undef(f) = e.data() else {
-        return None;
-    };
-    let Some(Implementation::Lambda(l)) = &f.imp else {
-        return None;
-    };
-    let args = e.args().iter().cloned().map(Py::Expr).collect();
-    match eval::call(&Py::Expr(l.clone()), args, vec![]) {
-        Py::Expr(e) => Some(e),
-        _ => unreachable!("a Lambda gives an expression"),
-    }
 }
 
 impl Cond {
@@ -1330,6 +1314,15 @@ impl Fraction {
             }
         }
         b_str
+    }
+}
+
+/// What an `implemented_function`'s `Lambda` gives for the args of `e`.
+pub(super) fn inlined(e: &Expr) -> Option<Expr> {
+    let f = e.undef_data()?.implementation.as_ref()?;
+    match f.inlined(e.args())? {
+        Py::Expr(e) => Some(e),
+        _ => not_ported("printing a Python object inline"),
     }
 }
 
