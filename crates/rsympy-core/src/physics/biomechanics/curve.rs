@@ -96,6 +96,11 @@ pub fn with_defaults(cls: C, x: &Expr) -> Expr {
     crate::functions::call(cls, [x.clone()].into_iter().chain(constants).collect())
 }
 
+/// The number of constants after the first argument.
+pub fn number_of_constants(cls: C) -> usize {
+    defaults(cls).len()
+}
+
 /// `self.doit(deep=deep, evaluate=evaluate, **hints)`.
 pub fn doit(e: &Expr, deep: bool, evaluate: bool, hints: &Hints) -> Expr {
     let args: Vec<Expr> = if deep {

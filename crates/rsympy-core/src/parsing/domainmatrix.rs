@@ -91,6 +91,11 @@ pub fn as_matrix(o: &Obj) -> Option<&MatrixObj> {
     }
 }
 
+/// Whether `o[i]` is a row of `o`, which Python can change: a DDM or SDM.
+pub(super) fn gives_rows(o: &Obj) -> bool {
+    as_matrix(o).is_some_and(MatrixObj::raw)
+}
+
 pub fn as_scalar(o: &Obj) -> Option<&Scalar> {
     match o {
         Obj::Py(p) => p.as_any().downcast_ref(),
@@ -1249,7 +1254,30 @@ impl PyObject for MatrixObj {
 
     fn set_item(&self, key: &Obj, value: &Obj) {
         if self.raw() {
-            not_ported("setting a row of a DDM or SDM");
+            // (a DDM is a list of its rows, an SDM a dict)
+            let mut m = self.m.borrow_mut();
+            let k = m.domain().clone();
+            let i = small(key);
+            match &mut m.rep {
+                Rep::Dense(m) => {
+                    let row = read_rows(&k, &Obj::list(vec![value.clone()]));
+                    let Some(place) = crate::polys::matrices::place(i, m.rows.len()) else {
+                        raise(ErrorKind::IndexError, "list assignment index out of range")
+                    };
+                    match row.map(|mut r| r.remove(0)) {
+                        Some(row) if row.len() == m.shape.1 => m.rows[place] = row,
+                        _ => not_ported("a DDM with a row of another kind"),
+                    }
+                }
+                Rep::Sparse(m) => {
+                    let row = read_map(&k, &dict(vec![(int(0), value.clone())]));
+                    let row = row.into_iter().next().expect("one row").1;
+                    let i = usize::try_from(i)
+                        .unwrap_or_else(|_| not_ported("a negative row of an SDM"));
+                    m.map.insert(i, row);
+                }
+            }
+            return;
         }
         let (i, j) = key_pair(key);
         let k = self.m.borrow().domain().clone();

@@ -282,6 +282,17 @@ pub fn csolve_prime_las_vegas(nt: &mut NtCtx, f: &[Int], p: &Int) -> NtResult<Ve
     Ok(root.into_iter().collect())
 }
 
+/// `_raise_mod_power(x, s, p, f)`: the `v` for which `x + v*p**s` is a root
+/// of `f` modulo `p**(s + 1)`.
+pub fn raise_mod_power(x: &Int, s: u64, p: &Int, f: &[Int]) -> NtResult<Vec<Typed>> {
+    let n = f.len() as i64;
+    let diff: Vec<Int> = (f.iter().zip(1..n))
+        .map(|(c, i)| md(&(c * (n - i)), p))
+        .collect();
+    let beta = fd(&-value(f, x), &p.pow(s))?;
+    linear_congruence(&value(&diff, x), &beta, p)
+}
+
 /// `csolve_prime(f, p, e)`.
 pub fn csolve_prime(nt: &mut NtCtx, f: &[Int], p: &Int, e: u64) -> NtResult<Vec<Typed>> {
     let mut g = f.to_vec();
@@ -307,10 +318,6 @@ pub fn csolve_prime(nt: &mut NtCtx, f: &[Int], p: &Int, e: u64) -> NtResult<Vec<
     if e == 1 {
         return Ok(x1.into_iter().map(|x| (x, false)).collect());
     }
-    let n = f.len() as i64;
-    let diff: Vec<Int> = (f.iter().zip(1..n))
-        .map(|(c, i)| md(&(c * (n - i)), p))
-        .collect();
     let mut out: Vec<Typed> = Vec::new();
     let mut stack: Vec<(Typed, u64)> = x1.into_iter().map(|x| ((x, false), 1)).collect();
     while let Some(((x, sympy), s)) = stack.pop() {
@@ -319,8 +326,7 @@ pub fn csolve_prime(nt: &mut NtCtx, f: &[Int], p: &Int, e: u64) -> NtResult<Vec<
             continue;
         }
         let ps = p.pow(s);
-        let beta = fd(&-value(f, &x), &ps)?;
-        for (v, t) in linear_congruence(&value(&diff, &x), &beta, p)? {
+        for (v, t) in raise_mod_power(&x, s, p, f)? {
             stack.push(((&x + &(&v * &ps), sympy || t), s + 1));
         }
     }

@@ -152,7 +152,7 @@ impl Anp {
 }
 
 /// An `ANP` as such, or as an element of its field.
-fn to_anp(o: &Obj) -> Option<(Vec<El>, Vec<El>)> {
+pub(super) fn to_anp(o: &Obj) -> Option<(Vec<El>, Vec<El>)> {
     if let Some(a) = as_anp(o) {
         return Some((a.rep.rep.clone(), a.modulus.rep.clone()));
     }
@@ -488,6 +488,11 @@ fn anp_method(a: &Anp, name: &str, pos: &[Obj]) -> Option<Obj> {
                 Obj::Domain(f.dom().clone()),
             ])
         }
+        ("per", [rep]) => {
+            let rep = parts(rep).map(|a| a.rep);
+            a.per(rep.unwrap_or_else(|| not_ported("ANP.per of this object")))
+                .obj()
+        }
         ("zero" | "one", [_, _]) | ("new" | "from_list", [_, _, _]) => {
             let args = Args {
                 name: ANP.to_string(),
@@ -512,6 +517,31 @@ fn anp_attribute(a: &Anp, name: &str) -> Option<Obj> {
         "is_ground" => Obj::Bool(a.rep.is_ground()),
         _ => return None,
     })
+}
+
+/// `a.name(*args)` for an element of an algebraic field, which in SymPy is
+/// an `ANP`; the result of the arithmetic is one too, and is an element of
+/// the field here.
+pub(super) fn field_method(o: &Obj, name: &str, pos: &[Obj]) -> Option<Obj> {
+    let a = parts(o)?;
+    let made = anp_method(&a, name, pos)?;
+    let Obj::Elem(e) = o else { return Some(made) };
+    match in_field(&e.0, &made) {
+        Some(c) if e.0.is_alg() => Some(elem(&e.0, c)),
+        _ => Some(made),
+    }
+}
+
+/// `a.name` for an element of an algebraic field.
+pub(super) fn field_attribute(o: &Obj, name: &str) -> Option<Obj> {
+    anp_attribute(&parts(o)?, name)
+}
+
+/// `repr(a)`.
+pub(super) fn repr(a: &Anp) -> String {
+    let list = |p: &DMP| domains::nested_repr(&p.dom, &p.rep);
+    let k = domains::name(a.dom());
+    format!("ANP({}, {}, {k})", list(&a.rep), list(&a.modulus))
 }
 
 /// The class `ANP` and its class methods.
