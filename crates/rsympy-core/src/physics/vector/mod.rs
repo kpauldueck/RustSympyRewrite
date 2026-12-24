@@ -29,7 +29,7 @@ pub(crate) static AREA: Area = Area {
         _ => None,
     },
     eq: |a, b| {
-        let id = |o: &Obj| o.as_expr().and_then(|e| frame::coordinate_id(&e));
+        let id = |o: &Obj| o.as_expr().and_then(|e| frame::coordinate_id(e));
         match (id(a), id(b)) {
             (None, None) => None,
             (a, b) => Some(a == b),
