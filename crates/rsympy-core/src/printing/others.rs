@@ -101,6 +101,18 @@ const REPR: &[&str] = &[
     "PolynomialRingBase",
 ];
 
+/// The classes, no `Basic`, whose objects have `args`, which `srepr` shows.
+const WITH_ARGS: &[&str] = &[
+    "AND",
+    "ComplexInterval",
+    "Dyadic",
+    "GenericDataSeries",
+    "OR",
+    "PlotGrid",
+    "RealInterval",
+    "Vector",
+];
+
 /// The class's name and those of its bases.
 fn classes(o: &Obj) -> Vec<String> {
     let short = |p: &str| p.rsplit('.').next().expect("a name").to_string();
@@ -171,13 +183,13 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")
         }
+        // (a member of an Enum)
+        Obj::Entry(e) if e.target.contains("TransitiveSubgroups.") => {
+            e.target["sympy.combinatorics.galois.".len()..].to_string()
+        }
         Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")
-        }
-        // (a member of an Enum)
-        Obj::Entry(e) if e.target.starts_with("sympy.combinatorics.galois.S") => {
-            e.target["sympy.combinatorics.galois.".len()..].to_string()
         }
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
@@ -206,6 +218,21 @@ fn plain(o: &Obj, methods: &[&str], printer: &str) -> String {
         not_ported(format!("{printer}._print_{c}"));
     }
     python_text(o)
+}
+
+/// An `IndexedIntegral` as the `Integral` it is for every printer but
+/// `srepr`.
+pub(super) fn as_integral(o: &Obj) -> Option<Expr> {
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    if i.class_name() != "IndexedIntegral" {
+        return None;
+    }
+    let args = i.args();
+    let args: Option<Vec<Expr>> = args.iter().map(|x| x.as_expr().cloned()).collect();
+    let integral = crate::generated::ClassId::Integral;
+    Some(crate::construct::raw(integral, args?))
 }
 
 /// The classes of `sympy.combinatorics` that every printer shows as
@@ -343,18 +370,7 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
             return format!("{}({args})", i.class_name());
         }
         // (those of these classes with `args`)
-        Obj::Inst(i)
-            if is_basic(i)
-                || [
-                    "AND",
-                    "OR",
-                    "Dyadic",
-                    "Vector",
-                    "ComplexInterval",
-                    "RealInterval",
-                ]
-                .contains(&i.class_name().as_str()) =>
-        {
+        Obj::Inst(i) if is_basic(i) || WITH_ARGS.contains(&i.class_name().as_str()) => {
             let args = dispatch::iterate(&dispatch::attribute(o, "args"));
             let args: Vec<String> = args.iter().map(print).collect();
             return format!("{}({})", i.class_name(), args.join(", "));

@@ -15,6 +15,7 @@ keep as a vector of a `gen_diff_*.py`.
 """
 
 import ast
+import builtins
 import collections
 import contextlib
 import importlib
@@ -969,6 +970,30 @@ def stop(*_):
     raise TooLong
 
 
+class Numpy:
+    """numpy for the code whose answers need it, and for no other: rsympy
+    stands for SymPy without numpy, except in what plots draw and in what
+    comes with them. (matplotlib is never there.)"""
+    WITH = ("sympy.physics.continuum_mechanics.", "sympy.physics.control.", "sympy.plotting.")
+    module = None
+
+    @classmethod
+    def load(cls):
+        """Before SymPy is imported, whose modules look for it once."""
+        sys.path.append(str(pathlib.Path(__file__).resolve().parent / ".numpy"))
+        try:
+            import numpy
+        except ImportError:
+            sys.exit("needs numpy: pip install --target oracle/.numpy numpy==2.5.5")
+        cls.module = numpy
+
+    @classmethod
+    def show_to(cls, code):
+        if cls.module:
+            wanted = any(name in code for name in cls.WITH)
+            sys.modules["numpy"] = cls.module if wanted else None
+
+
 def ask_sympy(code):
     """The object `ask.rs` prints, or None if SymPy takes too long."""
     try:
@@ -1024,6 +1049,7 @@ def answer(code):
     import sympy
     from exprenc import fresh_state
 
+    Numpy.show_to(code)
     signal.signal(signal.SIGALRM, stop)
     fresh_state()
     signal.setitimer(signal.ITIMER_REAL, LIM)
@@ -1042,6 +1068,8 @@ def session(steps):
     """The list `ask.rs` prints for these steps, as far as SymPy got in time."""
     from exprenc import fresh_state
 
+    Numpy.show_to(json.dumps(steps))
+    vars(builtins).pop("_", None)  # (which an earlier session can have left there)
     signal.signal(signal.SIGALRM, stop)
     fresh_state()
     names, out = {"__name__": "__main__"}, []

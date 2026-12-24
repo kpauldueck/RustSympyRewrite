@@ -37,6 +37,7 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::numbers::s;
+use crate::plotting::array::NdArray;
 use crate::relational::CmpOp;
 
 use super::ast::Kind;
@@ -1187,6 +1188,8 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     }
     let all = |v: &[Obj]| -> Vec<String> { v.iter().map(|x| py_str(x, true)).collect() };
     match o {
+        Obj::Complex(re, im) => super::pyrepr::complex_repr(*re, *im),
+        Obj::Inst(_) if !repr && let Some(a) = NdArray::read(o) => a.text(),
         Obj::Tuple(v) if v.len() == 1 => format!("({},)", py_str(&v[0], true)),
         Obj::Tuple(v) => format!("({})", all(v).join(", ")),
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),

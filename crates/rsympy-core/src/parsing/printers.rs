@@ -25,7 +25,7 @@ use crate::printing::{Obj as P, obj_from_py, setting_from_py};
 
 use super::code_printers;
 use super::dispatch;
-use super::eval::{Args, py_eq, type_name};
+use super::eval::{Args, type_name};
 use super::instance::{Member, ObjClass, class_row};
 use super::objects::stringpict;
 use super::pyobj::Obj;
@@ -327,13 +327,6 @@ pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
         return code_printers::attribute(p, name);
     }
     instance_attribute(p, name).unwrap_or_else(|| base_attribute(p, name))
-}
-
-/// Whether `p` is what `StrPrinter()` gives.
-pub(super) fn is_usual_str(p: &PrinterObj) -> bool {
-    p.class == STR
-        && p.python.is_none()
-        && py_eq(&p.settings.borrow(), &dict(default_settings(STR)))
 }
 
 /// `target(settings)` for the class of a printer.

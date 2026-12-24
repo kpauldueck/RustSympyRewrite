@@ -326,7 +326,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         Err(args) => args,
     };
     let Some(e) = obj.as_expr() else {
-        not_ported(format!("{name} of a {}", type_name(obj)))
+        not_ported(format!("the method {name} of a {}", type_name(obj)));
     };
     if super::routes_sequences::has_own_method(e, name) {
         return super::routes_sequences::call_method(e, name, args);
