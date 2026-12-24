@@ -140,8 +140,7 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Inst(i) if let Some(v) = hyper::objects::method(i, name, &args) => Ok(v),
         _ => holonomic::object_method(obj, name, args)
             .or_else(|args| manual::object_method(obj, name, args))
-            .or_else(|args| risch::object_method(obj, name, args))
-            .or_else(|args| rde::object_method(obj, name, args)),
+            .or_else(|args| risch::object_method(obj, name, args)),
     }
 }
 
@@ -156,8 +155,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             };
             return hyper
                 .or_else(|| holonomic::object_attribute(obj, name))
-                .or_else(|| risch::object_attribute(obj, name))
-                .or_else(|| rde::object_attribute(obj, name));
+                .or_else(|| risch::object_attribute(obj, name));
         }
     };
     if area_of(e, name).is_some() {
@@ -178,7 +176,6 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     holonomic::object_eq(a, b)
         .or_else(|| manual::object_eq(a, b))
         .or_else(|| risch::object_eq(a, b))
-        .or_else(|| rde::object_eq(a, b))
 }
 
 /// Whether objects of the class `path` can be read from a recording.
@@ -194,9 +191,8 @@ pub(crate) const AREA: Area = Area {
     method: call_method,
     attribute,
     eq,
-    binop: |op, a, b| holonomic::binop(op, a, b).or_else(|| rde::object_binop(op, a, b)),
-    unary: |op, a| holonomic::unary(op, a).or_else(|| rde::object_unary(op, a)),
-    subscript: rde::object_subscript,
+    binop: |op, a, b| holonomic::binop(op, a, b),
+    unary: |op, a| holonomic::unary(op, a),
     call_object,
     ..Area::NONE
 };

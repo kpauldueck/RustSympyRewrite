@@ -954,7 +954,15 @@ pub fn is_opaque(e: &NsEntry) -> bool {
     ) || matches!(
         e.target,
         "object:SingletonRegistry" | "object:NotImplementedType"
-    )
+    ) || is_enum_member(e.target)
+}
+
+/// Whether this is the path of a member of an `Enum` of SymPy.
+fn is_enum_member(path: &str) -> bool {
+    let class = path
+        .rsplit_once('.')
+        .and_then(|(c, _)| super::instance::class_row(c));
+    class.is_some_and(|c| c.mro.contains(&"enum.Enum"))
 }
 
 /// `operator.index(o)` for the objects that have `__index__`.
@@ -1952,6 +1960,11 @@ pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Ite
         .map(|i| usize::try_from(i).expect("in range"))
 }
 
+/// `len(o)` of a range.
+fn py_range_len(o: &Obj) -> usize {
+    super::dispatch::iterate(o).len()
+}
+
 pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
     if let Some(v) = areas::subscript(obj, idx) {
         return v;
@@ -1988,6 +2001,19 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             Obj::Str(t) => {
                 let t: Vec<char> = t.chars().collect();
                 return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
+            }
+            Obj::PyRange(a, _, step) => {
+                let len = py_range_len(obj);
+                let places: Vec<usize> = slice_places(s, len).collect();
+                // (the end of other slices shows in their repr)
+                let (Some(&first), Some(&last)) = (places.first(), places.last()) else {
+                    not_ported("an empty slice of a range");
+                };
+                if last - first + 1 != places.len() {
+                    not_ported("a slice of a range with a step");
+                }
+                let at = |i: usize| a + i as i64 * step;
+                return Obj::PyRange(at(first), at(last + 1), *step);
             }
             _ => {}
         }
@@ -2040,7 +2066,11 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
                 None => raise(ErrorKind::KeyError, format!("{idx:?}")),
             }
         }
-        Obj::Bytes(_) | Obj::PyRange(..) => not_ported(format!("indexing a {}", type_name(obj))),
+        Obj::PyRange(a, _, step) => {
+            let i = pick(py_range_len(obj)) as i64;
+            Obj::Int(Int::from(a + i * step))
+        }
+        Obj::Bytes(_) => not_ported(format!("indexing a {}", type_name(obj))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
         Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
             subscript(&super::printers::precedence_table(), idx)
@@ -2292,6 +2322,13 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         Err(args) => args,
     };
     Obj::Expr(match e.target {
+        // as_Boolean(list)
+        "sympy.logic.boolalg.ITE"
+            if args.pos.len() == 3
+                && (args.pos.iter()).any(|a| matches!(a, Obj::List(_) | Obj::Tuple(_))) =>
+        {
+            type_error("expecting bool or Boolean, not a list")
+        }
         "sympy.core.symbol.Symbol" => new_symbol(args),
         "sympy.core.numbers.Integer" => {
             let [i] = args.bind(["i"], 1);

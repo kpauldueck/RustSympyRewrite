@@ -131,7 +131,7 @@ fn precision(k: &Dom) -> i64 {
     }
 }
 
-fn coercion_failed(k: &Dom, o: &Obj) -> ! {
+pub(super) fn coercion_failed(k: &Dom, o: &Obj) -> ! {
     raise(
         ErrorKind::CoercionFailed,
         format!(
@@ -146,6 +146,10 @@ fn coercion_failed(k: &Dom, o: &Obj) -> ! {
 pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
     if k.is_ext() {
         return super::routes_agca::ext_convert(k, o);
+    }
+    if matches!(o, Obj::Float(x) if !x.is_finite()) {
+        // _not_a_coeff
+        coercion_failed(k, o);
     }
     if let Obj::Expr(e) = o {
         if let Some(p) = Poly::of(e)
@@ -186,7 +190,7 @@ pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
         Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Dmp(_) => {
             coercion_failed(k, o)
         }
-        o if let Some(e) = super::numberfields::in_field(k, o) => e,
+        o if let Some(e) = super::anp::in_field(k, o) => e,
         o if super::routes_agca::is_ours(o) => coercion_failed(k, o),
         o => not_ported(format!("converting a {} to a domain", eval::type_name(o))),
     }
@@ -325,7 +329,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
         Dom::Alg(_) => match one() {
             Obj::List(l) => {
                 let v = l.borrow().iter().map(|c| convert(&Dom::QQ, c)).collect();
-                k.convert_from(&El::Alg(v), k)
+                k.convert_from(&El::Alg(rsympy_poly::densebasic::dup_strip(v)), k)
             }
             a => k.convert_from(&convert(&Dom::QQ, a), &Dom::QQ),
         },
@@ -1248,7 +1252,7 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
         Obj::Order(r) => Some(matches!(other, Obj::Order(s) if r == s)),
         Obj::Options(x) => match other {
             Obj::Options(y) => Some(x == y),
-            Obj::Dict(_) => not_ported("comparing Options with a dict"),
+            Obj::Dict(_) => Some(eval::py_eq(&super::instance::options_dict(x), other)),
             _ => Some(false),
         },
         Obj::Dmp(p) => match other {

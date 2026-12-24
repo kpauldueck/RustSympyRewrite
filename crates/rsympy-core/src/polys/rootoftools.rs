@@ -652,6 +652,28 @@ impl RootOf {
         }
     }
 
+    /// The real and the imaginary part, each to within `size`.
+    pub fn eval_rational_parts(&self, size: (Rational, Rational)) -> (Rational, Rational) {
+        let of = |e: &Expr| e.as_rational();
+        let zero = || Rational::from_int(Int::ZERO);
+        let e = self.eval_rational(Some(size), 0);
+        if let Some(r) = of(&e) {
+            return (r, zero());
+        }
+        let i = s::imaginary_unit();
+        let part = |e: &Expr| of(&(-(e * &i))).expect("a rational times I");
+        match e.is_Add() {
+            true => {
+                let (re, im): (Vec<_>, Vec<_>) = e.args().iter().partition(|a| a.is_Rational());
+                (
+                    re.first().and_then(|a| of(a)).unwrap_or_else(zero),
+                    part(im[0]),
+                )
+            }
+            false => (zero(), part(&e)),
+        }
+    }
+
     /// `eval_approx(n)`: the root by the secant method, started from its
     /// interval.
     pub fn eval_approx(&self, n: i64) -> Expr {

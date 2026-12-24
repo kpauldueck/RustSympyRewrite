@@ -72,7 +72,12 @@ impl fmt::Display for PrimeIdeal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.is_inert() {
             true => write!(f, "({})", self.p),
-            false => write!(f, "({}, {})", self.p, self.alpha.as_expr(None)),
+            false => write!(
+                f,
+                "({}, {})",
+                self.p,
+                self.alpha.poly(Some(&self.alpha.symbol())).as_expr()
+            ),
         }
     }
 }

@@ -77,7 +77,7 @@ pub(crate) enum Data {
     /// `OracleGateFunction.function`, by its number there.
     Function(u64),
     /// An `AlgebraicNumber`.
-    Algebraic(Arc<crate::polys::algebraic::AlgebraicNumber>),
+    Algebraic(Arc<crate::polys::algebraicnumber::AlgebraicNumber>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
     /// An object of a class that Python code derives from the node's class.

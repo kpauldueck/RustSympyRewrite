@@ -84,6 +84,14 @@ pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
             (_, Obj::None) => {}
             ("_is_sym", Obj::Bool(b)) => g.is_sym.set(Some(*b)),
             ("_is_alt", Obj::Bool(b)) => g.is_alt.set(Some(*b)),
+            ("_is_abelian", Obj::Bool(b)) => g.is_abelian.set(Some(*b)),
+            ("_is_transitive", Obj::Bool(b)) => g.is_transitive.set(Some(*b)),
+            ("_is_primitive", Obj::Bool(b)) => g.is_primitive.set(Some(*b)),
+            ("_is_nilpotent", Obj::Bool(b)) => g.is_nilpotent.set(Some(*b)),
+            ("_is_solvable", Obj::Bool(b)) => g.is_solvable.set(Some(*b)),
+            ("_is_perfect", Obj::Bool(b)) => g.is_perfect.set(Some(*b)),
+            ("_is_cyclic", Obj::Bool(b)) => g.is_cyclic.set(Some(*b)),
+            ("_is_dihedral", Obj::Bool(b)) => g.is_dihedral.set(Some(*b)),
             ("_order", Obj::Int(n)) => g.set_order(n.clone()),
             ("_order", Obj::Expr(n)) if n.is_a(Tag::Integer) => {
                 g.set_order(n.p());

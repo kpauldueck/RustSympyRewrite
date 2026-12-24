@@ -80,6 +80,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &super::polymatrix::OBJECTS,
     &super::frontends::ast_parser::OBJECTS,
     &super::frontends::mathematica::OBJECTS,
     &super::frontends::maxima::OBJECTS,
@@ -95,6 +96,8 @@ const AREAS: &[&ObjectArea] = &[
     &super::objects::printing_helpers::SYMBOLOGY,
     &super::objects::printing_helpers::CONVENTIONS,
     &super::objects::printing_helpers::GTK,
+    &super::utilities::counting::OBJECTS,
+    &super::utilities::partition_objects::OBJECTS,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
 ];

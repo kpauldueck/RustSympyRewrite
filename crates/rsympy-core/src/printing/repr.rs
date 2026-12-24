@@ -11,7 +11,6 @@ use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
-use crate::holonomic::ring::Ring;
 use crate::parsing::objects::perm::cycle_text;
 use crate::parsing::printers::{self, Custom, PrinterObj};
 use crate::polys::domains;
@@ -140,12 +139,6 @@ impl ReprPrinter {
                 format!("Float('{r}', precision={prec})")
             }
             "_print_NaN" => "nan".to_string(),
-            "_print_AlgebraicNumber" => {
-                let a = crate::polys::algebraic::AlgebraicNumber::of(e).expect("its class");
-                let coeffs: Vec<String> = a.coeffs().iter().map(|c| self.print(c)).collect();
-                let root = self.print(&a.root);
-                format!("{}({root}, [{}])", e.class_name(), coeffs.join(", "))
-            }
             "_print_AtomicExpr" | "_print_NumberSymbol" => str_of(e),
             "_print_BooleanTrue" => "true".to_string(),
             "_print_BooleanFalse" => "false".to_string(),
@@ -161,6 +154,12 @@ impl ReprPrinter {
             "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
             "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
+            "_print_AlgebraicNumber" => {
+                let a = crate::polys::algebraicnumber::number(e).expect("an AlgebraicNumber");
+                let coeffs: Vec<String> = a.coeffs().iter().map(|c| self.print(c)).collect();
+                let root = self.print(a.root());
+                format!("AlgebraicNumber({root}, [{}])", coeffs.join(", "))
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 match self.settings.perm_cyclic {
@@ -305,12 +304,8 @@ impl ReprPrinter {
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
-            // _print_PolynomialRingBase
-            o if let Some(r) = Ring::of(o) => {
-                let gens: Vec<String> = r.gens.iter().map(|g| self.print(g)).collect();
-                let domain = self.print_domain(&r.dom);
-                format!("GlobalPolynomialRing({domain}, {})", gens.join(", "))
-            }
+            o if let Some(t) = self.print_old_ring(o) => t,
+            o if super::modules::is_ours(o) => crate::parsing::pyop::P(o.clone()).text(true),
             _ => return None,
         })
     }

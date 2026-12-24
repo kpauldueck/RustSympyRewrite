@@ -341,6 +341,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
         };
         return own.contains(&name) || filter || inherited;
     }
+    if e.target == NOT_ITERABLE {
+        return false;
+    }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
         None if e.target == derived::HYPER_REP && name == "rewrite" => true,
@@ -362,6 +365,9 @@ fn named_arg(c: &Rc<PyClass>, i: &Instance, name: &str) -> Option<Obj> {
     let at = (names.iter()).position(|n| matches!(n, Obj::Str(n) if **n == *name))?;
     i.args().get(at).cloned()
 }
+/// A class with no members, which says that its objects do not count as
+/// iterable.
+const NOT_ITERABLE: &str = "sympy.utilities.iterables.NotIterable";
 
 /// Looks `name` up in the class and its bases, or in those after `after`.
 fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
@@ -728,9 +734,13 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
         "builtins.object" => Obj::None,
+        NOT_ITERABLE if args.pos.is_empty() && args.kw.is_empty() => Obj::None,
         // (object.__new__, as `find` finds no other in the table)
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
+        }
+        "builtins.float" if args.kw.is_empty() && args.pos.len() == 1 => {
+            eval::call(base, std::mem::take(&mut args.pos), vec![])
         }
         // (object.__new__: what the class keeps in slots is set later)
         _ if protocol::base_class(base).is_some() => Obj::None,
@@ -799,6 +809,9 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
 }
 
 fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
+    if let Some(v) = multidispatch::call_of(f, me, &args) {
+        return v;
+    }
     args.pos.insert(0, me.clone());
     eval::call(f, args.pos, args.kw)
 }
@@ -902,9 +915,11 @@ pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
             match (x.target, y.target) {
                 ("builtins.bool", "builtins.int") => true,
                 (x, y) if x.starts_with("builtins.") && plain_type(y) => false,
+                (x, "builtins.tuple" | "builtins.dict") if plain_type(x) => false,
                 (x, y) if x.starts_with("sympy.") && plain_type(y) => false,
                 (x, y) if plain_type(x) && y.starts_with("sympy.") => false,
-                (x, y) => not_ported(format!("whether {x} derives from {y}")),
+                (x, y) => crate::parsing::members::derives(x, y)
+                    .unwrap_or_else(|| not_ported(format!("whether {x} derives from {y}"))),
             }
         }
         _ => not_ported(format!("issubclass({}, {})", type_name(a), type_name(b))),
@@ -916,7 +931,16 @@ fn plain_type(target: &str) -> bool {
     target.strip_prefix("builtins.").is_some_and(|n| {
         matches!(
             n,
-            "int" | "float" | "bool" | "str" | "list" | "bytes" | "complex" | "set"
+            "int"
+                | "float"
+                | "bool"
+                | "str"
+                | "list"
+                | "bytes"
+                | "complex"
+                | "set"
+                | "frozenset"
+                | "type"
         )
     })
 }
@@ -1067,6 +1091,11 @@ pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
             Some(e) => Some(Obj::Expr(e)),
             None => not_ported(format!("a {} in an expression", c.name)),
         };
+    }
+    let refuses =
+        |x: &Obj| matches!(x, Obj::Entry(e) if e.target == "sympy.core.sympify.CantSympify");
+    if mro(&c).iter().any(refuses) {
+        raise(ErrorKind::SympifyError, format!("a {}", c.name));
     }
     let has = |n: &str| !matches!(find(&c, n, None), Found::Nothing);
     if ["__sympy__", "flat", "shape", "__array__", "dtype"]

@@ -13,7 +13,7 @@ use rsympy_poly::densearith::dup_rem;
 use rsympy_poly::densebasic::dup_strip;
 use rsympy_poly::{Dom, El};
 
-use super::algebraic::AlgebraicNumber;
+use super::algebraicnumber;
 use super::dmp::DMP;
 use super::domains::{self, add_args, mul_args};
 use super::options::Options;
@@ -629,7 +629,6 @@ fn minimal_polynomial_raw(ex: &Expr, x: &Expr, compose: bool, domain: Option<&Do
     } else {
         ex.clone()
     };
-    let compose = compose && !has_algebraic_number(ex);
     let domain = domain.cloned().unwrap_or_else(|| {
         let free = ex.free_symbols();
         if free.is_empty() {
@@ -644,7 +643,7 @@ fn minimal_polynomial_raw(ex: &Expr, x: &Expr, compose: bool, domain: Option<&Do
             format!("the variable {x} is an element of the ground domain"),
         );
     }
-    if compose {
+    if compose && !ex.has_cls(C::AlgebraicNumber) {
         let result = minpoly_compose(ex, x, &domain).primitive().1;
         let c = result.coeff(&pow(x, degree(&result, x)), 1, false);
         if c.is_negative() == Some(true) {
@@ -661,11 +660,6 @@ fn minimal_polynomial_raw(ex: &Expr, x: &Expr, compose: bool, domain: Option<&Do
     minpoly_groebner(ex, x)
 }
 
-/// Whether `preorder_traversal(ex)` finds an AlgebraicNumber.
-fn has_algebraic_number(ex: &Expr) -> bool {
-    ex.is_cls(C::AlgebraicNumber) || ex.args().iter().any(has_algebraic_number)
-}
-
 /// The relations between the numbers in an expression, each of which
 /// `_minpoly_groebner` gives a symbol.
 struct Scan<'a> {
@@ -677,12 +671,17 @@ struct Scan<'a> {
 impl Scan<'_> {
     /// `symbols[ex]`, new with `a**exp + base` where `ex` had none.
     fn symbol(&mut self, ex: &Expr, exp: &Expr, base: &Expr) -> Expr {
+        self.relation(ex, |a| ops::pow(a, exp) + base)
+    }
+
+    /// `symbols[ex]`, new with the polynomial `of` its symbol where `ex` had
+    /// none.
+    fn relation(&mut self, ex: &Expr, of: impl Fn(&Expr) -> Expr) -> Expr {
         if let Some((_, a, _)) = self.mapping.iter().find(|m| m.0 == *ex) {
             return a.clone();
         }
         let a = dummy(Some(&format!("a{}", self.mapping.len())), &[]);
-        let relation = ops::pow(&a, exp) + base;
-        self.mapping.push((ex.clone(), a.clone(), relation));
+        self.mapping.push((ex.clone(), a.clone(), of(&a)));
         a
     }
 
@@ -702,15 +701,9 @@ impl Scan<'_> {
         if ex.is_Mul() {
             return mul(ex.args().iter().map(|g| self.up(g)).collect());
         }
-        if let Some(n) = AlgebraicNumber::of(ex) {
-            if let Some((_, a, _)) = self.mapping.iter().find(|m| m.0 == *ex) {
-                return a.clone();
-            }
-            let a = dummy(Some(&format!("a{}", self.mapping.len())), &[]);
-            let relation = n.minpoly_of_element();
-            let relation = relation.as_expr_in(std::slice::from_ref(&a));
-            self.mapping.push((ex.clone(), a.clone(), relation));
-            return a;
+        if let Some(a) = algebraicnumber::number(ex) {
+            let p = a.minpoly_of_element();
+            return self.relation(ex, |a| p.as_expr_in(std::slice::from_ref(a)));
         }
         if !ex.is_Pow() || !ex.arg(1).is_Rational() {
             not_algebraic(ex);
@@ -747,8 +740,8 @@ impl Scan<'_> {
 /// `_minpoly_groebner(ex, x, cls)`.
 pub fn minpoly_groebner(ex: &Expr, x: &Expr) -> Expr {
     let mut ex = expand_multinomial(ex, true);
-    if let Some(n) = AlgebraicNumber::of(&ex) {
-        return n.minpoly_of_element().as_expr_in(std::slice::from_ref(x));
+    if let Some(a) = algebraicnumber::number(&ex) {
+        return a.minpoly_of_element().as_expr_in(std::slice::from_ref(x));
     }
     if ex.is_Rational() {
         return int(ex.q()) * x - int(ex.p());
@@ -941,9 +934,11 @@ fn alg_rep(e: El) -> Vec<El> {
 }
 
 /// `to_number_field(extension)`: the minimal polynomial and the root.
-pub fn to_number_field(extension: &[Expr]) -> (Poly, Expr) {
-    let x = dummy(Some("x"), &[]);
+pub fn to_number_field(extension: &[Expr], gen_: Option<&Expr>) -> (Poly, Expr) {
+    let x = gen_.cloned().unwrap_or_else(|| dummy(Some("x"), &[]));
     let (g, coeffs) = primitive_element(extension, &x);
+    let pure = gen_.is_none();
+    let g = Poly { pure, ..g };
     let terms = coeffs.iter().zip(extension).map(|(c, e)| int(*c) * e);
     (g, terms.fold(s::zero(), |t, e| t + e))
 }
@@ -951,7 +946,7 @@ pub fn to_number_field(extension: &[Expr]) -> (Poly, Expr) {
 /// `to_number_field(a, theta).native_coeffs()` where `theta` generates the
 /// field `k` and has the minimal polynomial `modulus`.
 pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec<El> {
-    let (_, root) = to_number_field(std::slice::from_ref(a));
+    let (_, root) = to_number_field(std::slice::from_ref(a), None);
     let x = dummy(Some("x"), &[]);
     let f = minimal_poly(&root, &x, true, None);
     if root == *theta {
@@ -960,7 +955,13 @@ pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec
     let n = f.degree(0).unwrap_or(-1);
     let m = modulus.len() as i64 - 1;
     if n == 1 {
-        return dup_strip(vec![domains::from_sympy(&Dom::QQ, &root)]);
+        if !(f.rep.dom.is_zz() || f.rep.dom.is_qq()) {
+            // (an expression with symbols is no rational number)
+            return dup_strip(vec![domains::from_sympy(&Dom::QQ, &root)]);
+        }
+        let of = |c: &El| Dom::QQ.convert_from(c, &f.rep.dom);
+        let value = Dom::QQ.truediv(&of(&f.rep.tc()), &of(&f.rep.lc()));
+        return dup_strip(vec![Dom::QQ.neg(&value)]);
     }
     let not_in = || -> ! {
         raise(
@@ -984,6 +985,12 @@ pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec
     // field_isomorphism_factor (the coefficients that
     // field_isomorphism_pslq finds are the same, as the powers of theta
     // are independent)
+    linear_factor(&f, k, theta, &root).unwrap_or_else(|| not_in())
+}
+
+/// The coefficients of `root` in the powers of `theta`, which generates `k`:
+/// a linear factor over `k` of `f`, its minimal polynomial, gives them.
+pub(super) fn linear_factor(f: &Poly, k: &Dom, theta: &Expr, root: &Expr) -> Option<Vec<El>> {
     for (g, _) in f.set_domain(k).factor_list().1 {
         if g.degree(0) != Some(1) {
             continue;
@@ -995,11 +1002,11 @@ pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec
         let d = c.len() as i64 - 1;
         let term = |(i, q): (i64, &El)| domains::to_sympy(&Dom::QQ, q) * pow(theta, d - i);
         let r = add((0..).zip(&c).map(term).collect());
-        if same_root(&f, &r, &root) {
-            return c;
+        if same_root(f, &r, root) {
+            return Some(c);
         }
     }
-    not_in()
+    None
 }
 
 /// `f.same_root(a, b)`.

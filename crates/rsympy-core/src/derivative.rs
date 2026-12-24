@@ -18,6 +18,7 @@ use crate::functions::{Head, HintValue, Hints, call, head_of};
 use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::polys::poly::Poly;
 use crate::py::PyDict;
 use crate::symbol::{dummy, dummy_with_index};
 use crate::traversal::{Keys, PreorderTraversal, preorder_traversal};
@@ -758,6 +759,9 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     if let Some(d) = crate::parsing::areas::overridden_expr(e, "_eval_derivative", &[v]) {
         return d;
     }
+    if let Some(p) = Poly::of(e) {
+        return Some(p.diff(&[(p.level_of(v), 1)]).expr());
+    }
     if e.is_a(Tag::MatrixExpr)
         || matches!(
             e.cls(),
@@ -819,15 +823,6 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Indexed" => Some(indexed_eval_derivative(e, v)),
         "FormalPowerSeries" | "FiniteFormalPowerSeries" => {
             Some(crate::series::formal::eval_derivative(e, v))
-        }
-        // (`Poly._eval_derivative` is `Poly.diff`)
-        "Poly" => {
-            let p = crate::polys::poly::Poly::of(e).expect("a Poly");
-            let at = p.gens.iter().position(|g| g == v);
-            let at = at.unwrap_or_else(|| {
-                crate::polys::polyutils::polynomial_error("a valid generator expected")
-            });
-            Some(p.diff(&[(at, 1)]).expr())
         }
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),

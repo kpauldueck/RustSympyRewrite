@@ -327,7 +327,8 @@ fn take_term(q: &mut Poly, h: &mut Poly, c: &Expr, n: i64, b: &Poly, de: &Differ
     *q = rest(q, b, &term, de);
 }
 
-/// `prde_no_cancel_b_large(b, Q, n, DE)`: `(H, A)`. It changes `Q`.
+/// `prde_no_cancel_b_large(b, Q, n, DE)`: `(H, A)`. Like SymPy's, it changes
+/// the list `Q`.
 pub fn prde_no_cancel_b_large(
     b: &Poly,
     q: &mut [Poly],
@@ -347,7 +348,8 @@ pub fn prde_no_cancel_b_large(
     (h, a)
 }
 
-/// `prde_no_cancel_b_small(b, Q, n, DE)`: `(H, A)`. It changes `Q`.
+/// `prde_no_cancel_b_small(b, Q, n, DE)`: `(H, A)`. Like SymPy's, it changes
+/// the list `Q`.
 pub fn prde_no_cancel_b_small(
     b: &Poly,
     q: &mut [Poly],
@@ -396,7 +398,7 @@ pub fn prde_no_cancel_b_small(
     };
 
     // Coefficients of t^j (j > 0) in Sum(ci*qi) must be zero.
-    let d = max_degree(q.iter(), t);
+    let d = max_degree(&*q, t);
     let a = match d {
         Some(d) if d > 0 => constants(&coefficients(q, ts, 1, Some(d)), de),
         // No constraints on the hj.

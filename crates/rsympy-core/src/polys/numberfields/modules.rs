@@ -14,7 +14,6 @@ use rsympy_poly::{Dom, El};
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::ops;
-use crate::polys::algebraic::AlgebraicNumber;
 use crate::polys::matrices::DomainMatrix;
 use crate::polys::matrices::normalforms::hermite_normal_form;
 use crate::polys::options::Options;
@@ -85,7 +84,7 @@ pub enum Module {
 /// The module that the powers of a root of a monic irreducible polynomial
 /// over ZZ generate.
 pub struct PowerBasis {
-    /// `K`: the field it was made for, if not only for a polynomial.
+    /// `K`: the field, if it was made from one.
     pub field: Option<Dom>,
     pub t: Poly,
     pub n: usize,
@@ -131,36 +130,17 @@ fn closure_failure(message: &str) -> ! {
     raise(ErrorKind::ClosureFailure, message)
 }
 
-/// `K.ext.minpoly_of_element()`.
-pub fn minpoly_of_field(k: &Dom) -> Poly {
-    field_ext(k).minpoly_of_element()
-}
-
-/// `K.ext`.
-pub fn field_ext(k: &Dom) -> AlgebraicNumber {
-    let Dom::Alg(k) = k else {
-        unreachable!("an algebraic field")
-    };
-    let ext = crate::polys::domains::unwrap(&k.ext);
-    let ext = AlgebraicNumber::of(&ext);
-    ext.expect("an AlgebraicNumber").clone()
-}
-
 impl PowerBasis {
     pub fn new(t: &Poly) -> Rc<PowerBasis> {
-        PowerBasis::make(t, None)
+        PowerBasis::within(t, None)
     }
 
-    /// `PowerBasis(K)` of an algebraic field.
-    pub fn of_field(k: &Dom) -> Rc<PowerBasis> {
-        PowerBasis::make(&minpoly_of_field(k), Some(k.clone()))
-    }
-
-    /// The object with these `T` and `K`.
-    pub fn make(t: &Poly, field: Option<Dom>) -> Rc<PowerBasis> {
+    /// `PowerBasis(T)`, or `PowerBasis(K)` where `t` is the minimal
+    /// polynomial of the generator of `K`.
+    pub fn within(t: &Poly, field: Option<&Dom>) -> Rc<PowerBasis> {
         let t = t.set_domain(&Dom::ZZ);
         Rc::new(PowerBasis {
-            field,
+            field: field.cloned(),
             n: degree(&t),
             t,
             tab: RefCell::default(),
@@ -648,7 +628,7 @@ impl std::ops::Deref for Element {
 }
 
 /// `a * b` where the two have a common ancestor.
-fn product(a: &Element, b: &Element) -> Element {
+pub fn product(a: &Element, b: &Element) -> Element {
     a.mul(b)
         .unwrap_or_else(|| raise(ErrorKind::TypeError, "elements of different fields"))
 }
@@ -876,17 +856,15 @@ impl Element {
         Poly::from_list(c, &Dom::ZZ, &Options::with_gens(std::slice::from_ref(x)))
     }
 
-    /// `generator`: the alias of the field's generator, else `T.gen`.
-    pub fn generator(&self) -> Expr {
-        let p = self.module.power_basis();
-        let alias = p.field.as_ref().and_then(|k| field_ext(k).alias);
-        alias.unwrap_or_else(|| p.t.gens[0].clone())
-    }
-
-    /// `as_expr(x)`.
-    pub fn as_expr(&self, x: Option<&Expr>) -> Expr {
-        let x = x.cloned().unwrap_or_else(|| self.generator());
-        self.poly(Some(&x)).as_expr()
+    /// `generator`: the alias of the field's primitive element, or the
+    /// variable of the polynomial of the power basis.
+    pub fn symbol(&self) -> Expr {
+        let basis = self.module.power_basis();
+        let alias = match &basis.field {
+            Some(Dom::Alg(k)) => k.alias.as_ref().map(crate::polys::domains::unwrap),
+            _ => None,
+        };
+        alias.unwrap_or_else(|| basis.t.gens[0].clone())
     }
 
     /// `poly(x)`.
@@ -1019,7 +997,11 @@ pub fn inner_matrix(domain: &Module, x: &Element, modulus: Option<&Int>) -> Doma
 
 /// The same endomorphism in the endomorphism ring: its matrix as a column.
 pub fn represent_inner(domain: &Module, x: &Element) -> DomainMatrix {
-    let m = inner_matrix(domain, x, None);
+    stacked(inner_matrix(domain, x, None))
+}
+
+/// The columns of a matrix below each other.
+pub fn stacked(m: DomainMatrix) -> DomainMatrix {
     let n = m.shape().1;
     if n == 0 {
         return m;

@@ -161,7 +161,7 @@ pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
         "parse_expr" => parse_expr(args),
         "split_symbols_custom" => {
             let [predicate] = args.bind(["predicate"], 1);
-            Native::returned(Native::SPLIT, predicate.expect("required"))
+            Native::returned(Native::SPLIT, vec![predicate.expect("required")])
         }
         "_token_splittable" => {
             let [name] = args.bind(["token_name"], 1);

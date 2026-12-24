@@ -12,7 +12,7 @@ use super::eval::{self, Args, sympify_expr, type_error, type_name};
 use super::instance::Instance;
 use super::polyobj::{convert, elem, monom_obj, own_domain};
 use super::pyobj::Obj;
-use super::pyrun::Closure;
+use super::pyrun::Native;
 use super::routes::{flag, given};
 use super::routes_domains::items;
 use super::routes_poly::{int, small};
@@ -29,7 +29,11 @@ const INVERSE: &str = "sympy.polys.orderings.InverseOrder";
 const PRODUCT: &str = "sympy.polys.orderings.ProductOrder";
 const GETTER: &str = "sympy.polys.orderings._ItemGetter";
 
-const ORDERS: [&str; 5] = [LEX, GRLEX, GREVLEX, INVERSE, PRODUCT];
+/// A product of an order for the index in front of a monomial and one for the
+/// rest.
+pub(super) const MODULE_ORDER: &str = "sympy.polys.agca.modules.ModuleOrder";
+
+const ORDERS: [&str; 6] = [LEX, GRLEX, GREVLEX, INVERSE, PRODUCT, MODULE_ORDER];
 
 /// Whether objects of this class are modelled here.
 pub(super) fn known(path: &str) -> bool {
@@ -60,7 +64,7 @@ fn parts(o: &Obj) -> Option<(&'static str, Obj)> {
             let class = ORDERS.into_iter().find(|c| *c == path)?;
             let what = match class {
                 INVERSE => i.get("O"),
-                PRODUCT => i.get("args"),
+                PRODUCT | MODULE_ORDER => i.get("args"),
                 _ => Obj::None,
             };
             (class, what)
@@ -144,6 +148,12 @@ fn key(o: &Obj, m: &Obj) -> Obj {
                     let m = seq.iter().map(|i| eval::subscript(m, i)).collect();
                     key(o, &Obj::tuple(m))
                 }
+                Obj::Entry(f) if f.target == "sympy.polys.agca.modules._subs0" => {
+                    key(o, &eval::subscript(m, &int(0)))
+                }
+                Obj::Entry(f) if f.target == "sympy.polys.agca.modules._subs1" => {
+                    key(o, &Obj::tuple(list().split_off(1)))
+                }
                 Obj::None => type_error("'NoneType' object is not callable"),
                 l => key(o, &eval::call(l, vec![m.clone()], vec![])),
             };
@@ -171,7 +181,7 @@ fn is_global(o: &Obj) -> Option<bool> {
     };
     match class {
         INVERSE => is_global(&what).map(|g| !g),
-        PRODUCT => {
+        PRODUCT | MODULE_ORDER => {
             let v: Vec<_> = pairs(&what).iter().map(|p| is_global(&p.0)).collect();
             [true, false]
                 .into_iter()
@@ -186,7 +196,7 @@ pub(super) fn order_text(o: &Obj, repr: bool) -> Option<String> {
     let (class, what) = parts(o)?;
     let name = class.rsplit('.').next().unwrap_or(class);
     Some(match class {
-        PRODUCT => {
+        PRODUCT | MODULE_ORDER => {
             let part = |p: &(Obj, Obj)| {
                 order_text(&p.0, repr)
                     .unwrap_or_else(|| not_ported("the text of this ProductOrder"))
@@ -234,30 +244,9 @@ pub(super) fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
         );
     }
     match gens {
-        Some(gens) => {
-            let captured = vec![("gens".to_string(), gens), ("order".to_string(), o)];
-            Closure::object("sympy.polys.orderings", BY_GENERATORS, 0, captured)
-        }
+        Some(gens) => Native::returned(Native::MONOMIAL_KEY, vec![gens, o]),
         None => o,
     }
-}
-
-const BY_GENERATORS: &str = "monomial_key.<locals>._order";
-
-/// `_order(expr)`, the function that [`monomial_key`] returns for generators.
-pub(super) fn call_closure(f: &Closure, x: &Obj) -> Option<Obj> {
-    if (f.module.as_str(), f.name.as_str()) != ("sympy.polys.orderings", BY_GENERATORS) {
-        return None;
-    }
-    let get = |name: &str| {
-        let captured = f.captured.borrow();
-        let found = captured.iter().find(|(k, _)| k == name);
-        found.expect("it is captured").1.clone()
-    };
-    let gens = super::dispatch::iterate(&get("gens"));
-    let poly = super::dispatch::method(x, "as_poly", gens, vec![]);
-    let degrees = super::dispatch::method(&poly, "degree_list", vec![], vec![]);
-    Some(eval::call(&get("order"), vec![degrees], vec![]))
 }
 
 /// The [`Instance`] of an order that SymPy has no name for.
@@ -620,12 +609,21 @@ fn modules(name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-fn call(target: &str, args: Args) -> Result<Obj, Args> {
+fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix(MODULE) {
         return orderings(name, args);
     }
     if let Some(name) = target.strip_prefix(SDM) {
         return modules(name, args);
+    }
+    if target == MODULE_ORDER {
+        let [o1, o2, top] = args.bind(["o1", "o2", "TOP"], 3);
+        let top = top.expect("required").truthy();
+        return Ok(super::routes_modules::module_order(
+            o1.expect("required"),
+            o2.expect("required"),
+            top,
+        ));
     }
     Err(args)
 }
@@ -640,7 +638,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         "is_global" => is_global(o).map_or(Obj::None, Obj::Bool),
         "is_default" => Obj::Bool(class == LEX),
         "O" if class == INVERSE => what,
-        "args" if class == PRODUCT => what,
+        "args" if [PRODUCT, MODULE_ORDER].contains(&class) => what,
         _ if name.starts_with("__") => return None,
         _ => raise(
             ErrorKind::AttributeError,

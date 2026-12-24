@@ -582,6 +582,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ "obj": [kind, text] })
         }
+        Obj::Method(_) => json!({"obj": ["builtins.method", instance::encode(o)]}),
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();
@@ -631,9 +632,6 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [class, settings, mangled, modules, reserved]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
-        Obj::Method(m) if matches!(&m.0, Obj::Inst(i) if i.path() == "random.Random") => {
-            json!({"obj": ["builtins.method", testing::encode_object(o)]})
-        }
         Obj::Slice(s) => json!({"slice": [encode(&s.0), encode(&s.1), encode(&s.2)]}),
         // (inside another value: what it gives first)
         Obj::Iter(it) => {
@@ -1218,6 +1216,7 @@ fn replay(line: &str) -> Outcome {
     ctx::reset();
     instance::forget();
     ANY_ORDER.set(ev.get("u").is_some());
+    testing::whole_numbers(line.contains("'sympy.core.numbers.AlgebraicNumber', ("));
     let nothing = json!({"none": null});
     let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))

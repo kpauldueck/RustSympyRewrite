@@ -3,7 +3,7 @@
 use super::instance::{ClassRow, Member};
 
 /// SymPy's classes that are not `Basic`, sorted by path.
-pub(crate) static OBJECT_CLASSES: [ClassRow; 482] = [
+pub(crate) static OBJECT_CLASSES: [ClassRow; 483] = [
     ClassRow {
         path: "array.array",
         mro: &["array.array"],
@@ -6367,6 +6367,42 @@ pub(crate) static OBJECT_CLASSES: [ClassRow; 482] = [
             ("start_y", Member::Property),
             ("var_x", Member::Property),
             ("var_y", Member::Property),
+        ],
+    },
+    ClassRow {
+        path: "sympy.polys.polymatrix.MutablePolyDenseMatrix",
+        mro: &["sympy.polys.polymatrix.MutablePolyDenseMatrix"],
+        is_abstract: false,
+        members: &[
+            ("__add__", Member::Method),
+            ("__eq__", Member::Method),
+            ("__getitem__", Member::Method),
+            ("__hash__", Member::None),
+            ("__len__", Member::Method),
+            ("__mul__", Member::Method),
+            ("__neg__", Member::Method),
+            ("__new__", Member::Static),
+            ("__repr__", Member::Method),
+            ("__rmul__", Member::Method),
+            ("__sub__", Member::Method),
+            ("__truediv__", Member::Method),
+            ("applyfunc", Member::Method),
+            ("col_join", Member::Method),
+            ("cols", Member::Property),
+            ("eye", Member::Class),
+            ("from_Matrix", Member::Class),
+            ("from_dm", Member::Class),
+            ("from_list", Member::Class),
+            ("nullspace", Member::Method),
+            ("rank", Member::Method),
+            ("row_join", Member::Method),
+            ("rows", Member::Property),
+            ("rref", Member::Method),
+            ("set_gens", Member::Method),
+            ("shape", Member::Property),
+            ("to_Matrix", Member::Method),
+            ("transpose", Member::Method),
+            ("zeros", Member::Class),
         ],
     },
     ClassRow {

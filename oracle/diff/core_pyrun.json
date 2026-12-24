@@ -3315,6 +3315,8667 @@
      }
     ]
    }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "int": "1"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Symbol('x')"
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(1,1), MPQ(0,1)): MPQ(1,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -2/3*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(1,1), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "1 + x**2"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "int": "2"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(2)))"
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(2,1), MPQ(0,1)): MPQ(1,1), (MPQ(0,1), MPQ(0,1)): MPQ(1,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1 + -1*x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "2*x"
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 2*x**2 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2 + 3*x**2 + 3*x**4 + x**6"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3 + -2/3*x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3 + 1/3*x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(2,1), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(0,1), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2 + 1\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x**(1/2)"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "int": "1"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Symbol('x')"
+     },
+     {
+      "none": null
+     },
+     {
+      "tuple": [
+       {
+        "int": "2"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Pow(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(1,2), MPQ(0,1)): MPQ(1,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "1/2*x**(-1/2)"
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -2/3*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(1,2), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 2)\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x**(1/3) + x"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "int": "2"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Symbol('x'), Pow(Symbol('x'), Integer(3)))"
+     },
+     {
+      "none": null
+     },
+     {
+      "tuple": [
+       {
+        "int": "3"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Symbol('x'), Pow(Symbol('x'), Rational(1, 3)))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(1,3), MPQ(0,1)): MPQ(1,1), (MPQ(1,1), MPQ(0,1)): MPQ(1,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/3) + -1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "1/3*x**(-2/3) + 1"
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(2/3) + 2*x**(4/3) + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x + 3*x**(5/3) + 3*x**(7/3) + x**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -2/3*x**(1/3) + -2/3*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(1/3) + 1/3*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(1,3), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(1,1), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(1, 3) + x\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x**(-1/2) + 2"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "int": "2"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Integer(1), Mul(Integer(2), Symbol('x')))"
+     },
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "0"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "2"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Integer(2), Pow(Symbol('x'), Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(-1,2), MPQ(0,1)): MPQ(1,1), (MPQ(0,1), MPQ(0,1)): MPQ(2,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "-1/2*x**(-3/2)"
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1) + 4*x**(-1/2) + 4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-3/2) + 6*x**(-1) + 12*x**(-1/2) + 9"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-2/3*x**(-1/2) + -1/3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(-1/2) + 2/3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(-1,2), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(0,1), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(-1, 2) + 2\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "1/3*y**2 + x**(2/3)*y"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "int": "2"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Mul(Rational(1, 3), Pow(Symbol('y'), Integer(2))), Mul(Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+     },
+     {
+      "none": null
+     },
+     {
+      "tuple": [
+       {
+        "int": "3"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Mul(Rational(1, 3), Pow(Symbol('y'), Integer(2))), Mul(Symbol('y'), Pow(Symbol('x'), Rational(2, 3))))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(2,3), MPQ(1,1)): MPQ(1,1), (MPQ(0,1), MPQ(2,1)): MPQ(1,3)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1/3*y**2 + -1*x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "2/3*x**(-1/3)*y"
+     },
+     {
+      "str": "2/3*y + x**(2/3)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/9*y**4 + 2/3*x**(2/3)*y**3 + x**(4/3)*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 1/27*y**6 + 1/3*x**(2/3)*y**5 + x**(4/3)*y**4 + x**2*y**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -2/9*y**2 + -2/3*x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/9*y**2 + 1/3*x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(2,3), MPQ(1,1))"
+     },
+     {
+      "str": "(MPQ(0,1), MPQ(2,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(2, 3)*y + y**2/3\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x**(-2) + -5 + x**(1/6)"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "int": "3"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(13)), Mul(Integer(-5), Pow(Symbol('x'), Integer(12))))"
+     },
+     {
+      "tuple": [
+       {
+        "int": "12"
+       },
+       {
+        "int": "0"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "6"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Integer(-5), Pow(Symbol('x'), Integer(-2)), Pow(Symbol('x'), Rational(1, 6)))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(-2,1), MPQ(0,1)): MPQ(1,1), (MPQ(1,6), MPQ(0,1)): MPQ(1,1), (MPQ(0,1), MPQ(0,1)): MPQ(-5,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "-2*x**(-3) + 1/6*x**(-5/6)"
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-4) + -10*x**(-2) + 2*x**(-11/6) + 25 + -10*x**(1/6) + x**(1/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-6) + -15*x**(-4) + 3*x**(-23/6) + 75*x**(-2) + -30*x**(-11/6) + 3*x**(-5/3) + -124 + 75*x**(1/6) + -15*x**(1/3) + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-2/3*x**(-2) + 13/3 + -2/3*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(-2) + -5/3 + 1/3*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(-2,1), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(1,6), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(0,1), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**-2 + x**QQ(1, 6) - 5\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x**2*y**(3/4)"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "int": "1"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+     },
+     {
+      "none": null
+     },
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "4"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Rational(3, 4)))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(2,1), MPQ(3,4)): MPQ(1,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "2*x*y**(3/4)"
+     },
+     {
+      "str": "3/4*x**2*y**(-1/4)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**4*y**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**6*y**(9/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -2/3*x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(2,1), MPQ(3,4))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2)*y**(-3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-4)*y**(-3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y**(3/8)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-4/3)*y**(-1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**2*y**QQ(3, 4)\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": ""
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "int": "0"
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(0)"
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": ""
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "3/2"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "int": "1"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Rational(3, 2)"
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Rational(3, 2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(0,1), MPQ(0,1)): MPQ(3,2)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-3/2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": ""
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "9/4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "35/8"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(0,1), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2/3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "4/9"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = 0*x + QQ(3, 2)\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "-1*x**(1/2) + x**(5/2)"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "int": "2"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Pow(Symbol('x'), Integer(5)), Mul(Integer(-1), Symbol('x')))"
+     },
+     {
+      "none": null
+     },
+     {
+      "tuple": [
+       {
+        "int": "2"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Rational(5, 2)), Mul(Integer(-1), Pow(Symbol('x'), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(5,2), MPQ(0,1)): MPQ(1,1), (MPQ(1,2), MPQ(0,1)): MPQ(-1,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "-1/2*x**(-1/2) + 5/2*x**(3/2)"
+     },
+     {
+      "str": ""
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + -2*x**3 + x**5"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x**(3/2) + 3*x**(7/2) + -3*x**(11/2) + x**(15/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 2/3*x**(1/2) + -2/3*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1/3*x**(1/2) + 1/3*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(5,2), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(1,2), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn (str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x**2*y**6 + x**4"
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "int": "2"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn (a.poly.as_expr(), a.monom, a.ns)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Pow(Symbol('x'), Integer(4)), Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(6))))"
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn a.as_expr()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(4)), Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(6))))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a.to_dict())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "{(MPQ(4,1), MPQ(0,1)): MPQ(1,1), (MPQ(2,1), MPQ(6,1)): MPQ(1,1)}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(-a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**2*y**6 + -1*x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn (str(a.diff(x)), str(a.diff(y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "2*x*y**6 + 4*x**3"
+     },
+     {
+      "str": "6*x**2*y**5"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**4*y**12 + 2*x**6*y**6 + x**8"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a**3 + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**6*y**18 + 3*x**8*y**12 + 3*x**10*y**6 + x**12"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(1 - a*QQ(2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -2/3*x**2*y**6 + -2/3*x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**2*y**6 + 1/3*x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn [str(m) for m in a]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(MPQ(4,1), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(2,1), MPQ(6,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(1/a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a**-2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a**QQ(1, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a**QQ(-2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na = x**4 + x**2*y**6\nreturn str(a**0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2 + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + 2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1) + -5*x + x**(7/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(3/2) + x**(7/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + x**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**(1/2) + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x**(1/2) + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 3 + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -1 + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x**(3/2) + 2*x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -4 + x**(1/6) + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 6 + -1*x**(1/6) + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -4 + x**(1/6) + -5*x**2 + x**(13/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x**(1/2) + x**2 + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**(1/2) + x**2 + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**(9/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2 + 1, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + -1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2 + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 2*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6) + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-3/2) + -5*x**(1/2) + x**(2/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2*x**(1/2) + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x + x**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3) + 2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(4/3) + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2/3) + 1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3) + x**(1/2) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3) + -1*x**(1/2) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(5/6) + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/6) + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x**(1/3) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2 + x**(1/3) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/6) + 2*x**(1/3) + x**(1/2) + 2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x**(1/3) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6) + x**(1/3) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-5/3) + x**(-1) + -5*x**(1/3) + x**(1/2) + -5*x + x**(7/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3) + -1*x**(1/2) + x + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3) + x**(1/2) + x + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(5/6) + -1*x**(3/2) + x**(17/6) + x**(7/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + -1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + 2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-3/2) + 2*x**(-1)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + -1*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 2*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1) + 2*x**(-1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2*x**(-1/2) + 4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1) + 4*x**(-1/2) + 4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + x**(-1/2) + -3 + x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + x**(-1/2) + 7 + -1*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-5/2) + 2*x**(-2) + -5*x**(-1/2) + x**(-1/3) + -10 + 2*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + -1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x**(1/2) + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1 + -2*x**(1/2) + x**2 + 2*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(-1, 2) + 2, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + x**(2/3)*y + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + x**(2/3)*y + -1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x*y**2 + x**(5/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(-1)*y**2 + x**(-1/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + x**(1/2) + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + -1*x**(1/2) + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(1/2)*y**2 + x**(7/6)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(-1/2)*y**2 + x**(1/6)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + 1/3*y**2 + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2 + 1/3*y**2 + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(-1/2)*y**2 + 2/3*y**2 + x**(1/6)*y + 2*x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + 1/3*y**2 + x**(1/6) + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + 1/3*y**2 + -1*x**(1/6) + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*x**(-2)*y**2 + x**(-4/3)*y + -5/3*y**2 + 1/3*x**(1/6)*y**2 + -5*x**(2/3)*y + x**(5/6)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + -1*x**(1/2) + x**(2/3)*y + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1/3*y**2 + x**(1/2) + x**(2/3)*y + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1/3*x**(1/2)*y**2 + -1*x**(7/6)*y + 1/3*x**(5/2)*y**2 + x**(19/6)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(2, 3)*y + y**2/3, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + -1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1) + -5*x + x**(7/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-3) + -5*x**(-1) + x**(-5/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + -1*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-3/2) + -5*x**(1/2) + x**(2/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-5/2) + -5*x**(-1/2) + x**(-1/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + x**(-1/2) + -3 + x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -1*x**(-1/2) + -7 + x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-5/2) + 2*x**(-2) + -5*x**(-1/2) + x**(-1/3) + -10 + 2*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2*x**(-2) + -10 + 2*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-4) + -10*x**(-2) + 2*x**(-11/6) + 25 + -10*x**(1/6) + x**(1/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + -1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x**(1/2) + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-3/2) + 6*x**(1/2) + -1*x**(2/3) + -5*x**(5/2) + x**(8/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-2 + x**QQ(1, 6) - 5, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**3*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(5/2)*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(3/2)*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2 + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(3/2)*y**(3/4) + 2*x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6) + x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "y**(3/4) + -5*x**2*y**(3/4) + x**(13/6)*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**2*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**2*y**(3/4) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x**2*y**(3/4) + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(5/2)*y**(3/4) + x**(9/2)*y**(3/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**2*y**QQ(3, 4), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2 + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2 + -1*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2*x**(-1)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2 + x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2 + -1*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2*x**(-1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 7/2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -1/2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2*x**(-1/2) + 3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -7/2 + x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 13/2 + -1*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2*x**(-2) + -15/2 + 3/2*x**(1/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2 + -1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3/2 + x**(1/2) + -1*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-3/2*x**(1/2) + 3/2*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = 0*x + QQ(3, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + -1*x + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(3/2) + x**(7/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-2*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x + x**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1 + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + -1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2 + -1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1 + -2*x**(1/2) + x**2 + 2*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + -1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6) + -1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-3/2) + 6*x**(1/2) + -1*x**(2/3) + -5*x**(5/2) + x**(8/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-2*x**(1/2) + 2*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + -2*x**3 + x**5"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(5, 2) - x**QQ(1, 2), x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**3*y**6 + x**5"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y**6 + x**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(5/2)*y**6 + x**(9/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(3/2)*y**6 + x**(7/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(-1, 2) + 2\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/2) + 2 + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(-1, 2) + 2\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-1/2) + -2 + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(-1, 2) + 2\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(3/2)*y**6 + 2*x**2*y**6 + x**(7/2) + 2*x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(-1, 2) + 2\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(-1, 2) + 2\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**-2 + x**QQ(1, 6) - 5\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + -5 + x**(1/6) + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**-2 + x**QQ(1, 6) - 5\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(-2) + 5 + -1*x**(1/6) + x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**-2 + x**QQ(1, 6) - 5\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "y**6 + x**2 + -5*x**2*y**6 + x**(13/6)*y**6 + -5*x**4 + x**(25/6)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**-2 + x**QQ(1, 6) - 5\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**-2 + x**QQ(1, 6) - 5\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, 0*x\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, 0*x\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**2*y**6 + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, 0*x\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": ""
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, 0*x\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, 0*x\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a + b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(1/2) + x**2*y**6 + x**(5/2) + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a - b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x**2*y**6 + -1*x**(5/2) + x**4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a*b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1*x**(5/2)*y**6 + -1*x**(9/2) + x**(9/2)*y**6 + x**(13/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(5, 2) - x**QQ(1, 2)\nreturn a == b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**4 + x**2*y**6, x**QQ(5, 2) - x**QQ(1, 2)\nreturn str(a/b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_mul(a, b, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_square(a, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_pow(a, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 3*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_trunc(a, x, 1))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_exp(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**(1/2) + 1/2*x + 1/6*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_sin(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + -1/6*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_cos(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1/2*x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_tan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + 1/3*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_atan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + -1/3*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_log(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + -1/2*x + 1/3*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_series_inversion(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x**(1/2) + x + -1*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_nth_root(1 + b, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 1/3*x**(1/2) + -1/9*x + 5/81*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_nth_root(b, 2, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/4)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_is_puiseux(b, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "True"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x + 1, x**QQ(1, 2)\nreturn str(rs_is_puiseux(a, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "False"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_mul(a, b, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(4/3) + x**(11/6) + 2*x**2 + 2*x**(5/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_square(a, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(2/3) + 4*x**(4/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_pow(a, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + 6*x**(5/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_trunc(a, x, 1))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_exp(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_sin(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_cos(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_tan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_atan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_log(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x + x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_series_inversion(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x + -1*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_nth_root(1 + b, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 1/3*x + 1/3*x**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_nth_root(b, 2, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(1/2) + 1/2*x + -1/8*x**(3/2) + 1/16*x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_is_puiseux(b, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "True"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 3) + 2*x, x + x**QQ(3, 2)\nreturn str(rs_is_puiseux(a, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "True"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_mul(a, b, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1/3)*y + x**(2/3)*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_square(a, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-2) + 2*x**(-1)*y + y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_pow(a, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-3) + 3*x**(-2)*y + 3*x**(-1)*y**2 + y**3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_trunc(a, x, 1))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(-1) + y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_exp(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x**(2/3)*y + 1/2*x**(4/3)*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_sin(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_cos(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1/2*x**(4/3)*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_tan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_atan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(2/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_log(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x**(2/3)*y + -1/2*x**(4/3)*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_series_inversion(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x**(2/3)*y + x**(4/3)*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_nth_root(1 + b, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 1/3*x**(2/3)*y + -1/9*x**(4/3)*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_nth_root(b, 2, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "KeyError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_is_puiseux(b, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "True"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**-1 + y, x**QQ(2, 3)*y\nreturn str(rs_is_puiseux(a, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_mul(a, b, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y**2 + x**(3/2)*y**(3/2) + x**2*y + x**(5/2)*y**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_square(a, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "y**2 + 2*x**(1/2)*y**(3/2) + x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_pow(a, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "y**3 + 3*x**(1/2)*y**(5/2) + 3*x*y**2 + x**(3/2)*y**(3/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_trunc(a, x, 1))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "y + x**(1/2)*y**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_exp(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_sin(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_cos(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_tan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_atan(b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_log(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_series_inversion(1 + b, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + -1*x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_nth_root(1 + b, 3, x, 2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 + 1/3*x*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_nth_root(b, 2, x, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "KeyError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_is_puiseux(b, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "False"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\na, b = x**QQ(1, 2)*y**QQ(1, 2) + y, x**2 + x*y\nreturn str(rs_is_puiseux(a, x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "True"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn (str(R), R.ngens, R.zero_monom, str(R.zero), str(R.one), str(R.from_int(3)), str(R(2)), R.index(y))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "PuiseuxRing((x, y), QQ)"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "tuple": [
+       {
+        "int": "0"
+       },
+       {
+        "int": "0"
+       }
+      ]
+     },
+     {
+      "str": ""
+     },
+     {
+      "str": "1"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn str(R({(QQ(1, 2), 0): 3, (1, 2): QQ(1, 3)}))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3*x**(1/2) + 1/3*x*y**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn str(R.from_dict({(QQ(1, 2), 0): QQ(3)}))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "3*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn R.index(x**2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn x/0"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ZeroDivisionError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn (x + 1)**-1"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn (x + y)/(x + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn str(x + 1.5)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn x**y"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn (x == 1, R(1) == 1, R(0) == 0, x == None)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": false
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn (str(1/x), str(2/x**QQ(1, 2)), str(3 - x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x**(-1)"
+     },
+     {
+      "str": "2*x**(-1/2)"
+     },
+     {
+      "str": "3 + -1*x"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn x + puiseux_ring('x', QQ)[1]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn x*puiseux_ring('x', QQ)[1]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', ZZ)\nreturn str(R)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "PuiseuxRing((x, y), ZZ)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', ZZ)\nreturn str(x + 2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2 + x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', ZZ)\nreturn str(3*x**QQ(1, 2)*2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "6*x**(1/2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', ZZ)\nreturn str((x + y)**2 - 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "-1 + y**2 + 2*x*y + x**2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "R, x, y = puiseux_ring('x, y', ZZ)\nreturn x == R.gens[0]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return dup_apply_pairs([1, 2, 3], [4, 5], lambda a, b: a - b, (), ZZ)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "-2"
+     },
+     {
+      "int": "-2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return dup_apply_pairs([1, 2], [1, 3], lambda a, b, c: c*(a - b), (2,), ZZ)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "-2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return dup_apply_pairs([1, 2], [1, 2], lambda a, b: a - b, (), ZZ)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return dmp_apply_pairs([[1], [2, 3]], [[4, 5]], lambda a, b: a*b, (), 1, ZZ)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "int": "8"
+       },
+       {
+        "int": "15"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return dmp_apply_pairs([[1], [2]], [[1], [2]], lambda a, b: a - b, (), 1, ZZ)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "list": []
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return dmp_apply_pairs([[[1]], [[2], [3]]], [[[1]]], lambda a, b: a + b, (), 2, ZZ)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "list": [
+         {
+          "int": "1"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "list": [
+         {
+          "int": "2"
+         }
+        ]
+       },
+       {
+        "list": [
+         {
+          "int": "4"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return sorted([x*y, x**2, y**3, S(1), x + y**2], key=monomial_key('grlex', [y, x]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Pow(Symbol('x'), Integer(2))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Add(Symbol('x'), Pow(Symbol('y'), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Symbol('y'), Integer(3))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return sorted([x*y, x**2, y**3, S(1), x + y**2], key=monomial_key('ilex', [x, y]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Symbol('x'), Integer(2))"
+     },
+     {
+      "expr": "Add(Symbol('x'), Pow(Symbol('y'), Integer(2)))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Pow(Symbol('y'), Integer(3))"
+     },
+     {
+      "expr": "Integer(1)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return monomial_key('grevlex', [x])(sin(y))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "0"
+     },
+     {
+      "tuple": [
+       {
+        "int": "0"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return ProductOrder((monomial_key('grlex'), lambda m: m[1:]), (monomial_key('lex'), lambda m: m[:1]))((1, 2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "tuple": [
+       {
+        "int": "5"
+       },
+       {
+        "tuple": [
+         {
+          "int": "2"
+         },
+         {
+          "int": "3"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return roots(x**4 - 5*x**2 + 4, x, predicate=lambda r: r > 0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "dict": [
+     [
+      {
+       "expr": "Integer(2)"
+      },
+      {
+       "int": "1"
+      }
+     ],
+     [
+      {
+       "expr": "Integer(1)"
+      },
+      {
+       "int": "1"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return roots(x**2 + 1, x, predicate=lambda r: r.is_real)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "dict": []
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return roots((x - 1)**2*(x + 2), x, multiple=True, predicate=lambda r: r.is_negative)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "expr": "Integer(-2)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Poly(x**2 + 20*x + 400).termwise(lambda k, c: c//10**(2 - k[0])))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Poly(x**2 + 2*x + 4, x, domain='ZZ')"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Poly(x*y + y).termwise(lambda k, c: ((k[1], k[0]), c + 1)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Poly(2*x*y + 2*x, x, y, domain='ZZ')"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Poly(x*y + y).termwise(lambda k, c: ((0, 0), c))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Poly(x**2 + x).termwise(lambda k, c: 0))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Poly(0, x, domain='ZZ')"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Poly(x**2*y + x*y**3 + 1).monoms(order=lambda m: (m[1], m[0]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "3"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "2"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "0"
+       },
+       {
+        "int": "0"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Poly(x**2*y + x*y**3 + 2).LC(order=lambda m: -m[1])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Integer(2)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Poly(x**2*y + 3*x*y**3 + 2).terms(order=lambda m: m[1] - m[0])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "tuple": [
+         {
+          "int": "1"
+         },
+         {
+          "int": "3"
+         }
+        ]
+       },
+       {
+        "expr": "Integer(3)"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "tuple": [
+         {
+          "int": "0"
+         },
+         {
+          "int": "0"
+         }
+        ]
+       },
+       {
+        "expr": "Integer(2)"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "tuple": [
+         {
+          "int": "2"
+         },
+         {
+          "int": "1"
+         }
+        ]
+       },
+       {
+        "expr": "Integer(1)"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return continued_fraction_reduce([[2*Symbol('s', positive=True, integer=True)]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Symbol('s', positive=True, integer=True), Pow(Add(Integer(1), Pow(Symbol('s', positive=True, integer=True), Integer(2))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return continued_fraction_reduce([1, [2, 1]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(1), Pow(Integer(3), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return continued_fraction_reduce([x, y])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Add(Integer(1), Mul(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return continued_fraction_reduce([Symbol('p', positive=True), [1]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(-1), Pow(Integer(5), Rational(1, 2)), Mul(Integer(2), Symbol('p', positive=True))))"
+   }
   }
  ]
 }

@@ -71,5 +71,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn matches_sympy() {
-    run_partial("approx", 63, dispatch);
+    run_partial("approx", 3, dispatch);
 }
