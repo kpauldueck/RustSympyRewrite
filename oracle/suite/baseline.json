@@ -1760,8 +1760,8 @@
     108
   ],
   "printing/tests/test_latex.py": [
-    161,
-    3544
+    162,
+    3546
   ],
   "printing/tests/test_maple.py": [
     35,
@@ -2288,8 +2288,8 @@
     1042
   ],
   "utilities/tests/test_lambdify.py": [
-    85,
-    890
+    86,
+    891
   ],
   "utilities/tests/test_misc.py": [
     7,
