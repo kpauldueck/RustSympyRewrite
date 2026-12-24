@@ -239,6 +239,12 @@ def numeric():
               Integral(x, (x, 0, Float("0.3")))):
         for digits in (15, 4, 25):
             add("evalf", [e, digits], lambda e, digits: e.evalf(digits))
+    for e in (x, x**2, exp(x), sin(x), 1/(x + 2), S.One, sqrt(x + 3), x*I,
+              cos(x)*x, exp(I*x)):
+        for lim in ((0, I), (-I, I), (1 + I, 2), (I, pi*I), (I, I),
+                    (0, 1 - 2*I)):
+            add("evalf", [Integral(e, (x, *lim)), rng.choice((15, 15, 6))],
+                lambda e, digits: e.evalf(digits))
     for k in (1, 2, 3, 4, 5, 7):
         for digits in (17, 5, 40):
             add("chebyshev_t", [k, digits], gauss_chebyshev_t)

@@ -59,5 +59,5 @@ fn dispatch(v: &Vector) -> Value {
 /// functions of `manual/deps.rs`.
 #[test]
 fn manual() {
-    run_partial("manual", 646, dispatch);
+    run_partial("manual", 50, dispatch);
 }

@@ -29678,6 +29678,846 @@
    }
   },
   {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('2.0', precision=53), Mul(Float('-1.0', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-1.5', precision=23), Mul(Float('-2.0', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('3.3333333333333335', precision=53), Mul(Float('-0.66666666666666663', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-3.6666666666666665', precision=53), Mul(Float('0.66666666666666663', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Symbol('x')), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-0.45969769413186029', precision=53), Mul(Float('0.8414709848078965', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Symbol('x')), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('4.815e-35', precision=1), Mul(Float('1.682941969615793', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Symbol('x')), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('5.9203621590147648', precision=53), Mul(Float('-2.2873552871788423', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Symbol('x')), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-1.5403023058681398', precision=53), Mul(Float('-0.8414709848078965', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Symbol('x')), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Symbol('x')), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-2.1312043837568138', precision=53), Mul(Float('-2.4717266720048188', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(sin(Symbol('x')), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(sin(Symbol('x')), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(sin(Symbol('x')), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('1.2498768616782914', precision=53), Mul(Float('-0.98889770576286506', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(sin(Symbol('x')), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(sin(Symbol('x')), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(sin(Symbol('x')), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-1.0327230070196656', precision=53), Mul(Float('-3.0518977991518002', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.111571774', precision=23), Mul(Float('0.463647604', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('4.815e-35', precision=1), Mul(Float('0.92729521800161219', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.23500181462286779', precision=53), Mul(Float('-0.32175055439664219', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.510130882', precision=23), Mul(Float('0.540237188', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(2), Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.58932749817082308', precision=53), Mul(Float('-0.5880026035475675', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Integer(1), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Integer(1), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Integer(1), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.0', precision=23)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Integer(1), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Integer(1), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Integer(1), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.0', precision=53)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(3), Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-0.1433662012176595', precision=53), Mul(Float('1.7399091037359007', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(3), Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('6.939e-18', precision=1), Mul(Float('3.4798182074718014', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(3), Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('2.2447469735251828', precision=53), Mul(Float('-2.0051486858418714', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(3), Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-1.205104017654081', precision=53), Mul(Float('3.9129055765118004', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(3), Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Pow(Add(Integer(3), Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('1.3765300952440305', precision=53), Mul(Float('-4.0398767610463784', precision=53), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(I, Symbol('x')), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(I, Symbol('x')), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(I, Symbol('x')), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('1.0', precision=23), Mul(Float('2.0', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(I, Symbol('x')), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(I, Symbol('x')), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(I, Symbol('x')), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('2.0', precision=23), Mul(Float('-1.5', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(Symbol('x'), cos(Symbol('x'))), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(Symbol('x'), cos(Symbol('x'))), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(Symbol('x'), cos(Symbol('x'))), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-0.0947756767', precision=23), Mul(Float('-0.944523811', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(Symbol('x'), cos(Symbol('x'))), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('1.143e-100', precision=1), I)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(Symbol('x'), cos(Symbol('x'))), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(Mul(Symbol('x'), cos(Symbol('x'))), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.279299438', precision=23), Mul(Float('-5.23926067', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Mul(I, Symbol('x'))), Tuple(Symbol('x'), Integer(0), I))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Mul(I, Symbol('x'))), Tuple(Symbol('x'), Mul(Integer(-1), I), I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Mul(I, Symbol('x'))), Tuple(Symbol('x'), Add(Integer(1), I), Integer(2)))"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.599737525', precision=23), Mul(Float('0.614912987', precision=23), I))"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Mul(I, Symbol('x'))), Tuple(Symbol('x'), I, Mul(pi, I)))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.143e-100', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Mul(I, Symbol('x'))), Tuple(Symbol('x'), I, I))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
+     "expr": "Integral(exp(Mul(I, Symbol('x'))), Tuple(Symbol('x'), Integer(0), Add(Integer(1), Mul(Integer(-2), I))))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('6.2176763123679679', precision=53), Mul(Float('-2.9923240484412714', precision=53), I))"
+   }
+  },
+  {
    "op": "chebyshev_t",
    "args": [
     {
@@ -32589,6 +33429,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Pow(sin(Symbol('x')), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(-1, 2), cos(Symbol('x')), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Symbol('x'), cos(Symbol('x')))"
     },
     {
@@ -32611,20 +33465,6 @@
    ],
    "out": {
     "expr": "Mul(Rational(1, 2), Pow(sin(Symbol('x')), Integer(2)))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Pow(cos(Symbol('x')), Integer(2))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 2), cos(Symbol('x')), sin(Symbol('x'))))"
    }
   },
   {
@@ -32659,6 +33499,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(log(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Symbol('x'), Integer(-1)), sin(Symbol('x')))"
     },
     {
@@ -32673,14 +33527,14 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')))"
+     "expr": "Pow(Symbol('x'), Integer(-2))"
     },
     {
      "expr": "Tuple(Symbol('x'))"
     }
    ],
    "out": {
-    "expr": "Add(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))))"
+    "expr": "Mul(Integer(-1), Pow(Symbol('x'), Integer(-1)))"
    }
   },
   {
@@ -32757,20 +33611,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), sin(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), sin(Symbol('x'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), cos(Symbol('x')))"
     },
     {
@@ -32779,6 +33619,34 @@
    ],
    "out": {
     "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), cos(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), log(Add(Integer(1), Symbol('x')))), log(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Integer(1)"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
    }
   },
   {
@@ -32799,6 +33667,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(Integer(1), Pow(Symbol('x'), Integer(2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), sin(Symbol('x')))"
     },
     {
@@ -32813,14 +33695,28 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+     "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), Add(Integer(1), Symbol('x')))"
     },
     {
      "expr": "Tuple(Symbol('x'))"
     }
    ],
    "out": {
-    "expr": "Add(Mul(Rational(-1, 2), log(Add(Integer(1), Pow(Symbol('x'), Integer(2))))), log(Symbol('x')))"
+    "expr": "Add(Mul(Rational(1, 2), log(Add(Integer(1), Pow(Symbol('x'), Integer(2))))), atan(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), atan(Symbol('x'))), Mul(Rational(1, 2), log(Add(Integer(1), Symbol('x')))), Mul(Rational(-1, 4), log(Add(Integer(1), Pow(Symbol('x'), Integer(2))))))"
    }
   },
   {
@@ -32835,20 +33731,6 @@
    ],
    "out": {
     "expr": "Add(Mul(Rational(1, 2), atan(Symbol('x'))), Mul(Symbol('x'), Pow(Add(Integer(2), Mul(Integer(2), Pow(Symbol('x'), Integer(2)))), Integer(-1))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Rational(3, 2))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Mul(Rational(2, 5), Pow(Symbol('x'), Rational(5, 2)))"
    }
   },
   {
@@ -32905,6 +33787,20 @@
    ],
    "out": {
     "expr": "Mul(Integer(2), Pow(Symbol('x'), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Rational(-4, 15), Pow(Symbol('x'), Rational(1, 2))), Mul(Rational(-2, 15), Pow(Symbol('x'), Rational(1, 2)), Add(Integer(1), Symbol('x'))), Mul(Rational(2, 5), Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(1), Symbol('x')), Integer(2)))), StrictGreaterThan(Abs(Add(Integer(1), Symbol('x'))), Integer(1))), ExprCondPair(Add(Mul(Rational(-4, 15), I, Pow(Mul(Integer(-1), Symbol('x')), Rational(1, 2))), Mul(Rational(-2, 15), I, Pow(Mul(Integer(-1), Symbol('x')), Rational(1, 2)), Add(Integer(1), Symbol('x'))), Mul(Rational(2, 5), I, Pow(Mul(Integer(-1), Symbol('x')), Rational(1, 2)), Pow(Add(Integer(1), Symbol('x')), Integer(2)))), true))"
    }
   },
   {
@@ -32981,6 +33877,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(exp(Mul(Integer(-1), Symbol('x'))), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), exp(Mul(Integer(-1), Symbol('x'))), log(Symbol('x'))), Ei(Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(exp(Mul(Integer(-1), Symbol('x'))), sin(Symbol('x')))"
     },
     {
@@ -32989,20 +33899,6 @@
    ],
    "out": {
     "expr": "Add(Mul(Rational(-1, 2), cos(Symbol('x')), exp(Mul(Integer(-1), Symbol('x')))), Mul(Rational(-1, 2), exp(Mul(Integer(-1), Symbol('x'))), sin(Symbol('x'))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Mul(cos(Symbol('x')), exp(Mul(Integer(-1), Symbol('x'))))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Rational(1, 2), exp(Mul(Integer(-1), Symbol('x'))), sin(Symbol('x'))), Mul(Rational(-1, 2), cos(Symbol('x')), exp(Mul(Integer(-1), Symbol('x')))))"
    }
   },
   {
@@ -33037,20 +33933,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(-1), Symbol('x'))))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('x'), Rational(1, 2)))), Mul(Integer(-1), Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(-1), Symbol('x')))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "exp(Mul(Integer(-2), Symbol('x')))"
     },
     {
@@ -33059,20 +33941,6 @@
    ],
    "out": {
     "expr": "Mul(Rational(-1, 2), exp(Mul(Integer(-2), Symbol('x'))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Mul(Symbol('x'), tan(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(Symbol('x'), tan(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -33135,6 +34003,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Add(Integer(1), Symbol('x')), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), tan(Symbol('x')))"
     },
     {
@@ -33157,20 +34039,6 @@
    ],
    "out": {
     "expr": "Integral(Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), tan(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(Pow(Symbol('x'), Rational(1, 2)), tan(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -33233,6 +34101,34 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), cos(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), log(Add(Integer(-1), Pow(Symbol('x'), Integer(2))))), Mul(Integer(-1), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), Add(Integer(1), Symbol('x')))"
     },
     {
@@ -33289,14 +34185,28 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), tan(Symbol('x')))"
+     "expr": "Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-2))"
     },
     {
      "expr": "Tuple(Symbol('x'))"
     }
    ],
    "out": {
-    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "Add(Mul(Rational(-1, 4), log(Add(Integer(-1), Symbol('x')))), Mul(Rational(1, 4), log(Add(Integer(1), Symbol('x')))), Mul(Integer(-1), Symbol('x'), Pow(Add(Integer(-2), Mul(Integer(2), Pow(Symbol('x'), Integer(2)))), Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Add(Integer(-1), Mul(Integer(2), Symbol('x'))), exp(Mul(Integer(2), Symbol('x'))))"
    }
   },
   {
@@ -33317,14 +34227,28 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), exp(Mul(Integer(2), Symbol('x'))))"
+     "expr": "Mul(exp(Mul(Integer(2), Symbol('x'))), sin(Symbol('x')))"
     },
     {
      "expr": "Tuple(Symbol('x'))"
     }
    ],
    "out": {
-    "expr": "Ei(Mul(Integer(2), Symbol('x')))"
+    "expr": "Add(Mul(Rational(-1, 5), cos(Symbol('x')), exp(Mul(Integer(2), Symbol('x')))), Mul(Rational(2, 5), exp(Mul(Integer(2), Symbol('x'))), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 5), exp(Mul(Integer(2), Symbol('x'))), sin(Symbol('x'))), Mul(Rational(2, 5), cos(Symbol('x')), exp(Mul(Integer(2), Symbol('x')))))"
    }
   },
   {
@@ -33345,28 +34269,14 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(2), Symbol('x'))))"
+     "expr": "Mul(exp(Mul(Integer(2), Symbol('x'))), tan(Symbol('x')))"
     },
     {
      "expr": "Tuple(Symbol('x'))"
     }
    ],
    "out": {
-    "expr": "Add(Mul(Rational(1, 2), Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(2), Symbol('x')))), Mul(Rational(1, 8), I, Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), erf(Mul(I, Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2))))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "exp(Symbol('x'))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "exp(Symbol('x'))"
+    "expr": "Integral(Mul(exp(Mul(Integer(2), Symbol('x'))), tan(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -33457,20 +34367,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x')))"
     },
     {
@@ -33485,6 +34381,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Symbol('x')), log(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
     },
     {
@@ -33493,6 +34403,20 @@
    ],
    "out": {
     "expr": "Add(Symbol('x'), Mul(Integer(-1), atan(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(5, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 7), Pow(Symbol('x'), Rational(7, 2)))"
    }
   },
   {
@@ -33527,14 +34451,14 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Integer(2), Symbol('x'))))"
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
     },
     {
      "expr": "Tuple(Symbol('x'))"
     }
    ],
    "out": {
-    "expr": "Mul(Rational(1, 4), Add(Integer(1), Mul(Integer(-2), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2)))), exp(Mul(Integer(2), Symbol('x'))))"
+    "expr": "Add(Symbol('x'), Mul(Rational(1, 2), log(Add(Integer(-1), Symbol('x')))), Mul(Rational(-1, 2), log(Add(Integer(1), Symbol('x')))))"
    }
   },
   {
@@ -33555,6 +34479,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(Add(Integer(1), exp(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), cos(Symbol('x')))"
     },
     {
@@ -33569,14 +34507,14 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)))"
+     "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Mul(Integer(-1), Symbol('x'))))"
     },
     {
      "expr": "Tuple(Symbol('x'))"
     }
    ],
    "out": {
-    "expr": "Integral(Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
+    "expr": "Add(Mul(Integer(-1), exp(Mul(Integer(-1), Symbol('x')))), log(Add(Integer(1), exp(Mul(Integer(-1), Symbol('x'))))))"
    }
   },
   {
@@ -33591,20 +34529,6 @@
    ],
    "out": {
     "expr": "Integral(Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Mul(Integer(2), Symbol('x'))))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Integer(-1), log(Add(Integer(1), exp(Symbol('x'))))), exp(Symbol('x')))"
    }
   },
   {
@@ -33639,6 +34563,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), exp(Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Ei(Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Add(Integer(1), Symbol('x')), exp(Pow(Symbol('x'), Integer(2))))"
     },
     {
@@ -33653,34 +34591,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Pow(Symbol('x'), Integer(2))))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Mul(Rational(3, 8), Pow(gamma(Rational(7, 4)), Integer(-1)), exp(Mul(Rational(-3, 4), pi, I)), gamma(Rational(3, 4)), lowergamma(Rational(3, 4), Mul(Pow(Symbol('x'), Integer(2)), exp_polar(Mul(pi, I)))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Mul(exp(Pow(Symbol('x'), Integer(2))), tan(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(exp(Pow(Symbol('x'), Integer(2))), tan(Symbol('x'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Pow(Symbol('x'), Integer(2))))"
     },
     {
@@ -33689,6 +34599,34 @@
    ],
    "out": {
     "expr": "Add(Mul(Rational(1, 2), Symbol('x'), exp(Pow(Symbol('x'), Integer(2)))), Mul(Rational(-1, 4), Pow(pi, Rational(1, 2)), erfi(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(2), Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), erfi(Mul(Symbol('x'), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(log(Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Ei(Mul(Integer(2), log(Symbol('x'))))"
    }
   },
   {
@@ -33723,6 +34661,20 @@
    "op": "integrate",
    "args": [
     {
+     "expr": "Mul(Pow(log(Symbol('x')), Integer(-1)), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(log(Symbol('x')), Integer(-1)), cos(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
      "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(log(Symbol('x')), Integer(-1)))"
     },
     {
@@ -33737,20 +34689,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(log(Symbol('x')), Integer(-1)))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Ei(Mul(Rational(3, 2), log(Symbol('x'))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(log(Symbol('x')), Integer(-1)))"
     },
     {
@@ -33759,6 +34697,20 @@
    ],
    "out": {
     "expr": "Ei(Mul(Integer(3), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(log(Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x'), Pow(log(Symbol('x')), Integer(-1))), li(Symbol('x')))"
    }
   },
   {

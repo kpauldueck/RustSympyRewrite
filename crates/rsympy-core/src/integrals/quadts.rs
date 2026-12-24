@@ -48,13 +48,18 @@ fn square(x: &Value) -> Value {
     ok(ctx::pow_int(x, &Int::from(2)))
 }
 
+/// Whether `x` is the real number `y`.
+fn is(x: &Value, y: &Mpf) -> bool {
+    matches!(x, Value::Mpf(x) if x == y)
+}
+
 /// `quadts(f, [a, b], error=1)`: the integral and its estimated error.
-pub fn quadts(f: &mut dyn FnMut(&Value) -> Value, a: &Mpf, b: &Mpf) -> (Value, Mpf) {
+pub fn quadts(f: &mut dyn FnMut(&Value) -> Value, a: &Value, b: &Value) -> (Value, Mpf) {
     quad(Rule::TanhSinh, f, a, b)
 }
 
 /// `quadgl(f, [a, b])`.
-fn quadgl(f: &mut dyn FnMut(&Value) -> Value, a: &Mpf, b: &Mpf) -> Value {
+fn quadgl(f: &mut dyn FnMut(&Value) -> Value, a: &Value, b: &Value) -> Value {
     quad(Rule::GaussLegendre, f, a, b).0
 }
 
@@ -78,8 +83,8 @@ pub fn quadosc(f: &mut dyn FnMut(&Value) -> Value, a: &Mpf, b: &Mpf, period: &Mp
     }
     let period = Value::Mpf(period.clone());
     // zeros(n) = n*period/2
-    let zero = |n: i64| div(&ctx::mul_int(&period, &Int::from(n)), &int(2)).real();
-    let s = quadgl(f, a, &zero(1));
+    let zero = |n: i64| div(&ctx::mul_int(&period, &Int::from(n)), &int(2));
+    let s = quadgl(f, &Value::Mpf(a.clone()), &zero(1));
     let mut term = |k: i64| match quadgl(f, &zero(k + 1), &zero(k + 2)) {
         Value::Mpf(v) => v,
         Value::Mpc(_) => not_ported("quadosc of a complex function"),
@@ -89,7 +94,7 @@ pub fn quadosc(f: &mut dyn FnMut(&Value) -> Value, a: &Mpf, b: &Mpf, period: &Mp
 }
 
 /// `quad(f, [a, b], error=1, method=rule)`.
-fn quad(rule: Rule, f: &mut dyn FnMut(&Value) -> Value, a: &Mpf, b: &Mpf) -> (Value, Mpf) {
+fn quad(rule: Rule, f: &mut dyn FnMut(&Value) -> Value, a: &Value, b: &Value) -> (Value, Mpf) {
     let prec = ctx::prec();
     // ctx.eps/8
     let epsilon = Value::Mpf(mpf_shift(&FONE, 1 - prec - 3));
@@ -121,8 +126,8 @@ fn truncate(x: &Value) -> i64 {
 fn summation(
     rule: Rule,
     f: &mut dyn FnMut(&Value) -> Value,
-    a: &Mpf,
-    b: &Mpf,
+    a: &Value,
+    b: &Value,
     prec: i64,
     epsilon: &Value,
     max_degree: i64,
@@ -132,7 +137,7 @@ fn summation(
         return (zero.clone(), zero);
     }
     // We get better accuracy by having 0 as an endpoint.
-    let whole = *a == FNINF && *b == FINF;
+    let whole = is(a, &FNINF) && is(b, &FINF);
     let mut g = |x: &Value| {
         if whole {
             let left = f(&ctx::neg(x));
@@ -141,7 +146,7 @@ fn summation(
             f(x)
         }
     };
-    let a = if whole { FZERO } else { a.clone() };
+    let a = if whole { zero.clone() } else { a.clone() };
     let mut results: Vec<Value> = Vec::new();
     let mut err = zero.clone();
     for degree in 1..=max_degree {
@@ -183,12 +188,16 @@ fn fdot(f: &mut dyn FnMut(&Value) -> Value, nodes: &[(Value, Value)]) -> Value {
     let (mut re, mut im) = (Vec::new(), Vec::new());
     let rnd = ctx::rounding();
     for (x, w) in nodes {
-        let w = w.real();
-        match f(x) {
-            Value::Mpf(v) => re.push(mpf_mul(&w, &v, 0, rnd)),
-            Value::Mpc((r, i)) => {
-                re.push(mpf_mul(&w, &r, 0, rnd));
-                im.push(mpf_mul(&w, &i, 0, rnd));
+        let mul = |a: &Mpf, b: &Mpf| mpf_mul(a, b, 0, rnd);
+        match (w, &f(x)) {
+            (Value::Mpf(w), Value::Mpf(v)) => re.push(mul(w, v)),
+            (Value::Mpf(w), Value::Mpc((r, i))) | (Value::Mpc((r, i)), Value::Mpf(w)) => {
+                re.push(mul(w, r));
+                im.push(mul(w, i));
+            }
+            (Value::Mpc((a, b)), Value::Mpc((r, i))) => {
+                re.extend([mul(a, r), rsympy_mpf::mpf_neg(&mul(b, i), 0, rnd)]);
+                im.extend([mul(a, i), mul(b, r)]);
             }
         }
     }
@@ -231,7 +240,7 @@ fn estimate_error(results: &[Value], prec: i64, _epsilon: &Value) -> Value {
 }
 
 /// `QuadratureRule.get_nodes(a, b, degree, prec)`.
-fn get_nodes(rule: Rule, a: &Mpf, b: &Mpf, degree: i64, prec: i64) -> Nodes {
+fn get_nodes(rule: Rule, a: &Value, b: &Value, degree: i64, prec: i64) -> Nodes {
     ctx::workprec(prec + 20, || {
         let cached = NODES.with_borrow(|n| n.get(&(rule, degree, prec)).cloned());
         let nodes = cached.unwrap_or_else(|| {
@@ -253,43 +262,42 @@ fn get_nodes(rule: Rule, a: &Mpf, b: &Mpf, degree: i64, prec: i64) -> Nodes {
 
 /// `QuadratureRule.transform_nodes`: rescale nodes for `[-1, 1]` to a
 /// general interval `[a, b]`.
-fn transform_nodes(nodes: &Nodes, a: &Mpf, b: &Mpf) -> Nodes {
+fn transform_nodes(nodes: &Nodes, a: &Value, b: &Value) -> Nodes {
     let one = Value::Mpf(FONE);
-    let (av, bv) = (Value::Mpf(a.clone()), Value::Mpf(b.clone()));
-    if *a == rsympy_mpf::FNONE && *b == FONE {
+    if is(a, &rsympy_mpf::FNONE) && is(b, &FONE) {
         return nodes.clone();
     }
     let half = Value::Mpf(rsympy_mpf::FHALF);
-    let infinite = |x: &Mpf| *x == FINF || *x == FNINF;
+    let infinite = |x: &Value| is(x, &FINF) || is(x, &FNINF);
     let each = |g: &dyn Fn(&Value, &Value) -> (Value, Value)| -> Nodes {
         Rc::new(nodes.iter().map(|(x, w)| g(x, w)).collect())
     };
     if !infinite(a) && !infinite(b) {
         // Simple linear change of variables
-        let c = div(&ctx::sub(&bv, &av), &int(2));
-        let d = div(&ctx::add(&bv, &av), &int(2));
+        let c = div(&ctx::sub(b, a), &int(2));
+        let d = div(&ctx::add(b, a), &int(2));
         return each(&|x, w| (ctx::add(&d, &ctx::mul(&c, x)), ctx::mul(&c, w)));
     }
     // w * (half*u**2)
     let weight = |u: &Value, w: &Value| ctx::mul(w, &ctx::mul(&half, &square(u)));
     let u = |x: &Value| div(&int(2), &ctx::add(x, &one));
-    if *a == FNINF && *b == FINF {
+    if is(a, &FNINF) && is(b, &FINF) {
         unreachable!("summation folds the whole line onto (0, inf)")
-    } else if *a == FNINF {
-        let b1 = ctx::add(&bv, &one);
+    } else if is(a, &FNINF) {
+        let b1 = ctx::add(b, &one);
         each(&|x, w| {
             let u = u(x);
             (ctx::sub(&b1, &u), weight(&u, w))
         })
-    } else if *b == FINF {
-        let a1 = ctx::sub(&av, &one);
+    } else if is(b, &FINF) {
+        let a1 = ctx::sub(a, &one);
         each(&|x, w| {
             let u = u(x);
             (ctx::add(&a1, &u), weight(&u, w))
         })
     } else {
         // a == inf or b == -inf
-        if *a == FINF && *b == FNINF {
+        if is(a, &FINF) && is(b, &FNINF) {
             not_ported("quadts from oo to -oo");
         }
         let nodes = transform_nodes(nodes, b, a);

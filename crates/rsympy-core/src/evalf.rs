@@ -1247,16 +1247,18 @@ fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
 // Integration
 
 /// `as_mpmath(x, prec, options)`.
-fn as_mpmath(x: &Expr, prec: i64, options: &mut Options) -> Mpf {
+fn as_mpmath(x: &Expr, prec: i64, options: &mut Options) -> mlib::ctx::Value {
+    use mlib::ctx::Value;
     match x.cls() {
-        C::Zero => return FZERO,
-        C::Infinity => return FINF,
-        C::NegativeInfinity => return FNINF,
+        C::Zero => return Value::Mpf(FZERO),
+        C::Infinity => return Value::Mpf(FINF),
+        C::NegativeInfinity => return Value::Mpf(FNINF),
         _ => {}
     }
     match quad_to_mpmath(evalf_(x, prec, options)) {
-        Mpm::Mpf(m) => m,
-        _ => not_ported("quadts: a complex limit"),
+        Mpm::Mpf(m) => Value::Mpf(m),
+        Mpm::Mpc(re, im) => Value::Mpc((re, im)),
+        Mpm::Int(_) => not_ported("quadts: an int as a limit"),
     }
 }
 
@@ -1358,10 +1360,19 @@ fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
         // but it is better than nothing
         let mut f = |t: &mlib::ctx::Value| {
             let p = mlib::ctx::prec();
-            let t = t.real();
+            let real = matches!(t, mlib::ctx::Value::Mpf(_));
+            let at = match t {
+                mlib::ctx::Value::Mpf(t) => float_new(t.clone(), p, true),
+                // sympify_mpmath
+                mlib::ctx::Value::Mpc((re, im)) => {
+                    let im = float_new(im.clone(), p, true);
+                    let im = ops::mul(&im, &s::imaginary_unit());
+                    ops::add(&float_new(re.clone(), p, true), &im)
+                }
+            };
             let mut fresh = Options {
-                subs: Some([(x.clone(), float_new(t, p, true))].into_iter().collect()),
-                mpf_subs: true,
+                subs: Some([(x.clone(), at)].into_iter().collect()),
+                mpf_subs: real,
                 ..Options::default()
             };
             // (mpmath's exponents have no bound: a number this small is lost
@@ -1387,7 +1398,12 @@ fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
         };
         if let Some(period) = &period {
             let period = as_mpmath(period, prec + 15, options);
-            let v = crate::integrals::quadts::quadosc(&mut f, &xlow, &xhigh, &period);
+            let real = |v: &mlib::ctx::Value| match v {
+                mlib::ctx::Value::Mpf(v) => v.clone(),
+                mlib::ctx::Value::Mpc(_) => not_ported("quadosc: a complex limit or period"),
+            };
+            let (low, high) = (real(&xlow), real(&xhigh));
+            let v = crate::integrals::quadts::quadosc(&mut f, &low, &high, &real(&period));
             // XXX: quadosc does not do error detection yet
             (v, None)
         } else {
