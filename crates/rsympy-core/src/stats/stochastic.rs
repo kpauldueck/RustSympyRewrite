@@ -1428,7 +1428,13 @@ fn substitute_expectation(expr: &Expr, condition: Option<&Expr>, evaluate: bool)
     }
     let space = pspace(&new_expr);
     if let Some(c) = &new_condition {
-        new_expr = given(&new_expr, c);
+        new_expr = match rv::given(&new_expr, Some(c), &Kwargs::default()) {
+            rv::Given::Expr(e) => e,
+            rv::Given::Bool(_) => raise(
+                ErrorKind::AttributeError,
+                "'bool' object has no attribute 'is_Add'",
+            ),
+        };
     }
     if new_expr.is_Add() {
         return add_from(

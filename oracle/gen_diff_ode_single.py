@@ -72,7 +72,10 @@ def run(eq, func, hint, solve):
         return numbered(codec.Codec().encode(solver)["obj"][1])
     sol = solver.get_general_solution(simplify=False)
     sol = sol if isinstance(sol, list) else [sol]
-    return numbered("; ".join(map(exprenc.enc, sol)))
+    try:
+        return numbered("; ".join(map(exprenc.enc, sol)))
+    except AttributeError:  # (exprenc cannot read a ComplexRootOf)
+        raise codec.Unencodable("a ComplexRootOf") from None
 
 
 def bessel_expressions():

@@ -96,7 +96,7 @@ fn simplex() {
 #[test]
 fn systems() {
     rsympy_solvers::install();
-    common::run_partial("systems", 126, call);
+    common::run_partial("systems", 0, call);
 }
 
 #[test]

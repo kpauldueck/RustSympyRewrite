@@ -155,10 +155,10 @@ fn dispatch(v: &Vector) -> Value {
             return Value::Tuple(found.into_iter().map(Value::Expr).collect());
         }
         "rational_interpolate" => {
-            let data: Vec<(Expr, Expr)> = (1..v.args.len())
-                .map(|i| (Expr::integer(i as i64), v.expr(i)))
-                .collect();
-            rsympy_core::polys::polyfuncs::rational_interpolate(&data, small(v, 0) as usize, &x())
+            let xs: Vec<Expr> = (1..v.args.len()).map(|i| Expr::integer(i as i64)).collect();
+            let ys: Vec<Expr> = (1..v.args.len()).map(|i| v.expr(i)).collect();
+            let degree = small(v, 0) as usize;
+            rsympy_core::polys::polyfuncs::rational_interpolate(&xs, &ys, degree, &x())
         }
         "rationalize" => guess::rationalize(&e(), &v.expr(1)),
         _ => return v.unknown_op(),
@@ -167,5 +167,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn concrete_matches_sympy() {
-    run_partial("concrete", 93, dispatch);
+    run_partial("concrete", 0, dispatch);
 }

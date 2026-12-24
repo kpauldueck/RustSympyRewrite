@@ -18,7 +18,7 @@ use super::value::{V, items, tuple};
 use super::{
     diop_general_pythagorean, diop_general_sum_of_even_powers, diop_general_sum_of_squares,
     diop_linear, diop_quadratic, diop_solve, diop_univariate, diophantine, is_solution_quad,
-    merge_solution, permute_signs, signed_permutations,
+    merge_solution,
 };
 
 fn ints(v: &[Int]) -> Obj {
@@ -363,23 +363,6 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             None => return Err(args),
         },
     })
-}
-
-/// `signed_permutations` and `permute_signs` of `sympy.utilities.iterables`.
-pub(crate) fn iterables_route(name: &str, mut args: Args) -> Result<Obj, Args> {
-    let f = match name {
-        "signed_permutations" => signed_permutations,
-        "permute_signs" => permute_signs,
-        _ => return Err(args),
-    };
-    let [t] = required(&mut args, ["t"]);
-    let list = |v: &Vec<V>| Obj::list(v.iter().map(|x| x.0.clone()).collect());
-    let v = f(&items(&t.0));
-    Ok(Obj::list(match &t.0 {
-        Obj::Tuple(_) => v.iter().map(|v| tuple(v)).collect(),
-        Obj::List(_) => v.iter().map(list).collect(),
-        o => not_ported(format!("{name} of a {}", type_name(o))),
-    }))
 }
 
 /// Reads the objects of this module's classes back.

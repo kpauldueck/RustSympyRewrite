@@ -85,7 +85,6 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         "solvers.ode.single" => ode::single::route(name, args),
         "solvers.ode.subscheck" => ode::subscheck::route(name, args),
         "solvers.ode.systems" => ode::systems::route(name, args),
-        "utilities.iterables" => diophantine::iterables_route(name, args),
         _ => Err(args),
     }
 }

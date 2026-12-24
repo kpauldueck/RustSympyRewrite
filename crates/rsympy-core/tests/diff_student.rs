@@ -12,7 +12,7 @@ use rsympy_core::sympify::{SympifyOptions, sympify_str_with};
 
 #[test]
 fn student_matches_sympy() {
-    run_partial("student", 41, |v| {
+    run_partial("student", 0, |v| {
         match sympify_str_with(v.str(0), SympifyOptions::default()) {
             Obj::Expr(e) => {
                 let texts = [sstr(&e), latex(&e)].map(Value::Str);

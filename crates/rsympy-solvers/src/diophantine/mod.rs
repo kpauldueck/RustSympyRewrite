@@ -31,7 +31,7 @@ pub mod sums;
 pub mod transform;
 pub mod value;
 
-pub(crate) use route::{iterables_route, read, route};
+pub(crate) use route::{read, route};
 
 use equation::{Equation, Kind, classify};
 use pell::integer_symbol;

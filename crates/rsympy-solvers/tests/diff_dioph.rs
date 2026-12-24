@@ -80,6 +80,7 @@ fn plain(o: &Obj) -> Value {
                 list(&s.parameters),
             ])
         }
+        o @ Obj::Iter(_) => Value::List(all(&dispatch::iterate(o))),
         o => panic!("no value for {o:?}"),
     }
 }

@@ -2,7 +2,7 @@
 //! symbolic and numerical roots.
 
 use rsympy_mpf::ctx;
-use rsympy_mpf::ctx_roots::polyroots;
+use rsympy_mpf::polynomials::polyroots;
 use rsympy_mpf::pynum::{self, N};
 use rsympy_num::{Int, Rational};
 use rsympy_poly::rootisolation as iso;
@@ -247,12 +247,11 @@ impl Poly {
             }),
         };
         ctx::workdps(n, || {
-            let steps = usize::try_from(maxsteps).unwrap_or(0);
             // We need to add extra precision to guard against losing accuracy.
             // 10 times the degree of the polynomial seems to work well.
             let found = [10, 15].iter().find_map(|extra| {
                 pynum::unless_no_convergence(|| {
-                    let mut roots = polyroots(&coeffs, steps, cleanup, degree * extra);
+                    let mut roots = polyroots(&coeffs, maxsteps, cleanup, degree * extra);
                     // Mpmath puts real roots first, then complex ones (as does all_roots)
                     // so we make sure this convention holds here, too.
                     let key = |r: &N| {

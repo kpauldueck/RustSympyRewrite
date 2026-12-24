@@ -1970,23 +1970,6 @@
    }
   },
   {
-   "op": "solve",
-   "args": [
-    {
-     "expr": "Add(Mul(Pow(Symbol('x'), Integer(6)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(6)))), Mul(Integer(-1), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))), Function('f')(Symbol('x')))"
-    },
-    {
-     "expr": "Function('f')(Symbol('x'))"
-    },
-    {
-     "str": "nth_linear_euler_eq_homogeneous"
-    }
-   ],
-   "out": {
-    "error": "AttributeError"
-   }
-  },
-  {
    "op": "matches",
    "args": [
     {

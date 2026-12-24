@@ -278,15 +278,12 @@ fn dispatch(v: &Vector) -> Value {
     }
 }
 
-/// Replays the vectors, of which `unported` reach code that is not ported.
-pub fn replay(unported: usize) {
-    run_partial("sets", unported, dispatch);
-}
-
 #[test]
 fn sets_match_sympy() {
-    // (`rsympy-solvers` replays them with its solvers in a test of its own)
-    if env!("CARGO_PKG_NAME") == "rsympy-core" {
-        replay(353);
+    // (the solvers call each other more deeply than a test's thread allows)
+    let big = std::thread::Builder::new().stack_size(256 << 20);
+    let run = big.spawn(|| run_partial("sets", 4, dispatch));
+    if let Err(e) = run.expect("a thread").join() {
+        std::panic::resume_unwind(e);
     }
 }

@@ -23,7 +23,7 @@ use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::functions::piecewise::piecewise;
 use crate::functions::{Hints, call, log};
-use crate::generated::{ClassId as C};
+use crate::generated::ClassId as C;
 use crate::logic::boolalg::{and, or};
 use crate::mul::mul;
 use crate::numbers::s;
@@ -37,8 +37,8 @@ use crate::polys::polytools::{self, Method, cancel, generic_factor_list, pair_fr
 use crate::polys::solvers::{Value, solve_lin_sys};
 use crate::py::PyDict;
 use crate::relational::{equality, unequality};
-use crate::symbol::{dummy, wild_with};
 use crate::simplify::constant::denoms;
+use crate::symbol::{dummy, wild_with};
 use crate::traversal::iterfreeargs;
 
 use super::rationaltools::collect_i;

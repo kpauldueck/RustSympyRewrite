@@ -1,8 +1,8 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_simp.json`
 //! (`simplify` with its keywords, the other functions of
 //! `sympy.simplify.simplify`, `combsimp`, `ratsimp`, `nfloat`, `Expr.equals`
-//! and `Expr.is_constant`; see `oracle/gen_diff_simp.py`). The calls into
-//! `sympy.polys`, `gammasimp` and `hyperexpand` give the answers recorded there.
+//! and `Expr.is_constant`; see `oracle/gen_diff_simp.py`). `gammasimp`,
+//! `hyperexpand` and `solve` give the answers recorded there.
 
 mod common;
 
@@ -10,7 +10,6 @@ use std::rc::Rc;
 
 use common::{Value, Vector, load_answers, run_partial};
 use rsympy_core::exprtools::factor_nc;
-use rsympy_solvers::inequalities::solve_inequality;
 use rsympy_core::nfloat::nfloat;
 use rsympy_core::polyhooks::with_answers;
 use rsympy_core::py::PyDict;
@@ -22,6 +21,7 @@ use rsympy_core::simplify::sums::{
 use rsympy_core::simplify::{SimplifyOptions, combsimp, constant, posify, simplify_with, special};
 use rsympy_core::symbol::symbol;
 use rsympy_core::{Expr, simplify::ratsimp};
+use rsympy_solvers::inequalities::solve_inequality;
 
 fn flag(v: &Vector, key: &str) -> Option<bool> {
     v.params["opts"][key].as_bool()
