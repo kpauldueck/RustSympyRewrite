@@ -181,6 +181,9 @@ pub(super) fn in_field(k: &Dom, o: &Obj) -> Option<El> {
         (Dom::Alg(f), Some(a)) if a.dom().is_qq() && rationals(&a.modulus.rep) == f.modulus => {
             Some(El::Alg(a.rep.rep.clone()))
         }
+        (_, Some(a)) if k.is_numerical() && !matches!(k, Dom::Alg(_)) && a.rep.is_ground() => {
+            Some(polyobj::convert(k, &elem(a.dom(), a.rep.lc())))
+        }
         _ => None,
     }
 }
@@ -355,6 +358,8 @@ fn coefficient(k: &Dom, o: &Obj, convert: bool) -> El {
     match own_domain(o) {
         Some((k0, a)) if k0 == *k => a,
         _ if convert => polyobj::convert(k, o),
+        // (a modulus keeps its integers, see `rationals`)
+        Some((k0, a)) if k0.is_zz() && k.is_qq() => a,
         _ => not_ported("a coefficient that is not of the domain of its ANP"),
     }
 }

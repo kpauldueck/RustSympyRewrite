@@ -291,8 +291,6 @@ impl PrettyPrinter {
             return p;
         }
         match PRETTY_PRINT[e.cls() as usize] {
-            "_print_RandomSymbol" => Pict::from(sym.pretty_symbol(&super::str_of(e.arg(0)), false)),
-            "_print_Symbol" => Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false)),
             "_print_Object" => self.symbol_named(e.name().expect("an Object")),
             "_print_NamedMorphism" => self.print_NamedMorphism(e, categories::name(e)),
             "_print_IdentityMorphism" => self.print_NamedMorphism(e, "id"),
@@ -320,6 +318,8 @@ impl PrettyPrinter {
                 let conclusions = first(self.print(conclusions));
                 Pict::from(row![p, arrow, conclusions].text())
             }
+            "_print_RandomSymbol" => Pict::from(sym.pretty_symbol(&super::str_of(e.arg(0)), false)),
+            "_print_Symbol" => Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false)),
             "_print_Float" => {
                 // we will use StrPrinter's Float printer, but we need to
                 // handle the full_prec ourselves, according to the

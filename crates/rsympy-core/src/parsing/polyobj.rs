@@ -180,6 +180,17 @@ pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
             // parent = RealField(); parent(element)
             not_ported("converting a number of another precision");
         }
+        // (an ANP does not know its field: only its number is converted)
+        if let (Dom::Alg(_), El::Alg(v)) = (&k0, &a)
+            && k.is_numerical()
+            && !matches!(k, Dom::Alg(_))
+        {
+            return match v.as_slice() {
+                [] => k.zero(),
+                [c] => convert_expr(k, &to_sympy(&Dom::QQ, c)),
+                _ => coercion_failed(k, o),
+            };
+        }
         if k0.is_ex() && !k.is_exraw() {
             return domains::from_sympy(k, &ex(&a));
         }

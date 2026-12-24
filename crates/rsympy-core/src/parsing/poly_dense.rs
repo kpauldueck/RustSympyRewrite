@@ -74,6 +74,7 @@ fn ground(k: &Dom, o: &Obj) -> El {
     }
     match own_domain(o) {
         Some((k0, a)) if k0 == *k => a,
+        _ if let Some(a) = super::anp::in_field(k, o) => a,
         _ => not_ported(format!("a {} in a dense polynomial", type_name(o))),
     }
 }

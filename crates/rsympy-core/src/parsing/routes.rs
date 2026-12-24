@@ -719,6 +719,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [name] = args.bind(["name"], 1);
             match name.expect("required") {
                 Obj::Str(n) => expr(functions::application::wild_function(&n, nargs)),
+                // (it keeps the Symbol, and prints the same)
+                Obj::Expr(e) if e.is_cls(C::Symbol) => {
+                    let n = e.name().expect("a Symbol");
+                    expr(functions::application::wild_function(n, nargs))
+                }
                 _ => not_ported("a WildFunction of this name"),
             }
         }
@@ -1606,6 +1611,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
+            }
+            if name == "repr"
+                && matches!(
+                    o,
+                    Obj::Tuple(_)
+                        | Obj::List(_)
+                        | Obj::Dict(_)
+                        | Obj::Int(_)
+                        | Obj::Str(_)
+                        | Obj::Bool(_)
+                        | Obj::None
+                )
+            {
+                return Ok(Obj::str(&super::objects::py_str(&o, true)));
             }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)

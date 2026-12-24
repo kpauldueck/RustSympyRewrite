@@ -1449,7 +1449,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     47,
-    7919
+    7925
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -1564,8 +1564,8 @@
     364
   ],
   "polys/tests/test_densetools.py": [
-    36,
-    539
+    37,
+    540
   ],
   "polys/tests/test_dispersion.py": [
     1,
@@ -1680,8 +1680,8 @@
     1061
   ],
   "polys/tests/test_rootoftools.py": [
-    31,
-    1030
+    32,
+    1031
   ],
   "polys/tests/test_solvers.py": [
     10,
@@ -2000,8 +2000,8 @@
     1936
   ],
   "solvers/ode/tests/test_single.py": [
-    34,
-    2265
+    37,
+    2286
   ],
   "solvers/ode/tests/test_subscheck.py": [
     2,
@@ -2048,8 +2048,8 @@
     6120
   ],
   "solvers/tests/test_solveset.py": [
-    180,
-    9080
+    182,
+    9082
   ],
   "stats/sampling/tests/test_sample_continuous_rv.py": [
     0,
@@ -2300,8 +2300,8 @@
     3
   ],
   "utilities/tests/test_wester.py": [
-    237,
-    4126
+    239,
+    4131
   ],
   "vector/tests/test_coordsysrect.py": [
     11,
