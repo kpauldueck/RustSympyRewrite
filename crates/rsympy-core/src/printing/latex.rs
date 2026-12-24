@@ -505,6 +505,7 @@ impl LatexPrinter {
                 };
                 format!(r"\sigma_{{{}}}({})", self.print(p), self.print(x))
             }
+            "_print_Tr" => format!(r"\operatorname{{tr}}\left({}\right)", self.print(e.arg(0))),
             "_print_Str" => e.name().expect("a Str").to_string(),
             "_print_BooleanTrue" => r"\text{True}".to_string(),
             "_print_BooleanFalse" => r"\text{False}".to_string(),
