@@ -214,7 +214,7 @@ def recording_solvers(answers):
 
 def solver_vectors(answers):
     """`calculus.util` and `calculus.singularities`, whose calls into the
-    solvers and sympy.polys are recorded in `answers` (see polyrec.py)."""
+    solvers are recorded in `answers` (see polyrec.py)."""
     monotonic = ["is_increasing", "is_strictly_increasing", "is_decreasing",
                  "is_strictly_decreasing", "is_monotonic"]
     cases = []
