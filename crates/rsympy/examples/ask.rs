@@ -8,12 +8,19 @@
 //! `{"error": class}`, `{"unported": message}` or `{"panic": message}`, or
 //! one of these for the whole answer. `"timeout"` ends the process, as a
 //! crash does; the caller starts it again behind that line.
+//!
+//! A line that is a JSON list is a session: `["import", "class ... as X"]`,
+//! `["import", "*"]` and `["run", statement]`, answered by a list with one
+//! item for each of its statements: null, or the answer of an expression,
+//! with what was printed under "printed".
 
 use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use rsympy::core::parsing::{Obj, dispatch, instance};
+use rsympy::core::error::SympyError;
+use rsympy::core::parsing::pyrun::Session;
+use rsympy::core::parsing::{Obj, dispatch, instance, namespace};
 use rsympy::core::printing::latex::latex_obj;
 use rsympy::core::printing::pretty::{PrettySettings, pretty};
 use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
@@ -25,12 +32,18 @@ use serde_json::{Value as Json, json};
 /// Seconds of real time for one line, unless set in `RSYMPY_ASK_LIMIT`.
 const LIMIT: u64 = 20;
 
+fn failure(e: &SympyError) -> Json {
+    match e.kind {
+        ErrorKind::NotPortedYet => json!({"unported": e.message}),
+        kind => json!({"error": kind.python_name()}),
+    }
+}
+
 /// What `f` gives, or how it failed.
 fn attempt<T>(f: impl FnOnce() -> T) -> Result<T, Json> {
     match std::panic::catch_unwind(AssertUnwindSafe(|| catch(f))) {
         Ok(Ok(v)) => Ok(v),
-        Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => Err(json!({"unported": e.message})),
-        Ok(Err(e)) => Err(json!({"error": e.kind.python_name()})),
+        Ok(Err(e)) => Err(failure(&e)),
         Err(payload) => {
             let msg = payload
                 .downcast_ref::<String>()
@@ -46,41 +59,89 @@ fn text(f: impl FnOnce() -> String) -> Json {
     attempt(f).map_or_else(|e| e, |s| json!(testing::number_objects(&s)))
 }
 
-fn answer(code: &str) -> Json {
+fn fresh() {
     ctx::reset();
     instance::forget();
     polys::rootoftools::clear_cache();
+}
+
+/// The name and object of `class sympy.core.mul.Mul as Mul` (or `function
+/// ...`) or `int 3 as int_3` (or `float ...`).
+fn import(line: &str) -> (&str, Obj) {
+    let [kind, path, _, name] = line.split(' ').collect::<Vec<_>>()[..] else {
+        panic!("`{line}` imports nothing");
+    };
+    let object = match kind {
+        "int" => Obj::Int(path.parse().expect("an int")),
+        "float" => Obj::Float(path.parse().expect("a float")),
+        "sympy" => namespace::default_global_obj(path).expect("a name of sympy"),
+        kind => dispatch::object(path, kind == "class"),
+    };
+    (name, object)
+}
+
+fn texts(o: &Obj) -> Json {
+    let repr = ReprSettings {
+        order: Some("none".into()),
+        ..ReprSettings::default()
+    };
+    json!({
+        "repr": text(|| srepr_obj(&obj_from_py(o), repr)),
+        "str": text(|| sstr_obj(&obj_from_py(o), StrSettings::default())),
+        "latex": text(|| latex_obj(&obj_from_py(o), LatexSettings::default())),
+        "pretty": text(|| pretty(&obj_from_py(o), PrettySettings::default())),
+    })
+}
+
+fn session(steps: &[Json], out: &mut Vec<Json>) {
+    fresh();
+    let mut session = Session::default();
+    for step in steps {
+        let [Some(kind), Some(code)] = [step[0].as_str(), step[1].as_str()] else {
+            panic!("a step is two strings");
+        };
+        match (kind, code) {
+            ("import", "*") => session.import_all(),
+            ("import", line) => {
+                let (name, object) = import(line);
+                session.bind(name, object);
+            }
+            _ => out.push(match attempt(|| session.run(code)) {
+                Err(e) => e,
+                Ok(Err(e)) => failure(&e),
+                Ok(Ok((None | Some(Obj::None), printed))) if printed.is_empty() => Json::Null,
+                Ok(Ok((v, printed))) => {
+                    let mut a = match &v {
+                        None | Some(Obj::None) => json!({}),
+                        Some(o) => texts(o),
+                    };
+                    if !printed.is_empty() {
+                        a["printed"] = json!(testing::number_objects(&printed));
+                    }
+                    a
+                }
+            }),
+        }
+    }
+}
+
+fn answer(code: &str) -> Json {
+    fresh();
     // lines `class sympy.core.mul.Mul as Mul` (or `function ...`) and
     // `int 3 as int_3` (or `float ...`) come first
     let mut lines: Vec<&str> = code.split('\n').collect();
     let code = lines.pop().expect("one line");
     let mut options = SympifyOptions::default();
     for line in lines {
-        let [kind, path, _, name] = line.split(' ').collect::<Vec<_>>()[..] else {
-            panic!("`{line}` imports nothing");
-        };
+        let (name, object) = import(line);
         let locals = options.locals.get_or_insert_default();
-        let object = match kind {
-            "int" => Obj::Int(path.parse().expect("an int")),
-            "float" => Obj::Float(path.parse().expect("a float")),
-            kind => dispatch::object(path, kind == "class"),
-        };
         locals.insert(name.to_string(), object);
     }
     let o: Obj = match attempt(|| sympify_str_with(code, options)) {
         Ok(o) => o,
         Err(e) => return e,
     };
-    let repr = ReprSettings {
-        order: Some("none".into()),
-        ..ReprSettings::default()
-    };
-    json!({
-        "repr": text(|| srepr_obj(&obj_from_py(&o), repr)),
-        "str": text(|| sstr_obj(&obj_from_py(&o), StrSettings::default())),
-        "latex": text(|| latex_obj(&obj_from_py(&o), LatexSettings::default())),
-        "pretty": text(|| pretty(&obj_from_py(&o), PrettySettings::default())),
-    })
+    texts(&o)
 }
 
 fn main() {
@@ -106,9 +167,16 @@ fn main() {
         .stack_size(512 << 20)
         .spawn(|| {
             for (i, line) in std::io::stdin().lines().enumerate() {
-                let code: String = serde_json::from_str(&line.expect("stdin")).expect("JSON");
+                let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 LINE.store(i as u64 + 1, Ordering::Relaxed);
-                let a = answer(&code);
+                let a = match &code {
+                    Json::Array(steps) => {
+                        let mut out = vec![];
+                        session(steps, &mut out);
+                        json!(out)
+                    }
+                    code => answer(code.as_str().expect("a string or a list")),
+                };
                 LINE.store(0, Ordering::Relaxed);
                 println!("{a}");
             }

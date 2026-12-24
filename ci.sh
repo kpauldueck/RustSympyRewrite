@@ -8,7 +8,7 @@
 #                           (needs the recordings; options: docs/PORTING.md)
 #   ./ci.sh suite-record    record SymPy's own tests (about two hours;
 #                           can be stopped and continued)
-#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings, such as
+#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings and written docs, such as
 #                           those of sympy.series (all of SymPy: a minute)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #

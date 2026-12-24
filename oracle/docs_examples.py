@@ -1,20 +1,26 @@
-"""Compares rsympy with SymPy on the examples in SymPy's own docstrings.
+"""Compares rsympy with SymPy on the examples in SymPy's own docstrings and
+in its written documentation (tutorials, guides, ...).
 
     cargo build --release -p rsympy --example ask
-    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/docs_examples.py [MODULE ...]
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/docs_examples.py [MODULE or FILE ...]
 
 Each `>>>` line that is an expression is made one line for `sympify` (names that
 the example assigned before are put in place, and the classes and functions it
 imported are handed over, as are Python's numbers), and compared as
-`oracle/fuzz.py` compares its random problems. Modules are prefixes, such as `sympy.simplify`; without any, all of SymPy is taken, and
+`oracle/fuzz.py` compares its random problems. Modules are prefixes, such as `sympy.simplify`,
+and so are files, such as `doc/src/tutorials`; without any, all of SymPy is taken, and
 no area may have more examples that are not answered alike than
 `docs_baseline.json` says (`--update` lowers its numbers).
+
+The files of the documentation are not in SymPy's wheel. They are read from its
+source distribution, which is downloaded once into `oracle/.sympy_source`.
 """
 
 import ast
 import collections
 import copy
 import doctest
+import hashlib
 import importlib
 import json
 import multiprocessing
@@ -23,11 +29,19 @@ import pathlib
 import pkgutil
 import re
 import sys
+import tarfile
 import tempfile
+import urllib.request
 
 import fuzz
 
 LONGEST = 1500
+# (these set how everything prints from then on, or start a prompt)
+PROMPT = ("init_printing", "init_session", "interactive_traversal")
+SOURCE = pathlib.Path(__file__).resolve().parent / ".sympy_source" / "sympy-1.14.0.tar.gz"
+SOURCE_URL = ("https://files.pythonhosted.org/packages/83/d3/"
+              "803453b36afefb7c2bb238361cd4ae6125a569b4db67cd9e79846ba2d68c/sympy-1.14.0.tar.gz")
+SOURCE_SHA256 = "d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517"
 # (these are new functions to `sympify` unless they are handed over)
 TYPES = {"bool", "complex", "dict", "float", "frozenset", "int", "list", "range", "set", "str", "tuple"}
 
@@ -174,6 +188,30 @@ def lines(examples, known):
                         unknown.add(n.id)
 
 
+def documentation(prefixes):
+    """The name and the examples of each file of SymPy's documentation."""
+    if not SOURCE.exists():
+        with urllib.request.urlopen(SOURCE_URL) as answer:
+            data = answer.read()
+        if hashlib.sha256(data).hexdigest() != SOURCE_SHA256:
+            sys.exit(f"{SOURCE_URL} is not the file that was expected")
+        SOURCE.parent.mkdir(exist_ok=True)
+        SOURCE.write_bytes(data)
+    parser = doctest.DocTestParser()
+    with tarfile.open(SOURCE) as tar:
+        for member in sorted(tar.getmembers(), key=lambda m: m.name):
+            name = member.name.partition("/")[2]
+            if (not member.isfile() or not name.startswith("doc/src/")
+                    or not name.endswith((".rst", ".md"))
+                    or not any(name.startswith(p) for p in prefixes)):
+                continue
+            text = tar.extractfile(member).read().decode()
+            try:
+                yield name, parser.get_examples(text)
+            except ValueError as e:
+                print(f"{name}: {e}", file=sys.stderr)
+
+
 def problems(prefixes):
     import sympy
 
@@ -182,6 +220,13 @@ def problems(prefixes):
     known = set(known) | TYPES | {"abs", "len", "max", "min", "round", "sorted", "sum"}
     finder = doctest.DocTestFinder(exclude_empty=True)
     seen, out = set(), []
+
+    def add(name, examples):
+        for code in lines(examples, known):
+            if code not in seen and not any(n in code for n in PROMPT):
+                seen.add(code)
+                out.append((name, code))
+
     for info in pkgutil.walk_packages(sympy.__path__, "sympy."):
         name = info.name
         if name.startswith("sympy.interactive"):
@@ -194,10 +239,10 @@ def problems(prefixes):
         except (Exception, SystemExit):
             continue
         for test in tests:
-            for code in lines(test.examples, known):
-                if code not in seen and "init_printing" not in code:
-                    seen.add(code)
-                    out.append((test.name, code))
+            add(test.name, test.examples)
+    if any(p.startswith("doc/") for p in prefixes):
+        for name, examples in documentation(prefixes):
+            add(name, examples)
     return out
 
 
@@ -207,7 +252,10 @@ def ask(job):
 
 
 def area(name):
-    """`core` for `sympy.core.mul.prod`."""
+    """`core` for `sympy.core.mul.prod`, `doc/tutorials` for
+    `doc/src/tutorials/intro-tutorial/calculus.rst`."""
+    if name.startswith("doc/src/"):
+        return "doc/" + name.split("/")[2].removesuffix(".rst").removesuffix(".md")
     return name.split(".")[1]
 
 
@@ -216,7 +264,7 @@ def main(args):
     prefixes = [a for a in args if a != "--update"]
     here = os.getcwd()
     baseline = pathlib.Path(__file__).resolve().parent / "docs_baseline.json"
-    jobs = problems(prefixes or ["sympy"])
+    jobs = problems(prefixes or ["sympy", "doc/src/"])
     with tempfile.TemporaryDirectory() as scratch:  # (some examples write files)
         os.chdir(scratch)
         with multiprocessing.Pool(fuzz.JOBS, maxtasksperchild=200) as pool:
