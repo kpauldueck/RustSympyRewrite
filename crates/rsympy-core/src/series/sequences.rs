@@ -22,11 +22,13 @@ use crate::ctx;
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::exprtools::{py_gt, py_lt};
-use crate::functions;
+use crate::functions::{self, Hints};
 use crate::generated::{ClassId as C, Flag, Tag};
 use crate::matching::ReplaceQuery;
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::{self, s};
 use crate::ops;
+use crate::polyhooks::{factor, simplify};
 use crate::py::PyDict;
 use crate::sets;
 use crate::symbol;
@@ -602,6 +604,68 @@ pub fn slice(e: &Expr, from: Option<&Expr>, to: Option<&Expr>, step: Option<&Exp
     indices(from, &to, step)
         .map(|i| values.coeff(&ith_point(e, &Expr::integer(i))))
         .collect()
+}
+
+/// `seq.find_linear_recurrence(n, d, gfvar)`: the shortest linear recurrence
+/// that the first `n` terms satisfy, of order at most `d`, as its
+/// coefficients (none if there is none), and with `gfvar` the generating
+/// function in this variable.
+pub fn find_linear_recurrence(
+    e: &Expr,
+    n: &Expr,
+    d: Option<usize>,
+    gfvar: Option<&Expr>,
+) -> (Vec<Expr>, Option<Expr>) {
+    let x: Vec<Expr> = slice(e, None, Some(n), None)
+        .iter()
+        .map(|t| simplify(&t.expand(true, &Hints::default())))
+        .collect();
+    let lx = x.len();
+    let coeffs = recurrence_coefficients(&x, d.map_or(lx / 2, |d| d.min(lx / 2)));
+
+    let l = coeffs.len();
+    let Some(gfvar) = gfvar.filter(|_| l > 0) else {
+        return (coeffs, None);
+    };
+    let power = |i: usize| ops::pow(gfvar, &Expr::integer(i as i64));
+    let mut n = ops::mul(&x[l - 1], &power(l - 1));
+    let mut d = ops::sub(&s::one(), &ops::mul(&coeffs[l - 1], &power(l)));
+    for i in 0..l - 1 {
+        n = ops::add(&n, &ops::mul(&x[i], &power(i)));
+        for j in 0..l - i - 1 {
+            let product = ops::mul(&coeffs[i], &x[j]);
+            n = ops::sub(&n, &ops::mul(&product, &power(i + j + 1)));
+        }
+        d = ops::sub(&d, &ops::mul(&coeffs[i], &power(i + 1)));
+    }
+    let gf = simplify(&ops::div(&factor(&n), &factor(&d)));
+    (coeffs, Some(gf))
+}
+
+/// The coefficients of a linear recurrence of the terms `x`, of order at
+/// most `r`.
+fn recurrence_coefficients(x: &[Expr], r: usize) -> Vec<Expr> {
+    let lx = x.len();
+    // Matrix([x[k:k+l] for k in rows])
+    let window = |rows: std::ops::Range<usize>, l: usize| {
+        let first = rows.start;
+        Mat::from_fn(MatClass::Dense, rows.len(), l, |i, j| {
+            x[first + i + j].clone()
+        })
+    };
+    let column = |v: &[Expr]| Mat::new(MatClass::Dense, v.len(), 1, v.to_vec());
+    for l in 1..=r {
+        let l2 = 2 * l;
+        let m = window(0..l, l);
+        if m.det("bareiss").is_cls(C::Zero) {
+            continue;
+        }
+        let y = m.lu_solve(&column(&x[l..l2])).applyfunc(&mut simplify);
+        if lx == l2 || window(l..lx - l, l).matmul(&y) == column(&x[l2..]) {
+            return y.flat().into_iter().rev().collect();
+        }
+    }
+    vec![]
 }
 
 /// `range(from or 0, to, step or 1)`, for the slices of sequences and series.

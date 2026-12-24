@@ -185,7 +185,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let syms: Vec<Expr> = syms.iter().map(sympify_expr).collect();
             let domain = domain.map_or_else(sets::reals, |d| basic(Some(d), "is_convex"));
-            Obj::Bool(util::is_convex(&sympify_strict(f), &syms, &domain))
+            fuzzy(util::is_convex(&sympify_strict(f), &syms, &domain))
         }
         "sympy.calculus.singularities.singularities" => {
             let [e, symbol, domain] = args.bind(["expression", "symbol", "domain"], 2);

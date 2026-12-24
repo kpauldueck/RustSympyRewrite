@@ -435,6 +435,22 @@ fn sequence_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [pt] = args.bind(["pt"], 1);
             expr(sequences::coeff(e, &sympify_expr(&pt.expect("required"))))
         }
+        "find_linear_recurrence" => {
+            let [n, d, gfvar] = args.bind(["n", "d", "gfvar"], 1);
+            let n = sympify_expr(&n.expect("required"));
+            let d = given(d).map(|d| {
+                usize::try_from(small(&d, "an order"))
+                    .unwrap_or_else(|_| not_ported("a recurrence of negative order"))
+            });
+            let gfvar = given(gfvar).map(|v| sympify_expr(&v));
+            let (coeffs, gf) = sequences::find_linear_recurrence(e, &n, d, gfvar.as_ref());
+            let coeffs = Obj::list(coeffs.into_iter().map(expr).collect());
+            if gfvar.is_none() {
+                coeffs
+            } else {
+                Obj::tuple(vec![coeffs, gf.map_or(Obj::None, expr)])
+            }
+        }
         "coeff_mul" => {
             let [c] = args.bind(["coeff"], 1);
             expr(sequences::coeff_mul(

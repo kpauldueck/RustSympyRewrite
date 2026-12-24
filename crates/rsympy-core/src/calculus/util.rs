@@ -15,6 +15,7 @@ use crate::functions::trigonometric::period as trig_period;
 use crate::functions::{Hints, call, im, re};
 use crate::generated::{ClassId as C, Tag};
 use crate::limit::compute_limit;
+use crate::matrices::special::hessian;
 use crate::numbers::{equal_valued, py_eq, s};
 use crate::ops;
 use crate::polyhooks::{
@@ -540,20 +541,21 @@ fn truthy(set: &Expr) -> bool {
 }
 
 /// `is_convex(f, *syms, domain)`.
-pub fn is_convex(f: &Expr, syms: &[Expr], domain: &Expr) -> bool {
+pub fn is_convex(f: &Expr, syms: &[Expr], domain: &Expr) -> Option<bool> {
     if syms.len() > 1 {
-        not_ported("is_convex of several variables (needs hessian)");
+        return hessian(f, syms, &[]).is_positive_semidefinite();
     }
     let Some(var) = syms.first() else {
         raise(ErrorKind::IndexError, "tuple index out of range");
     };
     let singular = singularities(f, var, None);
     if sets::iter::iter(&singular).any(|s| is_in(&s, domain)) {
-        return false;
+        return Some(false);
     }
     let second = diff(f, &[var.clone(), Expr::integer(2)]);
     let condition = ops::lt(&second, &s::zero());
-    !truthy(&solve_univariate_inequality(&condition, var, false, domain))
+    let below = solve_univariate_inequality(&condition, var, false, domain);
+    Some(!truthy(&below))
 }
 
 /// `stationary_points(f, symbol, domain)`.

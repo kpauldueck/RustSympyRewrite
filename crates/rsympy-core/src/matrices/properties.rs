@@ -141,23 +141,6 @@ impl Mat {
         }))
     }
 
-    /// `self._has_positive_diagonals()`.
-    pub fn has_positive_diagonals(&self) -> Option<bool> {
-        fuzzy_and((0..self.rows()).map(|i| self.get(i, i).is_positive()))
-    }
-
-    /// `_fuzzy_positive_definite(M)`.
-    pub fn fuzzy_positive_definite(&self) -> Option<bool> {
-        let positive = self.has_positive_diagonals();
-        if positive == Some(false) {
-            return Some(false);
-        }
-        if positive == Some(true) && self.is_diagonally_dominant(true) == Some(true) {
-            return Some(true);
-        }
-        None
-    }
-
     /// `self.is_echelon`.
     pub fn is_echelon(&self) -> bool {
         let (rows, cols) = self.shape();

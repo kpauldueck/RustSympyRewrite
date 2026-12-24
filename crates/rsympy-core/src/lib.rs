@@ -68,6 +68,7 @@ pub(crate) mod concrete_doit;
 pub mod construct;
 pub mod containers;
 pub mod cse;
+pub mod cse_diff;
 pub mod ctx;
 pub(crate) mod delta;
 pub mod derivative;
