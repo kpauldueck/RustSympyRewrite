@@ -10,8 +10,8 @@
 //! numbers, but every place that reads one sorts it or only asks for
 //! membership, so [`FuncArgTracker`] has plain sorted sets.
 //!
-//! Matrices are not ported yet: neither as members of `exprs` nor inside an
-//! expression.
+//! A matrix in `exprs` is handled as the tuple of its entries, and is a
+//! matrix of the same class again in the answer.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -19,11 +19,14 @@ use std::rc::Rc;
 
 use crate::basic::{Pattern, atoms, xreplace};
 use crate::compare;
+use crate::containers::tuple;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::factor_terms;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::generated_function::FUNCTION_INFO;
+use crate::matrices::expressions::matrix_symbol;
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
@@ -328,19 +331,12 @@ fn iterate(e: &Expr) -> Option<Vec<Expr>> {
         return None;
     }
     match e.cls() {
+        C::ImmutableDenseMatrix => Some(e.as_mat().expect("a matrix").flat()),
         C::Tuple | C::FiniteSet | C::EmptySet | C::ExprCondPair => Some(e.args().to_vec()),
         _ if e.class_name() == "TupleArg" => Some(e.args().to_vec()),
         // (its keys)
         C::Dict => Some(e.args().iter().map(|kv| kv.arg(0).clone()).collect()),
         _ => not_ported(format!("cse of a {}", e.class_name())),
-    }
-}
-
-/// The classes that `cse` treats as leaves, or in a way of their own, and
-/// that wait for `sympy.matrices`.
-fn check_no_matrix(e: &Expr) {
-    if e.is_Matrix() {
-        not_ported("cse of a matrix expression (sympy.matrices)");
     }
 }
 
@@ -538,12 +534,13 @@ struct FindOpts {
     adds: OrderedSet,
     muls: OrderedSet,
     seen_subexp: HashSet<Expr>,
+    /// Sums and products of one argument, inner ones first.
+    collapsible_subexp: Vec<Expr>,
 }
 
 impl FindOpts {
     /// `_find_opts(expr)` in `opt_cse`.
     fn run(&mut self, expr: &Expr) {
-        check_no_matrix(expr);
         if expr.is_Atom() || expr.is_Order() {
             return;
         }
@@ -557,7 +554,7 @@ impl FindOpts {
         expr.args().iter().for_each(|a| self.run(a));
 
         let mut expr = expr.clone();
-        if expr.could_extract_minus_sign() {
+        if !expr.is_a(Tag::MatrixExpr) && expr.could_extract_minus_sign() {
             // (-expr does not always work rigorously for some expressions
             // containing UnevaluatedExpr)
             let neg_expr = if expr.is_Add() {
@@ -576,15 +573,14 @@ impl FindOpts {
 
         if expr.is_Mul() || expr.is_Add() {
             if expr.args().len() == 1 {
-                // (Add and Mul never have one argument)
-                not_ported("opt_cse of a MatAdd or MatMul with one argument (sympy.matrices)");
-            }
-            if expr.is_Mul() {
+                // (its argument has been here before)
+                self.collapsible_subexp.push(expr);
+            } else if expr.is_Mul() {
                 self.muls.insert(expr, ());
             } else {
                 self.adds.insert(expr, ());
             }
-        } else if expr.is_Pow() {
+        } else if expr.is_Pow() || expr.is_cls(C::MatPow) {
             let (base, exp) = (expr.arg(0), expr.arg(1));
             if exp.could_extract_minus_sign() {
                 let inverse = crate::power::pow(base, &ops::neg(exp));
@@ -605,8 +601,16 @@ pub fn opt_cse(exprs: &[Expr]) -> OptSubs {
         mut opt_subs,
         adds,
         muls,
+        collapsible_subexp,
         ..
     } = found;
+
+    // Handle collapsing of multinary operations with single arguments
+    for e in collapsible_subexp {
+        let arg = CseNode::Basic(e.arg(0).clone());
+        let inner = opt_subs.get(e.arg(0)).unwrap_or(&arg).clone();
+        opt_subs.insert(e, inner);
+    }
 
     // split muls into commutative
     let mut commutative_muls = OrderedSet::new();
@@ -616,12 +620,14 @@ pub fn opt_cse(exprs: &[Expr]) -> OptSubs {
             continue;
         }
         let several = c.len() > 1;
-        let c_mul = crate::mul::mul(c);
+        let c_mul = m.func(c);
         if !nc.is_empty() {
-            let nc_mul = crate::mul::mul(nc);
             let new_obj = if c_mul.is_cls(C::One) {
-                nc_mul
+                m.func(nc)
+            } else if m.is_cls(C::MatMul) {
+                m.func([vec![c_mul.clone()], nc].concat())
             } else {
+                let nc_mul = m.func(nc);
                 crate::mul::mul_with(vec![c_mul.clone(), nc_mul], false)
             };
             opt_subs.insert(m.clone(), CseNode::Basic(new_obj));
@@ -682,11 +688,14 @@ impl TreeCse<'_> {
     /// `_find_repeated(expr)`.
     fn find_repeated(&mut self, expr: &CseNode) {
         if let CseNode::Basic(e) = expr {
-            check_no_matrix(e);
             if e.class_name() == "ComplexRootOf" {
                 return;
             }
-            if e.is_Atom() || e.is_Order() {
+            if e.is_Atom()
+                || e.is_Order()
+                || e.is_cls(C::MatrixSymbol)
+                || e.is_cls(C::MatrixElement)
+            {
                 if e.is_Symbol() {
                     let name = e.name().expect("a Symbol has a name");
                     self.excluded_symbols.insert(name.to_string());
@@ -749,6 +758,14 @@ impl TreeCse<'_> {
                     ErrorKind::ValueError,
                     "Symbols iterator ran out of symbols.",
                 );
+            };
+            let sym = match orig_expr {
+                CseNode::Basic(e) if e.is_a(Tag::MatrixExpr) => {
+                    let (rows, cols) = crate::matrices::expressions::shape(e);
+                    let name = crate::symbol::str(sym.name().expect("checked above"));
+                    matrix_symbol(&name, &rows, &cols)
+                }
+                _ => sym,
             };
             self.subs.insert(orig_expr.clone(), sym.clone());
             self.replacements.push((sym.clone(), new_expr));
@@ -841,11 +858,20 @@ pub fn cse(exprs: &[Expr], options: CseOptions) -> (Vec<Replacement>, Vec<Expr>)
         order,
         ignore,
     } = options;
+    let as_tuple = |e: &Expr| match e.as_mat() {
+        None => e.clone(),
+        Some(m) if m.cls.is_sparse() => {
+            let index = |i: usize| Expr::integer(i as i64);
+            let item = |((i, j), v)| tuple(vec![tuple(vec![index(i), index(j)]), v]);
+            tuple(m.todok().into_iter().map(item).collect())
+        }
+        Some(m) => tuple(m.flat()),
+    };
     // Preprocess the expressions to give us better optimization
     // opportunities.
     let reduced_exprs: Vec<Expr> = exprs
         .iter()
-        .map(|e| preprocess_for_cse(e, &optimizations))
+        .map(|e| preprocess_for_cse(&as_tuple(e), &optimizations))
         .collect();
     // Find other optimization opportunities.
     let opt_subs = opt_cse(&reduced_exprs);
@@ -862,7 +888,26 @@ pub fn cse(exprs: &[Expr], options: CseOptions) -> (Vec<Replacement>, Vec<Expr>)
             .collect(),
         reduced_exprs
             .iter()
-            .map(|e| postprocess_for_cse(e, &optimizations))
+            .zip(exprs)
+            .map(|(e, original)| matrix_back(postprocess_for_cse(e, &optimizations), original))
             .collect(),
     )
+}
+
+/// The matrix of the reduced entries `e`, if `original` is a matrix.
+fn matrix_back(e: Expr, original: &Expr) -> Expr {
+    let Some(m) = original.as_mat() else {
+        return e;
+    };
+    let (rows, cols) = m.shape();
+    if !m.cls.is_sparse() {
+        return Mat::new(MatClass::ImmutableDense, rows, cols, e.args().to_vec()).to_expr();
+    }
+    let index = |i: &Expr| i.p().as_i64().expect("an index") as usize;
+    let mut back = Mat::from_dok(MatClass::Sparse, rows, cols, vec![]);
+    for item in e.args() {
+        let place = item.arg(0);
+        back.set(index(place.arg(0)), index(place.arg(1)), item.arg(1).clone());
+    }
+    back.to_expr()
 }

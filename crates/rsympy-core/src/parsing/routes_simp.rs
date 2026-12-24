@@ -47,7 +47,7 @@ fn ratio(r: &Obj) -> f64 {
 
 /// The keyword arguments of `simplify`, `simplify.<keyword>` taken out of
 /// `args`. (It ignores keywords it does not know.)
-fn simplify_options(args: &mut Args) -> SimplifyOptions {
+pub(super) fn simplify_options(args: &mut Args) -> SimplifyOptions {
     let mut opts = SimplifyOptions::default();
     if let Some(r) = args.take("ratio") {
         opts.ratio = ratio(&r);
@@ -151,6 +151,10 @@ fn nfloat(e: &Obj, n: i64, exponent: bool, dkeys: bool) -> Obj {
             let item = |(k, v): &(Obj, Obj)| (if dkeys { one(k) } else { k.clone() }, one(v));
             Obj::Dict(Rc::new(RefCell::new(items.iter().map(item).collect())))
         }
+        Obj::Matrix(m) => super::matobj::wrap(
+            m.borrow()
+                .applyfunc(&mut |e| crate::nfloat::nfloat(e, n, exponent)),
+        ),
         Obj::Set(_) => not_ported("nfloat of a set"),
         Obj::Expr(d) if d.is_cls(C::Dict) => not_ported("nfloat of a Dict"),
         e => expr(crate::nfloat::nfloat(&sympify_expr(e), n, exponent)),
