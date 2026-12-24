@@ -83,10 +83,20 @@ pub fn is_commutative(x: &Term) -> bool {
     };
     let op = op_of(c);
     sympy_commutative(op)
-        || op.is_cls(C::Mul)
+        || matches!(op.cls(), C::Mul | C::MatMul)
             && c.args
                 .iter()
                 .all(|arg| construct(arg).is_commutative() == Some(true))
+}
+
+/// `mk_matchtype(typ)`: whether a term is an object of the class whose
+/// `module.qualname` is `typ`, or stands for one.
+pub fn mk_matchtype(typ: &'static str) -> impl Fn(&Term) -> bool {
+    move |x| match x {
+        core::Term::Leaf(Leaf::Expr(e)) => e.is_instance(typ),
+        core::Term::Compound(c) => op_of(c).is_instance(typ),
+        _ => false,
+    }
 }
 
 /// The properties of SymPy's classes.
@@ -139,6 +149,11 @@ pub fn construct(t: &Term) -> Expr {
         C::FiniteSet => crate::sets::finite_set_with(args, false),
         // LatticeOp.__new__ does not look at its options
         C::And | C::Or => op.func(args),
+        C::Union => crate::sets::union_with(args, false),
+        C::Intersection => crate::sets::intersection_with(args, false),
+        C::Max | C::Min => crate::functions::minmax::unevaluated(op.cls(), args),
+        // (evaluate=False is their default)
+        C::MatAdd | C::MatMul => op.func(args),
         _ if op.is_a(Tag::AssocOp) => {
             not_ported(format!("{}(*args, evaluate=False)", op.class_name()))
         }

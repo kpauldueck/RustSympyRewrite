@@ -11,11 +11,16 @@ build under the same name; the args of a vector are what it is applied to.
 
 from io import StringIO
 
-from sympy import (Add, Basic, Integer, Mul, Pow, Q, S, Symbol,
-                   SympifyError, cos, preorder_traversal, sin, symbols)
+import sympy
+from sympy import (Add, And, Basic, Derivative, Eq, FiniteSet, Function, Integer,
+                   Integral, Intersection, Interval, Lambda, MatAdd, MatMul,
+                   MatrixSymbol, Max, Min, Mul, Not, Or, Piecewise, Pow, Q, S, Symbol,
+                   SympifyError, Transpose, Tuple, Union, cos, preorder_traversal, sin,
+                   symbols)
 from sympy.core.symbol import Str
 from sympy.strategies import branch, core, rl, tools, traverse, tree
 from sympy.strategies.branch import traverse as btraverse
+from sympy.strategies.util import assoc as util_assoc
 from sympy.strategies.util import expr_fns
 from sympy.unify import core as ucore
 from sympy.unify import usympy
@@ -125,6 +130,30 @@ def onaction(brule):
     return run
 
 
+def counted(strategy):
+    """The results of the rule for n, n, n + 1 and n, and its calls."""
+    def run(n):
+        calls = []
+        rl = strategy(lambda n: calls.append(n) or posdec(n))
+        return [[rl(n), rl(n), rl(n + 1), rl(n)], calls]
+    return run
+
+
+def largest(*rules):
+    return lambda n: max(rl(n) for rl in rules)
+
+
+def total(*args):
+    return sum(args)
+
+
+def product(*args):
+    out = 1
+    for a in args:
+        out *= a
+    return out
+
+
 CHOICES = [inc, dec, [inc, dec, [(inc, inc), (dec, dec)]]]
 INTS = {
     "null_safe": core.null_safe(one_or_none),
@@ -146,6 +175,14 @@ INTS = {
     "greedy_chain": tree.greedy([inc, (dec, double)], objective=neg),
     "brute": tree.brute(([inc, dec], square)),
     "brute_neg": tree.brute(([inc, dec], square), neg),
+    "identity": core.identity,
+    "memoize_calls": counted(core.memoize),
+    # rules named by their numbers: 0 is inc, 1 is dec, 2 is double
+    "greedy_leaf": tree.greedy([(0, 2), (1, 2, 2)], neg, leaf=[inc, dec, double].__getitem__),
+    "brute_leaf": tree.brute(
+        [(0, 2), (1, 2, 2)], neg,
+        leaf=lambda i: branch.yieldify([inc, dec, double][i])),
+    "treeapply_rules": tree.treeapply([(inc, double), dec], {tuple: core.chain, list: largest}),
 }
 BRANCHES = {
     "b_identity": branch.identity,
@@ -161,6 +198,10 @@ BRANCHES = {
     "b_yieldify": branch.yieldify(inc),
     "allresults": tree.allresults(CHOICES),
     "allresults_chain": tree.allresults([inc, (dec, [double, square])]),
+    "allresults_leaf": tree.allresults([(0, 1), 1, (2,)], leaf=[
+        branch5, bposdec, to_n].__getitem__),
+    "b_debug": logged(branch.debug, branch5),
+    "b_onaction": onaction(branch5),
 }
 
 
@@ -213,6 +254,10 @@ def bbranch5_id(e):
         yield e
 
 
+def call_class(cls, *args):
+    return cls(*args)
+
+
 EXPRS = {
     "rm_id": rl.rm_id(is_zero),
     "glom": rl.glom(term, coeff, times),
@@ -233,12 +278,24 @@ EXPRS = {
     "bottom_up_once": traverse.bottom_up_once(rl.flatten),
     "bottom_up_expr": traverse.bottom_up(add_one, expr_fns),
     "top_down_ints": traverse.top_down(ints_down),
+    # what is not the default
+    "rm_id_new": rl.rm_id(is_zero, new=call_class),
+    "sort_new": rl.sort(str, new=call_class),
+    "flatten_new": lambda e: rl.flatten(e, new=call_class),
+    "tools_subs_fns": tools.subs({x: y, y: x, x + 1: z}, fns=expr_fns),
+    "canon_fns": tools.canon(rl.rm_id(is_zero), ints_down, fns=expr_fns),
+    "sall_fns": traverse.sall(zero_symbols, expr_fns),
+    "top_down_fns": traverse.top_down(zero_symbols, expr_fns),
+    "top_down_once_fns": traverse.top_down_once(rl.subs(x, y), expr_fns),
+    "bottom_up_once_fns": traverse.bottom_up_once(zero_symbols, expr_fns),
 }
 EXPR_BRANCHES = {
     "b_top_down": btraverse.top_down(bbranch5),
     "b_top_down_id": btraverse.top_down(bbranch5_id),
     "b_sall": btraverse.sall(bbranch5),
     "b_sall_id": btraverse.sall(bbranch5_id),
+    "b_top_down_fns": btraverse.top_down(bbranch5_id, expr_fns),
+    "b_sall_fns": btraverse.sall(bbranch5_id, expr_fns),
     "b_canon_down": branch.canon(bints_down),
     "b_canon": branch.canon(bbranch5_id),
     "rewrite": rewriterule(p + q, p**q, (p, q)),
@@ -336,6 +393,59 @@ PAIRS = [
 START = [(), ((vx, 10),), ((vx, 1),), ((vx, vy), (vy, 2))]
 
 
+# terms of sympy.unify.core
+TERMS = [
+    1, "a", vx, V(1), CondVariable("even", COND["even"]), CondVariable("big", COND["big"]),
+    C("f", ()), C("f", (1, "a")), C("f", [1, "a"]), C("g", (1, "a")), C("f", (1,)),
+    C("f", (vx, C("g", (CondVariable("big", COND["big"]), vy)))), C("f", [C("g", ("b",))]),
+    C("f", ((),)), (), (1, "a"), (vx, C("f", (vy,))),
+]
+
+
+def occurs(a, b):
+    return ucore.occur_check(dec_term(a), dec_term(b))
+
+
+def equal(a, b):
+    a, b = dec_term(a), dec_term(b)
+    return [a == b, a != b]
+
+
+# sympy.unify.usympy
+X, Y = MatrixSymbol("X", 2, 2), MatrixSymbol("Y", 2, 2)
+nc = symbols("A B", commutative=False)
+F = Function("f")
+OBJECTS = [
+    *ARGS, X, X + Y, X * Y, 2 * X * Y, MatAdd(X, Y, X), MatMul(X, Y, MatAdd(X, Y)),
+    Transpose(X), X**2, S.EmptySet, FiniteSet(1, 2, x), FiniteSet(FiniteSet(1), 2),
+    Interval(0, 1), Interval(0, x, True), Union(Interval(0, 1), Interval(2, 3)),
+    Intersection(FiniteSet(x, y), Interval(0, 1)),
+    Union(Interval(0, 1), Interval(0, 1), evaluate=False), And(x > 0, y > 0), Or(x > 0, y > 0),
+    Not(And(Symbol("a"), Symbol("b"))), Max(x, y), Min(x, y, 2 * z), Max(x, 1), Tuple(x, (y, z)),
+    Tuple(), Eq(x, y), F(x), F(x, F(y)), sin(F(x)), nc[0] * nc[1], nc[0] * nc[1] * x,
+    Mul(nc[0], nc[0], evaluate=False), nc[0] + nc[1], Piecewise((x, x > 0), (y, True)),
+    Lambda(x, x + 1), Integral(x, (x, 0, 1)), Derivative(F(x), x), Pow(2, 3, evaluate=False),
+    Pow(Pow(x, 2, evaluate=False), 1, evaluate=False), S.Half * x, -x, S.true, S.Pi, S.Reals,
+]
+TYPES = {"Add": Add, "Mul": Mul, "Basic": Basic, "Expr": sympy.Expr, "Set": sympy.Set,
+         "MatrixExpr": sympy.MatrixExpr, "Symbol": Symbol,
+         "AssocOp": sympy.core.operations.AssocOp}
+
+
+def tree_of(t):
+    if isinstance(t, Variable):
+        return ["v", t.arg]
+    if isinstance(t, Compound):
+        return ["c", t.op.__name__, [tree_of(a) for a in t.args]]
+    return t
+
+
+def about(e):
+    t = usympy.deconstruct(e)
+    return [usympy.is_associative(t), bool(usympy.is_commutative(t)),
+            usympy.sympy_associative(type(e)), usympy.sympy_commutative(type(e))]
+
+
 def whole(f, e):
     """Whether `f(e)` can be written down: sort and flatten make an atom
     anew without its name or value, and no printer takes what is left."""
@@ -369,6 +479,39 @@ def vectors():
                      ((1,), (2,)), ((1, 2, 3, 4), (5, 6))]:
             out.append(vector("allcombinations", [a, b, mode],
                               lambda a, b, mode: list(ucore.allcombinations(a, b, mode))))
+    for t in TERMS:
+        if not isinstance(t, tuple):
+            out.append(vector("term_str", [enc_term(t)], lambda t: str(dec_term(t))))
+        out.append(vector("term_unpack", [enc_term(t)],
+                          lambda t: enc_term(ucore.unpack(dec_term(t)))))
+        for u in TERMS:
+            out.append(vector("term_eq", [enc_term(t), enc_term(u)], equal))
+            out.append(vector("occur_check", [enc_term(t), enc_term(u)], occurs))
+    # without is_associative and is_commutative
+    for t, u in PAIRS:
+        out.append(vector("unify_plain", [enc_term(t), enc_term(u)], lambda t, u: [
+            [[enc_term(m), enc_term(v)] for m, v in s.items()]
+            for s in ucore.unify(dec_term(t), dec_term(u))]))
+    for it, part in [((10, 20, 30, 40), [[0, 1, 2], [3]]), ((10, 20, 30), [[2], [], [1, 0]]),
+                     ((), []), ((10,), [[0, 0]]), ((10,), [[1]])]:
+        out.append(vector("partition", [it, part], ucore.partition))
+    out.append(vector("util_assoc", [{1: 2, 3: 4}, 1, 5], util_assoc))
+    out.append(vector("util_assoc", [{1: 2, 3: 4}, 0, 5], util_assoc))
+    for t in ([(3, 2), (4, 1)], ((3, [2, 5]), [4, 6]), 7):
+        out.append(vector("treeapply_max_min", [t],
+                          lambda t: tree.treeapply(t, {list: max, tuple: min})))
+        out.append(vector("treeapply_mul_add", [t],
+                          lambda t: tree.treeapply(t, {list: product, tuple: total})))
+        out.append(vector("treeapply_leaf", [t], lambda t: tree.treeapply(
+            t, {list: product, tuple: total}, leaf=neg)))
+    for e in OBJECTS:
+        out.append(vector("deconstruct", [e, x], lambda e, v: tree_of(usympy.deconstruct(e, (v,)))))
+        out.append(vector("construct", [e], usympy.rebuild))
+        out.append(vector("about", [e], about))
+        for name, typ in TYPES.items():
+            out.append(vector("matchtype", [e, name], lambda e, name: [
+                usympy.mk_matchtype(TYPES[name])(t)
+                for t in (e, usympy.deconstruct(e), Variable(e))]))
     a, b, c, d = symbols("a b c d")
     for expr, pattern, variables in [
         (Add(1, 2, 3, evaluate=False), Add(a, c, evaluate=False), (a, c)),
@@ -378,9 +521,22 @@ def vectors():
         (sin(3) * sin(4) * sin(5) + 4 * cos(3) * cos(4),
          a * cos(b) * cos(c) + d * sin(b) * sin(c), (a, b, c, d)),
         (B(S(1), B(S(2), x)), B(a, B(S(2), b)), (a, b)),
+        (X * Y * X, MatMul(X, Y), (X, Y)), (X + Y, MatAdd(X, Transpose(Y)), (X, Y)),
+        (MatAdd(X, Y, Transpose(X)), X + Y, (X, Y)), (FiniteSet(1, 2, 3), FiniteSet(a, 2), (a,)),
+        (FiniteSet(1, 2, 3), FiniteSet(a, b, evaluate=False), (a, b)),
+        (Union(Interval(0, 1), Interval(2, 3)), Union(Interval(a, 1), Interval(2, b)), (a, b)),
+        (nc[0] * nc[1] * nc[0], a * b, (a, b)), (nc[0] * nc[1], a * nc[1], (a,)),
+        (nc[0] * nc[1] * x, a * nc[1], (a,)), (And(x > 0, y > 0), And(a > 0, y > 0), (a,)),
+        (F(x, y), F(a, a), (a,)), (F(x, x), F(a, a), (a,)), (F(x), sin(a), (a,)),
+        (Max(x, y), Max(a, y), (a,)), (Tuple(x, y), Tuple(a, b), (a, b)), (x, a, (a,)),
+        (x + a, a, (a,)), (x**2, x**2, ()),
     ]:
         out.append(vector("usympy", [expr, pattern, *variables],
                           lambda e, p, *v: list(usympy.unify(e, p, {}, v))))
+    for start in ({a: x}, {a: S(1)}, {a: b}, {b: x, a: y}, {x: a}):
+        for expr, pattern in [(x + y, a + b), (B(x, y), B(a, b)), (B(x, y), B(a, a)), (x, a)]:
+            out.append(vector("usympy_from", [expr, pattern, start], lambda e, p, s: list(
+                usympy.unify(e, p, s, (a, b)))))
     return out
 
 

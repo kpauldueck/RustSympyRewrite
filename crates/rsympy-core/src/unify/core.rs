@@ -2,6 +2,7 @@
 //!
 //! The trees are [`Term`]s over leaves of any type that has Python's `==`.
 
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::strategies::Rule;
 use std::fmt;
 use std::iter;
@@ -91,8 +92,8 @@ fn joined<L: fmt::Display>(args: &[Term<L>], f: &mut fmt::Formatter<'_>) -> fmt:
     Ok(())
 }
 
-/// `str(term)`. (Lists and tuples have no `__str__` of their own; they
-/// print here as their items do.)
+/// `str(term)`. (Python writes the items of a list or tuple with `repr`,
+/// which is not known of a leaf here.)
 impl<L: fmt::Display> fmt::Display for Term<L> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -104,7 +105,9 @@ impl<L: fmt::Display> fmt::Display for Term<L> {
             }
             Term::Variable(v) => write!(f, "Variable({v})"),
             Term::CondVariable(v, _) => write!(f, "CondVariable({v})"),
-            Term::Args(_, a) => joined(a, f),
+            Term::Args(Seq::List, a) if a.is_empty() => f.write_str("[]"),
+            Term::Args(Seq::Tuple, a) if a.is_empty() => f.write_str("()"),
+            Term::Args(..) => not_ported("str of a list or tuple in a unify term"),
         }
     }
 }
@@ -308,7 +311,11 @@ fn unify_var<L: Clone + PartialEq + 'static>(
 pub fn occur_check<L: PartialEq>(var: &Term<L>, x: &Term<L>) -> bool {
     var == x
         || match x {
-            Term::Compound(c) => c.args.iter().any(|a| occur_check(var, a)),
+            // occur_check(var, x.args)
+            Term::Compound(c) => {
+                matches!(var, Term::Args(seq, a) if *seq == c.seq && *a == c.args)
+                    || c.args.iter().any(|a| occur_check(var, a))
+            }
             Term::Args(_, a) => a.iter().any(|a| occur_check(var, a)),
             _ => false,
         }
@@ -353,8 +360,12 @@ pub fn allcombinations<T: Clone + PartialEq + 'static>(
 
 /// `partition(it, part)`: the items at these places.
 pub fn partition<T: Clone>(it: &[T], part: &[Vec<usize>]) -> Parts<T> {
+    let item = |i: &usize| match it.get(*i) {
+        Some(x) => x.clone(),
+        None => raise(ErrorKind::IndexError, "tuple index out of range"),
+    };
     part.iter()
-        .map(|ind| ind.iter().map(|i| it[*i].clone()).collect())
+        .map(|ind| ind.iter().map(item).collect())
         .collect()
 }
 

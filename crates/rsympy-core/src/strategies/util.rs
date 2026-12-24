@@ -1,5 +1,6 @@
 //! `sympy.strategies.util`: how a tree is taken apart and put together.
 
+use std::hash::Hash;
 use std::rc::Rc;
 
 use crate::assume::fuzzy_and;
@@ -7,6 +8,8 @@ use crate::construct::{node_with_commutative, raw};
 use crate::error::not_ported;
 use crate::expr::{Data, Expr};
 use crate::generated::{CLASSES, ClassId as C, Tag};
+
+use crate::py::PyDict;
 
 use super::Rule;
 
@@ -47,6 +50,13 @@ pub fn basic_new_class(cls: C, args: Vec<Expr>) -> Expr {
         }
         _ => raw(cls, args),
     }
+}
+
+/// `assoc(d, k, v)`: a copy of the dict with `d[k] = v`.
+pub fn assoc<K: Hash + Eq + Clone, V: Clone>(d: &PyDict<K, V>, k: K, v: V) -> PyDict<K, V> {
+    let mut d = d.clone();
+    d.insert(k, v);
+    d
 }
 
 /// The dictionaries `basic_fns` and `expr_fns`: `op` and `new` in one.

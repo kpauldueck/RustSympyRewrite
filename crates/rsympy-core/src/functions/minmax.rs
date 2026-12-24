@@ -146,7 +146,7 @@ fn min_max_new(cls: C, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
 }
 
 /// `cls(*args, evaluate=False)`.
-fn unevaluated(cls: C, args: Vec<Expr>) -> Expr {
+pub(crate) fn unevaluated(cls: C, args: Vec<Expr>) -> Expr {
     min_max_new(cls, args, Some(false))
 }
 

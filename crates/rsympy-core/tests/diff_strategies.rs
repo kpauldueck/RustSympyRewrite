@@ -11,10 +11,11 @@ use common::{Value, Vector};
 use rsympy_core::py::PyDict;
 use rsympy_core::strategies::branch::{self, BRule, brule};
 use rsympy_core::strategies::tree::{self, Tree};
-use rsympy_core::strategies::util::{basic_fns, expr_fns};
+use rsympy_core::strategies::util::{self, New, basic_fns, expr_fns};
 use rsympy_core::strategies::{Rule, core, rl, rule, tools, traverse};
 use rsympy_core::unify::core::{self as ucore, Seq, Subst, Term, Valid};
-use rsympy_core::unify::{rewrite, usympy};
+use rsympy_core::unify::rewrite;
+use rsympy_core::unify::usympy::{self, Leaf};
 use rsympy_core::{ClassId, ErrorKind, Expr, assumptions, error, functions, numbers, ops};
 use rsympy_num::Int;
 
@@ -95,6 +96,18 @@ fn inc_dec_square() -> Tree<Rule<i64>> {
     ])
 }
 
+fn tuple<F>(v: Vec<Tree<F>>) -> Tree<F> {
+    Tree::Tuple(v)
+}
+
+/// `[(0, 2), (1, 2, 2)]`, with 0 for inc, 1 for dec and 2 for double.
+fn numbered() -> Tree<Rule<i64>> {
+    Tree::List(vec![
+        tuple(vec![leaf(inc()), leaf(double())]),
+        tuple(vec![leaf(dec()), leaf(double()), leaf(double())]),
+    ])
+}
+
 fn int_rule(op: &str) -> Option<Rule<i64>> {
     let pos = || rule(posdec);
     let id = |n: &i64| *n;
@@ -125,6 +138,17 @@ fn int_rule(op: &str) -> Option<Rule<i64>> {
             let both = Tree::Tuple(vec![leaf(dec()), leaf(double())]);
             tree::greedy(&Tree::List(vec![leaf(inc()), both]), neg)
         }
+        "identity" => rule(core::identity),
+        "greedy_leaf" => tree::greedy(&numbered(), neg),
+        "brute_leaf" => tree::brute(&numbered(), neg),
+        "treeapply_rules" => tree::treeapply(
+            &Tree::List(vec![tuple(vec![leaf(inc()), leaf(double())]), leaf(dec())]),
+            &|rules: Vec<Rule<i64>>| {
+                rule(move |n| rules.iter().map(|r| r(n)).max().expect("some rules"))
+            },
+            &core::chain,
+            &Rc::clone,
+        ),
         "brute" => tree::brute(&inc_dec_square(), id),
         "brute_neg" => tree::brute(&inc_dec_square(), neg),
         _ => return None,
@@ -147,6 +171,23 @@ fn int_brule(op: &str) -> Option<BRule<i64>> {
         "b_chain_empty" => branch::chain(vec![]),
         "b_yieldify" => branch::yieldify(inc()),
         "allresults" => tree::allresults(&choices()),
+        "allresults_leaf" => {
+            let b = |i: &usize| match i {
+                0 => b5(),
+                1 => brule(|n| vec![posdec(n)]),
+                _ => brule(|n| (0..*n).collect()),
+            };
+            tree::treeapply(
+                &Tree::List(vec![
+                    tuple(vec![Tree::Leaf(0), Tree::Leaf(1)]),
+                    Tree::Leaf(1),
+                    tuple(vec![Tree::Leaf(2)]),
+                ]),
+                &branch::multiplex,
+                &branch::chain,
+                &b,
+            )
+        }
         "allresults_chain" => {
             let below = Tree::List(vec![leaf(double()), leaf(square())]);
             let both = Tree::Tuple(vec![leaf(dec()), below]);
@@ -163,6 +204,70 @@ fn debug(n: i64) -> Value {
     let out = core::debug(rule(posdec), "posdec", move |s| to.borrow_mut().push_str(s))(&n);
     let written = log.borrow().clone();
     Value::List(vec![int(out), Value::Str(written)])
+}
+
+fn ints(v: impl IntoIterator<Item = i64>) -> Value {
+    Value::List(v.into_iter().map(int).collect())
+}
+
+/// `branch.debug(branch5, file)`: the results and what was written.
+fn branch_debug(n: i64) -> Value {
+    let log = Rc::new(RefCell::new(String::new()));
+    let to = log.clone();
+    let rl = branch::debug(brule(branch5), "branch5", move |s| {
+        to.borrow_mut().push_str(s)
+    });
+    let out = ints(rl(&n));
+    let written = log.borrow().clone();
+    Value::List(vec![out, Value::Str(written)])
+}
+
+/// `branch.onaction(branch5, log)`: the results and what `log` was told.
+fn onaction(n: i64) -> Value {
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let to = log.clone();
+    let rl = branch::onaction(brule(branch5), move |a, b| {
+        to.borrow_mut().push(Value::Tuple(vec![int(*a), int(*b)]));
+    });
+    let out = ints(rl(&n));
+    let told = log.borrow().clone();
+    Value::List(vec![out, Value::List(told)])
+}
+
+/// `counted(memoize)`: the results for n, n, n + 1 and n, and the calls.
+fn memoize_calls(n: i64) -> Value {
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let to = calls.clone();
+    let rl = core::memoize(rule(move |n| {
+        to.borrow_mut().push(*n);
+        posdec(n)
+    }));
+    let out = ints([n, n, n + 1, n].map(|n| rl(&n)));
+    let calls = calls.borrow().clone();
+    Value::List(vec![out, ints(calls)])
+}
+
+/// A nested list and tuple of ints.
+fn int_tree(v: &Value) -> Tree<i64> {
+    match v {
+        Value::Int(i) => Tree::Leaf(i.as_i64().expect("small")),
+        Value::List(l) => Tree::List(l.iter().map(int_tree).collect()),
+        Value::Tuple(l) => Tree::Tuple(l.iter().map(int_tree).collect()),
+        v => panic!("not a tree: {v:?}"),
+    }
+}
+
+fn treeapply(op: &str, v: &Value) -> Value {
+    let max = |v: Vec<i64>| v.into_iter().max().expect("some items");
+    let min = |v: Vec<i64>| v.into_iter().min().expect("some items");
+    let sum = |v: Vec<i64>| v.into_iter().sum::<i64>();
+    let product = |v: Vec<i64>| v.into_iter().product::<i64>();
+    let t = int_tree(v);
+    int(match op {
+        "treeapply_max_min" => tree::treeapply(&t, &max, &min, &|n| *n),
+        "treeapply_mul_add" => tree::treeapply(&t, &product, &sum, &|n| *n),
+        _ => tree::treeapply(&t, &product, &sum, &|n| -n),
+    })
 }
 
 // Rules on SymPy objects.
@@ -208,6 +313,17 @@ fn expr_branch5_id(e: &Expr) -> Vec<Expr> {
     }
 }
 
+/// `new=lambda cls, *args: cls(*args)`.
+fn call_class() -> New<Expr> {
+    Rc::new(|e: &Expr, args| match e.cls() {
+        // (`func` gives an atom back; the classes need a name or value)
+        ClassId::Symbol | ClassId::Integer if args.is_empty() => {
+            error::raise(ErrorKind::TypeError, "missing 1 required argument")
+        }
+        _ => e.func(args),
+    })
+}
+
 fn expr_rule(op: &str) -> Option<Rule<Expr>> {
     let (x, y, z) = (symbol("x"), symbol("y"), symbol("z"));
     let rm_zeros = || rl::rm_id(is_zero, rl::basic_new());
@@ -232,6 +348,19 @@ fn expr_rule(op: &str) -> Option<Rule<Expr>> {
                     .collect(),
             )
         }
+        "tools_subs_fns" => {
+            let x1 = ops::add(&x, &Expr::integer(1));
+            let d = [(x.clone(), y.clone()), (y, x), (x1, z)];
+            tools::subs_with(&d.into_iter().collect(), expr_fns())
+        }
+        "rm_id_new" => rl::rm_id(is_zero, call_class()),
+        "sort_new" => rl::sort(|e| e.to_string(), call_class()),
+        "flatten_new" => rule(|e| rl::flatten_with(e, &call_class())),
+        "canon_fns" => tools::canon(vec![rm_zeros(), rule(ints_down)], expr_fns()),
+        "sall_fns" => traverse::sall(rule(zero_symbols), expr_fns()),
+        "top_down_fns" => traverse::top_down(rule(zero_symbols), expr_fns()),
+        "top_down_once_fns" => traverse::top_down_once(rl::subs(x, y), expr_fns()),
+        "bottom_up_once_fns" => traverse::bottom_up_once(rule(zero_symbols), expr_fns()),
         "tools_subs_empty" => tools::subs(&PyDict::new()),
         "canon" => tools::canon(
             vec![rm_zeros(), rule(rl::flatten), rule(rl::unpack)],
@@ -274,6 +403,8 @@ fn expr_brule(op: &str) -> Option<BRule<Expr>> {
         "b_top_down_id" => top_down(brule(expr_branch5_id), basic_fns()),
         "b_sall" => sall(brule(expr_branch5), basic_fns()),
         "b_sall_id" => sall(brule(expr_branch5_id), basic_fns()),
+        "b_top_down_fns" => top_down(brule(expr_branch5_id), expr_fns()),
+        "b_sall_fns" => sall(brule(expr_branch5_id), expr_fns()),
         "b_canon_down" => branch::canon(vec![brule(|e| vec![ints_down(e)])], &basic_fns()),
         "b_canon" => branch::canon(vec![brule(expr_branch5_id)], &basic_fns()),
         "rewrite" => rewrite(
@@ -324,6 +455,15 @@ enum L {
     Str(String),
 }
 
+impl std::fmt::Display for L {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            L::Int(i) => write!(f, "{i}"),
+            L::Str(s) => f.write_str(s),
+        }
+    }
+}
+
 type T = Term<L>;
 
 fn str_of(v: &Value) -> String {
@@ -346,7 +486,10 @@ fn term(v: &Value) -> T {
         v => panic!("not a list: {v:?}"),
     };
     match str_of(&list[0]).as_str() {
-        "v" => Term::Variable(L::Str(str_of(&list[1]))),
+        "v" => match term(&list[1]) {
+            Term::Leaf(a) => Term::Variable(a),
+            a => panic!("not a name: {a:?}"),
+        },
         "cv" => {
             let name = str_of(&list[1]);
             let even = name == "even";
@@ -416,7 +559,7 @@ impl ucore::Rules<L> for Named {
     }
 }
 
-fn unify(v: &Vector) -> Value {
+fn unify_with(v: &Vector, fns: Rc<dyn ucore::Rules<L>>) -> Value {
     let mut start = Subst::new();
     for pair in &v.args[2..] {
         let Value::List(p) = pair else {
@@ -424,12 +567,96 @@ fn unify(v: &Vector) -> Value {
         };
         start.insert(term(&p[0]), term(&p[1]));
     }
-    let found = ucore::unify(term(&v.args[0]), term(&v.args[1]), start, Rc::new(Named));
+    let found = ucore::unify(term(&v.args[0]), term(&v.args[1]), start, fns);
     let dict = |s: Subst<L>| {
         let pairs = s
             .iter()
             .map(|(k, v)| Value::List(vec![untern(k), untern(v)]));
         Value::List(pairs.collect())
+    };
+    Value::List(found.map(dict).collect())
+}
+
+fn items(v: &Value) -> &[Value] {
+    match v {
+        Value::Tuple(l) | Value::List(l) => l,
+        v => panic!("not a sequence: {v:?}"),
+    }
+}
+
+fn partition(v: &Vector) -> Value {
+    let index = |i: &Value| match i {
+        Value::Int(i) => i.as_i64().expect("small") as usize,
+        v => panic!("not an int: {v:?}"),
+    };
+    let part: Vec<Vec<usize>> = items(&v.args[1])
+        .iter()
+        .map(|p| items(p).iter().map(index).collect())
+        .collect();
+    let parts = ucore::partition(items(&v.args[0]), &part);
+    Value::Tuple(parts.into_iter().map(Value::Tuple).collect())
+}
+
+// `sympy.unify.usympy`.
+
+/// `tree_of`: a deconstructed object.
+fn tree_of(t: &usympy::Term) -> Value {
+    match t {
+        Term::Leaf(Leaf::Expr(e)) => Value::Expr(e.clone()),
+        Term::Variable(Leaf::Expr(e)) => Value::List(vec![text("v"), Value::Expr(e.clone())]),
+        Term::Compound(c) => {
+            let Term::Leaf(Leaf::Type(op)) = &c.op else {
+                panic!("not a class: {:?}", c.op)
+            };
+            let args = c.args.iter().map(tree_of).collect();
+            Value::List(vec![text("c"), text(&op.class_name()), Value::List(args)])
+        }
+        t => panic!("not from an object: {t:?}"),
+    }
+}
+
+/// `about`: what the module says of the class of an object.
+fn about(e: &Expr) -> Value {
+    let t = usympy::deconstruct(e, &[]);
+    let all = [
+        usympy::is_associative(&t),
+        usympy::is_commutative(&t),
+        usympy::sympy_associative(e),
+        usympy::sympy_commutative(e),
+    ];
+    Value::List(all.map(Value::Bool).to_vec())
+}
+
+fn matchtype(e: &Expr, name: &str) -> Value {
+    let is = usympy::mk_matchtype(match name {
+        "Add" => "sympy.core.add.Add",
+        "Mul" => "sympy.core.mul.Mul",
+        "Basic" => "sympy.core.basic.Basic",
+        "Expr" => "sympy.core.expr.Expr",
+        "Set" => "sympy.sets.sets.Set",
+        "MatrixExpr" => "sympy.matrices.expressions.matexpr.MatrixExpr",
+        "Symbol" => "sympy.core.symbol.Symbol",
+        "AssocOp" => "sympy.core.operations.AssocOp",
+        name => panic!("no class {name}"),
+    });
+    let leaf = || Leaf::Expr(e.clone());
+    let terms = [
+        Term::Leaf(leaf()),
+        usympy::deconstruct(e, &[]),
+        Term::Variable(leaf()),
+    ];
+    Value::List(terms.iter().map(|t| Value::Bool(is(t))).collect())
+}
+
+fn unify_objects(v: &Vector, start: &PyDict<Expr, Expr>, variables: &[Expr]) -> Value {
+    let found = usympy::unify(&v.expr(0), &v.expr(1), start, variables);
+    let dict = |s: PyDict<Expr, Expr>| {
+        let pairs = s.iter();
+        Value::Dict(
+            pairs
+                .map(|(k, v)| (Value::Expr(k.clone()), Value::Expr(v.clone())))
+                .collect(),
+        )
     };
     Value::List(found.map(dict).collect())
 }
@@ -454,20 +681,61 @@ fn answer(v: &Vector) -> Value {
     let op = v.op.as_str();
     match op {
         "debug" => return debug(v.int(0).as_i64().expect("small")),
-        "unify" => return unify(v),
+        "unify" => return unify_with(v, Rc::new(Named)),
         "allcombinations" => return allcombinations(v),
         "usympy" => {
             let variables: Vec<Expr> = (2..v.args.len()).map(|i| v.expr(i)).collect();
-            let found = usympy::unify(&v.expr(0), &v.expr(1), &PyDict::new(), &variables);
-            let dict = |s: PyDict<Expr, Expr>| {
-                let pairs = s.iter();
-                Value::Dict(
-                    pairs
-                        .map(|(k, v)| (Value::Expr(k.clone()), Value::Expr(v.clone())))
-                        .collect(),
-                )
+            return unify_objects(v, &PyDict::new(), &variables);
+        }
+        "usympy_from" => {
+            let Value::Dict(pairs) = &v.args[2] else {
+                panic!("not a dict")
             };
-            return Value::List(found.map(dict).collect());
+            let expr = |v: &Value| match v {
+                Value::Expr(e) => e.clone(),
+                v => panic!("not an object: {v:?}"),
+            };
+            let start = pairs.iter().map(|(k, v)| (expr(k), expr(v))).collect();
+            return unify_objects(v, &start, &[symbol("a"), symbol("b")]);
+        }
+        "unify_plain" => return unify_with(v, Rc::new(ucore::NoRules)),
+        "partition" => return partition(v),
+        "term_str" => return Value::Str(term(&v.args[0]).to_string()),
+        "term_unpack" => return untern(&ucore::unpack(term(&v.args[0]))),
+        "term_eq" => {
+            let same = term(&v.args[0]) == term(&v.args[1]);
+            return Value::List(vec![Value::Bool(same), Value::Bool(!same)]);
+        }
+        "occur_check" => {
+            return Value::Bool(ucore::occur_check(&term(&v.args[0]), &term(&v.args[1])));
+        }
+        // a dict of ints; `assoc(d, k, v)` is a copy with `d[k] = v`
+        "util_assoc" => {
+            let Value::Dict(d) = &v.args[0] else {
+                panic!("not a dict")
+            };
+            let pair = |(k, v): &(Value, Value)| match (k, v) {
+                (Value::Int(k), Value::Int(v)) => (k.clone(), v.clone()),
+                p => panic!("not ints: {p:?}"),
+            };
+            let d: PyDict<Int, Int> = d.iter().map(pair).collect();
+            let new = util::assoc(&d, v.int(1).clone(), v.int(2).clone());
+            let pairs = new.iter();
+            return Value::Dict(
+                pairs
+                    .map(|(k, v)| (Value::Int(k.clone()), Value::Int(v.clone())))
+                    .collect(),
+            );
+        }
+        "deconstruct" => return tree_of(&usympy::deconstruct(&v.expr(0), &[v.expr(1)])),
+        "construct" => return Value::Expr(usympy::rebuild(&v.expr(0))),
+        "about" => return about(&v.expr(0)),
+        "matchtype" => return matchtype(&v.expr(0), &str_of(&v.args[1])),
+        "memoize_calls" => return memoize_calls(v.int(0).as_i64().expect("small")),
+        "b_debug" => return branch_debug(v.int(0).as_i64().expect("small")),
+        "b_onaction" => return onaction(v.int(0).as_i64().expect("small")),
+        _ if op.starts_with("treeapply_") && op != "treeapply_rules" => {
+            return treeapply(op, &v.args[0]);
         }
         _ => {}
     }
@@ -493,14 +761,4 @@ fn answer(v: &Vector) -> Value {
 #[test]
 fn strategies_match_sympy() {
     common::run("strategies", answer);
-}
-
-#[test]
-fn branch_debug_and_onaction_see_each_change() {
-    let log = Rc::new(RefCell::new(Vec::new()));
-    let to = log.clone();
-    let rl = branch::onaction(brule(branch5), move |a, b| to.borrow_mut().push((*a, *b)));
-    assert_eq!(rl(&5).collect::<Vec<_>>(), [6, 4]);
-    assert_eq!(rl(&0).collect::<Vec<_>>(), [0]);
-    assert_eq!(*log.borrow(), [(5, 6), (5, 4)]);
 }
