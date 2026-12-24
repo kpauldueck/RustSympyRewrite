@@ -171,8 +171,96 @@ fn default_settings(class: &str) -> Vec<(String, Obj)> {
     p.settings().iter().map(own).collect()
 }
 
+thread_local! {
+    /// `Printer._global_settings`, which all printer classes share.
+    static GLOBAL: Obj = Obj::dict(vec![]);
+}
+
+/// The settings that no printer but those of LaTeX and of pretty has: the
+/// others do not look at the global ones here.
+const GLOBAL_NAMES: [&str; 13] = [
+    "imaginary_unit",
+    "itex",
+    "gothic_re_im",
+    "decimal_separator",
+    "parenthesize_super",
+    "diff_operator",
+    "adjoint_style",
+    "mode",
+    "mat_str",
+    "use_unicode",
+    "wrap_line",
+    "num_columns",
+    "use_unicode_sqrt_char",
+];
+
+pub(super) fn reset() {
+    GLOBAL.with(|d| {
+        if let Obj::Dict(d) = d {
+            d.take();
+        }
+    });
+}
+
+/// `cls._global_settings` for the settings that the class has.
+fn global_settings(class: &str) -> Vec<(String, Obj)> {
+    let mut all = GLOBAL.with(as_settings);
+    if all.is_empty() {
+        return all;
+    }
+    if let Some((k, _)) = all
+        .iter()
+        .find(|(k, _)| !GLOBAL_NAMES.contains(&k.as_str()))
+    {
+        not_ported(format!("the global setting {k}"));
+    }
+    let own = default_settings(class);
+    all.retain(|(k, _)| own.iter().any(|(name, _)| name == k));
+    all
+}
+
+/// `cls.set_global_settings(**settings)`.
+pub(super) fn set_global_settings(mut args: Args) -> Obj {
+    let settings = std::mem::take(&mut args.kw);
+    args.bind([], 0);
+    let global = GLOBAL.with(Clone::clone);
+    for (k, v) in settings {
+        if !matches!(v, Obj::None) {
+            super::pyrun::methods::set_item(&global, &Obj::str(&k), v);
+        }
+    }
+    Obj::None
+}
+
+/// Gives the settings of a call those that `_get_initial_settings` adds.
+pub(crate) fn add_globals(class: &str, args: &mut Args) {
+    for (k, v) in global_settings(class) {
+        if !args.kw.iter().any(|(name, _)| *name == k) {
+            args.kw.push((k, v));
+        }
+    }
+}
+
+/// The settings that `inspect.signature(latex)` shows.
+pub(super) fn latex_defaults() -> Obj {
+    dict(initial_settings("LatexPrinter"))
+}
+
+/// `cls._get_initial_settings()`.
+fn initial_settings(class: &str) -> Vec<(String, Obj)> {
+    let mut all = default_settings(class);
+    for (k, v) in global_settings(class) {
+        let own = all.iter_mut().find(|(name, _)| *name == k);
+        own.expect("one of its own").1 = v;
+    }
+    all
+}
+
 /// `cls.name` for a printer class.
 pub(super) fn class_attribute(target: &str, name: &str) -> Option<Obj> {
+    if name == "_global_settings" && is_printer(target) {
+        return Some(GLOBAL.with(Clone::clone));
+    }
     (name == "_default_settings" && is_printer(target)).then(|| dict(default_settings(target)))
 }
 
@@ -373,7 +461,7 @@ fn init(p: &Rc<PrinterObj>, settings: Option<Obj>) {
         .and_then(|c| classes::own_attribute(c, "_default_settings"));
     let mut all = match own {
         Some(d) => as_settings(&d),
-        None => default_settings(p.class),
+        None => initial_settings(p.class),
     };
     let known = all.len();
     for (k, v) in &given {

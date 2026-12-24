@@ -168,10 +168,12 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
             StrPrinter::vector(settings, name == "vsstrrepr").print_obj(&printed(args))
         }
         "vlatex" => {
+            crate::parsing::printers::add_globals("LatexPrinter", args);
             let settings = latex_settings(args);
             LatexPrinter::vector(settings).doprint_obj(&printed(args))
         }
         "vpprint" => {
+            crate::parsing::printers::add_globals("PrettyPrinter", args);
             let settings = pretty_settings(args);
             PrettyPrinter::vector(settings).doprint(&printed(args))
         }

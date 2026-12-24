@@ -13,7 +13,7 @@ use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::lambdify;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::stringio::StringIO;
+use crate::parsing::stringio::{STRING_IO, StringIO};
 
 const MODULES: [&str; 9] = [
     "inspect",
@@ -78,6 +78,7 @@ impl PyObject for Module {
             ("os" | "os.path", "pardir") => Obj::str(".."),
             ("os" | "os.path", "curdir") => Obj::str("."),
             ("os", "linesep") => Obj::str("\n"),
+            ("io", "StringIO") => dispatch::object(STRING_IO, true),
             (module, name) => dispatch::object(&format!("{module}.{name}"), false),
         })
     }

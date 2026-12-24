@@ -340,6 +340,12 @@ impl PrettyPrinter {
             Obj::Other(crate::parsing::Obj::Run(c)) => {
                 let name = c.class().expect("a class").name.clone();
                 if !printers::is_function_class(c.class().expect("a class")) {
+                    // emptyPrinter
+                    if let Some(text) =
+                        crate::parsing::pyrun::classes::class_text(c.class().expect("a class"))
+                    {
+                        return Pict::from(text);
+                    }
                     not_ported(format!("PrettyPrinter for the class {name}"));
                 }
                 // _print_FunctionClass

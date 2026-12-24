@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use crate::error::{ErrorKind, catch, not_ported, raise};
@@ -89,6 +90,11 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     let path = format!("{module}.{name}");
     if path == "sympy.__version__" {
         return Some(Obj::str("1.14.0"));
+    }
+    if path == "sympy.printing.latex.greek_letters_set" {
+        let letters = crate::generated_printing::GREEK_LETTERS;
+        let letters = letters.iter().map(|s| Obj::str(s)).collect();
+        return Some(Obj::FrozenSet(Rc::new(letters)));
     }
     // (the context whose methods the functions of mpmath are)
     if path == "mpmath.mp" {
