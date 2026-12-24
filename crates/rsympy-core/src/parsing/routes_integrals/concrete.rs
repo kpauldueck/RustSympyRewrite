@@ -179,6 +179,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 ints,
             ))
         }
+        "delta._simplify_delta" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(delta::simplify_delta(&expression(e)))
+        }
         "delta._extract_delta" => {
             let [e, index] = args.bind(["expr", "index"], 2);
             let (delta, rest) = delta::extract_delta(&expression(e), &expression(index));

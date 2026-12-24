@@ -202,6 +202,14 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
     // result with Piecewise.  In this case we won't
     // doit() recursively.
     if is_deep(hints) && !f.is_cls(C::Piecewise) {
+        if f == *e {
+            // the hypergeometric series diverges, which leaves the sum as
+            // the only piece, and SymPy asks it again until Python gives up
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
         return f.doit(hints);
     }
     f

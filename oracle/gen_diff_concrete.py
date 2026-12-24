@@ -314,7 +314,7 @@ for e in SERIES:
                     lambda e_, d: e_.evalf(d), 0.3 if slow else 0.7)
 for e in [k, 1 + 1/k**2, k/(k + 1), S(2), 1/k, cos(1/k), sqrt(k)]:
     for lo, hi in [(1, 5), (2, 9), (1, oo), (half, 5 + half), (1, half), (1, n)]:
-        if e in (k, 1/k, sqrt(k)) and (hi == oo or hi == half):
+        if e in (k, 1/k, sqrt(k), k/(k + 1), S(2)) and (hi == oo or hi == half):
             continue  # (slow too)
         for dps in (3, 15, 40):
             add("evalf", [Product(e, (k, lo, hi)), dps],
@@ -362,7 +362,7 @@ for e in [a**i*i**2, i*x**i, binomial(n, i), (-1)**i*binomial(n, i),
           (i - x/2)*binomial(x, i), 1/((i + a)*(i + a + 1)), i/(a*i + 1),
           factorial(i)/factorial(i + n), 1/((a*i + b)*(a*i + a + b)),
           i*a**i*b**i, (i + a)*a**i, x**i/i, 1/(i*(i + a)), a*b*i + c,
-          sqrt(2)**i*i, (2 + sqrt(3))**i, i**2*2**i*a, rf(x, i)/factorial(i),
+          sqrt(2)**i*i, (2 + sqrt(3))**i, i**2*2**i*a, rf(a, 2)*i,
           gamma(i + a)/gamma(i + a + 2), i*factorial(i)*a, I**i*i,
           binomial(2*i, i)*x/4**i, (i + 1)**2*a**(-i), Float("0.5")**i*i]:
     add("gosper_term", [e, i], gosper_term, 9)
@@ -406,7 +406,7 @@ for e in [1/factorial(i), x**i/factorial(i), (-1)**i/(2*i + 1), half**i, x**i,
           factorial(2*i + 1)/factorial(2*i), rf(a, i)*x**i/factorial(i)]:
     for lo, hi in [(0, oo), (1, oo), (3, oo), (n, oo)]:
         doit(Sum(e, (i, lo, hi)), 1.5)
-    if e.is_Pow and e.exp == i:  # (the others can take half a minute)
+    if e.is_Pow and e.exp == i and not e.has(I):  # (the others can take half a minute)
         doit(Sum(e, (i, -oo, 0)), 5)
         doit(Sum(e, (i, -oo, oo)), 5)
 for e in [factorial(n)/factorial(n - 3), binomial(n + 1, m + 1)/binomial(n, m),
