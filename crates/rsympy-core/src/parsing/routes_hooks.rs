@@ -14,8 +14,8 @@ use super::calls::new_float;
 use super::eval::{Args, basic_class};
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
-use super::routes_gaps::hints;
 use super::routes::{basic, dict, expr, exprs, flag, given, pair, pattern, sympified};
+use super::routes_gaps::hints;
 
 /// `evaluate=...` where None means the default.
 fn evaluate(o: Option<Obj>) -> Option<bool> {

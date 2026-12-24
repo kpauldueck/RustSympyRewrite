@@ -19,13 +19,13 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
-use crate::py::PyDict;
 use crate::parsing::Obj;
 use crate::polys::options::Options;
 use crate::polys::partfrac::Apart;
 use crate::polys::poly::Poly;
 use crate::polys::polyroots::{self, RootsOptions};
 use crate::polys::{PolyOr, numberfields, polytools, rationaltools};
+use crate::py::PyDict;
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -149,21 +149,16 @@ pub fn cancel(e: &Expr) -> Expr {
     polytools::cancel(e)
 }
 
-
-
 /// `factor(e)`.
 pub fn factor(e: &Expr) -> Expr {
     polytools::factor(e)
 }
-
 
 /// A product of Rationals and `I`.
 fn is_gaussian(t: &Expr) -> bool {
     let known = |f: &Expr| f.is_Rational() || f.is_cls(C::ImaginaryUnit);
     t.mul_args().iter().all(known)
 }
-
-
 
 /// `together(e)`.
 pub fn together(e: &Expr) -> Expr {
@@ -175,12 +170,10 @@ pub fn together_deep(e: &Expr) -> Expr {
     rationaltools::together(e, true, true)
 }
 
-
 /// `gcd(a, b)` of two expressions.
 pub fn gcd(a: &Expr, b: &Expr) -> Expr {
     polytools::gcd_expr(a, b)
 }
-
 
 /// `gcd(seq)` of a list.
 pub fn gcd_list(seq: &[Expr]) -> Expr {

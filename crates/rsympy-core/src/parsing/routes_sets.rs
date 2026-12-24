@@ -92,7 +92,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 o => sympify_strict(&o),
             };
-            sets::conditionset::new(&sympify_strict(&sym.expect("required")), &condition, &base_set)
+            sets::conditionset::new(
+                &sympify_strict(&sym.expect("required")),
+                &condition,
+                &base_set,
+            )
         }
         "sympy.sets.contains.Contains" => {
             let [x, s, evaluate] = args.bind(["x", "s", "evaluate"], 2);

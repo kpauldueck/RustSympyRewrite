@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 use crate::basic::SubsArgs;
 use crate::compare::ordered;
 use crate::construct::raw;
+use crate::error::{ErrorKind, catch_any};
 use crate::evalf::{EvalfOptions, n_with};
 use crate::expr::Expr;
 use crate::functions::piecewise::{intervals, piecewise_with};
@@ -20,7 +21,6 @@ use crate::logic::boolalg::{
 };
 use crate::numbers::{num_prec, s};
 use crate::ops;
-use crate::error::{ErrorKind, catch_any};
 use crate::polyhooks;
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
@@ -112,7 +112,6 @@ fn simplify_poly(r: &Expr, dif: &Expr, x: &Expr) -> Expr {
     });
     tried.unwrap_or_else(|_| r.clone())
 }
-
 
 /// `Relational._eval_simplify()`.
 fn relational_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {

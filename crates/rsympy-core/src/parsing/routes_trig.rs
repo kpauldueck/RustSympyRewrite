@@ -10,7 +10,7 @@ use crate::random::{self, Comparison, Region};
 use crate::trigsimp::{self, GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions};
 
 use super::dispatch;
-use super::eval::{Args, basic_class, py_eq, is_plain, sympify_expr, type_error, type_name};
+use super::eval::{Args, basic_class, is_plain, py_eq, sympify_expr, type_error, type_name};
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 use super::routes::{basic, expr, expr_items, flag, given, small, string, sympified};

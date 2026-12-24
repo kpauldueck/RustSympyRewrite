@@ -17,7 +17,7 @@ use rsympy_num::Int;
 use crate::basic::{self, Pattern};
 use crate::compare;
 use crate::ctx;
-use crate::error::{ErrorKind, catch, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expand;
 use crate::expr::Expr;
 use crate::exprtools;
@@ -1362,11 +1362,21 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "hasattr" => match args.pos.as_slice() {
             [Obj::Expr(e), Obj::Str(name)] if is_plain(e) => {
-                let has = catch(|| calls::check_attribute(e, name)).is_ok();
-                // a property may raise AttributeError itself
-                if has && !name.starts_with("is_") && !calls::has_method(name) {
-                    not_ported(format!("hasattr with {name}"));
-                }
+                let has = catch_kind(ErrorKind::AttributeError, || {
+                    calls::check_attribute(e, name)
+                });
+                // no class has one of these as a property, which may raise
+                // an AttributeError itself
+                let method = name.starts_with("_eval_")
+                    || name.starts_with("__")
+                    || calls::has_method(name)
+                    || routes_gaps::has_method(e, name);
+                let has = has.is_some()
+                    && (method
+                        || catch_kind(ErrorKind::AttributeError, || {
+                            calls::expr_attribute(e, name)
+                        })
+                        .is_some());
                 Obj::Bool(has)
             }
             _ => not_ported("hasattr of this object"),
