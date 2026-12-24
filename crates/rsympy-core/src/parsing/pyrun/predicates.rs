@@ -10,13 +10,13 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::parsing::dispatch;
-use crate::parsing::eval::{self, Args};
+use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::pyobj::Obj;
 
 use super::classes::{self, PyClass};
-use super::{derived, nodes};
+use super::{Native, derived, nodes};
 
 pub(super) const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
 pub(super) const RELATION: &str = "sympy.assumptions.relation.binrel.BinaryRelation";
@@ -35,7 +35,209 @@ thread_local! {
     static ADDED: RefCell<Vec<(String, Obj)>> = const { RefCell::new(Vec::new()) };
 }
 
+thread_local! {
+    /// The handlers of the predicates that `register_handler` made: the name
+    /// of each and its classes.
+    static HANDLERS: RefCell<Vec<(String, Vec<Obj>)>> = const { RefCell::new(Vec::new()) };
+    /// The names of such predicates whose classes are forgotten, for good.
+    static STALE: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// What `Q.name.register(*types)` added to predicates of SymPy's own: the
+    /// predicate, the types and the function.
+    static CASES: RefCell<Vec<(Expr, Vec<Obj>, Obj)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// As in a new process.
+pub(super) fn reset() {
+    forget();
+    drop(HANDLERS.take());
+    drop(CASES.take());
+}
+
+/// Whether `register_handler` made this predicate, and its classes are gone.
+pub(in crate::parsing) fn is_stale(name: &str) -> bool {
+    STALE.with(|t| t.borrow().iter().any(|n| n == name))
+}
+
+/// `del Q.name`.
+pub(super) fn delete_q_attribute(name: &str) {
+    let found = ADDED.with(|t| {
+        let mut t = t.borrow_mut();
+        let at = t.iter().position(|(n, _)| n == name);
+        at.map(|i| t.remove(i))
+    });
+    if found.is_none() {
+        raise(
+            ErrorKind::AttributeError,
+            match crate::assumptions::q_attribute(name) {
+                Some(_) => format!("property '{name}' of 'AssumptionKeys' object has no deleter"),
+                None => format!("'AssumptionKeys' object has no attribute '{name}'"),
+            },
+        );
+    }
+    HANDLERS.with(|t| t.borrow_mut().retain(|(n, _)| n != name));
+}
+
+/// The name that `register_handler` and `remove_handler` are given.
+fn key_and_handler(mut args: Args) -> (String, Obj) {
+    let [key, handler] = args.bind(["key", "handler"], 2);
+    let Some(Obj::Str(key)) = key else {
+        not_ported("register_handler with a predicate");
+    };
+    (key.to_string(), handler.expect("required"))
+}
+
+/// `register_handler(key, handler)`, which is deprecated.
+pub(super) fn register_handler(args: Args) -> Obj {
+    let (key, handler) = key_and_handler(args);
+    if crate::assumptions::q_attribute(&key).is_some() {
+        not_ported("register_handler for a predicate of Q");
+    }
+    crate::ctx::warn_deprecated();
+    let known = HANDLERS.with(|t| {
+        let mut t = t.borrow_mut();
+        let slot = t.iter_mut().find(|(n, _)| *n == key);
+        slot.map(|s| s.1.push(handler.clone())).is_some()
+    });
+    if !known {
+        if q_attribute(&key).is_some() {
+            not_ported("register_handler for a predicate of Python code");
+        }
+        let name = crate::vector::point::str_node(&key);
+        let p = crate::construct::raw(C::UndefinedPredicate, vec![name]);
+        set_q_attribute(&key, Obj::Expr(p));
+        HANDLERS.with(|t| t.borrow_mut().push((key, vec![handler])));
+    }
+    Obj::None
+}
+
+/// `remove_handler(key, handler)`, likewise.
+pub(super) fn remove_handler(args: Args) -> Obj {
+    let (key, handler) = key_and_handler(args);
+    crate::ctx::warn_deprecated();
+    HANDLERS.with(|t| {
+        let mut t = t.borrow_mut();
+        let Some((_, all)) = t.iter_mut().find(|(n, _)| *n == key) else {
+            not_ported("remove_handler for this predicate");
+        };
+        match all.iter().position(|h| eval::py_eq(h, &handler)) {
+            Some(i) => drop(all.remove(i)),
+            None => raise(ErrorKind::ValueError, "list.remove(x): x not in list"),
+        }
+    });
+    Obj::None
+}
+
+/// `UndefinedPredicate(name).eval((e,), assumptions)`: what the handlers of
+/// the old kind say.
+pub(crate) fn ask_handlers(name: &str, e: &Expr, assumptions: &Expr) -> Option<bool> {
+    let handlers = HANDLERS.with(|t| {
+        let t = t.borrow();
+        t.iter().find(|(n, _)| n == name).map(|(_, v)| v.clone())
+    })?;
+    if handlers.is_empty() {
+        return None;
+    }
+    if e.python().is_some() {
+        not_ported("a handler of the old kind for a class of Python code");
+    }
+    let line = crate::generated::CLASSES[e.cls() as usize].mro;
+    let names = line.iter().filter_map(|path| path.rsplit('.').next());
+    let names: Vec<&str> = names.collect();
+    let (mut last, mut first): (Option<bool>, Option<bool>) = (None, None);
+    for h in handlers {
+        let Obj::Run(p) = &h else {
+            not_ported("a handler that is no class of Python code");
+        };
+        let c = p
+            .class()
+            .unwrap_or_else(|| not_ported("a handler that is no class"));
+        for name in &names {
+            if c.own_or_inherited(name).is_none() {
+                continue;
+            }
+            let f = classes::attribute(&h, name).expect("it was just found");
+            let given = vec![Obj::Expr(e.clone()), Obj::Expr(assumptions.clone())];
+            let v = eval::call(&f, given, vec![]);
+            last = (!matches!(v, Obj::None)).then(|| v.truthy());
+            match (last, first) {
+                (None, _) => continue,
+                (_, None) => first = last,
+                (a, b) if a != b => raise(ErrorKind::ValueError, "incompatible resolutors"),
+                _ => {}
+            }
+            break;
+        }
+    }
+    last
+}
+
+/// `Q.name.register(*types)` and `Q.name.handler.add(types, f)` for a
+/// predicate of SymPy's own.
+pub(super) fn own_method(p: &Expr, name: &str, args: &Args) -> Option<Obj> {
+    if !p.is_a(Tag::Predicate) || p.python().is_some() {
+        return None;
+    }
+    if p.is_cls(C::UndefinedPredicate) {
+        if name == "register" {
+            type_error("<class 'sympy.assumptions.assume.PredicateMeta'> cannot be dispatched.");
+        }
+        return None;
+    }
+    match name {
+        "register" if args.kw.is_empty() => {
+            let captured = vec![
+                Obj::dict(vec![]),
+                Obj::Expr(p.clone()),
+                Obj::tuple(args.pos.clone()),
+            ];
+            Some(Native::returned(Native::REGISTER, captured))
+        }
+        "add" => {
+            let [types, f] = args.pos.as_slice() else {
+                return None;
+            };
+            let types = dispatch::iterate(types);
+            // (for SymPy's classes the port has the cases of SymPy's own)
+            if !types.iter().any(|t| matches!(t, Obj::Run(_))) {
+                not_ported("a new case of SymPy's predicate for SymPy's classes");
+            }
+            CASES.with(|t| t.borrow_mut().push((p.clone(), types, f.clone())));
+            Some(Obj::None)
+        }
+        _ => None,
+    }
+}
+
+/// What a case that Python code added says; `None` if there is none.
+pub(crate) fn added_case(p: &Expr, args: &[Expr], assumptions: &Expr) -> Option<Option<bool>> {
+    if CASES.with(|t| t.borrow().is_empty()) || !args.iter().any(|a| a.python().is_some()) {
+        return None;
+    }
+    let cases = CASES.with(|t| t.borrow().clone());
+    let args: Vec<Obj> = args.iter().cloned().map(Obj::Expr).collect();
+    let fits = |a: &Obj, t: &Obj| {
+        eval::call_global("isinstance", vec![a.clone(), t.clone()], vec![]).truthy()
+    };
+    let mut found = cases.into_iter().filter(|(q, types, _)| {
+        q == p && types.len() == args.len() && args.iter().zip(types).all(|(a, t)| fits(a, t))
+    });
+    let (_, _, f) = found.next()?;
+    if found.next().is_some() {
+        not_ported("several new cases of SymPy's predicate for these arguments");
+    }
+    let v = catch_kind(ErrorKind::NotImplementedError, || {
+        eval::call(
+            &f,
+            args.clone(),
+            vec![("assumptions".into(), Obj::Expr(assumptions.clone()))],
+        )
+    });
+    Some(v.filter(|v| !matches!(v, Obj::None)).map(|v| v.truthy()))
+}
+
 pub(super) fn forget() {
+    let gone = HANDLERS.take().into_iter().map(|(n, _)| n);
+    STALE.with(|t| t.borrow_mut().extend(gone));
     let added = ADDED.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(added);
 }

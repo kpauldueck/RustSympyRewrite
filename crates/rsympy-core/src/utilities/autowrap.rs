@@ -806,9 +806,23 @@ fn autowrap(args: &mut Args) -> Obj {
         args.extend(missing.iter().map(|m| m.attr("_name")));
         generators::routine(&code_gen, name, &expr, Some(&Obj::list(args)), None)
     });
-    files(&w, std::slice::from_ref(&routine), &helps, "");
+    let made = files(&w, std::slice::from_ref(&routine), &helps, "");
     if class == "DummyWrapper" {
-        not_ported("autowrap with the dummy backend");
+        let dir = w.attr("filepath");
+        if dir.truthy() {
+            // os.mkdir(workdir)
+            if let Err(e) = std::fs::create_dir(text_of(&dir))
+                && e.kind() != std::io::ErrorKind::AlreadyExists
+            {
+                not_ported(format!("a directory for autowrap: {e}"));
+            }
+        }
+        // getattr(__import__(self.module_name), routine.name)
+        let module = made[0].1.trim_end().replace('\n', "\n    ");
+        let name = text_of(&routine.attr("name"));
+        let source = format!("def module():\n    {module}\n    return {name}\n");
+        let module = Obj::Lambda(pyrun::function(&source, vec![]));
+        return dispatch::call(&module, vec![], vec![]);
     }
     compiled(&routine, &helps)
 }
@@ -1073,6 +1087,21 @@ fn method(owner: &str, name: &str, w: &Rc<Inst>, args: &mut Args) -> Option<Obj>
             let [a] = args.bind(["args"], 1);
             let (py_in, py_out) = ufunc_partition(&iterate(&needed(a)));
             Obj::tuple(vec![list(py_in), list(py_out)])
+        }
+        ("CythonCodeWrapper", "_prepare_files") => {
+            let [routine, dir] = args.bind(["routine", "build_dir"], 1);
+            let dir = std::path::PathBuf::from(dir.map_or(".".to_string(), |d| text_of(&d)));
+            let write = |name: &str, text: String| {
+                if let Err(e) = std::fs::write(dir.join(name), text) {
+                    not_ported(format!("OSError: {e}"));
+                }
+            };
+            let (pyx, prefix) = (format!("{}.pyx", module_name(w)), filename(w));
+            let routines = routines_of(Some(Obj::list(vec![needed(routine)])));
+            write(&pyx, dump_pyx(w, &routines, &prefix));
+            let code = format!("{prefix}.{}", class_text(&generator(w), "code_extension"));
+            write("setup.py", cython_setup(w, &pyx, &code));
+            Obj::None
         }
         (_, "_prepare_files" | "_generate_code" | "_process_files" | "wrap_code") => {
             not_ported(format!("{owner}.{name}: it writes files"))

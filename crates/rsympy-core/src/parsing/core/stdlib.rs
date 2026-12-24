@@ -1,0 +1,347 @@
+//! The parts of Python's `io`, `os`, `shutil`, `tempfile`, `textwrap`,
+//! `traceback` and `inspect` that SymPy's own tests use, and SymPy's record of
+//! the temporary files that they make.
+
+use std::any::Any;
+use std::cell::RefCell;
+use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::parsing::dispatch;
+use crate::parsing::eval::{Args, type_error, type_name};
+use crate::parsing::ext::PyObject;
+use crate::parsing::pyobj::Obj;
+use crate::parsing::stringio::{STRING_IO, StringIO};
+use crate::parsing::utilities::textwrap;
+
+const MODULES: [&str; 8] = [
+    "inspect",
+    "io",
+    "os",
+    "os.path",
+    "shutil",
+    "tempfile",
+    "textwrap",
+    "traceback",
+];
+
+const FILES: &str = "sympy.testing.tmpfiles.TmpFileManager.";
+
+/// A module of Python's own.
+struct Module(&'static str);
+
+/// The module with this name, if a part of it is here.
+pub(in crate::parsing) fn module(name: &str) -> Option<Obj> {
+    let name = MODULES.into_iter().find(|m| *m == name)?;
+    Some(Obj::Py(Rc::new(Module(name))))
+}
+
+impl PyObject for Module {
+    fn class(&self) -> &'static str {
+        "builtins.module"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        format!("Module_('{}')", self.0)
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        matches!(other, Obj::Py(p) if p.as_any().downcast_ref::<Module>().is_some_and(|m| m.0 == self.0))
+    }
+
+    fn attribute(&self, name: &str) -> Option<Obj> {
+        Some(match (self.0, name) {
+            ("os", "path") => module("os.path")?,
+            ("os", "F_OK") => Obj::Int(0.into()),
+            ("os" | "os.path", "sep") => Obj::str("/"),
+            ("io", "StringIO") => dispatch::object(STRING_IO, true),
+            (module, name) => dispatch::object(&format!("{module}.{name}"), false),
+        })
+    }
+
+    fn method(&self, name: &str, args: Args) -> Obj {
+        let f = self.attribute(name).expect("every name is one");
+        dispatch::call(&f, args.pos, args.kw)
+    }
+}
+
+/// `TmpFileManager.name`.
+pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Entry(e) = o else { return None };
+    (e.target == FILES.trim_end_matches('.') && matches!(name, "tmp_folder" | "cleanup"))
+        .then(|| dispatch::object(&format!("{FILES}{name}"), false))
+}
+
+/// `pathlib.Path(path)`.
+struct FilePath(String);
+
+impl PyObject for FilePath {
+    fn class(&self) -> &'static str {
+        "pathlib.PosixPath"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        self.0.clone()
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        matches!(other, Obj::Py(p) if p.as_any().downcast_ref::<FilePath>().is_some_and(|m| m.0 == self.0))
+    }
+
+    fn method(&self, name: &str, mut args: Args) -> Obj {
+        // (all text here is UTF-8)
+        if let Some(e) = args.take("encoding")
+            && !matches!(&e, Obj::Str(s) if &**s == "utf-8")
+            && !matches!(e, Obj::None)
+        {
+            not_ported("a file with another encoding");
+        }
+        match name {
+            "read_text" => {
+                args.bind([], 0);
+                Obj::str(&done(std::fs::read_to_string(&self.0)))
+            }
+            "write_text" => {
+                let [data] = args.bind(["data"], 1);
+                let data = text(data);
+                done(std::fs::write(&self.0, &data));
+                Obj::Int((data.chars().count() as i64).into())
+            }
+            _ => not_ported(format!("Path.{name}")),
+        }
+    }
+}
+
+fn text(o: Option<Obj>) -> String {
+    match o {
+        Some(Obj::Str(s)) => s.to_string(),
+        Some(o) => type_error(format!(
+            "expected str, bytes or os.PathLike object, not {}",
+            type_name(&o)
+        )),
+        None => String::new(),
+    }
+}
+
+/// `os.path.join(path, *paths)`.
+fn join(parts: &[String]) -> String {
+    let mut out = String::new();
+    for (i, part) in parts.iter().enumerate() {
+        if i == 0 || part.starts_with('/') {
+            out.clone_from(part);
+            continue;
+        }
+        if !out.is_empty() && !out.ends_with('/') {
+            out.push('/');
+        }
+        out.push_str(part);
+    }
+    out
+}
+
+/// `os.path.split(path)`.
+fn split(path: &str) -> (&str, &str) {
+    let (head, tail) = path.split_at(path.rfind('/').map_or(0, |i| i + 1));
+    match head.trim_end_matches('/') {
+        "" => (head, tail),
+        short => (short, tail),
+    }
+}
+
+/// `os.path.abspath(path)`.
+fn abspath(path: &str) -> String {
+    let mut out = PathBuf::new();
+    for part in cwd().join(path).components() {
+        match part {
+            Component::CurDir => {}
+            // (the root is its own parent)
+            Component::ParentDir => {
+                out.pop();
+            }
+            part => out.push(part),
+        }
+    }
+    shown(&out)
+}
+
+fn shown(path: &Path) -> String {
+    match path.to_str() {
+        Some(s) => s.to_string(),
+        None => not_ported("a path that is no text"),
+    }
+}
+
+/// What went wrong with a file: no part of rsympy catches one.
+fn done<T>(result: std::io::Result<T>) -> T {
+    result.unwrap_or_else(|e| not_ported(format!("OSError: {e}")))
+}
+
+fn cwd() -> PathBuf {
+    done(std::env::current_dir())
+}
+
+thread_local! {
+    /// The directories that `mkdtemp` made: only these are ever deleted.
+    static MADE: RefCell<Vec<PathBuf>> = const { RefCell::new(vec![]) };
+    /// `TmpFileManager.tmp_folders`.
+    static FOLDERS: RefCell<Vec<String>> = const { RefCell::new(vec![]) };
+}
+
+/// `tempfile.mkdtemp(suffix, prefix)`.
+fn mkdtemp(suffix: &str, prefix: &str) -> String {
+    let process = std::process::id();
+    let dir = std::env::temp_dir();
+    let mut n = MADE.with_borrow(Vec::len);
+    let path = loop {
+        let path = dir.join(format!("{prefix}{process}_{n}{suffix}"));
+        match std::fs::create_dir(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
+            made => {
+                done(made);
+                break path;
+            }
+        }
+    };
+    MADE.with_borrow_mut(|made| made.push(path.clone()));
+    shown(&path)
+}
+
+/// `shutil.rmtree(path)`.
+fn rmtree(path: &str) {
+    let full = PathBuf::from(abspath(path));
+    let made = MADE.with_borrow(|made| made.contains(&full));
+    if !made {
+        not_ported("shutil.rmtree of a directory that mkdtemp did not make");
+    }
+    done(std::fs::remove_dir_all(&full));
+}
+
+fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
+    if name == "join" {
+        let parts = std::mem::take(&mut args.pos);
+        let parts: Vec<String> = parts.into_iter().map(|p| text(Some(p))).collect();
+        return Some(Obj::str(&join(&parts)));
+    }
+    if !matches!(
+        name,
+        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "split"
+    ) {
+        return None;
+    }
+    let [path] = args.bind(["path"], 1);
+    let path = text(path);
+    let file = Path::new(&path);
+    Some(match name {
+        "abspath" => Obj::str(&abspath(&path)),
+        "basename" => Obj::str(split(&path).1),
+        "dirname" => Obj::str(split(&path).0),
+        "exists" => Obj::Bool(file.exists()),
+        "isdir" => Obj::Bool(file.is_dir()),
+        "isfile" => Obj::Bool(file.is_file()),
+        _ => Obj::tuple(vec![Obj::str(split(&path).0), Obj::str(split(&path).1)]),
+    })
+}
+
+pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("os.path.") {
+        return path_function(name, &mut args).ok_or(args);
+    }
+    Ok(match target {
+        STRING_IO => {
+            let [initial, newline] = args.bind(["initial_value", "newline"], 0);
+            if newline.is_some() {
+                not_ported("StringIO with a newline");
+            }
+            match initial {
+                None | Some(Obj::None) => StringIO::object("", 0),
+                Some(Obj::Str(s)) => StringIO::object(&s, 0),
+                Some(o) => type_error(format!(
+                    "initial_value must be str or None, not {}",
+                    type_name(&o)
+                )),
+            }
+        }
+        "textwrap.dedent" => {
+            let [s] = args.bind(["text"], 1);
+            match s {
+                Some(Obj::Str(s)) => Obj::str(&textwrap::dedent(&s)),
+                _ => type_error("expected string or bytes-like object"),
+            }
+        }
+        "pathlib.Path" | "pathlib._local.Path" => {
+            let [path] = args.bind(["path"], 1);
+            let path = text(path);
+            if path.is_empty() || path.contains("//") || path.contains("/.") {
+                not_ported("a Path that is written in another way");
+            }
+            Obj::Py(Rc::new(FilePath(path)))
+        }
+        "os.getcwd" => {
+            args.bind([], 0);
+            Obj::str(&shown(&cwd()))
+        }
+        "os.chdir" => {
+            let [path] = args.bind(["path"], 1);
+            done(std::env::set_current_dir(text(path)));
+            Obj::None
+        }
+        "os.access" => {
+            let [path, mode] = args.bind(["path", "mode"], 2);
+            match mode {
+                Some(Obj::Int(n)) if n.is_zero() => Obj::Bool(Path::new(&text(path)).exists()),
+                _ => not_ported("os.access with another mode than F_OK"),
+            }
+        }
+        "os.listdir" => {
+            let [path] = args.bind(["path"], 0);
+            let path = path.map_or(".".to_string(), |p| text(Some(p)));
+            let names = done(std::fs::read_dir(path))
+                .map(|entry| Obj::str(&shown(Path::new(&done(entry).file_name()))));
+            Obj::list(names.collect())
+        }
+        "tempfile.mkdtemp" => {
+            let [suffix, prefix] = args.bind(["suffix", "prefix"], 0);
+            let prefix = prefix.map_or("tmp".to_string(), |p| text(Some(p)));
+            Obj::str(&mkdtemp(&text(suffix), &prefix))
+        }
+        "shutil.rmtree" => {
+            let [path] = args.bind(["path"], 1);
+            rmtree(&text(path));
+            Obj::None
+        }
+        _ => match target.strip_prefix(FILES) {
+            Some("tmp_folder") => {
+                let [name] = args.bind(["name"], 0);
+                let name = text(name);
+                FOLDERS.with_borrow_mut(|f| {
+                    if !f.contains(&name) {
+                        f.push(name.clone());
+                    }
+                });
+                Obj::str(&name)
+            }
+            Some("cleanup") => {
+                args.bind([], 0);
+                for folder in FOLDERS.take() {
+                    rmtree(&folder);
+                }
+                Obj::None
+            }
+            _ => return Err(args),
+        },
+    })
+}
+
+/// An I/O operation on a closed file.
+pub(in crate::parsing) fn closed() -> ! {
+    raise(ErrorKind::ValueError, "I/O operation on closed file")
+}

@@ -59,6 +59,21 @@ pub(crate) static AREA: Area = Area {
 const EVALUATOR: &str = "sympy.utilities.lambdify._EvaluatorPrinter";
 const TENSORFLOW: &str = "sympy.utilities.lambdify._TensorflowEvaluatorPrinter";
 
+/// `mpmath.name`.
+pub(crate) fn mpmath_attribute(name: &str) -> Option<Obj> {
+    namespace::module_attribute("mpmath", name)
+}
+
+/// `mpmath.name(*args)`.
+pub(crate) fn mpmath_function(name: &str, args: Args) -> Result<Obj, Args> {
+    mp::call(name, args)
+}
+
+/// `mpmath.mp.convert(o)`.
+pub(crate) fn mp_convert(o: &Obj) -> Obj {
+    super::core::mpnum::from_value(&mp::converted(o))
+}
+
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some((module, name)) = target.split_once('.') {
         match module {

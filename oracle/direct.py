@@ -8,8 +8,7 @@ call. This gives rsympy the source of a test instead, with the imports and
 helpers of its file: rsympy reads it as Python and runs it, and the test's own
 `assert`s say whether the answers are right. Left out are the tests that SymPy
 skips or expects to fail, and those that need a package that is not
-installed. rsympy gives no warnings, so `with warns_deprecated_sympy():` runs
-its block without asking for one.
+installed.
 
 It fails when an area has fewer tests that pass than `direct_baseline.json`
 says (`--update` raises its numbers). `--show` prints the names of all tests
@@ -40,7 +39,7 @@ del sys.modules["pytest"]  # (docs_examples hides it)
 
 BASELINE = pathlib.Path(__file__).with_name("direct_baseline.json")
 LEFT_OUT = {"XFAIL", "SKIP", "slow", "tooslow", "nocache_fail"}
-# What of `sympy.testing.pytest` is not about warnings, in rsympy's terms.
+# What of `sympy.testing.pytest` rsympy does not have itself, in its terms.
 HELPERS = ast.parse("""
 from sympy.core.parameters import _exp_is_pow
 
@@ -69,8 +68,8 @@ def installed(name):
 
 
 class Rewrite(ast.NodeTransformer):
-    """What rsympy has no part of, in other words: it gives no warnings, and
-    imports only at the top of a file."""
+    """What rsympy has no part of, in other words: it imports only at the top
+    of a file."""
 
     def __init__(self):
         self.imports = []
@@ -112,11 +111,10 @@ class Rewrite(ast.NodeTransformer):
         return node
 
     def visit_With(self, node):
+        # (a warning of a module that is imported)
+        only_imports = all(isinstance(n, (ast.Import, ast.ImportFrom)) for n in node.body)
         self.generic_visit(node)
-        calls = [getattr(getattr(i.context_expr, "func", None), "id", "") for i in node.items]
-        if all(c in ("warns_deprecated_sympy", "warns") for c in calls):
-            return ast.If(ast.Constant(True), node.body, [])
-        return node
+        return ast.If(ast.Constant(True), node.body, []) if only_imports else node
 
 
 def pytest_import(node):
@@ -138,6 +136,9 @@ def made_by(node):
     if isinstance(node, (ast.Import, ast.ImportFrom)):
         return {(a.asname or a.name).split(".")[0] for a in node.names}
     made = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+    # `v.append(...)` makes `v` what it is
+    calls = [n.value.func for n in ast.walk(node) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)]
+    made |= {f.value.id for f in calls if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name)}
     return made | {n.name for n in ast.walk(node) if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
 
 

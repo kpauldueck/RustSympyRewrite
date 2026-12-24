@@ -1,0 +1,121 @@
+//! mpmath's context `mpmath.mp`, whose precision a program may change, and
+//! the methods of its numbers.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use rsympy_mpf::ctx as mp;
+
+use crate::error::not_ported;
+use crate::parsing::dispatch;
+use crate::parsing::eval::Args;
+use crate::parsing::ext::PyObject;
+use crate::parsing::pyobj::Obj;
+use crate::parsing::{ast::Kind, lambdify};
+use crate::relational::CmpOp;
+
+use super::{int, mpnum, required};
+
+/// `mpmath.mp`.
+struct Context;
+
+pub(in crate::parsing) fn context() -> Obj {
+    Obj::Py(Rc::new(Context))
+}
+
+fn is_context(o: &Obj) -> bool {
+    matches!(o, Obj::Py(p) if p.as_any().is::<Context>())
+}
+
+impl PyObject for Context {
+    fn class(&self) -> &'static str {
+        "mpmath.ctx_mp.MPContext"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        "mpmath.mp".to_string()
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        is_context(other)
+    }
+
+    fn attribute(&self, name: &str) -> Option<Obj> {
+        match name {
+            "dps" => Some(int(mp::dps())),
+            "prec" => Some(int(mp::prec())),
+            // (the module has the functions of this context)
+            name => lambdify::mpmath_attribute(name),
+        }
+    }
+
+    fn method(&self, name: &str, args: Args) -> Obj {
+        match self.attribute(name) {
+            Some(f) => dispatch::call(&f, args.pos, args.kw),
+            None => not_ported(format!("mpmath.mp.{name}")),
+        }
+    }
+}
+
+/// `mpmath.mp.name = v`; false if `o` is something else.
+pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    if !is_context(o) {
+        return false;
+    }
+    let n = match v {
+        Obj::Int(n) => n.as_i64(),
+        _ => None,
+    };
+    match (name, n) {
+        ("dps", Some(n)) => mp::set_dps(n),
+        ("prec", Some(n)) => mp::set_prec(n),
+        _ => not_ported(format!("mpmath.mp.{name} = {v:?}")),
+    }
+    true
+}
+
+/// `s.ae(t, rel_eps, abs_eps)`: `ctx.almosteq`.
+fn almosteq(s: &Obj, mut args: Args) -> Obj {
+    let [t, rel, abs] = args.bind(["t", "rel_eps", "abs_eps"], 1);
+    let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
+    let op = |k: Kind, a: &Obj, b: &Obj| mpnum::binop(k, a, b).expect("mpmath's numbers");
+    let size = |o: &Obj| mpnum::unary(None, o).expect("mpmath's numbers");
+    let holds =
+        |c: CmpOp, a: &Obj, b: &Obj| mpnum::order(c, a, b).expect("mpmath's numbers").truthy();
+    let t = lambdify::mp_convert(&required(t));
+    let (rel, abs) = match (given(rel), given(abs)) {
+        (None, None) => {
+            // ctx.ldexp(1, -ctx.prec+4)
+            let eps = mpnum::from_value(&mp::Value::Mpf(rsympy_mpf::mpf_shift(
+                &rsympy_mpf::FONE,
+                4 - mp::prec(),
+            )));
+            (eps.clone(), eps)
+        }
+        (Some(r), None) => (r.clone(), r),
+        (None, Some(a)) => (a.clone(), a),
+        (Some(r), Some(a)) => (r, a),
+    };
+    let diff = size(&op(Kind::Sub, s, &t));
+    if holds(CmpOp::Le, &diff, &abs) {
+        return Obj::Bool(true);
+    }
+    let (abss, abst) = (size(s), size(&t));
+    let largest = if holds(CmpOp::Lt, &abss, &abst) {
+        abst
+    } else {
+        abss
+    };
+    Obj::Bool(holds(CmpOp::Le, &op(Kind::Div, &diff, &largest), &rel))
+}
+
+pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    match name {
+        "ae" if mpnum::value(o).is_some() => Ok(almosteq(o, args)),
+        _ => Err(args),
+    }
+}

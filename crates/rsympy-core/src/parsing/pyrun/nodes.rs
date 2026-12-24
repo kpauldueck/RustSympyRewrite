@@ -36,8 +36,6 @@ thread_local! {
     static PROPERTIES: RefCell<HashMap<u64, (Obj, WildProperty)>> = RefCell::default();
     /// The functions among the attributes of expressions, by their address.
     static FUNCTIONS: RefCell<HashMap<u64, Obj>> = RefCell::default();
-    /// The predicates that `register_handler` added to `Q`, for good.
-    static REGISTERED: RefCell<Vec<String>> = RefCell::default();
     /// Whether an expression holds an object of a class derived from
     /// `Integer`: see [`number_node`].
     static NUMBERS: Cell<bool> = const { Cell::new(false) };
@@ -69,22 +67,6 @@ pub(crate) fn keep(f: &Obj) -> u64 {
 pub(crate) fn kept(at: u64) -> Obj {
     let f = FUNCTIONS.with(|t| t.borrow().get(&at).cloned());
     f.unwrap_or_else(|| not_ported("a function of Python code after its test"))
-}
-
-/// `register_handler(key, handler)`, which is deprecated.
-fn register_handler(args: &Args) -> Obj {
-    match args.pos.first() {
-        Some(Obj::Str(key)) if crate::assumptions::q_attribute(key).is_none() => {
-            REGISTERED.with(|t| t.borrow_mut().push(key.to_string()));
-            Obj::None
-        }
-        _ => not_ported("register_handler for a predicate of Q"),
-    }
-}
-
-/// Whether `register_handler` added this predicate to `Q`.
-pub(in crate::parsing) fn is_registered(name: &str) -> bool {
-    REGISTERED.with(|t| t.borrow().iter().any(|n| n == name))
 }
 
 /// The function `f` of Python code as a property of a `Wild`.
@@ -282,7 +264,7 @@ fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
         t.borrow_mut().entry(i.id).or_insert_with(|| i.clone());
     });
     let names = PythonObject {
-        name: Arc::from(c.name.as_str()),
+        name: c.current_name(),
         class: Rc::as_ptr(c) as *const u8 as u64,
         object: i.id,
         base: cls,
@@ -332,7 +314,7 @@ pub(in crate::parsing) fn function_class(o: &Obj) -> Option<FunctionClass> {
     let i = Instance::of(o.clone(), Obj::tuple(vec![]), vec![]);
     NAMED.with(|t| t.borrow_mut().insert(i.id, i.clone()));
     Some(FunctionClass::Python(Arc::new(PythonObject {
-        name: Arc::from(c.name.as_str()),
+        name: c.current_name(),
         class: Rc::as_ptr(c) as *const u8 as u64,
         object: i.id,
         base,
@@ -537,6 +519,11 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     check_numbers(o, name);
     match own_of(o, name) {
         Some(f) => Ok(eval::call(&f, args.pos, args.kw)),
+        None if let Obj::Expr(p) = o
+            && let Some(v) = predicates::own_method(p, name, &args) =>
+        {
+            Ok(v)
+        }
         None => classes::method(o, name, args),
     }
 }
@@ -619,8 +606,14 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
 /// The functions of `builtins` that look at the object itself get it; the
 /// functions of SymPy get the node.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    if target == "sympy.assumptions.ask.register_handler" {
-        return Ok(register_handler(&args));
+    let args = match super::warns::call(target, args) {
+        Err(args) => args,
+        done => return done,
+    };
+    match target {
+        "sympy.assumptions.ask.register_handler" => return Ok(predicates::register_handler(args)),
+        "sympy.assumptions.ask.remove_handler" => return Ok(predicates::remove_handler(args)),
+        _ => {}
     }
     if let ("builtins.type", [o]) = (target, args.pos.as_slice())
         && let Some(c) = plain(o).and_then(|o| classes::class_of(&o))

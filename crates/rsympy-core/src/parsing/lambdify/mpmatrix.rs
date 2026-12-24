@@ -7,7 +7,7 @@ use rsympy_mpf::{Mpf, mpf_abs, mpf_sum};
 
 use super::super::core::mpnum::{from_value, value};
 use super::super::dispatch;
-use super::super::eval::{index, py_eq, type_name};
+use super::super::eval::{index, py_eq, slice_places, type_name};
 use super::super::instance::Instance;
 use super::super::objects::MPMATRIX;
 use super::super::pyobj::Obj;
@@ -150,17 +150,53 @@ pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
         i.and_then(|i| usize::try_from(i).ok())
             .unwrap_or_else(|| not_ported("an index of an mpmath.matrix like this"))
     };
+    let whole = Obj::Int(0.into());
     let (i, j) = match key {
-        Obj::Tuple(v) if v.len() == 2 => (at(&v[0]), at(&v[1])),
+        Obj::Tuple(v) if v.len() == 2 => (&v[0], &v[1]),
         // (`isinstance(key, int)`, or else it is a pair)
         Obj::Expr(_) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not subscriptable", type_name(key)),
         ),
-        k if all.len() == 1 => (0, at(k)),
-        k if all.iter().all(|r| r.len() == 1) => (at(k), 0),
+        k if all.len() == 1 => (&whole, k),
+        k if all.iter().all(|r| r.len() == 1) => (k, &whole),
         _ => raise(ErrorKind::IndexError, "insufficient indices for matrix"),
     };
+    if matches!(i, Obj::Slice(_)) || matches!(j, Obj::Slice(_)) {
+        let places = |k: &Obj, n: usize, what: &str| -> Vec<usize> {
+            let Obj::Slice(s) = k else {
+                return vec![at(k)];
+            };
+            let bound = |o: &Obj| {
+                if matches!(o, Obj::None) {
+                    return None;
+                }
+                Some(
+                    index(o)
+                        .and_then(|i| i.as_i64())
+                        .unwrap_or_else(|| not_ported("a slice of an mpmath.matrix like this")),
+                )
+            };
+            if bound(&s.0).is_some_and(|i| i < 0) || bound(&s.1).is_some_and(|i| i > n as i64 + 1) {
+                let text = format!("{what} index out of bounds");
+                raise(ErrorKind::IndexError, text);
+            }
+            slice_places(s, n).collect()
+        };
+        let (rows, cols) = (
+            places(i, all.len(), "Row"),
+            places(j, all.first().map_or(0, Vec::len), "Column"),
+        );
+        let entry = |i: usize, j: usize| {
+            let found = all.get(i).and_then(|r| r.get(j)).cloned();
+            found.unwrap_or_else(|| not_ported("a place outside an mpmath.matrix, with a slice"))
+        };
+        return Some(new(rows
+            .iter()
+            .map(|&i| cols.iter().map(|&j| entry(i, j)).collect())
+            .collect()));
+    }
+    let (i, j) = (at(i), at(j));
     let found = all.get(i).and_then(|r| r.get(j)).cloned();
     Some(found.unwrap_or_else(|| raise(ErrorKind::IndexError, "matrix index out of range")))
 }

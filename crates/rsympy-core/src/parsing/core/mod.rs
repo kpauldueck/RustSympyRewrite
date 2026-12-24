@@ -14,6 +14,7 @@ pub(crate) mod held;
 mod helpers;
 pub(crate) mod lra;
 mod misc;
+pub(super) mod mpctx;
 pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
@@ -21,8 +22,9 @@ mod pyhash;
 pub(crate) mod registry;
 mod rules;
 mod sandbox;
-mod sieve;
+pub(super) mod sieve;
 mod small;
+pub(super) mod stdlib;
 pub(crate) mod views;
 
 use crate::expr::Expr;
@@ -62,7 +64,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 16] = [
+    let parts: [Call; 17] = [
         args::call,
         assume::call,
         basics::call,
@@ -79,6 +81,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         sandbox::call,
         sieve::call,
         small::call,
+        stdlib::call,
     ];
     let mut args = args;
     for part in parts {
@@ -99,7 +102,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             Err(args) => args,
         };
     }
-    let parts: [Method; 14] = [
+    let parts: [Method; 15] = [
         assume::method,
         basics::method,
         evalfs::method,
@@ -108,6 +111,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         held::method,
         lra::method,
         misc::method,
+        mpctx::method,
         odd::method,
         registry::method,
         rules::method,
@@ -145,6 +149,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         .or_else(|| extras::attribute(o, name))
         .or_else(|| misc::attribute(o, name))
         .or_else(|| odd::attribute(o, name))
+        .or_else(|| stdlib::attribute(o, name))
 }
 
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {

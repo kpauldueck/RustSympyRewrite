@@ -76,7 +76,7 @@ def importable(module, name):
 
 
 # modules of Python's own whose functions rsympy may know
-MODULES = {"math", "cmath", "itertools", "functools", "operator"}
+MODULES = {"math", "cmath", "itertools", "functools", "operator", "warnings"}
 
 
 def described(o):
@@ -88,8 +88,18 @@ def described(o):
     for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo", "true", "false", "EmptySet", "Reals"):
         if isinstance(name, str) and name in sympy.__all__ and getattr(sympy, name) is o:
             return f"sympy {name}"
+    from sympy.assumptions.assume import global_assumptions
+    if o is global_assumptions:
+        return "function sympy.assumptions.assume.global_assumptions"
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
-    return importable(module, name) if module and name and "." not in name else None
+    if not (module and name and "." not in name):
+        return None
+    if getattr(sys.modules.get(module), name, o) is not o and module.startswith("sympy."):
+        # (a deprecated name: a function around the other one, with its name)
+        for m, there in sorted(sys.modules.items()):
+            if m.startswith("sympy.") and vars(there).get(name) is o:
+                return f"function {m}.{name}"
+    return importable(module, name)
 
 
 class Modules(ast.NodeTransformer):
@@ -250,6 +260,25 @@ def compare_step(want, got):
     return fuzz.compare({k: want.get(k) for k in fuzz.TEXTS}, {k: got.get(k) for k in fuzz.TEXTS})
 
 
+def without_compiler(runs, want):
+    """The numbers of the statements whose answer needs a compiled module.
+    SymPy raises `CodeWrapError` where no C or Fortran compiler (or no Cython)
+    is installed, and what uses its result then has no name to use. rsympy
+    computes such a function itself, so there is no answer of SymPy's to
+    compare it with."""
+    left_out, unmade = set(), set()
+    for i, (code, w) in enumerate(zip(runs, want)):
+        names = [n for n in ast.walk(ast.parse(code)) if isinstance(n, ast.Name)]
+        made = {n.id for n in names if isinstance(n.ctx, ast.Store)}
+        error = (w or {}).get("error")
+        if error == "CodeWrapError" or error == "NameError" and unmade & {n.id for n in names}:
+            left_out.add(i)
+            unmade |= made
+        else:
+            unmade -= made
+    return left_out
+
+
 def report_sessions(made, show=True):
     """Prints what differs; `made` has (name, steps, SymPy's answers).
     Returns how many statements were compared, and for each area the
@@ -260,10 +289,11 @@ def report_sessions(made, show=True):
     found, count, bad = [], 0, collections.Counter()
     for part, got in zip(parts, answers):
         for (name, steps, want), g in zip(part, got):
-            count += len(want)
             runs = [c for k, c in steps if k == "run"]
+            left_out = without_compiler(runs, want)
+            count += len(want) - len(left_out)
             g = [g] * len(want) if isinstance(g, str) else g
-            differs = {i: d for i, w in enumerate(want) if (d := compare_step(w, g[i]))}
+            differs = {i: d for i, w in enumerate(want) if i not in left_out and (d := compare_step(w, g[i]))}
             if differs:
                 found.append((name, steps, want, runs, differs))
     for hashes in "123" if found else "":

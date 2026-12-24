@@ -681,6 +681,9 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if name == "from_index_summation" && entry.target.starts_with("sympy.matrices.expressions.") {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
     }
+    if entry.target == "sympy.sets.sets.Set" && name == "_infimum_key" {
+        return Some(dispatch::object("sympy.sets.sets.Set._infimum_key", false));
+    }
     if evaluates(entry, name) {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
     }

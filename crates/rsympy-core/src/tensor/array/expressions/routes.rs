@@ -77,7 +77,11 @@ pub(crate) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(target) = target.strip_prefix("sympy.tensor.array.expressions.") else {
         return Err(args);
     };
-    let (_, name_) = target.rsplit_once('.').unwrap_or(("", target));
+    let (module, name_) = target.rsplit_once('.').unwrap_or(("", target));
+    if module.starts_with("conv_") {
+        // "module has been renamed by replacing 'conv_' with 'from_' in its name"
+        crate::ctx::warn_deprecated();
+    }
     let first = |args: &Args| -> Expr {
         match args.pos.first() {
             Some(o) => sympify_strict(o),

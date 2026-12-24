@@ -711,7 +711,7 @@ impl Session {
     }
 
     /// Writes what was computed into the objects.
-    fn finish(self) {
+    fn finish(&self) {
         let (mut a, mut b, mut c) = (0, 0, 0);
         loop {
             let g = self.groups.borrow().get(a).cloned();
@@ -1198,7 +1198,11 @@ fn rewriting_method(z: &Session, i: &Inst, name: &str, args: &mut Args) -> Optio
             let [a, b, check] = args.bind(["w1", "w2", "check"], 2);
             let (a, b) = (the_word(&free, &required(a)), the_word(&free, &required(b)));
             let keys = g.with_rewriting(|r| r.add_rule(&a, &b, flag(check, false)));
-            let keys = keys.unwrap_or_else(|e| e.raise());
+            // (what it had worked out before it stopped is kept)
+            let keys = keys.unwrap_or_else(|e| {
+                z.finish();
+                e.raise()
+            });
             Obj::Set(Rc::new(keys.iter().map(word).collect()))
         }
         "reduce" => {
@@ -1455,7 +1459,7 @@ pub(super) fn attribute(i: &Inst, name: &str) -> Option<Obj> {
             "omega" => Some(points(&read_table(i).omega())),
             "n" => Some(point_obj(read_table(i).n())),
             "coset_table_max_limit" => Some(point_obj(coset::MAX_LIMIT)),
-            "max_stack_size" => Some(int(100)),
+            "max_stack_size" => Some(point_obj(coset::max_stack())),
             _ => None,
         },
         REWRITING if name == "is_confluent" => rewriting_method(

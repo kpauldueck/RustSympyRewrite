@@ -33,7 +33,7 @@ fn attribute_error(o: &Obj, name: &str) -> ! {
 }
 
 /// `_parse_symbols(symbols)`.
-fn parse_symbols(o: &Obj) -> Vec<Expr> {
+pub(super) fn parse_symbols(o: &Obj) -> Vec<Expr> {
     let bad = || -> ! {
         raise(
             ErrorKind::GeneratorsError,
