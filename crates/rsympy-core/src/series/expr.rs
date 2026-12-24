@@ -126,6 +126,11 @@ pub fn as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> 
 }
 
 fn compute_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+    if e.is_cls(C::TupleArg) {
+        // TupleArg.as_leading_term
+        let terms = e.args().iter().map(|f| as_leading_term(f, x, logx, cdir));
+        return crate::construct::raw(C::TupleArg, terms.collect());
+    }
     if !e.is_a(Tag::Expr) {
         raise(
             ErrorKind::AttributeError,

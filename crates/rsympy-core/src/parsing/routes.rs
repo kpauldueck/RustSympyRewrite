@@ -1387,6 +1387,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 // no class has one of these as a property, which may raise
                 // an AttributeError itself
                 let method = name.starts_with("_eval_")
+                    || name.starts_with("is_")
                     || name.starts_with("__")
                     || calls::has_method(name)
                     || routes_gaps::has_method(e, name);
