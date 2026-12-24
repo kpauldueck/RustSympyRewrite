@@ -62754,7 +62754,7 @@
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x*exp(x) - 1, x, None)"
+    "text": "_solve_lambert(x*exp(x) - 1, x, gens(x*exp(x) - 1))"
    },
    "args": [
     {
@@ -62766,7 +62766,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -62775,13 +62782,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(LambertW(Integer(1)))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x*exp(x) - 3, x, None)"
+    "text": "_solve_lambert(x*exp(x) - 3, x, gens(x*exp(x) - 3))"
    },
    "args": [
     {
@@ -62793,7 +62800,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -62802,13 +62816,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(LambertW(Integer(3)))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(2*x*exp(3*x) - 5, x, None)"
+    "text": "_solve_lambert(2*x*exp(3*x) - 5, x, gens(2*x*exp(3*x) - 5))"
    },
    "args": [
     {
@@ -62820,7 +62834,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -62829,13 +62850,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(Mul(Rational(1, 3), LambertW(Rational(15, 2))))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x + exp(x), x, None)"
+    "text": "_solve_lambert(x + exp(x), x, gens(x + exp(x)))"
    },
    "args": [
     {
@@ -62847,7 +62868,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -62856,13 +62884,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x + 2**x, x, None)"
+    "text": "_solve_lambert(x + 2**x, x, gens(x + 2**x))"
    },
    "args": [
     {
@@ -62874,7 +62902,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Pow(Integer(2), Symbol('x'))"
+        },
+        {
+         "expr": "Symbol('x')"
+        }
+       ]
       }
      ]
     },
@@ -62883,13 +62918,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(3*x + 5 + 2**(-5*x + 3), x, None)"
+    "text": "_solve_lambert(3*x + 5 + 2**(-5*x + 3), x, gens(3*x + 5 + 2**(-5*x + 3)))"
    },
    "args": [
     {
@@ -62901,7 +62936,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Pow(Integer(2), Mul(Integer(-1), Symbol('x')))"
+        },
+        {
+         "expr": "Symbol('x')"
+        }
+       ]
       }
      ]
     },
@@ -62910,13 +62952,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x**2 - 2**x, x, None)"
+    "text": "_solve_lambert(x**2 - 2**x, x, gens(x**2 - 2**x))"
    },
    "args": [
     {
@@ -62928,7 +62970,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Pow(Integer(2), Symbol('x'))"
+        },
+        {
+         "expr": "Symbol('x')"
+        }
+       ]
       }
      ]
     },
@@ -62937,13 +62986,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x*2**x - 7, x, None)"
+    "text": "_solve_lambert(x*2**x - 7, x, gens(x*2**x - 7))"
    },
    "args": [
     {
@@ -62955,7 +63004,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Pow(Integer(2), Symbol('x'))"
+        },
+        {
+         "expr": "Symbol('x')"
+        }
+       ]
       }
      ]
     },
@@ -62964,13 +63020,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(Mul(Pow(log(Integer(2)), Integer(-1)), LambertW(Mul(Integer(7), log(Integer(2))))))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(log(x) + x - 1, x, None)"
+    "text": "_solve_lambert(log(x) + x - 1, x, gens(log(x) + x - 1))"
    },
    "args": [
     {
@@ -62982,7 +63038,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "log(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -62991,13 +63054,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(Integer(1))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(log(x) - 3*x, x, None)"
+    "text": "_solve_lambert(log(x) - 3*x, x, gens(log(x) - 3*x))"
    },
    "args": [
     {
@@ -63009,7 +63072,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "log(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -63018,13 +63088,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(Mul(Rational(-1, 3), LambertW(Integer(-3))))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x*log(x) - 2, x, None)"
+    "text": "_solve_lambert(x*log(x) - 2, x, gens(x*log(x) - 2))"
    },
    "args": [
     {
@@ -63036,7 +63106,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "log(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -63045,13 +63122,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(exp(LambertW(Integer(2))))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x**x - 2, x, None)"
+    "text": "_solve_lambert(x**x - 2, x, gens(x**x - 2))"
    },
    "args": [
     {
@@ -63063,7 +63140,11 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Pow(Symbol('x'), Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -63072,13 +63153,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x**x - y, x, None)"
+    "text": "_solve_lambert(x**x - y, x, gens(x**x - y))"
    },
    "args": [
     {
@@ -63090,7 +63171,11 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Pow(Symbol('x'), Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -63099,13 +63184,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(a*x + b + exp(c*x), x, None)"
+    "text": "_solve_lambert(a*x + b + exp(c*x), x, gens(a*x + b + exp(c*x)))"
    },
    "args": [
     {
@@ -63117,7 +63202,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Mul(Symbol('c'), Symbol('x')))"
+        }
+       ]
       }
      ]
     },
@@ -63126,13 +63218,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x**2 - 4*exp(x), x, None)"
+    "text": "_solve_lambert(x**2 - 4*exp(x), x, gens(x**2 - 4*exp(x)))"
    },
    "args": [
     {
@@ -63144,7 +63236,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -63153,13 +63252,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(p*exp(x) - x, x, None)"
+    "text": "_solve_lambert(p*exp(x) - x, x, gens(p*exp(x) - x))"
    },
    "args": [
     {
@@ -63171,7 +63270,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -63180,13 +63286,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(2**x + x - 3, x, None)"
+    "text": "_solve_lambert(2**x + x - 3, x, gens(2**x + x - 3))"
    },
    "args": [
     {
@@ -63198,7 +63304,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Pow(Integer(2), Symbol('x'))"
+        },
+        {
+         "expr": "Symbol('x')"
+        }
+       ]
       }
      ]
     },
@@ -63207,13 +63320,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(exp(x) - x**3, x, None)"
+    "text": "_solve_lambert(exp(x) - x**3, x, gens(exp(x) - x**3))"
    },
    "args": [
     {
@@ -63225,7 +63338,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Symbol('x'))"
+        }
+       ]
       }
      ]
     },
@@ -63234,13 +63354,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "error": "NotImplementedError"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x*exp(-x) - Rational(1, 5), x, None)"
+    "text": "_solve_lambert(x*exp(-x) - Rational(1, 5), x, gens(x*exp(-x) - Rational(1, 5)))"
    },
    "args": [
     {
@@ -63252,7 +63372,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+        }
+       ]
       }
      ]
     },
@@ -63261,13 +63388,13 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(Mul(Integer(-1), LambertW(Rational(-1, 5))), Mul(Integer(-1), LambertW(Rational(-1, 5), Integer(-1))))"
    }
   },
   {
    "op": "sympy.solvers.bivariate._solve_lambert",
    "params": {
-    "text": "_solve_lambert(x*exp(-x) + 0.2, x, None)"
+    "text": "_solve_lambert(x*exp(-x) + 0.2, x, gens(x*exp(-x) + 0.2))"
    },
    "args": [
     {
@@ -63279,7 +63406,14 @@
        "expr": "Symbol('x')"
       },
       {
-       "none": null
+       "list": [
+        {
+         "expr": "Symbol('x')"
+        },
+        {
+         "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+        }
+       ]
       }
      ]
     },
@@ -63288,7 +63422,7 @@
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "(Float('-0.16891597349910958', precision=53))"
    }
   },
   {

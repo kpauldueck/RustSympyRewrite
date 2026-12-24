@@ -32,7 +32,7 @@ import tempfile
 import time
 
 import sympy as sp
-from sympy.core.function import AppliedUndef  # noqa: F401 (for eval)
+from sympy.solvers import bivariate
 
 from exprenc import DIFF, _Encoder, dec, enc, fresh_state, value, write
 
@@ -71,6 +71,7 @@ def namespace():
         for s in names.split():
             ns[s] = sp.Symbol(s, **kw)
     ns["f"] = sp.Function("f")
+    ns["gens"] = lambda e: sorted(bivariate._filtered_gens(sp.Poly(e), ns["x"]), key=sp.default_sort_key)
     for module, names in MODULES.items():
         for name in names.split():
             ns[name] = Call(f"sympy.solvers.{module}.{name}")
@@ -1009,7 +1010,7 @@ def problems():
         out.append(f"factor_system({s.partition(']')[0]}])")
     out += POLYSYS_CALLS
     out += [f"decompogen({e}, x)" for e in DECOMPOGEN] + DECOMP_CALLS
-    out += [f"_solve_lambert({e}, x, None)" for e in LAMBERT]
+    out += [f"_solve_lambert({e}, x, gens({e}))" for e in LAMBERT]
     out += NONLIN
     for i, e in enumerate(SOLVESET):
         for j, dom in enumerate(DOMAINS):

@@ -14,7 +14,9 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use common::{Value, Vector};
+use rsympy_core::parsing::ext::DefaultDict;
 use rsympy_core::parsing::{Obj, dispatch};
+use rsympy_core::polys::domains::algebraic_field;
 use rsympy_core::testing;
 use rsympy_solvers::diophantine::solution_set::SolutionSet;
 
@@ -40,9 +42,8 @@ fn obj(v: &Value) -> Obj {
                 }
                 ("set", _) => Obj::Set(Rc::new(all(rest))),
                 ("class", [Value::Str(path)]) => dispatch::object(path, true),
-                ("QQ<>", _) => {
-                    let qq = dispatch::object("sympy.polys.domains.QQ", false);
-                    dispatch::method(&qq, "algebraic_field", all(rest), vec![])
+                ("QQ<>", [Value::Expr(e)]) => {
+                    Obj::Domain(algebraic_field(std::slice::from_ref(e)))
                 }
                 _ => Obj::tuple(all(v)),
             },
@@ -64,17 +65,18 @@ fn text(o: &Obj) -> String {
         v.sort();
         format!("{{{}}}", v.join(", "))
     };
+    let dict = |v: &[(Obj, Obj)]| {
+        let pair = |(k, v): &(Obj, Obj)| format!("({}, {})", text(k), text(v));
+        let pairs: Vec<String> = v.iter().map(pair).collect();
+        format!("dict({})", pairs.join(", "))
+    };
     match o {
         Obj::Expr(e) => testing::encode(e),
         Obj::Int(i) => format!("Integer({i})"),
         Obj::Tuple(v) => format!("({})", join(v)),
         Obj::List(v) => format!("({})", join(&v.borrow())),
         Obj::Set(v) => set(v),
-        Obj::Dict(d) => {
-            let pair = |(k, v): &(Obj, Obj)| format!("({}, {})", text(k), text(v));
-            let pairs: Vec<String> = d.borrow().iter().map(pair).collect();
-            format!("dict({})", pairs.join(", "))
-        }
+        Obj::Dict(d) => dict(&d.borrow()),
         Obj::None => "None".to_string(),
         Obj::Bool(b) => if *b { "True" } else { "False" }.to_string(),
         Obj::Str(s) => format!("'{s}'"),
@@ -89,7 +91,10 @@ fn text(o: &Obj) -> String {
                     set(&s.solutions())
                 )
             }
-            None => format!("{o:?}"),
+            None => match p.as_any().downcast_ref::<DefaultDict>() {
+                Some(d) => dict(&d.0.borrow()),
+                None => format!("{o:?}"),
+            },
         },
         o => format!("{o:?}"),
     }
