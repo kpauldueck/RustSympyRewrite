@@ -81,7 +81,10 @@ fn is_method(o: &Obj, name: &str) -> bool {
 
 /// Whether the class of the object, if it is known, has a `__hash__`.
 pub(super) fn hashable(o: &Obj) -> bool {
-    let class = path_of(o);
+    let class = match o {
+        Obj::Py(p) => Some(p.class().to_string()),
+        o => path_of(o),
+    };
     let class = class.as_deref().filter(|c| is_known(c));
     class.is_none_or(|c| is_function(c, "__hash__"))
 }
