@@ -1,5 +1,7 @@
 //! `matrices/determinant.py`: pivots, determinants and minors.
 
+use std::collections::HashMap;
+
 use super::{Mat, non_square, py_sum, sdm, simp};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
@@ -168,6 +170,9 @@ pub fn det_method(lower: &str) -> &str {
     method
 }
 
+/// Determinants of square matrices, by the entries.
+pub(super) type Minors = HashMap<Vec<Expr>, Expr>;
+
 impl Mat {
     fn e(&self, i: usize, j: usize) -> Expr {
         self.get(i, j)
@@ -334,7 +339,28 @@ impl Mat {
 
     /// `_det_laplace(M)`.
     pub fn det_laplace(&self) -> Expr {
+        self.det_laplace_with(&mut HashMap::new())
+    }
+
+    /// `det_laplace`, which keeps the determinants of the submatrices, by
+    /// their entries, as SymPy's cache does: without that the work grows with
+    /// the factorial of the size.
+    pub(super) fn det_laplace_with(&self, known: &mut Minors) -> Expr {
         self.check_square();
+        let n = self.rows();
+        if n <= 2 {
+            return self.det_laplace_entries(known);
+        }
+        let key = self.flat();
+        if let Some(det) = known.get(&key) {
+            return det.clone();
+        }
+        let det = self.det_laplace_entries(known);
+        known.insert(key, det.clone());
+        det
+    }
+
+    fn det_laplace_entries(&self, known: &mut Minors) -> Expr {
         match self.rows() {
             0 => s::one(),
             1 => self.nth(0),
@@ -342,7 +368,8 @@ impl Mat {
             n => py_sum((0..n).map(|i| {
                 let sign = Expr::integer(if i % 2 == 1 { -1 } else { 1 });
                 let t = ops::reflected::mul(&sign, &self.e(0, i));
-                ops::mul(&t, &self.minor_submatrix_at(Some(0), Some(i)).det_laplace())
+                let minor = self.minor_submatrix_at(Some(0), Some(i));
+                ops::mul(&t, &minor.det_laplace_with(known))
             })),
         }
     }
