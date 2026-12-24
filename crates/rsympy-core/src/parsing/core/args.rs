@@ -13,7 +13,7 @@ use crate::ops;
 use crate::symbol;
 
 use super::super::eval::{Args, sympify_expr, sympify_strict};
-use super::super::instance::{Instance, is_basic};
+use super::super::instance::{Instance, ObjClass, is_basic};
 use super::super::objects;
 use super::super::pyobj::Obj;
 use super::{dict, expr, int, is_none};
@@ -268,7 +268,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         };
     }
     let Obj::Inst(i) = o else { return None };
-    if !is_basic(i) {
+    // (a class of Python code may define both)
+    if !is_basic(i) || matches!(i.class, ObjClass::Python(_)) {
         return None;
     }
     match name {

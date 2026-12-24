@@ -141,6 +141,11 @@ pub fn is_identity(l: &Expr) -> bool {
     signature(l) == expr(l)
 }
 
+/// `l is S.IdentityFunction`, or a `Lambda` like it.
+pub fn is_identity_function(l: &Expr) -> bool {
+    l.is_cls(C::IdentityFunction) || is_identity(l)
+}
+
 /// `self(*args)`: `Lambda.__call__`.
 pub fn call(l: &Expr, args: &[Expr]) -> Expr {
     let n = args.len();

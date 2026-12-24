@@ -6,7 +6,7 @@
 #   ./ci.sh oracle          regenerate the answer key and check it is unchanged
 #   ./ci.sh suite [...]     replay all of SymPy's own tests and print the score
 #                           (needs the recordings; options: docs/PORTING.md)
-#   ./ci.sh suite-record    record SymPy's own tests (about an hour and a half;
+#   ./ci.sh suite-record    record SymPy's own tests (about two hours;
 #                           can be stopped and continued)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #

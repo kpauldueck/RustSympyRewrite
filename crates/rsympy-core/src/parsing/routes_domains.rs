@@ -223,6 +223,7 @@ fn algebraic(k: &Dom, ext: &[Obj]) -> Obj {
     match k {
         Dom::ZZ | Dom::QQ => Obj::Domain(domains::algebraic_field(&ext)),
         Dom::QQI => not_ported("QQ_I.algebraic_field"),
+        Dom::Alg(_) => not_ported("algebraic_field of an algebraic field"),
         k => raise(
             ErrorKind::DomainError,
             format!("Cannot create algebraic field over {}", domains::name(k)),
@@ -588,6 +589,9 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 not_ported("almosteq with a tolerance");
             }
             return Obj::Bool(super::eval::py_eq(&a, &b));
+        }
+        "alg_field_from_poly" | "cyclotomic_field" if !args.kw.is_empty() => {
+            not_ported(format!("{name} with these keywords"));
         }
         _ => {}
     }

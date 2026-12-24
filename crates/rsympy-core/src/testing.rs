@@ -33,7 +33,8 @@ use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::parsing::core::mpnum;
 use crate::parsing::instance::{self, Inst, ObjClass};
-use crate::parsing::{Obj, dispatch, matobj, namespace, objects};
+use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun};
+use crate::polys::options::Options;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
 use crate::symbol;
@@ -612,11 +613,13 @@ impl Parser<'_> {
                             let step = v.get(2).copied().unwrap_or(1);
                             return Val::Obj(Obj::PyRange(v[0], v[1], step));
                         }
-                        "ImmutableDenseNDimArray" => {
+                        "ImmutableDenseNDimArray" if self.peek() == Some(b'(') => {
                             let args = self.objects();
                             return Val::Obj(Obj::Inst(Inst::plain(objects::NDARRAY, args)));
                         }
-                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix") => {
+                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix")
+                            if self.peek() == Some(b'(') =>
+                        {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
                         }
@@ -629,11 +632,64 @@ impl Parser<'_> {
                             self.expect(b')');
                             return Val::Obj(Obj::Method(Rc::new((of, name))));
                         }
-                        name @ ("New_" | "Ref_" | "Shared_" | "Class_") => {
+                        name @ ("New_" | "Ref_" | "Shared_" | "Class_" | "PyFunc_" | "PyClass_"
+                        | "Closure_") => {
                             return match self.numbered(name) {
                                 Obj::Expr(e) => Val::Expr(e),
                                 o => Val::Obj(o),
                             };
+                        }
+                        "Array_" => {
+                            self.expect(b'(');
+                            let typecode = Obj::str(&self.string());
+                            self.expect(b',');
+                            let items = self.value();
+                            let items = self.object(items);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Inst(Inst::new(
+                                objects::ARRAY,
+                                items,
+                                vec![("typecode", typecode)],
+                            )));
+                        }
+                        "numbered_symbols_" => {
+                            // (prefix, cls, start, exclude, args, assumptions)
+                            let args = self.objects();
+                            let [prefix, cls, start, exclude, rest, facts] = args.as_slice() else {
+                                self.fail("numbered_symbols_ of six")
+                            };
+                            let (Obj::Tuple(rest), Obj::Dict(facts)) = (rest, facts) else {
+                                self.fail("the arguments of the symbols")
+                            };
+                            let mut pos =
+                                vec![prefix.clone(), cls.clone(), start.clone(), exclude.clone()];
+                            pos.extend(rest.iter().cloned());
+                            let facts = facts.borrow();
+                            let facts = facts.iter().map(|(k, v)| match k {
+                                Obj::Str(k) => (k.to_string(), v.clone()),
+                                _ => self.fail("an assumption"),
+                            });
+                            let f = dispatch::object(
+                                "sympy.utilities.iterables.numbered_symbols",
+                                false,
+                            );
+                            return Val::Obj(dispatch::call(&f, pos, facts.collect()));
+                        }
+                        // (the views of a dict read as lists of their items)
+                        "Keys_" | "Values_" | "ItemsView_" => {
+                            self.expect(b'(');
+                            let items = self.list();
+                            self.expect(b')');
+                            return Val::Obj(items);
+                        }
+                        "Gen_" => {
+                            self.expect(b'(');
+                            let Obj::List(items) = self.list() else {
+                                unreachable!("a list")
+                            };
+                            self.expect(b')');
+                            let items = items.borrow().clone().into_iter();
+                            return Val::Obj(Obj::Iter(Rc::new(PyIter::new(items))));
                         }
                         "sympy" | "builtins" if self.src.get(self.pos) == Some(&b'.') => {
                             // a class or function by its dotted name, unless
@@ -651,10 +707,13 @@ impl Parser<'_> {
                                     return Val::Obj(Obj::Order(order));
                                 }
                                 let name = path.rsplit('.').next().expect("a name");
-                                let class = path.starts_with("builtins.")
-                                    || name
+                                let class = match path.strip_prefix("builtins.") {
+                                    Some(b) => namespace::builtin(b)
+                                        .is_some_and(|e| e.kind == namespace::NsKind::Type),
+                                    None => name
                                         .trim_start_matches('_')
-                                        .starts_with(|c: char| c.is_ascii_uppercase());
+                                        .starts_with(|c: char| c.is_ascii_uppercase()),
+                                };
                                 return Val::Obj(dispatch::object(path, class));
                             }
                             let path = std::str::from_utf8(&self.src[save..self.pos]);
@@ -665,7 +724,7 @@ impl Parser<'_> {
                             }
                             self.pos = save;
                         }
-                        "Function" => {
+                        "Function" if self.peek() == Some(b'(') => {
                             let args = self.args();
                             if self.peek() != Some(b'(') {
                                 let (name, facts, nargs) = self.function_args(&args);
@@ -689,6 +748,13 @@ impl Parser<'_> {
                                 && !constant(c)
                             {
                                 return Val::Class(Pattern::Class(c));
+                            }
+                            // (an abstract class: Function, Number)
+                            if self.peek() != Some(b'(')
+                                && let Some(o @ Obj::Entry(e)) = namespace::default_global_obj(name)
+                                && e.kind == namespace::NsKind::Type
+                            {
+                                return Val::Obj(o);
                             }
                             self.pos = save;
                             if let Some(o) = self.poly_object() {
@@ -961,8 +1027,8 @@ impl Parser<'_> {
         }
     }
 
-    /// `New_(...)`, `Ref_(...)`, `Shared_(...)` or `Class_(...)`, after the
-    /// name. An object must exist before its attributes are read, since they
+    /// `New_(...)`, `Ref_(...)`, `Shared_(...)`, `Class_(...)`,
+    /// `PyFunc_(...)`, `PyClass_(...)` or `Closure_(...)`, after the name. An object must exist before its attributes are read, since they
     /// can refer to it.
     fn numbered(&mut self, name: &str) -> Obj {
         self.expect(b'(');
@@ -979,6 +1045,8 @@ impl Parser<'_> {
                 .unwrap_or_else(|| self.fail("a number without an object"));
         }
         self.expect(b',');
+        // (what is read now can refer to an object that needs it to be made)
+        self.unmade.push((n, usize::MAX));
         let out = match name {
             "Shared_" => {
                 let o = match self.peek() {
@@ -989,6 +1057,7 @@ impl Parser<'_> {
                         let o = self.object(v);
                         self.expect(b')');
                         instance::set_decoded(n, o.clone());
+                        self.unmade.pop();
                         return known.unwrap_or(o);
                     }
                 };
@@ -1025,9 +1094,29 @@ impl Parser<'_> {
                 }
                 o
             }
+            "PyFunc_" => self.py_function(n, known.is_none()),
+            "PyClass_" => self.py_class(n, known.is_none()),
+            "Closure_" => self.closure(n, known.is_none()),
             _ => match self.new_object(n, known.is_none()) {
                 Obj::Inst(i) if crate::parsing::domainmatrix::is_class(i.path()) => {
                     let made = crate::parsing::domainmatrix::from_instance(&i);
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
+                Obj::Inst(i) if i.path() == objects::OPTIONS => {
+                    let Obj::Dict(d) = i.base() else {
+                        unreachable!("a dict")
+                    };
+                    let (mut gens, mut rest) = (vec![], vec![]);
+                    for (k, v) in d.borrow().iter() {
+                        match (k, v) {
+                            (Obj::Str(k), Obj::Tuple(v)) if &**k == "gens" => gens = v.to_vec(),
+                            (Obj::Str(k), v) => rest.push((k.to_string(), v.clone())),
+                            _ => unreachable!("the names of options"),
+                        }
+                    }
+                    let made = Options::build(&gens, &rest);
+                    let made = Obj::Options(Rc::new(made));
                     instance::set_decoded(n, made.clone());
                     made
                 }
@@ -1039,8 +1128,71 @@ impl Parser<'_> {
                 o => o,
             },
         };
+        self.unmade.pop();
         self.expect(b')');
         known.unwrap_or(out)
+    }
+
+    /// `PyFunc_`'s source, names and default values.
+    fn py_function(&mut self, n: u64, first: bool) -> Obj {
+        let source = self.string();
+        self.expect(b',');
+        let f = pyrun::function(&source, vec![]);
+        if first {
+            instance::set_decoded(n, Obj::Lambda(f.clone()));
+        }
+        f.capture(self.attributes());
+        if self.eat(b',') {
+            let v = self.value();
+            let Obj::Tuple(defaults) = self.object(v) else {
+                self.fail("the default values")
+            };
+            *f.defaults.borrow_mut() = defaults.to_vec();
+        }
+        if self.eat(b',') {
+            *f.keyword_defaults.borrow_mut() = self.attributes();
+        }
+        Obj::Lambda(f)
+    }
+
+    /// `PyClass_`'s source and names.
+    fn py_class(&mut self, n: u64, first: bool) -> Obj {
+        let source = self.string();
+        self.expect(b',');
+        let early = self.attributes();
+        let c = pyrun::classes::class(&source, early);
+        let o = pyrun::classes::object(&c);
+        if first {
+            instance::set_decoded(n, o.clone());
+        }
+        self.expect(b',');
+        c.add_later(self.attributes());
+        o
+    }
+
+    /// `Closure_`'s place in SymPy's source and what it captured.
+    fn closure(&mut self, n: u64, first: bool) -> Obj {
+        let module = self.string();
+        self.expect(b',');
+        let name = self.string();
+        self.expect(b',');
+        // (which of the function objects made there it is)
+        self.int();
+        self.expect(b',');
+        let captured = self.attributes();
+        while self.eat(b',') {
+            self.value();
+        }
+        if !captured.is_empty() || name.contains('<') {
+            not_ported(format!("the function {name} that {module} made"));
+        }
+        // a function of a module
+        let o = pyrun::Native::named(&module, &name)
+            .unwrap_or_else(|| dispatch::object(&format!("{module}.{name}"), false));
+        if first {
+            instance::set_decoded(n, o.clone());
+        }
+        o
     }
 
     /// `{'name': value, ...}`.
@@ -1057,6 +1209,24 @@ impl Parser<'_> {
         out
     }
 
+    /// `New_`'s args and state of a PermutationGroup.
+    fn permutation_group(&mut self, n: u64, first: bool) -> Obj {
+        self.expect(b',');
+        let args = self.value();
+        let Obj::Tuple(args) = self.object(args) else {
+            self.fail("the args of a group")
+        };
+        self.expect(b',');
+        self.unmade.push((n, self.pos));
+        let state = self.attributes();
+        self.unmade.pop();
+        let g = objects::groups::with_state(args.to_vec(), &state);
+        if first {
+            instance::set_decoded(n, g.clone());
+        }
+        g
+    }
+
     /// `New_`'s class, base and attributes.
     fn new_object(&mut self, n: u64, first: bool) -> Obj {
         let class = match self.peek() {
@@ -1064,7 +1234,11 @@ impl Parser<'_> {
                 let path = self.string();
                 match instance::class_row(&path) {
                     Some(row) => ObjClass::Known(row),
+                    None if path == objects::groups::GROUP => {
+                        return self.permutation_group(n, first);
+                    }
                     None if crate::parsing::objects::known(&path)
+                        || path == objects::OPTIONS
                         || crate::parsing::domainmatrix::is_class(&path)
                         || crate::parsing::numberfields::is_class(&path) =>
                     {
@@ -1085,10 +1259,13 @@ impl Parser<'_> {
                             .collect();
                         self.expect(b',');
                         let coordinate = path == "sympy.physics.vector.frame.CoordinateSym";
-                        let start = if coordinate { self.pos } else { usize::MAX };
-                        self.unmade.push((n, start));
+                        if coordinate {
+                            self.unmade.push((n, self.pos));
+                        }
                         let attrs = self.attributes();
-                        self.unmade.pop();
+                        if coordinate {
+                            self.unmade.pop();
+                        }
                         if let Some(e) = instance::decoded(n).filter(|_| first) {
                             return e; // made early
                         }
@@ -1104,10 +1281,7 @@ impl Parser<'_> {
                 self.unmade.push((n, self.pos));
                 let v = self.value();
                 self.unmade.pop();
-                match self.object(v) {
-                    Obj::MadeClass(c) => ObjClass::Made(c),
-                    _ => self.fail("a class"),
-                }
+                ObjClass::of_object(&self.object(v)).unwrap_or_else(|| self.fail("a class"))
             }
         };
         // (a class's attributes can hold an object of the class itself)
@@ -1156,7 +1330,7 @@ impl Parser<'_> {
     /// Makes an object that its own class refers to, from the base that its
     /// text gives after the class.
     fn make_early(&mut self, n: u64) -> Option<Obj> {
-        let (_, start) = *self.unmade.iter().find(|(m, _)| *m == n)?;
+        let (_, start) = *self.unmade.iter().rfind(|(m, _)| *m == n)?;
         if start == usize::MAX {
             not_ported("an object that its own attributes refer to");
         }
@@ -1171,7 +1345,8 @@ impl Parser<'_> {
         let class = self.ident();
         self.expect(b'(');
         let number = self.int().as_i64().and_then(|n| u64::try_from(n).ok());
-        let Some(Obj::MadeClass(c)) = number.and_then(instance::decoded) else {
+        let made = number.and_then(instance::decoded);
+        let Some(made) = made.as_ref().and_then(ObjClass::of_object) else {
             self.fail(&format!("the class {class}"))
         };
         self.skip_to_close();
@@ -1179,7 +1354,7 @@ impl Parser<'_> {
         let base = self.value();
         let base = self.object(base);
         self.pos = back;
-        let o = Obj::Inst(Inst::of_class(ObjClass::Made(c), base));
+        let o = Obj::Inst(Inst::of_class(made, base));
         instance::set_decoded(n, o.clone());
         Some(o)
     }
@@ -1348,6 +1523,7 @@ impl Parser<'_> {
                 (Some(k), Val::Bool(b)) => {
                     facts.push((AssumptionKey::new(k), *b));
                 }
+                (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
@@ -1393,6 +1569,7 @@ impl Parser<'_> {
                     Val::Expr(e) => exclude.push(Pattern::Expr(e)),
                     Val::Class(c) => exclude.push(c),
                     Val::Property(p) => properties.push(p),
+                    Val::Obj(_) => not_ported("a Wild with a Python function as a property"),
                     _ => self.fail("exclude=(expr or class, ...), properties=(prop_..., ...)"),
                 }
             }
@@ -1539,6 +1716,30 @@ fn write_expr(out: &mut String, e: &Expr) {
                 }
                 _ => write_area_node(out, e),
             }
+            return;
+        }
+        // (their args say nothing about `auto` and the order)
+        C::RootSum
+            if let Some(r) = crate::polys::rootoftools::RootSum::of(e).filter(|r| !r.auto) =>
+        {
+            let attrs = [
+                ("poly", Obj::Expr(r.poly.expr())),
+                ("fun", Obj::Expr(r.fun.clone())),
+                ("auto", Obj::Bool(false)),
+            ];
+            instance::write_expr_state(out, e.address(), e.info().path, &[], &attrs);
+            return;
+        }
+        C::GroebnerBasis
+            if let Some(g) = crate::polys::groebner::GroebnerBasis::of(e)
+                .filter(|g| g.opt.order() != rsympy_poly::Order::Lex) =>
+        {
+            let basis = g.basis.iter().map(|p| Obj::Expr(p.expr())).collect();
+            let attrs = [
+                ("_basis", Obj::tuple(basis)),
+                ("_options", Obj::Options(Rc::new(g.opt.clone()))),
+            ];
+            instance::write_expr_state(out, e.address(), e.info().path, &[], &attrs);
             return;
         }
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
@@ -1748,7 +1949,15 @@ fn py_bool(v: bool) -> &'static str {
 /// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
 /// the order they appear.
 pub fn number_objects(text: &str) -> String {
-    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
+    const MARKS: [&str; 7] = [
+        "New_(",
+        "Class_(",
+        "Shared_(",
+        "Ref_(",
+        "PyFunc_(",
+        "PyClass_(",
+        "Closure_(",
+    ];
     if !MARKS.iter().any(|m| text.contains(m)) {
         return text.to_string();
     }

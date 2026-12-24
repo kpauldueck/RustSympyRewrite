@@ -268,7 +268,11 @@ pub(super) fn class_named(cls: C) -> Obj {
     let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),
-        _ => dispatch::object(CLASSES[cls as usize].path, true),
+        _ if name == "Permutation" || name == "AppliedPermutation" => {
+            let path = format!("sympy.combinatorics.permutations.{name}");
+            super::dispatch::object(&path, true)
+        }
+        _ => super::dispatch::object(CLASSES[cls as usize].path, true),
     }
 }
 
@@ -297,8 +301,13 @@ fn number_abc(o: &Obj, target: &str) -> Option<bool> {
 
 /// `isinstance(o, class)`.
 pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
+    if let Obj::Tuple(classes) = class {
+        return classes.iter().any(|c| isinstance(o, c));
+    }
+    if let Some(v) = super::pyrun::isinstance(o, class) {
+        return v;
+    }
     let e = match class {
-        Obj::Tuple(classes) => return classes.iter().any(|c| isinstance(o, c)),
         Obj::UndefFunction(f) => {
             return matches!(o, Obj::Expr(e) if Pattern::Undef(f.clone()).isinstance(e));
         }
@@ -1584,9 +1593,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o @ Obj::Elem(_) if type_name(&o) == "ModularInteger" => {
                 super::dispatch::attribute(&o, "val")
             }
-            // (it truncates towards zero)
-            Obj::Elem(ref e) if let El::Rat(q) = &e.1 => {
-                Obj::Int(if q.is_negative() { q.ceil() } else { q.floor() })
+            // (toward zero)
+            o if let Some(q) = super::polyobj::rational(&o) => {
+                Obj::Int(q.numer().div_rem_trunc(q.denom()).expect("not zero").0)
             }
             Obj::Float(f) => match Int::from_f64_trunc(f) {
                 Some(i) => Obj::Int(i),
@@ -1610,11 +1619,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
-            Obj::Elem(ref e)
-                if name == "float"
-                    && let El::Rat(q) = &e.1 =>
+            o if name == "float"
+                && let Some(q) = super::polyobj::rational(&o) =>
             {
-                Obj::Float(q.to_f64())
+                let x = rounding::py_float(&Expr::rational(q.numer().clone(), q.denom().clone()));
+                if !x.is_finite() {
+                    not_ported("float() of a large PythonMPQ");
+                }
+                Obj::Float(x)
             }
             o @ (Obj::Int(_) | Obj::Bool(_) | Obj::Float(_)) => {
                 let f = match o {
@@ -1674,6 +1686,24 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             best
+        }
+        "print" => {
+            let mut word = |key, default: &str| match given(args.take(key)) {
+                None => default.to_string(),
+                Some(Obj::Str(s)) => s.to_string(),
+                Some(o) => type_error(format!(
+                    "{key} must be None or a string, not {}",
+                    type_name(&o)
+                )),
+            };
+            let (sep, end) = (word("sep", " "), word("end", "\n"));
+            args.take("flush");
+            args.no_more_keywords();
+            let items: Vec<String> = (args.pos.iter())
+                .map(|o| super::pyrun::text(o, "str"))
+                .collect();
+            super::pyrun::print(&(items.join(&sep) + &end));
+            Obj::None
         }
         "sorted" => {
             let key = given(args.take("key"));
@@ -2055,32 +2085,17 @@ pub(super) fn repl(r: Option<Repl>) -> Obj {
     }
 }
 
-/// `query` of `replace`, `find` and `count`.
-pub(crate) fn query(o: &Obj) -> ReplaceQuery<'static> {
+/// `query` of `replace`, `find` and `count`; `filter` is `|e| query(e)`.
+fn query<'a>(o: &Obj, filter: &'a dyn Fn(&Expr) -> bool) -> ReplaceQuery<'a> {
     match o {
-        Obj::Lambda(_) => not_ported("a query that is a Python function"),
-        Obj::Entry(e) if e.kind != NsKind::Type => not_ported("a query that is a Python function"),
+        Obj::Lambda(_) | Obj::Method(_) => ReplaceQuery::Callable(filter),
+        Obj::Run(p) if p.class().is_none() && o.callable() => ReplaceQuery::Callable(filter),
+        Obj::Entry(e) if e.kind == NsKind::Callable => ReplaceQuery::Callable(filter),
+        Obj::Run(_) => not_ported("a query that is a class of Python code"),
         o => match pattern(o) {
             Pattern::Expr(e) => ReplaceQuery::Expr(e),
             class => ReplaceQuery::Type(class),
         },
-    }
-}
-
-/// `value` of `replace`.
-pub(crate) fn replace_value(v: &Obj) -> ReplaceValue<'static> {
-    match v {
-        Obj::UndefFunction(f) => {
-            ReplaceValue::Type(functions::application::FunctionClass::Undefined(f.clone()))
-        }
-        Obj::Entry(en) if en.kind == NsKind::Type => match basic_class(en) {
-            Some(c) if CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1 => {
-                ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
-            }
-            _ => not_ported("replace with this class"),
-        },
-        Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
-        v => ReplaceValue::Expr(sympify_expr(v)),
     }
 }
 
@@ -2248,7 +2263,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "count" => {
             let [q] = args.bind(["query"], 1);
-            int(e.count(&query(&q.expect("required"))) as i64)
+            let q = q.expect("required");
+            let filter = |x: &Expr| eval::call(&q, vec![expr(x.clone())], vec![]).truthy();
+            int(e.count(&query(&q, &filter)) as i64)
         }
         "count_ops" => {
             let [visual] = args.bind(["visual"], 0);
@@ -2286,12 +2303,14 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "find" => {
             let [q, group] = args.bind(["query", "group"], 1);
+            let q = q.expect("required");
+            let filter = |x: &Expr| eval::call(&q, vec![expr(x.clone())], vec![]).truthy();
             if flag(group, false) {
-                let found = crate::matching::find_group(e, &query(&q.expect("required")));
+                let found = crate::matching::find_group(e, &query(&q, &filter));
                 let found = found.into_iter().map(|(e, n)| (expr(e), int(n as i64)));
                 return super::routes_gaps::dict(found.collect());
             }
-            Obj::Set(Rc::new(exprs(e.find(&query(&q.expect("required"))))))
+            Obj::Set(Rc::new(exprs(e.find(&query(&q, &filter)))))
         }
         "has_free" => {
             args.no_more_keywords();
@@ -2359,24 +2378,56 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
                 type_error("an argument to replace() must be a type, an expression or a callable");
             }
+            // What a Python function returns. (`last` tells whether the last
+            // value, that of the whole expression, is a SymPy object: only
+            // for an arg does `func(*args)` sympify it.)
+            let last = std::cell::Cell::new(true);
+            let returned = |r: Obj| {
+                last.set(matches!(r, Obj::Expr(_) | Obj::None));
+                match r {
+                    Obj::None => None,
+                    r => Some(sympify_expr(&r)),
+                }
+            };
+            let filter = |e: &Expr| {
+                last.set(true);
+                eval::call(&q, vec![expr(e.clone())], vec![]).truthy()
+            };
+            let of_expr = |e: &Expr| returned(eval::call(&v, vec![expr(e.clone())], vec![]));
+            let of_args = |a: &[Expr]| returned(eval::call(&v, exprs(a.to_vec()), vec![]));
+            let of_match = |m: &crate::matching::Kwargs| {
+                let kw = m.iter().map(|(k, x)| (k.to_string(), expr(x.clone())));
+                returned(eval::call(&v, vec![], kw.collect()))
+            };
+            let query = query(&q, &filter);
             let value = match &v {
                 Obj::UndefFunction(f) => {
                     ReplaceValue::Type(functions::application::FunctionClass::Undefined(f.clone()))
                 }
-                Obj::Entry(en) if en.kind == NsKind::Type => match basic_class(en) {
-                    Some(c) if CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1 => {
-                        ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
-                    }
-                    _ => not_ported("replace with this class"),
+                Obj::Entry(en)
+                    if matches!(query, ReplaceQuery::Type(_))
+                        && basic_class(en).is_some_and(|c| {
+                            CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1
+                        }) =>
+                {
+                    let c = basic_class(en).expect("checked");
+                    ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
+                }
+                v if v.as_expr().is_none() && v.callable() => match query {
+                    ReplaceQuery::Type(_) => ReplaceValue::Args(&of_args),
+                    ReplaceQuery::Expr(_) => ReplaceValue::Keywords(&of_match),
+                    ReplaceQuery::Callable(_) => ReplaceValue::Callable(&of_expr),
                 },
-                Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            let (e, changes) = crate::matching::replace(e, &query(&q), &value, options);
-            if flag(map, false) {
-                return Obj::tuple(vec![expr(e), repl(Some(changes))]);
+            let (new, changes) = crate::matching::replace(e, &query, &value, options);
+            if !last.get() {
+                not_ported("replace() that gives a Python object");
             }
-            expr(e)
+            if flag(map, false) {
+                return Obj::tuple(vec![expr(new), repl(Some(changes))]);
+            }
+            expr(new)
         }
         "round" => {
             let [n] = args.bind(["n"], 0);

@@ -73,6 +73,7 @@ pub mod parser;
 pub mod protocol;
 pub mod pyobj;
 pub mod pyrepr;
+pub mod pyrun;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;
@@ -84,7 +85,7 @@ use crate::py::PyDict;
 pub(crate) use calls::class_has_attribute as has_attribute;
 pub use eval::call_global;
 pub use namespace::Namespace;
-pub use pyobj::Obj;
+pub use pyobj::{Obj, PyIter};
 pub use routes_printing::doprint;
 
 /// `sympify(text)` of a Python string.

@@ -88,7 +88,10 @@ fn rewrite_node(e: &Expr, pattern: &[Pattern], rule: &str, deep: bool, hints: &H
             return rewritten;
         }
     }
-    if args.is_empty() {
+    // (a unit loses its `is_prefixed` in `func`, but the `Pow` or `Mul` that is
+    // made with it is equal to one in SymPy's cache, which has the unit
+    // that was there before)
+    if args.is_empty() || (e.is_cls(C::Quantity) && args == e.args()) {
         return e.clone();
     }
     e.func(args)

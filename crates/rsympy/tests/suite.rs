@@ -30,20 +30,21 @@
 //! so a crash or an endless loop costs one event: the worker is started
 //! again behind it.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use rsympy::core::assumptions::set_global_assumptions;
 use rsympy::core::kind::Kind;
 use rsympy::core::matrices::simp::with_dotprodsimp;
-use rsympy::core::parsing::alike::alike;
+use rsympy::core::parsing::alike::{alike, alike_unordered};
 use rsympy::core::parsing::{self, Obj, dispatch, ext, instance, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
@@ -55,6 +56,8 @@ const LIMIT: u64 = 10;
 const STACK: usize = 512 << 20;
 /// Address space of a worker, in KiB (`ulimit -v`).
 const MEMORY: u64 = 6 << 20;
+/// How many events a worker is given at once.
+const BLOCK: usize = 4000;
 /// Recordings that are too large for git (they are in .gitignore): loops
 /// over hundreds of thousands of numbers. `./ci.sh suite-record` makes them,
 /// and only `./ci.sh suite` replays them.
@@ -264,15 +267,10 @@ fn decode_value(j: &Json) -> Obj {
     }
 }
 
-/// A recorded code printer, by its settings: what else it holds follows from
-/// them, or (`module_imports`) does not change what it prints.
-fn printer(v: &Json) -> Option<Obj> {
-    let target = v[0].as_str().expect("a type");
-    if !target.starts_with("sympy.printing.") {
-        return None;
-    }
-    let text = v[1].as_str().expect("text");
-    let start = text.find("'_settings': {")? + "'_settings': ".len();
+/// The dict that the attribute `name` of an object is, in the object's text.
+fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    let mark = format!("'{name}': {{");
+    let start = text.find(&mark)? + mark.len() - 1;
     let (mut depth, mut quote, mut escaped) = (0, None, false);
     let end = text[start..].char_indices().find_map(|(i, c)| {
         match (quote, c) {
@@ -287,9 +285,35 @@ fn printer(v: &Json) -> Option<Obj> {
         }
         (depth == 0).then_some(start + i + 1)
     })?;
-    let settings = &text[start..end];
+    Some(&text[start..end])
+}
+
+/// A recorded code printer, by its settings: what else it holds follows from
+/// them, or (`module_imports`) does not change what it prints.
+fn printer(v: &Json) -> Option<Obj> {
+    let target = v[0].as_str().expect("a type");
+    if !target.starts_with("sympy.printing.") {
+        return None;
+    }
+    let text = v[1].as_str().expect("text");
+    let settings = attribute(text, "_settings")?;
     if settings.contains("New_(") || settings.contains("Ref_(") {
         return None;
+    }
+    // (the constructor takes these out of the settings)
+    if let Some(aliases) = attribute(text, "type_aliases") {
+        const DEFAULT: [&str; 6] = [
+            "real",
+            "float64",
+            "complex",
+            "complex128",
+            "integer",
+            "intc",
+        ];
+        let mut names = aliases.split("'text': '").skip(1);
+        if !names.all(|n| DEFAULT.contains(&n.split('\'').next().unwrap_or_default())) {
+            return None;
+        }
     }
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");
@@ -424,7 +448,8 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::encode(o)]}),
-        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
+        Obj::MadeClass(_) | Obj::Run(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
+        Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();
             let module = if m.cls.is_sparse() { "sparse" } else { "dense" };
@@ -513,19 +538,74 @@ fn renumber(text: &str, key: &str, inputs: &HashSet<u64>) -> String {
 /// [`renumber`]s the Dummies and the counts of the frames.
 fn number_all(text: &str, ev: &Json) -> String {
     let text = renumber(text, KEY, &input_numbers(ev, KEY));
-    renumber(&text, FRAME_KEY, &input_numbers(ev, FRAME_KEY))
+    let text = renumber(&text, FRAME_KEY, &input_numbers(ev, FRAME_KEY));
+    number_hashes(&text, ev)
+}
+
+/// The places of the digits in names like `result_5397460570204848505`, which
+/// codegen.py makes from `hash(expr)`, or of the numbers that the recorder
+/// wrote for them.
+fn hash_names(text: &str) -> Vec<std::ops::Range<usize>> {
+    let mut found: Vec<_> = ["result_", "out_"]
+        .iter()
+        .flat_map(|key| {
+            text.match_indices(key)
+                .map(move |(i, _)| (i, i + key.len()))
+        })
+        .filter(|(i, _)| {
+            let before = text[..*i].chars().next_back();
+            !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
+        })
+        .map(|(_, at)| {
+            let digits = text[at..].bytes().take_while(u8::is_ascii_digit).count();
+            at..at + digits
+        })
+        .filter(|r| !r.is_empty())
+        .collect();
+    found.sort_by_key(|r| r.start);
+    found
+}
+
+/// Numbers the hash values in the names of an answer as the recorder does:
+/// after those of the inputs, in the order they appear.
+fn number_hashes(text: &str, ev: &Json) -> String {
+    let names = hash_names(text);
+    if names.is_empty() {
+        return text.to_string();
+    }
+    let inputs = json!([ev["f"], ev["a"], ev["k"]]).to_string();
+    let known = hash_names(&inputs).into_iter();
+    let known = known.filter_map(|r| inputs[r].parse::<usize>().ok()).max();
+    let mut seen: Vec<&str> = Vec::new();
+    let mut out = String::with_capacity(text.len());
+    let mut done = 0;
+    for r in names.into_iter().filter(|r| r.len() >= 10) {
+        let digits = &text[r.clone()];
+        let at = seen.iter().position(|x| *x == digits).unwrap_or_else(|| {
+            seen.push(digits);
+            seen.len() - 1
+        });
+        out.push_str(&text[done..r.start]);
+        out.push_str(&(known.unwrap_or(0) + at + 1).to_string());
+        done = r.end;
+    }
+    out.push_str(&text[done..]);
+    out
 }
 
 /// The key that sorts the items of a set: the text without the numbers of its
 /// objects (`_set_key` in oracle/suite/codec.py).
 fn set_key(item: &Json) -> (String, String) {
-    const MARKS: [&str; 6] = [
+    const MARKS: [&str; 9] = [
         "dummy_index=",
         "New_(",
         "Class_(",
         "Shared_(",
         "Ref_(",
         "Count_(",
+        "PyFunc_(",
+        "PyClass_(",
+        "Closure_(",
     ];
     let text = item.to_string();
     let mut key = String::with_capacity(text.len());
@@ -543,6 +623,12 @@ fn set_key(item: &Json) -> (String, String) {
     (key, text)
 }
 
+thread_local! {
+    /// Whether the event says (`u`) that SymPy fills its dicts in an order
+    /// that hangs on hash values.
+    static ANY_ORDER: Cell<bool> = const { Cell::new(false) };
+}
+
 /// Whether two recorded values are the same: the same text, or the same
 /// objects (a Float has more than one spelling of its digits).
 fn same(got: &Json, want: &Json) -> bool {
@@ -554,6 +640,15 @@ fn same(got: &Json, want: &Json) -> bool {
             && want.get("error").is_none()
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
+    // (a view of a dict is a list of its items here)
+    if let Some(y) = want.get("obj")
+        && y[0]
+            .as_str()
+            .is_some_and(|c| c.starts_with("builtins.dict_"))
+    {
+        let view = || encode(&testing::parse_object(y[1].as_str().expect("a text")));
+        return catch(view).is_ok_and(|y| same(got, &y));
+    }
     if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj"))
         && !x[1].is_string()
     {
@@ -564,25 +659,14 @@ fn same(got: &Json, want: &Json) -> bool {
         want.as_object().and_then(|o| o.iter().next()),
     ) {
         (Some((a, x)), Some((b, y))) if a == b && a == "obj" => {
-            let read = |v: &Json| {
-                let text = v[1].as_str().expect("text");
-                catch(|| {
-                    let o = testing::parse_obj(text)?;
-                    testing::with_sorted_terms(|| testing::encode_obj(&o))
-                })
-            };
-            if instance::is_instance(x[1].as_str().expect("a text")) {
-                let read = |v: &Json| {
-                    instance::forget();
-                    testing::parse_object(v[1].as_str().expect("a text"))
-                };
-                return x[0] == y[0] && catch(|| alike(&read(x), &read(y))).unwrap_or(false);
-            }
-            x[0] == y[0] && matches!((read(x), read(y)), (Ok(Some(x)), Ok(Some(y))) if x == y)
+            let text = |v: &Json| v[1].as_str().expect("a text").to_string();
+            x[0] == y[0] && same_text(&text(x), &text(y))
         }
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
             // (sorted by their text, and a class has more than one spelling)
-            (Json::Array(x), Json::Array(y)) if a == "set" || a == "fset" => {
+            (Json::Array(x), Json::Array(y))
+                if a == "set" || a == "fset" || a == "dict" && ANY_ORDER.get() =>
+            {
                 let mut rest: Vec<&Json> = y.iter().collect();
                 x.len() == y.len()
                     && x.iter().all(|p| {
@@ -608,7 +692,8 @@ fn same(got: &Json, want: &Json) -> bool {
                                 testing::encode(&x) == testing::encode(&y)
                             })
                     }
-                    _ => false,
+                    // (an object, or a function: no expression by itself)
+                    _ => same_text(x, y),
                 }
             }
             _ => false,
@@ -622,9 +707,39 @@ fn same(got: &Json, want: &Json) -> bool {
     }
 }
 
+/// [`same`] for the texts of two objects.
+fn same_text(x: &str, y: &str) -> bool {
+    let read = |text: &str| {
+        catch(|| {
+            let o = testing::parse_obj(text)?;
+            testing::with_sorted_terms(|| testing::encode_obj(&o))
+        })
+    };
+    if let (Ok(Some(p)), Ok(Some(q))) = (read(x), read(y))
+        && (p == q || !instance::is_instance(x))
+    {
+        return p == q;
+    }
+    let read = |text: &str| {
+        instance::forget();
+        testing::parse_object(text)
+    };
+    same_but_floats(x, y)
+        || (instance::is_instance(x) || x.starts_with("Function("))
+            && catch(|| {
+                let (x, y) = (read(x), read(y));
+                if ANY_ORDER.get() {
+                    alike_unordered(&x, &y)
+                } else {
+                    alike(&x, &y)
+                }
+            })
+            .unwrap_or(false)
+}
+
 /// Whether two texts with objects in them are the same but for how the digits
 /// of a Float are written.
-fn same_text(x: &str, y: &str) -> bool {
+fn same_but_floats(x: &str, y: &str) -> bool {
     fn split(t: &str) -> (Vec<&str>, Vec<&str>) {
         let (mut rest, mut between, mut floats) = (t, Vec::new(), Vec::new());
         while let Some(i) = rest.find("Float('") {
@@ -735,8 +850,13 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
-    if ev["c"].get("printer").is_some() {
-        unported("global settings of the printers");
+    for (k, what) in [
+        ("printer", "global settings of the printers"),
+        ("tensor_data", "component data of tensors"),
+    ] {
+        if ev["c"].get(k).is_some() {
+            unported(what);
+        }
     }
     ctx::seterr(flag("seterr").unwrap_or(false));
     for (attribute, value) in ev["c"]
@@ -804,6 +924,21 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             return json!({"answer": answer, "object afterwards": after});
         }
     }
+    // `ma`: the lists and dicts among the arguments that it changes.
+    for (at, want) in ev.get("ma").and_then(Json::as_object).into_iter().flatten() {
+        let i: usize = at.parse().expect("a position");
+        let after = testing::number_objects(&encode(&args[i]).to_string());
+        let after = number_all(&after, ev);
+        let after: Json = serde_json::from_str(&after).expect("JSON");
+        let want = testing::number_objects(&want.to_string());
+        let want: Json = serde_json::from_str(&want).expect("JSON");
+        if !same(&after, &want) {
+            if same(&after, &encode(&decode(&ev["a"][i]))) {
+                unported(format!("changing the argument {at} of {name}"));
+            }
+            return json!({"answer": answer, "argument afterwards": after});
+        }
+    }
     // What the test took from a generator, against rsympy's list.
     let Some(taken) = taken else {
         return answer;
@@ -823,9 +958,16 @@ fn replay(line: &str) -> Outcome {
         let part = |i: usize| x[i].as_str().expect("text").to_string();
         return Outcome::Label(part(0), part(1));
     }
-    let Keywords(keywords) = serde_json::from_str(line).expect("JSON");
+    let keywords = match ev.get("k") {
+        Some(_) => {
+            let Keywords(v) = serde_json::from_str(line).expect("JSON");
+            v
+        }
+        None => Vec::new(),
+    };
     ctx::reset();
     instance::forget();
+    ANY_ORDER.set(ev.get("u").is_some());
     let nothing = json!({"none": null});
     let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))
@@ -834,7 +976,7 @@ fn replay(line: &str) -> Outcome {
         Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => return Outcome::NotPorted(e.message),
         // a generator that raises: rsympy gives no items before the error
         Ok(Err(e)) if want["error"] == json!(e.kind.python_name()) => return Outcome::Pass,
-        Ok(Err(e)) => json!({"error": e.kind.python_name()}),
+        Ok(Err(e)) => json!({"error": e.kind.python_name(), "message": clip(&e.message, 300)}),
         Err(payload) => {
             let msg = payload
                 .downcast_ref::<String>()
@@ -885,58 +1027,92 @@ fn cpu_millis() -> u64 {
     read().unwrap_or_else(|| CLOCK.elapsed().as_millis() as u64)
 }
 
-/// The worker process: reads `path start` lines and answers with one line
-/// for each event from `start` on, then `done`. An event over [`LIMIT`]
-/// ends the process with the line `timeout`.
+/// The answers of the worker process that are not written yet.
+static ANSWERS: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+fn flush(mut answers: std::sync::MutexGuard<Vec<u8>>) {
+    let mut out = std::io::stdout().lock();
+    out.write_all(&answers).expect("the parent reads");
+    out.flush().expect("the parent reads");
+    answers.clear();
+}
+
+/// The worker process: reads lines `start end careful path` and answers with
+/// one line for each of these events of the shard, then `done`. An event over
+/// [`LIMIT`] ends the process with the line `timeout`. The answers are
+/// written in blocks, or one by one if `careful` is 1.
 fn worker() {
-    // when the event started, in CPU time and in real time (0: none runs)
-    static STARTED: AtomicU64 = AtomicU64::new(0);
-    static STARTED_REAL: AtomicU64 = AtomicU64::new(0);
-    let clock = Instant::now();
+    // how many events have started and ended: odd while one runs
+    static COUNT: AtomicU64 = AtomicU64::new(0);
     std::panic::set_hook(Box::new(|_| {}));
-    std::thread::spawn(move || {
+    std::thread::spawn(|| {
+        let clock = Instant::now();
+        let mut seen = 0;
+        let (mut cpu, mut real) = (0, 0);
         loop {
             std::thread::sleep(Duration::from_millis(100));
-            let t = STARTED.load(Ordering::Relaxed);
-            let real = STARTED_REAL.load(Ordering::Relaxed);
-            let over = cpu_millis() > t + LIMIT * 1000
-                || clock.elapsed().as_millis() as u64 > real + 6 * LIMIT * 1000;
-            // (still the same event)
-            if t != 0 && over && STARTED.load(Ordering::Relaxed) == t {
-                println!("timeout");
-                std::process::exit(3);
+            let n = COUNT.load(Ordering::Relaxed);
+            let (cpu_now, real_now) = (cpu_millis(), clock.elapsed().as_millis() as u64);
+            if n != seen || n.is_multiple_of(2) {
+                (seen, cpu, real) = (n, cpu_now, real_now);
+                continue;
+            }
+            if cpu_now > cpu + LIMIT * 1000 || real_now > real + 6 * LIMIT * 1000 {
+                let mut answers = ANSWERS.lock().expect("the answers");
+                // (still the same event)
+                if COUNT.load(Ordering::Relaxed) == n {
+                    answers.extend(b"timeout\n");
+                    flush(answers);
+                    std::process::exit(3);
+                }
             }
         }
     });
     let main = std::thread::Builder::new()
         .stack_size(STACK)
         .spawn(move || {
+            let mut kept: Option<(String, Shard, bool)> = None;
             for line in std::io::stdin().lines() {
                 let line = line.expect("stdin");
-                let (start, path) = line.split_once(' ').expect("start path");
-                let shard = load(Path::new(path));
+                let [start, end, careful, path] = line
+                    .splitn(4, ' ')
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .expect("start end careful path");
+                let number = |s: &str| s.parse::<usize>().expect("a number");
+                if kept.as_ref().is_none_or(|(p, ..)| p != path) {
+                    let shard = load(Path::new(path));
+                    // importing sympy.physics.quantum renames `adjoint`
+                    let quantum = shard
+                        .events
+                        .iter()
+                        .any(|ev| ev.contains("sympy.physics.quantum."));
+                    kept = Some((path.to_string(), shard, quantum));
+                }
+                let (_, shard, quantum) = kept.as_ref().expect("it is loaded");
                 // (like verify.py, one process for all events of a file)
                 ctx::reset_modules();
-                // importing sympy.physics.quantum renames `adjoint`
-                let quantum = shard
-                    .events
-                    .iter()
-                    .any(|ev| ev.contains("sympy.physics.quantum."));
                 // (what `verify.py` keeps between the events of a file)
                 rsympy::core::polys::rootoftools::clear_cache();
-                for ev in &shard.events[start.parse().expect("a number")..] {
-                    STARTED_REAL.store(clock.elapsed().as_millis() as u64, Ordering::Relaxed);
-                    STARTED.store(cpu_millis() + 1, Ordering::Relaxed);
+                for ev in &shard.events[number(start)..number(end)] {
+                    COUNT.fetch_add(1, Ordering::Relaxed);
                     let r = match renames_adjoint(path, ev) && !quantum {
                         true => Outcome::NotPorted(
                             "printing adjoint after sympy.physics.quantum renamed it".to_string(),
                         ),
-                        false => ctx::with_adjoint_is_dagger(quantum, || replay(ev)),
+                        false => ctx::with_adjoint_is_dagger(*quantum, || replay(ev)),
                     };
-                    STARTED.store(0, Ordering::Relaxed);
-                    println!("{}", r.write());
+                    let mut answers = ANSWERS.lock().expect("the answers");
+                    COUNT.fetch_add(1, Ordering::Relaxed);
+                    answers.extend(r.write().as_bytes());
+                    answers.push(b'\n');
+                    if careful == "1" || answers.len() > 1 << 14 {
+                        flush(answers);
+                    }
                 }
-                println!("done");
+                let mut answers = ANSWERS.lock().expect("the answers");
+                answers.extend(b"done\n");
+                flush(answers);
             }
         })
         .expect("a thread");
@@ -963,12 +1139,17 @@ impl Worker {
         Worker { child, out }
     }
 
-    /// The outcomes of a shard's events.
-    fn run(&mut self, path: &Path, events: usize) -> Vec<Outcome> {
-        let mut out = Vec::with_capacity(events);
-        while out.len() < events {
+    /// The outcomes of the events `from..to` of a shard.
+    fn run(&mut self, path: &Path, from: usize, to: usize) -> Vec<Outcome> {
+        let mut out = Vec::with_capacity(to - from);
+        // (after a crash, which loses the answers that are not written, the
+        // events that may be the one are done one by one)
+        let mut careful = 0;
+        while out.len() < to - from {
             let stdin = self.child.stdin.as_mut().expect("piped");
-            writeln!(stdin, "{} {}", out.len(), path.display()).expect("the worker reads");
+            let start = from + out.len();
+            writeln!(stdin, "{start} {to} {careful} {}", path.display()).expect("it reads");
+            let crash = "the process crashed (stack or memory)";
             let why = loop {
                 match self.out.next() {
                     Some(Ok(l)) if l == "done" => break None,
@@ -976,17 +1157,21 @@ impl Worker {
                         break Some(format!("no answer after {LIMIT} s"));
                     }
                     Some(Ok(l)) => out.push(Outcome::read(&l).expect("an outcome")),
-                    _ => break Some("the process crashed (stack or memory)".to_string()),
+                    _ => break Some(crash.to_string()),
                 }
             };
             if let Some(why) = why {
-                out.push(Outcome::Wrong(why));
+                if why != crash || careful == 1 {
+                    out.push(Outcome::Wrong(why));
+                    careful = 0;
+                } else {
+                    careful = 1;
+                }
                 let _ = self.child.kill();
                 let _ = self.child.wait();
                 *self = Worker::start();
             }
         }
-        // (a crash on the last event leaves nothing to read)
         out
     }
 }
@@ -1082,7 +1267,7 @@ fn event_id(line: &str) -> String {
         .as_object()
         .expect("an object")
         .iter()
-        .filter(|(k, _)| !matches!(k.as_str(), "r" | "m" | "w" | "p"))
+        .filter(|(k, _)| !matches!(k.as_str(), "r" | "m" | "ma" | "w" | "p"))
         .collect();
     let text = serde_json::to_string(&input).expect("JSON");
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -1336,29 +1521,64 @@ fn run_all(paths: &[(String, PathBuf)]) -> Vec<Report> {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or_else(|| std::thread::available_parallelism().map_or(2, |n| n.get()));
-    let queue = Arc::new(Mutex::new((0..paths.len()).collect::<Vec<_>>()));
+    // Reading the shards, the big ones first.
+    let size = |i: &usize| std::fs::metadata(&paths[*i].1).map_or(0, |m| m.len());
+    let mut order: Vec<usize> = (0..paths.len()).collect();
+    order.sort_by_key(|i| std::cmp::Reverse(size(i)));
+    let next = AtomicUsize::new(0);
+    let shards: Vec<Mutex<Option<Shard>>> = paths.iter().map(|_| Mutex::new(None)).collect();
+    std::thread::scope(|s| {
+        for _ in 0..jobs {
+            s.spawn(|| {
+                while let Some(i) = order.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    *shards[*i].lock().expect("a shard") = Some(load(&paths[*i].1));
+                }
+            });
+        }
+    });
+    let shards: Vec<Shard> = shards
+        .into_iter()
+        .map(|m| m.into_inner().expect("a shard").expect("it is loaded"))
+        .collect();
+    // The work, in blocks of events, so that no worker is left with a big
+    // shard at the end. (A worker that goes on with the shard it has does
+    // not read it again.)
+    let blocks: Vec<(usize, usize, usize)> = order
+        .iter()
+        .flat_map(|i| {
+            let n = shards[*i].events.len();
+            (0..n)
+                .step_by(BLOCK)
+                .map(move |from| (*i, from, n.min(from + BLOCK)))
+        })
+        .collect();
+    let next = AtomicUsize::new(0);
     let results = Mutex::new(Vec::new());
     std::thread::scope(|s| {
-        for _ in 0..jobs.min(paths.len()) {
+        for _ in 0..jobs.min(blocks.len()) {
             s.spawn(|| {
                 let mut worker = Worker::start();
-                loop {
-                    let Some(i) = queue.lock().expect("the queue").pop() else {
-                        break;
-                    };
-                    let shard = load(&paths[i].1);
-                    let outcomes = worker.run(&paths[i].1, shard.events.len());
-                    results
-                        .lock()
-                        .expect("the results")
-                        .push((i, Report { shard, outcomes }));
+                while let Some((i, from, to)) = blocks.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let outcomes = worker.run(&paths[*i].1, *from, *to);
+                    let mut results = results.lock().expect("the results");
+                    results.push((*i, *from, outcomes));
                 }
             });
         }
     });
     let mut results = results.into_inner().expect("the results");
-    results.sort_by_key(|(i, _)| *i);
-    results.into_iter().map(|(_, r)| r).collect()
+    results.sort_by_key(|(i, from, _)| (*i, *from));
+    let mut reports: Vec<Report> = shards
+        .into_iter()
+        .map(|shard| Report {
+            outcomes: Vec::with_capacity(shard.events.len()),
+            shard,
+        })
+        .collect();
+    for (i, _, outcomes) in results {
+        reports[i].outcomes.extend(outcomes);
+    }
+    reports
 }
 
 fn count<K: Ord>(map: &mut BTreeMap<K, usize>, k: K) {

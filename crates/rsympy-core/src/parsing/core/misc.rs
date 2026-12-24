@@ -8,7 +8,6 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::FunctionClass;
 use crate::generated::{ClassId as C, Tag};
-use crate::matching::{self, ReplaceOptions};
 use crate::relational::CmpOp;
 use crate::subs_class::{self, SubsItem};
 use crate::traversal;
@@ -16,8 +15,8 @@ use crate::traversal;
 use super::super::ast::Kind;
 use super::super::eval::{Args, application_class, convert, sympify_expr, type_error, type_name};
 use super::super::pyobj::Obj;
-use super::super::routes::{self, basic, exprs, flag, given, string};
-use super::{dict, expr, int, mpnum};
+use super::super::routes::{self, basic, exprs, flag, string};
+use super::{expr, int, mpnum};
 
 /// The function class `o` is, if it is one.
 fn function_class(o: &Obj) -> Option<FunctionClass> {
@@ -378,44 +377,6 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         "nsimplify" if e.is_a(Tag::Expr) => {
             args.pos.insert(0, o.clone());
             super::function_kw("sympy.simplify.simplify.nsimplify", args)
-        }
-        "find" => {
-            let group = match args.pos.get(1) {
-                Some(g) => g.truthy(),
-                None => (args.kw.iter()).any(|(k, v)| k == "group" && v.truthy()),
-            };
-            if !group {
-                return Err(args);
-            }
-            let [q, _] = args.bind(["query", "group"], 1);
-            let found = matching::find_group(e, &routes::query(&q.expect("required")));
-            dict(
-                (found.iter())
-                    .map(|(k, n)| (expr(k.clone()), int(*n as i64)))
-                    .collect(),
-            )
-        }
-        "replace" => {
-            let extra = args.pos.len() > 2 || !args.kw.is_empty();
-            if !extra {
-                return Err(args);
-            }
-            let [q, v, map, simultaneous, exact] =
-                args.bind(["query", "value", "map", "simultaneous", "exact"], 2);
-            let value = routes::replace_value(&v.expect("required"));
-            let options = ReplaceOptions {
-                simultaneous: flag(simultaneous, true),
-                exact: given(exact).map(|e| e.truthy()),
-            };
-            let query = routes::query(&q.expect("required"));
-            let (new, mapping) = matching::replace(e, &query, &value, options);
-            if !flag(map, false) {
-                return Ok(expr(new));
-            }
-            let mapping = (mapping.iter())
-                .map(|(k, v)| (expr(k.clone()), expr(v.clone())))
-                .collect();
-            Obj::tuple(vec![expr(new), dict(mapping)])
         }
         "has_free" => {
             // (more than one argument, one of them an iterable)
