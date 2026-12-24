@@ -17,7 +17,9 @@ use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::{expr, expr_items, given, sympified};
+use crate::py::PyDict;
 use crate::simplify::hyperexpand::formula::{Formula, FormulaCollection, MeijerFormulaCollection};
+use crate::simplify::hyperexpand::functions::HyperFunction;
 use crate::simplify::hyperexpand::matrix::Mat;
 use crate::simplify::hyperexpand::operators::{self, HyperParams, Kind, MeijerParams, Operator};
 
@@ -404,6 +406,16 @@ pub(in super::super) fn text(i: &Instance) -> Option<String> {
 }
 
 pub(in super::super) fn method(i: &Rc<Instance>, name: &str, args: &Args) -> Option<Obj> {
+    if name == "lookup_origin" && i.path() == format!("{MODULE}FormulaCollection") {
+        let mut args = Args {
+            name: args.name.clone(),
+            pos: args.pos.clone(),
+            kw: args.kw.clone(),
+        };
+        let [func] = args.bind(["func"], 1);
+        let func = hyper_function(&func.expect("required"));
+        return Some(lookup_origin(i, &func));
+    }
     if name != "apply" || !known(i.path()) || i.find("_poly").is_none() {
         return None;
     }
@@ -414,6 +426,29 @@ pub(in super::super) fn method(i: &Rc<Instance>, name: &str, args: &Args) -> Opt
     };
     let [obj, op] = args.bind(["obj", "op"], 2).map(|o| o.expect("required"));
     Some(apply(i, &obj, &op))
+}
+
+/// `FormulaCollection.lookup_origin(func)`.
+fn lookup_origin(i: &Rc<Instance>, func: &HyperFunction) -> Obj {
+    let own = dispatch::iterate(&i.get("formulae"));
+    let c = FormulaCollection::new();
+    let Some(first) = c.candidates(func).into_iter().next() else {
+        return Obj::None;
+    };
+    if first.entry.symbols.is_empty() {
+        let at = c.formulae.iter().position(|e| std::ptr::eq(e, first.entry));
+        return own[at.expect("one of the collection")].clone();
+    }
+    let Some(mut f) = c.lookup_origin(func) else {
+        return Obj::None;
+    };
+    // (all formulae of a collection have the same Dummy)
+    let z = sympify_expr(&dispatch::attribute(&own[0], "z"));
+    let rule: PyDict<Expr, Expr> = [(f.z.clone(), z.clone())].into_iter().collect();
+    let renamed = |m: &Mat| m.applyfunc(|e| e.xreplace(&rule));
+    (f.b, f.c, f.m) = (renamed(&f.b), renamed(&f.c), renamed(&f.m));
+    f.z = z;
+    formula(&f)
 }
 
 /// The properties of these classes.

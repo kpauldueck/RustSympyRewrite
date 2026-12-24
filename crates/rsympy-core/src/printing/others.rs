@@ -123,6 +123,9 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
+                "sympy.physics.mechanics.loads.Force" | "sympy.physics.mechanics.loads.Torque" => {
+                    Some(Obj::tuple(dispatch::iterate(o)))
+                }
                 _ => None,
             };
         }
@@ -177,11 +180,17 @@ fn plain(o: &Obj, methods: &[&str], printer: &str) -> String {
     python_text(o)
 }
 
-pub(super) fn str(o: &Obj) -> String {
-    if let Obj::Inst(i) = o
-        && is_basic(i)
+/// The classes of `sympy.combinatorics` that every printer shows as
+/// `Class(args)`.
+fn is_plain_basic(i: &Instance) -> bool {
+    is_basic(i)
         && i.path().starts_with("sympy.combinatorics.")
         && !["Partition", "PermutationGroup"].contains(&i.class_name().as_str())
+}
+
+pub(super) fn str(o: &Obj) -> String {
+    if let Obj::Inst(i) = o
+        && is_plain_basic(i)
     {
         // _print_Basic
         let args = dispatch::iterate(&dispatch::attribute(o, "args"));
@@ -209,6 +218,9 @@ fn no_ring() -> ! {
 pub(super) fn pretty(o: &Obj) -> String {
     if matches!(o, Obj::Dmp(_)) {
         no_ring();
+    }
+    if matches!(o, Obj::Inst(i) if i.class_name() == "Prufer" && is_plain_basic(i)) {
+        return str(o);
     }
     plain(o, PRETTY, "PrettyPrinter")
 }
@@ -268,28 +280,6 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();
             return format!("({})", items.join(", "));
-        }
-        // (its argument is a list of ints, or of edges, made an array)
-        Obj::Inst(i) if i.class_name() == "Prufer" => {
-            let mut items = dispatch::iterate(&i.args()[0]);
-            let mut shape = vec![Obj::Int(items.len().into())];
-            if matches!(items.first(), Some(Obj::List(_) | Obj::Tuple(_))) {
-                items = items.iter().flat_map(dispatch::iterate).collect();
-                shape.push(Obj::Int(2.into()));
-            }
-            let ints = |v: &[Obj]| {
-                let v: Vec<String> = v
-                    .iter()
-                    .map(|x| format!("Integer({})", sympify_expr(x)))
-                    .collect();
-                format!("Tuple({})", v.join(", "))
-            };
-            let (items, shape) = (ints(&items), ints(&shape));
-            let more: String = i.args()[1..]
-                .iter()
-                .map(|x| format!(", {}", print(x)))
-                .collect();
-            return format!("Prufer(ImmutableDenseNDimArray({items}, {shape}){more})");
         }
         // (those of these classes with `args`)
         Obj::Inst(i)

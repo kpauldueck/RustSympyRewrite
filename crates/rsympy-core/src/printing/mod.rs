@@ -127,7 +127,6 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         | Py::Elem(_)
         | Py::Dmp(_)
         | Py::Kind(_) => Obj::Other(o.clone()),
-        Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
         o => match others::as_builtin(o) {
             Some(o) => obj_from_py(&o),
             None => Obj::Other(o.clone()),
