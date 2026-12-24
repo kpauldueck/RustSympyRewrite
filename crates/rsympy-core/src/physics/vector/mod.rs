@@ -12,7 +12,6 @@ mod text;
 pub(crate) mod vector;
 
 use crate::parsing::areas::Area;
-use crate::parsing::instance::obj_by_id;
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 
@@ -23,9 +22,7 @@ pub(crate) static AREA: Area = Area {
         _ => Err(args),
     },
     attribute: |o, name| match o {
-        Obj::Expr(e) if name == "frame" => {
-            frame::coordinate_id(e).map(|(frame, _)| obj_by_id(frame))
-        }
+        Obj::Expr(e) => frame::coordinate_attribute(e, name),
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS => match name {
             "_t" => Some(functions::time()),
             "_str" => Some(Obj::str("'")),
@@ -66,6 +63,11 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
             "sympy.physics.vector.dyadic" => dyadic::function(name, args),
             "sympy.physics.vector.vector" => vector::function(name, args),
             "sympy.physics.vector.printing" => printing::function(name, args),
+            "sympy.physics.vector.frame" if name == "_check_frame" => {
+                let [other] = args.bind(["other"], 1);
+                frame::check_frame(&other?);
+                Some(Obj::None)
+            }
             "sympy.physics.vector.fieldfunctions" => fieldfunctions::function(name, args),
             _ => None,
         }
