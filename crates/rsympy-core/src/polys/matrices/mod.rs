@@ -28,7 +28,7 @@ pub use ddm::DDM;
 pub use sdm::SDM;
 
 use super::domains::{ex, exraw_domain, name};
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::py::PyDict;
 
 /// `bool(a)` of an element: an element of EXRAW is an expression, and has
@@ -106,6 +106,14 @@ fn not_square(what: &str) -> ! {
 
 fn not_a_field() -> ! {
     raise(ErrorKind::DMNotAField, "Not a field")
+}
+
+/// `Aij**-1` of a pivot, a GaussianRational in ZZ_I.
+fn pivot_inverse(k: &Dom, a: &El) -> El {
+    if matches!(k, Dom::ZZI) {
+        not_ported("a row reduction in ZZ_I (rational entries)");
+    }
+    k.pow(a, -1)
 }
 
 impl DomainMatrix {

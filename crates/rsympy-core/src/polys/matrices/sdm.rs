@@ -798,7 +798,7 @@ pub fn sdm_irref(a: &Rows, k: &Dom) -> (Rows, Vec<usize>, PyDict<usize, PyIntSet
         }
         let j = first_column(&ai);
         let ainz = Keys::of(&ai);
-        let inv = k.pow(&ai[&j], -1);
+        let inv = super::pivot_inverse(k, &ai[&j]);
         for (_, e) in ai.iter_mut() {
             *e = k.mul(e, &inv);
         }

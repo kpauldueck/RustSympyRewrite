@@ -576,7 +576,7 @@ pub(crate) fn irref(a: &mut [Vec<El>], partial_pivot: bool, k: &Dom) -> Vec<usiz
         if !find_pivot(a, i, j, k) {
             continue;
         }
-        let inv = k.pow(&a[i][j], -1);
+        let inv = super::pivot_inverse(k, &a[i][j]);
         for e in &mut a[i][j..] {
             *e = k.mul(e, &inv);
         }

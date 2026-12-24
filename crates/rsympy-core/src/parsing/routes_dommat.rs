@@ -458,9 +458,6 @@ fn elem_text(k: &Dom, a: &El, repr: bool) -> String {
     match (repr, a) {
         (_, El::Int(n)) => n.to_string(),
         (true, El::Rat(q)) => format!("MPQ({},{})", q.numer(), q.denom()),
-        (true, El::Ex(_)) if k.is_ex() => {
-            format!("EX({})", elem_text(k, a, false))
-        }
         (true, El::GaussZ(z)) => format!("ZZ_I({}, {})", z.0, z.1),
         (true, El::GaussQ(z)) => format!("QQ_I({}, {})", z.0, z.1),
         (true, El::Ff(v)) => {

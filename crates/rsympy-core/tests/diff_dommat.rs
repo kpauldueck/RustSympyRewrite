@@ -132,7 +132,7 @@ fn text(o: &Obj) -> Value {
 
 #[test]
 fn dommat_matches_sympy() {
-    run_partial("dommat", 0, |v| {
+    run_partial("dommat", 94, |v| {
         let mut names: PyDict<String, Obj> = PyDict::new();
         for (name, target, class) in HIDDEN {
             names.insert(name.to_string(), dispatch::object(target, class));
