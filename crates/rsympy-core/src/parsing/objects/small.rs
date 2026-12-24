@@ -132,9 +132,12 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
             (0, "str".to_string(), args)
         }
         // (str() of a function shows its address)
-        Obj::Lambda(_) | Obj::Run(_) | Obj::Method(_) => {
-            not_ported(format!("the sort key of a {}", type_name(o)))
+        Obj::Lambda(f) => {
+            let text = format!("<function {} at {:p}>", f.name, std::rc::Rc::as_ptr(f));
+            let args = vec![int(1), Obj::tuple(vec![Obj::str(&text)])];
+            (0, "function".to_string(), args)
         }
+        Obj::Run(_) | Obj::Method(_) => not_ported(format!("the sort key of a {}", type_name(o))),
         // what sympify does not take: its str()
         Obj::Inst(i) if matches!(i.class(), Obj::Run(_)) => {
             match crate::parsing::pyrun::classes::converted(o) {
@@ -1918,8 +1921,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         ("subsets", "ksubsets") => {
             let [v, k] = a.bind(["superset", "k"], 2);
             // (`itertools.combinations`)
-            let k = usize::try_from(point(&required(k)))
-                .unwrap_or_else(|_| value_error("r must be non-negative"));
+            let k = point(&required(k));
             let v = items(&required(v));
             let v = crate::parsing::utilities::iterables::combinations(&v, k, false);
             Obj::iter(v.into_iter().map(Obj::tuple))

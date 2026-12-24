@@ -265,6 +265,8 @@ fn decode_value(j: &Json) -> Obj {
         "obj" if v[0] == "mpmath" => testing::parse_object(v[1].as_str().expect("text")),
         "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
         "obj" => ext::read_object(v[0].as_str().expect("a type"), v[1].as_str().expect("text"))
+            // (its value at 53 bits is what tells here)
+            .or_else(|| (v[1] == "mpmath_('pi')").then(|| testing::parse_object(MPMATH_PI)))
             .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
@@ -273,6 +275,8 @@ fn decode_value(j: &Json) -> Obj {
                 text if [
                     "PyFunction_(",
                     "Closure_(",
+                    "Method_(",
+                    "mpmatrix_(",
                     "Pattern_(",
                     "Keys_(",
                     "Values_(",
@@ -289,6 +293,9 @@ fn decode_value(j: &Json) -> Obj {
         _ => panic!("unknown value tag {tag}"),
     }
 }
+
+/// `mpmath.pi + 0`.
+const MPMATH_PI: &str = "mpf_((0, 884279719003555, -48, 50))";
 
 /// The dict that the attribute `name` of an object is, in the object's text.
 fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
@@ -547,6 +554,10 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        Obj::Method(m) if matches!(&m.0, Obj::Inst(i) if i.path() == "random.Random") => {
+            json!({"obj": ["builtins.method", testing::encode_object(o)]})
+        }
+        Obj::Slice(s) => json!({"slice": [encode(&s.0), encode(&s.1), encode(&s.2)]}),
         o => match testing::encode_obj(o) {
             Some((kind, text)) => json!({"obj": [kind, text]}),
             None => unported(format!("the answer {o:?}")),
@@ -713,6 +724,12 @@ fn same(got: &Json, want: &Json) -> bool {
     {
         let view = || encode(&testing::parse_object(y[1].as_str().expect("a text")));
         return catch(view).is_ok_and(|y| same(got, &y));
+    }
+    // (an object of a class that a test defines, which is an Expr in SymPy)
+    if let (Some(x), Some(Json::String(y))) = (got.get("obj"), want.get("expr"))
+        && x[0].as_str().is_some_and(|c| c.starts_with("test."))
+    {
+        return x[1].as_str().is_some_and(|x| same_text(x, y));
     }
     if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj"))
         && !x[1].is_string()

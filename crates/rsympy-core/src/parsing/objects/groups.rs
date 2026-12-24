@@ -57,19 +57,28 @@ pub(super) fn read(i: &Rc<Instance>) -> Group {
 /// `PermutationGroup(*args)` with what it remembers of its own answers, as far
 /// as that changes the type or the way of later ones.
 pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
-    const CHOSEN: [&str; 9] = [
-        "_elements",
-        "_base",
-        "_strong_gens",
-        "_strong_gens_slp",
-        "_basic_orbits",
-        "_transversals",
-        "_transversal_slp",
-        "_random_gens",
-        "_fp_presentation",
-    ];
+    const CHOSEN: [&str; 3] = ["_elements", "_random_gens", "_fp_presentation"];
     let i = Instance::plain(GROUP, args);
     let g = read(&i);
+    let get = |name: &str| {
+        let v = state.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+        v.filter(|v| v.truthy())
+    };
+    if get("_base").is_some() || get("_strong_gens").is_some() {
+        let all = [
+            "_base",
+            "_strong_gens",
+            "_strong_gens_slp",
+            "_basic_orbits",
+            "_transversals",
+            "_transversal_slp",
+        ]
+        .map(|name| match get(name) {
+            Some(v) => v,
+            None => not_ported(format!("a PermutationGroup without {name}")),
+        });
+        g.set_bsgs(read_bsgs(g.degree, all));
+    }
     for (k, v) in state {
         match (k.as_str(), v) {
             (_, Obj::None) => {}
@@ -90,7 +99,40 @@ pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
     Obj::Inst(i)
 }
 
-pub(super) fn is_group(o: &Obj) -> bool {
+/// The attributes `_base`, `_strong_gens`, `_strong_gens_slp`,
+/// `_basic_orbits`, `_transversals` and `_transversal_slp`.
+fn read_bsgs(degree: usize, state: [&Obj; 6]) -> gr::Bsgs {
+    let [base, gens, words, orbits, transversals, slps] = state;
+    let pairs = |o: &Obj| match o {
+        Obj::Dict(d) => d.borrow().clone(),
+        o => not_ported(format!("a {} where a dict is due", type_name(o))),
+    };
+    let transversal = |(t, slp): (Obj, Obj)| {
+        let slp = pairs(&slp);
+        let at = |k: &Obj| {
+            let word = slp.iter().find(|(x, _)| py_eq(x, k));
+            word.map_or_else(
+                || not_ported("a transversal without a word"),
+                |w| usizes(&w.1),
+            )
+        };
+        let each = pairs(&t).into_iter();
+        let each = each.map(|(k, v)| (small(&k) as usize, p(&v), at(&k)));
+        gr::Transversal::of(degree, each.collect())
+    };
+    gr::Bsgs {
+        base: usizes(base),
+        strong_gens: ps(gens),
+        words: pairs(words).iter().map(|(k, v)| (p(k), ps(v))).collect(),
+        orbits: items(orbits).iter().map(usizes).collect(),
+        transversals: (items(transversals).into_iter())
+            .zip(items(slps))
+            .map(transversal)
+            .collect(),
+    }
+}
+
+pub(in crate::parsing) fn is_group(o: &Obj) -> bool {
     matches!(o, Obj::Inst(i) if i.is(GROUP))
 }
 

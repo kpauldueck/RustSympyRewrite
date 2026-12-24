@@ -774,6 +774,9 @@ def run_test(module, name, cls):
                 reason = mark.kwargs.get("reason", "skipped")
                 return ("needs_dependency" if NEEDS.search(reason) else "skipped"), reason
         sets = parameter_sets(f, extra)
+        # (pytest counts each set as a test: one that is skipped, for want
+        # of FLINT say, leaves what the others show)
+        skips = []
         for params in sets:
             fix = Fixtures(module, obj if len(sets) == 1 or not cls
                            else getattr(module, cls)(), params)
@@ -782,9 +785,16 @@ def run_test(module, name, cls):
             wanted = inspect.signature(f2).parameters
             args = {p: params[p] if p in params else fix.get(p) for p in wanted
                     if p in params or wanted[p].default is inspect.Parameter.empty}
-            f2(**args)
+            try:
+                f2(**args)
+            except (sp_pytest.Skipped, pytest.skip.Exception) as exc:
+                if len(sets) == 1:
+                    raise
+                skips.append(exc)
             for g in fix.open:
                 next(g, None)
+        if skips and len(skips) == len(sets):
+            raise skips[0]
     except sp_pytest.XFail:
         return "xfail", None
     except sp_pytest.XPass:

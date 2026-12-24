@@ -17,6 +17,7 @@ pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
+mod values;
 
 pub(super) use multidispatch::DISPATCHER;
 
@@ -366,6 +367,15 @@ impl Function {
         let all = self.attributes.borrow();
         let found = all.iter().find(|(k, _)| k == name);
         found.map(|(_, v)| v.clone())
+    }
+
+    /// How many positional arguments it needs and how many more it takes;
+    /// None with `*args`.
+    pub fn argument_counts(&self) -> Option<(usize, usize)> {
+        let p = &self.params;
+        let n = p.names.len() - p.positional_only;
+        let optional = self.defaults.borrow().len().min(n);
+        p.vararg.is_none().then_some((n - optional, optional))
     }
 
     /// The number of arguments, if there is just one.

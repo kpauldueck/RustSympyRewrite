@@ -935,13 +935,11 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 ..RootsOptions::default()
             };
             o.filter = filter(args.take("filter"));
-            if given(args.take("predicate")).is_some() {
-                not_ported("roots with a predicate");
-            }
+            let predicate = given(args.take("predicate"));
             let [f, gens @ ..] = args.pos.as_slice() else {
                 type_error("roots() missing 1 required positional argument: 'f'");
             };
-            let v = if let Obj::List(_) = f {
+            let mut v = if let Obj::List(_) = f {
                 if !gens.is_empty() {
                     raise(ErrorKind::ValueError, "redundant generators given");
                 }
@@ -950,6 +948,13 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 o.flags = args.kw;
                 polyroots::roots(&sympify_expr(f), gens, &o)
             };
+            if let Some(p) = predicate {
+                let keep = |r: &Expr| super::eval::call(&p, vec![Obj::Expr(r.clone())], vec![]);
+                let out: Vec<Expr> = v.keys().filter(|r| !keep(r).truthy()).cloned().collect();
+                for r in out {
+                    v.remove(&r);
+                }
+            }
             if multiple {
                 Obj::list(polyroots::multiple(&v).into_iter().map(Obj::Expr).collect())
             } else {
