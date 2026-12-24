@@ -1767,8 +1767,11 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             super::routes_printing::printer_method(&m.0, &m.1, args)
         }
         Obj::Method(m) if m.0.as_expr().is_none() => {
+            let mut args = match areas::method(&m.0, &m.1, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            };
             // cls(a, b, left_open, right_open)
-            let mut args = args;
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             let (left, right) = calls::interval_method(&m.1).expect("getattr");
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])

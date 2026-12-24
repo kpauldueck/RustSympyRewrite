@@ -21,6 +21,23 @@ pub(super) const POSITION: &str = "sympy.tensor.array.expressions.array_expressi
 
 pub(super) const OURS: &[&str] = &[FLATTEN, EDITOR, ARG, POSITION];
 
+/// The methods of an `_EditArrayContraction` that [`method`] has.
+const METHODS: &[&str] = &[
+    "count_args_with_index",
+    "get_absolute_free_range",
+    "get_absolute_range",
+    "get_args_with_index",
+    "get_contraction_indices",
+    "get_contraction_indices_to_ind_rel_pos",
+    "get_mapping_for_index",
+    "get_new_contraction_index",
+    "insert_after",
+    "refresh_indices",
+    "to_array_contraction",
+    "track_permutation_merge",
+    "track_permutation_start",
+];
+
 pub(super) fn ours(i: &Instance) -> bool {
     OURS.contains(&i.path().as_str())
 }

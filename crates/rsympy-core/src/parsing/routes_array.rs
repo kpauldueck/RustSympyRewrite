@@ -115,6 +115,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let base = match base {
                 Obj::Str(name) => indexed::indexed_base(name, &[]),
                 Obj::Expr(e) => e.clone(),
+                Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) | Obj::None => {
+                    type_error("Indexed expects string, Symbol, or IndexedBase as base.")
+                }
                 o => not_ported(format!("Indexed with a {} as base", type_name(o))),
             };
             expr(indexed::indexed(&base, &sympify_all(indices)))

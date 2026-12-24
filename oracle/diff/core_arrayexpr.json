@@ -26971,7 +26971,7 @@
     }
    ],
    "out": {
-    "str": "ImmutableDenseMatrix([[Integer(1), Integer(0)], [Symbol('q'), Integer(0)]])"
+    "str": "ImmutableDenseMatrix(2, 2, (Integer(1), Integer(0), Symbol('q'), Integer(0), ))"
    }
   },
   {
@@ -26982,7 +26982,7 @@
     }
    ],
    "out": {
-    "str": "ImmutableDenseMatrix([[Integer(0), Integer(2)], [Integer(0), Integer(0)]])"
+    "str": "ImmutableDenseMatrix(2, 2, (Integer(0), Integer(2), Integer(0), Integer(0), ))"
    }
   },
   {
@@ -26993,7 +26993,7 @@
     }
    ],
    "out": {
-    "str": "ImmutableDenseMatrix([[Integer(0), Integer(0)]])"
+    "str": "ImmutableDenseMatrix(1, 2, (Integer(0), Integer(0), ))"
    }
   },
   {
@@ -27004,7 +27004,7 @@
     }
    ],
    "out": {
-    "str": "ImmutableDenseMatrix([[Integer(1), Integer(0)], [Symbol('q'), Integer(0)]])"
+    "str": "ImmutableDenseMatrix(2, 2, (Integer(1), Integer(0), Symbol('q'), Integer(0), ))"
    }
   },
   {
@@ -27015,7 +27015,7 @@
     }
    ],
    "out": {
-    "str": "ImmutableDenseMatrix([[Integer(0), Mul(Integer(2), Symbol('q'))], [Symbol('p'), Integer(0)]])"
+    "str": "ImmutableDenseMatrix(2, 2, (Integer(0), Mul(Integer(2), Symbol('q')), Symbol('p'), Integer(0), ))"
    }
   },
   {
@@ -27026,7 +27026,7 @@
     }
    ],
    "out": {
-    "str": "ImmutableDenseMatrix([[Integer(0), Integer(0)]])"
+    "str": "ImmutableDenseMatrix(1, 2, (Integer(0), Integer(0), ))"
    }
   },
   {

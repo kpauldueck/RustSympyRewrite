@@ -55,6 +55,10 @@ class Encoder(_Encoder):
         return f"Permutation({p.array_form}, {p.size})"
 
 
+    def _print_ImmutableDenseMatrix(self, m):
+        items = "".join(self._print(i) + ", " for i in m.flat())
+        return f"ImmutableDenseMatrix({m.rows}, {m.cols}, ({items}))"
+
     def _print_ImmutableDenseNDimArray(self, a):
         items = "".join(self._print(i) + ", " for i in a._array)
         shape = ", ".join(map(str, a.shape)) + ("," if len(a.shape) == 1 else "")
