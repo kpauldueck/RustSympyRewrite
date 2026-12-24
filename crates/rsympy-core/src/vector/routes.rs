@@ -25,4 +25,5 @@ pub(crate) static AREA: Area = Area {
     contains: |obj, item| (routes_core::AREA.contains)(obj, item),
     iterate: |obj| (routes_core::AREA.iterate)(obj),
     call_object: |obj, args| (routes_core::AREA.call_object)(obj, args),
+    ..Area::NONE
 };

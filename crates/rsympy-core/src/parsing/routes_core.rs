@@ -152,7 +152,7 @@ fn symbol(name: &Obj, matching: Option<Expr>, kw: &[(String, Obj)]) -> Expr {
     match name {
         Obj::Str(n) => match matching {
             Some(m) if m.name() == Some(&**n) => m,
-            _ => crate::symbol::symbol_with(n, &eval::assumptions(kw)),
+            _ => crate::symbol::symbol_keys(n, &eval::assumptions(kw)),
         },
         Obj::Expr(e) if e.is_Symbol() => e.clone(),
         _ => raise(

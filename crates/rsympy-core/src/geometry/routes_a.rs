@@ -34,6 +34,7 @@ pub(crate) static AREA: Area = Area {
     subscript,
     contains,
     iterate,
+    len: |o| entity_of(o).filter(|e| is_point(e)).map(|e| e.args().len()),
     ..Area::NONE
 };
 

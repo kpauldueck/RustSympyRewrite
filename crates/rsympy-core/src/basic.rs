@@ -590,9 +590,12 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // don't allow subs to change anything
         "ComplexRootOf" => Some(e.clone()),
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
-        _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
+        "Quantity" => crate::physics::units::quantities::eval_subs(e, old, new),
         _ if e.is_a(Tag::GeometryEntity) => {
             crate::geometry::entity::class(e).eval_subs(e, old, new)
+        }
+        _ if e.is_a(Tag::Application) || e.info().area => {
+            crate::functions::eval_subs_of(e, old, new)
         }
         o => not_ported(format!("{o}._eval_subs")),
     }

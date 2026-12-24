@@ -3426,6 +3426,1526 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // CharacteristicCurveFunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FiberForceLengthActiveDeGroote2016
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "FiberForceLengthActiveDeGroote2016._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FiberForceLengthPassiveDeGroote2016
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "FiberForceLengthPassiveDeGroote2016._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FiberForceLengthPassiveInverseDeGroote2016
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "FiberForceLengthPassiveInverseDeGroote2016._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FiberForceVelocityDeGroote2016
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "FiberForceVelocityDeGroote2016._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FiberForceVelocityInverseDeGroote2016
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "FiberForceVelocityInverseDeGroote2016._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // TendonForceLengthDeGroote2016
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "TendonForceLengthDeGroote2016._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // TendonForceLengthInverseDeGroote2016
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "TendonForceLengthInverseDeGroote2016._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Feedback
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Feedback",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // LinearTimeInvariant
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MIMOFeedback
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MIMOFeedback",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MIMOLinearTimeInvariant
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MIMOParallel
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MIMOParallel",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MIMOSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MIMOSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PIDController
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TransferFunction",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Parallel
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Parallel",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SISOLinearTimeInvariant
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Series
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Series",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // StateSpace
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TransferFunction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TransferFunction",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TransferFunctionMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TransferFunctionMatrix",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BeamParameter
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Medium
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MediumN
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MediumPP
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TWave
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Pauli
+    PrintInfo {
+        repr_print: "_print_Symbol",
+        latex_print: "_print_Symbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AntiCommutator
+    PrintInfo {
+        repr_print: "AntiCommutator._sympyrepr",
+        latex_print: "AntiCommutator._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BosonCoherentBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BosonCoherentKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BosonFockBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BosonFockKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BosonOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PositionBra3D
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PositionKet3D
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PositionState3D
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PxBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PxKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PxOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // XBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // XKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // XOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // YOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ZOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CG
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "CG._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(59),
+        traditional: None,
+    },
+    // CGWigner3j
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "Wigner3j._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Wigner6j
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "Wigner6j._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Wigner9j
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "Wigner9j._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Mx
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Mz
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Commutator
+    PrintInfo {
+        repr_print: "Commutator._sympyrepr",
+        latex_print: "Commutator._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // HBar
+    PrintInfo {
+        repr_print: "HBar._sympyrepr",
+        latex_print: "HBar._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Dagger
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "adjoint._latex",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // QuantumDensity
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FermionFockBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FermionFockKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FermionOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "CGate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CGateS
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "CGate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CNotGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "CNotGate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Gate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // HadamardGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IdentityGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OneQubitGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PhaseGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SwapGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TwoQubitGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // UGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "UGate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // XGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // YGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ZGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OracleGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OracleGateFunction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ComplexSpace
+    PrintInfo {
+        repr_print: "ComplexSpace._sympyrepr",
+        latex_print: "ComplexSpace._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DirectSumHilbertSpace
+    PrintInfo {
+        repr_print: "DirectSumHilbertSpace._sympyrepr",
+        latex_print: "DirectSumHilbertSpace._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockSpace
+    PrintInfo {
+        repr_print: "FockSpace._sympyrepr",
+        latex_print: "FockSpace._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // HilbertSpace
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "HilbertSpace._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // L2
+    PrintInfo {
+        repr_print: "L2._sympyrepr",
+        latex_print: "L2._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorPowerHilbertSpace
+    PrintInfo {
+        repr_print: "TensorPowerHilbertSpace._sympyrepr",
+        latex_print: "TensorPowerHilbertSpace._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorProductHilbertSpace
+    PrintInfo {
+        repr_print: "TensorProductHilbertSpace._sympyrepr",
+        latex_print: "TensorProductHilbertSpace._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // GateIdentity
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // InnerProduct
+    PrintInfo {
+        repr_print: "InnerProduct._sympyrepr",
+        latex_print: "InnerProduct._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DifferentialOperator
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // HermitianOperator
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IdentityOperator
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Operator
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OuterProduct
+    PrintInfo {
+        repr_print: "OuterProduct._sympyrepr",
+        latex_print: "OuterProduct._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // UnitaryOperator
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaMinus
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaOpBase
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaPlus
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaX
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaY
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaZ
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaZBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SigmaZKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PIABBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PIABHamiltonian
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PIABKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // QExpr
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Fourier
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IQFT
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // QFT
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RkGate
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IntQubit
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IntQubitBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IntQubitState
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Qubit
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // QubitBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // QubitState
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Hamiltonian
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // LoweringOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // NumberOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RaisingOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SHOBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SHOKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SHOOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SHOState
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CMod
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "Gate._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CoupledSpinState
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // J2Op
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JminusOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JplusOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JxBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JxBraCoupled
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JxKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JxKetCoupled
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JxOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JyBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JyBraCoupled
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JyKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JyKetCoupled
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JyOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JzBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JzBraCoupled
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JzKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JzKetCoupled
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // JzOp
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Rotation
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "QExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SpinState
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WignerD
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "WignerD._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Bra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BraBase
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Ket
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // KetBase
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OrthogonalBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OrthogonalKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OrthogonalState
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // State
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // StateBase
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TimeDepBra
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TimeDepKet
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TimeDepState
+    PrintInfo {
+        repr_print: "QExpr._sympyrepr",
+        latex_print: "StateBase._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Wavefunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // QuantumTensorProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "TensorProduct._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(50),
+    },
+    // Tr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Tr",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AnnihilateBoson
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "AnnihilateBoson._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AnnihilateFermion
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "AnnihilateFermion._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Annihilator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AntiSymmetricTensor
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "AntiSymmetricTensor._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BosonState
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BosonicOperator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SqCommutator
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "Commutator._latex",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // CreateBoson
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "CreateBoson._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CreateFermion
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "CreateFermion._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Creator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SqDagger
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FermionState
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FermionicOperator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockState
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockStateBosonBra
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockStateBosonKet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockStateBra
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockStateFermionBra
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockStateFermionKet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FockStateKet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "FockState._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SqInnerProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // NO
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "NO._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PermutationOperator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "PermutationOperator._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SqOperator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorSymbol
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Dimension
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DimensionSystem
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Prefix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "Prefix._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PhysicalConstant
+    PrintInfo {
+        repr_print: "_print_AtomicExpr",
+        latex_print: "Quantity._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Quantity
+    PrintInfo {
+        repr_print: "_print_AtomicExpr",
+        latex_print: "Quantity._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CoordinateSym
+    PrintInfo {
+        repr_print: "_print_Symbol",
+        latex_print: "_print_Symbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Wigner3j
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
     // GroebnerBasis
     PrintInfo {
         repr_print: "emptyPrinter",

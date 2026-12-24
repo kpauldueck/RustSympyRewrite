@@ -34,10 +34,12 @@ fn dispatch(v: &Vector) -> Value {
         "steps" => {
             let steps = dispatch::object("sympy.integrals.manualintegrate.integral_steps", false);
             let rule = dispatch::call(&steps, vec![Obj::Expr(f), Obj::Expr(x)], vec![]);
-            let text = number_objects(&instance::text(&rule));
+            let text = number_objects(&instance::encode(&rule));
             instance::forget();
             assert_eq!(
-                number_objects(&instance::text(&instance::parse(&text))),
+                number_objects(&instance::encode(&rsympy_core::testing::parse_object(
+                    &text
+                ))),
                 text
             );
             instance::forget();

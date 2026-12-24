@@ -44,8 +44,10 @@ use super::eval::{
     self, Args, Num, basic_class, index, is_plain, num, py_eq, sympify, sympify_expr,
     sympify_strict, type_error, type_name,
 };
+use super::instance::ObjClass;
 use super::namespace::{NsEntry, NsKind};
 use super::polyobj;
+use super::protocol;
 use super::pyobj::Obj;
 use super::routes_gaps;
 
@@ -265,6 +267,9 @@ pub(super) fn class_named(cls: C) -> Obj {
     let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),
+        _ if CLASSES[cls as usize].area => {
+            super::dispatch::object(CLASSES[cls as usize].path, true)
+        }
         _ if name == "Permutation" || name == "AppliedPermutation" => {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
@@ -300,6 +305,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of {}", e.target))
             }
             (_, Obj::Expr(_)) => false,
+            (_, Obj::Inst(i)) => i.is_instance(e.target),
             (name, o) => type_name(o) == name,
         };
     }
@@ -311,6 +317,8 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             super::routes_polys::isinstance(o, e.target).expect("known for a Poly")
         }
         Obj::Expr(x) if e.target.starts_with("sympy.") => x.is_instance(e.target),
+        Obj::Inst(i) if !matches!(i.class, ObjClass::Named(_)) => i.is_instance(e.target),
+        Obj::Expr(_) if super::instance::class_row(e.target).is_some() => false,
         Obj::Expr(x) => class_pattern(e).isinstance(x),
         Obj::Inst(i) if i.is(e.target) => true,
         Obj::Entry(_) | Obj::UndefFunction(_) => {
@@ -337,6 +345,30 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
         _ => not_ported(format!("isinstance with {}", e.target)),
+    }
+}
+
+/// `cls.__mro__` without `object`, for a class of either class table.
+fn class_mro(path: &str) -> Option<&'static [&'static str]> {
+    if let Some(row) = super::instance::class_row(path) {
+        return Some(row.mro);
+    }
+    crate::testing::class_by_path(path).map(|c| CLASSES[c as usize].mro)
+}
+
+/// `issubclass(cls, class)`.
+fn issubclass(cls: &Obj, class: &Obj) -> bool {
+    if let Obj::Tuple(classes) = class {
+        return classes.iter().any(|c| issubclass(cls, c));
+    }
+    match (cls, class) {
+        (Obj::Entry(a), Obj::Entry(b)) if a.kind == NsKind::Type && b.kind == NsKind::Type => {
+            match class_mro(a.target) {
+                Some(mro) => b.target == "builtins.object" || mro.contains(&b.target),
+                None => not_ported(format!("issubclass of {}", a.target)),
+            }
+        }
+        _ => not_ported("issubclass with these arguments"),
     }
 }
 
@@ -506,6 +538,8 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         Obj::Bool(f(&sympified(e)))
     };
     Ok(match target {
+        "sympy.core.numbers.comp" => crate::comp::comp(args),
+        "sympy.core.numbers.all_close" => crate::comp::all_close(args),
         // ---------------------------------------------- sympy.core.symbol
         "sympy.core.symbol.symbols" => symbols(args),
         "sympy.core.symbol.Dummy" => {
@@ -525,9 +559,10 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(_) => not_ported("a Dummy whose name is no string"),
             };
             expr(match (given(index), name) {
-                (None, name) => symbol::dummy(name.as_deref(), &facts),
+                (None, name) => symbol::dummy_keys(name.as_deref(), None, &facts),
                 (Some(i), Some(n)) => {
-                    symbol::dummy_with_index(&n, small(&i, "a dummy_index") as u64, &facts)
+                    let i = small(&i, "a dummy_index") as u64;
+                    symbol::dummy_keys(Some(&n), Some(i), &facts)
                 }
                 (Some(_), None) => raise(
                     ErrorKind::AssertionError,
@@ -551,7 +586,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(_) => not_ported("a Wild with this exclude"),
             };
             let facts = eval::assumptions(&args.kw);
-            expr(symbol::wild_with(name, exclude, vec![], &facts))
+            expr(symbol::wild_keys(name, exclude, vec![], &facts))
         }
         "sympy.core.sympify._sympify" => {
             let [a] = args.bind(["a"], 1);
@@ -606,6 +641,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some((f, symbols)) = a.split_first() else {
                 type_error("diff() missing 1 required positional argument: 'f'");
             };
+            if !super::areas::in_core(f)
+                && f.info().area
+                && f.info().own.binary_search(&"diff").is_ok()
+            {
+                not_ported(format!("{}.diff", f.class_name()));
+            }
             expr(crate::derivative::diff_function(f, symbols, options))
         }
         "sympy.core.function.expand" => {
@@ -1303,6 +1344,47 @@ fn term_specs(o: &Obj) -> Vec<boolalg::TermSpec> {
 
 /// Python's own functions on SymPy objects.
 fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let [Obj::Inst(i)] = args.pos.as_slice()
+        && args.kw.is_empty()
+        && protocol::handles(&args.pos[0]).is_some()
+    {
+        let special = |method: &str| protocol::special(i, method, vec![]);
+        let v = match name {
+            "str" => Some(protocol::text(i, "__str__")),
+            "repr" => Some(protocol::text(i, "__repr__")),
+            "type" => Some(protocol::class_of(i)),
+            "abs" => Some(protocol::unary("__abs__", i)),
+            "bool" => Some(Obj::Bool(protocol::truthy(i))),
+            "len" => special("__len__").or_else(|| match i.base() {
+                Obj::None => type_error(format!(
+                    "object of type '{}' has no len()",
+                    type_name(&args.pos[0])
+                )),
+                base => Some(dispatch::call(
+                    &dispatch::object("builtins.len", false),
+                    vec![base],
+                    vec![],
+                )),
+            }),
+            "list" => Some(Obj::list(protocol::iterate(i))),
+            "tuple" => Some(Obj::tuple(protocol::iterate(i))),
+            _ => None,
+        };
+        if let Some(v) = v {
+            return Ok(v);
+        }
+    }
+    if let ("hasattr", [Obj::Inst(i), Obj::Str(attribute)]) = (name, args.pos.as_slice())
+        && protocol::handles(&args.pos[0]).is_some()
+    {
+        return Ok(Obj::Bool(
+            match crate::error::catch(|| protocol::getattr(i, attribute)) {
+                Ok(_) => true,
+                Err(e) if e.kind == ErrorKind::AttributeError => false,
+                Err(e) => crate::error::reraise(e),
+            },
+        ));
+    }
     let one = |args: &Args| -> Obj {
         match args.pos.as_slice() {
             [o] if args.kw.is_empty() => o.clone(),
@@ -1314,10 +1396,19 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
         },
+        "issubclass" => match args.pos.as_slice() {
+            [cls, class] => Obj::Bool(issubclass(cls, class)),
+            _ => type_error("issubclass expected 2 arguments"),
+        },
         "str" | "repr" => {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
+            if let Obj::Expr(e) = &o
+                && let Some(text) = super::areas::text(e, &format!("__{name}__"))
+            {
+                return Ok(Obj::str(&text));
+            }
             if let Some(m) = super::matobj::matrix(&o)
                 && name == "str"
             {
@@ -1408,6 +1499,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Iter(Rc::new(super::pyobj::PyIter::new(v.into_iter())))
         }
         "len" => match one(&args) {
+            o if let Some(n) = super::areas::len(&o) => Obj::Int(Int::from(n as i64)),
             o if super::matobj::is_matrix(&o) => {
                 let m = super::matobj::matrix(&o).expect("a matrix");
                 Obj::Int(Int::from(m.len() as i64))
@@ -1470,6 +1562,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "hasattr" => match args.pos.as_slice() {
+            [Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
+                not_ported(format!("hasattr of a {}", e.class_name()))
+            }
             [Obj::Expr(e), Obj::Str(name)] if is_plain(e) => {
                 let has = catch_kind(ErrorKind::AttributeError, || {
                     calls::check_attribute(e, name)
@@ -2260,6 +2355,27 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             "base" => return Some(expr(e.arg(0).clone())),
             "exp" => return Some(expr(e.arg(1).clone())),
             _ => {}
+        }
+    }
+    if e.is_cls(C::KroneckerDelta) {
+        use crate::functions::tensor::{above, below, delta};
+        let v = match name {
+            "is_above_fermi" => Some(Obj::Bool(delta::is_above_fermi(e))),
+            "is_below_fermi" => Some(Obj::Bool(delta::is_below_fermi(e))),
+            "is_only_above_fermi" => Some(Obj::Bool(delta::is_only(e, above))),
+            "is_only_below_fermi" => Some(Obj::Bool(delta::is_only(e, below))),
+            "indices_contain_equal_information" => {
+                Some(Obj::Bool(delta::indices_contain_equal_information(e)))
+            }
+            "preferred_index" => Some(expr(delta::preferred_index(e).clone())),
+            "killable_index" => Some(expr(delta::killable_index(e).clone())),
+            "indices" => Some(Obj::tuple(
+                e.args()[..2].iter().cloned().map(expr).collect(),
+            )),
+            _ => None,
+        };
+        if v.is_some() {
+            return v;
         }
     }
     if e.is_a(Tag::Relational) {
