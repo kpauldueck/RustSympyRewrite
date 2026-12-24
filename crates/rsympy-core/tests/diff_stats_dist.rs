@@ -80,5 +80,5 @@ fn answer(v: &Vector) -> Value {
 
 #[test]
 fn stats_dist() {
-    run_partial("stats_dist", 5, answer);
+    run_partial("stats_dist", 4, answer);
 }

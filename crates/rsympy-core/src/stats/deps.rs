@@ -16,13 +16,13 @@ use crate::numbers::s;
 use crate::polys::options::Options;
 use crate::polys::polytools;
 use crate::sets::{self, boolean};
-use crate::{ops, series, univariate};
+use crate::{ops, series, solver_calls, univariate};
 
 use super::rv::Kwargs;
 
 /// `solveset(f, symbol, domain=S.Complexes)` (`sympy.solvers.solveset`).
-pub(crate) fn solveset(_f: &Expr, _symbol: &Expr, _domain: Option<&Expr>) -> Expr {
-    not_ported("solvers: solveset")
+pub(crate) fn solveset(f: &Expr, symbol: &Expr, domain: Option<&Expr>) -> Expr {
+    solver_calls::solveset(f, Some(symbol), domain)
 }
 
 /// `integrate(f, *limits)` (`sympy.integrals.integrals`).
@@ -46,7 +46,14 @@ pub(crate) fn linsolve_augmented(
     let cols = system[0].len();
     let m = Mat::new(MatClass::Dense, system.len(), cols, system.concat());
     if m.rationals().is_none() {
-        not_ported("solvers: linsolve");
+        let names: Vec<Expr> = (0..cols - 1).map(|j| free(j, j)).collect();
+        // (the symbols are the ones of the unknowns, or numbered apart)
+        let own = names != (0..cols - 1).map(|j| free(j, 0)).collect::<Vec<_>>();
+        let found = solver_calls::linsolve_augmented(system, (!own).then_some(&names));
+        let Some(sol) = found.into_iter().next() else {
+            raise(ErrorKind::IndexError, "list index out of range");
+        };
+        return sol;
     }
     let (m, pivots) = m.rref(ISZERO, SIMPLIFY, true);
     let n = cols - 1;
@@ -110,16 +117,18 @@ pub(crate) fn summation(f: &Expr, limit: [&Expr; 3], kwargs: &Kwargs) -> Expr {
 ///
 /// Here for one relation that is linear in `gen` with Rational coefficients.
 pub(crate) fn reduce_rational_inequalities(condition: &Expr, generator: &Expr) -> Expr {
-    let unported = || -> ! { not_ported("solvers: reduce_rational_inequalities") };
+    let general = || solver_calls::reduce_rational_inequalities(condition, generator);
     if !condition.is_a(Tag::Relational) || !atoms(condition, &[Pattern::Class(C::Float)]).is_empty()
     {
-        unported();
+        return general();
     }
     let e = ops::sub(condition.arg(0), condition.arg(1));
     let Some(coeffs) = univariate::coeffs(&e, generator) else {
-        unported()
+        return general();
     };
-    let [b, a] = &coeffs[..] else { unported() };
+    let [b, a] = &coeffs[..] else {
+        return general();
+    };
     let (a, b) = (Expr::from_rational(a), Expr::from_rational(b));
     let root = ops::neg(&ops::div(&b, &a));
     let up = a.is_positive() == Some(true);
@@ -143,7 +152,7 @@ pub(crate) fn reduce_rational_inequalities(condition: &Expr, generator: &Expr) -
         C::StrictLessThan => above(true),
         C::LessThan if up => below(false),
         C::LessThan => above(false),
-        _ => unported(),
+        _ => general(),
     }
 }
 

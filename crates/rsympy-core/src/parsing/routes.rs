@@ -616,7 +616,10 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e, recursive] = args.bind(["expr", "recursive"], 1);
             match e.expect("required") {
                 Obj::None => Obj::None,
-                e => expr(expand::mexpand_with(&sympify_expr(&e), flag(recursive, false))),
+                e => expr(expand::mexpand_with(
+                    &sympify_expr(&e),
+                    flag(recursive, false),
+                )),
             }
         }
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),

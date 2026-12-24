@@ -278,7 +278,15 @@ fn dispatch(v: &Vector) -> Value {
     }
 }
 
+/// Replays the vectors, of which `unported` reach code that is not ported.
+pub fn replay(unported: usize) {
+    run_partial("sets", unported, dispatch);
+}
+
 #[test]
 fn sets_match_sympy() {
-    run_partial("sets", 357, dispatch);
+    // (`rsympy-solvers` replays them with its solvers in a test of its own)
+    if env!("CARGO_PKG_NAME") == "rsympy-core" {
+        replay(356);
+    }
 }

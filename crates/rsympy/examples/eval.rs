@@ -6,9 +6,9 @@
 //! `x`, `y`, ... are Symbols, as in `parse_expr`. With `RSYMPY_TRACE=1
 //! RUST_BACKTRACE=1` it shows where each error is raised.
 
+use rsympy::StrSettings;
 use rsympy::core::parsing::{STANDARD_TRANSFORMATIONS, parse_expr_with};
 use rsympy::core::printing::{obj_from_py, str::sstr_obj};
-use rsympy::StrSettings;
 
 fn main() {
     rsympy::install();

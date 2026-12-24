@@ -14,9 +14,9 @@ use crate::functions::im;
 use crate::functions::misc::sqrt as sqrt_with;
 use crate::generated_quintic::{A, B1, B2, B3, B4, C, F, F20, O, Table};
 use crate::numbers::{float_from_f64, s};
-use crate::random::comp;
 use crate::ops;
 use crate::powsimp::{Combine, powsimp};
+use crate::random::comp;
 use crate::symbol::symbol;
 
 fn sqrt(e: &Expr) -> Expr {

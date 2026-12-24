@@ -1816,10 +1816,8 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
-        Obj::Method(m)
-            if m.1 == "inverse" && matches!(&m.0, Obj::Entry(e) if routes_trig::has_inverse(e)) =>
-        {
-            routes_trig::class_inverse(&m.0, args)
+        Obj::Method(m) if matches!(m.0, Obj::Entry(_)) && m.1 == "inverse" => {
+            super::routes_trig::class_inverse(&m.0, args)
         }
         Obj::Method(m) if m.1 == "make_args" && matches!(m.0, Obj::Entry(_)) => {
             routes_gaps::class_method(&m.0, &m.1, args)

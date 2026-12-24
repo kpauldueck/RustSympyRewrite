@@ -224,8 +224,8 @@
     4050
   ],
   "core/tests/test_args.py": [
-    301,
-    4064
+    345,
+    4462
   ],
   "core/tests/test_arit.py": [
     93,
@@ -237,7 +237,7 @@
   ],
   "core/tests/test_basic.py": [
     12,
-    355
+    356
   ],
   "core/tests/test_complex.py": [
     18,
@@ -340,16 +340,16 @@
     5971
   ],
   "core/tests/test_subs.py": [
-    54,
-    1779
+    55,
+    1780
   ],
   "core/tests/test_symbol.py": [
     10,
     13105
   ],
   "core/tests/test_sympify.py": [
-    29,
-    496
+    30,
+    500
   ],
   "core/tests/test_traversal.py": [
     1,
@@ -504,44 +504,44 @@
     647
   ],
   "geometry/tests/test_curve.py": [
-    0,
-    106
+    5,
+    183
   ],
   "geometry/tests/test_ellipse.py": [
-    0,
-    402
+    15,
+    1071
   ],
   "geometry/tests/test_entity.py": [
-    0,
-    59
+    5,
+    173
   ],
   "geometry/tests/test_geometrysets.py": [
-    0,
-    27
+    1,
+    72
   ],
   "geometry/tests/test_line.py": [
-    0,
-    323
+    32,
+    1285
   ],
   "geometry/tests/test_parabola.py": [
-    0,
-    75
+    2,
+    279
   ],
   "geometry/tests/test_plane.py": [
-    0,
-    132
+    1,
+    451
   ],
   "geometry/tests/test_point.py": [
-    0,
-    113
+    12,
+    619
   ],
   "geometry/tests/test_polygon.py": [
-    0,
-    374
+    22,
+    987
   ],
   "geometry/tests/test_util.py": [
-    0,
-    131
+    3,
+    344
   ],
   "holonomic/tests/test_holonomic.py": [
     27,
@@ -565,11 +565,11 @@
   ],
   "integrals/tests/test_integrals.py": [
     178,
-    4588
+    4590
   ],
   "integrals/tests/test_intpoly.py": [
-    5,
-    317
+    15,
+    403
   ],
   "integrals/tests/test_laplace.py": [
     2,
@@ -817,11 +817,11 @@
   ],
   "matrices/tests/test_matrices.py": [
     115,
-    3687
+    3696
   ],
   "matrices/tests/test_matrixbase.py": [
     137,
-    3976
+    3985
   ],
   "matrices/tests/test_normalforms.py": [
     0,
@@ -953,7 +953,7 @@
   ],
   "physics/continuum_mechanics/tests/test_beam.py": [
     0,
-    1274
+    1286
   ],
   "physics/continuum_mechanics/tests/test_cable.py": [
     0,
@@ -1081,7 +1081,7 @@
   ],
   "physics/optics/tests/test_utils.py": [
     0,
-    117
+    130
   ],
   "physics/optics/tests/test_waves.py": [
     0,
@@ -1341,7 +1341,7 @@
   ],
   "plotting/tests/test_utils.py": [
     0,
-    35
+    40
   ],
   "polys/agca/tests/test_extensions.py": [
     0,
@@ -1437,7 +1437,7 @@
   ],
   "polys/numberfields/tests/test_minpoly.py": [
     12,
-    1054
+    1061
   ],
   "polys/numberfields/tests/test_modules.py": [
     0,
@@ -1612,8 +1612,8 @@
     155
   ],
   "printing/pretty/tests/test_pretty.py": [
-    107,
-    2306
+    109,
+    2352
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1669,7 +1669,7 @@
   ],
   "printing/tests/test_latex.py": [
     123,
-    2961
+    3023
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1681,7 +1681,7 @@
   ],
   "printing/tests/test_mathml.py": [
     41,
-    574
+    610
   ],
   "printing/tests/test_numpy.py": [
     1,
@@ -1712,8 +1712,8 @@
     287
   ],
   "printing/tests/test_repr.py": [
-    34,
-    270
+    35,
+    274
   ],
   "printing/tests/test_rust.py": [
     21,
@@ -1724,8 +1724,8 @@
     150
   ],
   "printing/tests/test_str.py": [
-    79,
-    1125
+    81,
+    1168
   ],
   "printing/tests/test_tableform.py": [
     0,
@@ -1872,8 +1872,8 @@
     974
   ],
   "simplify/tests/test_radsimp.py": [
-    25,
-    1328
+    26,
+    1333
   ],
   "simplify/tests/test_ratsimp.py": [
     1,
@@ -1884,8 +1884,8 @@
     88
   ],
   "simplify/tests/test_simplify.py": [
-    48,
-    3088
+    49,
+    3089
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -1965,67 +1965,67 @@
   ],
   "stats/sampling/tests/test_sample_continuous_rv.py": [
     0,
-    5
+    29
   ],
   "stats/sampling/tests/test_sample_discrete_rv.py": [
     0,
-    9
+    18
   ],
   "stats/sampling/tests/test_sample_finite_rv.py": [
     0,
-    2
+    15
   ],
   "stats/tests/test_compound_rv.py": [
-    0,
-    107
+    5,
+    211
   ],
   "stats/tests/test_continuous_rv.py": [
-    0,
-    2405
+    57,
+    3297
   ],
   "stats/tests/test_discrete_rv.py": [
-    0,
-    452
+    13,
+    674
   ],
   "stats/tests/test_error_prop.py": [
-    0,
-    26
+    2,
+    90
   ],
   "stats/tests/test_finite_rv.py": [
-    0,
-    1359
+    17,
+    2975
   ],
   "stats/tests/test_joint_rv.py": [
-    0,
-    342
+    7,
+    489
   ],
   "stats/tests/test_matrix_distributions.py": [
-    0,
-    238
+    4,
+    312
   ],
   "stats/tests/test_mix.py": [
-    0,
-    94
+    2,
+    131
   ],
   "stats/tests/test_random_matrix.py": [
-    0,
-    162
+    8,
+    226
   ],
   "stats/tests/test_rv.py": [
-    0,
-    182
+    28,
+    404
   ],
   "stats/tests/test_stochastic_process.py": [
-    0,
-    706
+    4,
+    1762
   ],
   "stats/tests/test_symbolic_multivariate.py": [
-    0,
-    56
+    3,
+    226
   ],
   "stats/tests/test_symbolic_probability.py": [
-    0,
-    147
+    2,
+    518
   ],
   "strategies/branch/tests/test_tools.py": [
     0,
@@ -2181,7 +2181,7 @@
   ],
   "utilities/tests/test_lambdify.py": [
     1,
-    352
+    354
   ],
   "utilities/tests/test_misc.py": [
     7,
@@ -2193,46 +2193,46 @@
   ],
   "utilities/tests/test_wester.py": [
     177,
-    3985
+    4000
   ],
   "vector/tests/test_coordsysrect.py": [
-    0,
-    417
+    10,
+    717
   ],
   "vector/tests/test_dyadic.py": [
-    0,
-    98
+    2,
+    239
   ],
   "vector/tests/test_field_functions.py": [
-    0,
-    334
+    6,
+    771
   ],
   "vector/tests/test_functions.py": [
-    0,
-    83
+    3,
+    342
   ],
   "vector/tests/test_implicitregion.py": [
-    0,
-    178
+    1,
+    216
   ],
   "vector/tests/test_integrals.py": [
-    0,
-    143
+    2,
+    243
   ],
   "vector/tests/test_operators.py": [
-    0,
-    31
+    4,
+    86
   ],
   "vector/tests/test_parametricregion.py": [
-    0,
-    69
+    2,
+    150
   ],
   "vector/tests/test_printing.py": [
-    0,
-    32
+    4,
+    83
   ],
   "vector/tests/test_vector.py": [
-    0,
-    159
+    15,
+    430
   ]
 }

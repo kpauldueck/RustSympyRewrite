@@ -11,10 +11,10 @@ use crate::facts::Fact;
 use crate::functions::{self, combnumbers};
 use crate::generated::{ClassId as C, Tag};
 use crate::number_methods as nm;
-use crate::simplify::constant::{Constancy, ConstantFlags, is_constant_with};
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
+use crate::simplify::constant::{Constancy, ConstantFlags, is_constant_with};
 
 use super::calls;
 use super::eval::{Args, index, sympify, sympify_expr, sympify_strict, type_error, type_name};

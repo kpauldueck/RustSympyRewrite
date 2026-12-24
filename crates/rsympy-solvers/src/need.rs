@@ -97,7 +97,9 @@ pub(crate) fn radsimp(e: &Expr) -> Expr {
 
 /// `ratsimp(e)`
 pub(crate) fn ratsimp(e: &Expr) -> Expr {
-    recorded::or("ratsimp", &[e], || rsympy_core::simplify::ratsimp::ratsimp(e))
+    recorded::or("ratsimp", &[e], || {
+        rsympy_core::simplify::ratsimp::ratsimp(e)
+    })
 }
 
 /// `nsimplify(e)`
