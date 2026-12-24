@@ -37,7 +37,7 @@ fn value(o: &Obj) -> Value {
 
 #[test]
 fn gaps_match_sympy() {
-    run_partial("gaps", 6, |v| {
+    run_partial("gaps", 0, |v| {
         let args: Vec<Obj> = v.args.iter().map(obj).collect();
         let (kind, name) = v.op.split_once(' ').expect("two words");
         value(&match kind {
