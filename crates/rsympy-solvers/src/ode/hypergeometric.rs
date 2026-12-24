@@ -6,7 +6,9 @@ use rsympy_core::compare::py_sort_by;
 use rsympy_core::error::{ErrorKind, raise};
 use rsympy_core::expr::Expr;
 use rsympy_core::parsing::Obj;
-use rsympy_core::parsing::eval::Args;
+use rsympy_core::parsing::dispatch::iterate;
+use rsympy_core::parsing::eval::{Args, sympify_expr};
+use rsympy_core::parsing::protocol::dict_get;
 use rsympy_core::py::PyDict;
 use rsympy_core::simplify::logcombine;
 use rsympy_core::simptools::{collect, collect_dict};
@@ -15,7 +17,7 @@ use rsympy_core::{Tag, s};
 use super::need_single::{Poly, cancel, factor, gcd, hyper, hyperexpand, powdenest, simplify};
 use super::ode::{expand, get_numbered_constants};
 use super::single::{Attr, arg0, diff_n, eq, exp, get, integral, inv, is_gt, sqrt, wild};
-use crate::deutils::Key;
+use crate::deutils::{Key, expr_arg};
 
 /// `match_2nd_hypergeometric(eq, func)`: `(A, B)` with the equation
 /// `y'' + A*y' + B*y = 0`; `None` for SymPy's empty list.
@@ -382,7 +384,64 @@ pub(crate) fn get_sol_2f1_hypergeometric(
 }
 
 /// The functions of this module, by the name after `sympy.solvers.ode.hypergeometric.`.
-pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
-    let _ = name;
-    Err(args)
+pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let list = |v: Vec<Expr>| Obj::list(v.into_iter().map(Obj::Expr).collect());
+    let numbers = |o: Option<Obj>| -> Vec<Expr> {
+        let items = iterate(&o.expect("required"));
+        items.iter().map(sympify_expr).collect()
+    };
+    let dict =
+        |v: Vec<(&str, Obj)>| Obj::dict(v.into_iter().map(|(k, v)| (Obj::str(k), v)).collect());
+    Ok(match name {
+        "match_2nd_hypergeometric" => {
+            let [eqn, func] = args.bind(["eq", "func"], 2).map(|o| expr_arg(o, name));
+            list(match_2nd_hypergeometric(&eqn, &func).map_or(vec![], |(a, b)| vec![a, b]))
+        }
+        "equivalence_hypergeometric" => {
+            let [a, b, func] = (args.bind(["A", "B", "func"], 3)).map(|o| expr_arg(o, name));
+            match equivalence_hypergeometric(&a, &b, &func) {
+                Some(e) => dict(vec![
+                    ("I0", Obj::Expr(e.i0)),
+                    ("k", Obj::Expr(e.k)),
+                    ("sing_point", list(e.sing_point)),
+                    ("type", Obj::str("2F1")),
+                ]),
+                None => Obj::None,
+            }
+        }
+        "match_2nd_2F1_hypergeometric" => {
+            let [i, k, sing_point, func] = args.bind(["I", "k", "sing_point", "func"], 4);
+            let [i, k, func] = [i, k, func].map(|o| expr_arg(o, name));
+            let found = match_2nd_2f1_hypergeometric(&i, &k, &numbers(sing_point), &func);
+            let pair = |(k, v): (Key, Attr)| match (k, v) {
+                (Key::Str(k), Attr::Expr(v)) => (k, Obj::Expr(v)),
+                (Key::Str(k), Attr::Str(v)) => (k, Obj::str(v)),
+                _ => unreachable!("strings and expressions"),
+            };
+            dict(found.into_iter().map(pair).collect())
+        }
+        "equivalence" => {
+            let [max_num_pow, dem_pow] = args.bind(["max_num_pow", "dem_pow"], 2);
+            // (only a list equals a list)
+            let dem_pow = match &dem_pow {
+                Some(Obj::List(_)) => numbers(dem_pow),
+                _ => vec![],
+            };
+            match equivalence(&expr_arg(max_num_pow, name), &dem_pow) {
+                true => Obj::str("2F1"),
+                false => Obj::None,
+            }
+        }
+        "get_sol_2F1_hypergeometric" => {
+            let [eqn, func, found] = args.bind(["eq", "func", "match_object"], 3);
+            let [eqn, func] = [eqn, func].map(|o| expr_arg(o, name));
+            let found = found.expect("required");
+            let value = |k: &'static str| match dict_get(found.as_dict(), &Obj::str(k)) {
+                Some(v) => sympify_expr(&v),
+                None => raise(ErrorKind::KeyError, format!("'{k}'")),
+            };
+            get_sol_2f1_hypergeometric(&eqn, &func, &value).map_or(Obj::None, Obj::Expr)
+        }
+        _ => return Err(args),
+    })
 }

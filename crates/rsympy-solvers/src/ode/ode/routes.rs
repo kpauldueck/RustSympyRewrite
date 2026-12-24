@@ -465,6 +465,10 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             Obj::list(result.into_iter().map(item).collect())
         }
+        "check_nonlinear_2eq_order2" | "check_nonlinear_3eq_order2" => {
+            args.bind(["eq", "func", "func_coef"], 3);
+            Obj::None
+        }
         _ => return Err(args),
     })
 }

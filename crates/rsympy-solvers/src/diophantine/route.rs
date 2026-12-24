@@ -296,6 +296,24 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let zeros = zeros.is_some_and(|z| z.truthy());
             generated(|emit| sums::partition(&n, k.as_ref(), zeros, emit))
         }
+        "pow_rep_recursive" => {
+            let [n_i, k, n_remaining, terms, p] =
+                required(a, ["n_i", "k", "n_remaining", "terms", "p"]);
+            let [n_i, k, n_remaining, p] = [n_i, k, n_remaining, p].map(|v| plain_int(&v));
+            let mut terms: Vec<Int> = items(&terms.0).iter().map(plain_int).collect();
+            if !k.is_positive() {
+                return Ok(Obj::list(vec![]));
+            }
+            let (Some(k), Some(p)) = (k.as_usize(), p.as_u64()) else {
+                not_ported("pow_rep_recursive with numbers of this size");
+            };
+            let mut out = vec![];
+            let _ = sums::pow_rep(&n_i, k, &n_remaining, &mut terms, p, &mut |t| {
+                out.push(ints(t));
+                ControlFlow::Continue(())
+            });
+            Obj::list(out)
+        }
         "power_representation" | "sum_of_powers" => {
             let [n, p, k, zeros] = a.bind(["n", "p", "k", "zeros"], 3);
             let [n, p, k] = [n, p, k].map(|o| V(o.expect("required")).as_int());

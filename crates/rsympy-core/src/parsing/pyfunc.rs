@@ -155,6 +155,42 @@ pub(super) fn parse_expr(args: &mut Args) -> Obj {
     super::evaluate_code(&code, &mut ns, evaluate.is_none_or(|e| e.truthy()))
 }
 
+/// `transform(tokens, local_dict, global_dict)` for a transformation of
+/// SymPy's that is called by its name.
+fn call_transformation(name: &str, t: Transformation, args: &mut Args) -> Obj {
+    let names = ["tokens", "local_dict", "global_dict"];
+    let [tokens, local, global] = args.bind(names, 3).map(|o| o.expect("required"));
+    if let Obj::Str(s) = &tokens
+        && !s.is_empty()
+        && matches!(
+            name,
+            "convert_xor"
+                | "auto_number"
+                | "factorial_notation"
+                | "repeated_decimals"
+                | "rationalize"
+        )
+    {
+        // for toknum, tokval in tokens
+        raise(
+            ErrorKind::ValueError,
+            "not enough values to unpack (expected 2, got 1)",
+        );
+    }
+    let mut ns = namespace(Some(local.clone()), Some(global));
+    let result = transform::apply(t, tokens_from(&tokens), &mut ns);
+    if let (Transformation::AutoSymbol, Obj::List(l)) = (t, &tokens) {
+        let end = Obj::tuple(vec![int(-1), Obj::str("")]);
+        l.borrow_mut().push(end);
+    }
+    if let Obj::Dict(d) = &local {
+        for (k, v) in ns.local.iter() {
+            super::protocol::dict_set(d, &Obj::str(k), v.clone());
+        }
+    }
+    token_objs(&result)
+}
+
 /// The other functions of `sympy_parser` that a caller may use.
 pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
     Some(match path.strip_prefix(PARSER)? {
@@ -177,7 +213,7 @@ pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
             let mut ns = namespace(Some(local), Some(global));
             Obj::str(&stringify_expr(&s, &mut ns, &t))
         }
-        _ => return None,
+        name => call_transformation(name, super::transformation(name)?, args),
     })
 }
 
