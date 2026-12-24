@@ -12,10 +12,10 @@ use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::PRINT_NAMES;
 use crate::numbers::s;
 use crate::parsing::eval::{basic_class, py_eq, sympify_strict};
-use crate::parsing::namespace::{NsKind, builtin};
-use crate::parsing::routes::{class_named, class_of};
 use crate::parsing::instance::Instance;
+use crate::parsing::namespace::{NsKind, builtin};
 use crate::parsing::protocol::ObjectArea;
+use crate::parsing::routes::{class_named, class_of};
 use crate::parsing::{Obj, dispatch};
 
 /// The printer, as an object of Python code's class gets it.
@@ -249,10 +249,16 @@ impl SmtLibPrinter {
         let table = |t: &Table| Obj::dict(t.clone());
         let optional = |o: Option<Obj>| o.unwrap_or(Obj::None);
         let attributes = vec![
-            ("precision", optional(self.precision.map(|p| Obj::Int(p.into())))),
+            (
+                "precision",
+                optional(self.precision.map(|p| Obj::Int(p.into()))),
+            ),
             ("_known_types", table(&self.known_types)),
             ("_known_constants", table(&self.known_constants)),
-            ("known_functions", optional(self.known_functions.as_ref().map(table))),
+            (
+                "known_functions",
+                optional(self.known_functions.as_ref().map(table)),
+            ),
             ("symbol_table", table(&self.symbol_table)),
         ];
         Obj::Inst(Instance::new(PRINTER, Obj::None, attributes))
@@ -513,7 +519,11 @@ fn infer_types(exprs: &[Given], mut table: Table) -> Table {
     };
     let symbols = all(Pattern::Tag(Tag::Symbol));
     // EXPLICIT TYPES
-    for e in exprs.iter().filter_map(Given::expr).filter(|e| e.is_Symbol()) {
+    for e in exprs
+        .iter()
+        .filter_map(Given::expr)
+        .filter(|e| e.is_Symbol())
+    {
         update(&mut table, e, &bool);
     }
     for f in all(Pattern::Tag(Tag::BooleanFunction)) {

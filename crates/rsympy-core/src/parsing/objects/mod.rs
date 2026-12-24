@@ -127,6 +127,7 @@ pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
 /// What SymPy's own `raises` gives.
 const FAILED: &str = "sympy.testing.pytest.Failed";
+const PRINT_ERROR: &str = "sympy.printing.codeprinter.PrintMethodNotImplementedError";
 const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
@@ -185,6 +186,7 @@ pub(crate) fn known(path: &str) -> bool {
     // (what an ExceptionInfo holds)
     let exception = |n: &str| n.ends_with("Error") || n == "Exception";
     path.strip_prefix("builtins.").is_some_and(exception)
+        || path == PRINT_ERROR
         || STATEFUL.contains(&path)
         || path.starts_with(crate::diffgeom::DEPRECATED)
         || crate::categories::grids::CLASSES.contains(&path)
@@ -1074,6 +1076,14 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 not_ported("the text of an exception with these args");
             };
             return text.to_string();
+        }
+        Obj::Inst(i) if i.is(PRINT_ERROR) => {
+            let args = items(&i.base());
+            return match (repr, args.as_slice()) {
+                (true, [x]) => format!("{}({})", i.class_name(), py_str(x, true)),
+                (false, [x]) => py_str(x, false),
+                _ => not_ported("the text of an exception with these args"),
+            };
         }
         Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
             return format!(
