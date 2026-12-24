@@ -123,6 +123,7 @@ api() {
     local py
     py="$(python_env)"
     beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
+    beside_sympy "$py" numpy numpy==2.5.5
     step "comparing SymPy's public names"
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/api.py "$@" \
