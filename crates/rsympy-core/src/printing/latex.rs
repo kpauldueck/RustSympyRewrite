@@ -762,6 +762,13 @@ impl LatexPrinter {
             "_print_euler" => self.print_number_polynomial(e, "E", exp),
             "_print_bell" if e.args().len() == 3 => {
                 let sub = self.print_all(&e.args()[..2]).join(", ");
+                if e.arg(2).is_a(Tag::Expr) {
+                    let class = e.arg(2).class_name();
+                    raise(
+                        ErrorKind::TypeError,
+                        format!("'{class}' object is not iterable"),
+                    );
+                }
                 let args = self.print_all(e.arg(2).args()).join(", ");
                 let tex = with_exp(format!("B_{{{sub}}}"), exp);
                 format!(r"{tex}\left({args}\right)")

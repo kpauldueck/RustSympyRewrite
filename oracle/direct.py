@@ -113,7 +113,9 @@ def sessions(path):
         # (a test that ends early or takes arguments stays a function)
         whole = t.args.args or any(isinstance(n, (ast.Return, ast.Yield, ast.Global, ast.Nonlocal)) for n in ast.walk(t))
         run = looped(t) or [ast.unparse(t), f"{t.name}()"] if whole else [ast.unparse(n) for m in t.body for n in helpers(m)]
-        out.append((f"{module_of(path)}.{t.name}", before + run, len(before)))
+        used = {n.id for n in ast.walk(t) if isinstance(n, ast.Name)} - {t.name}
+        given = before + [ast.unparse(o) for o in tests if o.name in used]
+        out.append((f"{module_of(path)}.{t.name}", given + run, len(given)))
     return out
 
 

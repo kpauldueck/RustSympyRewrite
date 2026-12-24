@@ -824,7 +824,7 @@ class Problems:
            " factorial factorial2 subfactorial fibonacci lucas tribonacci bernoulli euler catalan harmonic genocchi bell(X) partition motzkin andre"
            " Abs sign re im arg conjugate floor ceiling frac sqrt cbrt Heaviside DiracDelta zeta dirichlet_eta riemann_xi elliptic_k elliptic_e polar_lift unpolarify periodic_argument(X,2*pi) exp_polar exp_polar(I*X)"
            " primorial(X) Max(X,2) Min(X,1) adjoint transpose real_root(X,3) stieltjes sympify",
-        2: "besselj bessely besseli besselk hankel1 hankel2 jn yn marcumq(1,X) beta lowergamma uppergamma polygamma zeta polylog lerchphi(X,1) atan2 binomial ff rf RisingFactorial"
+        2: "besselj bessely besseli besselk hankel1 hankel2 jn yn marcumq(1,X) beta lowergamma uppergamma polygamma zeta polylog atan2 binomial ff rf RisingFactorial"
            " legendre chebyshevt chebyshevu hermite hermite_prob laguerre chebyshevt_root chebyshevu_root elliptic_f elliptic_e elliptic_pi mathieus(X) harmonic KroneckerDelta Max Min Mod log"
            " fibonacci bell bernoulli euler root SingularityFunction(1) DiracDelta Heaviside expint betainc(1,1) genocchi stirling LambertW",
         3: "gegenbauer assoc_legendre assoc_laguerre jacobi(1) Ynm(0) elliptic_pi bell LeviCivita Max Min betainc(X) betainc_regularized(1) SingularityFunction nC multigamma(X) appellf1(1,1) lerchphi",

@@ -4,6 +4,7 @@
 use super::latex::{LatexPrinter, arg, unpack, with_exp};
 use super::precedence::PREC_MUL;
 use super::str_of;
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 
 /// `F^{exp}(...)` of what is printed as `F` and `(...)`.
@@ -163,6 +164,12 @@ impl LatexPrinter {
                 with_exp(tex, exp)
             }
             "_print_lerchphi" => {
+                if e.args().len() < 3 {
+                    raise(
+                        ErrorKind::TypeError,
+                        "not enough arguments for format string",
+                    );
+                }
                 split(r"\Phi", &format!(r"\left({}\right)", all().join(", ")), exp)
             }
             "_print_polylog" => split(

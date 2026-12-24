@@ -1663,7 +1663,8 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
             if x.is_cls(C::Basic) && cached(x) {
                 return x.ptr_eq(y);
             }
-            if x == y && !x.ptr_eq(y) && !cached(x) {
+            // (`Application.__new__` is cached too)
+            if x == y && !x.ptr_eq(y) && !cached(x) && !x.is_a(Tag::Application) {
                 not_ported("whether two equal SymPy objects are the same object");
             }
             x == y
@@ -1689,6 +1690,9 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Float(x), Obj::Float(_)) if x.is_infinite() => true,
         (Obj::Elem(x), Obj::Elem(y)) if x.0 != y.0 || x.1 != y.1 => false,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
+        _ if [a, b].into_iter().any(super::members::is_held) => {
+            not_ported("whether the attribute of a class is this object")
+        }
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ if super::pyrun::same_class(a, b) => true,
         _ => not_ported("whether two equal Python objects are the same object"),

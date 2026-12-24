@@ -182,6 +182,29 @@ pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) 
     }))))
 }
 
+/// `Generic[T]` or `A[T]` with a generic class `A`, as one of the bases of a
+/// class: the class, and its type variables.
+fn generic_base(code: &mut Code, b: &N) -> Option<(Obj, Obj)> {
+    let node = b.borrow();
+    if node.kind != Kind::Subscript {
+        return None;
+    }
+    let class = code.eval(&node.child("value"));
+    let generic = match &class {
+        Obj::Entry(e) => e.target == "typing.Generic",
+        Obj::Run(p) => p.class().is_some_and(|c| c.own("__parameters__").is_some()),
+        _ => false,
+    };
+    if !generic {
+        return None;
+    }
+    let given = match code.eval(&node.child("slice")) {
+        Obj::Tuple(t) => Obj::Tuple(t),
+        one => Obj::tuple(vec![one]),
+    };
+    Some((class, given))
+}
+
 /// Runs a `class` statement.
 pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String, Obj)>)>) -> Obj {
     let node = n.borrow();
@@ -195,11 +218,20 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             _ => not_ported("a class with a metaclass or keywords"),
         }
     }
-    let bases: Vec<Obj> = node
-        .children("bases")
-        .iter()
-        .map(|b| code.eval(b))
-        .collect();
+    let mut parameters = None;
+    let mut bases = Vec::new();
+    for b in node.children("bases") {
+        if let Some((class, given)) = generic_base(code, &b) {
+            if matches!(class, Obj::Entry(_)) {
+                parameters = Some(given);
+            } else {
+                parameters.get_or_insert(given);
+                bases.push(class);
+            }
+        } else {
+            bases.push(code.eval(&b));
+        }
+    }
     for b in &bases {
         match b {
             Obj::Run(p) if p.class().is_some() => {
@@ -213,6 +245,9 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     match Code(scope.clone()).block(&node.children("body")) {
         Flow::Next => {}
         _ => unreachable!("the compiler rejects return outside a function"),
+    }
+    if let Some(v) = parameters {
+        scope.set("__parameters__", v);
     }
     let made = Rc::new(PyClass {
         name: node.get("name").str().expect("a name").to_string(),
@@ -664,7 +699,10 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
             PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
-        _ => v,
+        _ => {
+            multidispatch::get(&v, me, class);
+            v
+        }
     }
 }
 

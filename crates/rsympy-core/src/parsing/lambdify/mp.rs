@@ -144,7 +144,7 @@ fn numbers(o: &Obj) -> Vec<N> {
 }
 
 /// `mpmath.quad(f, *points)`.
-fn quad(f: &Obj, points: &[Obj]) -> Obj {
+fn quad(f: &Obj, points: &[Obj], max_degree: Option<i64>) -> Obj {
     let infinite = |o: &Obj, sign: f64| match o {
         Obj::Float(x) => *x == sign * f64::INFINITY,
         Obj::Expr(e) if sign > 0.0 => e.is_cls(C::Infinity),
@@ -167,7 +167,9 @@ fn quad(f: &Obj, points: &[Obj]) -> Obj {
         let x = x.iter().map(|x| from_value(&x.value())).collect();
         number(&dispatch::call(f, x, vec![]))
     };
-    let v = ok(pynum::attempt(|| ctx_quad::quad_nd(&at, &points)));
+    let v = ok(pynum::attempt(|| {
+        ctx_quad::quad_nd(&at, &points, max_degree)
+    }));
     from_value(&v.value())
 }
 
@@ -256,7 +258,7 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
         ("matrix", [rows]) => mpmatrix::matrix(rows),
         ("mnorm", [a]) => mpmatrix::mnorm(a, None),
         ("mnorm", [a, p]) => mpmatrix::mnorm(a, Some(p)),
-        ("quad", [f, points @ ..]) if (1..4).contains(&points.len()) => quad(f, points),
+        ("quad", [f, points @ ..]) if (1..4).contains(&points.len()) => quad(f, points, None),
         _ => return None,
     })
 }
@@ -285,6 +287,13 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             return Ok(x.clone());
         }
         not_ported(format!("mpmath.{name} of a constant of mpmath"));
+    }
+    if name == "quad"
+        && let ([f, points @ ..], [(k, Obj::Int(m))]) = (args.pos.as_slice(), args.kw.as_slice())
+        && k == "maxdegree"
+        && (1..4).contains(&points.len())
+    {
+        return Ok(quad(f, points, m.as_i64()));
     }
     if args.kw.is_empty()
         && let Some(v) = special(name, &args)
