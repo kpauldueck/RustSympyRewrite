@@ -135,14 +135,21 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
-                "sympy.physics.mechanics.loads.Force" | "sympy.physics.mechanics.loads.Torque" => {
+                "sympy.physics.mechanics.loads.Force"
+                | "sympy.physics.mechanics.loads.Torque"
+                | "sympy.physics.mechanics.inertia.Inertia" => {
                     Some(Obj::tuple(dispatch::iterate(o)))
                 }
-                _ => None,
+                _ => p.builtin(),
             };
         }
         _ => return None,
     };
+    // (derived from a namedtuple)
+    if i.class_name() == "Inertia" {
+        let items = ["dyadic", "point"].map(|n| dispatch::attribute(o, n));
+        return Some(Obj::tuple(items.to_vec()));
+    }
     // (these have methods of their own in some printers)
     let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
     let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
@@ -173,13 +180,36 @@ fn python_text(o: &Obj) -> String {
     match o {
         Obj::Kind(k) => k.to_string(),
         Obj::Entry(e) if e.kind == NsKind::Type => {
-            let path = e.target.strip_prefix("builtins.").unwrap_or(e.target);
-            format!("<class '{path}'>")
+            let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
+            format!("<class '{name}'>")
+        }
+        Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
+            let name = e.target.rsplit('.').next().expect("a name");
+            format!("<function {name} at 0x7f0000000000>")
+        }
+        // (a member of an Enum)
+        Obj::Entry(e) if e.target.starts_with("sympy.combinatorics.galois.S") => {
+            e.target["sympy.combinatorics.galois.".len()..].to_string()
         }
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
         o => crate::physics::py::str(o),
     }
+}
+
+/// `repr(complex(re, im))`.
+fn complex_text(re: f64, im: f64) -> String {
+    // (its parts have no `.0`)
+    let part = |x: f64| {
+        let t = crate::physics::py::str(&Obj::Float(x));
+        t.strip_suffix(".0").map(str::to_string).unwrap_or(t)
+    };
+    let imaginary = part(im);
+    if re == 0.0 && re.is_sign_positive() {
+        return format!("{imaginary}j");
+    }
+    let sign = if imaginary.starts_with('-') { "" } else { "+" };
+    format!("({}{sign}{imaginary}j)", part(re))
 }
 
 /// `emptyPrinter(o)` as text, for a class without a method.
@@ -247,6 +277,10 @@ pub(super) fn pretty(o: &Obj) -> String {
     if matches!(o, Obj::Inst(i) if i.class_name() == "Prufer" && is_plain_basic(i)) {
         return str(o);
     }
+    if classes(o).iter().any(|c| c == "Tree") {
+        // (a `lark.Tree` has another method of this name)
+        raise(ErrorKind::TypeError, "Tree._pretty() takes 3 arguments");
+    }
     plain(o, PRETTY, "PrettyPrinter")
 }
 
@@ -301,9 +335,19 @@ pub(super) fn word_items(word: &Rc<Instance>) -> Vec<Obj> {
 /// `ReprPrinter.emptyPrinter(o)`; `print` is the printer.
 pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
     match o {
-        Obj::Entry(e) if e.kind == NsKind::Type => return format!("<'{}'>", e.target),
+        Obj::Entry(e)
+            if e.kind == NsKind::Type
+                || e.kind == NsKind::Callable && e.target.starts_with("sympy.") =>
+        {
+            return format!("<'{}'>", e.target);
+        }
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();
+            return format!("({})", items.join(", "));
+        }
+        // _print_tuple, for a class derived from a namedtuple
+        Obj::Inst(i) if i.class_name() == "Inertia" => {
+            let items = ["dyadic", "point"].map(|n| print(&dispatch::attribute(o, n)));
             return format!("({})", items.join(", "));
         }
         // _print_MatrixBase

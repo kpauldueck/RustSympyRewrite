@@ -98,10 +98,10 @@ fn is_inverse(rv: &Expr, arg: &Expr) -> bool {
         );
     }
     match head.inverse(rv, 1) {
-        FunctionClass::Defined(c) => Pattern::Class(c),
-        FunctionClass::Undefined(u) => Pattern::Undef(u),
+        FunctionClass::Defined(c) => Pattern::Class(c).isinstance(arg),
+        FunctionClass::Undefined(u) => Pattern::Undef(u).isinstance(arg),
+        FunctionClass::Python(p) => arg.python() == Some(&*p),
     }
-    .isinstance(arg)
 }
 
 /// `kroneckersimp(expr)`: a product of KroneckerDeltas that cannot all be 1

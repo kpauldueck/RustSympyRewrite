@@ -661,6 +661,52 @@ pub fn pollard_rho_from(
     Ok(None)
 }
 
+/// The `s` of each round of `pollard_rho(n, s, retries=retries, seed=seed)`.
+pub fn pollard_rho_starts(
+    nt: &mut NtCtx,
+    n: &Int,
+    s: Int,
+    retries: u64,
+    seed: &Int,
+) -> NtResult<Vec<Int>> {
+    if *n < 5 {
+        return crate::external::value_err("pollard_rho should receive n > 4");
+    }
+    nt.rng.seed(&(seed + &Int::from(retries)));
+    let mut starts = vec![s];
+    for _ in 0..retries {
+        starts.push(nt.rng.randint(&Int::ZERO, &(n - 1)).expect("n > 4"));
+        // (the next `a`, which only the default function uses)
+        nt.rng.randint(&Int::ONE, &(n - 3)).expect("n > 4");
+    }
+    Ok(starts)
+}
+
+/// One round of `pollard_rho(n, max_steps=max_steps, F=f)` from `v`.
+pub fn pollard_rho_round(
+    n: &Int,
+    mut v: Int,
+    max_steps: Option<&Int>,
+    f: &dyn Fn(&Int) -> Int,
+) -> Option<Int> {
+    let max_steps = max_steps.filter(|m| !m.is_zero());
+    let mut u = v.clone();
+    let mut j = Int::ZERO;
+    while max_steps.is_none_or(|m| j <= *m) {
+        j = &j + 1;
+        u = f(&u);
+        v = f(&f(&v));
+        let g = gcd(&(&u - &v), n);
+        if g == *n {
+            break;
+        }
+        if !g.is_one() {
+            return Some(g);
+        }
+    }
+    None
+}
+
 /// `pollard_pm1(n, B, a=2, retries=0, seed)`.
 pub fn pollard_pm1(nt: &mut NtCtx, n: &Int, b: &Int, seed: &Int) -> NtResult<Option<Int>> {
     pollard_pm1_from(nt, n, b, Int::from(2), 0, seed)

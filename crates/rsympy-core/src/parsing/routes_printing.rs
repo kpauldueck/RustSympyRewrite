@@ -493,8 +493,8 @@ fn printed_by(target: &str) -> Option<&'static str> {
     Some(match target.rsplit('.').next()? {
         "pretty_print" | "pprint" => "sympy.pretty",
         "print_latex" => "sympy.latex",
-        "print_ccode" => "sympy.ccode",
-        "print_fcode" => "sympy.fcode",
+        "print_ccode" => "sympy.printing.codeprinter.ccode",
+        "print_fcode" => "sympy.printing.codeprinter.fcode",
         "print_glsl" => "sympy.printing.glsl.glsl_code",
         "print_jscode" => "sympy.printing.jscode.jscode",
         "print_julia_code" => "sympy.printing.julia.julia_code",
@@ -593,6 +593,17 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .collect();
             let to = to.unwrap_or(Obj::None);
             doprint("TorchPrinter", &e.expect("required"), &to, settings)
+        }
+        "sympy.printing.tree.pprint_nodes" => {
+            let [subtrees] = args.bind(["subtrees"], 1);
+            let text = |o: &Obj| match o {
+                Obj::Str(s) => s.to_string(),
+                _ => not_ported("pprint_nodes of other than strings"),
+            };
+            let subtrees = dispatch::iterate(&subtrees.expect("required"));
+            Obj::str(&dot::pprint_nodes(
+                &subtrees.iter().map(text).collect::<Vec<_>>(),
+            ))
         }
         "sympy.printing.tree.tree" => {
             let [e, assumptions] = args.bind(["node", "assumptions"], 1);

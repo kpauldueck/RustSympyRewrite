@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::cse::{self, CseOptions, Optimization, Order, Replacement, Transformation};
+use crate::cse::{self, CseNode, CseOptions, Optimization, Order, Replacement, Transformation};
 use crate::cse_diff::{self, ReducedJacobian};
 use crate::epathtools::{EPath, PathValue, Span, ordered_args};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
@@ -26,6 +26,16 @@ use super::routes::{basic, expr, exprs, flag, given, pair, small, string, sympif
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
         "sympy.simplify.cse_main.cse" => call_cse(args),
+        "sympy.simplify.cse_main.opt_cse" => {
+            let [e, _order] = args.bind(["exprs", "order"], 1);
+            let found = cse::opt_cse(&expressions(&e.expect("required")));
+            Obj::dict(
+                found
+                    .iter()
+                    .map(|(e, by)| (expr(e.clone()), cse_node(by)))
+                    .collect(),
+            )
+        }
         "sympy.simplify.cse_main.reps_toposort" => {
             let [r] = args.bind(["r"], 1);
             tuples(&cse::reps_toposort(&replacements(&r.expect("required"))))
@@ -349,9 +359,8 @@ fn cse_list(e: &Obj, options: CseOptions, basic_optimizations: bool) -> (Obj, Ob
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) => vec![sympify(e)],
         Obj::Expr(_) | Obj::Matrix(_) => vec![e.clone()],
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Iter(_) => dispatch::iterate(e),
-        Obj::Set(v) if v.len() < 2 => v.to_vec(),
+        Obj::Set(v) => v.to_vec(),
         Obj::None => type_error("'NoneType' object is not iterable"),
-        // (a set's order is Python's)
         o => not_ported(format!("cse of a {}", type_name(o))),
     };
     let own: Vec<Expr> = items
@@ -370,6 +379,9 @@ fn cse_list(e: &Obj, options: CseOptions, basic_optimizations: bool) -> (Obj, Ob
         not_ported("cse of a Python object with optimizations");
     }
     let (r, reduced) = cse::cse(&own, options);
+    if matches!(e, Obj::Set(v) if v.len() > 1) && !r.is_empty() {
+        not_ported("cse of a set: the symbols follow its order, which is Python's");
+    }
     let mut reduced = reduced.into_iter();
     let items = items
         .into_iter()
@@ -428,6 +440,47 @@ fn homogeneous(e: &Obj, cse: &dyn Fn(&Obj) -> Obj) -> Obj {
         }
     };
     Obj::tuple(vec![r, reduced])
+}
+
+pub(super) const UNEVALUATED: &str = "sympy.simplify.cse_main.Unevaluated";
+
+/// A value of the dict that `opt_cse` gives.
+fn cse_node(node: &CseNode) -> Obj {
+    let node = match node {
+        CseNode::Basic(e) => return expr(e.clone()),
+        CseNode::Unevaluated(node) => node,
+    };
+    let func = match node.func {
+        C::Add => "sympy.core.add.Add",
+        C::Mul => "sympy.core.mul.Mul",
+        _ => "sympy.core.power.Pow",
+    };
+    let args = Obj::tuple(node.args.iter().map(cse_node).collect());
+    let attributes = vec![("func", dispatch::object(func, true)), ("args", args)];
+    Obj::Inst(Instance::new(UNEVALUATED, Obj::None, attributes))
+}
+
+/// `unevaluated.as_unevaluated_basic()`.
+pub(super) fn unevaluated_method(i: &Instance, name: &str, args: &Args) -> Option<Obj> {
+    if name != "as_unevaluated_basic" || !args.pos.is_empty() || !args.kw.is_empty() {
+        return None;
+    }
+    let kw = vec![("evaluate".to_string(), Obj::Bool(false))];
+    Some(eval::call(
+        &i.get("func"),
+        dispatch::iterate(&i.get("args")),
+        kw,
+    ))
+}
+
+/// `str(unevaluated)`.
+pub(super) fn unevaluated_text(i: &Instance) -> String {
+    let args: Vec<String> = dispatch::iterate(&i.get("args"))
+        .iter()
+        .map(crate::physics::py::str)
+        .collect();
+    let func = crate::physics::py::str(&i.get("func"));
+    format!("Uneval<{func}>({})", args.join(", "))
 }
 
 /// The object `EPath(path)`.
@@ -539,11 +592,19 @@ impl PathValue for Obj {
 
 /// `epath_object.name(...)`.
 pub(super) fn epath_method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
-    if !i.is(EPATH) || name != "select" {
+    if !i.is(EPATH) || !matches!(name, "select" | "apply") {
         return None;
     }
-    let [e] = args.bind(["expr"], 1);
     let path = compile_path(Some(i.get("_path")));
+    if name == "apply" {
+        let [e, func, more, kwargs] = args.bind(["expr", "func", "args", "kwargs"], 2);
+        let func = func.expect("required");
+        return Some(path.apply(&e.expect("required"), &|v| {
+            let (more, kwargs) = extra_arguments(more.clone(), kwargs.clone());
+            eval::call(&func, [vec![v.clone()], more].concat(), kwargs)
+        }));
+    }
+    let [e] = args.bind(["expr"], 1);
     Some(Obj::list(path.select(&e.expect("required"))))
 }
 

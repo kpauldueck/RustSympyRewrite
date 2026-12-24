@@ -46,6 +46,21 @@ pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
             let v = subscript(&protocol::matrix_of(obj)?, key);
             (!is_matrix(&v)).then_some(v)
         }
+        // (`Matrix.__add__` gives an object of the first one's class)
+        ("__add__" | "__sub__", [other]) => {
+            let op = match name {
+                "__add__" => Kind::Add,
+                _ => Kind::Sub,
+            };
+            let _: Obj = eval::binop(op, &protocol::matrix_of(obj)?, &plain(other));
+            None
+        }
+        ("__str__", []) => Some(Obj::str(&crate::physics::py::str(&protocol::matrix_of(
+            obj,
+        )?))),
+        ("__repr__", []) => Some(Obj::str(&crate::physics::py::repr(&protocol::matrix_of(
+            obj,
+        )?))),
         _ => None,
     },
     ..ObjectArea::NONE
@@ -981,6 +996,11 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
                 .iter()
                 .map(|o| match o {
                     Obj::Expr(e) if operators::is_symbolic(e) => mex::as_explicit(e),
+                    // dat = [i.rows for i in b]
+                    Obj::Int(_) => raise(
+                        ErrorKind::AttributeError,
+                        "'int' object has no attribute 'rows'",
+                    ),
                     o => mat_arg(o, name),
                 })
                 .collect();
@@ -999,9 +1019,37 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "from_dok" => {
             let [rows, cols, dok] = args.bind(["rows", "cols", "dok"], 3);
-            let (r, c) = dimensions(&required(rows), cols);
-            let (_, _, smat) = sparse_inputs(&[int(r), int(c), required(dok)], true);
-            wrap(Mat::from_dok(cls, r, c, smat))
+            let rows = required(rows);
+            // (the sizes are kept as they are given)
+            let integer_size = matches!(cols, Some(Obj::Expr(_)));
+            let (r, c) = dimensions(&rows, cols);
+            let entries = match required(dok) {
+                Obj::Dict(d) => d.borrow().clone(),
+                o => not_ported(format!("from_dok of a {}", type_name(&o))),
+            };
+            let entries: Vec<(Obj, Expr)> = entries
+                .into_iter()
+                .map(|(k, v)| (k, sympify_expr(&v)))
+                .collect();
+            let mut smat = Vec::new();
+            for (k, v) in entries {
+                let Some([i, j]) = sequence(&k).and_then(|k| <[Obj; 2]>::try_from(k).ok()) else {
+                    not_ported("the keys of this dict as places in a matrix");
+                };
+                if !sdm::nonzero(&v) {
+                    continue;
+                }
+                let at = |o: &Obj, n: usize| match index(o) {
+                    None => not_ported("a place in a matrix of this kind"),
+                    Some(i) => (i.as_usize().filter(|i| *i < n)).unwrap_or_else(|| {
+                        raise(ErrorKind::DMBadInputError, "Row or column out of range")
+                    }),
+                };
+                smat.push(((at(&i, r), at(&j, c)), v));
+            }
+            let mut m = Mat::from_dok(cls, r, c, smat);
+            m.integer_size = integer_size;
+            wrap(m)
         }
         _ => return Err(args),
     })
@@ -1357,6 +1405,12 @@ fn operand(o: &Obj) -> Option<Operand> {
 
 /// `a <op> b` where one is an explicit matrix.
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    // NaN.__add__ and the like give nan, whatever the other is
+    if matches!(a, Obj::Expr(e) if e.is_cls(C::NaN))
+        && matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div)
+    {
+        return a.clone();
+    }
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {

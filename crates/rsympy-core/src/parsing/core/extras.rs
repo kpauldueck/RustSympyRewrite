@@ -12,7 +12,7 @@ use crate::parsing::eval::{Args, py_eq};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::sympified;
-use crate::parsing::{dispatch, matobj};
+use crate::parsing::{dispatch, matobj, utilities};
 use crate::random;
 
 use super::{expr, int, mpnum, required};
@@ -47,6 +47,20 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             _ => Err(args),
         },
+        "itertools.permutations" if args.kw.is_empty() => {
+            let items = |o: &Obj| dispatch::iterate(o);
+            let (items, r) = match args.pos.as_slice() {
+                [v] | [v, Obj::None] => (items(v), None),
+                [v, Obj::Int(r)] if !r.is_negative() => (items(v), r.as_i64()),
+                _ => return Err(args),
+            };
+            let r = r.map_or(items.len(), |r| r as usize);
+            if items.len() > 9 && r > 4 {
+                not_ported("so many permutations"); // (it makes them all)
+            }
+            let all = utilities::iterables::permutations(&items, r);
+            Ok(Obj::iter(all.into_iter().map(Obj::tuple)))
+        }
         // (with mpmath's usual precision)
         "mpmath.ctx_mp_python.mpf" => match args.pos.as_slice() {
             [Obj::Float(x)] if args.kw.is_empty() => Ok(mpnum::from_value(&Value::Mpf(

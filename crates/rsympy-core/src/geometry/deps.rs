@@ -292,6 +292,14 @@ pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
     solve_simple(eqs, syms).unwrap_or_else(|| first_solution(eqs, syms))
 }
 
+/// `solve(eq, t)`.
+pub(crate) fn solve_single(eq: &Expr, t: &Expr) -> Vec<Expr> {
+    match solve_simple(std::slice::from_ref(eq), std::slice::from_ref(t)) {
+        Some(v) => v.unwrap_or_default(),
+        None => solve_one(eq, t),
+    }
+}
+
 fn first_solution(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
     let sol = solver_calls::solve_dicts(eqs, syms).into_iter().next()?;
     let value = |x: &Expr| sol.iter().find(|(k, _)| k == x).map(|(_, v)| v.clone());

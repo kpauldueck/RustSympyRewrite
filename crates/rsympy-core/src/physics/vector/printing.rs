@@ -23,7 +23,10 @@ use crate::symbol::symbol;
 
 /// `dynamicsymbols._t`.
 fn time() -> Expr {
-    symbol("t")
+    match super::functions::time() {
+        Obj::Expr(t) => t,
+        _ => not_ported("printing with this dynamicsymbols._t"),
+    }
 }
 
 /// `isinstance(type(e), UndefinedFunction)`.
@@ -44,7 +47,15 @@ pub(crate) fn str(p: &StrPrinter, method: &str, e: &Expr) -> Option<String> {
             let (variables, t) = (variables(e), time());
             let f = e.arg(0);
             if variables.contains(&t) && is_undefined(f) {
-                return Some(format!("{}{}", f.class_name(), "'".repeat(variables.len())));
+                let prime = match super::functions::prime() {
+                    Obj::Str(s) => s,
+                    _ => not_ported("printing with this dynamicsymbols._str"),
+                };
+                return Some(format!(
+                    "{}{}",
+                    f.class_name(),
+                    prime.repeat(variables.len())
+                ));
             }
             Some(plain())
         }
@@ -163,6 +174,14 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
         "vpprint" => {
             let settings = pretty_settings(args);
             PrettyPrinter::vector(settings).doprint(&printed(args))
+        }
+        // (it sets how Python's prompt prints from then on)
+        "init_vprinting" => {
+            args.take("pretty_print");
+            if !args.pos.is_empty() || !args.kw.is_empty() {
+                not_ported("init_vprinting with settings of the printers");
+            }
+            return Some(Obj::None);
         }
         _ => return None,
     };

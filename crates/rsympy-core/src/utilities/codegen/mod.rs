@@ -27,8 +27,6 @@ use crate::parsing::protocol::ObjectArea;
 use crate::parsing::{Obj, dispatch};
 use crate::printing::str_of;
 
-use routine::HashName;
-
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.utilities.codegen.",
     method,
@@ -169,14 +167,12 @@ fn codegen(args: &mut Args) -> Obj {
     });
     let routines = routines.collect::<Vec<_>>();
     let flag = |o: Option<Obj>, default: bool| o.map_or(default, |o| o.truthy());
-    if flag(to_files, false) {
-        not_ported("codegen that writes files");
-    }
     let layout = generators::Layout {
         header: flag(header, true),
         empty: flag(empty, true),
     };
-    generators::file_list(&generators::write(&code_gen, &routines, &prefix, layout))
+    let files = generators::write(&code_gen, &routines, &prefix, layout);
+    generators::output(&files, flag(to_files, false))
 }
 
 // ---------------------------------------------------------------------------
@@ -206,7 +202,6 @@ pub(super) fn text_of(o: &Obj) -> String {
         Obj::Str(s) => s.to_string(),
         // (`str(matrix)` is not what the printer makes of it)
         Obj::Expr(e) if e.as_mat().is_none() => str_of(e),
-        o if HashName::of(o).is_some() => HashName::hidden(),
         o => match dispatch::call(
             &dispatch::object("builtins.str", true),
             vec![o.clone()],
@@ -225,7 +220,6 @@ pub(super) fn repr_of(o: &Obj) -> String {
         Obj::None => "None".to_string(),
         Obj::Bool(true) => "True".to_string(),
         Obj::Bool(false) => "False".to_string(),
-        o if HashName::of(o).is_some() => HashName::hidden(),
         Obj::Tuple(v) => {
             let items: Vec<String> = v.iter().map(repr_of).collect();
             match &items[..] {

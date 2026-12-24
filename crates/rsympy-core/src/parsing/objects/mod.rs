@@ -511,6 +511,9 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
             let mut args = args;
             super::routes_cse::epath_method(i, name, &mut args)
         }
+        Obj::Inst(i) if i.is(super::routes_cse::UNEVALUATED) => {
+            super::routes_cse::unevaluated_method(i, name, &args)
+        }
         Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
         Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
         Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
@@ -1107,7 +1110,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Obj::Inst(i) = o
         && let Some(t) = (super::core::lra::repr(i)
             .or_else(|| super::routes_integrals::text(i, repr)))
-        .or_else(|| super::routes_roots::text(i))
+        .or_else(|| super::routes_roots::text(&Obj::Inst(i.clone())))
     {
         return t;
     }
@@ -1130,6 +1133,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 _ => not_ported("the text of an exception with these args"),
             };
         }
+        Obj::Inst(i) if i.is(super::routes_cse::UNEVALUATED) => {
+            return super::routes_cse::unevaluated_text(i);
+        }
         Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
             return format!(
                 "EPath({})",
@@ -1141,6 +1147,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         }
         Obj::Expr(e) => return e.to_string(),
         Obj::Inst(_) if let Some(t) = super::core::mpnum::py_str(o, repr) => return t,
+        Obj::Inst(_) if let Some(t) = super::lambdify::mpmatrix::py_str(o, repr) => return t,
         Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
         o if groups::is_group(o) => {
@@ -1154,6 +1161,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             return super::routes_monomials::py_str(i);
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
+        Obj::Inst(i) if factors::py_str(i).is_some() => {
+            return factors::py_str(i).unwrap_or_default();
+        }
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
         }

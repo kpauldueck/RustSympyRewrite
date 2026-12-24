@@ -72,6 +72,51 @@ pub fn py_tuple_hash(items: &[u64]) -> u64 {
     }
 }
 
+/// `hash(e)` of an expression, if it is the same in every process: that of an
+/// Integer or of a Tuple of these. All others hash the name of their class.
+pub fn py_expr_hash(e: &crate::Expr) -> Option<u64> {
+    if e.is_Integer() {
+        return Some(py_int_hash(&e.p()));
+    }
+    if !e.is_cls(crate::ClassId::Tuple) {
+        return None;
+    }
+    let items: Option<Vec<u64>> = e.args().iter().map(py_expr_hash).collect();
+    Some(py_tuple_hash(&items?))
+}
+
+/// The order in which a `set` of objects with these hashes gives them, as
+/// positions in `hashes`. How the table came about is not known: if that
+/// matters, the order is the given one when it is possible, else `None`.
+pub fn py_set_order(hashes: &[u64]) -> Option<Vec<usize>> {
+    let n = hashes.len();
+    let number = |i: usize| rsympy_num::Int::from(i as i64);
+    let order = |s: &PyIntSet| -> Vec<usize> {
+        let at = s.iter().map(|i| i.as_usize().expect("a position"));
+        at.collect()
+    };
+    let given: Vec<usize> = (0..n).collect();
+    let mut found: Vec<Vec<usize>> = vec![];
+    for backwards in [false, true] {
+        let (mut added, mut copied) = (PyIntSet::new(), PyIntSet::new());
+        // (`set(other_set)` makes the table large enough at once)
+        if n * 5 >= (SET_MINSIZE - 1) * 3 {
+            copied.resize(n * 2);
+        }
+        for k in 0..n {
+            let i = if backwards { n - 1 - k } else { k };
+            added.add_hashed(number(i), hashes[i]);
+            copied.add_hashed(number(i), hashes[i]);
+        }
+        found.extend([order(&added), order(&copied)]);
+    }
+    if found.iter().all(|o| *o == found[0]) {
+        found.pop()
+    } else {
+        found.contains(&given).then_some(given)
+    }
+}
+
 /// The next slot of the probe sequence: `i = (i*5 + 1 + perturb) & mask`.
 fn set_next_slot(i: usize, perturb: &mut u64, mask: usize) -> usize {
     *perturb >>= SET_PERTURB_SHIFT;

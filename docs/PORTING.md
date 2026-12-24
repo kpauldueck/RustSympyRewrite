@@ -375,6 +375,20 @@ matplotlib: there `plot` draws with characters.
 It finds other things than SymPy's tests do: what a function does with
 arguments it is seldom called with, and how unusual objects print.
 
+## Every public name of SymPy
+
+`./ci.sh api` asks SymPy and rsympy, both live, a real call or two for each
+public function, class, method and property of SymPy, also those that no test
+and no example uses. `./ci.sh api sympy.sets --names` lists what is not
+answered alike in one package. The calls are in `oracle/api_calls.json`; one
+that is odd or beside the point may be replaced by hand. A name there without
+a call is one that SymPy could not be made to answer: add a call to the file,
+or an object to `OBJECTS` in `oracle/api.py`, and run `./ci.sh api --find`,
+which looks for the names that have none (up to an hour for all of SymPy).
+`oracle/api_baseline.json` holds how many names of each package are not
+answered alike; these numbers only go down (`./ci.sh api --update`). What only
+makes sense in Python is in `PYTHON_ONLY`, with the reason.
+
 ## Reporting
 
 When you finish a unit, report: what you ported (SymPy names), what you

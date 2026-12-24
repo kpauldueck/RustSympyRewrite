@@ -14,7 +14,7 @@ use std::sync::Arc;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, PythonObject, SymbolExtra, WildProperty};
 use crate::facts::{Fact, Kb};
-use crate::functions::{self, FunctionClass, Head, Nargs};
+use crate::functions::{self, FunctionClass, Head, Hints, Nargs};
 use crate::generated::{ALL_FACTS, ClassId as C};
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, Args};
@@ -25,7 +25,7 @@ use crate::printing::str::StrPrinter;
 use crate::relational::CmpOp;
 
 use super::classes::{self, PyClass};
-use super::derived;
+use super::{derived, predicates};
 
 pub(in crate::parsing) const LATEX_PRINTER: &str = "sympy.printing.latex.LatexPrinter";
 
@@ -46,6 +46,7 @@ thread_local! {
 /// Lets go of the objects of the expressions made so far.
 pub(in crate::parsing) fn forget() {
     NUMBERS.set(false);
+    predicates::forget();
     let named = NAMED.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(named);
     let properties = PROPERTIES.with(|t| std::mem::take(&mut *t.borrow_mut()));
@@ -140,6 +141,7 @@ fn node_class(c: &Rc<PyClass>) -> Option<C> {
         "sympy.core.function.Function" => C::FunctionBase,
         "sympy.core.function.DefinedFunction" => C::DefinedFunction,
         "sympy.core.symbol.Symbol" => C::Symbol,
+        predicates::PREDICATE | predicates::RELATION => C::UndefinedPredicate,
         t => derived::function_class(t)?,
     })
 }
@@ -315,6 +317,42 @@ fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
     ))
 }
 
+/// A class derived from `Function`, as `e.func` and `f.inverse()` give it.
+pub(in crate::parsing) fn function_class(o: &Obj) -> Option<FunctionClass> {
+    let Obj::Run(p) = o else {
+        return None;
+    };
+    let c = p.class()?;
+    let base = node_class(c)?;
+    let function = crate::generated::CLASSES[base as usize].tags;
+    if function >> crate::generated::Tag::Application as u8 & 1 == 0 {
+        return None;
+    }
+    // (an object that only has the class)
+    let i = Instance::of(o.clone(), Obj::tuple(vec![]), vec![]);
+    NAMED.with(|t| t.borrow_mut().insert(i.id, i.clone()));
+    Some(FunctionClass::Python(Arc::new(PythonObject {
+        name: Arc::from(c.name.as_str()),
+        class: Rc::as_ptr(c) as *const u8 as u64,
+        object: i.id,
+        base,
+    })))
+}
+
+/// `cls.is_real` and the like for a class derived from `Basic`, if its
+/// attributes decide that.
+pub(super) fn class_fact(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+    let name = name.strip_prefix("is_")?;
+    let kb = class_facts(c, node_class(c)?);
+    let (_, v) = (kb.items(true).into_iter()).find(|(f, _)| f.name() == name)?;
+    Some(v.map_or(Obj::None, Obj::Bool))
+}
+
+/// The class itself.
+pub(in crate::parsing) fn class_of_function(p: &PythonObject) -> Obj {
+    classes::object(&p.python_class())
+}
+
 /// What the class of the node defines in Python code under this name.
 pub(crate) fn has_own(e: &Expr, name: &str) -> bool {
     e.python().is_some()
@@ -432,6 +470,23 @@ impl Head for PythonObject {
                 format!("'{}' object has no attribute 'inverse'", self.name),
             ),
             None => functions::head(self.base).inverse(e, argindex),
+        }
+    }
+
+    fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> Option<(Expr, Expr)> {
+        if !has_own(e, "as_real_imag") {
+            return match self.is_plain_function() {
+                true => crate::complexparts::expr_as_real_imag(e, hints),
+                false => functions::head(self.base).as_real_imag(e, deep, hints),
+            };
+        }
+        let args = vec![Obj::Bool(deep)];
+        let v = crate::parsing::areas::overridden(e, "as_real_imag", args, hints)?;
+        match v {
+            Obj::Tuple(t) if t.len() == 2 => {
+                Some((eval::sympify_expr(&t[0]), eval::sympify_expr(&t[1])))
+            }
+            _ => not_ported("an as_real_imag that gives no pair"),
         }
     }
 
@@ -629,8 +684,14 @@ pub(super) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
 /// `printer._print(o)` of the printer that [`latex`] gave a method.
 pub(in crate::parsing) fn latex_printed(name: &str, args: &Args) -> Obj {
     let p = LATEX.with(|t| t.borrow().last().cloned());
-    match (p, name, args.pos.as_slice()) {
-        (Some(p), "_print", [Obj::Expr(e)]) if args.kw.is_empty() => Obj::str(&p.print(e)),
+    let e = match args.pos.as_slice() {
+        [Obj::Expr(e)] if args.kw.is_empty() => Some(e.clone()),
+        [o] if args.kw.is_empty() => node(o),
+        _ => None,
+    };
+    match (p, name, e) {
+        (Some(p), "_print", Some(e)) => Obj::str(&p.print(&e)),
+        (Some(p), "doprint", Some(e)) => Obj::str(&p.doprint(&e)),
         _ => not_ported(format!("{name} of a LatexPrinter with these arguments")),
     }
 }

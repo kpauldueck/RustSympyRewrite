@@ -10,6 +10,7 @@ use super::super::core::mpnum::{from_value, py_float, raw_mpf, value};
 use super::super::dispatch;
 use super::super::eval::{Args, type_name};
 use super::super::pyobj::Obj;
+use super::mpmatrix;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::functions::application::mpmath_call;
 use crate::generated::ClassId as C;
@@ -64,7 +65,7 @@ fn number(o: &Obj) -> N {
 }
 
 /// `ctx.convert(o)`.
-fn converted(o: &Obj) -> Value {
+pub(super) fn converted(o: &Obj) -> Value {
     if let Some(v) = value(o) {
         return v;
     }
@@ -225,6 +226,9 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
             &converted(m),
             &converted(z),
         ))),
+        ("matrix", [rows]) => mpmatrix::matrix(rows),
+        ("mnorm", [a]) => mpmatrix::mnorm(a, None),
+        ("mnorm", [a, p]) => mpmatrix::mnorm(a, Some(p)),
         ("quad", [f, points @ ..]) if (1..4).contains(&points.len()) => quad(f, points),
         _ => return None,
     })

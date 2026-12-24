@@ -25,6 +25,7 @@ use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::{basic, dict, expr, exprs, flag, fuzzy, given, small, sympified};
+use crate::parsing::routes_simp::simplify_options;
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -86,6 +87,14 @@ fn transformation(o: Option<Obj>) -> Result<Option<Expr>, (Expr, Expr)> {
         Some(Obj::Expr(e)) => return Ok(Some(e)),
         Some(Obj::Tuple(v)) => v.to_vec(),
         Some(Obj::List(v)) => v.borrow().clone(),
+        // Lambda((x1, x2, x3), transformation(x1, x2, x3))
+        Some(o @ (Obj::Lambda(_) | Obj::Run(_))) => {
+            let x = ["x1", "x2", "x3"].map(|n| Obj::Expr(crate::symbol::dummy(Some(n), &[])));
+            let v = dispatch::call(&o, x.to_vec(), vec![]);
+            let lambda = dispatch::object("sympy.core.function.Lambda", true);
+            let e = dispatch::call(&lambda, vec![Obj::tuple(x.to_vec()), v], vec![]);
+            return Ok(Some(sympify_expr(&e)));
+        }
         Some(o) => not_ported(format!("CoordSys3D transformed by a {}", type_name(&o))),
     };
     let [a, b, ..] = items.as_slice() else {
@@ -194,6 +203,14 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     ) {
         // expr._eval_simplify(**kwargs), expr._eval_trigsimp(**opts)
         let f = match args.pos.as_slice() {
+            [Obj::Expr(e)]
+                if Family::of(e).is_some()
+                    && !args.kw.is_empty()
+                    && target.ends_with(".simplify") =>
+            {
+                let e = e.clone();
+                bd::simplify_with(&e, &simplify_options(&mut args))
+            }
             [Obj::Expr(e)] if Family::of(e).is_some() && args.kw.is_empty() => {
                 match target.rsplit('.').next() {
                     Some("simplify") => bd::simplify(e),
@@ -352,6 +369,7 @@ fn evalf(e: &Expr, mut args: Args) -> Expr {
     let count = |o: Option<Obj>, default| o.map_or(default, |o| small(&o, "a precision"));
     let options = EvalfOptions {
         subs,
+        text_subs: vec![],
         quadosc: false,
         maxn: count(maxn, 100),
         chop: match chop {
@@ -400,6 +418,9 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let r = match name {
         "doit" => Some(e.doit(&hints(&args))),
         "evalf" | "n" => return Ok(expr(evalf(e, args))),
+        "simplify" if args.pos.is_empty() => {
+            Some(bd::simplify_with(e, &simplify_options(&mut args)))
+        }
         "simplify" | "trigsimp" | "factor" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported(format!("{name} with arguments"));

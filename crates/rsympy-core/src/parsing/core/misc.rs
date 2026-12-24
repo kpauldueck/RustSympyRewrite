@@ -92,6 +92,9 @@ fn subs(e: &Expr, mut args: Args) -> Result<Obj, Args> {
     Ok(match subs_class::subs(e, pairs, unordered, simultaneous) {
         SubsItem::Expr(e) => Obj::Expr(e),
         SubsItem::Class(FunctionClass::Undefined(f)) => Obj::UndefFunction(f),
+        SubsItem::Class(FunctionClass::Python(p)) => {
+            super::super::pyrun::nodes::class_of_function(&p)
+        }
         SubsItem::Class(FunctionClass::Defined(c)) => {
             super::dispatch::object(crate::generated::CLASSES[c as usize].path, true)
         }
@@ -277,17 +280,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             ),
             _ => return Err(args),
         },
-        "sympy.core.multidimensional.vectorize" => {
-            args.no_more_keywords();
-            if !(args.pos.iter()).all(|a| matches!(a, Obj::Int(_) | Obj::Bool(_) | Obj::Str(_))) {
-                type_error("a is of invalid type");
-            }
-            Obj::Inst(super::Instance::new(
-                super::VECTORIZE,
-                Obj::None,
-                vec![("mdargs", Obj::tuple(args.pos))],
-            ))
-        }
         _ => return Err(args),
     })
 }

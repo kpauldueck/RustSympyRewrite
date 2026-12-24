@@ -27,6 +27,7 @@ use crate::deutils::{
 use crate::need::{self, SolveFlags};
 use crate::ode::single::{SingleODEProblem, solver_map};
 use crate::ode::systems::{DsolveSystemOptions, dsolve_system};
+use crate::solvers::Syms;
 
 mod alg;
 pub mod constants;
@@ -574,11 +575,12 @@ pub fn solve_ics(
         }
     }
 
-    let mut solved_constants = match catch(|| need::solve_dicts(&subs_sols, constants)) {
-        Ok(v) => v,
-        Err(e) if e.kind.is_subclass_of(ErrorKind::NotImplementedError) => Vec::new(),
-        Err(e) => reraise(e),
-    };
+    let mut solved_constants =
+        match catch(|| need::solve_dicts_for(&subs_sols, Syms::Set(constants.to_vec()))) {
+            Ok(v) => v,
+            Err(e) if e.kind.is_subclass_of(ErrorKind::NotImplementedError) => Vec::new(),
+            Err(e) => reraise(e),
+        };
     match solved_constants.len() {
         0 => raise(
             ErrorKind::ValueError,

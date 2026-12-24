@@ -131,3 +131,31 @@ fn replay(v: &Vector) -> Value {
 fn codegen_matches_sympy() {
     run_partial("utilcodegen", 2, replay);
 }
+
+/// `to_files=True` writes the texts that `codegen` returns otherwise.
+#[test]
+fn codegen_writes_its_files() {
+    let dir = std::env::temp_dir().join(format!("rsympy-codegen-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a directory");
+    let prefix = dir.join("test").to_str().expect("a path").to_string();
+    let codegen = |to_files: bool| {
+        let name_expr = Obj::tuple(vec![
+            Obj::str("f"),
+            Obj::Expr(rsympy_core::symbol::symbol("x")),
+        ]);
+        let args = vec![name_expr, Obj::str("C"), Obj::str(&prefix)];
+        let to_files = ("to_files".to_string(), Obj::Bool(to_files));
+        let f = dispatch::object("sympy.utilities.codegen.codegen", false);
+        dispatch::call(&f, args, vec![to_files])
+    };
+    assert!(matches!(codegen(true), Obj::None));
+    let files = dispatch::iterate(&codegen(false));
+    assert_eq!(files.len(), 2);
+    for file in files {
+        let [Obj::Str(name), Obj::Str(text)] = &dispatch::iterate(&file)[..] else {
+            panic!("no pair of texts");
+        };
+        assert_eq!(std::fs::read_to_string(&**name).expect("a file"), **text);
+    }
+    std::fs::remove_dir_all(&dir).expect("the directory");
+}

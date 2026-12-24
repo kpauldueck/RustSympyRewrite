@@ -1261,6 +1261,12 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
             let j = j.into_iter().map(|i| int(i as i64)).collect();
             pair(Obj::list(j), dmp_obj(f))
         }
+        "permute" => {
+            let order = args.pos.first().and_then(items);
+            let order = order.unwrap_or_else(|| not_ported("a permutation of this type"));
+            let order = super::poly_dense::places(&order, p.lev + 1);
+            dmp_obj(p.permute(&order))
+        }
         "deflate" => {
             let (j, f) = p.deflate();
             pair(monom_obj(&j), dmp_obj(f))
@@ -1268,17 +1274,6 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "terms_gcd" => {
             let (j, f) = p.terms_gcd();
             pair(monom_obj(&j), dmp_obj(f))
-        }
-        "permute" => {
-            let order: Vec<usize> = pos
-                .first()
-                .map(super::dispatch::iterate)
-                .unwrap_or_default()
-                .iter()
-                .map(|i| small(i) as usize)
-                .collect();
-            let rep = rsympy_poly::densebasic::dmp_permute(&p.rep, &order, p.lev, &p.dom);
-            dmp_obj(p.per(rep))
         }
         "lift" => dmp_obj(p.lift()),
         "sturm" => list(p.sturm()),
@@ -1288,6 +1283,15 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
 
 /// `p.nroots(n=15, maxsteps=50, cleanup=True)`.
 pub(super) fn numerical_roots(p: &Poly, [n, steps, cleanup]: [Option<Obj>; 3]) -> Obj {
+    if let Some(Obj::Expr(n)) = &n
+        && !n.free_symbols().is_empty()
+    {
+        // Its first use as a number is after these checks.
+        if !p.is_univariate() || p.degree(0).is_none_or(|d| d <= 0) {
+            return numerical_roots(p, [None, steps, cleanup]);
+        }
+        type_error("Cannot convert symbols to int");
+    }
     let int = |o: Option<Obj>, default: i64| match o {
         None => default,
         Some(o) => match sympify_expr(&o).as_rational() {

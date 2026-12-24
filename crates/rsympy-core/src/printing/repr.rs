@@ -269,7 +269,14 @@ impl ReprPrinter {
             }
             Obj::Set(v) if v.is_empty() => "set()".to_string(),
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
-            Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
+            Obj::Set(v) => {
+                let hashes: Option<Vec<u64>> = v.iter().map(fixed_hash).collect();
+                let Some(order) = hashes.and_then(|h| crate::py::py_set_order(&h)) else {
+                    not_ported("ReprPrinter._print_set: Python's set order")
+                };
+                let v: Vec<String> = order.iter().map(|i| self.print_obj(&v[*i])).collect();
+                format!("{{{}}}", v.join(", "))
+            }
             Obj::UndefFunction(u) => undefined_function(&u.name),
             Obj::Other(x) if printers::python_class(x).is_some() => {
                 printers::text(&self.object(), x, None, &|o| self.print_obj(o))
@@ -280,6 +287,19 @@ impl ReprPrinter {
             // _print_FunctionClass, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
+    }
+}
+
+/// `hash(o)`, if it is the same in every process.
+fn fixed_hash(o: &Obj) -> Option<u64> {
+    match o {
+        Obj::Int(i) => Some(crate::py::py_int_hash(i)),
+        Obj::Tuple(v) => {
+            let items: Option<Vec<u64>> = v.iter().map(fixed_hash).collect();
+            Some(crate::py::py_tuple_hash(&items?))
+        }
+        Obj::Expr(e) => crate::py::py_expr_hash(e),
+        _ => None,
     }
 }
 
@@ -361,14 +381,12 @@ impl ReprPrinter {
     fn print_coeff(&self, c: &El, k: &Dom) -> String {
         match c {
             El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
-            El::Ff(n) => match k {
-                Dom::FF(f) => format!("{n} mod {}", f.modulus),
-                _ => unreachable!("an element of a finite field"),
-            },
-            _ => {
+            El::Poly(_) | El::Frac(_) | El::Ext(_) => {
                 let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c.clone())));
                 self.print_obj(&Obj::Other(c))
             }
+            // emptyPrinter
+            c => domains::elem_text(k, c, false),
         }
     }
 
@@ -390,6 +408,17 @@ impl ReprPrinter {
             c => self.print_coeff(c, k),
         });
         format!("[{}]", v.collect::<Vec<_>>().join(", "))
+    }
+
+    fn print_element(&self, k: &Dom, c: &El) -> String {
+        match c {
+            El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
+            El::Alg(_) | El::Real(_) | El::Cplx(_) => domains::elem_text(k, c, false),
+            c => {
+                let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c.clone())));
+                self.print_obj(&Obj::Other(c))
+            }
+        }
     }
 
     fn print_terms(&self, p: &PolyElem) -> String {
