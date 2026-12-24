@@ -618,7 +618,12 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             StandardNumber::Decimal(..) => calls::new_float(o, None, None),
         },
         // converter[dict], found along the __mro__
-        Obj::Inst(i) if i.is("collections.defaultdict") => return convert(&i.base()),
+        Obj::Inst(i)
+            if i.is("collections.defaultdict")
+                || i.is("sympy.combinatorics.permutations.Cycle") =>
+        {
+            return convert(&i.base());
+        }
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
             not_ported(format!("sympify of a {}", i.class.name()))
         }
@@ -2085,6 +2090,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             }) =>
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e) if e.kind == NsKind::Type && name == "__module__" => {
+            Obj::str(e.target.rsplit_once('.').map_or("builtins", |p| p.0))
         }
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)
