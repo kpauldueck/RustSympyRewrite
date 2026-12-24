@@ -332,7 +332,7 @@ fn dixon_polynomial(r: &Instance) -> Obj {
                 None => to.push((x.clone(), a.clone())),
             }
         }
-        let to = Obj::Dict(Rc::new(RefCell::new(to)));
+        let to = Obj::Dict(Rc::new(RefCell::new(to.into())));
         let subs = |f: &Obj| method(f, "subs", vec![to.clone()], vec![]);
         rows.push(f.iter().map(subs).collect());
     }

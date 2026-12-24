@@ -207,7 +207,7 @@ fn required(o: Option<Obj>) -> Obj {
 }
 
 fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(pairs)))
+    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(pairs.into())))
 }
 
 /// `collections.defaultdict(factory, pairs)`.

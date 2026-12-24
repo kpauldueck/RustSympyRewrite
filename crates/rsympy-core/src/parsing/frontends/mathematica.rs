@@ -17,6 +17,7 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, call, call_global, compare_op, type_error, type_name};
 use crate::parsing::instance::{Inst, int};
 use crate::parsing::protocol::{ObjectArea, dict_get, dict_set};
+use crate::parsing::pydict::PyDict;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrepr::{isspace, strip};
 
@@ -1064,7 +1065,7 @@ fn get_args(s: &[char], name_end: usize) -> (Vec<String>, usize) {
 
 /// `_compile_dictionary(dic)`
 fn compile_dictionary(dic: &[(Obj, Obj)]) -> Vec<(Obj, Obj)> {
-    let d = Rc::new(RefCell::new(Vec::new()));
+    let d = Rc::new(RefCell::new(PyDict::default()));
     for (fm, fs) in dic {
         let (Obj::Str(fm), Obj::Str(fs)) = (fm, fs) else {
             not_ported("MathematicaParser: translations that are no strings");
@@ -1126,11 +1127,11 @@ fn compile_dictionary(dic: &[(Obj, Obj)]) -> Vec<(Obj, Obj)> {
         ]);
         dict_set(&d, &key, entry);
     }
-    d.borrow().clone()
+    d.borrow().to_vec()
 }
 
 /// `parser.translations`
-fn translations(parser: &Rc<Inst>) -> Rc<RefCell<Vec<(Obj, Obj)>>> {
+fn translations(parser: &Rc<Inst>) -> Rc<RefCell<PyDict>> {
     match parser.attr("translations") {
         Obj::Dict(d) => d,
         _ => not_ported("MathematicaParser: translations that are no dict"),
@@ -1178,7 +1179,7 @@ fn convert_function(parser: &Rc<Inst>, s: &str) -> String {
 
 /// `_convert_one_function(s, fm, args, bgn, end)`
 fn convert_one_function(
-    known: &Rc<RefCell<Vec<(Obj, Obj)>>>,
+    known: &Rc<RefCell<PyDict>>,
     s: &[char],
     fm: &str,
     args: &[String],
@@ -1275,7 +1276,7 @@ fn init(parser: &Rc<Inst>, additional: Option<Obj>) {
         .iter()
         .map(|(k, v)| (Obj::str(k), Obj::str(v)))
         .collect();
-    let own = Rc::new(RefCell::new(compile_dictionary(&table)));
+    let own = Rc::new(RefCell::new(compile_dictionary(&table).into()));
     match additional {
         None | Some(Obj::None) => {}
         Some(Obj::Dict(d)) => {

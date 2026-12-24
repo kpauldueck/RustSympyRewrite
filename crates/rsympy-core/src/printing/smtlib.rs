@@ -179,7 +179,7 @@ fn item<'a>(table: &'a Table, key: &Obj) -> &'a Obj {
 /// The items of an argument that is a `dict`; none of what is false.
 fn table_of(o: &Option<Obj>) -> Option<Table> {
     match o.as_ref().filter(|o| o.truthy())? {
-        Obj::Dict(d) => Some(d.borrow().clone()),
+        Obj::Dict(d) => Some(d.borrow().to_vec()),
         o => not_ported(format!("smtlib_code with {o:?} for a dict")),
     }
 }
@@ -229,7 +229,7 @@ impl SmtLibPrinter {
     /// The printer that [`SmtLibPrinter::object`] made an object of.
     fn of_object(o: &Instance) -> SmtLibPrinter {
         let table = |name| match o.get(name) {
-            Obj::Dict(d) => Some(d.borrow().clone()),
+            Obj::Dict(d) => Some(d.borrow().to_vec()),
             _ => None,
         };
         SmtLibPrinter {

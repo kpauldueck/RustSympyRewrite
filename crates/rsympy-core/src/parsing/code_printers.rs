@@ -27,7 +27,7 @@ impl PrinterObj {
     }
 
     /// The items of `module_imports`: each module with a set of names.
-    pub fn module_imports(&self) -> Rc<RefCell<Vec<(Obj, Obj)>>> {
+    pub fn module_imports(&self) -> Rc<RefCell<crate::parsing::pydict::PyDict>> {
         let Obj::Inst(i) = &self.modules else {
             unreachable!("a defaultdict")
         };

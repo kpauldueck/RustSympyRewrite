@@ -346,7 +346,7 @@ fn other_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 fn dict(d: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(std::cell::RefCell::new(d)))
+    Obj::Dict(Rc::new(std::cell::RefCell::new(d.into())))
 }
 
 fn dmp(p: DMP) -> Obj {

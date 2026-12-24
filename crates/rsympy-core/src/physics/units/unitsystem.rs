@@ -154,7 +154,7 @@ fn extend(system: &Rc<Inst>, args: &mut Args) -> Obj {
         all.extend(more.map_or(vec![], |m| tuple_items(&m)));
         Obj::tuple(all)
     };
-    let all = Obj::dict(system.attr("_derived_units").as_dict().borrow().clone());
+    let all = Obj::dict(system.attr("_derived_units").as_dict().borrow().to_vec());
     if let Some(derived) = derived {
         for (k, v) in derived.as_dict().borrow().iter() {
             dict_set(all.as_dict(), k, v.clone());

@@ -32,6 +32,7 @@ use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::objects;
 use super::parser::parse_eval;
 use super::polyobj;
+use super::pydict::PyDict;
 use super::pyobj::Obj;
 use super::pyrun::PyObj;
 use super::pyrun::library::{StandardNumber, standard_number};
@@ -418,7 +419,7 @@ impl<T: Names> Evaluator<'_, T> {
 /// The items of the operand of `**`.
 fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
     match o {
-        Obj::Dict(d) => d.borrow().clone(),
+        Obj::Dict(d) => d.borrow().to_vec(),
         Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Int(_) | Obj::Str(_) | Obj::None => {
             type_error("argument after ** must be a mapping")
         }
@@ -454,13 +455,10 @@ pub fn new_set(items: Vec<Obj>) -> Obj {
 /// `{key: value, ...}`: an equal key given again keeps the first key and
 /// takes the new value.
 pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
-    let mut dict: Vec<(Obj, Obj)> = Vec::new();
+    let mut dict = PyDict::default();
     for (k, v) in items {
         check_hashable(&k);
-        match dict.iter_mut().find(|(k2, _)| py_eq(k2, &k)) {
-            Some(slot) => slot.1 = v,
-            None => dict.push((k, v)),
-        }
+        dict.put(k, v);
     }
     Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(dict)))
 }
@@ -1523,7 +1521,7 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     let (x, y) = (x.borrow(), y.borrow());
                     x.len() == y.len()
                         && x.iter()
-                            .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
+                            .all(|(k, v)| y.get_key(k).is_some_and(|w| py_eq(v, w)))
                 }
                 (Obj::Dict(_), o) | (o, Obj::Dict(_))
                     if num(o).is_some()
@@ -1658,7 +1656,7 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     match container {
         Obj::Dict(d) => {
             check_hashable(item);
-            d.borrow().iter().any(|(k, _)| py_eq(k, item))
+            d.borrow().position(item).is_some()
         }
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
@@ -2337,8 +2335,8 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             .unwrap_or_else(|| not_ported(format!("indexing a {}", e.class_name()))),
         Obj::Dict(d) => {
             check_hashable(idx);
-            match d.borrow().iter().find(|(k, _)| py_eq(k, idx)) {
-                Some((_, v)) => v.clone(),
+            match d.borrow().get_key(idx) {
+                Some(v) => v.clone(),
                 None => raise(ErrorKind::KeyError, format!("{idx:?}")),
             }
         }

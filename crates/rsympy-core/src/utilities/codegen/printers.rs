@@ -51,7 +51,7 @@ pub(crate) fn ours(i: &Inst) -> bool {
 /// The dict that a text of the table describes.
 fn read(text: &str) -> Vec<(Obj, Obj)> {
     let o = crate::testing::parse_object(text);
-    o.as_dict().borrow().clone()
+    o.as_dict().borrow().to_vec()
 }
 
 fn find(pairs: &[(Obj, Obj)], name: &str) -> Option<Obj> {
@@ -206,7 +206,7 @@ fn user_functions(i: &Inst) -> Obj {
         not_ported("a printer whose known_functions were taken away");
     }
     let given = dict_get(i.attr("_settings").as_dict(), &Obj::str("user_functions"));
-    let given = given.map_or_else(Vec::new, |d| d.as_dict().borrow().clone());
+    let given = given.map_or_else(Vec::new, |d| d.as_dict().borrow().to_vec());
     let mut user = Vec::new();
     for (k, v) in known.iter() {
         let default = at_first.iter().find(|(x, _)| py_eq(x, k));

@@ -675,7 +675,7 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
             }
             let mut smat: Smat = Vec::new();
             let items: Option<Vec<(Obj, Obj)>> = match entries {
-                Obj::Dict(d) => Some(d.borrow().clone()),
+                Obj::Dict(d) => Some(d.borrow().to_vec()),
                 Obj::Expr(e) if e.is_cls(C::Dict) => Some(
                     crate::containers::dict_items(e)
                         .into_iter()
@@ -2028,7 +2028,10 @@ fn replace_with_map(m: &Mat, args: &Args) -> Obj {
         }
         sympify_expr(&t[0])
     });
-    Obj::tuple(vec![wrap(new), Obj::Dict(Rc::new(RefCell::new(all)))])
+    Obj::tuple(vec![
+        wrap(new),
+        Obj::Dict(Rc::new(RefCell::new(all.into()))),
+    ])
 }
 
 /// `_normalize_op_args` and the operation.
@@ -2233,10 +2236,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     .map(|(j, e)| (int(j), expr(e)))
                     .collect();
                 if !r.is_empty() {
-                    rows.push((int(i), Obj::Dict(Rc::new(RefCell::new(r)))));
+                    rows.push((int(i), Obj::Dict(Rc::new(RefCell::new(r.into())))));
                 }
             }
-            Obj::Dict(Rc::new(RefCell::new(rows)))
+            Obj::Dict(Rc::new(RefCell::new(rows.into())))
         }
         "copy" => {
             none(&mut args);

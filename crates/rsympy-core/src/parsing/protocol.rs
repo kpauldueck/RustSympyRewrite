@@ -765,28 +765,25 @@ pub(crate) fn pretty(obj: &Rc<Inst>, printer: &PrettyPrinter) -> Option<Pict> {
 // ---------------------------------------------------------------------------
 // dicts and lists, for the ported classes
 
-type Pairs = Rc<RefCell<Vec<(Obj, Obj)>>>;
+type Pairs = Rc<RefCell<crate::parsing::pydict::PyDict>>;
 
 /// `d[key] = value`.
 pub fn dict_set(d: &Pairs, key: &Obj, value: Obj) {
-    let at = d.borrow().iter().position(|(k, _)| py_eq(k, key));
+    let at = d.borrow().position(key);
     match at {
-        Some(i) => d.borrow_mut()[i].1 = value,
-        None => d.borrow_mut().push((key.clone(), value)),
+        Some(i) => d.borrow_mut().set_value(i, value),
+        None => d.borrow_mut().push_new(key.clone(), value),
     }
 }
 
 /// `d.get(key)`.
 pub fn dict_get(d: &Pairs, key: &Obj) -> Option<Obj> {
-    let d = d.borrow();
-    d.iter()
-        .find(|(k, _)| py_eq(k, key))
-        .map(|(_, v)| v.clone())
+    d.borrow().get_key(key).cloned()
 }
 
 /// `d.pop(key, None)`.
 pub fn dict_remove(d: &Pairs, key: &Obj) -> Option<Obj> {
-    let at = d.borrow().iter().position(|(k, _)| py_eq(k, key))?;
+    let at = d.borrow().position(key)?;
     Some(d.borrow_mut().remove(at).1)
 }
 

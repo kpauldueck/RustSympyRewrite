@@ -427,7 +427,7 @@ pub(crate) fn iterable(o: &Obj) -> bool {
 
 /// A fresh list object for an `Obj::Dict` of these pairs.
 fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(pairs)))
+    Obj::Dict(Rc::new(RefCell::new(pairs.into())))
 }
 
 /// A Python int that is small, as sizes and counts are.

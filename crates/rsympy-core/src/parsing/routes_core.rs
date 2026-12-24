@@ -783,7 +783,7 @@ pub(super) fn subs_with_class(e: &Expr, args: &[Obj], simultaneous: bool) -> Opt
         [o, n] => vec![(o.clone(), n.clone())],
         [Obj::Dict(d)] => {
             unordered = true;
-            d.borrow().clone()
+            d.borrow().to_vec()
         }
         [Obj::List(_) | Obj::Tuple(_)] => items(&args[0], "subs")
             .iter()

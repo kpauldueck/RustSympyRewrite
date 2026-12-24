@@ -60,7 +60,7 @@ pub(super) fn pair(a: Expr, b: Expr) -> Obj {
 }
 
 pub(super) fn dict(items: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(items)))
+    Obj::Dict(Rc::new(RefCell::new(items.into())))
 }
 
 pub(super) fn set(v: Vec<Expr>) -> Obj {

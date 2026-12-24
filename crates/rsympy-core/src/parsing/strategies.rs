@@ -269,7 +269,7 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
                 "core",
                 "memoize.<locals>.memoized_rl",
                 vec![
-                    ("cache", Obj::Dict(Rc::new(RefCell::new(vec![])))),
+                    ("cache", Obj::Dict(Rc::new(RefCell::new(vec![].into())))),
                     ("rule", rule),
                 ],
             ),
@@ -483,7 +483,7 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
             let objective = objective
                 .unwrap_or_else(|| dispatch::object("sympy.strategies.core.identity", false));
             let captured = vec![
-                ("kwargs", Obj::Dict(Rc::new(RefCell::new(kwargs)))),
+                ("kwargs", Obj::Dict(Rc::new(RefCell::new(kwargs.into())))),
                 ("objective", objective),
                 ("tree", required(tree)),
             ];

@@ -127,7 +127,7 @@ fn str_of(o: &Obj) -> String {
 /// The items of a dict.
 fn pairs(o: &Obj) -> Vec<(Obj, Obj)> {
     match o {
-        Obj::Dict(d) => d.borrow().clone(),
+        Obj::Dict(d) => d.borrow().to_vec(),
         o => not_ported(format!("a {} as a style", type_name(o))),
     }
 }
