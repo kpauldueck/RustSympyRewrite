@@ -609,7 +609,7 @@ fn tree_of(t: &usympy::Term) -> Value {
                 panic!("not a class: {:?}", c.op)
             };
             let args = c.args.iter().map(tree_of).collect();
-            Value::List(vec![text("c"), text(&op.class_name()), Value::List(args)])
+            Value::List(vec![text("c"), text(op.class_name()), Value::List(args)])
         }
         t => panic!("not from an object: {t:?}"),
     }

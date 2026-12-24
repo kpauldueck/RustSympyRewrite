@@ -388,6 +388,12 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
                 .map(|(k, v)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]))
                 .collect(),
         ),
+        // a defaultdict, OrderedDict, ...: the converter of their base class
+        Obj::Inst(i)
+            if i.path().starts_with("collections.") && matches!(i.base(), Obj::Dict(_)) =>
+        {
+            return convert(&i.base());
+        }
         // self.as_immutable()
         Obj::Array(a) => a.borrow().to_expr(),
         // lambda x: FiniteSet(*x)

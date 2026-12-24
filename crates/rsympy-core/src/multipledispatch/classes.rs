@@ -95,7 +95,7 @@ impl fmt::Debug for Class {
 thread_local! {
     static OF_ROW: RefCell<HashMap<usize, Class>> = RefCell::default();
     static OF_MADE: RefCell<Vec<Class>> = const { RefCell::new(Vec::new()) };
-    static NEXT: Cell<i64> = const { Cell::new(0x7f00_0000_0) };
+    static NEXT: Cell<i64> = const { Cell::new(0x07f0_0000_0000) };
 }
 
 /// A hash for an object that Python would hash by its address: other than

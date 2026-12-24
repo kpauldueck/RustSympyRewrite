@@ -357,7 +357,7 @@
   ],
   "core/tests/test_sympify.py": [
     28,
-    493
+    494
   ],
   "core/tests/test_traversal.py": [
     1,
@@ -862,6 +862,14 @@
   "matrices/tests/test_subspaces.py": [
     4,
     72
+  ],
+  "multipledispatch/tests/test_conflict.py": [
+    1,
+    1
+  ],
+  "multipledispatch/tests/test_dispatcher.py": [
+    0,
+    6
   ],
   "ntheory/tests/test_bbp_pi.py": [
     1,
