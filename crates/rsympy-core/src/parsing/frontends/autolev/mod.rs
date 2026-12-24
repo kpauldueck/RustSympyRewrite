@@ -28,6 +28,12 @@ pub(crate) fn route(mut args: Args) -> Obj {
     let code = match code.expect("required") {
         Obj::Str(s) => s.to_string(),
         Obj::TextFile(f) => std::mem::take(&mut *f.borrow_mut()),
+        o if crate::parsing::stringio::StringIO::of(&o).is_some() => {
+            match crate::parsing::dispatch::method(&o, "read", vec![], vec![]) {
+                Obj::Str(s) => s.to_string(),
+                _ => unreachable!("read() gives a str"),
+            }
+        }
         o => not_ported(format!("parse_autolev of {o:?}")),
     };
     Obj::str(&parse_autolev(

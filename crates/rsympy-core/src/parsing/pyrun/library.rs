@@ -466,7 +466,7 @@ pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
         | Obj::Lambda(_) => o.clone(),
         Obj::Elem(e) => Obj::Elem(Rc::new((**e).clone())),
         Obj::Dmp(p) => Obj::Dmp(Rc::new((**p).clone())),
-        Obj::Inst(i) if i.is(crate::parsing::domainmatrix::DOMAIN_MATRIX) => {
+        Obj::Py(p) if p.class() == crate::parsing::domainmatrix::DOMAIN_MATRIX => {
             dispatch::method(o, "copy", vec![], vec![])
         }
         o if crate::parsing::matobj::is_matrix(o) => dispatch::method(o, "copy", vec![], vec![]),

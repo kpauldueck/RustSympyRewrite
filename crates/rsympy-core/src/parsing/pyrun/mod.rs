@@ -2219,6 +2219,14 @@ impl Code {
 
     /// `with manager as target:` by the manager's own methods.
     fn with_object(&mut self, manager: &Obj, target: Option<&N>, rest: &[N], body: &[N]) -> Flow {
+        if super::stringio::StringIO::of(manager).is_some() {
+            if let Some(target) = target {
+                self.assign(target, manager.clone());
+            }
+            let flow = catch(|| self.with(rest, body));
+            dispatch::method(manager, "close", vec![], vec![]);
+            return flow.unwrap_or_else(|e| reraise(e));
+        }
         if !matches!(manager, Obj::Inst(_)) {
             not_ported("this with statement");
         }

@@ -366,10 +366,30 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "pathlib.Path" | "pathlib._local.Path" => {
             let [path] = args.bind(["path"], 1);
             let path = text(path);
-            if path.is_empty() || path.contains("//") || path.contains("/.") {
+            let other = |p: &str| p.contains("//") || p.contains("/./") || p.ends_with("/.");
+            if path.is_empty() || path.starts_with("./") || path.ends_with('/') || other(&path) {
                 not_ported("a Path that is written in another way");
             }
             Obj::Py(Rc::new(FilePath(path)))
+        }
+        "_io.open" => {
+            let [path, mode, _buffering, encoding] =
+                args.bind(["file", "mode", "buffering", "encoding"], 1);
+            let mode = mode.map_or("r".to_string(), |m| text(Some(m)));
+            let encoding = encoding.map_or("utf-8".to_string(), |e| match e {
+                Obj::None => "utf-8".to_string(),
+                e => text(Some(e)).to_lowercase(),
+            });
+            if !matches!(mode.as_str(), "r" | "rt")
+                || !matches!(encoding.as_str(), "utf-8" | "utf8")
+            {
+                not_ported("open() of a file in this way");
+            }
+            let path = text(path);
+            if !Path::new(&path).is_file() {
+                not_ported("open() of what is no file");
+            }
+            StringIO::file(&done(std::fs::read_to_string(path)))
         }
         "pickle.dumps" => {
             let [o, protocol] = args.bind(["obj", "protocol"], 1);
