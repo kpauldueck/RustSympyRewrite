@@ -715,6 +715,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [name] = args.bind(["name"], 1);
             match name.expect("required") {
                 Obj::Str(n) => expr(functions::application::wild_function(&n, nargs)),
+                // (it keeps the Symbol, and prints the same)
+                Obj::Expr(e) if e.is_cls(C::Symbol) => {
+                    let n = e.name().expect("a Symbol");
+                    expr(functions::application::wild_function(n, nargs))
+                }
                 _ => not_ported("a WildFunction of this name"),
             }
         }
