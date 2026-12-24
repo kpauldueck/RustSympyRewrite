@@ -246,7 +246,7 @@ impl Expr {
             }
         };
 
-        let (func_add, func_mul) = (self.is_Add(), self.is_Mul());
+        let (func_add, func_mul) = (self.is_cls(C::Add), self.is_cls(C::Mul));
         let want_is_func = if want_add { func_add } else { func_mul };
         if !want_is_func || !func_add && !func_mul {
             let identity = if want_add { s::zero() } else { s::one() };

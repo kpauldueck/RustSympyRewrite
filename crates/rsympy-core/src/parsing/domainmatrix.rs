@@ -7,7 +7,7 @@ use std::rc::Rc;
 use rsympy_num::{Int, Rational};
 use rsympy_poly::{Dom, El};
 
-use crate::error::{ErrorKind, catch_any, not_ported, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::matrices::{Mat, MatClass, sdm as storage};
 use crate::polys::constructor::construct_domain;
@@ -340,67 +340,24 @@ fn places_obj(v: &[(usize, usize)], shape: Shape) -> Obj {
     Obj::tuple(vec![Obj::tuple(pairs(v)), shape_obj(shape)])
 }
 
-fn stored_domain(k: storage::Dom) -> Dom {
-    match k {
-        storage::Dom::ZZ => Dom::ZZ,
-        storage::Dom::QQ => Dom::QQ,
-        storage::Dom::EXRAW => exraw_domain(),
-    }
-}
-
-/// `M._rep` of an explicit matrix.
-pub(crate) fn rep_of(m: &Mat) -> DomainMatrix {
-    let k = stored_domain(m.rep.dom);
-    let item = |(at, e): (_, &Expr)| {
-        let e = match &k {
-            Dom::ZZ => El::Int(e.as_int().expect("an Integer").clone()),
-            Dom::QQ => El::Rat(e.as_rational().expect("a Rational")),
-            _ => ex_el(e),
-        };
-        (at, e)
-    };
-    DomainMatrix::from_dok(m.rep.items().map(item), (m.rows(), m.cols()), &k)
-}
-
 /// `cls._fromrep(rep)`, for a matrix over ZZ, QQ or EXRAW.
 pub(crate) fn from_rep(cls: MatClass, m: &DomainMatrix) -> Mat {
     let k = m.domain();
-    let dom = match k {
-        Dom::ZZ => storage::Dom::ZZ,
-        Dom::QQ => storage::Dom::QQ,
-        k if k.is_exraw() => storage::Dom::EXRAW,
-        _ => not_ported("a Matrix that stores elements of another domain"),
-    };
-    let items = m.to_sdm().items().into_iter();
-    let items = items.map(|(at, e)| (at, to_sympy(k, &e))).collect();
-    let (rows, cols) = m.shape();
-    Mat::from_rep(cls, storage::Sdm::with_domain(rows, cols, dom, items))
+    if !(k.is_zz() || k.is_qq() || k.is_exraw()) {
+        not_ported("a Matrix that stores elements of another domain");
+    }
+    Mat::from_rep(cls, storage::Sdm::new(m))
 }
 
 /// `M.to_DM(domain, **options)`.
 pub(crate) fn to_dm(m: &Mat, domain: Option<&Dom>, opt: Option<&Options>) -> DomainMatrix {
-    let rep = rep_of(m);
     if let Some(k) = domain {
         if opt.is_some() {
             type_error("Options cannot be used with domain parameter");
         }
-        return rep.convert_to(k);
+        return m.rep.to_dm().convert_to(k);
     }
-    if opt.is_none() {
-        match rep.domain() {
-            Dom::ZZ => return rep,
-            Dom::QQ => {
-                let convert = || rep.convert_to(&Dom::ZZ);
-                return catch_any(&[ErrorKind::CoercionFailed], convert).unwrap_or(rep);
-            }
-            _ => {}
-        }
-    }
-    let chosen = choose_domain(&rep, opt.unwrap_or(&Options::default()));
-    if chosen.domain().is_ex() {
-        return chosen.to_sympy();
-    }
-    chosen
+    m.to_dm(opt)
 }
 
 /// `M.to_DM(domain, **options)`, from the evaluator.
@@ -416,16 +373,6 @@ fn choose_domain(m: &DomainMatrix, opt: &Options) -> DomainMatrix {
     let elements: Vec<Expr> = elements.iter().map(ex).collect();
     let (k, elements) = construct_domain(&elements, opt);
     m.from_flat_nz(elements, &places, &k)
-}
-
-/// `M.to_Matrix()`.
-pub(crate) fn to_matrix(m: &DomainMatrix) -> Mat {
-    let k = m.domain();
-    if k.is_zz() || k.is_qq() || k.is_exraw() {
-        from_rep(MatClass::Dense, m)
-    } else {
-        from_rep(MatClass::Dense, &m.to_sympy())
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -541,7 +488,7 @@ impl MatrixObj {
             "to_sparse" => wrap(m.to_sparse()),
             "to_field" => wrap(m.to_field()),
             "to_sympy" => wrap(m.to_sympy()),
-            "to_Matrix" => super::matobj::wrap(to_matrix(&m)),
+            "to_Matrix" => super::matobj::wrap(Mat::of_dm(&m)),
             "getitem_sympy" => {
                 let [i, j] = args.bind(["i", "j"], 2);
                 let (i, j) = (small(&i.expect("required")), small(&j.expect("required")));
@@ -2037,17 +1984,17 @@ fn sparse_map(o: &Obj, k: Option<&Dom>) -> (Map, Dom) {
 }
 
 fn eigen_obj(a: &DomainMatrix) -> Obj {
-    let (rational, algebraic) = eigen::dom_eigenvects(a);
+    let (rational, algebraic) =
+        eigen::dom_eigenvects(a, &crate::symbol::dummy(Some("lambda"), &[]));
     if !algebraic.is_empty() {
         not_ported("dom_eigenvects: FiniteExtension objects");
     }
-    let k = a.domain();
-    let one = |r: eigen::Rational| {
+    let one = |(k, value, multiplicity, vectors): eigen::Rational| {
         Obj::tuple(vec![
             Obj::Domain(k.clone()),
-            elem(k, r.value),
-            Obj::Int(r.multiplicity.into()),
-            wrap(r.vectors),
+            elem(&k, value),
+            Obj::Int(multiplicity.into()),
+            wrap(vectors),
         ])
     };
     Obj::tuple(vec![
@@ -2288,11 +2235,19 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     }
 }
 
+/// `class.name`: a method of the class, taken before it is called.
+fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Entry(e) = o else { return None };
+    let ours = matches!(e.target, DOMAIN_MATRIX | DDM | SDM | DOMAIN_SCALAR);
+    (ours && !name.starts_with("__")).then(|| Obj::Method(Rc::new((o.clone(), name.to_string()))))
+}
+
 /// How the evaluator reaches the above. (The methods of the objects go
 /// through [`super::ext`].)
 pub(super) const AREA: Area = Area {
     call,
     method,
+    attribute,
     binop,
     unary,
     ..Area::NONE

@@ -46,6 +46,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
+# SymPy imports it at the first integral, and it makes two Dummies: an answer
+# that depends on them is one of the first call in a process only.
+import sympy.integrals.manualintegrate  # noqa: E402, F401
+
 import codec  # noqa: E402
 import exprenc  # noqa: E402
 

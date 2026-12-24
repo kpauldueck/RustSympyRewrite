@@ -1,9 +1,10 @@
 //! What a matrix is asked about: `is_diagonal`, `is_symmetric`, norms, ...
 
+use super::determinant::{IsZero, Simp};
 use super::{Mat, py_sum, sdm, shape_error, simp};
 use crate::assume::fuzzy_and;
 use crate::basic::{self, Pattern};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions::{self, minmax, misc};
 use crate::generated::ClassId as C;
@@ -55,8 +56,7 @@ impl Mat {
         self.all_zero_where(|i, j| i > j + 1)
     }
 
-    /// `self.is_nilpotent()`: whether the characteristic polynomial is
-    /// `x**n`, which over the rationals means that `self**n` is zero.
+    /// `self.is_nilpotent()`.
     pub fn is_nilpotent(&self) -> bool {
         if self.is_empty() {
             return true;
@@ -67,11 +67,9 @@ impl Mat {
                 "Nilpotency is valid only for square matrices",
             );
         }
-        if !self.is_number_domain() {
-            not_ported("charpoly over a domain of expressions");
-        }
-        let power = (1..self.rows()).fold(self.clone(), |p, _| p.matmul(self));
-        power.flat().iter().all(super::sdm::is_zero_value)
+        let x = super::domains::uniquely_named_symbol(&crate::symbol::symbol("x"), self);
+        let p = self.charpoly(&x, None);
+        p.as_expr() == ops::pow(&x, &Expr::integer(self.rows() as i64))
     }
 
     /// `self.is_zero_matrix`.
@@ -89,10 +87,15 @@ impl Mat {
 
     /// `self.is_symmetric(simplify)`.
     pub fn is_symmetric(&self, simplify: bool) -> bool {
+        self.is_symmetric_with(&|e| simplified(e, simplify))
+    }
+
+    /// `self.is_symmetric(simpfunc)`.
+    pub fn is_symmetric_with(&self, simpfunc: Simp) -> bool {
         self.is_square()
             && self
                 .sub(&self.transpose())
-                .applyfunc(&mut |e| simplified(e, simplify))
+                .applyfunc(&mut |e| simpfunc(e))
                 .rep
                 .nnz()
                 == 0
@@ -100,12 +103,19 @@ impl Mat {
 
     /// `self.is_anti_symmetric(simplify)`.
     pub fn is_anti_symmetric(&self, simplify: bool) -> Option<bool> {
+        self.is_anti_symmetric_with(&|e| simplified(e, simplify))
+    }
+
+    /// `self.is_anti_symmetric(simpfunc)`.
+    pub fn is_anti_symmetric_with(&self, simpfunc: Simp) -> Option<bool> {
         if !self.is_square() {
             return Some(false);
         }
-        fuzzy_and(self.rep.items().map(|((i, j), _)| {
-            simplified(&ops::add(&self.get(i, j), &self.get(j, i)), simplify).is_zero()
-        }))
+        fuzzy_and(
+            self.rep
+                .items()
+                .map(|((i, j), _)| simpfunc(&ops::add(&self.get(i, j), &self.get(j, i))).is_zero()),
+        )
     }
 
     /// `self.is_hermitian`.
@@ -178,7 +188,7 @@ impl Mat {
     /// `self.has(*patterns)`.
     pub fn has(&self, patterns: &[Pattern]) -> bool {
         self.rep.nnz() != self.len() && basic::has(&s::zero(), patterns)
-            || self.rep.items().any(|(_, v)| basic::has(v, patterns))
+            || self.rep.items().any(|(_, v)| basic::has(&v, patterns))
     }
 
     /// `self.free_symbols`, in the order they are met.
@@ -203,7 +213,7 @@ impl Mat {
             out.push(s::zero());
         }
         for (_, v) in self.rep.items() {
-            for x in basic::atoms(v, types) {
+            for x in basic::atoms(&v, types) {
                 if !out.contains(&x) {
                     out.push(x);
                 }
@@ -256,9 +266,8 @@ impl Mat {
             }
             Ord::Expr(o) if *o == s::one() => sums(false),
             Ord::Expr(o) if o.is_cls(C::Infinity) => sums(true),
-            Ord::Expr(o) if *o == two || *o == Expr::integer(-2) => {
-                not_ported("Matrix.singular_values")
-            }
+            Ord::Expr(o) if *o == two => minmax::max(self.singular_values()),
+            Ord::Expr(o) if *o == Expr::integer(-2) => minmax::min(self.singular_values()),
             _ => raise(
                 ErrorKind::NotImplementedError,
                 "Matrix Norms under development",
@@ -272,12 +281,12 @@ impl Mat {
     }
 
     /// `self.normalized()`.
-    pub fn normalized(&self) -> Mat {
+    pub fn normalized(&self, iszero: IsZero) -> Mat {
         if self.rows() != 1 && self.cols() != 1 {
             shape_error("A Matrix must be a vector to normalize.");
         }
         let norm = self.norm(Ord::None);
-        if norm.is_zero() == Some(true) {
+        if iszero(&norm) == Some(true) {
             return Mat::new(
                 self.cls,
                 self.rows(),
@@ -331,7 +340,7 @@ fn simplified(e: &Expr, simplify: bool) -> Expr {
 }
 
 /// `sympy.utilities.iterables._strongly_connected_components(V, Gmap)`.
-fn scc(n: usize, gmap: &[Vec<usize>]) -> Vec<Vec<usize>> {
+pub(crate) fn scc(n: usize, gmap: &[Vec<usize>]) -> Vec<Vec<usize>> {
     // Non-recursive Tarjan's algorithm
     let mut lowlink: Vec<Option<usize>> = vec![None; n];
     let mut indices: Vec<Option<usize>> = vec![None; n];

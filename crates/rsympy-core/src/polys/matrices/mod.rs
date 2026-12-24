@@ -17,7 +17,7 @@ use rsympy_poly::densetools::{dmp_clear_denoms, dup_content, dup_primitive, dup_
 use rsympy_poly::factortools::{dup_factor_list, sort_factors};
 use rsympy_poly::{Dom, El};
 
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 
 pub mod ddm;
 pub mod eigen;
@@ -866,10 +866,19 @@ impl DomainMatrix {
         let Some((first, rest)) = p.split_first() else {
             return DomainMatrix::zeros(self.shape(), self.domain());
         };
+        self.check_scalar();
         let eye = DomainMatrix::eye(self.shape(), self.domain());
         rest.iter().fold(eye.rscalarmul(first), |acc, c| {
             self.times(&acc).plus(&eye.rscalarmul(c))
         })
+    }
+
+    /// `c * self` for an element `c`: `Expression.__mul__` sympifies the
+    /// matrix, which fails.
+    fn check_scalar(&self) {
+        if matches!(self.domain(), Dom::EX(_)) {
+            raise(ErrorKind::TypeError, "'method' object is not iterable");
+        }
     }
 
     /// `eval_poly_mul(p, B)`: `p(self)*B`.
@@ -887,6 +896,7 @@ impl DomainMatrix {
         let Some((first, rest)) = p.split_first() else {
             return DomainMatrix::zeros(b.shape(), b.domain());
         };
+        self.check_scalar();
         rest.iter().fold(b.rscalarmul(first), |acc, c| {
             self.times(&acc).plus(&b.rscalarmul(c))
         })
@@ -916,7 +926,25 @@ impl DomainMatrix {
             raise(ErrorKind::DMShapeError, "Shape");
         }
         self.field("Not a field");
+        if self.fmt() == Fmt::Dense
+            && let Rep::Sparse(b) = &rhs.rep
+        {
+            self.lu_solve_rows(b);
+        }
         self.like(self.to_ddm().lu_solve(&rhs.to_ddm()))
+    }
+
+    /// What `DDM.lu_solve` does with an `SDM`, whose rows are in a dict where
+    /// it expects lists: returns if that makes no difference.
+    fn lu_solve_rows(&self, b: &Sdm) {
+        let (m, n) = self.shape();
+        let swapped = !self.to_ddm().lu().2.is_empty();
+        if swapped && m >= n && b.map.len() == m {
+            raise(ErrorKind::TypeError, "'int' object is not subscriptable");
+        }
+        if swapped || b.nnz() != m * b.shape.1 {
+            not_ported("DomainMatrix.lu_solve of a dense and a sparse matrix");
+        }
     }
 
     /// `(P, L, D, U)`.

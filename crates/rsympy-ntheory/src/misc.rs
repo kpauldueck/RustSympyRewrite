@@ -730,6 +730,17 @@ pub fn mersenne_prime_exponent(nth: &Int) -> NtResult<Int> {
     }
 }
 
+/// `_lucas_lehmer_primality_test(p)`: whether `2**p - 1` is prime, for an odd
+/// prime `p`.
+pub fn lucas_lehmer_primality_test(p: u64) -> bool {
+    let m = &(&Int::ONE << p) - 1;
+    let mut v = int(4);
+    for _ in 2..p {
+        v = &md(&(&v * &v), &m) - 2;
+    }
+    v.is_zero()
+}
+
 /// `is_mersenne_prime(n)`.
 pub fn is_mersenne_prime(n: &Int) -> bool {
     // (every p below 65000000 is in the table or no Mersenne exponent, and
@@ -1032,6 +1043,22 @@ pub fn ecm(
     Ok(out.into_iter().collect())
 }
 
+/// `_lucas_extrastrong_params(n)`: `(D, P, Q)`, zeros for a composite `n`.
+pub fn lucas_extrastrong_params(n: &Int) -> NtResult<[Int; 3]> {
+    let mut p = int(3);
+    loop {
+        let d = &(&p * &p) - 4;
+        let j = crate::jacobi(&d, n)?;
+        if j == -1 {
+            return Ok([d, p, Int::ONE]);
+        }
+        if j == 0 && !md(&d, n).is_zero() {
+            return Ok([Int::ZERO, Int::ZERO, Int::ZERO]);
+        }
+        p = &p + 1;
+    }
+}
+
 /// `is_extra_strong_lucas_prp(n)`.
 pub fn is_extra_strong_lucas_prp(n: &Int) -> NtResult<bool> {
     if *n == 2 {
@@ -1040,18 +1067,9 @@ pub fn is_extra_strong_lucas_prp(n: &Int) -> NtResult<bool> {
     if *n < 2 || n.is_even() || crate::is_square(n) {
         return Ok(false);
     }
-    // _lucas_extrastrong_params(n)
-    let mut p = int(3);
-    loop {
-        let d = &(&p * &p) - 4;
-        let j = crate::jacobi(&d, n)?;
-        if j == -1 {
-            break;
-        }
-        if j == 0 && !md(&d, n).is_zero() {
-            return Ok(false);
-        }
-        p = &p + 1;
+    let [_, p, _] = lucas_extrastrong_params(n)?;
+    if p.is_zero() {
+        return Ok(false);
     }
     let n1 = n + 1;
     let s = bit_scan1(&n1).expect("n > 0");
