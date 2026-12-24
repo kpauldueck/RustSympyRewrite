@@ -215,9 +215,19 @@ pub(crate) fn parse_or_first_error(
     lang: Language,
     rule: &str,
     input: &str,
-) -> SympyResult<Result<Ctx, (Syntax, Vec<i32>)>> {
-    let rule = lang.rule(rule)?;
+) -> Result<Ctx, (Syntax, Vec<i32>)> {
+    let rule = lang.rule(rule).expect("a rule of the grammar");
     let mut p = lang.parser(input, true);
-    Ok(p.run(rule)
-        .map_err(|Abort| p.stream.reports.pop().expect("what the listener raised")))
+    p.run(rule)
+        .map_err(|Abort| p.stream.reports.pop().expect("what the listener raised"))
+}
+
+/// `parser.literalNames[kind]` with Python's index -1, or `None` past the end.
+pub(crate) fn literal_name(lang: Language, kind: i32) -> Option<&'static str> {
+    let names = lang.grammar().literal;
+    if kind < 0 {
+        names.last().copied()
+    } else {
+        names.get(kind as usize).copied()
+    }
 }
