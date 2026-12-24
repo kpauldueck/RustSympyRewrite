@@ -16,8 +16,8 @@ use crate::polys::domains;
 use crate::polys::matrices::DomainMatrix;
 use crate::polys::numberfields::basis::{nilradical_mod_p, round_two};
 use crate::polys::numberfields::modules::{
-    Element, Hnf, Module, MultTab, PowerBasis, Submodule, find_min_poly, is_sq_maxrank_hnf, power,
-    to_col,
+    Element, Hnf, Module, MultTab, PowerBasis, Submodule, find_min_poly, hom_kernel, hom_matrix,
+    is_sq_maxrank_hnf, power, product, stacked, to_col,
 };
 use crate::polys::numberfields::primes::{
     PrimeIdeal, check_maximal_order, prime_decomp, prime_valuation, two_elt_rep,
@@ -30,13 +30,14 @@ use crate::polys::poly::Poly;
 use super::anp::{self, anp, anp_binop, as_anp};
 use super::areas::Area;
 use super::ast::Kind;
-use super::dispatch::iterate;
+use super::dispatch::{self, iterate};
 use super::domainmatrix::{domain_matrix, wrap};
 use super::eval::{self, Args, sympify_expr, type_error, type_name};
 use super::ext::PyObject;
 use super::instance::{self, Instance};
 use super::polyobj::own_domain;
 use super::pyobj::Obj;
+use super::pyrun::Native;
 
 const PACKAGE: &str = "sympy.polys.numberfields.";
 const MODULE: &str = "sympy.polys.numberfields.modules.Module";
@@ -45,6 +46,9 @@ const SUBMODULE: &str = "sympy.polys.numberfields.modules.Submodule";
 const ELEMENT: &str = "sympy.polys.numberfields.modules.ModuleElement";
 const POWER_BASIS_ELEMENT: &str = "sympy.polys.numberfields.modules.PowerBasisElement";
 const RING: &str = "sympy.polys.numberfields.modules.EndomorphismRing";
+const HOMOMORPHISM: &str = "sympy.polys.numberfields.modules.ModuleHomomorphism";
+const ENDOMORPHISM: &str = "sympy.polys.numberfields.modules.ModuleEndomorphism";
+const INNER: &str = "sympy.polys.numberfields.modules.InnerEndomorphism";
 const PRIME_IDEAL: &str = "sympy.polys.numberfields.primes.PrimeIdeal";
 const POWERS: &str = "sympy.polys.numberfields.utilities.AlgIntPowers";
 const INTEGER_POWERABLE: &str = "sympy.polys.polyutils.IntegerPowerable";
@@ -57,6 +61,9 @@ pub(crate) fn is_class(path: &str) -> bool {
         ELEMENT,
         POWER_BASIS_ELEMENT,
         RING,
+        HOMOMORPHISM,
+        ENDOMORPHISM,
+        INNER,
         PRIME_IDEAL,
         POWERS,
     ];
@@ -73,6 +80,57 @@ enum Field {
     Powers(Rc<AlgIntPowers>),
     /// `EndomorphismRing(domain)`.
     Ring(Module),
+    Map(Rc<Map>),
+}
+
+/// A homomorphism of modules.
+struct Map {
+    class: &'static str,
+    domain: Module,
+    codomain: Module,
+    mapping: Obj,
+    /// Of an `InnerEndomorphism`.
+    multiplier: Option<Element>,
+}
+
+impl Map {
+    /// `ModuleEndomorphism.__init__` and the like.
+    fn endomorphism(domain: Module, mapping: Obj) -> Obj {
+        object(Field::Map(Rc::new(Map {
+            class: ENDOMORPHISM,
+            codomain: domain.clone(),
+            domain,
+            mapping,
+            multiplier: None,
+        })))
+    }
+
+    fn inner(domain: Module, multiplier: Element) -> Obj {
+        let mapping = Native::returned(Native::MULTIPLY, element(multiplier.clone()));
+        object(Field::Map(Rc::new(Map {
+            class: INNER,
+            codomain: domain.clone(),
+            domain,
+            mapping,
+            multiplier: Some(multiplier),
+        })))
+    }
+
+    /// The coordinates of the image of `x`.
+    fn image(&self, x: &Element) -> DomainMatrix {
+        let y = match &self.multiplier {
+            Some(m) => product(m, x),
+            None => {
+                let y = dispatch::call(&self.mapping, vec![element(x.clone())], vec![]);
+                element_of(&y)
+            }
+        };
+        self.codomain.represent(&y)
+    }
+
+    fn matrix(&self, modulus: Option<&Int>) -> DomainMatrix {
+        hom_matrix(&self.domain, self.codomain.n(), |x| self.image(x), modulus)
+    }
 }
 
 fn object(f: Field) -> Obj {
@@ -294,6 +352,17 @@ impl Instances {
             Field::Ring(m) => Some(self.made(Rc::as_ptr(p).cast(), |all| {
                 (RING, vec![("domain", Obj::Inst(all.module(m)))])
             })),
+            Field::Map(m) => Some(self.made(place(m), |all| {
+                let mut attributes = vec![
+                    ("domain", Obj::Inst(all.module(&m.domain))),
+                    ("codomain", Obj::Inst(all.module(&m.codomain))),
+                    ("mapping", m.mapping.clone()),
+                ];
+                if let Some(e) = &m.multiplier {
+                    attributes.push(("multiplier", Obj::Inst(all.element(e))));
+                }
+                (m.class, attributes)
+            })),
         }
     }
 
@@ -433,6 +502,17 @@ pub(crate) fn from_instance(i: &Instance) -> Obj {
             *p.powers.borrow_mut() = powers.iter().map(ints_of).collect();
             Field::Powers(Rc::new(p))
         }
+        HOMOMORPHISM | ENDOMORPHISM | INNER => Field::Map(Rc::new(Map {
+            class: match path {
+                HOMOMORPHISM => HOMOMORPHISM,
+                ENDOMORPHISM => ENDOMORPHISM,
+                _ => INNER,
+            },
+            domain: module_of(&get("domain")),
+            codomain: module_of(&get("codomain")),
+            mapping: get("mapping"),
+            multiplier: maybe("multiplier").map(|e| element_of(&e)),
+        })),
         _ => Field::Ring(module_of(&get("domain"))),
     })
 }
@@ -819,6 +899,7 @@ impl PyObject for Field {
             Field::Ideal(_) => PRIME_IDEAL,
             Field::Powers(_) => POWERS,
             Field::Ring(_) => RING,
+            Field::Map(m) => m.class,
         }
     }
 
@@ -834,6 +915,7 @@ impl PyObject for Field {
             Field::Ideal(p) => ideal(p.clone()),
             Field::Powers(p) => object(Field::Powers(p.clone())),
             Field::Ring(m) => object(Field::Ring(m.clone())),
+            Field::Map(m) => object(Field::Map(m.clone())),
         })
     }
 
@@ -843,6 +925,7 @@ impl PyObject for Field {
             (Field::Element(a), Some(Field::Element(b))) => a == b,
             (Field::Ideal(a), Some(Field::Ideal(b))) => a == b,
             (Field::Powers(a), Some(Field::Powers(b))) => Rc::ptr_eq(a, b),
+            (Field::Map(a), Some(Field::Map(b))) => Rc::ptr_eq(a, b),
             // (each object is equal to itself only)
             (a, Some(b)) => std::ptr::eq(a, b),
             _ => false,
@@ -866,6 +949,11 @@ impl PyObject for Field {
             (Field::Ideal(p), _) => ideal_attribute(p, name),
             (Field::Ring(m), "domain") => Some(module(m)),
             (Field::Ring(_), _) => None,
+            (Field::Map(m), "domain") => Some(module(&m.domain)),
+            (Field::Map(m), "codomain") => Some(module(&m.codomain)),
+            (Field::Map(m), "mapping") => Some(m.mapping.clone()),
+            (Field::Map(m), "multiplier") => m.multiplier.clone().map(element),
+            (Field::Map(_), _) => None,
             (Field::Powers(_), _) => {
                 instance(&object(Field::Powers(self.powers().clone())))?.find(name)
             }
@@ -882,10 +970,25 @@ impl PyObject for Field {
                 "mult_tab" | "represent" | "starts_with_unity" | "element_from_rational" | "one",
             ) => raise(ErrorKind::NotImplementedError, ""),
             (Field::Abstract, "power_basis_ancestor") => Obj::None,
-            (Field::Ring(_), "represent") => match one(args, "element") {
-                Obj::Py(_) => not_ported("this object in an endomorphism ring"),
+            (Field::Ring(ring), "represent") => match field(&one(args, "element")) {
+                Some(Field::Map(m)) if m.class != HOMOMORPHISM && m.domain == *ring => {
+                    wrap(stacked(m.matrix(None)))
+                }
                 _ => raise(ErrorKind::NotImplementedError, ""),
             },
+            (Field::Ring(ring), "inner_endomorphism") => {
+                Map::inner(ring.clone(), element_of(&one(args, "multiplier")))
+            }
+            (Field::Map(m), "matrix") => {
+                let [p] = args.bind(["modulus"], 0);
+                wrap(m.matrix(modulus_of(p).as_ref()))
+            }
+            (Field::Map(m), "kernel") => {
+                let [p] = args.bind(["modulus"], 0);
+                let p = modulus_of(p);
+                let n = m.codomain.n();
+                sub(hom_kernel(&m.domain, n, |x| m.image(x), p.as_ref()))
+            }
             (Field::Powers(p), "get") => ints(&p.get(small_of(&one(args, "e")))),
             (Field::Powers(p), "red") => {
                 let [e] = args.bind(["exp"], 1);
@@ -1096,6 +1199,24 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 t => PowerBasis::new(&poly_of(&t)),
             };
             module(&Module::Power(p))
+        }
+        "modules.ModuleHomomorphism" => {
+            let [a, b, f] = args.bind(["domain", "codomain", "mapping"], 3);
+            object(Field::Map(Rc::new(Map {
+                class: HOMOMORPHISM,
+                domain: module_of(&need(a)),
+                codomain: module_of(&need(b)),
+                mapping: need(f),
+                multiplier: None,
+            })))
+        }
+        "modules.ModuleEndomorphism" => {
+            let [m, f] = args.bind(["domain", "mapping"], 2);
+            Map::endomorphism(module_of(&need(m)), need(f))
+        }
+        "modules.InnerEndomorphism" => {
+            let [m, x] = args.bind(["domain", "multiplier"], 2);
+            Map::inner(module_of(&need(m)), element_of(&need(x)))
         }
         "modules.Submodule" => {
             let [parent, matrix, denom, tab] =

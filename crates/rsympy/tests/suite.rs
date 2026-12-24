@@ -1044,6 +1044,7 @@ fn replay(line: &str) -> Outcome {
     ctx::reset();
     instance::forget();
     ANY_ORDER.set(ev.get("u").is_some());
+    testing::whole_numbers(line.contains("'sympy.core.numbers.AlgebraicNumber', ("));
     let nothing = json!({"none": null});
     let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))

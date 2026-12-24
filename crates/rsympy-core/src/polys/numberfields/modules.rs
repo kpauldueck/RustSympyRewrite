@@ -628,7 +628,7 @@ impl std::ops::Deref for Element {
 }
 
 /// `a * b` where the two have a common ancestor.
-fn product(a: &Element, b: &Element) -> Element {
+pub fn product(a: &Element, b: &Element) -> Element {
     a.mul(b)
         .unwrap_or_else(|| raise(ErrorKind::TypeError, "elements of different fields"))
 }
@@ -986,7 +986,11 @@ pub fn inner_matrix(domain: &Module, x: &Element, modulus: Option<&Int>) -> Doma
 
 /// The same endomorphism in the endomorphism ring: its matrix as a column.
 pub fn represent_inner(domain: &Module, x: &Element) -> DomainMatrix {
-    let m = inner_matrix(domain, x, None);
+    stacked(inner_matrix(domain, x, None))
+}
+
+/// The columns of a matrix below each other.
+pub fn stacked(m: DomainMatrix) -> DomainMatrix {
     let n = m.shape().1;
     if n == 0 {
         return m;

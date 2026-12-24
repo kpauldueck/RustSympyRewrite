@@ -137,12 +137,27 @@ impl Native {
     pub const SPLIT: &'static str = "sympy.parsing.sympy_parser.split_symbols_custom";
     /// What it returned is `lambda A, b: Matrix.solve(A, b, method=...)`.
     pub const SOLVER: &'static str = "sympy.physics.mechanics.functions._parse_linear_solver";
+    /// What it made is `lambda x: multiplier * x`.
+    pub const MULTIPLY: &'static str =
+        "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
     /// The functions whose result holds just their argument: that result's
     /// qualified name, and the argument's.
-    const RETURNED: [(&'static str, &'static str, &'static str); 2] = [
+    const RETURNED: [(&'static str, &'static str, &'static str); 3] = [
         (Self::SPLIT, "_split_symbols", "predicate"),
         (Self::SOLVER, "<lambda>", "linear_solver"),
+        (Self::MULTIPLY, "<lambda>", "multiplier"),
     ];
+
+    /// The module and the qualified name of a function or method.
+    fn split(target: &str) -> (&str, &str) {
+        let (rest, name) = target.rsplit_once('.').expect("a path");
+        match rest.rsplit_once('.') {
+            Some((module, class)) if class.starts_with(char::is_uppercase) => {
+                (module, &target[module.len() + 1..])
+            }
+            _ => (rest, name),
+        }
+    }
 
     /// What the function `target` returned for this argument.
     pub fn returned(target: &'static str, argument: Obj) -> Obj {
@@ -161,7 +176,7 @@ impl Native {
         };
         let found = Self::RETURNED
             .iter()
-            .find(|r| r.0.rsplit_once('.') == Some((module, outer)) && (r.1, r.2) == (inner, k))?;
+            .find(|r| Self::split(r.0) == (module, outer) && (r.1, r.2) == (inner, k))?;
         Some(Self::returned(found.0, v.clone()))
     }
 
@@ -172,7 +187,7 @@ impl Native {
             return None;
         };
         let (target, inner, k) = Self::RETURNED.iter().find(|r| r.0 == self.target)?;
-        let (module, outer) = target.rsplit_once('.').expect("a path");
+        let (module, outer) = Self::split(target);
         Some((module, format!("{outer}.<locals>.{inner}"), k, v))
     }
 
