@@ -92,6 +92,12 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
                     Some(Py::Dict(d)) if d.borrow().is_empty() => {}
                     Some(_) => not_ported("a PythonPrinter with settings"),
                 }
+                let settings = [("order", Py::None), ("perm_cyclic", Py::Bool(true))];
+                let settings = settings.map(|(k, v)| (Py::str(k), v)).to_vec();
+                obj.set("_str", dispatch::object("builtins.str", true));
+                obj.set("_settings", Py::dict(settings));
+                obj.set("_context", Py::dict(vec![]));
+                obj.set("_print_level", Py::Int(0.into()));
                 obj.set("symbols", Py::list(vec![]));
                 obj.set("functions", Py::list(vec![]));
                 Py::None
