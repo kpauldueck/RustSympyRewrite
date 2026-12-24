@@ -675,10 +675,12 @@ fn intersect_image_with_interval(
     other: &Expr,
 ) -> Option<Expr> {
     let (lo, hi) = (start(other), end(other));
-    // (of an infinite end, invert_real finds no inverse)
     let f_is_real = f.is_real() == Some(true);
-    let simple = |p: &Expr| p.is_Rational() || (!f_is_real && p.is_infinite() == Some(true));
+    let infinite = |p: &Expr| p.is_infinite() == Some(true);
+    let simple = |p: &Expr| p.is_Rational() || infinite(p);
     let (mut new_inf, mut new_sup) = match super::arith::linear(f, n) {
+        // (of an infinite end, invert_real finds no inverse)
+        Some(_) if f_is_real && (infinite(&lo) || infinite(&hi)) => return None,
         Some((a, b)) if simple(&lo) && simple(&hi) => {
             let inverse = |y: &Expr| ops::div(&ops::sub(y, &b), &a);
             (inverse(&lo), inverse(&hi))

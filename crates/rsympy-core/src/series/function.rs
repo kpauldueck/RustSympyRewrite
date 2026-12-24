@@ -14,7 +14,7 @@ use crate::symbol::dummy;
 
 use super::expr::{as_leading_term, get_o, getn, order_term, remove_o};
 use super::outside::limit_at_zero;
-use super::protocol::{eval_nseries_to, nseries_to, taylor_term};
+use super::protocol::{eval_nseries_without_cdir, nseries_to, taylor_term};
 
 /// The end of `range(.., n)`, which takes an int or an Integer.
 pub(crate) fn range_stop(n: &Expr) -> i64 {
@@ -140,14 +140,13 @@ fn expand_around_logarithm(
     logx: Option<&Expr>,
     a0: &[Expr],
 ) -> Expr {
-    let zero = s::zero();
     let mut q: Vec<Expr> = Vec::new();
     let mut v: Option<(Expr, Expr)> = None;
     let z: Vec<Expr> = slf
         .args()
         .iter()
         .zip(a0)
-        .map(|(t, r0)| ops::sub(&eval_nseries_to(t, x, n, logx, &zero), r0))
+        .map(|(t, r0)| ops::sub(&eval_nseries_without_cdir(t, x, n, logx), r0))
         .collect();
     let p: Vec<Expr> = z.iter().map(|_| dummy(None, &[])).collect();
     let mut last = None;
@@ -169,7 +168,7 @@ fn expand_around_logarithm(
     };
     // (`zi` is the loop variable: the last argument's, as in SymPy)
     let zi = last.expect("an argument");
-    let series = eval_nseries_to(&e1, &v, n, logx, &zero);
+    let series = eval_nseries_without_cdir(&e1, &v, n, logx);
     let Some(o) = get_o(&series) else {
         raise(
             ErrorKind::AttributeError,

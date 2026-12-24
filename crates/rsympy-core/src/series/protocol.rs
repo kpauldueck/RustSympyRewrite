@@ -11,6 +11,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::head_of;
 use crate::generated::{Method, Tag};
+use crate::numbers::s;
 
 pub use super::aseries::aseries;
 pub use super::expr::{as_leading_term, dir, get_o, getn, leadterm, remove_o, series};
@@ -68,6 +69,18 @@ pub fn eval_nseries_to(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: 
         _ if e.is_a(Tag::Application) => head_of(e).eval_nseries_to(e, x, n, logx, cdir),
         o => not_ported(format!("{o}._eval_nseries")),
     }
+}
+
+/// `e._eval_nseries(x, n, logx)`: `Expr`'s own method, which classes without
+/// one inherit (Min, Max), has no default for the `cdir` that is missing.
+pub fn eval_nseries_without_cdir(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
+    if e.method_owner(Method::EvalNseries) == "Expr" {
+        raise(
+            ErrorKind::TypeError,
+            "Expr._eval_nseries() missing 1 required positional argument: 'cdir'",
+        );
+    }
+    eval_nseries_to(e, x, n, logx, &s::zero())
 }
 
 /// `e._eval_as_leading_term(x, logx, cdir)`, dispatched on the class of

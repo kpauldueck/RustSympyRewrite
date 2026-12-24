@@ -105,7 +105,7 @@ pub(crate) fn leading(e: &Expr, x: &Expr) -> Expr {
 
 /// `e._eval_nseries(x, n, logx)`.
 pub(crate) fn plain_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
-    eval_nseries(e, x, n, logx, &s::zero())
+    super::protocol::eval_nseries_without_cdir(e, x, &Expr::integer(n), logx)
 }
 
 /// `e._eval_as_leading_term(x, logx=logx, cdir=cdir)` where the result is

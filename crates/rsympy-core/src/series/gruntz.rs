@@ -555,7 +555,10 @@ fn mrv_leadterm_uncached(e: &Expr, x: &Expr) -> (Expr, Expr) {
         let n0 = 1;
         let mut incr = 1;
         let series = loop {
-            let series = protocol::eval_nseries(&f, &w, n0 + incr, Some(&logw), &zero);
+            let series = {
+                let n = Expr::integer(n0 + incr);
+                protocol::eval_nseries_without_cdir(&f, &w, &n, Some(&logw))
+            };
             incr *= 2;
             if !series.is_Order() {
                 break series;
