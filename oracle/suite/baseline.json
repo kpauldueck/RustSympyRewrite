@@ -224,12 +224,12 @@
     3797
   ],
   "core/tests/test_args.py": [
-    298,
-    4013
+    310,
+    4092
   ],
   "core/tests/test_arit.py": [
-    90,
-    4973
+    91,
+    4974
   ],
   "core/tests/test_assumptions.py": [
     66,
@@ -256,8 +256,8 @@
     316
   ],
   "core/tests/test_diff.py": [
-    6,
-    318
+    7,
+    319
   ],
   "core/tests/test_equal.py": [
     4,
@@ -817,11 +817,11 @@
   ],
   "matrices/tests/test_matrices.py": [
     91,
-    3636
+    3640
   ],
   "matrices/tests/test_matrixbase.py": [
     116,
-    3927
+    3931
   ],
   "matrices/tests/test_normalforms.py": [
     0,
@@ -1613,7 +1613,7 @@
   ],
   "printing/pretty/tests/test_pretty.py": [
     106,
-    2366
+    2434
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1669,7 +1669,7 @@
   ],
   "printing/tests/test_latex.py": [
     120,
-    2975
+    3037
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -2129,15 +2129,15 @@
   ],
   "tensor/tests/test_tensor.py": [
     39,
-    2542
+    2724
   ],
   "tensor/tests/test_tensor_element.py": [
     0,
-    17
+    20
   ],
   "tensor/tests/test_tensor_operators.py": [
     12,
-    518
+    526
   ],
   "unify/tests/test_rewrite.py": [
     0,
