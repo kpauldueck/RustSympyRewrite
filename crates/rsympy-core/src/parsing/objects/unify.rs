@@ -3,21 +3,29 @@
 use std::rc::Rc;
 
 use super::{dict, items, required};
+use crate::error::not_ported;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, basic_class, py_eq};
+use crate::parsing::eval::{self, Args, basic_class, py_eq, sympify_expr};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PyIter};
+use crate::parsing::pyrun::Closure;
 use crate::parsing::utilities::kbins;
 
 pub(super) const COMPOUND: &str = "sympy.unify.core.Compound";
 pub(super) const VARIABLE: &str = "sympy.unify.core.Variable";
+pub(super) const COND_VARIABLE: &str = "sympy.unify.core.CondVariable";
+
+/// The module and name of the function that `rewriterule` returns.
+const REWRITE: (&str, &str) = ("sympy.unify.rewrite", "rewriterule.<locals>.rewrite_rl");
 
 /// What is unified.
 #[derive(Clone)]
 enum Term {
     /// `Variable(arg)`.
     Var(Obj),
+    /// `CondVariable(arg, valid)`.
+    Cond(Obj, Obj),
     /// `Compound(op, args)`.
     Compound(Obj, Rc<[Term]>),
     /// Any other object.
@@ -30,10 +38,47 @@ impl PartialEq for Term {
     fn eq(&self, other: &Term) -> bool {
         match (self, other) {
             (Term::Var(a), Term::Var(b)) | (Term::Leaf(a), Term::Leaf(b)) => py_eq(a, b),
+            (Term::Cond(a, f), Term::Cond(b, g)) => py_eq(a, b) && py_eq(f, g),
             (Term::Compound(f, a), Term::Compound(g, b)) => py_eq(f, g) && a == b,
             (Term::Args(a), Term::Args(b)) => a == b,
             _ => false,
         }
+    }
+}
+
+impl Term {
+    fn is_variable(&self) -> bool {
+        matches!(self, Term::Var(_) | Term::Cond(..))
+    }
+}
+
+/// `is_associative` and `is_commutative` of `**fns`.
+#[derive(Clone)]
+enum Rules {
+    /// Those of `usympy`.
+    Sympy,
+    /// Python functions; without one nothing is.
+    Given([Option<Obj>; 2]),
+}
+
+impl Rules {
+    fn ask(&self, which: usize, op: &Obj, args: &Rc<[Term]>) -> bool {
+        match (self, which) {
+            (Rules::Sympy, 0) => is_associative(op),
+            (Rules::Sympy, _) => is_commutative(op, args) == Some(true),
+            (Rules::Given(fns), _) => fns[which].as_ref().is_some_and(|f| {
+                let x = write(&Term::Compound(op.clone(), args.clone()));
+                eval::call(f, vec![x], vec![]).truthy()
+            }),
+        }
+    }
+
+    fn associative(&self, op: &Obj, args: &Rc<[Term]>) -> bool {
+        self.ask(0, op, args)
+    }
+
+    fn commutative(&self, op: &Obj, args: &Rc<[Term]>) -> bool {
+        self.ask(1, op, args)
     }
 }
 
@@ -55,60 +100,88 @@ fn lazy(f: impl FnOnce() -> Found + 'static) -> Found {
 }
 
 /// `core.unify(x, y, s, is_associative=..., is_commutative=...)`.
-fn unify(x: Term, y: Term, s: Subst) -> Found {
+fn unify(x: Term, y: Term, s: Subst, fns: Rules) -> Found {
     if x == y {
         return one(s);
     }
+    if x.is_variable() {
+        return unify_var(x, y, s, fns);
+    }
+    if y.is_variable() {
+        return unify_var(y, x, s, fns);
+    }
     match (x, y) {
-        (v @ Term::Var(_), t) | (t, v @ Term::Var(_)) => unify_var(v, t, s),
         (Term::Compound(f, a), Term::Compound(g, b)) => {
-            // (two different classes do not unify)
-            if !py_eq(&f, &g) {
-                return none();
-            }
-            if !is_associative(&f) {
-                return match a.len() == b.len() {
-                    true => unify(Term::Args(a), Term::Args(b), s),
-                    false => none(),
-                };
-            }
-            let commutative = is_commutative(&f, &a) && is_commutative(&f, &b);
-            let (a, b) = if a.len() < b.len() { (a, b) } else { (b, a) };
-            let pack = move |parts: Vec<Vec<Term>>| -> Term {
-                Term::Args(
-                    parts
-                        .into_iter()
-                        .map(|mut p| match p.len() {
-                            1 => p.remove(0),
-                            _ => Term::Compound(f.clone(), p.into()),
-                        })
-                        .collect(),
-                )
+            let ops = match py_eq(&f, &g) {
+                true => one(s),
+                false => unify(read(&f), read(&g), s, fns.clone()),
             };
-            Box::new(
-                all_combinations(a, b, commutative)
-                    .into_iter()
-                    .flat_map(move |(aa, bb)| unify(pack(aa), pack(bb), s.clone())),
-            )
+            Box::new(ops.flat_map(move |s| unify_nodes((&f, &a), (&g, &b), s, &fns)))
         }
         (Term::Args(a), Term::Args(b)) if a.len() == b.len() => {
             // (two empty ones are equal)
             let (tail_a, tail_b): (Rc<[Term]>, Rc<[Term]>) = (a[1..].into(), b[1..].into());
-            Box::new(unify(a[0].clone(), b[0].clone(), s).flat_map(move |head| {
-                let (a, b) = (tail_a.clone(), tail_b.clone());
-                lazy(move || unify(Term::Args(a), Term::Args(b), head))
+            let heads = unify(a[0].clone(), b[0].clone(), s, fns.clone());
+            Box::new(heads.flat_map(move |head| {
+                let (a, b, fns) = (tail_a.clone(), tail_b.clone(), fns.clone());
+                lazy(move || unify(Term::Args(a), Term::Args(b), head, fns))
             }))
         }
         _ => none(),
     }
 }
 
-fn unify_var(var: Term, x: Term, s: Subst) -> Found {
+/// `op` and `args` of a `Compound`.
+type Node<'a> = (&'a Obj, &'a Rc<[Term]>);
+
+/// The same for two `Compound`s once their `op`s are unified.
+fn unify_nodes(x: Node, y: Node, s: Subst, fns: &Rules) -> Found {
+    if !(fns.associative(x.0, x.1) && fns.associative(y.0, y.1)) {
+        return match x.1.len() == y.1.len() {
+            true => unify(
+                Term::Args(x.1.clone()),
+                Term::Args(y.1.clone()),
+                s,
+                fns.clone(),
+            ),
+            false => none(),
+        };
+    }
+    let (a, b) = if x.1.len() < y.1.len() {
+        (x, y)
+    } else {
+        (y, x)
+    };
+    let commutative = fns.commutative(x.0, x.1) && fns.commutative(y.0, y.1);
+    let pack = |op: &Obj| {
+        let op = op.clone();
+        move |parts: Vec<Vec<Term>>| -> Term {
+            let unpacked = |mut p: Vec<Term>| match p.len() {
+                1 => p.remove(0),
+                _ => Term::Compound(op.clone(), p.into()),
+            };
+            Term::Args(parts.into_iter().map(unpacked).collect())
+        }
+    };
+    let (pack_a, pack_b, fns) = (pack(a.0), pack(b.0), fns.clone());
+    let all = all_combinations(a.1.clone(), b.1.clone(), commutative);
+    Box::new(
+        all.into_iter()
+            .flat_map(move |(aa, bb)| unify(pack_a(aa), pack_b(bb), s.clone(), fns.clone())),
+    )
+}
+
+fn unify_var(var: Term, x: Term, s: Subst, fns: Rules) -> Found {
     if let Some((_, v)) = s.iter().find(|(k, _)| *k == var) {
         let v = v.clone();
-        return unify(v, x, s);
+        return unify(v, x, s, fns);
     }
     if occur_check(&var, &x) {
+        return none();
+    }
+    if let Term::Cond(_, valid) = &var
+        && !eval::call(valid, vec![write(&x)], vec![]).truthy()
+    {
         return none();
     }
     let mut s = s;
@@ -173,14 +246,14 @@ fn is_associative(op: &Obj) -> bool {
 }
 
 /// `is_commutative(Compound(op, args))`.
-fn is_commutative(op: &Obj, args: &[Term]) -> bool {
-    match class(op) {
-        Some(C::Add | C::Union | C::Intersection | C::FiniteSet) => true,
-        Some(C::Mul) => args.iter().all(|a| {
+fn is_commutative(op: &Obj, args: &[Term]) -> Option<bool> {
+    match class(op)? {
+        C::Add | C::MatAdd | C::Union | C::Intersection | C::FiniteSet => Some(true),
+        C::Mul | C::MatMul => Some(args.iter().all(|a| {
             let v = dispatch::attribute(&construct(a), "is_commutative");
             v.truthy()
-        }),
-        _ => false,
+        })),
+        _ => None,
     }
 }
 
@@ -202,6 +275,7 @@ fn deconstruct(s: &Obj, variables: &[Obj]) -> Term {
     }
     match s {
         Obj::Inst(i) if i.is(VARIABLE) => Term::Var(i.get("arg")),
+        Obj::Inst(i) if i.is(COND_VARIABLE) => Term::Cond(i.get("arg"), i.get("valid")),
         Obj::Expr(e) if !e.is_Atom() => Term::Compound(
             dispatch::attribute(s, "func"),
             e.args()
@@ -216,7 +290,7 @@ fn deconstruct(s: &Obj, variables: &[Obj]) -> Term {
 /// `construct(t)`.
 fn construct(t: &Term) -> Obj {
     match t {
-        Term::Var(v) | Term::Leaf(v) => v.clone(),
+        Term::Var(v) | Term::Cond(v, _) | Term::Leaf(v) => v.clone(),
         Term::Args(v) => Obj::tuple(v.iter().map(write).collect()),
         Term::Compound(op, args) => {
             let args = args.iter().map(construct).collect();
@@ -236,6 +310,7 @@ fn construct(t: &Term) -> Obj {
 fn read(o: &Obj) -> Term {
     match o {
         Obj::Inst(i) if i.is(VARIABLE) => Term::Var(i.get("arg")),
+        Obj::Inst(i) if i.is(COND_VARIABLE) => Term::Cond(i.get("arg"), i.get("valid")),
         Obj::Inst(i) if i.is(COMPOUND) => Term::Compound(
             i.get("op"),
             items(&i.get("args")).iter().map(read).collect(),
@@ -251,12 +326,85 @@ fn write(t: &Term) -> Obj {
         Term::Leaf(o) => o.clone(),
         Term::Args(v) => Obj::tuple(v.iter().map(write).collect()),
         Term::Var(v) => Obj::Inst(Instance::new(VARIABLE, Obj::None, vec![("arg", v.clone())])),
+        Term::Cond(v, valid) => {
+            let attributes = vec![("arg", v.clone()), ("valid", valid.clone())];
+            Obj::Inst(Instance::new(COND_VARIABLE, Obj::None, attributes))
+        }
         Term::Compound(op, args) => {
             let args = Obj::tuple(args.iter().map(write).collect());
             let attributes = vec![("op", op.clone()), ("args", args)];
             Obj::Inst(Instance::new(COMPOUND, Obj::None, attributes))
         }
     }
+}
+
+/// `usympy.unify(x, y, s, variables)`.
+fn matches(
+    x: &Obj,
+    y: &Obj,
+    s: &[(Obj, Obj)],
+    variables: &[Obj],
+) -> impl Iterator<Item = Match> + use<> {
+    let decons = |o: &Obj| deconstruct(o, variables);
+    let s = s.iter().map(|(k, v)| (decons(k), decons(v))).collect();
+    let found = unify(decons(x), decons(y), s, Rules::Sympy);
+    found.map(|d| {
+        d.iter()
+            .map(|(k, v)| (construct(k), construct(v)))
+            .collect::<Match>()
+    })
+}
+
+/// A dict that `usympy.unify` gives.
+type Match = Vec<(Obj, Obj)>;
+
+/// `rewrite_rl(expr, assumptions=True)` that `rewriterule` made.
+pub(in crate::parsing) fn call_closure(f: &Closure, args: &mut Args) -> Option<Obj> {
+    if (f.module.as_str(), f.name.as_str()) != REWRITE {
+        return None;
+    }
+    let get = |name: &str| {
+        let captured = f.captured.borrow();
+        let found = captured.iter().find(|(k, _)| k == name);
+        found.expect("it is captured").1.clone()
+    };
+    let [e, assumptions] = args.bind(["expr", "assumptions"], 1);
+    let (e, assumptions) = (required(e), assumptions.unwrap_or(Obj::Bool(true)));
+    let [source, target, variables] = ["source", "target", "variables"].map(get);
+    let [condition, assume] = ["condition", "assume"].map(get);
+    let variables = items(&variables);
+    let rewrite = move |m: Match| -> Option<Obj> {
+        if condition.truthy() {
+            let value = |v: &Obj| m.iter().find(|(k, _)| py_eq(k, v)).map(|x| x.1.clone());
+            let values = variables.iter().map(|v| value(v).unwrap_or(v.clone()));
+            if !eval::call(&condition, values.collect(), vec![]).truthy() {
+                return None;
+            }
+        }
+        let m = m
+            .iter()
+            .map(|(k, v)| (sympify_expr(k), sympify_expr(v)))
+            .collect();
+        if assume.truthy() {
+            let proposition = crate::basic::xreplace(&sympify_expr(&assume), &m);
+            if crate::assumptions::ask(&proposition, &sympify_expr(&assumptions)) != Some(true) {
+                return None;
+            }
+        }
+        // (a number of Python has nothing to replace in it)
+        if matches!(target, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_)) {
+            return Some(target.clone());
+        }
+        let new = Obj::Expr(crate::strategies::tools::subs(&m)(&sympify_expr(&target)));
+        Some(match &new {
+            Obj::Expr(e) if e.is_a(Tag::Expr) => construct(&deconstruct(&new, &[])),
+            _ => new,
+        })
+    };
+    let variables = items(&get("variables"));
+    let found = std::iter::once_with(move || matches(&source, &e, &[], &variables)).flatten();
+    let found = found.filter_map(rewrite);
+    Some(Obj::Iter(Rc::new(PyIter::new(found))))
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -277,6 +425,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [arg] = args.bind(["arg"], 1).map(required);
             Obj::Inst(Instance::new(VARIABLE, Obj::None, vec![("arg", arg)]))
         }
+        "core.CondVariable" => {
+            let [arg, valid] = args.bind(["arg", "valid"], 2).map(required);
+            let attributes = vec![("arg", arg), ("valid", valid)];
+            Obj::Inst(Instance::new(COND_VARIABLE, Obj::None, attributes))
+        }
         "usympy.deconstruct" => {
             let [s, v] = args.bind(["s", "variables"], 1);
             write(&deconstruct(&required(s), &variables(v)))
@@ -292,33 +445,68 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "usympy.unify" => {
             let [x, y, s, v] = args.bind(["x", "y", "s", "variables"], 2);
             let v = variables(v);
-            let decons = move |o: &Obj| deconstruct(o, &v);
             let s = match s {
-                Some(Obj::Dict(d)) => {
-                    let d = d.borrow();
-                    d.iter().map(|(k, v)| (decons(k), decons(v))).collect()
-                }
+                Some(Obj::Dict(d)) => d.borrow().clone(),
                 _ => Vec::new(),
             };
             let (x, y) = (required(x), required(y));
-            let found = lazy(move || unify(decons(&x), decons(&y), s));
-            Obj::Iter(Rc::new(PyIter::new(found.map(|d| {
-                dict(
-                    d.iter()
-                        .map(|(k, v)| (construct(k), construct(v)))
-                        .collect(),
-                )
-            }))))
+            let found = std::iter::once_with(move || matches(&x, &y, &s, &v)).flatten();
+            Obj::Iter(Rc::new(PyIter::new(found.map(dict))))
+        }
+        "usympy.is_associative" => {
+            let [x] = args.bind(["x"], 1).map(required);
+            Obj::Bool(matches!(read(&x), Term::Compound(op, _) if is_associative(&op)))
+        }
+        "usympy.is_commutative" => {
+            let [x] = args.bind(["x"], 1).map(required);
+            match read(&x) {
+                Term::Compound(op, args) => is_commutative(&op, &args).map_or(Obj::None, Obj::Bool),
+                _ => Obj::Bool(false),
+            }
+        }
+        "rewrite.rewriterule" => {
+            let names = ["source", "target", "variables", "condition", "assume"];
+            let [source, target, variables, condition, assume] = args.bind(names, 2);
+            let captured = vec![
+                ("assume", assume.unwrap_or(Obj::None)),
+                ("condition", condition.unwrap_or(Obj::None)),
+                ("source", required(source)),
+                ("target", required(target)),
+                ("variables", variables.unwrap_or(Obj::tuple(vec![]))),
+            ];
+            // assumptions=True
+            let defaults = (Closure::DEFAULTS, Obj::tuple(vec![Obj::Bool(true)]));
+            let captured = captured.into_iter().chain([defaults]);
+            let captured = captured.map(|(k, v)| (k.to_string(), v));
+            Closure::object(REWRITE.0, REWRITE.1, 0, captured.collect())
+        }
+        "core.unify" => {
+            let names = ["x", "y", "s", "is_associative", "is_commutative"];
+            let [x, y, s, associative, commutative] = args.bind(names, 2);
+            let s: Vec<(Obj, Obj)> = match s {
+                Some(Obj::Dict(d)) => d.borrow().clone(),
+                _ => Vec::new(),
+            };
+            let term = |o: &Obj| match o {
+                Obj::List(_) | Obj::Set(_) => not_ported("unify of a list or a set"),
+                o => read(o),
+            };
+            let (x, y) = (term(&required(x)), term(&required(y)));
+            let s = s.iter().map(|(k, v)| (term(k), term(v))).collect();
+            let fns = Rules::Given([associative, commutative]);
+            let found = lazy(move || unify(x, y, s, fns));
+            let found = found.map(|d| dict(d.iter().map(|(k, v)| (write(k), write(v))).collect()));
+            Obj::Iter(Rc::new(PyIter::new(found)))
         }
         "core.allcombinations" => {
             let [a, b, ordered] = args.bind(["A", "B", "ordered"], 3).map(required);
             let commutative = match &ordered {
                 Obj::Str(s) if &**s == "commutative" => true,
                 Obj::Str(s) if &**s == "associative" => false,
-                _ => crate::error::not_ported("allcombinations with this ordered"),
+                _ => not_ported("allcombinations with this ordered"),
             };
             let (Obj::Tuple(a), Obj::Tuple(b)) = (&a, &b) else {
-                crate::error::not_ported("allcombinations of what is no tuple");
+                not_ported("allcombinations of what is no tuple");
             };
             let terms = |v: &[Obj]| -> Rc<[Term]> { v.iter().map(read).collect() };
             let tuples = |v: Split| {
@@ -344,11 +532,12 @@ pub(super) fn eq(a: &Instance, b: &Instance) -> Option<bool> {
     match a.path() {
         COMPOUND => Some(same("op") && same("args")),
         VARIABLE => Some(same("arg")),
+        COND_VARIABLE => Some(same("arg") && same("valid")),
         _ => None,
     }
 }
 
 /// Is this an object of `sympy.unify.core`?
 pub(super) fn ours(i: &Instance) -> bool {
-    matches!(i.path(), COMPOUND | VARIABLE)
+    matches!(i.path(), COMPOUND | VARIABLE | COND_VARIABLE)
 }

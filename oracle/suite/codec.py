@@ -236,9 +236,12 @@ from sympy.vector.vector import BaseVector  # noqa: E402
 
 
 # classes of exprenc's namespace whose args may not say all about an object
-LOSE_STATE = ("RootSum", "GroebnerBasis")
+LOSE_STATE = ("RootSum", "GroebnerBasis", "IndexedBase", "Indexed")
 # and classes outside of it (IndexedIntegral keeps what its Dummies stand for)
 LOSE_STATE_OUTSIDE = ("IndexedIntegral",)
+
+# a sparse array with more places than this is written by the ones it holds
+LARGE_ARRAY = 10_000
 
 
 class _Text(exprenc._Encoder):
@@ -816,6 +819,10 @@ def _structured(v, p):
     if isinstance(v, NDimArray):
         if not t.__module__.startswith("sympy.tensor.array."):
             raise Unencodable(f"a {type_path(t)}")
+        if v._loop_size > LARGE_ARRAY and "Sparse" in t.__name__:
+            held = ", ".join(f"{int(k)}: {p(x)}" for k, x in sorted(
+                dict(v._sparse_array).items(), key=lambda kx: int(kx[0])))
+            return f"{t.__name__}({{{held}}}, {tuple(v.shape)!r})"
         flat = [v[v._get_tuple_index(i)] for i in range(v._loop_size)] if v.shape else [v[()]]
         return f"{t.__name__}({_tuple(p(x) for x in flat)}, {tuple(v.shape)!r})"
     if t is Permutation:
@@ -994,7 +1001,7 @@ def _namespace():
         return build
 
     def nd_array(cls):
-        return lambda flat, shape: cls(list(flat), shape)
+        return lambda flat, shape: cls(flat if isinstance(flat, dict) else list(flat), shape)
 
     def algfield(dom, ext, alias):
         return AlgebraicField(dom, *ext, alias=alias)
