@@ -12,7 +12,7 @@ use crate::ops;
 
 use super::expr::{as_leading_term, getn, leadterm, order_term};
 use super::outside::degree;
-use super::protocol::nseries_to;
+use super::protocol::nseries;
 
 /// `itertools.product(*lists)`: every choice of one item from each list, the
 /// last list varying fastest.
@@ -97,7 +97,7 @@ pub(super) fn eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cd
         for (t, m) in &ords {
             let m = if m.is_number() { m } else { &zero };
             let n1 = ceiling(&ops::add(&ops::sub(&n, &n0), m));
-            let s = nseries_to(t, x, &n1, logx, cdir);
+            let s = nseries(t, x, &n1, logx, cdir);
             if let Some(ns) = getn(&s)
                 && py_lt(&ns, &n1)
             {
@@ -121,7 +121,7 @@ pub(super) fn eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cd
                 n0 = s::zero();
             }
             let n1 = ceiling(&ops::sub(&n, &n0));
-            let facs = e.args().iter().map(|t| nseries_to(t, x, &n1, logx, cdir));
+            let facs = e.args().iter().map(|t| nseries(t, x, &n1, logx, cdir));
             let expanded = mul(facs.collect()).expand(true, &Hints::default());
             let res = crate::powsimp::powsimp_deep_exp(&expanded);
             if has(&res, &[Pattern::Class(C::Order)]) {

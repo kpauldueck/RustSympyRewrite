@@ -9,6 +9,6 @@ pub(super) fn leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr)
 }
 
 /// `Mod._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+pub(super) fn nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     eval_nseries(&e.rewrite("floor"), x, n, logx, cdir)
 }

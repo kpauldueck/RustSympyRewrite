@@ -390,30 +390,10 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_nseries(x, n, logx, cdir)`; the default is `Function`'s.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+    fn eval_nseries(&self, e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
         match hook_owner(self, Hook::EvalNseries) {
             "Function" => crate::series::protocol::function_eval_nseries(e, x, n, logx, cdir),
             o => not_ported(format!("{o}._eval_nseries")),
-        }
-    }
-
-    /// [`Head::eval_nseries`] for an `n` that SymPy worked out from the
-    /// order of a term, which need not be an int (`3/2`). A class whose
-    /// method can use such an `n` implements this one too.
-    fn eval_nseries_to(
-        &self,
-        e: &Expr,
-        x: &Expr,
-        n: &Expr,
-        logx: Option<&Expr>,
-        cdir: &Expr,
-    ) -> Expr {
-        if let Some(n) = n.as_int().and_then(Int::as_i64) {
-            return self.eval_nseries(e, x, n, logx, cdir);
-        }
-        match hook_owner(self, Hook::EvalNseries) {
-            "Function" => crate::series::function::eval_nseries(e, x, n, logx, cdir),
-            o => not_ported(format!("{o}._eval_nseries with an n that is no int")),
         }
     }
 
