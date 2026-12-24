@@ -126,7 +126,7 @@ def main():
                     out = {"str": run(eq, func, hint, solve)}
                 except TooSlow:
                     continue
-                except codec.Unencodable:
+                except (codec.Unencodable, NameError):  # (exprenc cannot read a TupleArg)
                     continue
                 except single.ODEMatchError:
                     continue

@@ -21,7 +21,7 @@ use crate::functions::gamma::gamma;
 use crate::functions::piecewise::piecewise;
 use crate::functions::{Hints, abs};
 use crate::generated::ClassId as C;
-use crate::integrals::pending;
+use crate::integrals::{pending, transforms};
 use crate::matching::Repl;
 use crate::numbers::s;
 use crate::ops;
@@ -314,12 +314,12 @@ fn look_up(f: &Expr, x: &Expr) -> Option<Single> {
 fn my_imt(f: &Expr, s: &Expr, x: &Expr, strip: &(Expr, Expr)) -> Expr {
     // XXX should this be in inverse_mellin_transform?
     catch_kind(ErrorKind::MellinTransformStripError, || {
-        pending::inverse_mellin_transform(f, s, x, strip)
+        transforms::inverse_mellin_transform_meijerg(f, s, x, strip)
     })
     .unwrap_or_else(|| {
         let f = f.expand(true, &Hints::default());
         let f = pending::simplify(&pending::cancel(&f));
-        pending::inverse_mellin_transform(&f, s, x, strip)
+        transforms::inverse_mellin_transform_meijerg(&f, s, x, strip)
     })
 }
 
@@ -346,7 +346,7 @@ fn recursive_mellin(f: &Expr, x: &Expr) -> Option<Single> {
     let s = fresh_dummy(&DUMMIES.rewrite_s, f, &[]);
     let transform = |f: &Expr| -> Option<Expr> {
         catch_kind(ErrorKind::IntegralTransformError, || {
-            let (big_f, strip) = pending::mellin_transform(f, x, &s, &my_integrator);
+            let (big_f, strip) = transforms::mellin_transform_by(f, x, &s, &my_integrator);
             my_imt(&big_f, &s, x, &strip)
         })
     };

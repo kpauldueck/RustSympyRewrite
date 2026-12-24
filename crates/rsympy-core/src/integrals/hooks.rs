@@ -1,7 +1,5 @@
-//! The calls of the integral transforms into packages that are not in this
-//! crate yet (`sympy.polys`, `simplify`, the inequality solver). Each is
-//! one function with SymPy's name, so connecting the real one changes one
-//! line.
+//! The calls of the integral transforms into other packages (`sympy.polys`,
+//! `simplify`, the inequality solver), each one function with SymPy's name.
 //!
 //! [`all_coeffs`] is no hook but a small stand-in for
 //! `Poly(e, x).all_coeffs()`: it answers where the coefficients are sure to
@@ -21,26 +19,37 @@ use crate::generated::{ClassId as C, Tag};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::Obj;
+use crate::parsing::eval::sympify_expr;
+use crate::polys::options::Options;
+use crate::polys::polyroots::{self, RootsOptions};
+use crate::polys::polytools;
 use crate::py::PyDict;
 
 /// `e.apart(x)`.
-pub fn apart(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("apart (sympy.polys)")
+pub fn apart(e: &Expr, x: &Expr) -> Expr {
+    crate::polys::partfrac::apart(e, x)
 }
 
 /// `e.together()`.
-pub fn together(_e: &Expr) -> Expr {
-    not_ported("together (sympy.polys)")
+pub fn together(e: &Expr) -> Expr {
+    crate::polys::rationaltools::together(e, false, true)
 }
 
 /// `factor(e, gens=gens)` (`None`: without the keyword).
-pub fn factor(_e: &Expr, _gens: Option<&[Expr]>) -> Expr {
-    not_ported("factor (sympy.polys)")
+pub fn factor(e: &Expr, gens: Option<&[Expr]>) -> Expr {
+    match gens {
+        None => polytools::factor(e),
+        Some(gens) => polytools::factor_with(e, &Options::with_gens(gens)),
+    }
 }
 
 /// `list(roots(e, x).items())`.
-pub fn roots(_e: &Expr, _x: &Expr) -> Vec<(Expr, i64)> {
-    not_ported("roots (sympy.polys)")
+pub fn roots(e: &Expr, x: &Expr) -> Vec<(Expr, i64)> {
+    let gens = [Obj::Expr(x.clone())];
+    polyroots::roots(e, &gens, &RootsOptions::default())
+        .into_iter()
+        .collect()
 }
 
 /// `CRootOf.all_roots(Poly(e, x))`.
@@ -49,34 +58,31 @@ pub fn all_roots(_e: &Expr, _x: &Expr) -> Vec<Expr> {
 }
 
 /// `e.ratsimp()`.
-pub fn ratsimp(_e: &Expr) -> Expr {
-    not_ported("ratsimp (sympy.simplify)")
+pub fn ratsimp(e: &Expr) -> Expr {
+    polytools::ratsimp(e)
 }
 
 /// `e.simplify(doit=doit)`.
-pub fn simplify(_e: &Expr, _doit: bool) -> Expr {
-    not_ported("simplify (sympy.simplify)")
+pub fn simplify(e: &Expr, doit: bool) -> Expr {
+    let kw = vec![("doit", Obj::Bool(doit))];
+    let name = "sympy.simplify.simplify.simplify";
+    sympify_expr(&crate::polyhooks::call_by_name(name, &[e], kw))
 }
 
 /// `powdenest(e, polar=True)`.
-pub fn powdenest_polar(_e: &Expr) -> Expr {
-    not_ported("powdenest(polar=True) (sympy.simplify)")
-}
+pub use crate::powsimp::powdenest_polar;
 
 /// `collect_abs(e)`.
-pub fn collect_abs(_e: &Expr) -> Expr {
-    not_ported("collect_abs (sympy.simplify)")
-}
+pub use crate::radsimp::collect_abs;
 
 /// `_solve_inequality(rel, x)`.
-pub fn solve_inequality(_rel: &Expr, _x: &Expr) -> Expr {
-    not_ported("_solve_inequality (sympy.solvers)")
+pub fn solve_inequality(rel: &Expr, x: &Expr) -> Expr {
+    let name = "sympy.solvers.inequalities._solve_inequality";
+    sympify_expr(&crate::polyhooks::call_by_name(name, &[rel, x], vec![]))
 }
 
 /// `meijerint._get_coeff_exp(e, x)`.
-pub fn get_coeff_exp(_e: &Expr, _x: &Expr) -> (Expr, Expr) {
-    not_ported("_get_coeff_exp (sympy.integrals.meijerint)")
-}
+pub use super::meijerint::get_coeff_exp;
 
 /// The class called `name`, once this crate has it.
 fn class(name: &str) -> Option<C> {
