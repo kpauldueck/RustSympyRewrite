@@ -22,6 +22,12 @@ pub(super) static PRINTABLE: ObjectArea = ObjectArea {
     ..ObjectArea::NONE
 };
 
+pub(super) static LATEX: ObjectArea = ObjectArea {
+    prefix: "sympy.printing.latex.",
+    method: |_, name, obj, args| crate::physics::vector::printing::latex_printer(name, obj, args),
+    ..ObjectArea::NONE
+};
+
 pub(super) static EVALF: ObjectArea = ObjectArea {
     prefix: "sympy.core.evalf.",
     method: |_, name, obj, args| match name {

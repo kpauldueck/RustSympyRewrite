@@ -371,7 +371,7 @@ fn issubclass(cls: &Obj, class: &Obj) -> bool {
 // functions
 
 /// The settings of `sstr` and `sstrrepr`.
-pub(super) fn str_settings(args: &mut Args) -> StrSettings {
+pub(crate) fn str_settings(args: &mut Args) -> StrSettings {
     let mut st = StrSettings::default();
     for (k, v) in std::mem::take(&mut args.kw) {
         match (k.as_str(), &v) {
@@ -404,7 +404,7 @@ fn fixed(v: &Obj, what: &str) -> Option<i64> {
     }
 }
 
-fn latex_settings(args: &mut Args) -> LatexSettings {
+pub(crate) fn latex_settings(args: &mut Args) -> LatexSettings {
     let mut st = LatexSettings::default();
     let text = |k: &str, v: &Obj| string(v, &format!("latex with a {k}"));
     let opt = |k: &str, v: &Obj| (!matches!(v, Obj::None)).then(|| text(k, v));
@@ -466,7 +466,7 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
 }
 
 /// The one positional argument of a printing function.
-pub(super) fn printed(args: &Args) -> crate::printing::Obj {
+pub(crate) fn printed(args: &Args) -> crate::printing::Obj {
     match args.pos.as_slice() {
         [o] => obj_from_py(o),
         _ => type_error(format!("{}() takes one argument", args.name)),
@@ -2196,6 +2196,18 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
             let mut r = r.expect("required");
+            if let Obj::List(_) | Obj::Tuple(_) = &r {
+                // `if self in rule: return rule[self]`
+                let items = dispatch::iterate(&r);
+                fn within(e: &Expr, items: &[Obj]) -> bool {
+                    items.iter().any(|i| py_eq(i, &expr(e.clone())))
+                        || e.args().iter().any(|a| within(a, items))
+                }
+                if within(e, &items) {
+                    type_error("list indices must be integers or slices");
+                }
+                return Obj::Expr(e.clone());
+            }
             if let Obj::Dict(d) = &mut r
                 && super::matobj::is_matrix_expr(e)
             {

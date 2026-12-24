@@ -60,7 +60,7 @@ pub(crate) fn center(string: &str, width: usize) -> String {
 }
 
 /// `center_accent(string, accent)`: the accent behind the middle character.
-fn center_accent(string: &str, accent: &str) -> String {
+pub(crate) fn center_accent(string: &str, accent: &str) -> String {
     let midpoint = string.chars().count() / 2 + 1;
     let first: String = string.chars().take(midpoint).collect();
     let second: String = string.chars().skip(midpoint).collect();
