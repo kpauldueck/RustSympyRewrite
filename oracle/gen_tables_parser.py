@@ -175,7 +175,7 @@ def callable_classes():
     out = []
     for name, cls in gen_core_tables.CLASSES:
         if any("__call__" in vars(k) for k in cls.__mro__ if k is not type):
-            out.append(name)
+            out.append(cls.__name__)
     return out
 
 
@@ -237,7 +237,7 @@ def lines():
         out.extend(f"    ({lo:#x}, {hi:#x})," for lo, hi in rs)
         out.append("];")
         out.append("")
-    out.append("/// The modelled classes (`ClassId` names) whose instances are callable.")
+    out.append("/// The modelled classes (by `__name__`) whose instances are callable.")
     out.append("pub(crate) static CALLABLE_CLASSES: &[&str] = &[")
     out.extend(f"    {rust_str(n)}," for n in callable_classes())
     out.append("];")

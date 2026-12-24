@@ -228,6 +228,10 @@ fn is_one(z: &Expr) -> Option<bool> {
     {
         return None;
     }
+    if *z == crate::functions::complexes::exp_polar(&s::zero()) {
+        // (it is a number, but not known to be one with a value)
+        return None;
+    }
     crate::relational::equals(z, &s::one())
 }
 

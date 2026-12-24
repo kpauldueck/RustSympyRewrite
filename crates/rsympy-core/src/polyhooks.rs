@@ -1,7 +1,9 @@
 //! The calls of `simplify`, `series` and `calculus` into `sympy.polys`, with
 //! SymPy's defaults, and into code that is not in this crate yet (solvers,
 //! integrals, hyperexpand). Each is one function with SymPy's name, so
-//! connecting the real one changes one line.
+//! connecting the real one changes one line. The solvers are a crate built
+//! on this one: they are called by their SymPy names and raise
+//! `NotPortedYet` until that crate is installed (`parsing::ext`).
 //!
 //! Until then the code around the calls is tested with SymPy's own answers:
 //! `oracle/polyrec.py` records what each call gave while a vector ran, and
@@ -14,12 +16,15 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::add::add;
+use crate::basic::{Pattern, atoms};
 use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
+use crate::evalf::evalf;
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
-use crate::parsing::Obj;
+use crate::parsing::eval::sympify_expr;
+use crate::parsing::{Obj, dispatch};
 use crate::polys::options::Options;
 use crate::polys::partfrac::Apart;
 use crate::polys::poly::Poly;
@@ -132,17 +137,19 @@ fn recorded(name: &str, args: &[Expr], extra: &[&str]) -> Option<Vec<String>> {
     Some(answer.iter().map(restore).collect())
 }
 
-/// A hook of `module` that takes expressions and gives one.
-fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
-    match recorded(name, args, &[]).as_deref() {
-        Some([one]) => testing::parse(one),
-        Some(_) => panic!("the recorded answer of {name} is no expression"),
-        None => not_ported(format!("{name} ({module})")),
-    }
-}
-
 // ---------------------------------------------------------------------------
 // the hooks
+
+/// `target(*args, **kwargs)`, by its `module.qualname`.
+pub fn call_by_name(target: &str, args: &[&Expr], kwargs: Vec<(&str, Obj)>) -> Obj {
+    let args = args.iter().map(|e| Obj::Expr((*e).clone())).collect();
+    let kwargs = kwargs.into_iter().map(|(k, v)| (k.to_string(), v));
+    dispatch::call(&dispatch::object(target, false), args, kwargs.collect())
+}
+
+fn exprs(o: &Obj) -> Vec<Expr> {
+    dispatch::iterate(o).iter().map(sympify_expr).collect()
+}
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
@@ -193,11 +200,8 @@ pub fn lcm(a: &Expr, b: &Expr) -> Expr {
 }
 
 /// `integrate(f, limits)` with `limits` a symbol or `Tuple(x, a, b)`.
-pub fn integrate(f: &Expr, _limits: &Expr) -> Expr {
-    if f.is_cls(C::Zero) {
-        return f.clone();
-    }
-    not_ported("integrate (sympy.integrals)")
+pub fn integrate(f: &Expr, limits: &Expr) -> Expr {
+    crate::integrals::engine::integrate_1(f, limits, &Default::default())
 }
 
 /// `apart(e, x)`.
@@ -298,14 +302,28 @@ pub fn roots(p: &Expr, k: &Expr) -> PyDict<Expr, Expr> {
     pairs.collect()
 }
 
-/// The solution in `linsolve(eqs, syms)`, a Tuple, or `None` for an empty set.
-pub fn linsolve(_eqs: &[Expr], _syms: &[Expr]) -> Option<Expr> {
-    not_ported("linsolve (sympy.solvers)")
+/// `linsolve(eqs, syms)`: the solution, a Tuple, or `None` for an empty set.
+pub fn linsolve(eqs: &[Expr], syms: &[Expr]) -> Option<Expr> {
+    let list = |v: &[Expr]| Obj::list(v.iter().cloned().map(Obj::Expr).collect());
+    let f = dispatch::object("sympy.solvers.solveset.linsolve", false);
+    let r = dispatch::call(&f, vec![list(eqs), list(syms)], vec![]);
+    exprs(&r).into_iter().next()
 }
 
 /// `rsolve(f, y, init)` with the initial values as `(y(i), value)`.
-pub fn rsolve(_f: &Expr, _y: &Expr, _init: &[(Expr, Expr)]) -> Option<Expr> {
-    not_ported("rsolve (sympy.solvers)")
+pub fn rsolve(f: &Expr, y: &Expr, init: &[(Expr, Expr)]) -> Option<Expr> {
+    let init = init.iter();
+    let init = init.map(|(k, v)| (Obj::Expr(k.clone()), Obj::Expr(v.clone())));
+    let args = vec![
+        Obj::Expr(f.clone()),
+        Obj::Expr(y.clone()),
+        Obj::Dict(Rc::new(RefCell::new(init.collect()))),
+    ];
+    let rsolve = dispatch::object("sympy.solvers.recurr.rsolve", false);
+    match dispatch::call(&rsolve, args, vec![]) {
+        Obj::None => None,
+        r => Some(sympify_expr(&r)),
+    }
 }
 
 /// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
@@ -318,29 +336,17 @@ pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
 
 /// `hyperexpand(e)` for an expression with a `hyper` or `meijerg` in it.
 pub fn hyperexpand(e: &Expr) -> Expr {
-    hook_of(
-        "sympy.simplify.hyperexpand",
-        "hyperexpand",
-        std::slice::from_ref(e),
-    )
+    crate::simplify::hyperexpand::hyperexpand(e, false, Some("default"), None)
 }
 
 /// `gammasimp(e)`.
 pub fn gammasimp(e: &Expr) -> Expr {
-    hook_of(
-        "sympy.simplify.gammasimp",
-        "gammasimp",
-        std::slice::from_ref(e),
-    )
+    crate::simplify::gammasimp::gammasimp(e)
 }
 
 /// `_gammasimp(e, as_comb=True)`.
 pub fn gammasimp_as_comb(e: &Expr) -> Expr {
-    hook_of(
-        "sympy.simplify.gammasimp",
-        "_gammasimp",
-        std::slice::from_ref(e),
-    )
+    crate::simplify::gammasimp::gammasimp_(e, true)
 }
 
 /// `reduced(f, [g], field=True, expand=False)`: the quotients and the
@@ -370,9 +376,19 @@ pub fn minimal_polynomial_is_symbol(e: &Expr) -> Option<bool> {
 pub fn solve(e: &Expr, x: &Expr) -> Vec<Expr> {
     match recorded("solve_default", &[e.clone(), x.clone()], &[]) {
         Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
-        None => not_ported("solve (sympy.solvers)"),
+        None => exprs(&call_by_name(SOLVE, &[e, x], vec![])),
     }
 }
+
+/// `solve(eqs, *symbols)`: a dict, or a list.
+pub fn solve_system(eqs: &[&Expr], symbols: &[&Expr]) -> Obj {
+    let list = |v: &[&Expr]| v.iter().map(|e| Obj::Expr((*e).clone())).collect();
+    let mut args = vec![Obj::list(list(eqs))];
+    args.extend::<Vec<Obj>>(list(symbols));
+    dispatch::call(&dispatch::object(SOLVE, false), args, vec![])
+}
+
+const SOLVE: &str = "sympy.solvers.solvers.solve";
 
 /// `_minimal_polynomial_sq(p, n, x)` of `sympy.polys.numberfields.minpoly`.
 pub fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr> {
@@ -384,7 +400,10 @@ pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
     catch_kind(ErrorKind::NotImplementedError, || {
         match recorded("solve", &[e.clone(), surd.clone()], &[]) {
             Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
-            None => not_ported("solve (sympy.solvers)"),
+            None => {
+                let kw = vec![("simplify", Obj::Bool(false))];
+                exprs(&call_by_name(SOLVE, &[e, surd], kw))
+            }
         }
     })
 }
@@ -430,7 +449,14 @@ pub fn solveset(f: &Expr, symbol: Option<&Expr>, domain: &Expr) -> Expr {
         .flatten()
         .cloned()
         .collect();
-    hook_of("sympy.solvers", "solveset", &args)
+    if let Some([one]) = recorded("solveset", &args, &[]).as_deref() {
+        return testing::parse(one);
+    }
+    let mut kw = vec![("domain", Obj::Expr(domain.clone()))];
+    if let Some(x) = symbol {
+        kw.push(("symbol", Obj::Expr(x.clone())));
+    }
+    sympify_expr(&call_by_name("sympy.solvers.solveset.solveset", &[f], kw))
 }
 
 /// `solveset(f, symbol, S.Reals)`.
@@ -451,7 +477,14 @@ pub fn solve_univariate_inequality(
     match recorded(name, &args, &[relational]).as_deref() {
         Some([one]) => testing::parse(one),
         Some(_) => panic!("the recorded answer of {name} is no expression"),
-        None => not_ported(format!("{name} (sympy.solvers)")),
+        None => {
+            let kw = vec![
+                ("relational", Obj::Bool(relational == "True")),
+                ("domain", Obj::Expr(domain.clone())),
+            ];
+            let target = "sympy.solvers.inequalities.solve_univariate_inequality";
+            sympify_expr(&call_by_name(target, &[expr, generator], kw))
+        }
     }
 }
 
@@ -459,14 +492,153 @@ pub fn solve_univariate_inequality(
 pub fn decompogen(f: &Expr, symbol: &Expr) -> Vec<Expr> {
     match recorded("decompogen", &[f.clone(), symbol.clone()], &[]) {
         Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
-        None => not_ported("decompogen (sympy.solvers)"),
+        None => {
+            let target = "sympy.solvers.decompogen.decompogen";
+            exprs(&call_by_name(target, &[f, symbol], vec![]))
+        }
     }
 }
 
 /// `compogen(g_s, symbol)`.
 pub fn compogen(g_s: &[Expr], symbol: &Expr) -> Expr {
     let args: Vec<Expr> = g_s.iter().chain([symbol]).cloned().collect();
-    hook_of("sympy.solvers", "compogen", &args)
+    if let Some([one]) = recorded("compogen", &args, &[]).as_deref() {
+        return testing::parse(one);
+    }
+    let f = dispatch::object("sympy.solvers.decompogen.compogen", false);
+    let g_s = Obj::list(g_s.iter().cloned().map(Obj::Expr).collect());
+    let args = vec![g_s, Obj::Expr(symbol.clone())];
+    sympify_expr(&dispatch::call(&f, args, vec![]))
+}
+
+/// `invert_real(f_x, y, x)`, or `invert_complex`.
+pub fn invert(f: &Expr, y: &Expr, x: &Expr, real: bool) -> (Expr, Expr) {
+    let target = if real {
+        "sympy.solvers.solveset.invert_real"
+    } else {
+        "sympy.solvers.solveset.invert_complex"
+    };
+    let pair = exprs(&call_by_name(target, &[f, y, x], vec![]));
+    (pair[0].clone(), pair[1].clone())
+}
+
+/// `_solveset_multi(eqs, syms, domains)`.
+pub fn solveset_multi(eqs: &[Expr], syms: &[Expr], domains: &[Expr]) -> Option<Expr> {
+    let f = dispatch::object("sympy.solvers.solveset._solveset_multi", false);
+    let list = |v: &[Expr]| Obj::list(v.iter().cloned().map(Obj::Expr).collect());
+    let args = vec![list(eqs), list(syms), list(domains)];
+    match dispatch::call(&f, args, vec![]) {
+        Obj::None => None,
+        o => Some(sympify_expr(&o)),
+    }
+}
+
+/// `solve_linear(lhs, 0, [sym])`.
+pub fn solve_linear(lhs: &Expr, sym: &Expr) -> (Expr, Expr) {
+    let f = dispatch::object("sympy.solvers.solvers.solve_linear", false);
+    let symbols = Obj::list(vec![Obj::Expr(sym.clone())]);
+    let args = vec![Obj::Expr(lhs.clone()), Obj::Int(0.into()), symbols];
+    let pair = exprs(&dispatch::call(&f, args, vec![]));
+    (pair[0].clone(), pair[1].clone())
+}
+
+/// `denoms(eq)`: a set, whose order here is not Python's.
+pub fn denoms(eq: &Expr) -> Vec<Expr> {
+    match call_by_name("sympy.solvers.solvers.denoms", &[eq], vec![]) {
+        Obj::Set(v) => v.iter().map(sympify_expr).collect(),
+        o => exprs(&o),
+    }
+}
+
+/// `list(diophantine(eq, syms=syms, permute=True))`: a set of tuples, whose
+/// order here is not Python's.
+pub fn diophantine(eq: &Expr, syms: &[Expr]) -> Vec<Vec<Expr>> {
+    let kw = vec![
+        (
+            "syms",
+            Obj::tuple(syms.iter().cloned().map(Obj::Expr).collect()),
+        ),
+        ("permute", Obj::Bool(true)),
+    ];
+    let target = "sympy.solvers.diophantine.diophantine.diophantine";
+    match call_by_name(target, &[eq], kw) {
+        Obj::Set(v) => v.iter().map(exprs).collect(),
+        o => dispatch::iterate(&o).iter().map(exprs).collect(),
+    }
+}
+
+/// `_nsort(roots)`.
+pub fn nsort(roots: &[Expr]) -> Vec<Expr> {
+    let f = dispatch::object("sympy.polys.polyutils._nsort", false);
+    let roots = Obj::list(roots.iter().cloned().map(Obj::Expr).collect());
+    exprs(&dispatch::call(&f, vec![roots], vec![]))
+}
+
+/// What `periodicity(f, x)` finds for a function that nothing periodic can
+/// be a part of, however `simplify` writes it: `Some(true)` for "None", it
+/// is no constant; `Some(false)` for "zero", it is one. `None`: `simplify`
+/// has to tell.
+///
+/// `periodicity` only finds a period where a trigonometric function, a Mod
+/// or the exponential of something complex is a part of the function. It
+/// takes the function apart, and an aperiodic part that is no constant makes
+/// the whole aperiodic.
+pub(crate) fn never_periodic(f: &Expr, x: &Expr) -> Option<bool> {
+    if !f.is_a(Tag::Expr) {
+        return None;
+    }
+    if !f.free_symbols().contains(x) {
+        return Some(false);
+    }
+    // exp and log of a parameter may be complex
+    let single = f.free_symbols().len() == 1;
+    let plain = |e: &Expr| {
+        e.is_Rational()
+            || e.is_a(Tag::Symbol)
+            || matches!(e.cls(), C::Add | C::Mul | C::Pi | C::Exp1 | C::Float)
+            || e.is_Pow() && (e.arg(1).is_Rational() || single && real(e.arg(0)) && real(e.arg(1)))
+            || single && matches!(e.cls(), C::Exp | C::Abs) && real(e.arg(0))
+            || single && e.is_cls(C::Log)
+    };
+    fn real(e: &Expr) -> bool {
+        e.is_extended_real() == Some(true)
+    }
+    if !f.preorder().iter().all(plain) {
+        return None;
+    }
+    if single {
+        // two values that differ
+        let at = |p: i64, q: i64| {
+            let v = evalf(&f.subs(x, &Expr::rational(p, q)), 15);
+            v.is_number().then_some(v).filter(|v| {
+                v.is_finite() == Some(true) && atoms(v, &[Pattern::Class(C::Float)]).len() < 3
+            })
+        };
+        let points = [(7, 3), (17, 5), (1, 7), (-5, 11), (41, 3), (-29, 7)];
+        let values: Vec<Expr> = points.iter().filter_map(|(p, q)| at(*p, *q)).collect();
+        for v in values.iter().skip(1) {
+            let d = evalf(&ops::abs(&ops::sub(v, &values[0])), 15);
+            let least = Expr::rational(1, 1_000_000);
+            if d.is_comparable() && ops::gt(&d, &least).truthy() {
+                return Some(true);
+            }
+        }
+    }
+    // a rational function of symbols, over the rationals
+    let rational = |e: &Expr| {
+        e.is_Rational()
+            || e.is_a(Tag::Symbol)
+            || matches!(e.cls(), C::Add | C::Mul)
+            || e.is_Pow() && e.arg(1).is_Integer()
+    };
+    if f.is_commutative() == Some(true) && f.preorder().iter().all(rational) {
+        let c = polytools::cancel(f);
+        if c.preorder().iter().any(|e| e.is_infinite() == Some(true)) || c == s::nan() {
+            return None;
+        }
+        return Some(c.free_symbols().contains(x));
+    }
+    None
 }
 
 /// The solution of `e` for `x` where `solveset(e, x)` has one and it is
@@ -511,16 +683,17 @@ mod tests {
         crate::ctx::reset();
         let key = "Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1))";
         let answers = HashMap::from([(
-            ("hyperexpand".to_string(), key.to_string()),
+            ("compogen".to_string(), format!("{key} | Symbol('x')")),
             vec!["Dummy('Dummy_0', dummy_index=1)".to_string()],
         )]);
         let d = dummy(None, &[]);
+        let compogen = |e: &Expr| compogen(std::slice::from_ref(e), &symbol("x"));
         let e = crate::add::from_args(vec![symbol("x"), d.clone()], None);
         with_answers(Rc::new(answers), || {
-            assert_eq!(hyperexpand(&e), d);
-            let unknown = crate::catch(|| hyperexpand(&d)).unwrap_err();
+            assert_eq!(compogen(&e), d);
+            let unknown = crate::catch(|| compogen(&d)).unwrap_err();
             assert_eq!(unknown.kind, ErrorKind::NotPortedYet);
         });
-        assert!(crate::catch(|| hyperexpand(&e)).is_err());
+        assert!(crate::catch(|| compogen(&e)).is_err());
     }
 }

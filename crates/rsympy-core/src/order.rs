@@ -105,6 +105,11 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
             );
         }
         let times_i = |x: &Expr| ops::mul(&s::imaginary_unit(), x);
+        // +-oo and +-oo*I
+        let is_end = |p: &Expr| {
+            let ends = [s::infinity(), s::negative_infinity()];
+            ends.iter().any(|x| p == x || *p == times_i(x))
+        };
         // what replaces each variable, and what undoes it
         let to_zero = |v: &Expr, d: &Expr| -> ((Expr, Expr), (Expr, Expr)) {
             let one = s::one();
@@ -137,6 +142,14 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
             // infinite
             expr = s::one();
         } else if p0 != s::zero() {
+            // (v - point[0]).together() for a point like oo*sign(y)
+            let moved = ops::sub(&ops::add(&args[0], &p0), &p0);
+            if expr.truthy() && moved.is_cls(C::NaN) && !is_end(&p0) {
+                if expr.is_Add() {
+                    not_ported("Order of a sum at an infinity with a sign");
+                }
+                raise(ErrorKind::ValueError, "expecting a Symbol but got nan");
+            }
             let ds: Vec<Expr> = vp.iter().map(|_| dummy(None, &[])).collect();
             let (there, back): (Vec<_>, Vec<_>) =
                 args.iter().zip(&ds).map(|(v, d)| to_zero(v, d)).unzip();

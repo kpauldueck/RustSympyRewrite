@@ -423,7 +423,7 @@ impl LatexPrinter {
             return true;
         }
         !last
-            && [C::Integral, C::Product, C::Sum]
+            && [C::Integral, C::NonElementaryIntegral, C::Product, C::Sum]
                 .iter()
                 .any(|&c| e.has_cls(c))
     }
@@ -464,6 +464,11 @@ impl LatexPrinter {
     }
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::latex(self, e)
+        {
+            return t;
+        }
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),
@@ -481,6 +486,29 @@ impl LatexPrinter {
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_RandomSymbol" => {
+                if let Some(name) = self.settings.symbol_names.get(e) {
+                    return name.clone();
+                }
+                self.print(e.arg(0))
+            }
+            "_print_RandomDomain" => format!(
+                r"\text{{Domain: }}{}",
+                self.print(&crate::stats::rv::as_boolean(e))
+            ),
+            "_print_Expectation" => {
+                format!(r"\operatorname{{E}}\left[{}\right]", self.print(e.arg(0)))
+            }
+            "_print_Variance" => {
+                format!(r"\operatorname{{Var}}\left({}\right)", self.print(e.arg(0)))
+            }
+            "_print_Covariance" => format!(
+                r"\operatorname{{Cov}}\left({}\right)",
+                self.print_all(e.args()).join(", ")
+            ),
+            "_print_Probability" => {
+                format!(r"\operatorname{{P}}\left({}\right)", self.print(e.arg(0)))
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 if self.settings.perm_cyclic {
@@ -864,11 +892,32 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
+            "_print_MellinTransform" => self.print_UnifiedTransform(e, "M", false),
+            "_print_InverseMellinTransform" => self.print_UnifiedTransform(e, "M", true),
+            "_print_LaplaceTransform" => self.print_UnifiedTransform(e, "L", false),
+            "_print_InverseLaplaceTransform" => self.print_UnifiedTransform(e, "L", true),
+            "_print_FourierTransform" => self.print_UnifiedTransform(e, "F", false),
+            "_print_InverseFourierTransform" => self.print_UnifiedTransform(e, "F", true),
+            "_print_SineTransform" => self.print_UnifiedTransform(e, "SIN", false),
+            "_print_InverseSineTransform" => self.print_UnifiedTransform(e, "SIN", true),
+            "_print_CosineTransform" => self.print_UnifiedTransform(e, "COS", false),
+            "_print_InverseCosineTransform" => self.print_UnifiedTransform(e, "COS", true),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             m => self
                 .print_matrix_expr(m, e)
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
+    }
+
+    /// `_print_UnifiedTransform(expr, s, inverse)`.
+    fn print_UnifiedTransform(&self, e: &Expr, s: &str, inverse: bool) -> String {
+        format!(
+            r"\mathcal{{{s}}}{}_{{{}}}\left[{}\right]\left({}\right)",
+            if inverse { "^{-1}" } else { "" },
+            self.print(arg(e, 1)),
+            self.print(arg(e, 0)),
+            self.print(arg(e, 2)),
+        )
     }
 
     /// `__print_number_polynomial(expr, letter, exp)`, and `_print_euler`.

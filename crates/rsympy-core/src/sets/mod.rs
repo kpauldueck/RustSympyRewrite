@@ -110,7 +110,9 @@ pub(crate) fn min_max(args: Vec<Expr>, max: bool) -> Expr {
 
 /// The implementation `dispatcher(a, b)` runs, by its signature.
 pub(crate) fn dispatch(d: &'static Dispatcher, a: &Expr, b: &Expr) -> &'static str {
-    if a.info().area || b.info().area {
+    // (the dispatchers' tables have the entities' classes)
+    let unknown = |e: &Expr| e.info().area && !e.is_a(Tag::GeometrySet);
+    if unknown(a) || unknown(b) {
         not_ported(format!(
             "{} of a {} and a {}",
             d.name,
@@ -145,7 +147,7 @@ fn no_attribute(e: &Expr, name: &str) -> ! {
 }
 
 fn not_implemented(e: &Expr, name: &str) -> ! {
-    if e.info().area {
+    if e.info().area && !e.is_a(Tag::GeometrySet) {
         not_ported(format!("{}.{name}", e.class_name()));
     }
     raise(
@@ -1014,6 +1016,9 @@ pub fn is_iterable(e: &Expr) -> Option<bool> {
 /// unevaluated.
 pub fn contains(slf: &Expr, other: &Expr) -> Expr {
     expect_set(slf, "contains");
+    if slf.is_a(Tag::GeometrySet) {
+        return boolean(crate::geometry::entity::class(slf).contains_method(slf, other));
+    }
     contains_(slf, other).unwrap_or_else(|| raw_contains(other, slf))
 }
 
@@ -1024,6 +1029,9 @@ fn raw_contains(x: &Expr, set: &Expr) -> Expr {
 /// `other in self` (`Set.__contains__`), `TypeError` if it is not decided.
 pub fn is_in(other: &Expr, slf: &Expr) -> bool {
     expect_set(slf, "_contains");
+    if slf.is_a(Tag::GeometrySet) {
+        return crate::geometry::entity::contains(slf, other);
+    }
     match contains_(slf, other) {
         Some(c) if is_true(&c) => true,
         Some(c) if is_false(&c) => false,
@@ -1065,6 +1073,9 @@ pub(crate) fn contains_(slf: &Expr, other: &Expr) -> Option<Expr> {
     let yes = |v: Option<bool>| v == Some(true);
     let no = |v: Option<bool>| v == Some(false);
     match slf.cls() {
+        _ if slf.is_a(Tag::GeometrySet) => {
+            Some(boolean(crate::geometry::entity::set_contains(slf, other)))
+        }
         C::EmptySet => Some(s::false_()),
         C::UniversalSet => Some(s::true_()),
         C::Rationals | C::Integers | C::Naturals | C::Naturals0 if !is_expr => Some(s::false_()),
@@ -1175,7 +1186,8 @@ pub(crate) fn contains_(slf: &Expr, other: &Expr) -> Option<Expr> {
     }
 }
 
-/// `ImageSet._contains(other)`, as far as no equation needs `solveset`.
+/// `ImageSet._contains(other)`. The simplest equations are answered without
+/// `_solveset_multi`.
 fn image_set_contains(slf: &Expr, other: &Expr) -> Option<Expr> {
     // get_equations(expr, other): Tuples are matched entry by entry
     let mut queue = vec![(lambda::expr(slf.arg(0)), other.clone())];
@@ -1201,11 +1213,12 @@ fn image_set_contains(slf: &Expr, other: &Expr) -> Option<Expr> {
         .zip(slf.args()[1..].iter().cloned())
         .collect();
     let mut i = 0;
+    let mut symsetmap: Vec<(Expr, Expr)> = Vec::new();
     while i < queue.len() {
         let (sg, base) = queue[i].clone();
         i += 1;
         if sg.is_symbol() {
-            continue;
+            symsetmap.push((sg, base));
         } else if base.is_cls(C::ProductSet) {
             if sg.args().len() != base.args().len() {
                 raise(ErrorKind::ValueError, "Incompatible signature");
@@ -1242,7 +1255,33 @@ fn image_set_contains(slf: &Expr, other: &Expr) -> Option<Expr> {
             return tfn(known);
         }
     }
-    not_ported("ImageSet._contains (needs _solveset_multi)")
+    // Use dummy symbols for ImageSet parameters so they don't match
+    // anything in other
+    let variables = lambda::variables(slf.arg(0));
+    let rep: crate::py::PyDict<Expr, Expr> = variables
+        .iter()
+        .map(|v| (v.clone(), crate::symbol::dummy(v.name(), &[])))
+        .collect();
+    let dummy_of = |v: &Expr| rep.get(v).expect("every variable has one").clone();
+    let equations: Vec<Expr> = equations
+        .iter()
+        .map(|(e, c)| relational::equality(&e.xreplace(&rep), c))
+        .collect();
+    // Which of the variables in the Lambda signature need to be solved for?
+    // (SymPy takes them in the order of a set)
+    let needed: Vec<&(Expr, Expr)> = symsetmap
+        .iter()
+        .filter(|(v, _)| {
+            equations
+                .iter()
+                .any(|e| e.free_symbols().contains(&dummy_of(v)))
+        })
+        .collect();
+    // Use internal multivariate solveset
+    let syms: Vec<Expr> = needed.iter().map(|(v, _)| dummy_of(v)).collect();
+    let domains: Vec<Expr> = needed.iter().map(|(_, b)| b.clone()).collect();
+    let solnset = crate::polyhooks::solveset_multi(&equations, &syms, &domains)?;
+    tfn(fuzzy_not(is_empty(&solnset)))
 }
 
 // ===========================================================================

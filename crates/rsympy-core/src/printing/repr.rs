@@ -67,6 +67,11 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::sympyrepr(self, e)
+        {
+            return t;
+        }
         match self.derived() {
             Some(p) => p.dispatch(e),
             None => self.method(PRINT_INFO[e.cls() as usize].repr_print, e),

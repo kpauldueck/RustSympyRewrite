@@ -62,5 +62,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn codeprinters_match_sympy() {
-    run_partial("codeprinters", 34, replay);
+    run_partial("codeprinters", 23, replay);
 }

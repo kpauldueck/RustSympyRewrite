@@ -20,6 +20,8 @@ pub mod combsimp;
 pub mod constant;
 pub mod dotprod;
 mod eval;
+pub mod gammasimp;
+pub mod hyperexpand;
 mod pipeline;
 pub mod ratsimp;
 pub mod separate;

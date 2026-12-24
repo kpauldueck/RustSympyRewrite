@@ -113,6 +113,12 @@ pub fn trigsimp_with(expr: &Expr, options: &TrigsimpOptions) -> Expr {
         return m.applyfunc(&mut |a| trigsimp_with(a, &options)).to_expr();
     }
 
+    if expr.is_a(Tag::Vector) || expr.is_a(Tag::Dyadic) {
+        // BasisDependent.trigsimp(**opts)
+        let f = |v: &Expr| trigsimp_with(v, options);
+        return crate::vector::basisdependent::map_components(expr, f);
+    }
+
     let method = if options.old {
         TrigsimpMethod::Old
     } else {
@@ -477,5 +483,9 @@ fn eapply(func: fn(&Expr) -> Expr, e: &Expr, only_trigs: bool) -> Expr {
             ei.clone()
         }
     };
+    if let (C::BaseScalar, [index, system]) = (e.cls(), e.args()) {
+        // The rebuilt one loses its names.
+        return crate::vector::scalar::base_scalar(index, system, None, None);
+    }
     e.func(e.args().iter().map(apply).collect())
 }

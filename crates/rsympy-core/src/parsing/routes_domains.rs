@@ -10,6 +10,7 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing, Sign};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::Tag;
+use crate::ops;
 use crate::polys::domains::{self, from_sympy, to_sympy, unwrap_all, wrap_all};
 use crate::polys::options;
 
@@ -564,10 +565,28 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
         }
         "almosteq" => {
             let [a, b, tol] = args.bind(["a", "b", "tolerance"], 2);
+            let (a, b) = (a.expect("required"), b.expect("required"));
+            if let (Some(tol), Obj::Expr(s), Obj::Float(_)) = (given(tol.clone()), &a, &b)
+                && k.is_rr()
+                && s.is_Float()
+            {
+                // mpmath's `almosteq(s, t, rel_eps)`, with `s` as it is
+                let (t, eps) = (sympify_expr(&b), sympify_expr(&tol));
+                let diff = ops::abs(&(s - &t));
+                if ops::le(&diff, &eps).truthy() {
+                    return Obj::Bool(true);
+                }
+                let (abss, abst) = (ops::abs(s), ops::abs(&t));
+                let larger = if ops::lt(&abss, &abst).truthy() {
+                    abst
+                } else {
+                    abss
+                };
+                return Obj::Bool(ops::le(&(diff / larger), &eps).truthy());
+            }
             if given(tol).is_some() || k.is_rr() || k.is_cc() {
                 not_ported("almosteq with a tolerance");
             }
-            let (a, b) = (a.expect("required"), b.expect("required"));
             return Obj::Bool(super::eval::py_eq(&a, &b));
         }
         _ => {}

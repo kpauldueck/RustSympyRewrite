@@ -2,8 +2,8 @@
 //!
 //! `Basic.doit` and `AssocOp.doit` rebuild an object from its evaluated
 //! args; `Derivative` and `Subs` have their own, in their modules. The
-//! engines behind `Integral`, `Sum`, `Product` and `Limit` are not ported:
-//! only the answers those methods give before reaching them are.
+//! engines behind `Integral` and `Limit` are not ported: only the answers
+//! those methods give before reaching them are.
 
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -31,7 +31,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         C::DotProduct,
         C::MatrixElement,
     ];
-    if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
+    if e.is_a(Tag::MatrixExpr) && !e.info().area || matrices.contains(&e.cls()) {
         return crate::matrices::expressions::doit_with(e, hints);
     }
     let deep = crate::derivative::is_deep(hints);
@@ -88,10 +88,23 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             r.doit(roots)
         }
         "Integral" => crate::integrals::doit(e, hints),
-        "Sum" => crate::concrete_doit::sum_doit(e, hints),
-        "Product" => crate::concrete_doit::product_doit(e, hints),
+        "LaplaceTransform"
+        | "InverseLaplaceTransform"
+        | "IntegralTransform"
+        | "HankelTypeTransform" => crate::integrals::transforms::doit_hook(e, hints),
+        "Sum" => crate::concrete::summations::doit(e, hints),
+        "Product" => crate::concrete::products::doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
         "ImageSet" => crate::sets::arith::doit(e),
+        "Probability" | "Expectation" | "Moment" | "CentralMoment" => {
+            crate::stats::symbolic_probability::doit(e, hints)
+        }
+        "Density" => crate::stats::rv::density_doit_hints(e, hints).expr("Density.doit"),
+        "Gradient" | "Divergence" | "Curl" | "Laplacian" => {
+            crate::vector::operators::operator_doit(e)
+        }
+        "BasisDependent" | "Cross" => crate::vector::basisdependent::doit(e, hints),
+        "Dot" => crate::vector::vector::dot_of(e.arg(0), e.arg(1)),
         "UnevaluatedExpr" => {
             if deep {
                 e.arg(0).doit(hints)

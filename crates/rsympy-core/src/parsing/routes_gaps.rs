@@ -32,7 +32,6 @@ use super::eval::{
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
-use super::routes_concrete;
 use super::routes_core;
 use super::routes_misc;
 use super::routes_numbers;
@@ -131,7 +130,6 @@ fn variables(v: &[Obj]) -> Vec<Expr> {
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     if routes_core::has_method(e, name)
         || routes_numbers::has_method(e, name)
-        || routes_concrete::has_method(e, name)
         || routes_misc::has_method(e, name)
     {
         return true;
@@ -170,10 +168,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         Err(args) => args,
     };
     let args = match routes_misc::method(e, name, args) {
-        Ok(v) => return Ok(v),
-        Err(args) => args,
-    };
-    let args = match routes_concrete::method(e, name, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
@@ -270,6 +264,14 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "to_anf" => {
             let [deep] = args.bind(["deep"], 0);
             expr(crate::logic::boolalg::to_anf_method(e, flag(deep, true)))
+        }
+        // (SetExpr's)
+        "_eval_func" => {
+            let [f] = args.bind(["func"], 1);
+            let f = sympify_expr(&f.expect("required"));
+            let set = sets::arith::set_function(&f, e.arg(0));
+            let set = set.unwrap_or_else(|| sets::image_set(&f, vec![e.arg(0).clone()]));
+            expr(crate::construct::raw(C::SetExpr, vec![set]))
         }
         "simplify" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {
@@ -477,18 +479,15 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 _ => None,
             };
         }
-        (C::Integral | C::Sum | C::Product, _) => {
+        (C::Integral | C::NonElementaryIntegral | C::Sum | C::Product, _) => {
+            let discrete = !e.is_integral();
             return Some(match name {
                 "function" => return arg(0),
                 "limits" => Obj::tuple(exprs(concrete::limits(e).to_vec())),
                 "variables" => Obj::list(exprs(concrete::variables(e))),
-                "has_finite_limits" if cls != C::Integral => fuzzy(concrete::has_finite_limits(e)),
-                "has_reversed_limits" if cls != C::Integral => {
-                    fuzzy(concrete::has_reversed_limits(e))
-                }
-                "has_empty_sequence" if cls != C::Integral => {
-                    fuzzy(concrete::has_empty_sequence(e))
-                }
+                "has_finite_limits" if discrete => fuzzy(concrete::has_finite_limits(e)),
+                "has_reversed_limits" if discrete => fuzzy(concrete::has_reversed_limits(e)),
+                "has_empty_sequence" if discrete => fuzzy(concrete::has_empty_sequence(e)),
                 "term" => return arg(0),
                 _ => return None,
             });
@@ -512,6 +511,9 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
     let Obj::Entry(entry) = obj else {
         return Err(args);
     };
+    if name == "from_real" && entry.target == "sympy.sets.fancysets.ComplexRegion" {
+        return routes_misc::class_method(C::CartesianComplexRegion, name, args);
+    }
     let Some(cls) = eval::basic_class(entry) else {
         return Err(args);
     };
@@ -528,6 +530,12 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
             } else {
                 vec![e]
             }))
+        }
+        (C::Intersection, "_handle_finite_sets") => {
+            let [v] = args.bind(["args"], 1);
+            let v = dispatch::iterate(&v.expect("required"));
+            let v: Vec<Expr> = v.iter().map(sympify_expr).collect();
+            sets::handlers::handle_finite_sets(&v).map_or(Obj::None, expr)
         }
         (C::And | C::Or, "make_args") => {
             let [e] = args.bind(["expr"], 1);
@@ -614,10 +622,6 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         Err(args) => args,
     };
     let args = match routes_misc::function(target, args) {
-        Ok(v) => return Ok(v),
-        Err(args) => args,
-    };
-    let args = match routes_concrete::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
@@ -850,6 +854,13 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
         C::Dict => {
             args.no_more_keywords();
             match args.pos.as_slice() {
+                // (a defaultdict is a dict)
+                [Obj::Py(o)]
+                    if let Some(d) = o.as_any().downcast_ref::<super::ext::DefaultDict>() =>
+                {
+                    let items = d.0.borrow().clone();
+                    eval::convert(&Obj::Dict(Rc::new(RefCell::new(items)))).expect("a dict")
+                }
                 [Obj::Dict(_) | Obj::Inst(_)] => {
                     eval::convert(&args.pos[0]).unwrap_or_else(|| not_ported("a Dict of this"))
                 }
@@ -860,7 +871,7 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             functions::piecewise::expr_cond_pair_args(&args.sympify())
         }
-        C::Integral | C::Sum | C::Product => {
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => {
             // a None or a list among the limits
             args.no_more_keywords();
             let Some((f, rest)) = args.pos.split_first() else {
@@ -970,8 +981,10 @@ pub(super) fn contains(e: &Expr, item: &Obj) -> Option<bool> {
 pub(super) fn subscript(e: &Expr, idx: &Obj) -> Option<Obj> {
     let at = |o: &Obj| given(Some(o.clone())).map(|o| small(&o, "an index"));
     Some(expr(match (e.cls(), idx) {
-        (C::Tuple, Obj::Slice(v)) => containers::tuple_slice(e, at(&v.0), at(&v.1), at(&v.2)),
-        (C::Tuple, i) => match index(i) {
+        (C::Tuple | C::ExprCondPair, Obj::Slice(v)) => {
+            containers::tuple_slice(e, at(&v.0), at(&v.1), at(&v.2))
+        }
+        (C::Tuple | C::ExprCondPair, i) => match index(i) {
             Some(i) => containers::tuple_item(e, i.as_i64().unwrap_or(i64::MAX)),
             None => type_error("tuple indices must be integers or slices"),
         },

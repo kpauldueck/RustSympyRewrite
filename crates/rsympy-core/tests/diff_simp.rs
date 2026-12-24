@@ -10,7 +10,6 @@ use std::rc::Rc;
 
 use common::{Value, Vector, load_answers, run_partial};
 use rsympy_core::exprtools::factor_nc;
-use rsympy_core::inequality::solve_inequality;
 use rsympy_core::nfloat::nfloat;
 use rsympy_core::polyhooks::with_answers;
 use rsympy_core::py::PyDict;
@@ -22,6 +21,7 @@ use rsympy_core::simplify::sums::{
 use rsympy_core::simplify::{SimplifyOptions, combsimp, constant, posify, simplify_with, special};
 use rsympy_core::symbol::symbol;
 use rsympy_core::{Expr, simplify::ratsimp};
+use rsympy_solvers::inequalities::solve_inequality;
 
 fn flag(v: &Vector, key: &str) -> Option<bool> {
     v.params["opts"][key].as_bool()
@@ -154,5 +154,5 @@ fn dispatch(v: &Vector) -> Value {
 #[test]
 fn simplify_matches_sympy() {
     let answers = load_answers("simp");
-    with_answers(answers, || run_partial("simp", 16, dispatch));
+    with_answers(answers, || run_partial("simp", 0, dispatch));
 }

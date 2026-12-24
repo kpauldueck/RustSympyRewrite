@@ -16,15 +16,16 @@ use crate::symbol::dummy;
 /// `count_ops_alg(expr)`: the number of algebraic operations, starting at
 /// the top and not going into what is not algebraic, and whether the
 /// expression may contain rational functions which `cancel` might optimize.
-fn count_ops_alg(expr: &Expr) -> (usize, bool) {
-    let mut ops = 0;
+fn count_ops_alg(expr: &Expr) -> (isize, bool) {
+    // (a Mul that became a Symbol counts -1)
+    let mut ops = 0isize;
     let mut args = vec![expr.clone()];
     let mut ratfunc = false;
 
     while let Some(mut a) = args.pop() {
         if a.is_Rational() {
             // -1/3 = NEG + DIV
-            ops += usize::from(a.p().is_negative()) + usize::from(a.q() != Int::ONE);
+            ops += isize::from(a.p().is_negative()) + isize::from(a.q() != Int::ONE);
         } else if a.is_Mul() {
             if a.could_extract_minus_sign() {
                 ops += 1;
@@ -36,7 +37,7 @@ fn count_ops_alg(expr: &Expr) -> (usize, bool) {
             }
             let (n, d) = fraction(&a, false);
             if n.is_Integer() {
-                ops += 1 + usize::from(n.p().is_negative());
+                ops += 1 + isize::from(n.p().is_negative());
                 args.push(d); // won't be -Mul but could be Add
             } else if !d.is_cls(C::One) {
                 if !d.is_Integer() {
@@ -46,11 +47,11 @@ fn count_ops_alg(expr: &Expr) -> (usize, bool) {
                 ops += 1;
                 args.push(n); // could be -Mul
             } else {
-                ops += a.args().len() - 1;
+                ops += a.args().len() as isize - 1;
                 args.extend(a.args().iter().cloned());
             }
         } else if a.is_Add() {
-            let mut negs = 0;
+            let mut negs = 0isize;
             for ai in a.args() {
                 if ai.could_extract_minus_sign() {
                     negs += 1;
@@ -60,7 +61,7 @@ fn count_ops_alg(expr: &Expr) -> (usize, bool) {
                 }
             }
             // -x - y = NEG + SUB
-            ops += a.args().len() - usize::from(negs != a.args().len());
+            ops += a.args().len() as isize - isize::from(negs != a.args().len() as isize);
         } else if a.is_Pow() {
             ops += 1;
             args.push(a.arg(0).clone());

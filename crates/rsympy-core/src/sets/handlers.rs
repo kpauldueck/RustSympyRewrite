@@ -13,14 +13,16 @@ use super::{
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::basic::is_same;
 use crate::compare::ordered;
-use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::{ceiling, floor, lambda};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_sets::{INTERSECTION_SETS, IS_SUBSET_SETS, UNION_SETS};
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::polyhooks;
 use crate::relational::equality;
+use crate::symbol::dummy;
 
 fn check_sets(args: &[Expr]) {
     if !args.iter().all(is_set) {
@@ -234,6 +236,7 @@ fn union_sets(a: &Expr, b: &Expr) -> Option<Vec<Expr>> {
         | "Reals, Rationals"
         | "UniversalSet, Set" => one(a),
         "EmptySet, Set" => one(b),
+        "GeometrySet, Set" => crate::geometry::entity::union_sets(a, b).map(|x| vec![x]),
         "Interval, UniversalSet" => Some(vec![super::universal_set()]),
         "Integers, Set" => {
             let i = intersection(vec![a.clone(), b.clone()]);
@@ -362,6 +365,7 @@ pub(crate) fn intersection_sets(a: &Expr, b: &Expr) -> Option<Expr> {
         "Naturals, Naturals" => Some(if a.is_cls(C::Naturals) { a } else { b }.clone()),
         "UniversalSet, Set" => Some(b.clone()),
         "EmptySet, Set" => Some(s::empty_set()),
+        "GeometrySet, Set" => crate::geometry::entity::intersection_sets(a, b),
         "Interval, Naturals" => intersection_sets(b, a),
         "ComplexRegion, Set" => {
             if is_complex_region(b) && !is_polar(a) && !is_polar(b) {
@@ -527,8 +531,8 @@ fn intersect_intervals(a: &Expr, b: &Expr) -> Option<Expr> {
     Some(interval_with(&st, &e, left, right))
 }
 
-/// `intersection_sets(ImageSet, Set)`, as far as it needs no solver: a
-/// polynomial over the Reals, a linear one over an Interval.
+/// `intersection_sets(ImageSet, Set)`. A polynomial over the Reals and a
+/// linear one over an Interval need no solver.
 fn intersect_image_set(slf: &Expr, other: &Expr) -> Option<Expr> {
     let lamda = slf.arg(0);
     let vars = lambda::variables(lamda);
@@ -542,64 +546,183 @@ fn intersect_image_set(slf: &Expr, other: &Expr) -> Option<Expr> {
     let base_set = slf.arg(1).clone();
     let f = lambda::expr(lamda);
     if base_set.is_cls(C::Integers)
-        && (other.is_cls(C::Integers)
-            || (other.is_cls(C::ImageSet)
-                && other.args().len() == 2
-                && other.arg(1).is_cls(C::Integers)))
+        && let Some(r) = intersect_integer_images(&f, n, other)
     {
-        not_ported("intersection of ImageSets over the Integers (needs diophantine)");
+        return r;
     }
     if *other == reals() {
-        let n_ = crate::symbol::dummy(n.name(), &[(crate::Fact::Real, true)]);
-        let (_, im) = f.subs(n, &n_).as_real_imag();
-        if im.is_cls(C::Zero) && f.is_polynomial(std::slice::from_ref(n)) == Some(true) {
-            // no denominator vanishes; imageset(Lambda(n, re), base_set)
-            let (re, _) = f.subs(n, &n_).as_real_imag();
-            let lam = lambda::lambda(n, &re.subs(&n_, n));
-            return Some(super::arith::imageset(&lam, vec![base_set]));
-        }
-        not_ported("intersection of an ImageSet with Reals (needs solve_linear)");
+        intersect_image_with_reals(&f, n, base_set)
     } else if is_interval(other) {
-        let Some((a, b)) = super::arith::linear(&f, n) else {
-            not_ported("intersection of an ImageSet with an Interval (needs invert_real)");
-        };
-        let (lo, hi) = (start(other), end(other));
-        if ![&lo, &hi]
-            .iter()
-            .all(|p| p.is_Rational() || matches!(p.cls(), C::Infinity | C::NegativeInfinity))
-        {
-            not_ported("intersection of an ImageSet with an Interval (needs invert_real)");
-        }
-        let inverse = |y: &Expr| ops::div(&ops::sub(y, &b), &a);
-        let (mut new_inf, mut new_sup) = (inverse(&lo), inverse(&hi));
-        let range_set = if new_inf.is_real() == Some(true) && new_sup.is_real() == Some(true) {
-            // this assumes continuity of underlying function
-            // however fixes the case when it is decreasing
-            if ops::gt(&new_inf, &new_sup).truthy() {
-                std::mem::swap(&mut new_inf, &mut new_sup);
-            }
-            intersection(vec![
-                base_set,
-                interval_with(&new_inf, &new_sup, left_open(other), right_open(other)),
-            ])
-        } else {
-            not_ported("intersection of an ImageSet with an unbounded Interval (needs solveset)")
-        };
-        if range_set.is_cls(C::EmptySet) {
-            return Some(range_set);
-        }
-        let range_set =
-            if range_set.is_cls(C::Range) && !range::size(&range_set).is_cls(C::Infinity) {
-                finite_set(super::iter::list(&range_set))
-            } else {
-                range_set
-            };
-        return Some(super::arith::imageset(
-            &lambda::lambda(n, &f),
-            vec![range_set],
-        ));
+        intersect_image_with_interval(&f, n, &base_set, other)
+    } else {
+        None
     }
-    None
+}
+
+/// The intersection of `{f(n) : n in Integers}` and `{g(m) : m in
+/// Integers}`: the diophantine equation `f(n) = g(m)`. `None` if `other` is
+/// no such set.
+fn intersect_integer_images(f: &Expr, n: &Expr, other: &Expr) -> Option<Option<Expr>> {
+    let m = dummy(Some("m"), &[]);
+    let gm = if other.is_cls(C::ImageSet)
+        && matches!(other.args(), [_, base] if base.is_cls(C::Integers))
+    {
+        let lamda = other.arg(0);
+        // Symbol of second ImageSet lambda must be distinct from first
+        lambda::expr(lamda).subs(&lambda::variables(lamda)[0], &m)
+    } else if other.is_cls(C::Integers) {
+        m.clone()
+    } else {
+        return None;
+    };
+    // TypeError if equation not polynomial with rational coeff.
+    // NotImplementedError if correct format but no solver.
+    let solve = || polyhooks::diophantine(&ops::sub(f, &gm), &[n.clone(), m.clone()]);
+    let solns = match catch(solve) {
+        Ok(v) => v,
+        Err(e)
+            if e.kind.is_subclass_of(ErrorKind::TypeError)
+                || e.kind.is_subclass_of(ErrorKind::NotImplementedError) =>
+        {
+            return Some(None);
+        }
+        Err(e) => reraise(e),
+    };
+    // 3 cases are possible for solns:
+    // - empty set,
+    // - one or more parametric (infinite) solutions,
+    // - a finite number of (non-parametric) solution couples.
+    // Among those, there is one type of solution set that is
+    // not helpful here: multiple parametric solutions.
+    if solns.is_empty() {
+        return Some(Some(s::empty_set()));
+    }
+    let parametric = |s_: &Expr| !s_.free_symbols().is_empty();
+    Some(if solns.iter().flatten().any(parametric) {
+        let [sol] = solns.as_slice() else {
+            return Some(None);
+        };
+        let free = sol[0].free_symbols();
+        let [t] = free.as_slice() else {
+            raise(ErrorKind::ValueError, "wrong number of values to unpack");
+        };
+        let expr = f.subs(n, &sol[0].subs(t, n));
+        let expr = expr.expand(true, &crate::functions::Hints::default());
+        let lam = lambda::lambda(n, &expr);
+        Some(super::arith::imageset(&lam, vec![super::integers()]))
+    } else {
+        Some(finite_set(
+            solns.iter().map(|s_| f.subs(n, &s_[0])).collect(),
+        ))
+    })
+}
+
+/// `_solution_union(exprs, sym)`: a union of linear solutions to i in expr;
+/// if i cannot be solved, use a ConditionSet for solution.
+fn solution_union(exprs: Vec<Expr>, sym: &Expr) -> Expr {
+    let one = |i: Expr| {
+        let (x, xis) = polyhooks::solve_linear(&i, sym);
+        if x == *sym {
+            finite_set(vec![xis])
+        } else {
+            let eq = equality(&i, &s::zero());
+            super::conditionset::new(sym, &eq, &super::universal_set())
+        }
+    };
+    union(exprs.into_iter().map(one).collect())
+}
+
+/// `intersection_sets(ImageSet, Reals)`.
+fn intersect_image_with_reals(f: &Expr, n: &Expr, mut base_set: Expr) -> Option<Expr> {
+    let n_ = dummy(n.name(), &[(crate::Fact::Real, true)]);
+    let (re, im) = f.subs(n, &n_).as_real_imag();
+    let im = crate::expand::expand_complex(&im, true);
+    let re = re.subs(&n_, n);
+    let im = im.subs(&n_, n);
+    let ifree = im.free_symbols();
+    let lam = lambda::lambda(n, &re);
+    match im.is_zero() {
+        // allow re-evaluation
+        // of self in this case to make
+        // the result canonical
+        Some(true) => {}
+        Some(false) => return Some(s::empty_set()),
+        None if ifree.as_slice() != std::slice::from_ref(n) => return None,
+        None => {
+            // univarite imaginary part in same variable;
+            // use numer instead of as_numer_denom to keep
+            // this as fast as possible while still handling
+            // simple cases
+            let factors = crate::exprtools::numer(&im).mul_args();
+            base_set = intersection(vec![base_set, solution_union(factors, n)]);
+        }
+    }
+    // exclude values that make denominators 0
+    if f.is_polynomial(std::slice::from_ref(n)) != Some(true) {
+        base_set = complement(&base_set, &solution_union(polyhooks::denoms(f), n));
+    } else {
+        // (the denominators of a polynomial do not have n)
+        base_set = complement(&base_set, &s::empty_set());
+    }
+    Some(super::arith::imageset(&lam, vec![base_set]))
+}
+
+/// `intersection_sets(ImageSet, Interval)`.
+fn intersect_image_with_interval(
+    f: &Expr,
+    n: &Expr,
+    base_set: &Expr,
+    other: &Expr,
+) -> Option<Expr> {
+    let (lo, hi) = (start(other), end(other));
+    let simple = |p: &Expr| p.is_Rational() || p.is_infinite() == Some(true);
+    let (mut new_inf, mut new_sup) = match super::arith::linear(f, n) {
+        Some((a, b)) if simple(&lo) && simple(&hi) => {
+            let inverse = |y: &Expr| ops::div(&ops::sub(y, &b), &a);
+            (inverse(&lo), inverse(&hi))
+        }
+        _ => {
+            let real = f.is_real() == Some(true);
+            let (g1, h1) = polyhooks::invert(f, &inf(other), n, real);
+            let (g2, h2) = polyhooks::invert(f, &sup(other), n, real);
+            if !h1.is_cls(C::FiniteSet) || !h2.is_cls(C::FiniteSet) {
+                return None;
+            }
+            // TODO: Design a technique to handle multiple-inverse
+            // functions
+            match (h1.args(), h2.args()) {
+                ([a], [b]) if g1 == *n && g2 == *n => (a.clone(), b.clone()),
+                // Any of the new boundary values cannot be determined
+                _ => return None,
+            }
+        }
+    };
+    let range_set = if new_sup.is_real() == Some(true) && new_inf.is_real() == Some(true) {
+        // this assumes continuity of underlying function
+        // however fixes the case when it is decreasing
+        if ops::gt(&new_inf, &new_sup).truthy() {
+            std::mem::swap(&mut new_inf, &mut new_sup);
+        }
+        let new = interval_with(&new_inf, &new_sup, left_open(other), right_open(other));
+        intersection(vec![base_set.clone(), new])
+    } else if is_subset(other, &reals()) == Some(true) {
+        let solutions = polyhooks::solveset(f, Some(n), &reals());
+        intersection(vec![solutions, other.clone()])
+    } else {
+        s::empty_set()
+    };
+    if range_set.is_cls(C::EmptySet) {
+        return Some(range_set);
+    }
+    let range_set = if range_set.is_cls(C::Range) && !range::size(&range_set).is_cls(C::Infinity) {
+        finite_set(super::iter::list(&range_set))
+    } else {
+        range_set
+    };
+    Some(super::arith::imageset(
+        &lambda::lambda(n, f),
+        vec![range_set],
+    ))
 }
 
 /// `is_subset_sets(a, b)`.

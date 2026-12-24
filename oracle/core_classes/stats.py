@@ -133,6 +133,7 @@ CLASSES = [
     ("GaussianUnitaryEnsembleModel", random_matrix_models.GaussianUnitaryEnsembleModel),
     ("GaussianOrthogonalEnsembleModel", random_matrix_models.GaussianOrthogonalEnsembleModel),
     ("GaussianSymplecticEnsembleModel", random_matrix_models.GaussianSymplecticEnsembleModel),
+    ("CircularEnsembleModel", random_matrix_models.CircularEnsembleModel),
     ("CircularUnitaryEnsembleModel", random_matrix_models.CircularUnitaryEnsembleModel),
     ("CircularOrthogonalEnsembleModel", random_matrix_models.CircularOrthogonalEnsembleModel),
     ("CircularSymplecticEnsembleModel", random_matrix_models.CircularSymplecticEnsembleModel),

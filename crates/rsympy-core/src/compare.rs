@@ -15,7 +15,9 @@
 //! attribute lookup finds for each class.
 
 use std::any::Any;
+use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::LazyLock;
 
@@ -896,6 +898,10 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        "Polygon._hashable_content" => crate::geometry::polygon::hashable_content(e)
+            .into_iter()
+            .map(Hc::Basic)
+            .collect(),
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))
@@ -1211,10 +1217,42 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
             ])
         }
         "TypeCast.sort_key" => sort_key(e.arg(0), order),
+        "Expr.sort_key" if order.is_none() && !e.is_Atom() => cached_sort_key(e),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),
     }
+}
+
+thread_local! {
+    static SORT_KEYS: RefCell<HashMap<(Expr, bool), SortKey>> = RefCell::new(HashMap::new());
+}
+
+/// How many keys the cache holds before it starts anew.
+const SORT_KEYS_MAX: usize = 2000;
+
+/// `Expr.sort_key()` under `@cacheit`. It is more than a matter of taste:
+/// the key of a sum evaluates its numeric terms, whose functions sort sums
+/// again, so without the cache the work grows exponentially.
+fn cached_sort_key(e: &Expr) -> SortKey {
+    let key = (e.clone(), crate::ctx::exp_is_pow());
+    if let Some(k) = SORT_KEYS.with(|c| c.borrow().get(&key).cloned()) {
+        return k;
+    }
+    let k = expr_sort_key(e, None);
+    SORT_KEYS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= SORT_KEYS_MAX {
+            c.clear();
+        }
+        c.insert(key, k.clone());
+    });
+    k
+}
+
+/// `clear_cache()`, for the keys of [`sort_key`].
+pub(crate) fn clear_sort_keys() {
+    SORT_KEYS.with(|c| c.borrow_mut().clear());
 }
 
 /// `Expr.sort_key(order)`.
@@ -1260,7 +1298,7 @@ fn sorted_args(e: &Expr) -> Vec<Expr> {
     match info(e).sorted_args {
         "Basic._sorted_args" | "FiniteSet._sorted_args" => e.args().to_vec(),
         // tuple(sorted(self.args, key=default_sort_key))
-        "Add._sorted_args" => {
+        "Add._sorted_args" | "Dict._sorted_args" => {
             let mut v = e.args().to_vec();
             sorted_default(&mut v);
             v

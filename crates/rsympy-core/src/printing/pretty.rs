@@ -64,7 +64,7 @@ impl Default for PrettySettings {
 /// A `PrettyPrinter(settings)`.
 pub struct PrettyPrinter {
     pub settings: PrettySettings,
-    pub(super) sym: Symbology,
+    pub(crate) sym: Symbology,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
 }
@@ -586,6 +586,7 @@ impl PrettyPrinter {
             }
             m => self
                 .matrix_method(m, e)
+                .or_else(|| crate::vector::pretty::pretty(self, m, e))
                 .unwrap_or_else(|| not_ported(format!("PrettyPrinter.{m}"))),
         }
     }

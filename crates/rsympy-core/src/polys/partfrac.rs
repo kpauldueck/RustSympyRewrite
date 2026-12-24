@@ -8,14 +8,12 @@ use super::poly::Poly;
 use super::polytools::{self, parallel_poly_from_expr};
 use super::rootoftools::root_sum;
 use super::solvers::{Row, sdm_irref};
-use crate::add::add;
 use crate::basic::{Pattern, has};
 use crate::error::{ErrorKind, catch_any, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::lambda::{call, expr as lambda_expr, lambda, variables};
 use crate::functions::{call_undefined, undefined_function};
 use crate::generated::{ClassId as C, Tag};
-use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
@@ -28,6 +26,16 @@ pub struct Apart {
     pub x: Option<Obj>,
     pub full: bool,
     pub options: Keywords,
+}
+
+/// `apart(f, x)`.
+pub fn apart(f: &Expr, x: &Expr) -> Expr {
+    let args = Apart {
+        x: Some(Obj::Expr(x.clone())),
+        full: false,
+        options: vec![],
+    };
+    args.apart(f)
 }
 
 impl Apart {
@@ -125,7 +133,7 @@ impl Apart {
         }
         if f.is_Mul() {
             let (c, nc) = f.args_cnc(false);
-            let nc = mul(nc);
+            let nc = f.func(nc);
             if c.is_empty() {
                 return nc;
             }
@@ -142,7 +150,12 @@ impl Apart {
                     nc.push(tried(i).unwrap_or_else(|_| i.clone()));
                 }
             }
-            return ops::add(&self.apart(&add(c)), &add(nc));
+            let nc = f.func(nc);
+            if f.is_Matrix() && c.is_empty() {
+                // GenericZeroMatrix() + nc
+                return nc.doit(&crate::functions::Hints::default());
+            }
+            return ops::add(&self.apart(&f.func(c)), &nc);
         }
         let mut reps = PyDict::new();
         let mut pot = preorder_traversal(f, Keys::None);

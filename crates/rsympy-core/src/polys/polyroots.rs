@@ -1054,6 +1054,11 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
     result
 }
 
+/// The roots mapped by `to`; of equal ones the last counts.
+fn moved(v: Roots, to: &dyn Fn(&Expr) -> Expr) -> Roots {
+    v.iter().map(|(r, k)| (to(r), *k)).collect()
+}
+
 fn keep(v: Roots, query: &dyn Fn(&Expr) -> bool) -> Roots {
     let mut out = PyDict::new();
     for (r, k) in v.iter().filter(|(r, _)| query(r)) {

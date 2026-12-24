@@ -22,7 +22,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
             out = r.free_symbols();
         }
-        "Symbol" | "Idx" | "MatrixSymbol" => out.push(e.clone()),
+        "Symbol" | "Idx" | "MatrixSymbol" | "BaseVector" | "BaseScalar" => out.push(e.clone()),
         // set().union(*(i.free_symbols for i in self if i.is_Matrix...))
         "MatrixBase" => {
             for x in e.as_mat().expect("a matrix").flat() {
@@ -70,13 +70,27 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out.extend(args[2].free_symbols());
         }
         "ConditionSet" => out = crate::sets::conditionset::free_symbols(e),
+        // self.function.free_symbols.union({self.transform_variable})
+        // - {self.function_variable}
+        "IntegralTransform" => {
+            out = args[0].free_symbols();
+            out.push(args[2].clone());
+            out.retain(|x| *x != args[1]);
+        }
+        "Poly" | "PurePoly" => {
+            let p = crate::polys::Poly::of(e).expect("a Poly");
+            out = if p.pure {
+                p.free_symbols_in_domain()
+            } else {
+                p.free_symbols()
+            };
+        }
         "SeqBase" => out = crate::series::sequences::free_symbols(e),
         "SeriesBase" => out = crate::series::series_class::free_symbols(e),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
-        "Poly" => out = crate::polys::Poly::of(e).expect("a Poly").free_symbols(),
-        "PurePoly" => {
-            let p = crate::polys::Poly::of(e).expect("a PurePoly");
-            out = p.free_symbols_in_domain();
+        "RandomSymbol" | "RandomIndexedSymbol" => out = crate::stats::rv::free_symbols(e),
+        _ if e.is_a(crate::generated::Tag::GeometryEntity) => {
+            out = crate::geometry::entity::class(e).free_symbols(e);
         }
         o => not_ported(format!("{o}.free_symbols")),
     }

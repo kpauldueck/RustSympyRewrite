@@ -32,6 +32,11 @@ use super::dispatch;
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
+use crate::testing::class_by_name;
+
+/// A sparse `DomainMatrix`: its base is the dict of its rows, and it has the
+/// attributes `shape` and `domain`.
+pub const DOMAIN_MATRIX: &str = "sympy.polys.matrices.domainmatrix.DomainMatrix";
 
 /// An object by its class, contents and attributes.
 pub struct Instance {
@@ -431,6 +436,16 @@ impl Reader<'_> {
             self.expect(")");
             return Obj::MadeClass(c);
         }
+        if self.eat("DomainMatrix_(SDM_(") {
+            let rows = self.value();
+            self.expect(", ");
+            let shape = self.value();
+            self.expect(", ");
+            let domain = self.value();
+            self.expect("))");
+            let attributes = vec![("shape", shape), ("domain", domain)];
+            return Obj::Inst(Instance::new(DOMAIN_MATRIX, rows, attributes));
+        }
         if self.eat("Cycle_(") {
             let d = self.value();
             self.expect(")");
@@ -463,6 +478,12 @@ impl Reader<'_> {
                     Err(_) => not_ported("a Python number in an object"),
                 }
             }
+            _ if text.starts_with("Mutable") && text.ends_with(')') => {
+                super::matobj::wrap(crate::testing::parse_matrix(text))
+            }
+            "sympy.lex" | "sympy.grlex" | "sympy.grevlex" => {
+                Obj::Order(rsympy_poly::Order::from_name(&text[6..]))
+            }
             _ if text.starts_with("float('") => match text[7..].trim_end_matches("')").parse() {
                 Ok(x) => Obj::Float(x),
                 Err(_) => not_ported("this float in an object"),
@@ -474,10 +495,25 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
+            _ if let Some(c) = class_named(text) => c,
+            _ if text.starts_with("Function(")
+                && let Some(f) = crate::testing::parse_function(text) =>
+            {
+                Obj::UndefFunction(f)
+            }
+            // (a domain, a ring, an element of one)
             _ => crate::testing::parse_obj(text)
                 .unwrap_or_else(|| Obj::Expr(crate::testing::parse(text))),
         }
     }
+}
+
+/// A class that `from sympy import *` gives, by its short name. (The name of
+/// a class with one object stands for the object.)
+fn class_named(name: &str) -> Option<Obj> {
+    let e = default_global(name).filter(|e| e.kind == NsKind::Type)?;
+    let one = class_by_name(name).and_then(crate::sets::singleton);
+    one.is_none().then(|| Obj::from_entry(e))
 }
 
 /// The value of a Python string literal.
@@ -607,6 +643,9 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
+            Obj::UndefFunction(f) => crate::testing::encode_function(f),
+            Obj::Matrix(m) => crate::testing::encode_matrix(&m.borrow()),
+            Obj::Order(o) => format!("sympy.{}", o.name()),
             _ => match crate::testing::encode_obj(v) {
                 Some((_, text)) => text,
                 None => not_ported(format!("writing {v:?}")),
@@ -628,6 +667,13 @@ impl Writer {
 
     fn instance(&mut self, i: &Rc<Instance>) -> String {
         let path = i.path();
+        if path == DOMAIN_MATRIX {
+            let rows = self.value(&i.base());
+            let (shape, domain) = (self.value(&i.get("shape")), self.value(&i.get("domain")));
+            // (Python's own way to write the shape)
+            let shape = shape.replace(", )", ")");
+            return format!("DomainMatrix_(SDM_({rows}, {shape}, {domain}))");
+        }
         if path == super::objects::CYCLE {
             let base = self.value(&i.base());
             return format!("Cycle_({base})");

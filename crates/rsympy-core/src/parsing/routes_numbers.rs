@@ -360,7 +360,10 @@ fn nfloat(e: &Expr, n: i64, exponent: bool, dkeys: bool) -> Expr {
         });
         return crate::containers::dict(pairs.collect());
     }
-    if matches!(e.cls(), C::Tuple | C::FiniteSet | C::EmptySet) {
+    if matches!(
+        e.cls(),
+        C::Tuple | C::FiniteSet | C::EmptySet | C::ExprCondPair
+    ) {
         return e.func(e.args().iter().map(again).collect());
     }
     if e.is_a(Tag::Set) {

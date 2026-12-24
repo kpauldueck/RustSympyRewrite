@@ -334,6 +334,7 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
             }
             (e.is(Fact::ExtendedReal) == Some(true)).then(|| e.clone())
         }
+        "BaseVector" => Some(e.clone()),
         "Order" => crate::order::map(e, crate::functions::eval_conjugate_of),
         o => crate::concrete::eval_conjugate(e, o)
             .unwrap_or_else(|| not_ported(format!("{o}._eval_conjugate"))),

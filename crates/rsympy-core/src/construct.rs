@@ -54,7 +54,15 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
-        C::ExprCondPair | C::Integral | C::Sum | C::Product if !args.is_empty() => {
+        C::ExprCondPair | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+            if !args.is_empty() =>
+        {
+            let c = args[0].is_commutative();
+            node_with_commutative(cls, args, c)
+        }
+        // RandomSymbol.is_commutative: the symbol's
+        // (a RandomMatrixSymbol has the False of its class)
+        C::RandomSymbol | C::JointRandomSymbol | C::RandomIndexedSymbol if !args.is_empty() => {
             let c = args[0].is_commutative();
             node_with_commutative(cls, args, c)
         }
@@ -71,6 +79,7 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             }
             Expr::make_with_kb(cls, Data::None, args, Kb::deduced(&facts))
         }
+        _ if crate::vector::owns(cls) => crate::vector::raw(cls, args),
         _ => Expr::make(cls, Data::None, args),
     }
 }
@@ -92,6 +101,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         | C::LessThan
         | C::StrictGreaterThan
         | C::GreaterThan => crate::relational::new_rel_args(e.cls(), &args, None),
+        cls if crate::vector::owns(cls) => crate::vector::rebuild(e, args),
         _ if e.is_a(Tag::BooleanFunction) => {
             crate::logic::boolalg::new_boolfunc(e.cls(), args, None)
         }
@@ -101,6 +111,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         {
             e.clone()
         }
+        _ if e.is_a(Tag::GeometryEntity) => crate::geometry::entity::class(e).rebuild(e, args),
         // Tuple.__new__: Basic.__new__ of the (sympified) args
         C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
@@ -133,7 +144,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             [expr, variables, point] => crate::subs_node::subs_node(expr, variables, point),
             _ => missing_arguments(e),
         },
-        C::Integral | C::Sum | C::Product => match args.split_first() {
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => match args.split_first() {
             Some((f, limits)) => crate::concrete::with_limits(e.cls(), f, limits),
             None => missing_arguments(e),
         },
@@ -208,7 +219,9 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         {
             crate::matrices::expressions::construct(e, args)
         }
+        C::SetExpr if args.len() == 1 => raw(e.cls(), args),
         cls => crate::sets::new(cls, &args)
+            .or_else(|| crate::stats::rv::new(cls, &args))
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }
 }

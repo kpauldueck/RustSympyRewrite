@@ -47,7 +47,7 @@ pub fn matrix(o: &Obj) -> Option<Mat> {
     }
 }
 
-pub(super) fn is_matrix(o: &Obj) -> bool {
+pub(crate) fn is_matrix(o: &Obj) -> bool {
     match o {
         Obj::Matrix(_) => true,
         Obj::Expr(e) => e.as_mat().is_some(),
@@ -208,6 +208,10 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
             .into_iter()
             .map(Obj::Expr)
             .collect(),
+        // (a Point: `__getitem__` and `__iter__`)
+        Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__getitem__").is_ok() => {
+            return super::areas::iterate(o);
+        }
         o if is_matrix(o) => {
             let m = matrix(o).expect("a matrix");
             m.flat().into_iter().map(Obj::Expr).collect()
@@ -284,7 +288,8 @@ fn make_explicit(o: &Obj) -> Obj {
     match o {
         Obj::Expr(e)
             if matches!(e.cls(), C::BlockMatrix | C::BlockDiagMatrix)
-                || e.is_cls(C::MatrixSymbol) && e.args()[1..].iter().all(|a| a.is_Integer()) =>
+                || matches!(e.cls(), C::MatrixSymbol | C::RandomMatrixSymbol)
+                    && e.args()[1..3].iter().all(|a| a.is_Integer()) =>
         {
             wrap(mex::as_explicit(e))
         }
@@ -634,7 +639,7 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
 }
 
 /// `cls(*args, **kwargs)`.
-pub(super) fn new(cls: MatClass, mut args: Args) -> Obj {
+pub(crate) fn new(cls: MatClass, mut args: Args) -> Obj {
     if cls == MatClass::ImmutableDense
         && let [Obj::Expr(e)] = args.pos.as_slice()
         && e.is_cls(C::ImmutableDenseMatrix)
@@ -1205,7 +1210,7 @@ fn operand(o: &Obj) -> Option<Operand> {
 }
 
 /// `a <op> b` where one is an explicit matrix.
-pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {
