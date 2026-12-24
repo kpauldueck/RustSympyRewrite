@@ -405,6 +405,9 @@ pub fn undefined_function_from_symbol(
     let Some(d) = sym.symbol_data() else {
         raise(ErrorKind::TypeError, "expecting string or Symbol for name")
     };
+    if let Some((k, _)) = d.other_assumptions.first() {
+        crate::error::not_ported(format!("a Function with the keyword {k}"));
+    }
     // Symbol._merge: base = self.assumptions0, checked against the new ones
     let mut base = d.assumptions0;
     for &(k, v) in assumptions {

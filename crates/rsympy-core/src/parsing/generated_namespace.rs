@@ -8227,6 +8227,8 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "Poly",
     "PurePoly",
     "Curve",
+    "OracleGateFunction",
+    "Wavefunction",
     "ContinuousDistributionHandmade",
     "ArcsinDistribution",
     "BeniniDistribution",

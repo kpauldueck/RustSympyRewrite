@@ -15,6 +15,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
         "Basic" => return None,
+        "Quantity" => {}
         "Symbol" | "Idx" | "MatrixSymbol" => out.push(e.clone()),
         // set().union(*(i.free_symbols for i in self if i.is_Matrix...))
         "MatrixBase" => {
@@ -29,6 +30,8 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out = args[0].free_symbols();
             out.extend(args[1..].iter().map(|x| x.arg(0).clone()));
         }
+        // self.expr.free_symbols (sympy.physics.quantum.operator)
+        "DifferentialOperator" => out = args[0].free_symbols(),
         // isyms - z.free_symbols | z0.free_symbols
         "Limit" => {
             let z = args[1].free_symbols();
