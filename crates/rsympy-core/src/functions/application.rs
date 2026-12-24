@@ -249,9 +249,12 @@ fn eval_cached<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
     v
 }
 
+/// A function with its arguments, and what `eval` gave for it.
+type Values = HashMap<(C, Vec<Expr>), Option<Expr>>;
+
 thread_local! {
     /// What `eval` gave for the last arguments of [`keeps_values`].
-    static VALUES: RefCell<HashMap<(C, Vec<Expr>), Option<Expr>>> = RefCell::default();
+    static VALUES: RefCell<Values> = RefCell::default();
 }
 
 /// Whether to keep the value of the function for these arguments: numbers
