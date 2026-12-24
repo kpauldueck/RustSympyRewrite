@@ -21,7 +21,6 @@ mod rules;
 mod sandbox;
 mod sieve;
 mod small;
-mod textplot;
 pub(crate) mod views;
 
 use crate::expr::Expr;
@@ -61,7 +60,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 16] = [
+    let parts: [Call; 15] = [
         args::call,
         assume::call,
         basics::call,
@@ -77,7 +76,6 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         sandbox::call,
         sieve::call,
         small::call,
-        textplot::call,
     ];
     let mut args = args;
     for part in parts {
