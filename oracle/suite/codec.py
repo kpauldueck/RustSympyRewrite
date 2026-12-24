@@ -254,7 +254,10 @@ class _Text(exprenc._Encoder):
             return "{" + ", ".join(f"{self._print(k)}: {self._print(x)}"
                                    for k, x in v.items()) + "}"
         # in an order that depends neither on hashes nor on the numbers
-        items = ", ".join(map(self._print, sorted(v, key=self._anonymous)))
+        items = sorted(v, key=self._anonymous)
+        if len({self._anonymous(x) for x in items}) < len(items):
+            items.sort(key=lambda x: (self._anonymous(x), self._details(x)))
+        items = ", ".join(map(self._print, items))
         return ("Set_" if t is set else "FrozenSet_") + f"([{items}])"
 
     blank = False
@@ -266,6 +269,12 @@ class _Text(exprenc._Encoder):
         p = _Text(self.codec)
         p.blank = True
         return p._print(v)
+
+    def _details(self, v):
+        """More of `v`, for two objects that `_anonymous` writes the same."""
+        if isinstance(v, (type, types.FunctionType)):
+            return ""
+        return repr([(k, self._anonymous(x)) for k, x in sorted(_attributes(v).items())])
 
     def _number(self, v):
         """v's number, and whether v was written already"""
@@ -281,6 +290,11 @@ class _Text(exprenc._Encoder):
         place = None if source else pysource.inner_place(v)
         if source is None and place is None:
             raise why
+        if source is None and not v.__closure__:
+            # one that a module keeps: `_subs0 = lambda x: x[0]`
+            for name, x in vars(sys.modules[place[0]]).items():
+                if x is v:
+                    return f"{place[0]}.{name}"
         if self.blank:
             return source or f"{place[0]}.{place[1]}"
         n, old = self._number(v)
@@ -542,6 +556,8 @@ def _attributes(v):
             out[name] = x
     if "_assumptions_orig" in out:  # (cached symbols share the dict)
         out["_assumptions_orig"] = dict(out["_assumptions_orig"])
+    if isinstance(v, (sp.IndexedBase, sp.Indexed)) and v._assumptions._generator:
+        out["_generator"] = dict(v._assumptions._generator)  # IndexedBase("A", real=True)
     # (lists that only exist to warn: Manifold.patches, ...)
     out = {k: x for k, x in out.items() if type(x).__name__ != "_deprecated_list"}
     if isinstance(v, collections.defaultdict):
@@ -925,14 +941,19 @@ def _new(n, path, base, attributes):
     cls = resolve(path) if isinstance(path, str) else path
     if n in OBJECTS:  # (made while its class was)
         return OBJECTS[n]
+    filled = cls is not collections.deque and issubclass(cls, (dict, list, set))
+    if not filled:
+        b = base()
+        if n in OBJECTS:  # (made while its args were, which refer to it)
+            return OBJECTS[n]
     if issubclass(cls, BaseException):
-        v = cls.__new__(cls, *base())
-        v.args = base()
+        v = cls.__new__(cls, *b)
+        v.args = b
     elif issubclass(cls, Basic):
-        v = Basic.__new__(cls, *base())
+        v = Basic.__new__(cls, *b)
     elif cls is collections.deque:
-        v = cls(base(), attributes()["maxlen"])
-    elif issubclass(cls, (dict, list, set)):
+        v = cls(b, attributes()["maxlen"])
+    elif filled:
         v = cls.__new__(cls)
         OBJECTS[n] = v
         b = base()
@@ -942,7 +963,7 @@ def _new(n, path, base, attributes):
         v = None
         for t in (tuple, frozenset, *_PLAIN[:-1]):
             if issubclass(cls, t):
-                v = t.__new__(cls, base())
+                v = t.__new__(cls, b)
         if v is None:
             v = object.__new__(cls)
     OBJECTS[n] = v
@@ -950,7 +971,9 @@ def _new(n, path, base, attributes):
         return v
     for name, x in attributes().items():
         x = _undot_all(x)
-        if isinstance(v, collections.defaultdict) and name == "default_factory":
+        if name == "_generator" and isinstance(v, (sp.IndexedBase, sp.Indexed)):
+            sp.IndexedBase._set_assumptions(v, dict(x))
+        elif isinstance(v, collections.defaultdict) and name == "default_factory":
             v.default_factory = x
         elif hasattr(v, "__dict__") and not _slot(cls, name):
             v.__dict__[name] = x
@@ -968,7 +991,10 @@ def _py_func(n, source, names, defaults=tuple, kwdefaults=dict):
         # the default values come first, as they do in Python
         f, ns = pysource.make_function(source, _undot_all(defaults()), _undot_all(kwdefaults()))
         OBJECTS[n] = f
-        ns.update(_undot_all(names()))
+        names = _undot_all(names())
+        if f.__name__ not in names:  # (it was local to a test)
+            ns.pop(f.__name__, None)
+        ns.update(names)
     return OBJECTS[n]
 
 
@@ -1146,6 +1172,15 @@ _NS = None
 
 
 def dec_text(text):
+    old = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(0)
+    try:
+        return _dec_text(text)
+    finally:
+        sys.set_int_max_str_digits(old)
+
+
+def _dec_text(text):
     global _NS
     if _NS is None:
         _NS = _namespace()
@@ -1202,6 +1237,12 @@ class Codec:
         # `objects` (number -> object) are known from the inputs
         self.refs = {id(v): (v, n) for n, v in (objects or {}).items()}
         self.next = NEW_DUMMY if objects is not None else 1
+
+    def usual(self):
+        """The same objects under the same numbers, written the usual way."""
+        c = Codec()
+        c.given, c.refs, c.next = self.given, self.refs, self.next
+        return c
 
     has_numbers = staticmethod(re.compile(
         r"\b(New_|Class_|PyFunc_|PyClass_|Closure_)\(").search)

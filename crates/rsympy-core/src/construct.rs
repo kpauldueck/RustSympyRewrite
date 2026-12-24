@@ -277,6 +277,19 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             let Some(cls) = crate::testing::class_by_path(path) else {
                 unknown()
             };
+            if !crate::generated::CLASSES[cls as usize].area {
+                // `is_commutative`, a slot of these
+                let e = match cls {
+                    C::Add | C::Mul => assoc_from_args(cls, args, None),
+                    C::Pow => raw(cls, args),
+                    _ => unknown(),
+                };
+                let plain = attrs.iter().all(|(k, v)| {
+                    k == "is_commutative"
+                        && matches!(v, Obj::Bool(b) if e.is_commutative() == Some(*b))
+                });
+                return if plain { e } else { unknown() };
+            }
             let attrs = attrs
                 .iter()
                 .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))

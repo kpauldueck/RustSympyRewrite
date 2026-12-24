@@ -582,7 +582,7 @@ impl Parser<'_> {
                             }
                             self.pos = save;
                         }
-                        "Function" => {
+                        "Function" if self.peek() == Some(b'(') => {
                             let args = self.args();
                             if self.peek() != Some(b'(') {
                                 let (name, facts, nargs) = self.function_args(&args);
@@ -1325,6 +1325,7 @@ impl Parser<'_> {
                     Val::Expr(e) => exclude.push(Pattern::Expr(e)),
                     Val::Class(c) => exclude.push(c),
                     Val::Property(p) => properties.push(p),
+                    Val::Obj(_) => not_ported("a Wild with a Python function as a property"),
                     _ => self.fail("exclude=(expr or class, ...), properties=(prop_..., ...)"),
                 }
             }

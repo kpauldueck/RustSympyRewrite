@@ -89,6 +89,8 @@ UNPORTABLE_ATTRIBUTES = {
     "__getnewargs_ex__", "__sizeof__", "__weakref__", "__subclasses__",
     "__mro__", "__bases__", "__slotnames__",
 }
+# Methods of a Dispatcher that show its functions' docstrings and files.
+SOURCES = {"help", "_help", "source", "_source", "__doc__"}
 # Builtins that ask a SymPy object given to them directly.
 BUILTINS = {
     "str", "repr", "len", "bool", "int", "float", "complex", "abs", "hash",
@@ -132,7 +134,6 @@ class Recorder:
         # run from a fresh state, and the `strict` ones have the whole state
         # of their objects written (see `record_file`)
         self.fresh, self.strict = fresh, strict
-        self.whole = codec.Codec(strict=True)
         from sympy.assumptions.assume import global_assumptions
         from sympy.core.parameters import global_parameters
         self.codec = codec.Codec()
@@ -208,8 +209,10 @@ class Recorder:
                 if self.fresh:
                     key = input_key(ev)
                     if key in self.strict:
-                        c = self.whole
+                        c = codec.Codec(strict=True)
+                        c.given = self.codec.given
                         self.inputs(c, ev, func, args, kwargs)
+                        c = c.usual()  # (verify.py knows only the inputs)
                     if key in self.fresh:
                         exprenc.fresh_state()
             except codec.Unencodable as exc:
@@ -281,8 +284,7 @@ class Recorder:
             items = list(itertools.islice(v, 5000))
             gen = (x for x in itertools.chain(items, v))
             if len(items) < 5000:
-                for c in (self.codec, self.whole):
-                    c.given[id(gen)] = gen, codec._Items(items)
+                self.codec.given[id(gen)] = gen, codec._Items(items)
             return gen
         return tuple(map(one, args))
 
@@ -460,7 +462,8 @@ class Recorder:
                 return f(*args, **kwargs)
             args = self.iterators(args)
             why = None
-            if name in UNPORTABLE_ATTRIBUTES:
+            if name in UNPORTABLE_ATTRIBUTES or name in SOURCES and codec.type_path(
+                    type(o)).startswith("sympy.multipledispatch."):
                 why = "Python introspection"
             if why is None and isinstance(o, type):
                 why = self.unportable(codec.type_path(o))

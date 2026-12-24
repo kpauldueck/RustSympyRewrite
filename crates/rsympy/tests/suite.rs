@@ -859,7 +859,7 @@ fn replay(line: &str) -> Outcome {
         Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => return Outcome::NotPorted(e.message),
         // a generator that raises: rsympy gives no items before the error
         Ok(Err(e)) if want["error"] == json!(e.kind.python_name()) => return Outcome::Pass,
-        Ok(Err(e)) => json!({"error": e.kind.python_name()}),
+        Ok(Err(e)) => json!({"error": e.kind.python_name(), "message": clip(&e.message, 300)}),
         Err(payload) => {
             let msg = payload
                 .downcast_ref::<String>()

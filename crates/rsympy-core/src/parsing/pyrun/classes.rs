@@ -75,7 +75,9 @@ impl PyClass {
         self.bases.iter().any(|b| match b {
             Obj::Py(p) => p.class().is_some_and(|c| c.is_basic()),
             Obj::Entry(e) => {
-                eval::basic_class(e).is_some() || super::super::objects::is_basic(e.target)
+                eval::basic_class(e).is_some()
+                    || super::super::objects::is_basic(e.target)
+                    || e.target.starts_with("sympy.core.operations.")
             }
             _ => false,
         })
