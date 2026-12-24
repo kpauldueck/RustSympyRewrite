@@ -32,6 +32,8 @@ enum Val {
     /// A polynomial over the domain below.
     Below(Dmp),
     C(El),
+    /// Nested lists, also for a ring.
+    Nested(El),
     I(i64),
     N(Int),
     /// An Integer.
@@ -77,7 +79,7 @@ fn ground(k: &Dom, o: &Obj) -> El {
     }
 }
 
-fn nested(k: &Dom, o: &Obj) -> El {
+pub(super) fn nested(k: &Dom, o: &Obj) -> El {
     match o {
         Obj::List(l) => El::List(l.borrow().iter().map(|o| nested(k, o)).collect()),
         o => ground(k, o),
@@ -225,6 +227,7 @@ impl Src<'_> {
                     None => plain(&d, El::List(f)),
                 }
             }
+            Val::Nested(c) => self.plain(c),
             Q(c, _) | C(c) => elem(&self.k, c),
             I(NINF) => Obj::Float(f64::NEG_INFINITY),
             I(n) => Obj::Int(Int::from(n)),
@@ -537,6 +540,10 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
             let (v, c) = et::dup_inner_subresultants(&x.p(0), &x.p(1), k);
             T(vec![ps(v), L(c.into_iter().map(C).collect())])
         }
+        "inner_subresultants" => {
+            let (v, c) = et::dmp_inner_subresultants(&x.p(0), &x.p(1), u, k);
+            T(vec![ps(v), L(c.into_iter().map(Val::Nested).collect())])
+        }
         "subresultants" => ps(et::dmp_subresultants(&x.p(0), &x.p(1), u, k)),
         "prs_resultant" => {
             let (c, v) = et::dmp_prs_resultant(&x.p(0), &x.p(1), u, k);
@@ -569,7 +576,9 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         "qq_heu_gcd" => three(et::dmp_qq_heu_gcd(&x.p(0), &x.p(1), u, k)),
         "inner_gcd" => three(et::dmp_inner_gcd(&x.p(0), &x.p(1), u, k)),
         "gcd" => P(et::dmp_gcd(&x.p(0), &x.p(1), u, k)),
-        "lcm" => P(et::dmp_lcm(&x.p(0), &x.p(1), u, k)),
+        "rr_lcm" if k.is_field() => not_ported("dmp_rr_lcm over a field"),
+        "ff_lcm" if !k.is_field() => not_ported("dmp_ff_lcm over a ring"),
+        "lcm" | "rr_lcm" | "ff_lcm" => P(et::dmp_lcm(&x.p(0), &x.p(1), u, k)),
         "cancel" => {
             if x.flag("include", true) {
                 two(et::dmp_cancel_include(&x.p(0), &x.p(1), u, k))

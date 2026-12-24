@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, not_ported};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::functions;
 use crate::generated::ClassId as C;
 use crate::parsing::ast::Kind;
@@ -26,6 +26,9 @@ use super::{Native, PyObj, multidispatch, nodes};
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
 const EXPR: &str = "sympy.core.expr.Expr";
+const TOKEN: &str = "sympy.codegen.ast.Token";
+const STRING: &str = "sympy.codegen.ast.String";
+const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
 pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
@@ -92,10 +95,106 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         return Some(new_function(target, &c, class, args));
     }
     match target {
+        TOKEN | STRING => Some(new_token(target, &c, class, args)),
+        // (what Boolean's class gives: Basic.__new__)
+        PREDICATE => Some(Obj::Inst(Instance::of(
+            class.clone(),
+            Obj::tuple(std::mem::take(&mut args.pos)),
+            vec![],
+        ))),
         LATTICE => Some(new_lattice(&c, class, args)),
         ASSOC => Some(new_assoc(&c, class, args)),
         _ => None,
     }
+}
+
+/// `Token.__new__(cls, *args)` for a class with the fields of its base:
+/// none for `Token`, the text for `String`.
+fn new_token(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
+    let changes = |name| classes::own_attribute(c, name).is_some();
+    if [
+        "__slots__",
+        "_fields",
+        "_construct_text",
+        "defaults",
+        "not_in_args",
+    ]
+    .into_iter()
+    .any(changes)
+    {
+        not_ported(format!("{target}.__new__ for a class with fields"));
+    }
+    let pos = std::mem::take(&mut args.pos);
+    if let [o] = pos.as_slice()
+        && args.kw.is_empty()
+        && classes::known_instance(o, class) == Some(true)
+    {
+        return o.clone();
+    }
+    let fields = usize::from(target == STRING);
+    if pos.len() > fields {
+        raise(
+            ErrorKind::ValueError,
+            format!(
+                "Too many arguments ({}), expected at most {fields}",
+                pos.len()
+            ),
+        );
+    }
+    let mut attributes = vec![];
+    if fields == 1 {
+        let Some(text) = pos.into_iter().next().or_else(|| args.take("text")) else {
+            type_error("No value for 'text' given and attribute has no default");
+        };
+        if !matches!(text, Obj::Str(_)) {
+            type_error("Argument text is not of type str.");
+        }
+        attributes.push(("text", text));
+    }
+    if let Some((k, _)) = args.kw.first() {
+        raise(
+            ErrorKind::ValueError,
+            format!("Unknown keyword arguments: {k}"),
+        );
+    }
+    Obj::Inst(Instance::of(class.clone(), Obj::tuple(vec![]), attributes))
+}
+
+/// The attribute `name` of an object, for the bases that keep some with the
+/// class.
+pub(super) fn attribute(c: &Rc<PyClass>, base_class: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Entry(b) = base_class else {
+        return None;
+    };
+    // PredicateMeta gives each class a handler of its own
+    if b.target != PREDICATE || name != "handler" {
+        return None;
+    }
+    let handler = match c.own(name) {
+        Some(made) => made,
+        None => {
+            // clsname.capitalize()
+            let mut letters = c.name.chars();
+            let first = letters.next().map(|l| l.to_uppercase().to_string());
+            let rest = letters.as_str().to_lowercase();
+            let name = format!("Ask{}{rest}Handler", first.unwrap_or_default());
+            let handler = Obj::Inst(Instance::new(
+                super::multidispatch::DISPATCHER,
+                Obj::None,
+                vec![
+                    ("__name__", Obj::str(&name)),
+                    ("name", Obj::str(&name)),
+                    ("funcs", Obj::dict(vec![])),
+                    ("ordering", Obj::list(vec![])),
+                    ("_cache", Obj::dict(vec![])),
+                    ("doc", Obj::str(&format!("Handler for key {name}"))),
+                ],
+            ));
+            classes::set_attribute(&classes::object(c), "handler", handler.clone());
+            handler
+        }
+    };
+    Some(handler)
 }
 
 /// `Symbol.__new__(cls, name, **assumptions)`.
@@ -395,6 +494,18 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
                 Kind::Pow
             };
             nodes::held_binop(op, o, other).map(Some)
+        }
+        // isinstance(other, self.__class__), and the fields
+        ("__eq__", [other]) if matches!(b.target, TOKEN | STRING) => {
+            let same = match (o, classes::known_instance(other, &classes::object(&c))) {
+                (Obj::Inst(me), Some(true)) if b.target == STRING => {
+                    let theirs = classes::attribute(other, "text")?;
+                    eval::py_eq(&me.get("text"), &theirs)
+                }
+                (_, Some(same)) => same,
+                (_, None) => return None,
+            };
+            Some(Some(Obj::Bool(same)))
         }
         ("__eq__", [other]) if plain_eq(b.target) => {
             if classes::own_attribute(&c, "_hashable_content").is_some() {

@@ -344,7 +344,7 @@ fn muly(p: &Expr, x: &Expr, y: &Expr) -> Expr {
 }
 
 /// `_minpoly_pow(ex, pw, x, dom)`.
-fn minpoly_pow(ex: &Expr, pw: &Expr, x: &Expr, dom: &Dom) -> Expr {
+pub(crate) fn minpoly_pow(ex: &Expr, pw: &Expr, x: &Expr, dom: &Dom) -> Expr {
     let mut mp = minpoly_compose(ex, x, dom);
     if pw.is_rational() != Some(true) {
         not_algebraic(ex);

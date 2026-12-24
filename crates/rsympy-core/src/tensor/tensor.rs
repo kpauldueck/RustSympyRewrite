@@ -1716,6 +1716,11 @@ pub(crate) fn dedupe_indices(new: &Expr, exclude: &[Expr]) -> Option<Expr> {
 
 /// `TensMul(*args, is_canon_bp=is_canon_bp)`.
 pub fn tens_mul(args: Vec<Expr>, is_canon_bp: bool) -> Expr {
+    tens_mul_with(args, is_canon_bp, s::one())
+}
+
+/// [`tens_mul`] with the `_coeff` that `doit` found.
+pub(crate) fn tens_mul_with(args: Vec<Expr>, is_canon_bp: bool, coeff: Expr) -> Expr {
     // rename the dummy indices of an arg that conflict with free indices
     let free: Vec<Expr> = args.iter().flat_map(get_free_indices).collect();
     let mut newargs: Vec<Expr> = vec![];
@@ -1753,7 +1758,7 @@ pub fn tens_mul(args: Vec<Expr>, is_canon_bp: bool) -> Expr {
         free: c.free,
         dum: structure.dum.clone(),
         structure,
-        coeff: s::one(),
+        coeff,
         is_canon_bp,
     };
     node(C::TensMul, c.args, TensState::TensMul(state))

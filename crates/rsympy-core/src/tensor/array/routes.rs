@@ -133,13 +133,10 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                     "ArrayComprehension requires values lower and upper bound for the expression",
                 );
             }
-            if target.ends_with("Map") {
-                match function {
-                    Obj::Lambda(_) | Obj::Entry(_) | Obj::Method(_) => {
-                        not_ported("ArrayComprehensionMap")
-                    }
-                    _ => raise(ErrorKind::ValueError, "Data type not supported"),
-                }
+            // isLambda(function)
+            let map = target.ends_with("Map");
+            if map && !matches!(function, Obj::Lambda(f) if f.name == "<lambda>") {
+                raise(ErrorKind::ValueError, "Data type not supported");
             }
             let limits: Vec<[Expr; 3]> = limits
                 .iter()
@@ -153,6 +150,9 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                     [sympify_strict(&l[0]), sympify_strict(&l[1]), sup]
                 })
                 .collect();
+            if map {
+                return Ok(expr(comprehension::comprehension_map(function, &limits)));
+            }
             expr(comprehension::comprehension(
                 &sympify_expr(function),
                 &limits,
@@ -224,13 +224,16 @@ pub(super) fn array_form(p: &Obj) -> Vec<usize> {
     {
         return p.to_vec();
     }
-    let is_list = matches!(p, Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))
-        || matches!(p, Obj::Expr(e) if e.is_cls(C::Tuple));
+    let is_list = matches!(
+        p,
+        Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Iter(_)
+    ) || matches!(p, Obj::Expr(e) if e.is_cls(C::Tuple));
     if !is_list {
         not_ported(format!("a permutation that is a {}", type_name(p)));
     }
     let items = iterate(p);
     if items.iter().any(is_iterable) {
+        let p = &Obj::list(items);
         let path = "sympy.combinatorics.permutations.Permutation";
         let class = crate::parsing::dispatch::object(path, true);
         let p = crate::parsing::dispatch::call(&class, vec![p.clone()], vec![]);
@@ -252,7 +255,7 @@ fn builtin(name: &str, args: Args) -> Result<Obj, Args> {
     let Some(o) = args.pos.first() else {
         return Err(args);
     };
-    let comprehension = matches!(o, Obj::Expr(e) if e.is_cls(C::ArrayComprehension));
+    let comprehension = matches!(o, Obj::Expr(e) if is_comprehension(e));
     if !is_array(o) && !comprehension {
         return Err(args);
     }
@@ -300,14 +303,15 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     }
     if name == "doit"
         && let Obj::Expr(e) = obj
-        && (matches!(e.cls(), C::ArrayComprehension | C::ArrayDerivative)
-            || expressions::is_codegen(e))
+        && (is_comprehension(e) || e.is_cls(C::ArrayDerivative) || expressions::is_codegen(e))
     {
         return Ok(crate::parsing::routes_array::call_method(e, name, args));
     }
     if let Obj::Expr(e) = obj {
         match e.cls() {
-            C::ArrayComprehension => return comprehension_method(e, name, args),
+            C::ArrayComprehension | C::ArrayComprehensionMap => {
+                return comprehension_method(e, name, args);
+            }
             C::TensorProduct if name == "rank" => {
                 args.bind::<0>([], 0);
                 return Ok(int(crate::tensor::functions::shape(e).len() as i64));
@@ -383,31 +387,7 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         }
         "transpose" | "adjoint" | "conjugate" => {
             none(&mut args);
-            let mut a = a;
-            if name != "conjugate" {
-                if a.rank() != 2 {
-                    raise(ErrorKind::ValueError, "array rank not 2");
-                }
-                a = array(&arrayop::permutedims(&a.into_obj(), &[1, 0]));
-            }
-            if name != "transpose" {
-                if mutable {
-                    raise(
-                        ErrorKind::AttributeError,
-                        format!("'{}' object has no attribute 'func'", a.class().name()),
-                    );
-                }
-                let items = a
-                    .flat()
-                    .iter()
-                    .map(|x| match x {
-                        Obj::Int(_) => x.clone(),
-                        x => dispatch::method(x, "conjugate", vec![], vec![]),
-                    })
-                    .collect();
-                a = NDimArray::from_list(a.class(), items, a.shape().to_vec());
-            }
-            a.into_obj()
+            conjugated(a, name).into_obj()
         }
         "_get_tuple_index" => {
             let [i] = args.bind(["integer_index"], 1);
@@ -417,6 +397,41 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         _ if mutable => not_ported(format!("the method {name} of a {}", a.class().name())),
         _ => return Err(args),
     })
+}
+
+/// `a.transpose()`, `a.conjugate()` or `a.adjoint()`.
+fn conjugated(mut a: NDimArray, name: &str) -> NDimArray {
+    if name != "conjugate" {
+        if a.rank() != 2 {
+            raise(ErrorKind::ValueError, "array rank not 2");
+        }
+        a = array(&arrayop::permutedims(&a.into_obj(), &[1, 0]));
+    }
+    if name != "transpose" {
+        if a.class().mutable {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'func'", a.class().name()),
+            );
+        }
+        let items = a
+            .flat()
+            .iter()
+            .map(|x| match x {
+                Obj::Int(_) => x.clone(),
+                x => dispatch::method(x, "conjugate", vec![], vec![]),
+            })
+            .collect();
+        a = NDimArray::from_list(a.class(), items, a.shape().to_vec());
+    }
+    a
+}
+
+/// What `transpose(e)`, `conjugate(e)` and `adjoint(e)` find in an array `e`:
+/// its `_eval_transpose()`, ...
+pub(crate) fn eval_conjugated(e: &Expr, name: &str) -> Expr {
+    let a = NDimArray::of_expr(e).expect("an array");
+    conjugated(a, name).to_expr()
 }
 
 /// `a.tomatrix()`.
@@ -439,6 +454,10 @@ fn to_matrix(a: &NDimArray) -> Obj {
             Mat::from_dok(MatClass::Sparse, r, c, dok.collect())
         }
     })
+}
+
+fn is_comprehension(e: &Expr) -> bool {
+    matches!(e.cls(), C::ArrayComprehension | C::ArrayComprehensionMap)
 }
 
 fn comprehension_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
@@ -515,7 +534,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         Obj::Entry(e) => {
             name == "zeros" && Class::made_by(e.target).is_some_and(|c| c.path() == e.target)
         }
-        Obj::Expr(e) if e.is_cls(C::ArrayComprehension) => {
+        Obj::Expr(e) if is_comprehension(e) => {
             ["rank", "tolist", "tomatrix", "doit"].contains(&name)
         }
         Obj::Expr(e) if e.is_cls(C::ArrayDerivative) || expressions::is_codegen(e) => {
@@ -560,7 +579,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "_diff_wrt" => Some(Obj::Bool(true)),
             _ => basic_attribute(e, name),
         },
-        (C::ArrayComprehension, _) => Some(match name {
+        (C::ArrayComprehension | C::ArrayComprehensionMap, _) => Some(match name {
             "function" => expr(e.arg(0).clone()),
             "limits" | "_limits" => tuple(comprehension::limits(e).to_vec()),
             "variables" | "bound_symbols" => {
@@ -664,7 +683,7 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         (false, false) => {
             let own = |o: &Obj| {
                 matches!(o, Obj::Expr(e) if matches!(e.cls(),
-                C::ArrayComprehension | C::ArrayDerivative | C::TensorProduct)
+                C::ArrayComprehension | C::ArrayComprehensionMap | C::ArrayDerivative | C::TensorProduct)
                     || expressions::is_codegen(e) || expressions::is_array_expr(e)
                     || e.is_cls(C::ArrayElement))
             };

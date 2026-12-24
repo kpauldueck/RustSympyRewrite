@@ -2,6 +2,7 @@
 //! `dyadic.py`, `scalar.py`, `coordsysrect.py`, `orienters.py`, `point.py`,
 //! `deloperator.py` and the operators of `basisdependent.py`.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::basisdependent::{self as bd, Family};
@@ -518,6 +519,31 @@ fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             expr3(v)
         }
+        "transformation_from_parent_function" => {
+            none(&mut args);
+            let t = coordsys::transformation(this);
+            match t.cls() {
+                C::Str => {
+                    let at = NAMED.iter().position(|n| t.name() == Some(n));
+                    let at = at.expect("a known transformation") as i64;
+                    Closure::object(SYSTEMS, INVERSE, at, vec![])
+                }
+                C::Lambda => CALCULATED.with_borrow(|v| {
+                    let found = v.iter().find(|(e, _)| e == this);
+                    found.map_or(Obj::None, |(_, f)| f.clone())
+                }),
+                _ => not_ported("CoordSys3D.transformation_from_parent_function"),
+            }
+        }
+        "_calculate_inv_trans_equations" => {
+            none(&mut args);
+            let f = calculated_inverse(this);
+            CALCULATED.with_borrow_mut(|v| {
+                v.retain(|(e, _)| e != this);
+                v.push((this.clone(), f));
+            });
+            Obj::None
+        }
         "transformation_from_parent" => {
             none(&mut args);
             expr3(coordsys::transformation_from_parent(this))
@@ -847,6 +873,79 @@ fn directional_derivative(v: &Expr) -> Obj {
 
 const VECTOR: &str = "sympy.vector.vector";
 const DERIVATIVE: &str = "Vector.dot.<locals>.directional_derivative";
+
+const SYSTEMS: &str = "sympy.vector.coordsysrect";
+const INVERSE: &str = "CoordSys3D._set_inv_trans_equations.<locals>.<lambda>";
+/// The transformations with a name, in the order of the lambdas there.
+const NAMED: [&str; 3] = ["cartesian", "spherical", "cylindrical"];
+
+const CALCULATED_INVERSE: &str = "CoordSys3D._calculate_inv_trans_equations.<locals>.<lambda>";
+
+thread_local! {
+    /// The systems whose `_calculate_inv_trans_equations` was called, with
+    /// the function that it leaves in them.
+    static CALCULATED: RefCell<Vec<(Expr, Obj)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The function that `_calculate_inv_trans_equations` makes.
+fn calculated_inverse(this: &Expr) -> Obj {
+    let dummies = |names: [&str; 3]| names.map(|n| crate::symbol::dummy(Some(n), &[]));
+    let (of, to) = (dummies(["x1", "x2", "x3"]), dummies(["x", "y", "z"]));
+    let equations = coordsys::equations_at(coordsys::transformation(this), &of);
+    let equations = [0, 1, 2].map(|i| ops::sub(&equations[i], &to[i]));
+    let found = crate::solver_calls::solve_dicts(&equations, &of);
+    let Some(found) = found.first() else {
+        raise(ErrorKind::IndexError, "list index out of range")
+    };
+    let solved = of.iter().map(|x| {
+        let value = found.iter().find(|(k, _)| k == x);
+        let (_, v) =
+            value.unwrap_or_else(|| raise(ErrorKind::KeyError, crate::printing::str_of(x)));
+        expr(v.clone())
+    });
+    let mut captured = vec![("solved".to_string(), Obj::tuple(solved.collect()))];
+    let names = ["x", "y", "z"].into_iter().map(str::to_string);
+    captured.extend(names.zip(to.map(expr)));
+    Closure::object(SYSTEMS, CALCULATED_INVERSE, 0, captured)
+}
+
+/// Calls what `transformation_from_parent_function` gives.
+pub(crate) fn call_inverse(f: &Closure, args: &Args) -> Option<Obj> {
+    if f.module != SYSTEMS || !args.kw.is_empty() {
+        return None;
+    }
+    let [x, y, z] = args.pos.as_slice() else {
+        return None;
+    };
+    if f.name == CALCULATED_INVERSE {
+        // tuple(i.subs([(x, x1), (y, x2), (z, x3)]) for i in solved)
+        let captured = f.captured.borrow();
+        let get = |name: &str| {
+            captured
+                .iter()
+                .find(|(k, _)| k == name)
+                .map(|(_, v)| v.clone())
+        };
+        let pairs = [("x", x), ("y", y), ("z", z)]
+            .map(|(n, v)| Some(Obj::tuple(vec![get(n)?, v.clone()])))
+            .into_iter()
+            .collect::<Option<Vec<_>>>()?;
+        let values = dispatch::iterate(&get("solved")?);
+        let values = values
+            .iter()
+            .map(|v| dispatch::method(v, "subs", vec![Obj::list(pairs.clone())], vec![]));
+        return Some(Obj::tuple(values.collect()));
+    }
+    if f.name != INVERSE {
+        return None;
+    }
+    let name = NAMED.get(usize::try_from(f.index).ok()?)?;
+    if *name == "cartesian" {
+        return Some(Obj::tuple(args.pos.clone()));
+    }
+    let xyz = [x, y, z].map(sympify_expr);
+    Some(expr3(coordsys::named_inverse(name, &xyz)))
+}
 
 pub(crate) fn call_closure(f: &Closure, field: &Obj) -> Option<Obj> {
     if (f.module.as_str(), f.name.as_str()) != (VECTOR, DERIVATIVE) {

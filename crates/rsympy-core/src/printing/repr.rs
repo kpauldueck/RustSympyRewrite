@@ -310,7 +310,6 @@ impl ReprPrinter {
     fn print_coeff(&self, c: &El, k: &Dom) -> String {
         match c {
             El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
-            El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
             El::Ff(n) => match k {
                 Dom::FF(f) => format!("{n} mod {}", f.modulus),
                 _ => unreachable!("an element of a finite field"),

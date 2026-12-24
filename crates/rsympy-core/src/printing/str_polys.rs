@@ -1,5 +1,6 @@
 //! The printers for the objects of `sympy.polys`, and for a `Cycle`.
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use rsympy_poly::{Dom, El, FracElem, Order, PolyElem, PolyRing, Sign};
@@ -14,13 +15,14 @@ use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
 use crate::categories::grids;
 use crate::combinatorics::perm;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::objects::perm::{cycle_array, cycle_text};
 use crate::parsing::protocol::{self, handles};
 use crate::parsing::pyop::P;
+use crate::parsing::routes_agca;
 use crate::physics::py;
 use crate::polys::domains::{self, to_sympy, unwrap_all};
 use crate::polys::groebner::GroebnerBasis;
@@ -143,8 +145,14 @@ impl StrPrinter {
                 let digits = rsympy_mpf::prec_to_dps(*prec);
                 rsympy_mpf::to_str(x, digits, true, None, None, false)
             }
+            El::Cplx(z) if let Dom::CC(prec) = k => {
+                let digits = rsympy_mpf::prec_to_dps(*prec);
+                let text = rsympy_mpf::mpc_to_str(z, digits, true, None, None, false);
+                format!("({text})")
+            }
             El::Real(_) | El::Cplx(_) => not_ported("str() of an mpmath number"),
             El::Ext(_) => self.print(&to_sympy(k, c)),
+            El::Alg(v) if let Dom::Alg(f) = k => routes_agca::anp_repr(&Dom::QQ, v, &f.modulus),
             El::Alg(_) | El::List(_) => not_ported("str() of an ANP"),
         }
     }
@@ -232,6 +240,7 @@ impl StrPrinter {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_sympystr", &print).unwrap_or_else(|| py::str(o))
             }
+            o if let Some(f) = routes_agca::as_dmf(o) => crate::polys::agca::modules::dmf_str(f),
             o if modules::is_ours(o) => P(o.clone()).text(false),
             // _print_Cycle
             o => match cycle_text(o) {
@@ -339,7 +348,14 @@ impl LatexPrinter {
                     elem: &|k, c| self.latex_elem(k, c),
                     parens: &|s| self.add_parens(s),
                     symbol: &|s| self.parenthesize(s, PREC_ATOM, true),
-                    power: &|s, e| format!("{{{s}}}^{{{e}}}"),
+                    power: &|s, e| match e {
+                        // (a text for `%d`)
+                        e if e < 0 => raise(
+                            ErrorKind::TypeError,
+                            "%d format: a real number is required, not str",
+                        ),
+                        e => format!("{{{s}}}^{{{e}}}"),
+                    },
                     mul: &self.mul_symbol_latex,
                 },
             ),
@@ -352,8 +368,11 @@ impl LatexPrinter {
                 }
             }
             // emptyPrinter
-            El::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", super::str_of(&to_sympy(k, c))),
-            _ => not_ported("LatexPrinter for this element of a domain"),
+            c => {
+                let c = (k.clone(), c.clone());
+                let text = super::Obj::Other(Obj::Elem(Rc::new(c))).py_str();
+                self.print_obj(&super::Obj::Str(text))
+            }
         }
     }
 
@@ -379,8 +398,7 @@ impl LatexPrinter {
                 format!(r"{k}\left({v}\right)")
             }
             // emptyPrinter
-            Dom::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", domains::name(k)),
-            _ => not_ported("LatexPrinter for this domain"),
+            k => self.print_obj(&super::Obj::Str(domains::name(k))),
         }
     }
 
@@ -515,7 +533,8 @@ impl PrettyPrinter {
             Dom::CC(p) => float("Complexes", "CC", *p),
             Dom::Poly(r) => over(r, "[", "]"),
             Dom::Frac(r) => over(r, "(", ")"),
-            _ => not_ported("PrettyPrinter for this domain"),
+            // emptyPrinter
+            k => Pict::from(domains::name(k)),
         }
     }
 
@@ -540,6 +559,10 @@ impl PrettyPrinter {
     pub(super) fn print_other(&self, o: &Obj) -> Pict {
         match o {
             Obj::Domain(k) => self.pretty_domain(k),
+            // emptyPrinter
+            Obj::Elem(e) if !matches!(e.1, El::Poly(_) | El::Frac(_)) => {
+                Pict::from(super::Obj::Other(o.clone()).py_str())
+            }
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
             }

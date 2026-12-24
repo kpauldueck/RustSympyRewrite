@@ -6,7 +6,7 @@ use super::obj_from_py;
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::repr::ReprPrinter;
 use super::stringpict::Pict;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::parsing::pyop::P;
 use crate::parsing::{Obj, numberfields, routes_agca, routes_modules};
 
@@ -195,7 +195,10 @@ impl PrettyPrinter {
                 let gens = gens.iter().map(|g| P::from(sympy_items(&ring, g)));
                 between(gens.collect(), "<", ">")
             }
-            Kind::SubQuotientModule => not_ported("PrettyPrinter for a SubQuotientModule"),
+            Kind::SubQuotientModule => raise(
+                ErrorKind::TypeError,
+                "'QuotientModuleElement' object is not iterable",
+            ),
             Kind::Ideal => between(ideal_gens(&o), "<", ">"),
             Kind::QuotientRing => part("ring").div(self.sym, &part("base_ideal")),
             Kind::QuotientRingElement => {

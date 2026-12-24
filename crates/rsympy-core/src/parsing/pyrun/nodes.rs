@@ -34,6 +34,8 @@ thread_local! {
     static NAMED: RefCell<HashMap<u64, Rc<Instance>>> = RefCell::default();
     /// The functions among the `properties` of a `Wild`, by their address.
     static PROPERTIES: RefCell<HashMap<u64, (Obj, WildProperty)>> = RefCell::default();
+    /// The functions among the attributes of expressions, by their address.
+    static FUNCTIONS: RefCell<HashMap<u64, Obj>> = RefCell::default();
     /// The predicates that `register_handler` added to `Q`, for good.
     static REGISTERED: RefCell<Vec<String>> = RefCell::default();
     /// Whether an expression holds an object of a class derived from
@@ -48,6 +50,24 @@ pub(in crate::parsing) fn forget() {
     drop(named);
     let properties = PROPERTIES.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(properties);
+    let functions = FUNCTIONS.with(|t| std::mem::take(&mut *t.borrow_mut()));
+    drop(functions);
+}
+
+/// Keeps a function that an expression has as an attribute.
+pub(crate) fn keep(f: &Obj) -> u64 {
+    let Obj::Lambda(function) = f else {
+        not_ported("an attribute that is no function of Python code");
+    };
+    let at = Rc::as_ptr(function) as *const u8 as u64;
+    FUNCTIONS.with(|t| t.borrow_mut().insert(at, f.clone()));
+    at
+}
+
+/// The function that [`keep`] was given.
+pub(crate) fn kept(at: u64) -> Obj {
+    let f = FUNCTIONS.with(|t| t.borrow().get(&at).cloned());
+    f.unwrap_or_else(|| not_ported("a function of Python code after its test"))
 }
 
 /// `register_handler(key, handler)`, which is deprecated.

@@ -17,7 +17,7 @@ use super::Native;
 use super::classes::{self, issubclass};
 
 /// The class of a dispatched function.
-const DISPATCHER: &str = "sympy.multipledispatch.dispatcher.Dispatcher";
+pub(super) const DISPATCHER: &str = "sympy.multipledispatch.dispatcher.Dispatcher";
 /// The same for the methods of a class.
 const METHOD_DISPATCHER: &str = "sympy.multipledispatch.dispatcher.MethodDispatcher";
 /// What takes ambiguous arguments.

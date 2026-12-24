@@ -96,7 +96,6 @@ pub(crate) fn given_by_args(e: &Expr) -> bool {
     use basisdependent as bd;
     let plain = || raw(e.cls(), e.args().to_vec());
     match e.cls() {
-        C::CoordSys3D => !matches!(e.arg(1).cls(), C::Lambda | C::IdentityFunction),
         C::VectorMul | C::DyadicMul => bd::measure_number(e) == bd::measure_number(&plain()),
         // (two dicts are equal in any order)
         C::VectorAdd | C::DyadicAdd => {
