@@ -217,6 +217,10 @@ impl DMP {
         (j, DMP::new(f, &self.dom, u))
     }
 
+    pub fn permute(&self, order: &[usize]) -> DMP {
+        self.per(dmp_permute(&self.rep, order, self.lev, &self.dom))
+    }
+
     pub fn terms_gcd(&self) -> (Monom, DMP) {
         let (j, f) = dmp_terms_gcd(&self.rep, self.lev, &self.dom);
         (j, self.per(f))

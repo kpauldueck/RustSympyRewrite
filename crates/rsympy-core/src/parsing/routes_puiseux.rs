@@ -475,6 +475,24 @@ impl PyObject for PuiseuxPoly {
     }
 
     fn method(&self, name: &str, mut args: Args) -> Obj {
+        if !name.starts_with('_')
+            && !matches!(
+                name,
+                "diff"
+                    | "monoms"
+                    | "itermonoms"
+                    | "terms"
+                    | "iterterms"
+                    | "to_dict"
+                    | "from_dict"
+                    | "as_expr"
+            )
+        {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'PuiseuxPoly' object has no attribute '{name}'"),
+            );
+        }
         if name == "diff" {
             let [x] = args.bind(["x"], 1).map(need);
             return poly_obj(self.diff(index(self.ring(), &x)));
@@ -524,6 +542,11 @@ fn series(target: &str, name: &str, mut args: Args) -> Obj {
     // Where the variable is; the precision follows it.
     let at = match name {
         "mul_xin" | "pow_xin" => return scaled(name, &first, &args.pos),
+        "rs_puiseux" => {
+            // (these functions take a root of the variable by themselves)
+            let f = args.pos.remove(0);
+            return super::eval::call(&f, args.pos, vec![]);
+        }
         "rs_mul" | "rs_pow" | "rs_nth_root" | "_nth_root1" => 2,
         "rs_mulsquare"
         | "rs_subs"

@@ -1060,7 +1060,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Obj::Inst(i) = o
         && let Some(t) = (super::core::lra::repr(i)
             .or_else(|| super::routes_integrals::text(i, repr)))
-        .or_else(|| super::routes_roots::text(i))
+        .or_else(|| super::routes_roots::text(&Obj::Inst(i.clone())))
     {
         return t;
     }

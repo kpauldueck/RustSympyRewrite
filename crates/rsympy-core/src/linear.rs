@@ -20,7 +20,7 @@ pub fn linear_coeffs(eq: &Expr, syms: &[Expr]) -> Option<Vec<Expr>> {
 
 /// What `_linear_eq_to_dict` gives for one equation: the part without the
 /// symbols, and their coefficients.
-fn eq_to_dict(e: &Expr, syms: &[Expr]) -> Option<(Expr, PyDict<Expr, Expr>)> {
+pub(crate) fn eq_to_dict(e: &Expr, syms: &[Expr]) -> Option<(Expr, PyDict<Expr, Expr>)> {
     if !e.is_cls(crate::ClassId::Equality) {
         return lin_eq2dict(e, syms);
     }

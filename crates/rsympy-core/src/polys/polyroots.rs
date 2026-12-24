@@ -752,7 +752,7 @@ fn has_square_roots(p: &Poly) -> bool {
 }
 
 /// `_torational_factor_list(p, x)`: factors by [`to_rational_coeffs`].
-pub fn torational_factor_list(p: &Expr, x: &Expr) -> Option<(Expr, Vec<(Expr, i64)>)> {
+pub fn torational_factor_list(p: &Expr, x: &Expr) -> Option<(Expr, Vec<(Expr, polytools::Exp)>)> {
     let simplify = crate::polyhooks::simplify;
     let opt = Options {
         domain: Some(super::domains::ex_domain()),
@@ -765,23 +765,18 @@ pub fn torational_factor_list(p: &Expr, x: &Expr) -> Option<(Expr, Vec<(Expr, i6
     let opt = Options::default();
     let lists = polytools::generic_factor_list(&g.as_expr(), &opt, polytools::Method::Factor);
     let c = lists.coeff;
-    let factors: Vec<(Expr, i64)> = (lists.numer.iter())
-        .map(|(f, k)| {
-            let k = k.value.as_int().and_then(|k| k.as_i64());
-            (f.as_expr(), k.expect("a multiplicity"))
-        })
-        .collect();
+    let factors = (lists.numer.into_iter()).map(|(f, k)| (f.as_expr(), k));
     let subs = |f: &Expr, new: Expr| f.subs(x, &new);
     Some(match &found {
         RationalCoeffs::Rescaled(lc, r, _) => {
             let c = simplify(&(c * lc * ops::pow(r, &Expr::integer(n))));
             let r1 = simplify(&(s::one() / r));
-            let own = |(f, k): (Expr, i64)| (simplify(&subs(&f, x * &r1)), k);
-            (c, factors.into_iter().map(own).collect())
+            let own = |(f, k): (Expr, polytools::Exp)| (simplify(&subs(&f, x * &r1)), k);
+            (c, factors.map(own).collect())
         }
         RationalCoeffs::Translated(t, _) => {
-            let own = |(f, k): (Expr, i64)| (subs(&f, x - t), k);
-            (c, factors.into_iter().map(own).collect())
+            let own = |(f, k): (Expr, polytools::Exp)| (subs(&f, x - t), k);
+            (c, factors.map(own).collect())
         }
     })
 }

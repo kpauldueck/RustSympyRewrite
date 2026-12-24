@@ -16,6 +16,7 @@ use std::sync::Arc;
 use rsympy_mpf::{Mpc, Mpf, mpf_eq};
 use rsympy_num::{Int, Rational};
 
+use crate::error::{Kind, raise};
 use crate::fields::FracElem;
 use crate::rings::PolyElem;
 
@@ -131,6 +132,11 @@ pub enum El {
     List(Dmp),
 }
 
+/// A dense polynomial of a lower level than expected.
+fn lower_level() -> ! {
+    raise(Kind::TypeError, "this object is not subscriptable")
+}
+
 impl El {
     pub fn int(n: i64) -> El {
         El::Int(Int::from(n))
@@ -156,14 +162,14 @@ impl El {
     pub fn list(&self) -> &Dmp {
         match self {
             El::List(v) => v,
-            e => panic!("a dense polynomial of a lower level than expected: {e:?}"),
+            _ => lower_level(),
         }
     }
 
     pub fn into_list(self) -> Dmp {
         match self {
             El::List(v) => v,
-            e => panic!("a dense polynomial of a lower level than expected: {e:?}"),
+            _ => lower_level(),
         }
     }
 
@@ -188,6 +194,7 @@ impl PartialEq for El {
         match (self, other) {
             (El::Int(a), El::Int(b)) | (El::Ff(a), El::Ff(b)) => a == b,
             (El::Rat(a), El::Rat(b)) => a == b,
+            (El::Rat(q), El::Int(n)) | (El::Int(n), El::Rat(q)) => q.is_integer() && q.numer() == n,
             (El::GaussZ(a), El::GaussZ(b)) => a == b,
             (El::GaussQ(a), El::GaussQ(b)) => a == b,
             (El::Real(a), El::Real(b)) => mpf_eq(a, b),
@@ -209,6 +216,8 @@ impl Hash for El {
     fn hash<H: Hasher>(&self, h: &mut H) {
         match self {
             El::Int(a) | El::Ff(a) => a.hash(h),
+            // (as the `int` it is equal to)
+            El::Rat(a) if a.is_integer() => a.numer().hash(h),
             El::Rat(a) => a.hash(h),
             El::GaussZ(a) => a.hash(h),
             El::GaussQ(a) => a.hash(h),

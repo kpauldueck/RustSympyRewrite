@@ -555,6 +555,8 @@ pub fn dup_sign_variations(f: &[El], k: &Dom) -> i64 {
             .unwrap_or_else(&unsupported),
         _ => unsupported(),
     };
+    // (SymPy asks the domain before it looks at the polynomial)
+    is_negative(&k.zero());
     let (mut prev, mut n) = (k.zero(), 0);
     for c in f {
         if is_negative(&k.mul(c, &prev)) {
@@ -625,10 +627,10 @@ pub fn dmp_clear_denoms(
 
 /// `dup_revert(f, n, K)`: `f**(-1)` modulo `x**n`.
 pub fn dup_revert(f: &[El], n: i64, k: &Dom) -> Dup {
+    let mut g = vec![k.revert(&dup_tc(f, k))];
     if n <= 0 {
         raise(Kind::ValueError, "expected a positive input");
     }
-    let mut g = vec![k.revert(&dup_tc(f, k))];
     let mut h = vec![k.one(), k.zero(), k.zero()];
     let steps = (n as f64).log2().ceil() as i64;
     for _ in 0..steps {
