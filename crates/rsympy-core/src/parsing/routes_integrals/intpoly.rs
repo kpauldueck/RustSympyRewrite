@@ -32,6 +32,16 @@ const FUNCTIONS: &[(&str, &[&str], usize)] = &[
         ],
         7,
     ),
+    (
+        "left_integral2D",
+        &["m", "index", "facets", "x0", "expr", "gens"],
+        6,
+    ),
+    (
+        "left_integral3D",
+        &["facets", "index", "expr", "vertices", "hp_param", "degree"],
+        6,
+    ),
     ("distance_to_side", &["point", "line_seg", "A"], 3),
     (
         "lineseg_integrate",

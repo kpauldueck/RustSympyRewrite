@@ -306,7 +306,8 @@ pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
 }
 
 fn check_expr(e: &Expr, name: &str) {
-    if !in_core(e) && e.has_own(name) {
+    let known = e.is_cls(ClassId::AlgebraicNumber) && name == "kind";
+    if !in_core(e) && e.has_own(name) && !known {
         not_ported(format!("{}.{name}", e.class_name()));
     }
 }

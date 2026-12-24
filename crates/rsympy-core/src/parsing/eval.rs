@@ -103,39 +103,8 @@ impl Names for Namespace {
         }
     }
 
-    /// A lambda, a comprehension or an f-string. A function sees the globals
-    /// and builtins alone.
     fn other(ev: &mut Evaluator<'_, Self>, n: &N) -> Obj {
-        let ns = &ev.names;
-        let function = matches!(super::ast::kind(n), Kind::Lambda | Kind::GeneratorExp);
-        let mut names = Vec::new();
-        names_in(n, &mut names);
-        let known = names.into_iter().filter_map(|id| {
-            let local = if function { None } else { ns.local_get(&id) };
-            Some((local.or_else(|| ns.global_get(&id))?, id))
-        });
-        super::pyrun::expression(n, known.map(|(v, id)| (id, v)).collect())
-    }
-}
-
-/// The names that `n` reads or sets.
-fn names_in(n: &N, out: &mut Vec<String>) {
-    let node = n.borrow();
-    if node.kind == Kind::Name {
-        let id = node.get("id").str().expect("Name.id");
-        if out.iter().all(|o| o != id) {
-            out.push(id.to_string());
-        }
-    }
-    for f in &node.fields {
-        match f {
-            V::Node(c) => names_in(c, out),
-            V::List(items) => items
-                .iter()
-                .filter_map(V::node)
-                .for_each(|c| names_in(c, out)),
-            _ => {}
-        }
+        super::pyrun::in_eval(n, ev.names)
     }
 }
 
@@ -147,8 +116,14 @@ fn check(n: &N) {
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
-        // Its body is a function's, where other rules apply.
-        Kind::Lambda => return,
+        Kind::Lambda if yields(&node.child("body")) => {
+            // Its body is a function's, where other rules apply.
+            not_ported("a lambda that yields")
+        }
+        Kind::Comprehension if !assignable(&node.child("target")) => raise(
+            ErrorKind::ValueError,
+            "expression must have Store context but has Load instead",
+        ),
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -179,6 +154,28 @@ fn check(n: &N) {
             _ => {}
         }
     }
+}
+
+/// Whether the target of a comprehension is one: `parse_expr` of
+/// `ast_parser` puts calls in the place of names.
+fn assignable(n: &N) -> bool {
+    let node = n.borrow();
+    match node.kind {
+        Kind::Tuple | Kind::List => node.children("elts").iter().all(assignable),
+        Kind::Starred => assignable(&node.child("value")),
+        k => matches!(k, Kind::Name | Kind::Attribute | Kind::Subscript),
+    }
+}
+
+/// Whether there is a `yield` or an `await` in this code.
+fn yields(n: &N) -> bool {
+    let node = n.borrow();
+    matches!(node.kind, Kind::Await | Kind::Yield | Kind::YieldFrom)
+        || node.fields.iter().any(|f| match f {
+            V::Node(c) => yields(c),
+            V::List(items) => items.iter().filter_map(V::node).any(yields),
+            _ => false,
+        })
 }
 
 pub(super) struct Evaluator<'a, T: Names> {
@@ -1535,6 +1532,9 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
             // Equal singletons, and equal results of cached constructors,
             // are the same object.
             let cached = |e: &Expr| e.args().is_empty() && !e.is_Float();
+            if x.is_cls(C::Basic) && cached(x) {
+                return x.ptr_eq(y);
+            }
             if x == y && !x.ptr_eq(y) && !cached(x) {
                 not_ported("whether two equal SymPy objects are the same object");
             }
@@ -1556,6 +1556,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Float(x), Obj::Float(y)) if x != y && !x.is_nan() => false,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
+        _ if super::pyrun::same_class(a, b) => true,
         _ => not_ported("whether two equal Python objects are the same object"),
     }
 }
@@ -2991,6 +2992,18 @@ fn new_function(args: Args) -> Obj {
         .iter()
         .position(|(k, v)| k == "args" && matches!(v, Obj::Tuple(_))))
     .map(|i| super::dispatch::iterate(&kw.remove(i).1));
+    let mut methods = vec![];
+    kw.retain(|(k, v)| match functions::imp::ClassFunction::new(v) {
+        Some(f) => {
+            // (the engine asks the class for no others)
+            if !matches!(k.as_str(), "eval" | "fdiff" | "_imp_") {
+                not_ported(format!("a Function with its own {k}"));
+            }
+            methods.push((std::sync::Arc::from(k.as_str()), f));
+            false
+        }
+        None => true,
+    });
     let imp = (kw.iter().position(|(k, _)| k == "_imp_")).map(|i| match kw.remove(i).1 {
         Obj::Run(p) => match &*p {
             PyObj::Static(f) => f.clone(),
@@ -3009,6 +3022,10 @@ fn new_function(args: Args) -> Obj {
     let f = match own_args {
         Some(v) => functions::application::with_args(&f, v.iter().map(sympify_expr).collect()),
         None => f,
+    };
+    let f = match methods.is_empty() {
+        true => f,
+        false => functions::application::with_methods(&f, methods),
     };
     Obj::UndefFunction(match imp {
         Some(imp) => functions::application::with_imp(&f, functions::imp::Imp::new(imp)),

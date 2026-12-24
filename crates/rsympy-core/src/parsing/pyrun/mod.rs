@@ -35,7 +35,7 @@ use super::ast::{self, Kind, N, V};
 use super::dispatch;
 use super::eval::{self, Args, Evaluator, Names, type_error, type_name};
 use super::instance::Instance;
-use super::namespace;
+use super::namespace::{self, Namespace};
 use super::pyobj::{Obj, PyIter};
 
 pub use classes::PyClass;
@@ -49,7 +49,7 @@ pub(crate) static AREA: Area = Area {
     attribute: nodes::attribute,
     sympystr: nodes::sympystr,
     latex: nodes::latex,
-    unary: classes::unary,
+    unary: |op, a| nodes::unary(op, a).or_else(|| classes::unary(op, a)),
     eq: nodes::eq,
     subscript: classes::subscript,
     contains: classes::contains,
@@ -62,6 +62,11 @@ pub(crate) static AREA: Area = Area {
 /// neither is.
 pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
     classes::known_instance(nodes::plain(o).as_ref().unwrap_or(o), class)
+}
+
+/// Whether both are the same class.
+pub(in crate::parsing) fn same_class(a: &Obj, b: &Obj) -> bool {
+    classes::same_class(a, b)
 }
 
 /// `issubclass(a, b)` where `a` is a class of Python code.
@@ -690,6 +695,10 @@ enum ScopeKind {
     Function,
     /// A comprehension's: `:=` binds outside of it.
     Comprehension,
+    /// A generator expression's, which is a function of its own.
+    Generator,
+    /// `eval`'s locals, which its functions do not see.
+    Eval,
 }
 
 /// The names of a running function, class body or module.
@@ -703,6 +712,8 @@ pub struct Scope {
     yielded: RefCell<Vec<Obj>>,
     /// In a class body: the class, once it is made.
     class: RefCell<Option<Rc<PyClass>>>,
+    /// Where `eval` runs: its scope has the locals, the module's the globals.
+    names_of_eval: Option<Rc<Namespace>>,
 }
 
 impl Scope {
@@ -714,7 +725,24 @@ impl Scope {
             locals,
             yielded: RefCell::default(),
             class: RefCell::default(),
+            names_of_eval: None,
         })
+    }
+
+    /// The scope of code that `eval` runs.
+    fn of_eval(names: &Namespace) -> Rc<Scope> {
+        let names = Rc::new(names.clone());
+        let scope = |kind, outer| Scope {
+            kind,
+            names: RefCell::default(),
+            outer,
+            locals: vec![],
+            yielded: RefCell::default(),
+            class: RefCell::default(),
+            names_of_eval: Some(names.clone()),
+        };
+        let module = Rc::new(scope(ScopeKind::Module, None));
+        Rc::new(scope(ScopeKind::Eval, Some(module)))
     }
 
     fn module(names: Vec<(String, Obj)>) -> Rc<Scope> {
@@ -724,6 +752,12 @@ impl Scope {
     }
 
     fn own(&self, name: &str) -> Option<Obj> {
+        if let Some(names) = &self.names_of_eval {
+            return match self.kind {
+                ScopeKind::Eval => names.local_get(name),
+                _ => names.global_get(name),
+            };
+        }
         let names = self.names.borrow();
         names
             .iter()
@@ -758,9 +792,10 @@ impl Scope {
             );
         }
         let mut at = self.outer.clone();
+        let mut inlined = self.kind == ScopeKind::Comprehension;
         while let Some(s) = at {
             // (a class body's names are not seen from its functions)
-            if s.kind != ScopeKind::Class {
+            if s.kind != ScopeKind::Class && (inlined || s.kind != ScopeKind::Eval) {
                 if let Some(v) = s.own(name) {
                     return v;
                 }
@@ -771,6 +806,7 @@ impl Scope {
                     );
                 }
             }
+            inlined &= s.kind == ScopeKind::Comprehension;
             at = s.outer.clone();
         }
         match namespace::builtin(name) {
@@ -1176,6 +1212,12 @@ enum Flow {
     Return(Obj),
 }
 
+/// The value of a lambda, comprehension or f-string in the code that `eval`
+/// runs.
+pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
+    Code(Scope::of_eval(names)).eval(n)
+}
+
 /// Code running in a scope.
 struct Code(Rc<Scope>);
 
@@ -1231,7 +1273,7 @@ impl Code {
                 let target = node.child("target");
                 let target = target.borrow();
                 let mut scope = self.0.clone();
-                while scope.kind == ScopeKind::Comprehension {
+                while matches!(scope.kind, ScopeKind::Comprehension | ScopeKind::Generator) {
                     scope = scope.outer.clone().expect("a comprehension is inside code");
                 }
                 Code(scope).assign_name(target.get("id").str().expect("a name"), v.clone());
@@ -1254,7 +1296,7 @@ impl Code {
             }
             Kind::GeneratorExp => {
                 let elt = node.child("elt");
-                let comp = self.comprehension(&node.children("generators"));
+                let comp = self.comprehend(ScopeKind::Generator, &node.children("generators"));
                 Obj::Iter(Rc::new(PyIter::new(comp.map(move |mut c| c.eval(&elt)))))
             }
             Kind::Yield => {
@@ -1316,7 +1358,11 @@ impl Code {
     /// The scopes in which a comprehension's element is evaluated, one for
     /// each round.
     fn comprehension(&mut self, generators: &[N]) -> Comprehension {
-        let scope = Scope::new(ScopeKind::Comprehension, Some(self.0.clone()), vec![]);
+        self.comprehend(ScopeKind::Comprehension, generators)
+    }
+
+    fn comprehend(&mut self, kind: ScopeKind, generators: &[N]) -> Comprehension {
+        let scope = Scope::new(kind, Some(self.0.clone()), vec![]);
         // (the first iterable is evaluated at once, outside)
         let first = self.eval(&generators[0].borrow().child("iter"));
         Comprehension {

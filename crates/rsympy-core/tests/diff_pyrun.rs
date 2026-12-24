@@ -19,6 +19,14 @@ fn names() -> Vec<(String, Obj)> {
         ("x".to_string(), symbol("x")),
         ("y".to_string(), symbol("y")),
         (
+            "fn".to_string(),
+            dispatch::call(
+                &dispatch::object("sympy.core.function.Function", true),
+                vec![Obj::str("f")],
+                vec![],
+            ),
+        ),
+        (
             "cached_property".to_string(),
             native("sympy.core.cache", "cached_property"),
         ),
@@ -28,7 +36,7 @@ fn names() -> Vec<(String, Obj)> {
         ),
     ];
     for name in
-        "Symbol Function Expr Basic Integer Abs Add sin cos Matrix S sympify refine sstr srepr \
+        "Symbol Function Expr Basic Integer Abs Add sin cos Matrix ImmutableMatrix Subs S sympify refine sstr srepr \
          QQ ZZ RR CC QQ_I ZZ_I I sqrt Poly roots"
             .split(' ')
     {

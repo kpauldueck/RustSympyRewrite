@@ -427,7 +427,7 @@ pub fn is_basic(i: &Instance) -> bool {
     if let ObjClass::Python(c) = &i.class {
         return c.is_basic();
     }
-    super::objects::is_basic(i.path())
+    super::objects::is_basic(i.path()) || super::matobj::is_other_domain(i.path())
 }
 
 /// The dotted name of a class object.
@@ -700,6 +700,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             out.push_str(&crate::testing::encode(e));
         }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
+        Obj::Inst(i) if let Some(m) = super::matobj::shown(i) => write(out, &m),
         Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
             out.push_str("mpmatrix_(");
             write(out, &i.base());
@@ -756,6 +757,11 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             PyObj::Class(c) => write_python_class(out, c),
             PyObj::Native(n) => write_native(out, p, n),
             PyObj::Closure(f) => write_closure(out, p, f),
+            PyObj::ClassMethod(f) => {
+                out.push_str("ClassMethod_(");
+                write(out, f);
+                out.push(')');
+            }
             _ => not_ported(format!("writing a {}", type_name(o))),
         },
         Obj::Method(m) => {
@@ -889,10 +895,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
     }
     if i.plain {
         // (`from sympy import *` has Tuple)
-        out.push_str(if path == super::objects::TUPLE {
-            "Tuple"
-        } else {
-            path
+        let name = path.rsplit('.').next().and_then(default_global);
+        out.push_str(match name {
+            Some(g) if g.kind == NsKind::Type && g.target == path => g.name,
+            _ => path,
         });
         out.push('(');
         separated(out, &i.args(), write);

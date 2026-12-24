@@ -143,7 +143,7 @@ pub fn kind(e: &Expr) -> Kind {
     if e.info().area && crate::stats::matrix::shape(e).is_some() {
         return Kind::Matrix(Box::new(Kind::Number));
     }
-    if e.is_cls(C::BaseScalar) {
+    if matches!(e.cls(), C::BaseScalar | C::AlgebraicNumber) {
         return Kind::Number;
     }
     // (the class attribute of `Vector`)

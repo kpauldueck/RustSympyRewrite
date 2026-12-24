@@ -1116,6 +1116,7 @@ impl LatexPrinter {
             Obj::Other(x) if printers::python_class(x).is_some() => match &self.custom {
                 Some(c) => printers::text(&c.0, x, None, &|o| self.print_obj(o))
                     .expect("an object of Python code's class"),
+                None if printers::is_unknown(printers::LATEX, "_latex", x) => self.print_other(x),
                 None => not_ported("LatexPrinter for an object of Python code's class"),
             },
             // _print_FunctionClass

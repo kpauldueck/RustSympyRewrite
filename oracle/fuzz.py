@@ -751,6 +751,10 @@ def dummies(text):
     return re.sub(r"(?<=dummy_index=)\d+", lambda m: str(seen.setdefault(m[0], len(seen))), text)
 
 
+# `repr` of a Python set gives the elements in the order of their hashes
+SET_ORDER = "Python's set order"
+
+
 def compare(want, got):
     """(what differs, SymPy's, rsympy's) or None; ("unported", why)."""
     if isinstance(got, str):
@@ -762,6 +766,8 @@ def compare(want, got):
     for k in TEXTS:
         w, g = want[k], got[k]
         if isinstance(g, dict) and "unported" in g:
+            if k == "repr" and SET_ORDER in g["unported"] and str(w).startswith(("{", "set(")):
+                continue  # (`str` has compared the elements)
             return "unported", f"{k}: {g['unported']}", None
         if k == "repr" and isinstance(w, str) and isinstance(g, str):
             w, g = dummies(w), dummies(g)

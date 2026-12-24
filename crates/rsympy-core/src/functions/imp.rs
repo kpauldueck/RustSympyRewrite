@@ -2,11 +2,14 @@
 //! an undefined function.
 
 use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::error::{ErrorKind, catch_any, not_ported};
-use crate::expr::Expr;
+use crate::expr::{Expr, UndefData};
 use crate::parsing::Obj;
 use crate::parsing::instance;
+use crate::parsing::pyrun::PyObj;
 
 thread_local! {
     /// The `staticmethod` objects, by [`Imp`].
@@ -76,4 +79,51 @@ pub(super) fn evalf(imp: Imp, e: &Expr, prec: i64) -> Option<Expr> {
         }
     };
     catch_any(&[ErrorKind::TypeError, ErrorKind::ValueError], float).ok()
+}
+
+/// A function among the keywords of `Function('f', **kwargs)`, which becomes
+/// a method of the class.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ClassFunction {
+    function: Imp,
+    is_classmethod: bool,
+}
+
+impl ClassFunction {
+    /// `None` for an object that is neither a function nor a classmethod.
+    pub fn new(o: &Obj) -> Option<ClassFunction> {
+        let (f, is_classmethod) = match o {
+            Obj::Lambda(_) => (o.clone(), false),
+            Obj::Run(p) => match &**p {
+                PyObj::ClassMethod(f) => (f.clone(), true),
+                _ => return None,
+            },
+            _ => return None,
+        };
+        Some(ClassFunction {
+            function: Imp::written(f),
+            is_classmethod,
+        })
+    }
+
+    /// The function, or `classmethod(f)`.
+    pub fn object(self) -> Obj {
+        let f = self.function.get();
+        match self.is_classmethod {
+            true => Obj::Run(Rc::new(PyObj::ClassMethod(f))),
+            false => f,
+        }
+    }
+
+    /// `cls.name(*args)` with the class (or for a plain function the object
+    /// `me`) for the first argument.
+    pub fn call(self, class: &Arc<UndefData>, me: Option<&Expr>, args: Vec<Obj>) -> Obj {
+        let mut pos = match (self.is_classmethod, me) {
+            (true, _) => vec![Obj::UndefFunction(class.clone())],
+            (false, Some(e)) => vec![Obj::Expr(e.clone())],
+            (false, None) => vec![],
+        };
+        pos.extend(args);
+        crate::parsing::dispatch::call(&self.function.get(), pos, vec![])
+    }
 }

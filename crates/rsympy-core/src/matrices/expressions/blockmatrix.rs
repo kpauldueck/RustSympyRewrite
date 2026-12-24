@@ -256,7 +256,8 @@ pub(super) fn entry(e: &Expr, i: &Expr, j: &Expr) -> Expr {
     getitem(&blocks(e).get(r, c), &i2, &j2)
 }
 
-/// `e.schur(mat)`, with `mat` the number of the block.
+/// `e.schur(mat, generalized)`, with `mat` the number of the block; a
+/// generalized one takes the Moore-Penrose inverse.
 pub fn schur(e: &Expr, mat: usize, generalized: bool) -> Expr {
     let Some([a, b, c, d]) = four(e) else {
         raise(

@@ -200,6 +200,24 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos[0] = Obj::tuple(items(&args.pos[0]).expect("a list"));
             dispatch::call(&dispatch::object(target, true), args.pos, args.kw)
         }
+        "sympy.core.function.UndefinedFunction" if args.pos.len() == 1 => dispatch::call(
+            &dispatch::object("sympy.core.function.Function", true),
+            args.pos,
+            args.kw,
+        ),
+        "sympy.functions.elementary.miscellaneous.Min"
+        | "sympy.functions.elementary.miscellaneous.Max"
+            if matches!(args.pos.first(), Some(Obj::List(_))) =>
+        {
+            let text = super::super::objects::py_str(&args.pos[0], false);
+            raise(
+                ErrorKind::ValueError,
+                format!("The argument '{text}' is not comparable."),
+            )
+        }
+        "sympy.matrices.dense.symarray" => {
+            raise(ErrorKind::ModuleNotFoundError, "No module named 'numpy'")
+        }
         "sympy.core.random.seed" => {
             let [a, _version] = args.bind(["a", "version"], 0);
             match given(a) {
@@ -210,10 +228,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         // (the methods of the generator that all of SymPy shares)
         "sympy.core.random._randint" | "sympy.core.random._randrange"
-            if matches!(args.pos.as_slice(), [Obj::Int(_)]) && args.kw.is_empty() =>
+            if matches!(args.pos.as_slice(), [Obj::Int(_) | Obj::None] | [])
+                && args.kw.is_empty() =>
         {
             let state = ctx::with_nt(|nt| {
-                if let Obj::Int(seed) = &args.pos[0] {
+                if let Some(Obj::Int(seed)) = args.pos.first() {
                     nt.rng.seed(seed);
                 }
                 nt.rng.state()
@@ -224,8 +243,70 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let name = target.rsplit("._").next().expect("a name");
             Obj::Method(Rc::new((Obj::Inst(rng), name.to_string())))
         }
+        // (a function that takes its numbers from the list)
+        "sympy.core.random._randint" | "sympy.core.random._randrange"
+            if matches!(args.pos.as_slice(), [Obj::List(_) | Obj::Tuple(_)]) =>
+        {
+            let mut numbers = dispatch::iterate(&args.pos[0]);
+            numbers.reverse();
+            let name = match target.ends_with("_randint") {
+                true => LISTED_RANDINT,
+                false => LISTED_RANDRANGE,
+            };
+            let give = Inst::with_base(name, Obj::list(numbers));
+            Obj::Method(Rc::new((Obj::Inst(give), "give".to_string())))
+        }
         _ => return Err(args),
     })
+}
+
+const LISTED_RANDINT: &str = "sympy.core.random._randint.<locals>.give";
+const LISTED_RANDRANGE: &str = "sympy.core.random._randrange.<locals>.give";
+
+/// A number from the shared generator, or from the end of a list, for the
+/// functions that `_randint` and `_randrange` return.
+fn random_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    let Obj::Inst(i) = o else {
+        return Err(args);
+    };
+    let listed = i.is(LISTED_RANDINT) || i.is(LISTED_RANDRANGE);
+    let below = match name {
+        "randint" if i.is(super::super::objects::RANDOM) => false,
+        "randrange" if i.is(super::super::objects::RANDOM) => true,
+        "give" if listed => i.is(LISTED_RANDRANGE),
+        _ => return Err(args),
+    };
+    let number = |o: Obj| {
+        super::super::eval::index(&o)
+            .unwrap_or_else(|| not_ported("a random number between other than ints"))
+    };
+    let [a, b] = args.bind(["a", "b"], if below { 1 } else { 2 });
+    let (a, b) = match (a.map(number), b.map(number)) {
+        (Some(a), Some(b)) => (a, b),
+        (Some(b), None) => (Int::ZERO, b),
+        _ => unreachable!("bound above"),
+    };
+    let last = if below { &b - &Int::from(1) } else { b };
+    if a > last {
+        raise(ErrorKind::ValueError, format!("empty range for {name}"));
+    }
+    if !listed {
+        return Ok(Obj::Int(
+            ctx::with_nt(|nt| nt.rng.randint(&a, &last)).expect("not empty"),
+        ));
+    }
+    let Obj::List(numbers) = i.base() else {
+        unreachable!("made with a list")
+    };
+    loop {
+        let Some(x) = numbers.borrow_mut().pop() else {
+            raise(ErrorKind::ValueError, "the sequence was too short")
+        };
+        let n = number(x);
+        if a <= n && n <= last {
+            return Ok(Obj::Int(n));
+        }
+    }
 }
 
 /// `arity(cls)`: how many arguments `cls.eval` takes.
@@ -278,7 +359,7 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         _ => {}
     }
     let Obj::Expr(e) = o else {
-        return Err(args);
+        return random_method(o, name, args);
     };
     Ok(match name {
         "fromiter" if e.is_cls(C::Tuple) => return fromiter(args),
@@ -430,6 +511,31 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         (Obj::Expr(e), "dummy_index") if e.is_cls(C::Dummy) => {
             e.symbol_data()?.dummy_index.map(int)
         }
+        (Obj::Expr(e), "_args") => Some(Obj::tuple(exprs(e.args().to_vec()))),
+        (Obj::Expr(e), "_assumptions_orig") => {
+            let item =
+                |(k, v): &(crate::expr::AssumptionKey, bool)| (Obj::str(k.name()), Obj::Bool(*v));
+            let given = &e.symbol_data()?.assumptions_orig;
+            Some(Obj::dict(given.iter().map(item).collect()))
+        }
+        (Obj::Entry(e), "is_same") if e.target == "sympy.core.basic.Basic" => {
+            Some(dispatch::object("sympy.core.basic.Basic.is_same", false))
+        }
+        (Obj::Entry(e), "_name") => Some(Obj::str(match e.target {
+            "sympy.integrals.laplace.LaplaceTransform" => "Laplace",
+            "sympy.integrals.laplace.InverseLaplaceTransform" => "Inverse Laplace",
+            "sympy.integrals.transforms.MellinTransform" => "Mellin",
+            "sympy.integrals.transforms.InverseMellinTransform" => "Inverse Mellin",
+            "sympy.integrals.transforms.FourierTransform" => "Fourier",
+            "sympy.integrals.transforms.InverseFourierTransform" => "Inverse Fourier",
+            "sympy.integrals.transforms.SineTransform" => "Sine",
+            "sympy.integrals.transforms.InverseSineTransform" => "Inverse Sine",
+            "sympy.integrals.transforms.CosineTransform" => "Cosine",
+            "sympy.integrals.transforms.InverseCosineTransform" => "Inverse Cosine",
+            "sympy.integrals.transforms.HankelTransform" => "Hankel",
+            "sympy.integrals.transforms.InverseHankelTransform" => "Inverse Hankel",
+            _ => return None,
+        })),
         // the class attributes that say which class it is
         (Obj::Entry(e), "is_Add" | "is_Mul" | "is_Pow")
             if matches!(
