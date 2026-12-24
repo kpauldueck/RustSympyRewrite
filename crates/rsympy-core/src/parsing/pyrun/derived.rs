@@ -41,7 +41,7 @@ fn function_class(target: &str) -> Option<C> {
     let Obj::Entry(e) = dispatch::object(target, true) else {
         return None;
     };
-    let c = eval::basic_class(&e)?;
+    let c = eval::basic_class(e)?;
     // (those whose `__new__` is Function's)
     matches!(
         c,
@@ -586,9 +586,7 @@ fn refine(o: &Obj, assumptions: &Obj) -> Option<Obj> {
         .map(|a| eval::call(&f, vec![a, assumptions.clone()], vec![]))
         .collect();
     let o = eval::call(&dispatch::attribute(o, "func"), args, vec![]);
-    let Some(c) = classes::class_of(&o) else {
-        return None;
-    };
+    let c = classes::class_of(&o)?;
     if classes::own_attribute(&c, "_eval_refine").is_some() {
         let v = dispatch::method(&o, "_eval_refine", vec![assumptions.clone()], vec![]);
         if !matches!(v, Obj::None) {

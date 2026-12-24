@@ -1009,7 +1009,7 @@ fn worker() {
             std::thread::sleep(Duration::from_millis(100));
             let n = COUNT.load(Ordering::Relaxed);
             let (cpu_now, real_now) = (cpu_millis(), clock.elapsed().as_millis() as u64);
-            if n != seen || n % 2 == 0 {
+            if n != seen || n.is_multiple_of(2) {
                 (seen, cpu, real) = (n, cpu_now, real_now);
                 continue;
             }
