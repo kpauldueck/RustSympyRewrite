@@ -18,6 +18,7 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::LazyLock;
@@ -1806,6 +1807,49 @@ fn group_and_sort<T, K>(
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
+/// [`group_and_sort`] by sort keys, which finds the group of an item by a
+/// hash of its key, like the dict.
+fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
+    let mut groups: Vec<(SortKey, Vec<T>)> = Vec::new();
+    let mut places: HashMap<u64, Vec<usize>> = HashMap::new();
+    for a in seq {
+        let k = f(&a);
+        let mut h = DefaultHasher::new();
+        hash_key(&k, &mut h);
+        let places = places.entry(h.finish()).or_default();
+        match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
+            Some(&i) => groups[i].1.push(a),
+            None => {
+                places.push(groups.len());
+                groups.push((k, vec![a]));
+            }
+        }
+    }
+    py_sort_by(&mut groups, |a, b| key_lt(&a.0, &b.0));
+    groups.into_iter().map(|(_, v)| v).collect()
+}
+
+/// A hash that is the same for keys that are [`key_eq`].
+fn hash_key(k: &SortKey, h: &mut DefaultHasher) {
+    // (0.0 and -0.0 are equal)
+    let float = |x: f64| (x + 0.0).to_bits();
+    match k {
+        SortKey::Tuple(v) => {
+            v.len().hash(h);
+            v.iter().for_each(|k| hash_key(k, h));
+        }
+        SortKey::Str(t) => t.hash(h),
+        SortKey::Num(e) if e.is_Rational() || e.is_Float() => {
+            float(numbers::number_float(e)).hash(h);
+        }
+        // (oo, nan, ...)
+        SortKey::Num(_) => 0.hash(h),
+        SortKey::Int(i) => float(*i as f64).hash(h),
+        SortKey::Bool(b) => float(f64::from(u8::from(*b))).hash(h),
+        SortKey::Float(x) => float(*x).hash(h),
+    }
+}
+
 /// `list(ordered(seq, keys, default=default))` for a list of key
 /// functions: group by the first key, sort the groups, and break ties in
 /// a group with the remaining keys (then, if `default`, with the default
@@ -1825,7 +1869,7 @@ pub fn ordered_with(
         return ordered(seq);
     };
     let mut out = Vec::new();
-    for value in group_and_sort(seq, |a| f(a), key_eq, key_lt) {
+    for value in group_by_sort_key(seq, |a| f(a)) {
         if value.len() > 1 {
             if !rest.is_empty() {
                 out.extend(ordered_with(value, rest, default));
@@ -1868,7 +1912,7 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
         if group.len() > 1 {
             // ordered(value, [default_sort_key], default=False): ties keep
             // their order.
-            let groups = group_and_sort(group, |e| default_sort_key(e, None), key_eq, key_lt);
+            let groups = group_by_sort_key(group, |e| default_sort_key(e, None));
             out.extend(groups.into_iter().flatten());
         } else {
             out.extend(group);
@@ -1910,7 +1954,7 @@ pub(crate) fn ordered_pairs(seq: Vec<(Vec<Expr>, Vec<Expr>)>) -> Vec<(Vec<Expr>,
         |a, b| a < b,
     )
     .into_iter()
-    .flat_map(|g| group_and_sort(g, key, key_eq, key_lt))
+    .flat_map(|g| group_by_sort_key(g, key))
     .flatten()
     .collect()
 }

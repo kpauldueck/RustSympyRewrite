@@ -151,6 +151,7 @@ pub fn reset() {
     crate::functions::application::clear_eval_memo();
     crate::compare::clear_sort_keys();
     crate::numbers::clear_power_factors();
+    crate::matrices::expressions::matpow::clear_cache();
     crate::series::gruntz::clear_cache();
     crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
