@@ -1491,6 +1491,10 @@ pub(crate) fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
         }
+        Obj::None if !name.starts_with("__") => raise(
+            ErrorKind::AttributeError,
+            format!("'NoneType' object has no attribute '{name}'"),
+        ),
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }

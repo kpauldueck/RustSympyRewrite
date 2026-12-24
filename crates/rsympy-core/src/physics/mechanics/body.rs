@@ -124,7 +124,10 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
             let frame = V(frame?);
             if frame.is_a(BODY_CLASS) {
                 // `frame = Body.frame` is a property object, no frame
-                type_error("A ReferenceFrame must be supplied");
+                raise(
+                    ErrorKind::VectorTypeError,
+                    "Expected an instance of ReferenceFrame, but received a property",
+                );
             }
             let body = if is_rigidbody(obj) {
                 let inertia = tup(args![get("central_inertia"), get("masscenter")]);
