@@ -25,7 +25,7 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
-        objects: Vec::new(),
+        objects: std::collections::HashMap::new(),
     };
     let name = p.ident();
     p.pos = 0;
