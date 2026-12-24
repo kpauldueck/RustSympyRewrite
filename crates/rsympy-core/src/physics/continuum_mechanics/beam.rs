@@ -541,7 +541,7 @@ fn max_force(me: &V, curve: &V, derivative: &V) -> V {
 }
 
 /// `e` on the beam, NaN outside, as a Piecewise.
-fn on_beam(me: &V, e: V) -> V {
+pub(super) fn on_beam(me: &V, e: V) -> V {
     let x = me.attr("variable");
     let nan = v(f64::NAN);
     let pieces = args![
@@ -553,7 +553,7 @@ fn on_beam(me: &V, e: V) -> V {
 }
 
 /// `solve(curve, variable, domain=S.Reals)`.
-fn real_zeros(me: &V, curve: V) -> V {
+pub(super) fn real_zeros(me: &V, curve: V) -> V {
     let reals = v(crate::sets::reals());
     crate::physics::pyval::fk(
         "solve",

@@ -4,7 +4,7 @@
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions::{self as mex, blockmatrix, matmul};
 use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
@@ -178,11 +178,57 @@ fn build_banded(mut rows: Option<i64>, mut cols: Option<i64>, bands: Vec<(i64, O
 
 /// The functions of `sympy.matrices` that [`matobj`] and
 /// [`super::routes_matrices`] do not know.
+/// `linear_eq_to_matrix(equations, *symbols)`: `(A, b)` with
+/// `A*symbols == b`.
+fn linear_eq_to_matrix(mut args: Args) -> Obj {
+    args.no_more_keywords();
+    if args.pos.is_empty() {
+        type_error("linear_eq_to_matrix() missing 1 required positional argument: 'equations'");
+    }
+    let equations = args.pos.remove(0);
+    let value_error = |t: &str| -> ! { raise(ErrorKind::ValueError, t.to_string()) };
+    let symbols = match args.pos.first() {
+        None => value_error("Symbols must be given, for which coefficients are to be found."),
+        Some(Obj::Set(_)) => {
+            type_error("Unordered 'set' type is not supported as input for symbols.")
+        }
+        Some(first) => sequence(first).unwrap_or_else(|| args.pos.clone()),
+    };
+    let symbols: Vec<Expr> = symbols.iter().map(sympify_expr).collect();
+    if (1..symbols.len()).any(|i| symbols[..i].contains(&symbols[i])) {
+        value_error("Symbols must be unique");
+    }
+    let equations: Vec<Expr> = match (sequence(&equations), &equations) {
+        (Some(v), _) => v.iter().map(sympify_expr).collect(),
+        (None, one) => match super::eval::sympify(one) {
+            Obj::Expr(e) if e.is_a(Tag::Expr) || e.is_cls(C::Equality) => vec![e],
+            _ => value_error("Equation(s) must be given as a sequence, Expr, Eq or Matrix."),
+        },
+    };
+    let (mut a, mut b) = (Vec::new(), Vec::new());
+    for e in &equations {
+        let Some(mut row) = crate::linear::linear_coeffs(e, &symbols) else {
+            raise(
+                ErrorKind::NonlinearError,
+                format!("nonlinear in the symbols: {e}"),
+            )
+        };
+        b.push(ops::neg(&row.pop().expect("the constant term")));
+        a.extend(row);
+    }
+    let new =
+        |cols: usize, flat: Vec<Expr>| wrap(Mat::new(MatClass::Dense, equations.len(), cols, flat));
+    Obj::tuple(vec![new(symbols.len(), a), new(1, b)])
+}
+
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     let mut args = match super::matobj_more::call_function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
+    if target == "sympy.solvers.solveset.linear_eq_to_matrix" {
+        return Ok(linear_eq_to_matrix(args));
+    }
     if let Some(name) = target.strip_prefix("sympy.matrices.normalforms.") {
         args.name = name.to_string();
         return Ok(super::mateig::normal_forms(name, args));

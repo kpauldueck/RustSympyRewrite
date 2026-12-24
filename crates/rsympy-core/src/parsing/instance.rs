@@ -32,13 +32,14 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::plotting::numeric;
 use crate::py::intern;
 
 use super::eval::type_name;
 use super::generated_objects::OBJECT_CLASSES;
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
-use super::pyrun::{self, PyClass, PyObj};
+use super::pyrun::{self, Origin, PyClass, PyObj};
 
 /// A row of the table of classes.
 pub struct ClassRow {
@@ -438,6 +439,11 @@ pub fn forget() {
     super::objects::forget();
 }
 
+/// The type that the recordings give with an object's text.
+pub fn type_path(i: &Instance) -> &'static str {
+    numeric::type_path(i)
+}
+
 /// Whether [`crate::testing::parse_object`] is for this text; the others are
 /// expressions ([`crate::testing::parse`]).
 pub fn is_instance(text: &str) -> bool {
@@ -447,11 +453,11 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Class_(")
+        || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
-        || super::objects::PLAIN.iter().any(|p| {
-            text.strip_prefix(p)
-                .is_some_and(|rest| rest.starts_with('('))
-        })
+        || text
+            .split_once('(')
+            .is_some_and(|(p, _)| super::objects::PLAIN.contains(&p) || numeric::is_plain(p))
 }
 
 /// The object with this number in the texts read since [`reset`].
@@ -656,6 +662,21 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             write_instance(out, &i);
         }
         Obj::MadeClass(c) => write_made_class(out, c),
+        Obj::Lambda(f) if f.origin == Origin::Compiled => {
+            let source = f.source.as_deref().expect("it was compiled from it");
+            out.push_str(&format!("Lambda_({}, {{", super::pyrepr::str_repr(source)));
+            let mut names = f.captured();
+            names.sort_by(|a, b| a.0.cmp(&b.0));
+            separated(out, &names, |out, (k, v)| {
+                out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
+                match v {
+                    // (also those that `from sympy import *` has)
+                    Obj::Entry(e) => out.push_str(e.target),
+                    v => write(out, v),
+                }
+            });
+            out.push_str("})");
+        }
         Obj::Lambda(f) => write_function(out, f),
         Obj::Run(p) => match &**p {
             PyObj::Class(c) => write_python_class(out, c),
@@ -667,7 +688,11 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
-        Obj::Entry(e) if e.target.starts_with("sympy.") || e.target.starts_with("builtins.") => {
+        Obj::Entry(e)
+            if ["sympy.", "builtins.", "numpy."]
+                .iter()
+                .any(|p| e.target.starts_with(p)) =>
+        {
             // a class or function in an attribute: its name, dotted unless
             // `from sympy import *` has it
             match e.target.rsplit('.').next().and_then(default_global) {
@@ -717,8 +742,35 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         out.push_str("))");
         return;
     }
+    if path == super::objects::MODULE {
+        out.push_str("Module_(");
+        write(out, &i.base());
+        out.push(')');
+        return;
+    }
+    if path == super::objects::NDARRAY {
+        let args = i.args();
+        out.push_str("ImmutableDenseNDimArray(");
+        write(out, &args[0]);
+        let shape = super::dispatch::iterate(&args[1]);
+        let shape: Vec<String> = shape.iter().map(encode).collect();
+        out.push_str(&match &shape[..] {
+            [n] => format!(", ({n},))"),
+            v => format!(", ({}))", v.join(", ")),
+        });
+        return;
+    }
+    if let Some(text) = super::frontends::pattern::text(i) {
+        out.push_str(&text);
+        return;
+    }
     if i.plain {
-        out.push_str(path);
+        // (`from sympy import *` has Tuple)
+        out.push_str(if path == super::objects::TUPLE {
+            "Tuple"
+        } else {
+            path
+        });
         out.push('(');
         separated(out, &i.args(), write);
         out.push(')');
@@ -854,6 +906,12 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
     let Some(source) = &f.source else {
         not_ported("writing a function made as Python code ran")
     };
+    if let Origin::SymPy(module, name) = f.origin {
+        if write_code(out, "Closure_", Rc::as_ptr(f) as usize, name) {
+            out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+        }
+        return;
+    }
     let source = super::pyrepr::str_repr(source);
     if !write_code(out, "PyFunc_", Rc::as_ptr(f) as usize, &source) {
         return;
@@ -874,6 +932,14 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
 
 fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
     let (module, name) = n.target.rsplit_once('.').expect("a path");
+    if let Some((module, name, k, v)) = n.place() {
+        if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
+            out.push_str(&format!("'{module}', '{name}', 0, {{'{k}': "));
+            write(out, v);
+            out.push_str("})");
+        }
+        return;
+    }
     if !n.captured.is_empty() {
         not_ported(format!("writing what {} returned", n.target));
     }

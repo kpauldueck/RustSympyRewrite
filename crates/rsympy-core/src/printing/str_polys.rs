@@ -5,6 +5,7 @@ use std::sync::Arc;
 use rsympy_poly::{Dom, El, FracElem, Order, PolyElem, PolyRing, Sign};
 
 use super::latex::LatexPrinter;
+use super::obj_from_py;
 use super::precedence::{PREC_ADD, PREC_ATOM, PREC_MUL};
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
@@ -16,6 +17,8 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::objects::perm::{cycle_array, cycle_text};
+use crate::parsing::protocol::{self, handles};
+use crate::physics::py;
 use crate::polys::domains::{self, to_sympy, unwrap_all};
 use crate::polys::groebner::GroebnerBasis;
 use crate::polys::poly::Poly;
@@ -216,6 +219,10 @@ impl StrPrinter {
                     rows.join("\\\\\n")
                 )
             }
+            Obj::Inst(i) if handles(o).is_some() => {
+                let print = |x: &Obj| self.print_obj(&obj_from_py(x));
+                protocol::print(i, "_sympystr", &print).unwrap_or_else(|| py::str(o))
+            }
             // _print_Cycle
             o => match cycle_text(o) {
                 Some(t) => t.replace(',', ""),
@@ -369,6 +376,12 @@ impl LatexPrinter {
             Obj::Domain(k) => self.latex_domain(k),
             Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
+            Obj::Inst(i) if handles(o).is_some() => {
+                let print = |x: &Obj| self.print_obj(&obj_from_py(x));
+                protocol::print(i, "_latex", &print)
+                    // emptyPrinter
+                    .unwrap_or_else(|| self.print_obj(&super::Obj::Str(py::str(o))))
+            }
             // _print_Cycle
             o => match cycle_array(o) {
                 Some(a) => perm::cycles_latex(&a),
@@ -518,6 +531,9 @@ impl PrettyPrinter {
                     .map(|r| r.iter().map(cell).collect())
                     .collect();
                 self.grid(&rows)
+            }
+            Obj::Inst(i) if handles(o).is_some() => {
+                protocol::pretty(i, self).unwrap_or_else(|| Pict::from(py::str(o)))
             }
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),

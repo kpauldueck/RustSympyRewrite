@@ -423,7 +423,7 @@ pub mod reflected {
             return r;
         }
         // __radd__ = __add__ in Rational and the infinities
-        if e.is_Rational() && evaluate() || infinite(e) {
+        if e.is_Rational() || infinite(e) {
             return numbers::add(e, o);
         }
         crate::add::add(vec![o.clone(), e.clone()])
@@ -459,7 +459,7 @@ pub mod reflected {
             return r;
         }
         // __rmul__ = __mul__ in Rational and the infinities
-        if e.is_Rational() && evaluate() || infinite(e) {
+        if e.is_Rational() || infinite(e) {
             return numbers::mul(e, o);
         }
         crate::mul::mul(vec![o.clone(), e.clone()])

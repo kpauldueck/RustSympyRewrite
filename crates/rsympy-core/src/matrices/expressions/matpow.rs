@@ -1,5 +1,7 @@
 //! `matpow.py`.
 
+use std::cell::RefCell;
+
 use super::*;
 
 /// `MatPow(base, exp)`.
@@ -56,6 +58,33 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr) -> Expr {
     if is_shape_symbolic(e) {
         return matrix_element(e, i, j);
     }
-    let m = as_explicit(a.arg(0)).pow(exp, None);
-    getitem(&m.to_expr(), i, j)
+    getitem(&explicit_matrix(&a), i, j)
+}
+
+thread_local! {
+    /// The latest answers of [`explicit_matrix`], which SymPy caches.
+    static EXPLICIT: RefCell<Vec<(Expr, Expr)>> = const { RefCell::new(Vec::new()) };
+}
+
+pub(crate) fn clear_cache() {
+    EXPLICIT.with(|c| c.borrow_mut().clear());
+}
+
+/// `MatPow._get_explicit_matrix()`.
+fn explicit_matrix(a: &Expr) -> Expr {
+    let found = EXPLICIT.with(|c| {
+        let c = c.borrow();
+        c.iter().find(|(k, _)| k == a).map(|(_, m)| m.clone())
+    });
+    found.unwrap_or_else(|| {
+        let m = as_explicit(a.arg(0)).pow(a.arg(1), None).to_expr();
+        EXPLICIT.with(|c| {
+            let mut c = c.borrow_mut();
+            if c.len() >= 16 {
+                c.remove(0);
+            }
+            c.push((a.clone(), m.clone()));
+        });
+        m
+    })
 }

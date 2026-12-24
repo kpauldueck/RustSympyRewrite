@@ -497,6 +497,10 @@ impl Head for AbsHead {
 
 /// `arg._eval_Abs()` when `arg` has the method.
 fn eval_abs_hook(arg: &Expr) -> Option<Expr> {
+    if let Some(m) = arg.as_mat() {
+        // RepMatrix._eval_Abs
+        return Some(m.abs().to_expr());
+    }
     match arg.method_owner(Method::Eval_Abs) {
         "" => None,
         _ if arg.is_a(Tag::Application) => head_of(arg).eval_abs(arg),

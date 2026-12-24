@@ -55,6 +55,56 @@ pub(crate) const PLAIN: &[&str] = &[
 
 /// A number of mpmath, with its `_mpf_`.
 pub(super) const MPF: &str = "mpmath.ctx_mp_python.mpf";
+/// A `Tuple` that holds Python objects (`Tuple(x, "a", sympify=False)`), which
+/// no expression can: see [`tuple_of`].
+pub(crate) const TUPLE: &str = "sympy.core.containers.Tuple";
+
+/// `Tuple(*items, sympify=False)`: an expression if all of the items are.
+pub(crate) fn tuple_of(items: Vec<Obj>) -> Obj {
+    let exprs: Option<Vec<crate::expr::Expr>> = items
+        .iter()
+        .map(|x| match x {
+            Obj::Expr(e) => Some(e.clone()),
+            _ => None,
+        })
+        .collect();
+    match exprs {
+        Some(v) => Obj::Expr(crate::construct::raw(crate::generated::ClassId::Tuple, v)),
+        None => Obj::Inst(Instance::plain(TUPLE, items)),
+    }
+}
+
+/// `self.args` of a `Tuple` that holds Python objects.
+fn raw_tuple(o: &Obj) -> Option<Obj> {
+    match o {
+        Obj::Inst(i) if i.is(TUPLE) => Some(i.base()),
+        _ => None,
+    }
+}
+
+/// A Python module, among the names that a lambda can see.
+pub(crate) const MODULE: &str = "builtins.module";
+
+pub(crate) fn module(name: &str) -> Obj {
+    Obj::Inst(Instance::with_base(MODULE, Obj::str(name)))
+}
+
+/// `module.name`
+fn module_attribute(module: &str, name: &str) -> Obj {
+    match (module, name) {
+        ("math" | "cmath" | "numpy", "pi") => Obj::Float(std::f64::consts::PI),
+        ("math" | "cmath" | "numpy", "e") => Obj::Float(std::f64::consts::E),
+        ("math" | "cmath" | "numpy", "inf") => Obj::Float(f64::INFINITY),
+        ("sympy.plotting.intervalmath", name) => super::dispatch::object(
+            &format!("sympy.plotting.intervalmath.lib_interval.{name}"),
+            false,
+        ),
+        _ => not_ported(format!("{module}.{name}")),
+    }
+}
+
+/// Arrays, which only `Prufer` holds here: their items and shape.
+pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
 
 /// Python's array: a list as the base, and its `typecode`.
 pub(crate) const ARRAY: &str = "array.array";
@@ -140,7 +190,7 @@ pub(super) fn forget() {
 }
 
 pub(super) fn is_basic(path: &str) -> bool {
-    PLAIN.contains(&path) || BASIC.contains(&path) || lie::is_basic(path)
+    path == TUPLE || PLAIN.contains(&path) || BASIC.contains(&path) || lie::is_basic(path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.
@@ -421,6 +471,14 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
 
 /// `o.name`; `None` if the general code answers.
 pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
+    if let Obj::Inst(i) = o
+        && i.is(MODULE)
+    {
+        let Obj::Str(module) = i.base() else {
+            unreachable!("module() stores the name")
+        };
+        return Some(module_attribute(&module, name));
+    }
     if let Some(i) = protocol::handles(o) {
         return Some(protocol::getattr(i, name));
     }
@@ -499,6 +557,13 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
 pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
     if let Some(o) = protocol::handles(o) {
         return protocol::subscript(o, i);
+    }
+    if let Some(args) = raw_tuple(o) {
+        return match i {
+            // Tuple.__getitem__ of a slice: Tuple(*...), which sympifies
+            Obj::Slice(_) => not_ported("a slice of a Tuple of Python objects"),
+            i => super::eval::subscript(&args, i),
+        };
     }
     if let Obj::Inst(c) = o
         && c.is(CYCLE)
@@ -616,6 +681,14 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             return free::eq(x, y);
         }
     }
+    // Tuple.__eq__: self.args == other, or Basic.__eq__
+    if let Some(x) = raw_tuple(a).or_else(|| raw_tuple(b)) {
+        let other = if raw_tuple(a).is_some() { b } else { a };
+        return match raw_tuple(other) {
+            Some(y) => super::eval::py_eq(&x, &y),
+            None => matches!(other, Obj::Tuple(_)) && super::eval::py_eq(&x, other),
+        };
+    }
     if let (Obj::Inst(x), Obj::Inst(y)) = (a, b) {
         if Rc::ptr_eq(x, y) {
             return true;
@@ -704,6 +777,9 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
     if let Some(i) = protocol::handles(o) {
         return protocol::contains(i, x);
     }
+    if let Some(args) = raw_tuple(o) {
+        return super::eval::contains(&args, x);
+    }
     if perm::array_form(o).is_some() {
         return iterate(o).iter().any(|i| super::eval::py_eq(i, x));
     }
@@ -748,6 +824,9 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
     }
     if let Some(i) = protocol::handles(o) {
         return protocol::iterate(i);
+    }
+    if let Some(args) = raw_tuple(o) {
+        return super::dispatch::iterate(&args);
     }
     if let Obj::Inst(i) = o
         && holds_set(o)
@@ -798,6 +877,9 @@ pub(super) fn len(o: &Obj) -> Obj {
             _ => not_ported(format!("len() of a {}", type_name(o))),
         });
     }
+    if raw_tuple(o).is_some() {
+        return int(iterate(o).len() as i64);
+    }
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
         _ if matches!(o, Obj::Expr(_)) => type_error("object of type 'Permutation' has no len()"),
@@ -820,6 +902,9 @@ pub(super) fn len(o: &Obj) -> Obj {
 pub(super) fn truthy(o: &Obj) -> bool {
     if let Some(i) = protocol::handles(o) {
         return protocol::truthy(i);
+    }
+    if let Some(args) = raw_tuple(o) {
+        return args.truthy();
     }
     match o {
         Obj::Inst(i) if holds_set(o) || i.is(FINITE_DENSITY) => return i.base().truthy(),

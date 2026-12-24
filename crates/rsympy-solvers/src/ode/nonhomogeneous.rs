@@ -278,7 +278,7 @@ pub(crate) fn _get_simplified_sol(sol: &Expr, func: &Expr, mut collectterms: Vec
     // so by the keys of their items
     let key = |(i, re, im): &Term| {
         let item = |e: &Expr| default_sort_key(e, None);
-        SortKey::Tuple(vec![item(&Expr::integer(*i)), item(re), item(im)])
+        SortKey::tuple(vec![item(&Expr::integer(*i)), item(re), item(im)])
     };
     let mut keyed: Vec<(SortKey, Term)> = collectterms.drain(..).map(|t| (key(&t), t)).collect();
     py_sort_by(&mut keyed, |a, b| key_lt(&a.0, &b.0));

@@ -52,12 +52,20 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     ..ObjectArea::NONE
 };
 
-fn call(target: &str, args: Args) -> Result<Obj, Args> {
+fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(path) = target.strip_prefix("sympy.physics.optics.") else {
         return Err(args);
     };
     Ok(match path.split_once('.') {
         Some(("medium", "Medium")) => medium::new(args),
+        Some(("medium", "MediumN")) => {
+            let [name, n] = args.bind(["name", "n"], 2);
+            medium::raw(C::MediumN, [name, n])
+        }
+        Some(("medium", "MediumPP")) => {
+            let [name, e, mu] = args.bind(["name", "permittivity", "permeability"], 3);
+            medium::raw(C::MediumPP, [name, e, mu])
+        }
         Some(("waves", "TWave")) => waves::new(args),
         Some(("gaussopt", "BeamParameter")) => gaussopt::new_beam(args),
         Some(("gaussopt", name)) => return gaussopt::function(name, args),

@@ -13,7 +13,7 @@ use crate::physics::py;
 const BASE: &str = "sympy.physics.mechanics.loads.LoadBase";
 pub(crate) const FORCE: &str = "sympy.physics.mechanics.loads.Force";
 pub(crate) const TORQUE: &str = "sympy.physics.mechanics.loads.Torque";
-const BODY: &str = "sympy.physics.mechanics.body_base.BodyBase";
+pub(crate) const BODY: &str = "sympy.physics.mechanics.body_base.BodyBase";
 pub(crate) const POINT: &str = "sympy.physics.vector.point.Point";
 pub(crate) const FRAME: &str = "sympy.physics.vector.frame.ReferenceFrame";
 pub(crate) const VECTOR: &str = "sympy.physics.vector.vector.Vector";

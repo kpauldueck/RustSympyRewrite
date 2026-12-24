@@ -157,8 +157,21 @@ pub enum SymbolExtra {
     System { system: Expr, index: i64 },
 }
 
+impl SymbolData {
+    /// `CoordinateSym._id`, all that its `__eq__` and `__hash__` look at.
+    pub(crate) fn coordinate(&self) -> Option<(u64, i64)> {
+        match self.extra.as_deref()? {
+            SymbolExtra::Coordinate { frame, index } => Some((*frame, *index)),
+            SymbolExtra::Pauli { .. } | SymbolExtra::System { .. } => None,
+        }
+    }
+}
+
 impl PartialEq for SymbolData {
     fn eq(&self, other: &SymbolData) -> bool {
+        if let (Some(a), Some(b)) = (self.coordinate(), other.coordinate()) {
+            return a == b;
+        }
         self.name == other.name
             && self.assumptions0 == other.assumptions0
             && self.other_assumptions == other.other_assumptions
@@ -179,6 +192,9 @@ impl Eq for SymbolData {}
 
 impl Hash for SymbolData {
     fn hash<H: Hasher>(&self, state: &mut H) {
+        if let Some(id) = self.coordinate() {
+            return id.hash(state);
+        }
         self.name.hash(state);
         self.assumptions0.hash(state);
         self.other_assumptions.hash(state);
