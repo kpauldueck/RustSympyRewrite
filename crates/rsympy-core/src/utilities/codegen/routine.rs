@@ -38,7 +38,7 @@ pub struct HashName {
 }
 
 impl HashName {
-    fn new(prefix: &'static str, expr: &Expr) -> Obj {
+    fn symbol(prefix: &'static str, expr: &Expr) -> Obj {
         // (the hash of an Integer is that of the int: itself, but for -1)
         if let Some(i) = expr
             .as_int()
@@ -279,7 +279,7 @@ pub(crate) fn output_argument(
 
 /// The `OutputArgument` of a matrix without a name.
 pub(crate) fn unnamed_output(expr: &Expr) -> Obj {
-    let name = HashName::new("out_", expr);
+    let name = HashName::symbol("out_", expr);
     let dims = dimensions(&Obj::Expr(expr.clone()));
     output_argument(
         false,
@@ -314,7 +314,7 @@ fn init_result(
         options.datatype = Some(Obj::Inst(get_default_datatype(&expr, false)));
     }
     let name = match name {
-        None => HashName::new("result_", &sympified(&expr)),
+        None => HashName::symbol("result_", &sympified(&expr)),
         Some(Obj::Str(s)) if is_matrix(&expr) => {
             let shape = shape_of(&expr);
             let [rows, cols] = &shape[..] else {

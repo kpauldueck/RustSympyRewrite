@@ -626,7 +626,7 @@ impl Parser<'_> {
                             self.expect(b')');
                             let at = at.as_i64().and_then(|i| usize::try_from(i).ok());
                             let at = at.expect("a place in the text");
-                            return Val::Obj(crate::parsing::stringio::StringIO::new(&text, at));
+                            return Val::Obj(crate::parsing::stringio::StringIO::object(&text, at));
                         }
                         "Array_" => {
                             self.expect(b'(');

@@ -20,7 +20,7 @@ pub struct StringIO {
 }
 
 impl StringIO {
-    pub fn new(text: &str, at: usize) -> Obj {
+    pub fn object(text: &str, at: usize) -> Obj {
         Obj::Py(Rc::new(StringIO {
             text: RefCell::new(text.chars().collect()),
             at: Cell::new(at),

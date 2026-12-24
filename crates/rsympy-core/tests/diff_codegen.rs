@@ -71,7 +71,7 @@ fn text(v: &Json) -> &str {
 
 fn call(path: &str, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     if path == "io.StringIO" {
-        return StringIO::new("", 0);
+        return StringIO::object("", 0);
     }
     let last = path.rsplit('.').next().expect("a name");
     let is_class = last.starts_with(|c: char| c.is_ascii_uppercase()) || last == "str";
