@@ -16,6 +16,8 @@
 pub(crate) mod anp;
 pub(crate) mod areas;
 pub(crate) mod calls;
+mod code_printer_members;
+pub(crate) mod code_printers;
 pub(crate) mod core;
 pub mod domainmatrix;
 mod generated_attributes;
@@ -34,6 +36,7 @@ pub(crate) mod numberfields;
 mod poly_dense;
 mod polymatrix;
 pub(crate) mod polyobj;
+pub(crate) mod printers;
 pub(crate) mod pyop;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
@@ -116,6 +119,7 @@ pub use namespace::Namespace;
 pub use pyobj::{Obj, PyIter};
 pub(crate) use routes_polyoptions::options_items;
 pub use routes_printing::doprint;
+pub(crate) use routes_printing::printer_object;
 pub(crate) use routes_sdm::order_option;
 
 /// `sympify(text)` of a Python string.

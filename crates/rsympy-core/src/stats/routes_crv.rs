@@ -215,6 +215,10 @@ pub(crate) fn new_object(module: &str, target: &str, mut args: Args) -> Result<O
     let Some(cls) = testing::class_by_path(target) else {
         return Err(args);
     };
+    if matches!(cls, C::ContinuousDomain | C::DiscreteDomain) {
+        // (RandomDomain.__new__, of `stats::routes`)
+        return Err(args);
+    }
     let names: &[&str] = match cls {
         C::ContinuousDistributionHandmade | C::DiscreteDistributionHandmade => &["pdf", "set"],
         C::FrechetDistribution => &["a", "s", "m"],

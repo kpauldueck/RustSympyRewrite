@@ -5,7 +5,7 @@ use super::innerproduct::inner;
 use super::tensorproduct::tensor;
 use super::{
     Module, Options, args_cnc, call, construct, doit, expr, is, is_bra, is_ket, is_operator,
-    lookup, option, or_not_implemented,
+    option, or_not_implemented,
 };
 use crate::basic::Pattern;
 use crate::concrete::{limits, variables, with_limits};
@@ -224,7 +224,7 @@ fn apply_mul(e: &Expr, options: &Options) -> Expr {
 
     // Now try to actually apply the operator and build an inner product.
     let ask = |x: &Expr, name: &str, y: &Expr| {
-        if !super::is_quantum(x) || lookup(x.cls(), name).is_none() {
+        if !super::is_quantum(x) || !super::has(x, name) {
             return None;
         }
         or_not_implemented(|| call(x, name, vec![Obj::Expr(y.clone())], options))

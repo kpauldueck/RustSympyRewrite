@@ -28,8 +28,8 @@ use crate::expr::Expr;
 use crate::functions::application::{undefined_function, with_imp};
 use crate::functions::imp::Imp;
 use crate::generated::{ClassId as C, Tag};
+use crate::printing::Obj as Setting;
 use crate::printing::codeprinter::CodePrinter;
-use crate::printing::{Obj as Setting, setting_from_py};
 use evaluator::{EvaluatorPrinter, flatten, is_deferred, iterable};
 use namespace::Layer;
 
@@ -138,13 +138,8 @@ impl Printer {
     /// The printer that `_EvaluatorPrinter(printer)` uses.
     fn new(printer: &Obj) -> Printer {
         let object = |o: Obj| match &o {
-            Obj::Printer(p) => {
-                let class = p.class.rsplit('.').next().expect("a name");
-                let settings = p
-                    .settings
-                    .iter()
-                    .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
-                Printer::Code(CodePrinter::new(class, settings.collect()))
+            Obj::Printer(p) if p.python.is_none() && CodePrinter::exists(p.code_name()) => {
+                Printer::Code(p.code_printer())
             }
             _ => Printer::Object(o),
         };

@@ -28,8 +28,8 @@ pub(crate) fn dual(e: &Expr) -> Expr {
 }
 
 /// `e.dual_class()`.
-pub(crate) fn dual_class(e: &Expr) -> C {
-    class_id(&class_call(e.cls(), "dual_class", &plain_args(vec![]))).expect("a class")
+pub(crate) fn dual_class(e: &Expr) -> Obj {
+    call(e, "dual_class", vec![], &vec![])
 }
 
 fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {

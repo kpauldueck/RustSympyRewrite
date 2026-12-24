@@ -11,6 +11,7 @@ use crate::expand::{expand_complex, expand_mul};
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::facts::Fact;
+use crate::functions::lambda::lambda;
 use crate::functions::{Hints, abs, call, exp, log, re};
 use crate::generated::ClassId as C;
 use crate::logic::boolalg::and;
@@ -18,6 +19,8 @@ use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::pyobj::Obj;
+use crate::polys::rationaltools::together;
+use crate::polys::rootoftools::{RootSum, root_sum};
 use crate::relational::{gts, lts};
 use crate::symbol::{dummy, dummy_with_index, symbol, wild};
 
@@ -580,7 +583,7 @@ pub fn inverse_laplace_transform_(
 }
 
 /// `_fast_inverse_laplace(e, s, t)`: the fast inverse Laplace transform of a
-/// rational function. (Its RootSum is not ported.)
+/// rational function, a RootSum in it included.
 pub fn fast_inverse_laplace(e: &Expr, sv: &Expr, t: &Expr) -> Expr {
     fn fail() -> ! {
         raise(ErrorKind::NotImplementedError, "")
@@ -617,6 +620,13 @@ pub fn fast_inverse_laplace(e: &Expr, sv: &Expr, t: &Expr) -> Expr {
         }
         fail()
     }
-    // (a RootSum is the one more case)
+    if let Some(r) = RootSum::of(e) {
+        let [variables, expr] = r.fun.args() else {
+            unreachable!("a Lambda has two args")
+        };
+        let answer = together(&ilt(expr), false, true);
+        let fun = lambda(variables, &answer);
+        return root_sum(&r.poly.expr(), Some(&|_| fun.clone()), None, true, false);
+    }
     fail()
 }

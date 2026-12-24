@@ -173,7 +173,7 @@ impl CodePrinter {
 
     /// `AbstractPythonCodePrinter._hprint_Pow(expr, rational, sqrt)`: this
     /// preprocesses the `sqrt` as math formatter and prints division.
-    fn print_python_Pow(&self, e: &Expr, rational: bool, sqrt: &str) -> String {
+    pub(crate) fn print_python_Pow(&self, e: &Expr, rational: bool, sqrt: &str) -> String {
         let (base, exp) = (e.arg(0), e.arg(1));
         if exp.is_cls(C::Half) && !rational {
             return self.python_call(sqrt, std::slice::from_ref(base));
@@ -415,16 +415,17 @@ impl CodePrinter {
                 let (variables, limits) = unpack_integral_limits(e);
                 // nicer (but not necessary) to prefer quad over nquad for 1D
                 // case
-                let (f, text) = match &*limits {
-                    [l] => ("scipy.integrate.quad", self.comma(l)),
-                    l => (
-                        "scipy.integrate.nquad",
-                        format!("({})", self.print_limits(l)),
-                    ),
+                let f = match limits.len() {
+                    1 => "scipy.integrate.quad",
+                    _ => "scipy.integrate.nquad",
+                };
+                let f = self.module_format(f);
+                let text = match &*limits {
+                    [l] => self.comma(l),
+                    l => format!("({})", self.print_limits(l)),
                 };
                 format!(
-                    "{}(lambda {}: {}, {text})[0]",
-                    self.module_format(f),
+                    "{f}(lambda {}: {}, {text})[0]",
                     self.comma(&variables),
                     self.print(e.arg(0))
                 )

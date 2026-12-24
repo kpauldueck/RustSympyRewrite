@@ -296,7 +296,7 @@ fn get_basis(o: &Obj, options: &Options) -> Obj {
             return Obj::None;
         }
         return match o {
-            Obj::Expr(e) if is_ket(e) => make_default(e.cls()),
+            Obj::Expr(e) if is_ket(e) => make_default(super::class_of(e)),
             Obj::Expr(e) if is_bra(e) => make_default(super::state::dual_class(e)),
             Obj::Expr(e) if is_operator(e) => operators_to_state(o, &vec![]),
             _ => Obj::None,
@@ -314,21 +314,21 @@ fn get_basis(o: &Obj, options: &Options) -> Obj {
     if operator {
         let state = operators_to_state(&basis, &vec![]);
         return match class_id(&state) {
-            Some(cls) => make_default(cls),
+            Some(_) => make_default(state),
             None => state,
         };
     }
     match class_id(&basis) {
-        Some(c) if is_subclass(c, "sympy.physics.quantum.state.StateBase") => make_default(c),
+        Some(c) if is_subclass(c, "sympy.physics.quantum.state.StateBase") => make_default(basis),
         _ => Obj::None,
     }
 }
 
 /// `_make_default(cls)`.
-fn make_default(cls: C) -> Obj {
-    match catch(|| construct_with(cls, &args(vec![], &vec![]))) {
+fn make_default(cls: Obj) -> Obj {
+    match catch(|| crate::parsing::eval::call(&cls, vec![], vec![])) {
         Ok(v) => v,
-        Err(e) if e.kind.is_subclass_of(ErrorKind::TypeError) => super::class_obj(cls),
+        Err(e) if e.kind.is_subclass_of(ErrorKind::TypeError) => cls,
         Err(e) => reraise(e),
     }
 }

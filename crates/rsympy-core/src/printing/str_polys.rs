@@ -18,6 +18,7 @@ use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::holonomic::ring::Ring;
 use crate::parsing::Obj;
 use crate::parsing::objects::perm::{cycle_array, cycle_text};
 use crate::parsing::protocol::{self, handles};
@@ -218,7 +219,15 @@ impl StrPrinter {
                     domains::name(&p.dom)
                 )
             }
+            // PolynomialRingBase.__str__
+            o if let Some(r) = Ring::of(o) => {
+                let gens: Vec<String> = r.gens.iter().map(super::str_of).collect();
+                format!("{}[{}]", domains::name(&r.dom), gens.join(","))
+            }
             Obj::Array(a) => a.borrow().text(&|o| self.print_obj(&super::obj_from_py(o))),
+            Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
+                self.print_obj(&obj_from_py(&m))
+            }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_sympystr", &print).unwrap_or_else(|| py::str(o))
@@ -393,7 +402,14 @@ impl LatexPrinter {
     pub(super) fn print_other(&self, o: &Obj) -> String {
         match o {
             Obj::Domain(k) => self.latex_domain(k),
+            Obj::Dmp(_) => no_ring(),
             Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
+            // _print_PolynomialRingBase
+            o if let Some(r) = Ring::of(o) => {
+                let gens: Vec<String> = r.gens.iter().map(|g| self.print(g)).collect();
+                let domain = self.latex_domain(&r.dom);
+                format!(r"{domain}\left[{}\right]", gens.join(", "))
+            }
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
             // _print_DiagramGrid
             Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
@@ -411,6 +427,9 @@ impl LatexPrinter {
                     "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
                     rows.join("\\\\\n")
                 )
+            }
+            Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
+                self.print_obj(&obj_from_py(&m))
             }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
@@ -563,12 +582,23 @@ impl PrettyPrinter {
     pub(super) fn print_other(&self, o: &Obj) -> Pict {
         match o {
             Obj::Domain(k) => self.pretty_domain(k),
+            Obj::Dmp(_) => no_ring(),
             // emptyPrinter
             Obj::Elem(e) if !matches!(e.1, El::Poly(_) | El::Frac(_)) => {
                 Pict::from(super::Obj::Other(o.clone()).py_str())
             }
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
+            }
+            // _print_PolynomialRingBase
+            o if let Some(r) = Ring::of(o) => {
+                let gens = r.gens.iter().map(Item::from).collect();
+                let how = Seq {
+                    left: "[",
+                    right: "]",
+                    ..SEQ
+                };
+                self.print_seq(gens, &how).left(self.pretty_domain(&r.dom))
             }
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
             // _print_DiagramGrid
@@ -582,6 +612,9 @@ impl PrettyPrinter {
                     .collect();
                 self.grid(&rows)
             }
+            Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
+                self.print_obj(&obj_from_py(&m))
+            }
             Obj::Inst(i) if handles(o).is_some() => {
                 protocol::pretty(i, self).unwrap_or_else(|| Pict::from(py::str(o)))
             }
@@ -592,4 +625,12 @@ impl PrettyPrinter {
             },
         }
     }
+}
+
+/// `_print_DMP` of the LaTeX and pretty printers: `if p.ring is not None`.
+fn no_ring() -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        "'DMP_Python' object has no attribute 'ring'",
+    )
 }

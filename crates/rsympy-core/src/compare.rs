@@ -849,7 +849,9 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
         | "Token._hashable_content"
         | "NoneToken._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
         // (its args are no args of Basic's)
-        "Hyper_Function._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
+        "Hyper_Function._hashable_content" | "G_Function._hashable_content" => {
+            e.args().iter().cloned().map(Hc::Basic).collect()
+        }
         "Pauli._hashable_content" => {
             let (i, label) = crate::physics::paulialgebra::index_and_label(e).expect("a Pauli");
             vec![Hc::Int(Int::from(i)), Hc::Str(label.to_string())]
@@ -1192,7 +1194,10 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
     if e.python().is_some() && e.is_a(Tag::Function) {
         return crate::functions::head_of(e).class_key();
     }
-    let n = if e.is_cls(C::Adjoint) || e.python().is_some() {
+    let n = if e.is_cls(C::Adjoint)
+        || e.python().is_some()
+        || matches!(e.data(), crate::expr::Data::Class(_))
+    {
         e.class_name()
     } else {
         n

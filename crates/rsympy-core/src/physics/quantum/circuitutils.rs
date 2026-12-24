@@ -133,6 +133,91 @@ fn convert_to_real_indices(seq: &[Obj], qubit_map: &Obj) -> Vec<Obj> {
         .collect()
 }
 
+/// The state of `convert_to_symbolic_indices(seq, start, gen, qubit_map)`,
+/// which its recursive calls hand on.
+struct Symbolic {
+    /// `cur_ndx`.
+    index: Obj,
+    /// `index_gen`.
+    numbers: Obj,
+    /// `ndx_map`: real indices by symbolic ones.
+    map: Vec<(Obj, Obj)>,
+}
+
+impl Symbolic {
+    fn new(start: Option<Obj>, gener: Option<Obj>, map: Vec<(Obj, Obj)>) -> Symbolic {
+        let f = dispatch::object("sympy.utilities.iterables.numbered_symbols", false);
+        let options = vec![
+            ("prefix".to_string(), Obj::str("i")),
+            ("start".to_string(), Obj::Int((-1).into())),
+        ];
+        let numbers = dispatch::call(&f, vec![], options);
+        let index = next(&numbers);
+        Symbolic {
+            index: start.unwrap_or(index),
+            numbers: gener.unwrap_or(numbers),
+            map,
+        }
+    }
+
+    fn convert(&mut self, seq: &[Obj]) -> Vec<Obj> {
+        // (what is inverted later in the dict wins)
+        let mut inverse: Vec<(Obj, Obj)> = invert(&self.map);
+        let mut out = vec![];
+        for item in seq {
+            let nested = match item {
+                Obj::Expr(e) if is_gate(e) || e.is_cls(C::Tuple) => Some(objs(e.args())),
+                Obj::Tuple(v) => Some(v.to_vec()),
+                _ => None,
+            };
+            let new = if let Some(v) = nested {
+                let v = self.convert(&v);
+                inverse = invert(&self.map);
+                match item {
+                    Obj::Expr(e) if is_gate(e) => construct_with(e.cls(), &args(v, &vec![])),
+                    _ => Obj::tuple(v),
+                }
+            } else if let Some((_, v)) = inverse.iter().find(|(k, _)| py_eq(k, item)).cloned() {
+                v
+            } else {
+                self.index = next(&self.numbers);
+                insert(&mut self.map, self.index.clone(), item.clone());
+                insert(&mut inverse, item.clone(), self.index.clone());
+                self.index.clone()
+            };
+            out.push(new);
+        }
+        out
+    }
+}
+
+/// `next(numbers)`.
+fn next(numbers: &Obj) -> Obj {
+    match numbers {
+        Obj::Iter(i) => i
+            .next()
+            .unwrap_or_else(|| not_ported("a generator that ends")),
+        _ => unreachable!("a generator"),
+    }
+}
+
+/// `d[k] = v`.
+fn insert(d: &mut Vec<(Obj, Obj)>, k: Obj, v: Obj) {
+    match d.iter_mut().find(|(x, _)| py_eq(x, &k)) {
+        Some(slot) => slot.1 = v,
+        None => d.push((k, v)),
+    }
+}
+
+/// `create_inverse_map(d)`.
+fn invert(d: &[(Obj, Obj)]) -> Vec<(Obj, Obj)> {
+    let mut out = vec![];
+    for (k, v) in d {
+        insert(&mut out, v.clone(), k.clone());
+    }
+    out
+}
+
 /// `default_sort_key` of tuples of expressions: their length, then their
 /// items' keys.
 fn sort_circuits(v: Vec<Vec<Expr>>) -> Vec<Vec<Expr>> {
@@ -245,7 +330,38 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
             };
             replace_subcircuit(&unpack(circuit?), &unpack(sub?), &replace, or_zero(pos))
         }
-        // convert_to_symbolic_indices: gives a generator back
+        "convert_to_symbolic_indices" => {
+            let [seq, start, gener, map] = a.bind(["seq", "start", "gen", "qubit_map"], 1);
+            let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
+            let start = match given(start) {
+                Some(Obj::Expr(e)) if e.is_Symbol() => Some(Obj::Expr(e)),
+                None => None,
+                Some(o) => type_error(format!("Expected Symbol for starting index, got {o:?}.")),
+            };
+            let gener = match given(gener) {
+                Some(o @ Obj::Iter(_)) => Some(o),
+                None => None,
+                Some(o) => type_error(format!("Expected a generator, got {o:?}.")),
+            };
+            let map = match given(map) {
+                Some(Obj::Dict(d)) => d
+                    .borrow()
+                    .iter()
+                    .map(|(k, v)| (k.clone(), sympify(v)))
+                    .collect(),
+                None => vec![],
+                Some(o) => type_error(format!("Expected dict for existing map, got {o:?}.")),
+            };
+            let seq = sequence(&unpack(seq?));
+            let mut state = Symbolic::new(start, gener, map);
+            let v = state.convert(&seq);
+            Obj::tuple(vec![
+                Obj::tuple(v),
+                Obj::dict(state.map),
+                state.index,
+                state.numbers,
+            ])
+        }
         "convert_to_real_indices" => {
             let [seq, map] = a.bind(["seq", "qubit_map"], 2);
             let Obj::Dict(map) = map? else {

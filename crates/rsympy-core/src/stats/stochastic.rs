@@ -756,7 +756,7 @@ pub(crate) fn process_probability(
     } else if p.is_a(Tag::CountingProcess) {
         counting_probability(condition, given_condition, evaluate)
     } else {
-        type_error("StochasticProcess.probability() takes 2 positional arguments")
+        raise(ErrorKind::NotImplementedError, "")
     }
 }
 
@@ -774,7 +774,10 @@ pub(crate) fn process_expectation(
     } else if p.is_a(Tag::CountingProcess) {
         counting_expectation(expr, condition, evaluate)
     } else {
-        type_error("StochasticProcess.expectation() takes 3 positional arguments")
+        raise(
+            ErrorKind::NotImplementedError,
+            "Abstract method for expectation queries.",
+        )
     }
 }
 
@@ -787,6 +790,24 @@ fn is_matrix_of(e: &Expr) -> bool {
 
 /// `self._extract_information(given_condition)`.
 fn extract_information(p: &Expr, given: Option<&Expr>) -> (Expr, Expr, Option<Expr>) {
+    if p.is_cls(C::MarkovProcess) {
+        let conditions = match given {
+            Some(g) if g.is_cls(C::And) => g.args(),
+            Some(g) => std::slice::from_ref(g),
+            None => &[],
+        };
+        if conditions.iter().any(is_matrix_of)
+            && conditions
+                .iter()
+                .any(|g| g.is_cls(C::StochasticStateSpaceOf))
+        {
+            not_ported("a bare MarkovProcess given its matrix and states");
+        }
+        raise(
+            ErrorKind::UnboundLocalError,
+            "cannot access local variable 'trans_probs'",
+        );
+    }
     let mut trans_probs = p.arg(2).clone();
     let mut state_index = p.arg(1).clone();
     let mut given = given.cloned();
@@ -2149,6 +2170,14 @@ pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
 /// [`new`] with Python objects; `None` for another number of arguments too.
 pub(crate) fn new_from(cls: C, args: &[Obj]) -> Option<Expr> {
     Some(match (cls, args) {
+        (
+            C::StochasticProcess
+            | C::DiscreteTimeStochasticProcess
+            | C::ContinuousTimeStochasticProcess
+            | C::MarkovProcess
+            | C::CountingProcess,
+            [sym, states @ ..],
+        ) if states.len() < 2 => base_process(cls, sym, states.first()),
         (C::RandomIndexedSymbol, [idx, ps @ ..]) if ps.len() < 2 => {
             let idx = sympify_expr(idx);
             if !(idx.is_cls(C::Indexed) || idx.is_a(Tag::Function)) {
