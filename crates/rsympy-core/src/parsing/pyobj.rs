@@ -57,6 +57,8 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// `gruntz.SubsSet`, a `dict` with an attribute `rewrites`.
+    SubsSet(Rc<crate::series::gruntz::SubsSet>),
     /// A `frozenset`.
     FrozenSet(Rc<Vec<Obj>>),
     /// A generator.
@@ -128,6 +130,7 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::SubsSet(s) => write!(f, "{s:?}"),
             Obj::FrozenSet(v) => write!(f, "frozenset({v:?})"),
             Obj::Iter(_) => f.write_str("<generator>"),
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
@@ -157,6 +160,11 @@ impl Obj {
 
     pub fn list(v: Vec<Obj>) -> Obj {
         Obj::List(Rc::new(RefCell::new(v)))
+    }
+
+    /// A generator of the items of `v`.
+    pub fn iter(v: impl Iterator<Item = Obj> + 'static) -> Obj {
+        Obj::Iter(Rc::new(PyIter::new(v)))
     }
 
     pub fn tuple(v: Vec<Obj>) -> Obj {
@@ -198,6 +206,7 @@ impl Obj {
             Obj::Dict(d) => !d.borrow().is_empty(),
             Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
             Obj::Slice(_) => true,
+            Obj::SubsSet(s) => !s.is_empty(),
             Obj::Expr(e) => match Poly::of(e) {
                 Some(p) => !p.rep.is_zero(),
                 None => e.truthy(),

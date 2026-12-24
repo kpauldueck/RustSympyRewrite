@@ -3,7 +3,7 @@
 
 use std::cell::OnceCell;
 
-use super::{half_i_pi, i_pi, int, one_arg, pi_times, sqrt, square, yes};
+use super::{half_i_pi, i_pi, int, one_arg, pi_times, series, sqrt, square, yes};
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -49,6 +49,12 @@ macro_rules! inverse_heads {
                     Some(o) if o.starts_with(concat!($name, ".")) => $eval_is(e.arg(0), fact),
                     _ => default_eval_is(e, fact),
                 }
+            }
+
+            crate::series::hooks::series_hooks! {
+                taylor_term = series::taylor_term;
+                nseries = series::inverse_nseries;
+                leading_term = series::inverse_leading_term;
             }
         }
     )*};

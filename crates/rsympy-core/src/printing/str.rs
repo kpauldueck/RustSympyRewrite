@@ -329,6 +329,7 @@ impl StrPrinter {
             "_print_FiniteSet" => self.print_FiniteSet(e),
             "_print_EmptySet"
             | "_print_UniversalSet"
+            | "_print_EmptySequence"
             | "_print_Naturals"
             | "_print_Naturals0"
             | "_print_Integers"

@@ -121,6 +121,7 @@
 //!   `transpose`, `adjoint`, the polar numbers;
 //! - `trigonometric`: the trigonometric functions and their inverses;
 //! - `hyperbolic`: the hyperbolic functions and their inverses;
+//! - `integers`: `floor`, `ceiling`, `frac`;
 //! - `integers`: `floor`, `ceiling`;
 //! - `factorials`: `functions.combinatorial.factorials`;
 //! - `combnumbers`: `functions.combinatorial.numbers`;
@@ -147,6 +148,7 @@ pub mod misc;
 pub mod named_polys;
 pub mod partitions;
 pub mod piecewise;
+mod piecewise_simplify;
 pub mod special;
 pub mod tensor;
 pub mod trigonometric;
@@ -453,7 +455,8 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_simplify(**kwargs)`.
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, opts: &crate::simplify::SimplifyOptions) -> Expr {
+        let _ = opts;
         let owner = hook_owner(self, Hook::EvalSimplify);
         not_ported(format!("{owner}._eval_simplify ({})", e.class_name()))
     }
@@ -577,7 +580,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::FloatFloor => &crate::printing::rust::FloatFloorHead,
         ClassId::FloatCeiling => &crate::printing::rust::FloatCeilingHead,
         ClassId::Ceiling => &integers::CeilingHead,
-        ClassId::Frac => &integers::FracHead,
+        ClassId::Frac => &integers::frac::FracHead,
         ClassId::Factorial => &factorials::FactorialHead,
         ClassId::Subfactorial => &factorials::SubfactorialHead,
         ClassId::Factorial2 => &factorials::Factorial2Head,
@@ -596,6 +599,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Heaviside => &delta::HeavisideHead,
         ClassId::KroneckerDelta => &tensor::KroneckerDeltaHead,
         ClassId::LeviCivita => &tensor::LeviCivitaHead,
+        ClassId::Coeff => &crate::series::formal::CoeffHead,
         ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
         ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
         ClassId::Fibonacci => &combnumbers::NumberHead(ClassId::Fibonacci),
@@ -706,6 +710,18 @@ one_argument! {
     sin => Sin,
     /// `cos(x)`.
     cos => Cos,
+    /// `tan(x)`.
+    tan => Tan,
+    /// `cot(x)`.
+    cot => Cot,
+    /// `sinh(x)`.
+    sinh => Sinh,
+    /// `cosh(x)`.
+    cosh => Cosh,
+    /// `tanh(x)`.
+    tanh => Tanh,
+    /// `coth(x)`.
+    coth => Coth,
     /// `floor(x)`.
     floor => Floor,
     /// `ceiling(x)`.
@@ -862,15 +878,11 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
                 ),
             );
         }
-        if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
-            let kinds = [ErrorKind::NotAlgebraic, ErrorKind::NotImplementedError];
-            let x = crate::symbol::dummy(Some("x"), &[]);
-            let found = catch_any(&kinds, || {
-                crate::polys::numberfields::minimal_polynomial(e, &x, true, None)
-            });
-            if found.is_ok_and(|p| p.is_Symbol()) {
-                return Some(false);
-            }
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true)
+            && !e.has_a(Tag::Function)
+            && crate::polyhooks::minimal_polynomial_is_symbol(e) == Some(true)
+        {
+            return Some(false);
         }
     }
     None
@@ -1112,6 +1124,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         "KroneckerDelta",
         piecewise::rewrite_kronecker_delta,
     ),
+    (
+        "PowerSet",
+        "FiniteSet",
+        crate::sets::power_set_rewrite_finite_set,
+    ),
+    (
+        "FiniteSet",
+        "PowerSet",
+        crate::sets::finite_set_rewrite_power_set,
+    ),
     ("And", "Nor", boolmap::and_rewrite_nor),
     ("Or", "Nand", boolmap::or_rewrite_nand),
     ("Xor", "Or", boolmap::xor_rewrite_or),
@@ -1137,10 +1159,10 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
-    ("floor", "frac", integers::rewrite_with_frac),
-    ("ceiling", "frac", integers::rewrite_with_frac),
-    ("frac", "floor", integers::frac_rewrite_floor),
-    ("frac", "ceiling", integers::frac_rewrite_ceiling),
+    ("floor", "frac", integers::frac::floor_as_frac),
+    ("ceiling", "frac", integers::frac::ceiling_as_frac),
+    ("frac", "floor", integers::frac::rewrite_as_floor),
+    ("frac", "ceiling", integers::frac::rewrite_as_ceiling),
     ("factorial", "gamma", factorials::factorial_rewrite_gamma),
     (
         "factorial",

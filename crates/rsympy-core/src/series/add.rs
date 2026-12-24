@@ -133,37 +133,3 @@ pub(super) fn eval_as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir
     }
     new_expr
 }
-
-/// `Add.extract_leading_order(symbols, point)`: the leading terms, each with
-/// its order.
-pub fn extract_leading_order(
-    e: &Expr,
-    symbols: &[Expr],
-    point: Option<&[Expr]>,
-) -> Vec<(Expr, Expr)> {
-    let zeros = vec![s::zero(); symbols.len()];
-    let point = point.filter(|p| !p.is_empty()).unwrap_or(&zeros);
-    let vp: Vec<Expr> = symbols
-        .iter()
-        .zip(point)
-        .map(|(v, p)| crate::derivative::pair(v, p))
-        .collect();
-    let mut lst: Vec<(Expr, Expr)> = Vec::new();
-    for ef in e.args() {
-        let of = order(ef, &vp);
-        if lst
-            .iter()
-            .any(|(_, o)| contains(o, &of) == Some(true) && *o != of)
-        {
-            continue;
-        }
-        let mut new_lst = vec![(ef.clone(), of.clone())];
-        for (e, o) in lst {
-            if !(contains(&of, &o) == Some(true) && o != of) {
-                new_lst.push((e, o));
-            }
-        }
-        lst = new_lst;
-    }
-    lst
-}

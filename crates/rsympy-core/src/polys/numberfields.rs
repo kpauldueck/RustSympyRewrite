@@ -227,7 +227,7 @@ fn separate_sq(p: &Expr) -> Option<Expr> {
 }
 
 /// `_minimal_polynomial_sq(p, n, x)`: of the n-th root of a sum of surds.
-fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr> {
+pub(crate) fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr> {
     if !n.is_Integer() || !ops::gt(n, &s::zero()).truthy() || !is_sum_surds(p) {
         return None;
     }

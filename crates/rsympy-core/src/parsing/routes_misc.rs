@@ -59,7 +59,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     Ok(match name {
         "normal" => {
             args.bind::<0>([], 0);
-            expr(crate::radsimp::normal(e))
+            expr(e.normal())
         }
         "collect" => {
             // collect(self, syms, func, evaluate, exact, distribute_order_term)
@@ -333,7 +333,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.simplify.sqrtdenest._sqrt_numeric_denest" => {
             let [a, b, r, d2] = args.bind(["a", "b", "r", "d2"], 4);
             let [a, b, r, d2] = [a, b, r, d2].map(|o| sympify_expr(&required(o)));
-            crate::sqrtdenest::numeric_denest(&a, &b, &r, &d2).map_or(Obj::None, expr)
+            crate::sqrtdenest::sqrt_numeric_denest(&a, &b, &r, &d2).map_or(Obj::None, expr)
         }
         _ => return Err(args),
     })

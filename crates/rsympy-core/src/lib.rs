@@ -18,8 +18,11 @@
 //! | [`ops`] | Python's binary operators on `Expr` (`__add__`, ...) |
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
+//! | [`cse`](mod@cse) | `simplify.cse_main`, `simplify.cse_opts` |
+//! | [`nsimplify`](mod@nsimplify), [`nc_simplify`](mod@nc_simplify) | `simplify.simplify`: these two functions |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`trigsimp`] | `simplify.trigsimp` |
 //! | [`epathtools`] | `simplify.epathtools` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
@@ -33,7 +36,9 @@
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
+//! | [`discrete`] | `sympy.discrete` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
+//! | [`random`] | `core.random`, and `core.numbers.comp` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
@@ -66,6 +71,7 @@ pub mod cse;
 pub mod ctx;
 pub(crate) mod delta;
 pub mod derivative;
+pub mod discrete;
 mod doit;
 pub mod epathtools;
 pub mod error;
@@ -73,6 +79,7 @@ pub mod evalf;
 pub mod expand;
 pub mod expr;
 pub mod exprtools;
+mod factor_nc;
 pub mod facts;
 mod free_symbols;
 pub mod fu;
@@ -92,6 +99,7 @@ mod generated_sets;
 mod generated_stats;
 pub mod geometry;
 pub mod inequalities;
+pub mod inequality;
 pub mod integrals;
 pub mod kind;
 pub mod limit;
@@ -101,6 +109,9 @@ pub mod matching;
 pub mod matrices;
 pub mod methods;
 pub mod mul;
+pub mod nc_simplify;
+pub mod nfloat;
+pub mod nsimplify;
 pub mod number_methods;
 pub mod numbers;
 pub mod numerically;
@@ -114,6 +125,7 @@ pub mod powsimp;
 pub mod printing;
 pub mod py;
 pub mod radsimp;
+pub mod random;
 pub mod relational;
 pub mod rewrite;
 pub mod rewrite_sums;

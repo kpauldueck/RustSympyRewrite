@@ -773,6 +773,38 @@ pub fn power_set(arg: &Expr) -> Expr {
     raw(C::PowerSet, vec![arg.clone()])
 }
 
+/// `PowerSet._eval_rewrite_as_FiniteSet(arg)`.
+pub(crate) fn power_set_rewrite_finite_set(
+    e: &Expr,
+    _args: &[Expr],
+    _h: &crate::functions::Hints,
+) -> Option<Expr> {
+    let arg = e.arg(0);
+    is_finite_flag(arg).then(|| powerset(arg))
+}
+
+/// `FiniteSet._eval_rewrite_as_PowerSet(*args)`.
+pub(crate) fn finite_set_rewrite_power_set(
+    e: &Expr,
+    args: &[Expr],
+    _h: &crate::functions::Hints,
+) -> Option<Expr> {
+    if !e.args().len().is_power_of_two() || !args.iter().all(|a| is_set(a) && is_finite_flag(a)) {
+        return None;
+    }
+    // max(args, key=len): the first of the largest
+    let mut biggest = &args[0];
+    for arg in args {
+        if arg.args().len() > biggest.args().len() {
+            biggest = arg;
+        }
+    }
+    if !powerset(biggest).args().iter().all(|s| args.contains(s)) {
+        return None;
+    }
+    Some(power_set(biggest))
+}
+
 /// `ComplexRegion(sets)`, `CartesianComplexRegion(sets)`.
 pub fn cartesian_complex_region(sets: &Expr) -> Expr {
     if *sets == raw(C::ProductSet, vec![reals(), reals()]) {

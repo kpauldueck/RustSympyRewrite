@@ -172,6 +172,8 @@ fn unported(what: impl std::fmt::Display) -> ! {
     rsympy::core::error::not_ported(what.to_string())
 }
 
+const SUBS_SET: &str = "sympy.series.gruntz.SubsSet";
+
 /// The object of a recorded value. Making it is no Python call.
 fn decode(j: &Json) -> Obj {
     ctx::without_warnings(|| decode_value(j))
@@ -235,6 +237,10 @@ fn decode_value(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
+        "obj" if v[0] == SUBS_SET => {
+            let text = v[1].as_str().expect("text");
+            Obj::SubsSet(Rc::new(testing::parse_subs_set(text)))
+        }
         "obj"
             if v[0]
                 .as_str()
@@ -422,6 +428,7 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [class, kind_text(k)]})
         }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
+        Obj::SubsSet(s) => json!({"obj": [SUBS_SET, testing::encode_subs_set(s)]}),
         Obj::Entry(e) => {
             let name = match e.target {
                 "object:SingletonRegistry" => "sympy.S",

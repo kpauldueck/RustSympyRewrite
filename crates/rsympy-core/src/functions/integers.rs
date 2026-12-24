@@ -1,8 +1,12 @@
 //! `sympy.functions.elementary.integers`: `floor` and `ceiling`
-//! (`RoundFunction`): `eval` and the assumption handlers.
+//! (`RoundFunction`), and `frac` (`frac`). The comparison methods of `floor`
+//! and `ceiling` are in [`crate::relational`], the series methods in
+//! `series`.
 //!
 //! A numerical part is rounded with `get_integer_part` ([`crate::evalf`]).
-//! `frac` is here too. The series methods are not ported.
+
+pub(crate) mod frac;
+mod series;
 
 use rsympy_num::Int;
 
@@ -34,6 +38,11 @@ impl Head for FloorHead {
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
         round_eval_is(e, fact)
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
+    }
 }
 
 impl Head for CeilingHead {
@@ -47,6 +56,11 @@ impl Head for CeilingHead {
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
         round_eval_is(e, fact)
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
     }
 }
 

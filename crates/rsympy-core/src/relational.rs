@@ -184,7 +184,7 @@ pub fn rich_method(a: &Expr, b: &Expr, op: CmpOp) -> Option<Expr> {
         "Tuple" => Some(tuple_rich(a, b, op)),
         "floor" => Some(round_rich(a, b, op, true)),
         "ceiling" => Some(round_rich(a, b, op, false)),
-        "frac" => Some(frac_rich(a, b, op)),
+        "frac" => Some(crate::functions::integers::frac::rich(a, b, op)),
         // FiniteSet.__lt__ etc.
         "FiniteSet" => {
             if !b.is_a(Tag::Set) {
@@ -203,7 +203,7 @@ pub fn rich_method(a: &Expr, b: &Expr, op: CmpOp) -> Option<Expr> {
     }
 }
 
-fn boolean(b: bool) -> Expr {
+pub(crate) fn boolean(b: bool) -> Expr {
     if b { s::true_() } else { s::false_() }
 }
 
@@ -863,7 +863,7 @@ pub fn binary_symbols(e: &Expr) -> Vec<Expr> {
 /// same, None if that cannot be decided (or `other` is not a Relational).
 pub fn equals(e: &Expr, other: &Expr) -> Option<bool> {
     if e.is_a(Tag::Expr) {
-        return expr_equals(e, other);
+        return crate::simplify::constant::equals(e, other);
     }
     if !e.is_a(Tag::Boolean) {
         raise(
@@ -936,68 +936,6 @@ fn side_equals(side: &Expr, other: &Expr) -> Option<bool> {
         );
     }
     equals(side, other)
-}
-
-/// `Expr.equals(self, other)`, as far as the difference is known to be
-/// zero, has no `Add` to simplify, evaluates to a number other than zero,
-/// or takes different values at 0 and 1 (what `is_constant` tries first).
-pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
-    if !other.is_a(Tag::Expr) {
-        return Some(false);
-    }
-    if e == other {
-        return Some(true);
-    }
-    let diff = ops::sub(e, other);
-    if diff.is_zero() == Some(true) {
-        return Some(true);
-    }
-    let simple = diff.is_Atom()
-        || (diff.is_Mul()
-            && diff.args().len() == 2
-            && diff.arg(0).is_Rational()
-            && diff.arg(1).is_Symbol());
-    if !simple && !takes_nonzero_value(&diff) {
-        not_ported("Expr.equals: simplify of the difference");
-    }
-    // if there is no expanding to be done after simplifying
-    // then this can't be a zero
-    Some(false)
-}
-
-/// Whether numerical evaluation tells that `diff` is not (identically)
-/// zero: a number with a significant value, or an expression whose values
-/// with 0 and with 1 for all its symbols differ.
-pub(crate) fn takes_nonzero_value(diff: &Expr) -> bool {
-    let nonzero = |d: &Expr| {
-        let v = crate::evalf::evalf(d, 2);
-        if d.is_comparable() {
-            return v.is_comparable() && v.is_zero() != Some(true);
-        }
-        // (a precision of 1: no significant digit)
-        let significant = |x: &Expr| {
-            x.is_zero() != Some(true)
-                && x.is_finite() == Some(true)
-                && crate::numbers::num_prec(x) != 1
-        };
-        crate::evalf::pure_complex(&v, false)
-            .is_some_and(|(re, im)| significant(&re) || significant(&im))
-    };
-    if diff.is_number() {
-        return nonzero(diff);
-    }
-    let free = diff.free_symbols();
-    if free.iter().any(|x| x.is_commutative() != Some(true)) {
-        return false;
-    }
-    let at = |v: &Expr| {
-        let rule = free.iter().map(|x| (x.clone(), v.clone())).collect();
-        diff.xreplace(&rule)
-    };
-    match crate::error::catch(|| ops::sub(&at(&s::zero()), &at(&s::one()))) {
-        Ok(d) => d.is_number() && nonzero(&d),
-        Err(_) => false,
-    }
 }
 
 /// `self._eval_simplify()` / `simplify(self)`.
@@ -1178,38 +1116,13 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     .map(|(s, o)| is_eq_exact(s, o).fuzzy_bool()),
             ))
         }
+        "integers(floor, Expr)" | "integers(ceiling, Basic)" | "integers(frac, Basic)" => {
+            crate::functions::integers::frac::eval_is_eq(lhs, rhs)
+        }
         "permutations(Permutation, Permutation)" => match (lhs.permutation(), rhs.permutation()) {
             (Some(a), Some(b)) if a.len() == b.len() => Fuzzy::Py(Some(a == b)),
             _ => Fuzzy::Py(None),
         },
-        // is_eq(lhs.rewrite(other), rhs) or is_eq(lhs.rewrite(frac), rhs)
-        "integers(floor, Expr)" | "integers(ceiling, Basic)" => {
-            use crate::functions::integers::{rewrite_as_other, rewrite_with_frac};
-            let none = crate::functions::Hints::default();
-            let other = rewrite_as_other(lhs, lhs.args(), &none).expect("a rewrite");
-            let first = is_eq_exact(&other, rhs);
-            if first.fuzzy_bool() == Some(true) {
-                return first;
-            }
-            let frac = rewrite_with_frac(lhs, lhs.args(), &none).expect("a rewrite");
-            is_eq_exact(&frac, rhs)
-        }
-        "integers(frac, Basic)" => {
-            use crate::functions::integers::{
-                frac_reached_by, frac_rewrite_ceiling, frac_rewrite_floor,
-            };
-            let none = crate::functions::Hints::default();
-            let same = [frac_rewrite_floor, frac_rewrite_ceiling]
-                .iter()
-                .any(|f| f(lhs, lhs.args(), &none).as_ref() == Some(rhs));
-            Fuzzy::Py(if same {
-                Some(true)
-            } else if rhs.is_extended_negative() == Some(true) || frac_reached_by(rhs) {
-                Some(false)
-            } else {
-                None
-            })
-        }
         "matexpr(MatrixExpr, Expr)" => Fuzzy::Py(Some(false)),
         "matexpr(MatrixExpr, MatrixExpr)" => {
             use crate::matrices::expressions as mex;

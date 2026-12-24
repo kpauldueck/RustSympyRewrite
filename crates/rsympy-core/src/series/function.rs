@@ -17,7 +17,7 @@ use super::outside::limit_at_zero;
 use super::protocol::{eval_nseries_to, nseries_to, taylor_term};
 
 /// The end of `range(.., n)`, which takes an int or an Integer.
-pub(super) fn range_stop(n: &Expr) -> i64 {
+pub(crate) fn range_stop(n: &Expr) -> i64 {
     let Some(n) = n.as_int() else {
         raise(
             ErrorKind::TypeError,
