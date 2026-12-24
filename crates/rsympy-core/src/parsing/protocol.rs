@@ -102,6 +102,7 @@ const AREAS: &[&ObjectArea] = &[
     &super::mixins::EVALF,
     &crate::printing::MATHML_OBJECTS,
     &crate::printing::PRINTER_OBJECTS,
+    &crate::printing::smtlib::OBJECTS,
     &crate::utilities::autowrap::OBJECTS,
     &crate::utilities::codegen::OBJECTS,
     &super::utilities::OBJECTS,

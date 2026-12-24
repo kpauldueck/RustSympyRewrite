@@ -452,8 +452,9 @@ fn call_smtlib(mut args: Args) -> Obj {
     ] = args.bind(names, 1);
     let strict = |o: &Obj| match o {
         // sympify(_, strict=True, evaluate=False, convert_xor=False)
-        Obj::Expr(e) => e.clone(),
-        o => super::eval::sympify_strict(o),
+        o if super::pyrun::is_basic_object(o) => o.clone(),
+        Obj::Expr(_) => o.clone(),
+        o => Obj::Expr(super::eval::sympify_strict(o)),
     };
     let exprs = match e.expect("required") {
         Obj::List(v) => v.borrow().iter().map(strict).collect(),

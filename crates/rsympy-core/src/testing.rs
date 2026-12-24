@@ -1192,8 +1192,9 @@ impl Parser<'_> {
             Val::Class(Pattern::Undef(f)) => Obj::UndefFunction(f),
             Val::Class(Pattern::Class(c)) => {
                 let name = CLASSES[c as usize].name;
+                // (a base class that `from sympy import *` does not give)
                 namespace::default_global_obj(name)
-                    .unwrap_or_else(|| not_ported(format!("the class {name} as a value")))
+                    .unwrap_or_else(|| dispatch::object(CLASSES[c as usize].path, true))
             }
             Val::Class(_) | Val::Property(_) => not_ported("a class or function as a value"),
             Val::Tuple(items) => Obj::tuple(items.into_iter().map(|x| self.object(x)).collect()),

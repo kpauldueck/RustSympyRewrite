@@ -14,7 +14,84 @@ use crate::numbers::s;
 use crate::parsing::eval::{basic_class, py_eq, sympify_strict};
 use crate::parsing::namespace::{NsKind, builtin};
 use crate::parsing::routes::{class_named, class_of};
+use crate::parsing::instance::Instance;
+use crate::parsing::protocol::ObjectArea;
 use crate::parsing::{Obj, dispatch};
+
+/// The printer, as an object of Python code's class gets it.
+const PRINTER: &str = "sympy.printing.smtlib.SMTLibPrinter";
+
+/// `SMTLibPrinter._s_expr`, for the methods `_smtlib` of Python code.
+pub(crate) static OBJECTS: ObjectArea = ObjectArea {
+    prefix: PRINTER,
+    method: |_, name, obj, args| {
+        (name == "_s_expr").then(|| {
+            let [op, items] = args.bind(["op", "args"], 2);
+            let p = SmtLibPrinter::of_object(obj);
+            let items = dispatch::iterate(&items.expect("required"));
+            let items: Vec<String> = items.iter().map(|x| p.print_object(x)).collect();
+            Obj::str(&s_expr(&name_in(&op.expect("required")), &items))
+        })
+    },
+    ..ObjectArea::NONE
+};
+
+/// One of the expressions of `smtlib_code`, which can be of a class of
+/// Python code.
+struct Given {
+    whole: Obj,
+    /// The expression itself, or those that the object is made of.
+    parts: Vec<Expr>,
+}
+
+impl Given {
+    fn new(whole: &Obj) -> Given {
+        fn add(parts: &mut Vec<Expr>, o: &Obj) {
+            match o {
+                Obj::Expr(e) => parts.push(e.clone()),
+                o => {
+                    let args = crate::parsing::eval::getattr(o, "args");
+                    dispatch::iterate(&args).iter().for_each(|x| add(parts, x));
+                }
+            }
+        }
+        let mut parts = Vec::new();
+        add(&mut parts, whole);
+        let whole = whole.clone();
+        Given { whole, parts }
+    }
+
+    /// The expression, if it is one of SymPy's own classes.
+    fn expr(&self) -> Option<&Expr> {
+        match &self.whole {
+            Obj::Expr(e) => Some(e),
+            _ => None,
+        }
+    }
+
+    /// `e.atoms(*types)`.
+    fn atoms(&self, types: &[Pattern]) -> Vec<Expr> {
+        let mut all: Vec<Expr> = Vec::new();
+        for x in self.parts.iter().flat_map(|e| atoms(e, types)) {
+            if !all.contains(&x) {
+                all.push(x);
+            }
+        }
+        all
+    }
+
+    /// `e.free_symbols`.
+    fn free_symbols(&self) -> Vec<Expr> {
+        match self.expr() {
+            Some(e) => e.free_symbols().into_iter().collect(),
+            None => {
+                let symbols = crate::parsing::eval::getattr(&self.whole, "free_symbols");
+                let symbols = dispatch::iterate(&symbols);
+                symbols.iter().map(sympify_strict).collect()
+            }
+        }
+    }
+}
 
 /// The default `known_functions` of a class, and of an instance of a class of
 /// predicates.
@@ -149,6 +226,38 @@ impl SmtLibPrinter {
         p
     }
 
+    /// The printer that [`SmtLibPrinter::object`] made an object of.
+    fn of_object(o: &Instance) -> SmtLibPrinter {
+        let table = |name| match o.get(name) {
+            Obj::Dict(d) => Some(d.borrow().clone()),
+            _ => None,
+        };
+        SmtLibPrinter {
+            precision: match o.get("precision") {
+                Obj::Int(p) => p.as_i64(),
+                _ => None,
+            },
+            known_types: table("_known_types").unwrap_or_default(),
+            known_constants: table("_known_constants").unwrap_or_default(),
+            known_functions: table("known_functions"),
+            symbol_table: table("symbol_table").unwrap_or_default(),
+        }
+    }
+
+    /// `self` for Python code.
+    fn object(&self) -> Obj {
+        let table = |t: &Table| Obj::dict(t.clone());
+        let optional = |o: Option<Obj>| o.unwrap_or(Obj::None);
+        let attributes = vec![
+            ("precision", optional(self.precision.map(|p| Obj::Int(p.into())))),
+            ("_known_types", table(&self.known_types)),
+            ("_known_constants", table(&self.known_constants)),
+            ("known_functions", optional(self.known_functions.as_ref().map(table))),
+            ("symbol_table", table(&self.symbol_table)),
+        ];
+        Obj::Inst(Instance::new(PRINTER, Obj::None, attributes))
+    }
+
     /// `self._known_functions.get(key)`.
     fn known(&self, key: &Obj) -> Option<String> {
         match (&self.known_functions, key) {
@@ -225,6 +334,10 @@ impl SmtLibPrinter {
             Obj::Float(_) => self.print(&sympify_strict(o)),
             Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::None => {
                 self.empty(&format!("{o:?}"), "object")
+            }
+            // (`printmethod`)
+            o if crate::parsing::pyrun::is_basic_object(o) && has_smtlib(o) => {
+                name_in(&dispatch::method(o, "_smtlib", vec![self.object()], vec![]))
             }
             o => not_ported(format!("{o:?} with the expressions of smtlib_code")),
         }
@@ -355,6 +468,12 @@ impl SmtLibPrinter {
     }
 }
 
+/// Whether the class of the object has a method for this printer.
+fn has_smtlib(o: &Obj) -> bool {
+    crate::parsing::printers::python_class(o)
+        .is_some_and(|c| crate::parsing::pyrun::own_attribute(&c, "_smtlib").is_some())
+}
+
 /// `type_signature.__args__`.
 fn signature(o: &Obj) -> Vec<Obj> {
     match o {
@@ -386,15 +505,15 @@ fn update(table: &mut Table, s: &Expr, inf: &Obj) {
 }
 
 /// `_auto_infer_smtlib_types(*exprs, symbol_table=symbol_table)`.
-fn infer_types(exprs: &[Expr], mut table: Table) -> Table {
+fn infer_types(exprs: &[Given], mut table: Table) -> Table {
     let [bool, int, float] = ["bool", "int", "float"].map(python_type);
     let all = |p: Pattern| {
-        let found = exprs.iter().map(|e| atoms(e, std::slice::from_ref(&p)));
+        let found = exprs.iter().map(|e| e.atoms(std::slice::from_ref(&p)));
         found.flatten().collect::<Vec<Expr>>()
     };
     let symbols = all(Pattern::Tag(Tag::Symbol));
     // EXPLICIT TYPES
-    for e in exprs.iter().filter(|e| e.is_Symbol()) {
+    for e in exprs.iter().filter_map(Given::expr).filter(|e| e.is_Symbol()) {
         update(&mut table, e, &bool);
     }
     for f in all(Pattern::Tag(Tag::BooleanFunction)) {
@@ -430,7 +549,7 @@ fn infer_types(exprs: &[Expr], mut table: Table) -> Table {
     // EQUALITY RELATION RULE
     let mut groups: Vec<Vec<Expr>> = exprs
         .iter()
-        .map(|e| atoms(e, &[Pattern::Class(C::Equality)]))
+        .map(|e| e.atoms(&[Pattern::Class(C::Equality)]))
         .collect();
     let sides = |groups: &[Vec<Expr>], i: usize| {
         let pairs = groups
@@ -541,7 +660,14 @@ fn declare(sym: &Expr, p: &SmtLibPrinter, options: &Options) -> Option<String> {
 
 /// `_auto_assert_smtlib(e, p, log_warn)`: the text of `e`, or `None` if it is
 /// no assertion.
-fn assert(e: &Expr, p: &SmtLibPrinter, options: &Options) -> Option<String> {
+fn assert(e: &Given, p: &SmtLibPrinter, options: &Options) -> Option<String> {
+    let Some(e) = e.expr() else {
+        let boolean = dispatch::object("sympy.logic.boolalg.Boolean", true);
+        if crate::parsing::pyrun::isinstance(&e.whole, &boolean) != Some(true) {
+            not_ported("an object of Python code's class that is no Boolean, in SMT");
+        }
+        return Some(s_expr("assert", &[p.print_object(&e.whole)]));
+    };
     let is_bool = |t: &Obj| py_eq(t, &python_type("bool"));
     if e.is_a(Tag::Boolean)
         || get(&p.symbol_table, &Obj::Expr(e.clone())).is_some_and(is_bool)
@@ -559,13 +685,15 @@ fn assert(e: &Expr, p: &SmtLibPrinter, options: &Options) -> Option<String> {
 }
 
 /// `smtlib_code(expr, **options)` for the expressions of a list (or for one).
-pub fn smtlib_code(exprs: &[Expr], options: &Options) -> String {
+pub fn smtlib_code(exprs: &[Obj], options: &Options) -> String {
+    let exprs: Vec<Given> = exprs.iter().map(Given::new).collect();
+    let exprs = &*exprs;
     let table = table_of(&options.symbol_table).unwrap_or_default();
     let mut p = SmtLibPrinter::new(options, infer_types(exprs, table));
 
     // [FALLBACK RULES]
     for e in exprs {
-        for x in atoms(e, &[Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::Function)]) {
+        for x in e.atoms(&[Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::Function)]) {
             let key = Obj::Expr(x.clone());
             if x.is_Symbol()
                 && get(&p.known_constants, &key).is_none()
@@ -604,7 +732,7 @@ pub fn smtlib_code(exprs: &[Expr], options: &Options) -> String {
                     constants.push((name, s));
                 }
             }
-            for f in atoms(e, &[Pattern::Tag(Tag::Function)]) {
+            for f in e.atoms(&[Pattern::Tag(Tag::Function)]) {
                 if p.knows_class(&f) || f.is_Piecewise() {
                     continue;
                 }
@@ -632,7 +760,7 @@ pub fn smtlib_code(exprs: &[Expr], options: &Options) -> String {
     declarations.sort();
     out.append(&mut declarations);
     for (e, text) in exprs.iter().zip(asserted) {
-        out.push(text.unwrap_or_else(|| p.print(e)));
+        out.push(text.unwrap_or_else(|| p.print_object(&e.whole)));
     }
     out.extend(options.suffix.iter().map(|o| p.print_object(o)));
     out.join("\n")

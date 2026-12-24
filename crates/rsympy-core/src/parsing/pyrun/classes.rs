@@ -458,7 +458,7 @@ pub(crate) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
 }
 
 /// Whether `o` is an object of a class derived from `Basic`.
-pub(in crate::parsing) fn is_basic_object(o: &Obj) -> bool {
+pub(crate) fn is_basic_object(o: &Obj) -> bool {
     class_of(o).is_some_and(|c| c.is_basic())
 }
 
@@ -693,6 +693,10 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 not_ported(format!(
                     "setting {name}, for which the class has its own code"
                 ));
+            }
+            // (what `args` gives)
+            if name == "_args" && c.is_basic() && matches!(v, Obj::Tuple(_)) {
+                return i.set_base(v);
             }
             i.set(name, v);
         }
