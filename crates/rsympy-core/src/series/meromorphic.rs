@@ -46,6 +46,9 @@ pub fn eval_is_meromorphic(e: &Expr, x: &Expr, a: &Expr) -> Option<bool> {
     match e.cls() {
         C::Piecewise => piecewise_is_meromorphic(e, x, a),
         C::Lowergamma | C::Uppergamma => incomplete_gamma_is_meromorphic(e, x, a),
+        _ if e.is_instance("sympy.functions.special.bessel.BesselBase") => {
+            bessel_is_meromorphic(e, x, a)
+        }
         _ if e.is_a(Tag::Function) => function_is_meromorphic(e, x, a),
         _ => expr_is_meromorphic(e, x),
     }
@@ -210,4 +213,24 @@ fn incomplete_gamma_is_meromorphic(e: &Expr, x: &Expr, a: &Expr) -> Option<bool>
     }
     let s0 = s.subs(x, a);
     fuzzy_and([s0.is_finite(), z0.is_finite(), fuzzy_not(z0.is_zero())])
+}
+
+/// `BesselBase._eval_is_meromorphic(x, a)`.
+fn bessel_is_meromorphic(e: &Expr, x: &Expr, a: &Expr) -> Option<bool> {
+    let (nu, z) = (e.arg(0), e.arg(1));
+    if nu.has(x) {
+        return Some(false);
+    }
+    if !yes(eval_is_meromorphic(z, x, a)) {
+        return None;
+    }
+    let z0 = z.subs(x, a);
+    let entire = matches!(
+        e.cls(),
+        C::Besselj | C::Besseli | C::Hn1 | C::Hn2 | C::Jn | C::Yn
+    );
+    if yes(nu.is_integer()) && (entire || !yes(nu.is_zero())) {
+        return fuzzy_not(z0.is_infinite());
+    }
+    fuzzy_not(fuzzy_or([z0.is_zero(), z0.is_infinite()]))
 }

@@ -321,6 +321,31 @@ macro_rules! series_hooks {
             f(e, x, n, logx, cdir)
         }
     };
+    // (for a method that also takes an `n` that is no int)
+    (@nseries_to $f:expr) => {
+        fn eval_nseries(
+            &self,
+            e: &Expr,
+            x: &Expr,
+            n: i64,
+            logx: Option<&Expr>,
+            cdir: &Expr,
+        ) -> Expr {
+            self.eval_nseries_to(e, x, &Expr::integer(n), logx, cdir)
+        }
+
+        fn eval_nseries_to(
+            &self,
+            e: &Expr,
+            x: &Expr,
+            n: &Expr,
+            logx: Option<&Expr>,
+            cdir: &Expr,
+        ) -> Expr {
+            let f: fn(&Expr, &Expr, &Expr, Option<&Expr>, &Expr) -> Expr = $f;
+            f(e, x, n, logx, cdir)
+        }
+    };
     (@leading_term $f:expr) => {
         fn eval_as_leading_term(
             &self,

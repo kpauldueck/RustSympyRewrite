@@ -284,8 +284,8 @@
     875
   ],
   "core/tests/test_function.py": [
-    54,
-    2084
+    55,
+    2085
   ],
   "core/tests/test_kind.py": [
     0,
@@ -448,8 +448,8 @@
     14109
   ],
   "functions/special/tests/test_bessel.py": [
-    15,
-    2505
+    28,
+    2617
   ],
   "functions/special/tests/test_beta_functions.py": [
     2,
@@ -464,12 +464,12 @@
     232
   ],
   "functions/special/tests/test_elliptic_integrals.py": [
-    2,
-    440
+    3,
+    443
   ],
   "functions/special/tests/test_error_functions.py": [
-    9,
-    2049
+    21,
+    2118
   ],
   "functions/special/tests/test_gamma_functions.py": [
     17,
@@ -477,15 +477,15 @@
   ],
   "functions/special/tests/test_hyper.py": [
     9,
-    1988
+    1990
   ],
   "functions/special/tests/test_mathieu.py": [
     4,
     45
   ],
   "functions/special/tests/test_singularity_functions.py": [
-    3,
-    208
+    5,
+    218
   ],
   "functions/special/tests/test_spec_polynomials.py": [
     9,
@@ -500,8 +500,8 @@
     98
   ],
   "functions/special/tests/test_zeta_functions.py": [
-    9,
-    643
+    10,
+    646
   ],
   "geometry/tests/test_curve.py": [
     0,
@@ -545,7 +545,7 @@
   ],
   "holonomic/tests/test_holonomic.py": [
     0,
-    1146
+    1149
   ],
   "holonomic/tests/test_recurrence.py": [
     0,
@@ -573,7 +573,7 @@
   ],
   "integrals/tests/test_laplace.py": [
     0,
-    1855
+    1856
   ],
   "integrals/tests/test_lineintegrals.py": [
     0,
@@ -585,7 +585,7 @@
   ],
   "integrals/tests/test_meijerint.py": [
     0,
-    1991
+    1992
   ],
   "integrals/tests/test_prde.py": [
     0,
@@ -613,7 +613,7 @@
   ],
   "integrals/tests/test_transforms.py": [
     0,
-    1144
+    1145
   ],
   "integrals/tests/test_trigonometry.py": [
     0,
@@ -1768,16 +1768,16 @@
     323
   ],
   "series/tests/test_gruntz.py": [
-    24,
-    723
+    25,
+    724
   ],
   "series/tests/test_kauers.py": [
     2,
     83
   ],
   "series/tests/test_limits.py": [
-    145,
-    2462
+    157,
+    2501
   ],
   "series/tests/test_limitseq.py": [
     9,
@@ -1885,7 +1885,7 @@
   ],
   "simplify/tests/test_simplify.py": [
     42,
-    3048
+    3058
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -2192,8 +2192,8 @@
     12058
   ],
   "utilities/tests/test_wester.py": [
-    132,
-    3872
+    134,
+    3876
   ],
   "vector/tests/test_coordsysrect.py": [
     0,
