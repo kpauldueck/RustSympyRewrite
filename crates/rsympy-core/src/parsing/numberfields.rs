@@ -27,7 +27,7 @@ use crate::polys::numberfields::utilities::{
 };
 use crate::polys::poly::Poly;
 
-use super::anp::{self, anp, anp_binop, as_anp};
+use super::anp::{self, anp, anp_binop, as_anp, to_anp};
 use super::areas::Area;
 use super::ast::Kind;
 use super::dispatch::{self, iterate};
@@ -655,10 +655,10 @@ fn module_method(m: &Module, name: &str, mut args: Args) -> Obj {
         }
         "element_from_ANP" if let Module::Power(p) = m => {
             let a = one(args, "a");
-            let Some(a) = as_anp(&a) else {
+            let Some((rep, modulus)) = to_anp(&a) else {
                 unknown(&a, "an ANP")
             };
-            element(p.element_from_anp(&a.rep.rep, &a.modulus.rep))
+            element(p.element_from_anp(&rep, &modulus))
         }
         "element_from_alg_num" if let Module::Power(p) = m => {
             element(from_alg_num(p, &one(args, "a")))
@@ -881,10 +881,10 @@ fn ideal_method(p: &PrimeIdeal, name: &str, mut args: Args) -> Obj {
         }
         "reduce_ANP" => {
             let a = one(args, "a");
-            let Some(a) = as_anp(&a) else {
+            let Some((rep, modulus)) = to_anp(&a) else {
                 unknown(&a, "an ANP")
             };
-            let e = (p.order.parent.power_basis()).element_from_anp(&a.rep.rep, &a.modulus.rep);
+            let e = (p.order.parent.power_basis()).element_from_anp(&rep, &modulus);
             let (rep, modulus) = p.as_submodule().reduce_element(&e).to_anp();
             anp(rep, modulus)
         }

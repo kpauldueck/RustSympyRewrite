@@ -1722,6 +1722,13 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o @ Obj::Elem(_) if type_name(&o) == "PythonMPQ" => {
                 super::dispatch::object("sympy.external.pythonmpq.PythonMPQ", true)
             }
+            o @ Obj::Elem(_) if type_name(&o) == "ANP" => {
+                super::dispatch::object("sympy.polys.polyclasses.ANP", true)
+            }
+            o @ Obj::Elem(_) if type_name(&o).starts_with("Gaussian") => {
+                let path = format!("sympy.polys.domains.gaussiandomains.{}", type_name(&o));
+                super::dispatch::object(&path, true)
+            }
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
@@ -1900,6 +1907,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 && let Some(x) = super::core::mpnum::py_float(&o) =>
             {
                 Obj::Float(x)
+            }
+            Obj::Elem(e) if name == "float" && matches!(e.1, rsympy_poly::El::Real(_)) => {
+                let x = super::eval::getattr(&Obj::Elem(e), "real");
+                Obj::Float(super::core::mpnum::py_float(&x).expect("an mpf"))
             }
             Obj::Str(s) if name == "float" => Obj::Float(super::lambdify::float_of_str(&s)),
             o if name == "float"

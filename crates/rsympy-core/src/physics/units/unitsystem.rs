@@ -305,6 +305,7 @@ fn text(system: &Rc<Inst>) -> Obj {
     let units: Vec<String> = tuple_items(&system.attr("_base_units"))
         .iter()
         .map(|d| match d {
+            Obj::Str(t) => t.to_string(),
             Obj::Expr(e) => e.to_string(),
             _ => not_ported("UnitSystem.__str__: a base unit that is no SymPy object"),
         })
@@ -318,6 +319,9 @@ fn repr(system: &Rc<Inst>) -> Obj {
         .iter()
         .map(|d| match d {
             Obj::Expr(e) => e.to_string(),
+            Obj::Str(t) if !t.contains(['\'', '\\']) && t.chars().all(|c| !c.is_control()) => {
+                format!("'{t}'")
+            }
             _ => not_ported("UnitSystem.__repr__: a base unit that is no SymPy object"),
         })
         .collect();

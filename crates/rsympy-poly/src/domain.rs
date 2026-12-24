@@ -510,7 +510,7 @@ impl Dom {
         self.unify(other)
     }
 
-    fn unify_composite(&self, other: &Dom) -> Dom {
+    pub fn unify_composite(&self, other: &Dom) -> Dom {
         let (k0, k1) = (self, other);
         if !k0.is_composite() && !k1.is_composite() {
             not_ported("Domain.unify, which calls itself without end here");

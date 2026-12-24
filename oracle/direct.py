@@ -43,9 +43,9 @@ LEFT_OUT = {"XFAIL", "SKIP", "slow", "tooslow", "nocache_fail"}
 HELPERS = ast.parse("""
 from sympy.core.parameters import _exp_is_pow
 
-def raises_(error, code):
+def raises_(error, code, *args, **kwargs):
     with raises(error):
-        code()
+        code(*args, **kwargs)
     return True
 
 def _both_exp_pow(func):
@@ -57,6 +57,8 @@ def _both_exp_pow(func):
     return func_wrap
 """).body
 NEEDS_PACKAGE = "needs a package"
+# What `skip` raises in a helper; no test of SymPy is about this error.
+SKIPPED = "MemoryError"
 
 
 def installed(name):
@@ -69,15 +71,17 @@ def installed(name):
 
 class Rewrite(ast.NodeTransformer):
     """What rsympy has no part of, in other words: it imports only at the top
-    of a file."""
+    of a file. `helper`: not in a test itself."""
 
-    def __init__(self):
+    def __init__(self, helper):
         self.imports = []
+        self.helper = helper
 
     def visit(self, node):
         made = super().visit(node)
         if isinstance(made, (ast.FunctionDef, ast.ClassDef)):
             made.imports = self.imports
+            made.decorator_list = [d for d in made.decorator_list if mark_name(d) != "skip_under_pyodide"]
         return made
 
     def visit_Import(self, node):
@@ -97,7 +101,7 @@ class Rewrite(ast.NodeTransformer):
     def visit_Call(self, node):
         self.generic_visit(node)
         name = getattr(node.func, "id", "")
-        if name == "raises" and len(node.args) == 2:
+        if name == "raises" and len(node.args) >= 2:
             node.func.id = "raises_"
         if name == "import_module" and node.args and isinstance(node.args[0], ast.Constant) \
                 and not installed(node.args[0].value):
@@ -107,7 +111,9 @@ class Rewrite(ast.NodeTransformer):
     def visit_Expr(self, node):
         self.generic_visit(node)
         if getattr(getattr(node.value, "func", None), "id", "") == "skip":
-            return ast.parse("raise ModuleNotFoundError").body[0]
+            if self.helper:
+                return ast.Raise(ast.Name(SKIPPED))
+            return ast.Return(ast.Constant(NEEDS_PACKAGE))
         return node
 
     def visit_With(self, node):
@@ -163,29 +169,78 @@ class Example:
         self.source = ast.unparse(ast.fix_missing_locations(node))
 
 
+def units_name(value):
+    """Where `sympy.physics.units` has this object, if a copy of it would be
+    another one: a unit system knows the state of the package, and a dimension
+    has a symbol that is not among its args."""
+    from sympy.physics import units
+    from sympy.physics.units import systems
+    from sympy.physics.units.definitions import dimension_definitions
+    from sympy.physics.units.systems import cgs
+
+    for module, names in ((systems, ("SI", "MKS", "MKSA", "natural")), (cgs, ("cgs_gauss",)),
+                          (dimension_definitions, vars(dimension_definitions).keys() & vars(units).keys())):
+        for name in names:
+            if getattr(module, name) is value:
+                return f"{module.__name__}.{name}"
+    return None
+
+
 def encoded(value):
     """`value` as `ask.rs` reads it, or None."""
+    if (name := units_name(value)) is not None:
+        return {"global": name}
     try:
         return codec.Codec().encode(value)
     except Exception:  # noqa: BLE001  (whatever it trips over)
         return None
 
 
+def changes(node, used):
+    """Whether this statement at the top of a file is a call that changes one
+    of the `used` names (`v.append(..)`, `exec(.., ENV)`) or some setting, or
+    a loop with one."""
+    if isinstance(node, ast.For):
+        return any(changes(n, used) for n in node.body)
+    if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)):
+        return False
+    call = node.value
+    owner = [call.func.value] if isinstance(call.func, ast.Attribute) else []
+    changed = {a.id for a in owner + call.args if isinstance(a, ast.Name)}
+    return changed & used if changed or call.args else True
+
+
 def needed(test, names, body):
     """The statements at the top of the file that this test and `names` make
     use of."""
     used, before = names_in(test) | names, None
+    if "eval" in used:
+        # (whatever the text names)
+        used |= {n for node in body if isinstance(node, ast.ImportFrom) for n in made_by(node) - {"*"}}
     while used != before:
         before = set(used)
         for node in body:
-            if made_by(node) & used:
+            if made_by(node) & used or changes(node, used):
                 used |= names_in(node)
     for node in body:
         star = isinstance(node, ast.ImportFrom) and node.names[0].name == "*"
-        if star or made_by(node) & used:
+        if star or made_by(node) & used or changes(node, used):
             if isinstance(node, (ast.Import, ast.ImportFrom)) and not star:
                 names = [a for a in node.names if (a.asname or a.name).split(".")[0] in used]
                 node = type(node)(**{**{f: getattr(node, f) for f in node._fields}, "names": names})
+            yield node
+
+
+def with_borrowed(body, name):
+    """These statements, with what they import from another test file written
+    out before them."""
+    for node in body:
+        if isinstance(node, ast.ImportFrom) and ".tests." in (node.module or "") and node.module != name:
+            names = {a.name for a in node.names}
+            other = ast.parse(pathlib.Path(importlib.import_module(node.module).__file__).read_text()).body
+            yield from (n for n in with_borrowed(other, node.module)
+                        if made_by(n) & names or not getattr(n, "name", "").startswith("test"))
+        else:
             yield node
 
 
@@ -196,8 +251,8 @@ def tests_of(path, name):
     if "disabled" in text and getattr(importlib.import_module(name), "disabled", False):
         text = "\n".join(f"def {n.name}(): skip('a package')" for n in ast.parse(text).body
                          if isinstance(n, ast.FunctionDef) and n.name.startswith("test"))
-    body = [Rewrite().visit(n) if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.Assign, ast.If, ast.With)) else pytest_import(n)
-            for n in ast.parse(text).body]
+    body = [Rewrite(not getattr(n, "name", "").startswith("test")).visit(n) if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.Assign, ast.If, ast.With)) else pytest_import(n)
+            for n in with_borrowed(ast.parse(text).body, name)]
     tests, helpers = [], list(HELPERS)
     for node in body:
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test"):
@@ -239,17 +294,20 @@ def outcome(missing, runs, got):
         return "cannot be given", " ".join(sorted(missing))
     if isinstance(got, str):
         return got, ""
+    needs = 0
     for i, a in enumerate(got):
         a = a or {}
+        if a.get("str") == NEEDS_PACKAGE or a.get("error") == SKIPPED and i >= len(got) - runs:
+            needs += 1
+            continue
         if "unported" in a:
             return "not ported", a["unported"]
-        if a.get("error") == "ModuleNotFoundError":  # (what `skip()` became)
-            return NEEDS_PACKAGE, ""
         if "error" in a:
             return "error", a["error"] + ("" if i >= len(got) - runs else " before the test")
         if "panic" in a:
             return "panic", a["panic"]
-    return "pass", ""
+    # (pytest counts the runs of a test one by one, and skips only these)
+    return (NEEDS_PACKAGE if needs == runs else "pass"), ""
 
 
 def explain(name, root):
