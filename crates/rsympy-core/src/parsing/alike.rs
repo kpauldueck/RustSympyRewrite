@@ -49,8 +49,10 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
             Obj::Elem(_) | Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Dmp(_) | Obj::Py(_),
             _,
         ) => {
-            let text =
-                |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+            let text = |o: &Obj| {
+                let t = crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+                t.map(|(class, t)| (class, crate::testing::number_objects(&t)))
+            };
             text(a).is_some_and(|x| text(b) == Some(x))
         }
         (Obj::Inst(x), Obj::Inst(y)) => instances(x, y),

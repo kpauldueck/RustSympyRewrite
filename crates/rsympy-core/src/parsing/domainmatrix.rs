@@ -10,6 +10,8 @@ use rsympy_poly::{Dom, El};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::matrices::{Mat, MatClass, sdm as storage};
+use crate::polys::DMP;
+use crate::polys::agca::extensions::finite_extension;
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{ex, ex_el, exraw_domain, to_sympy};
 use crate::polys::matrices::ddm::{self, Ddm, Rows};
@@ -18,6 +20,7 @@ use crate::polys::matrices::{
     DomainMatrix, Factors, Fmt, Rep, Shape, eigen, lll, normalforms, tolerated,
 };
 use crate::polys::options::Options;
+use crate::polys::poly::Poly;
 use crate::testing::{matrix_text, scalar_text};
 
 use super::areas::Area;
@@ -432,7 +435,7 @@ pub(crate) fn to_matrix(m: &DomainMatrix) -> Mat {
 // the matrices
 
 impl MatrixObj {
-    fn get(&self) -> DomainMatrix {
+    pub(super) fn get(&self) -> DomainMatrix {
         let m = self.m.borrow().clone();
         if !m.is_pure() {
             not_ported("computing with a matrix that holds elements of another domain");
@@ -1058,7 +1061,8 @@ impl PyObject for MatrixObj {
     }
 
     fn text(&self) -> String {
-        matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix)
+        super::routes_agca::matrix_text(self)
+            .unwrap_or_else(|| matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix))
     }
 
     fn eq(&self, other: &Obj) -> bool {
@@ -2036,12 +2040,46 @@ fn sparse_map(o: &Obj, k: Option<&Dom>) -> (Map, Dom) {
     (read_map(&k, o), k)
 }
 
-fn eigen_obj(a: &DomainMatrix) -> Obj {
-    let (rational, algebraic) = eigen::dom_eigenvects(a);
-    if !algebraic.is_empty() {
-        not_ported("dom_eigenvects: FiniteExtension objects");
+thread_local! {
+    /// The default of `l` in `dom_eigenvects(A, l=Dummy('lambda'))`.
+    static LAMBDA: Expr = crate::symbol::dummy(Some("lambda"), &[]);
+}
+
+/// The argument of `dom_eigenvects`. (Integers that a matrix over QQ holds
+/// become elements of QQ in every step of it.)
+fn eigen_matrix(o: &Obj) -> DomainMatrix {
+    if let Some(m) = as_matrix(o) {
+        let m = m.m.borrow();
+        if m.domain().is_qq() && !m.is_pure() {
+            let k = m.domain();
+            let row = |r: Vec<El>| r.iter().map(|e| k.convert(e, &Dom::ZZ)).collect();
+            let rows = m.to_list().into_iter().map(row).collect();
+            return DomainMatrix::dense(rows, m.shape(), k);
+        }
     }
+    need(Some(o.clone()))
+}
+
+fn eigen_obj(a: &DomainMatrix, l: Option<Obj>) -> Obj {
+    let (rational, algebraic) = eigen::dom_eigenvects(a);
     let k = a.domain();
+    let several = |a: eigen::Algebraic| {
+        let l = match &l {
+            Some(l) => sympify_expr(l),
+            None => LAMBDA.with(Expr::clone),
+        };
+        let minpoly = Poly::new(DMP::new(a.minpoly, k, 0), vec![l]);
+        let field = finite_extension(&minpoly);
+        let shape = (a.vectors.len(), a.vectors.first().map_or(0, Vec::len));
+        let row = |r: Vec<Vec<El>>| r.into_iter().map(El::Ext).collect();
+        let rows = a.vectors.into_iter().map(row).collect();
+        Obj::tuple(vec![
+            Obj::Domain(field.clone()),
+            Obj::Expr(minpoly.expr()),
+            Obj::Int(a.multiplicity.into()),
+            wrap(DomainMatrix::dense(rows, shape, &field)),
+        ])
+    };
     let one = |r: eigen::Rational| {
         Obj::tuple(vec![
             Obj::Domain(k.clone()),
@@ -2052,7 +2090,7 @@ fn eigen_obj(a: &DomainMatrix) -> Obj {
     };
     Obj::tuple(vec![
         Obj::list(rational.into_iter().map(one).collect()),
-        Obj::list(vec![]),
+        Obj::list(algebraic.into_iter().map(several).collect()),
     ])
 }
 
@@ -2206,41 +2244,88 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "eigen.dom_eigenvects_to_sympy" => {
-            let [r, a, m] = args.bind(["rational", "algebraic", "Matrix"], 3);
-            eigen_to_sympy(&required(r), &required(a), &required(m))
+            let names = ["rational_eigenvects", "algebraic_eigenvects", "Matrix"];
+            let options = args
+                .kw
+                .extract_if(.., |(k, _)| !names.contains(&k.as_str()));
+            let options = options.collect();
+            let [r, a, m] = args.bind(names, 3);
+            eigen_to_sympy(&required(r), &required(a), &required(m), options)
         }
         "eigen.dom_eigenvects" => {
-            let [a, _l] = args.bind(["A", "l"], 1);
-            eigen_obj(&need(a))
+            let [a, l] = args.bind(["A", "l"], 1);
+            eigen_obj(&eigen_matrix(&required(a)), l)
         }
         _ => return Err(args),
     })
 }
 
-/// `dom_eigenvects_to_sympy(rational, algebraic, Matrix)`.
-fn eigen_to_sympy(rational: &Obj, algebraic: &Obj, matrix: &Obj) -> Obj {
-    if !dispatch::iterate(algebraic).is_empty() {
-        not_ported("dom_eigenvects_to_sympy with algebraic eigenvalues");
-    }
-    let one = |o: &Obj| {
-        let Some([k, value, multiplicity, vectors]) =
-            items(o).and_then(|v| <[Obj; 4]>::try_from(v).ok())
-        else {
-            type_error("expected an eigenvalue")
-        };
-        let k = domain_of(&k);
-        let vectors = need(Some(vectors)).to_list();
-        let vector = |v: &Vec<El>| {
-            let v = v.iter().map(|e| Obj::Expr(to_sympy(&k, e))).collect();
-            dispatch::call(matrix, vec![Obj::list(v)], vec![])
-        };
-        Obj::tuple(vec![
-            Obj::Expr(to_sympy(&k, &element(&k, &value))),
-            multiplicity,
-            Obj::list(vectors.iter().map(vector).collect()),
-        ])
+/// `dom_eigenvects_to_sympy(rational, algebraic, Matrix, **options)`; the
+/// options are those of `roots`.
+fn eigen_to_sympy(
+    rational: &Obj,
+    algebraic: &Obj,
+    matrix: &Obj,
+    options: Vec<(String, Obj)>,
+) -> Obj {
+    let parts = |o: &Obj| {
+        items(o)
+            .and_then(|v| <[Obj; 4]>::try_from(v).ok())
+            .unwrap_or_else(|| type_error("expected an eigenvalue"))
     };
-    Obj::list(dispatch::iterate(rational).iter().map(one).collect())
+    let column = |v: &mut dyn Iterator<Item = Expr>| {
+        let v = Obj::list(v.map(Obj::Expr).collect());
+        dispatch::call(matrix, vec![v], vec![])
+    };
+    let mut result = vec![];
+    for o in dispatch::iterate(rational) {
+        let [k, value, multiplicity, vectors] = parts(&o);
+        let k = domain_of(&k);
+        let value = Obj::Expr(to_sympy(&k, &element(&k, &value)));
+        let vectors = need(Some(vectors)).to_list();
+        let vector = |v: &Vec<El>| column(&mut v.iter().map(|e| to_sympy(&k, e)));
+        let vectors = Obj::list(vectors.iter().map(vector).collect());
+        result.push(Obj::tuple(vec![value, multiplicity, vectors]));
+    }
+    for o in dispatch::iterate(algebraic) {
+        let [k, minpoly, multiplicity, vectors] = parts(&o);
+        let k = domain_of(&k);
+        let minpoly = sympify_expr(&minpoly);
+        let Some(p) = Poly::of(&minpoly) else {
+            not_ported("a minimal polynomial that is no Poly")
+        };
+        let l = &p.gens[0];
+        let vectors = need(Some(vectors)).to_list();
+        let vectors: Vec<Vec<Expr>> = vectors
+            .iter()
+            .map(|v| v.iter().map(|e| to_sympy(&k, e)).collect())
+            .collect();
+        let f = p.as_expr();
+        let call = |name: &str, args: Vec<Obj>, options| {
+            dispatch::call(&dispatch::object(name, false), args, options)
+        };
+        let args = vec![Obj::Expr(f.clone()), Obj::Expr(l.clone())];
+        let mut values = dispatch::iterate(&call(
+            "sympy.polys.polyroots.roots",
+            args.clone(),
+            options.clone(),
+        ));
+        let degree = p.degree(0).unwrap_or(0);
+        if values.len() as i64 != degree {
+            let root = |i| {
+                let args = args.iter().cloned().chain([Obj::Int(i)]).collect();
+                call("sympy.polys.rootoftools.ComplexRootOf", args, vec![])
+            };
+            values = (0..degree).map(|i| root(i.into())).collect();
+        }
+        for value in values {
+            let e = sympify_expr(&value);
+            let vector = |v: &Vec<Expr>| column(&mut v.iter().map(|x| x.subs(l, &e)));
+            let vectors = Obj::list(vectors.iter().map(vector).collect());
+            result.push(Obj::tuple(vec![value, multiplicity.clone(), vectors]));
+        }
+    }
+    Obj::list(result)
 }
 
 fn modulus_of_another_type(a: &DomainMatrix) -> ! {

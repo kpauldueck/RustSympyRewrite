@@ -4,10 +4,8 @@
 
 use std::rc::Rc;
 
-use rsympy_poly::densearith::*;
 use rsympy_poly::densebasic::*;
-use rsympy_poly::euclidtools::dmp_cancel_include;
-use rsympy_poly::{Dmp, Dom, El, Order};
+use rsympy_poly::{Dmp, Dom, Order};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
@@ -17,6 +15,8 @@ use crate::polys::DMP;
 use crate::polys::domains;
 use crate::polys::options::Options;
 use crate::polys::polyutils::{dict_from_expr, expr_from_dict};
+
+pub(crate) use crate::polys::dmf::Dmf;
 
 pub(crate) const RING: &str = "sympy.polys.domains.old_polynomialring.GlobalPolynomialRing";
 
@@ -157,11 +157,11 @@ impl Ring {
     // the field of fractions, `self.get_field()`
 
     pub fn frac_zero(&self) -> Dmf {
-        Dmf::raw(dmp_zero(self.lev()), None, self.lev(), &self.dom)
+        Dmf::zero(self.lev(), &self.dom)
     }
 
     pub fn frac_one(&self) -> Dmf {
-        Dmf::raw(dmp_one(self.lev(), &self.dom), None, self.lev(), &self.dom)
+        Dmf::one(self.lev(), &self.dom)
     }
 
     /// `K.new(rep)`.
@@ -179,138 +179,6 @@ impl Ring {
         let (p, q) = e.as_numer_denom();
         let part = |e: &Expr| dmp_from_dict(&self.dict(e), self.lev(), &self.dom);
         self.frac_of(part(&p), part(&q)).cancel()
-    }
-}
-
-/// `sympy.polys.polyclasses.DMF`: a fraction of dense polynomials.
-#[derive(Clone, Debug)]
-pub(crate) struct Dmf {
-    pub num: Dmp,
-    pub den: Dmp,
-    pub lev: usize,
-    pub dom: Dom,
-}
-
-impl Dmf {
-    /// `DMF.new((num, den), dom, lev)`; no `den` stands for one.
-    fn raw(num: Dmp, den: Option<Dmp>, lev: usize, dom: &Dom) -> Dmf {
-        let (num, den) = match den {
-            None => (num, dmp_one(lev, dom)),
-            Some(den) => {
-                if dmp_zero_p(&den, lev) {
-                    raise(ErrorKind::ZeroDivisionError, "fraction denominator");
-                }
-                if dmp_zero_p(&num, lev) {
-                    (num, dmp_one(lev, dom))
-                } else if dom.is_negative(&dmp_ground_lc(&den, lev, dom)) {
-                    (dmp_neg(&num, lev, dom), dmp_neg(&den, lev, dom))
-                } else {
-                    (num, den)
-                }
-            }
-        };
-        Dmf {
-            num,
-            den,
-            lev,
-            dom: dom.clone(),
-        }
-    }
-
-    /// `DMF((num, den), dom, lev)`.
-    fn make(num: Dmp, den: Option<Dmp>, lev: usize, dom: &Dom) -> Dmf {
-        let f = Dmf::raw(num, den, lev, dom);
-        let (num, den) = dmp_cancel_include(&f.num, &f.den, lev, dom);
-        Dmf { num, den, ..f }
-    }
-
-    /// `f.per(num, den)`.
-    fn per(&self, num: Dmp, den: Dmp) -> Dmf {
-        if dmp_zero_p(&den, self.lev) {
-            raise(ErrorKind::ZeroDivisionError, "fraction denominator");
-        }
-        let (num, den) = dmp_cancel_include(&num, &den, self.lev, &self.dom);
-        Dmf::raw(num, Some(den), self.lev, &self.dom)
-    }
-
-    fn poly(&self, rep: &Dmp) -> DMP {
-        DMP::new(rep.clone(), &self.dom, self.lev)
-    }
-
-    pub fn numer(&self) -> DMP {
-        self.poly(&self.num)
-    }
-
-    pub fn denom(&self) -> DMP {
-        self.poly(&self.den)
-    }
-
-    pub fn is_zero(&self) -> bool {
-        dmp_zero_p(&self.num, self.lev)
-    }
-
-    fn times(&self, a: &Dmp, b: &Dmp) -> Dmp {
-        dmp_mul(a, b, self.lev, &self.dom)
-    }
-
-    fn cancel(&self) -> Dmf {
-        self.per(self.num.clone(), self.den.clone())
-    }
-
-    pub fn neg(&self) -> Dmf {
-        let num = dmp_neg(&self.num, self.lev, &self.dom);
-        Dmf::raw(num, Some(self.den.clone()), self.lev, &self.dom)
-    }
-
-    pub fn add(&self, g: &Dmf) -> Dmf {
-        let (a, b) = (self.times(&self.num, &g.den), self.times(&self.den, &g.num));
-        self.per(
-            dmp_add(&a, &b, self.lev, &self.dom),
-            self.times(&self.den, &g.den),
-        )
-    }
-
-    pub fn sub(&self, g: &Dmf) -> Dmf {
-        let (a, b) = (self.times(&self.num, &g.den), self.times(&self.den, &g.num));
-        self.per(
-            dmp_sub(&a, &b, self.lev, &self.dom),
-            self.times(&self.den, &g.den),
-        )
-    }
-
-    pub fn mul(&self, g: &Dmf) -> Dmf {
-        self.per(self.times(&self.num, &g.num), self.times(&self.den, &g.den))
-    }
-
-    pub fn div(&self, g: &Dmf) -> Dmf {
-        self.per(self.times(&self.num, &g.den), self.times(&self.den, &g.num))
-    }
-
-    /// `f**-1`.
-    fn inv(&self) -> Dmf {
-        Dmf::raw(
-            self.den.clone(),
-            Some(self.num.clone()),
-            self.lev,
-            &self.dom,
-        )
-    }
-
-    /// `DMFdiff(self, K)`.
-    pub fn diff(&self) -> Dmf {
-        let (p, q) = (self.numer(), self.denom());
-        let num = p.neg().mul(&q.diff(1, 0)).add(&q.mul(&p.diff(1, 0)));
-        Dmf::make(num.rep, Some(q.pow(2).rep), self.lev, &self.dom)
-    }
-
-    /// The coefficients of numerator and denominator from the constant
-    /// ones up.
-    pub fn coefficients(&self) -> (Vec<El>, Vec<El>) {
-        if self.lev != 0 {
-            not_ported("DMFsubs of a fraction in more than one variable");
-        }
-        let up = |p: &Dmp| p.iter().rev().cloned().collect();
-        (up(&self.num), up(&self.den))
     }
 }
 

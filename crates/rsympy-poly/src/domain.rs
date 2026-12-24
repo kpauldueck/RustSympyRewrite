@@ -21,6 +21,7 @@ use crate::densearith::{dup_add, dup_mul, dup_neg, dup_rem, dup_sub};
 use crate::densebasic::dup_strip;
 use crate::el::{Dup, El, Obj};
 use crate::error::{Kind, catch, not_ported, raise};
+use crate::extension::ExtField;
 use crate::fields::{self, FracElem};
 use crate::galoistools as gf;
 use crate::rings::{PolyElem, PolyRing};
@@ -74,6 +75,11 @@ pub trait ExOps: Send + Sync {
     fn below_zero(&self, _k: &Dom, _a: &El) -> Option<bool> {
         None
     }
+    /// Compares the moduli of two extensions, `Poly` objects, as `ordered`
+    /// does.
+    fn modulus_cmp(&self, _a: &ExtField, _b: &ExtField) -> Ordering {
+        not_ported("comparing the moduli of two extensions")
+    }
     /// `K.from_sympy(a)`.
     #[allow(clippy::wrong_self_convention)] // the name in SymPy
     fn from_sympy(&self, k: &Dom, a: &Obj) -> El;
@@ -120,6 +126,8 @@ pub enum Dom {
     /// `ComplexField(prec)`.
     CC(i64),
     Alg(Arc<AlgField>),
+    /// `FiniteExtension(mod)`.
+    Ext(Arc<ExtField>),
     /// `PolynomialRing(ring)`.
     Poly(Arc<PolyRing>),
     /// `FractionField(field)`; the field is known by its ring.
@@ -140,6 +148,7 @@ impl PartialEq for Dom {
             (Dom::FF(a), Dom::FF(b)) => a.modulus == b.modulus,
             (Dom::RR(a), Dom::RR(b)) | (Dom::CC(a), Dom::CC(b)) => a == b,
             (Dom::Alg(a), Dom::Alg(b)) => Arc::ptr_eq(a, b) || a.ext == b.ext,
+            (Dom::Ext(a), Dom::Ext(b)) => Arc::ptr_eq(a, b) || a == b,
             (Dom::Poly(a), Dom::Poly(b)) | (Dom::Frac(a), Dom::Frac(b)) => {
                 Arc::ptr_eq(a, b) || a == b
             }
@@ -157,6 +166,7 @@ impl Hash for Dom {
             Dom::FF(a) => a.modulus.hash(h),
             Dom::RR(p) | Dom::CC(p) => p.hash(h),
             Dom::Alg(a) => a.ext.hash(h),
+            Dom::Ext(a) => a.modulus.hash(h),
             Dom::Poly(r) | Dom::Frac(r) => r.hash(h),
             _ => {}
         }
@@ -246,6 +256,7 @@ impl Dom {
             Dom::RR(_) => "RR".into(),
             Dom::CC(_) => "CC".into(),
             Dom::Alg(a) => format!("QQ<{}>", a.ext),
+            Dom::Ext(a) => format!("{a:?}"),
             Dom::Poly(r) => format!("{}[{}]", r.domain.name(), gens(r).join(",")),
             Dom::Frac(r) => format!("{}({})", r.domain.name(), gens(r).join(",")),
             Dom::EX(_) => "EX".into(),
@@ -276,6 +287,10 @@ impl Dom {
     pub fn is_alg(&self) -> bool {
         matches!(self, Dom::Alg(_))
     }
+    /// `is_FiniteExtension`.
+    pub fn is_ext(&self) -> bool {
+        matches!(self, Dom::Ext(_))
+    }
     pub fn is_poly(&self) -> bool {
         matches!(self, Dom::Poly(_))
     }
@@ -295,7 +310,7 @@ impl Dom {
     pub fn is_numerical(&self) -> bool {
         !matches!(
             self,
-            Dom::Poly(_) | Dom::Frac(_) | Dom::EX(_) | Dom::EXRAW(_)
+            Dom::Poly(_) | Dom::Frac(_) | Dom::EX(_) | Dom::EXRAW(_) | Dom::Ext(_)
         )
     }
     pub fn is_field(&self) -> bool {
@@ -304,6 +319,7 @@ impl Dom {
             Dom::FF(f) => *f
                 .is_field
                 .get_or_init(|| rsympy_ntheory::isprime(&f.modulus)),
+            Dom::Ext(e) => e.is_field(),
             _ => true,
         }
     }
@@ -321,11 +337,11 @@ impl Dom {
         )
     }
     pub fn has_assoc_field(&self) -> bool {
-        true
+        !self.is_ext()
     }
     pub fn is_pid(&self) -> bool {
         match self {
-            Dom::RR(_) => false,
+            Dom::RR(_) | Dom::Ext(_) => false,
             Dom::Poly(r) => r.ngens() == 1 && r.domain.is_field() && r.domain.is_exact(),
             _ => true,
         }
@@ -334,6 +350,7 @@ impl Dom {
         match self {
             Dom::FF(_) => false,
             Dom::Poly(r) | Dom::Frac(r) => r.domain.has_characteristic_zero(),
+            Dom::Ext(e) => e.domain.has_characteristic_zero(),
             _ => true,
         }
     }
@@ -341,6 +358,7 @@ impl Dom {
         match self {
             Dom::FF(f) => f.modulus.clone(),
             Dom::Poly(r) | Dom::Frac(r) => r.domain.characteristic(),
+            Dom::Ext(e) => e.domain.characteristic(),
             _ => Int::ZERO,
         }
     }
@@ -381,7 +399,7 @@ impl Dom {
             Dom::ZZI | Dom::QQI => Dom::ZZI,
             Dom::RR(_) | Dom::Poly(_) | Dom::EX(_) => self.clone(),
             Dom::Frac(r) => Dom::Poly(r.clone()),
-            Dom::FF(_) | Dom::CC(_) | Dom::Alg(_) | Dom::EXRAW(_) => raise(
+            Dom::FF(_) | Dom::CC(_) | Dom::Alg(_) | Dom::Ext(_) | Dom::EXRAW(_) => raise(
                 Kind::DomainError,
                 format!("there is no ring associated with {self:?}"),
             ),
@@ -393,6 +411,10 @@ impl Dom {
             Dom::ZZ => Dom::QQ,
             Dom::ZZI => Dom::QQI,
             Dom::Poly(r) => Dom::Frac(r.clone()),
+            Dom::Ext(_) => raise(
+                Kind::DomainError,
+                format!("there is no field associated with {self:?}"),
+            ),
             _ => self.clone(),
         }
     }
@@ -411,6 +433,7 @@ impl Dom {
         match self {
             Dom::Poly(r) => domain.poly_ring(r.symbols.clone(), r.order.clone()),
             Dom::Frac(r) => domain.frac_field(r.symbols.clone(), r.order.clone()),
+            Dom::Ext(e) => e.set_domain(&domain),
             _ => raise(
                 Kind::AttributeError,
                 format!("{self:?} has no attribute 'set_domain'"),
@@ -459,6 +482,7 @@ impl Dom {
             }
             // (the Gaussian domains are not SimpleDomains)
             Dom::ZZI | Dom::QQI => raise(Kind::NotImplementedError, "drop"),
+            Dom::Ext(e) => e.drop_symbols(symbols),
             _ => self.clone(),
         }
     }
@@ -477,6 +501,9 @@ impl Dom {
 
     fn unify_composite(&self, other: &Dom) -> Dom {
         let (k0, k1) = (self, other);
+        if !k0.is_composite() && !k1.is_composite() {
+            not_ported("Domain.unify, which calls itself without end here");
+        }
         let ground = |k: &Dom| if k.is_composite() { k.dom() } else { k.clone() };
         let (g0, g1) = (ground(k0), ground(k1));
         let mut domain = g0.unify(&g1);
@@ -522,6 +549,12 @@ impl Dom {
             if is(&k1) {
                 return k1;
             }
+        }
+        if k1.is_ext() {
+            std::mem::swap(&mut k0, &mut k1);
+        }
+        if let Dom::Ext(e) = &k0 {
+            return e.unify(&k0, &k1);
         }
         if k0.is_composite() || k1.is_composite() {
             return k0.unify_composite(&k1);
@@ -588,6 +621,7 @@ impl Dom {
             Dom::RR(_) => El::Real(mpf::FZERO),
             Dom::CC(_) => El::Cplx(Box::new(mpf::MPC_ZERO)),
             Dom::Alg(_) => El::Alg(vec![]),
+            Dom::Ext(_) => El::Ext(vec![]),
             Dom::Poly(r) => El::Poly(Box::new(r.zero())),
             Dom::Frac(r) => El::Frac(Box::new(FracElem::new_raw(r, r.zero(), r.one()))),
             Dom::EX(ops) | Dom::EXRAW(ops) => El::Ex(ops.integer(&Int::ZERO)),
@@ -609,6 +643,7 @@ impl Dom {
             Dom::RR(p) => El::Real(mpf::from_int(n, *p, N)),
             Dom::CC(p) => El::Cplx(Box::new((mpf::from_int(n, *p, N), mpf::FZERO))),
             Dom::Alg(_) => El::Alg(dup_strip(vec![Dom::QQ.from_int(n)])),
+            Dom::Ext(e) => e.reduce(&dup_strip(vec![e.domain.from_int(n)])),
             Dom::Poly(r) => El::Poly(Box::new(r.ground_new(r.domain.from_int(n)))),
             Dom::Frac(r) => El::Frac(Box::new(FracElem::new_raw(
                 r,
@@ -670,6 +705,10 @@ impl Dom {
             (Dom::Alg(_), El::Alg(v)) => Dom::QQ.sign(which, v.first().unwrap_or(&Dom::QQ.zero())),
             (Dom::Poly(r), El::Poly(p)) => r.domain.sign(which, &p.lc()),
             (Dom::Frac(r), El::Frac(f)) => r.domain.sign(which, &f.numer.lc()),
+            (Dom::Ext(_), _) => match which {
+                Sign::Negative => false,
+                _ => no_operator(self, "<"),
+            },
             (Dom::EX(ops), El::Ex(e)) => ops.sign(false, which, e),
             (Dom::EXRAW(ops), El::Ex(e)) => ops.sign(true, which, e),
             _ => panic!("{a:?} is not in {self:?}"),
@@ -720,6 +759,7 @@ impl Dom {
             (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_add(a, b, *p, N)),
             (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_add(a, b, *p, N))),
             (Dom::Alg(_), El::Alg(a), El::Alg(b)) => El::Alg(dup_add(a, b, &Dom::QQ)),
+            (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.add(a, b),
             (_, El::Poly(a), El::Poly(b)) => El::Poly(Box::new(a.add(b))),
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.add(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Add, a, b)),
@@ -738,6 +778,7 @@ impl Dom {
             (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_sub(a, b, *p, N)),
             (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_sub(a, b, *p, N))),
             (Dom::Alg(_), El::Alg(a), El::Alg(b)) => El::Alg(dup_sub(a, b, &Dom::QQ)),
+            (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.sub(a, b),
             (_, El::Poly(a), El::Poly(b)) => El::Poly(Box::new(a.sub(b))),
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.sub(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Sub, a, b)),
@@ -763,6 +804,7 @@ impl Dom {
             (Dom::Alg(k), El::Alg(a), El::Alg(b)) => {
                 El::Alg(dup_rem(&dup_mul(a, b, &Dom::QQ), &k.modulus, &Dom::QQ))
             }
+            (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.mul(a, b),
             (_, El::Poly(a), El::Poly(b)) => El::Poly(Box::new(a.mul(b))),
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.mul(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Mul, a, b)),
@@ -781,6 +823,7 @@ impl Dom {
             (Dom::RR(p), El::Real(a)) => El::Real(mpf::mpf_neg(a, *p, N)),
             (Dom::CC(p), El::Cplx(a)) => El::Cplx(Box::new(mpf::mpc_neg(a, *p, N))),
             (_, El::Alg(a)) => El::Alg(dup_neg(a, &Dom::QQ)),
+            (Dom::Ext(k), El::Ext(a)) => k.neg(a),
             (_, El::Poly(a)) => El::Poly(Box::new(a.neg())),
             (_, El::Frac(a)) => El::Frac(Box::new(a.neg())),
             (Dom::EX(o), El::Ex(a)) => El::Ex(o.neg(false, a)),
@@ -842,6 +885,7 @@ impl Dom {
             (Dom::CC(p), El::Cplx(a)) => El::Cplx(Box::new(
                 mpf::mpc_pow_int(a, &Int::from(n), *p, N).unwrap_or_else(|e| mpf_err(e)),
             )),
+            (Dom::Ext(k), El::Ext(a)) => k.pow(a, n),
             (_, El::Poly(a)) => El::Poly(Box::new(a.pow(n))),
             (_, El::Frac(a)) => El::Frac(Box::new(a.pow(n))),
             (Dom::EX(o), El::Ex(a)) => El::Ex(o.pow(false, a, n)),
@@ -898,6 +942,7 @@ impl Dom {
                 let inv = crate::euclidtools::dup_invert(b, &k.modulus, &Dom::QQ);
                 self.mul(a, &El::Alg(inv))
             }
+            (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.truediv(a, b),
             (_, El::Poly(a), El::Poly(b)) => El::Poly(Box::new(a.exquo(b))),
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.div(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Div, a, b)),
@@ -944,6 +989,7 @@ impl Dom {
     pub fn floordiv(&self, a: &El, b: &El) -> El {
         match self {
             Dom::EXRAW(_) => not_ported("// in EXRAW"),
+            Dom::Ext(_) => self.truediv(a, b),
             _ => self.divmod(a, b).0,
         }
     }
@@ -957,6 +1003,7 @@ impl Dom {
                 El::Real(mpf::mpf_mod(a, b, *p, N).unwrap_or_else(|e| mpf_err(e)))
             }
             (Dom::EXRAW(_), ..) => not_ported("% in EXRAW"),
+            (Dom::Ext(k), El::Ext(a), El::Ext(b)) => k.rem(a, b),
             (Dom::Alg(_), El::Alg(f), El::Alg(g)) => {
                 // ANP.rem: 0 if their polynomials have no common factor
                 let qq = &Dom::QQ;
@@ -977,6 +1024,9 @@ impl Dom {
     // ----- division as the domain does it -----
 
     pub fn exquo(&self, a: &El, b: &El) -> El {
+        if let (Dom::Ext(k), El::Ext(a), El::Ext(b)) = (self, a, b) {
+            return k.exquo(a, b);
+        }
         if self.has_field_methods() {
             return self.truediv(a, b);
         }
@@ -990,12 +1040,23 @@ impl Dom {
         q
     }
 
+    /// A method that `Domain` leaves to its subclasses, and
+    /// `FiniteExtension` does not have.
+    fn no_ext_method(&self, name: &str) {
+        if self.is_ext() {
+            raise(Kind::NotImplementedError, format!("{name} in {self:?}"));
+        }
+    }
+
     /// Whether the class is a `Field` (`GF(6)` is one, though not a field).
     fn has_field_methods(&self) -> bool {
         !matches!(self, Dom::ZZ | Dom::ZZI | Dom::Poly(_))
     }
 
     pub fn quo(&self, a: &El, b: &El) -> El {
+        if self.is_ext() {
+            return self.exquo(a, b);
+        }
         if self.has_field_methods() {
             self.truediv(a, b)
         } else {
@@ -1004,6 +1065,7 @@ impl Dom {
     }
 
     pub fn rem(&self, a: &El, b: &El) -> El {
+        self.no_ext_method("rem");
         if self.has_field_methods() {
             self.zero()
         } else {
@@ -1012,6 +1074,7 @@ impl Dom {
     }
 
     pub fn div(&self, a: &El, b: &El) -> (El, El) {
+        self.no_ext_method("div");
         if self.has_field_methods() {
             (self.truediv(a, b), self.zero())
         } else {
@@ -1021,6 +1084,7 @@ impl Dom {
 
     /// `K.invert(a, b)`: the inverse of a modulo b.
     pub fn invert(&self, a: &El, b: &El) -> El {
+        self.no_ext_method("invert");
         let (s, _, h) = self.gcdex(a, b);
         if self.is_one(&h) {
             self.pymod(&s, b)
@@ -1031,6 +1095,7 @@ impl Dom {
 
     /// `K.revert(a)`.
     pub fn revert(&self, a: &El) -> El {
+        self.no_ext_method("revert");
         if self.has_field_methods() {
             if self.is_alg() && a.truthy() {
                 raise(
@@ -1055,12 +1120,14 @@ impl Dom {
             (Dom::Poly(r), El::Poly(p)) => {
                 p.is_ground() && r.domain.is_unit(&r.domain.convert_from(a, self))
             }
+            (Dom::Ext(k), El::Ext(a)) => k.is_unit(a) == Some(true),
             _ if self.has_field_methods() => a.truthy(),
             _ => catch(&[Kind::NotReversible], || self.revert(a)).is_ok(),
         }
     }
 
     pub fn numer(&self, a: &El) -> El {
+        self.no_ext_method("numer");
         match (self, a) {
             (_, El::Rat(q)) => El::Int(q.numer().clone()),
             (Dom::QQI, _) => {
@@ -1074,6 +1141,7 @@ impl Dom {
     }
 
     pub fn denom(&self, a: &El) -> El {
+        self.no_ext_method("denom");
         match (self, a) {
             (_, El::Rat(q)) => El::Int(q.denom().clone()),
             (Dom::QQI, El::GaussQ(z)) => gz(int_lcm(z.0.denom(), z.1.denom()), Int::ZERO),
@@ -1121,6 +1189,7 @@ impl Dom {
     }
 
     pub fn gcd(&self, a: &El, b: &El) -> El {
+        self.no_ext_method("gcd");
         match (self, a, b) {
             (_, El::Int(a), El::Int(b)) => El::Int(a.gcd(b)),
             (Dom::ZZI, ..) => {
@@ -1143,6 +1212,7 @@ impl Dom {
     }
 
     pub fn lcm(&self, a: &El, b: &El) -> El {
+        self.no_ext_method("lcm");
         match (self, a, b) {
             (_, El::Int(a), El::Int(b)) => El::Int(int_lcm(a, b)),
             (Dom::ZZI, ..) => self.floordiv(&self.mul(a, b), &self.gcd(a, b)),
@@ -1160,6 +1230,7 @@ impl Dom {
 
     /// `K.gcdex(a, b)`: `(s, t, h)` with `s*a + t*b = h`.
     pub fn gcdex(&self, a: &El, b: &El) -> (El, El, El) {
+        self.no_ext_method("gcdex");
         match (self, a, b) {
             (_, El::Int(a), El::Int(b)) => {
                 let (g, x, y) = rsympy_ntheory::gcdext(a, b);
@@ -1331,6 +1402,11 @@ impl Dom {
     }
 
     /// The `from_<K0>(a, K0)` method: `None` where it returns `None`.
+    pub fn try_convert_from(&self, a: &El, k0: &Dom) -> Option<El> {
+        self.try_convert(a, k0)
+    }
+
+    /// The same.
     fn try_convert(&self, a: &El, k0: &Dom) -> Option<El> {
         let missing = || -> ! {
             raise(
@@ -1341,6 +1417,7 @@ impl Dom {
         let k1 = self;
         if let Dom::EX(ops) | Dom::EXRAW(ops) = k1 {
             return match k0 {
+                Dom::Ext(e) if k1.is_ex() => e.convert_to(ext_rep(a), k1),
                 Dom::EX(_) if k1.is_ex() => Some(a.clone()),
                 Dom::EXRAW(_) if k1.is_exraw() => Some(a.clone()),
                 // Domain.from_FF: None
@@ -1352,6 +1429,12 @@ impl Dom {
         if let Dom::EX(ops) | Dom::EXRAW(ops) = k0 {
             let El::Ex(e) = a else { panic!("{a:?}") };
             return Some(ops.from_sympy(k1, e));
+        }
+        if let Dom::Ext(e) = k1 {
+            return Some(e.convert_from(a, k0));
+        }
+        if let Dom::Ext(e) = k0 {
+            return e.convert_to(ext_rep(a), k1);
         }
         // PolynomialRing and FractionField take numbers into their ground
         if let Dom::Poly(r) | Dom::Frac(r) = k1 {
@@ -1491,6 +1574,13 @@ impl Dom {
     /// `K1.convert(a, K0)`.
     pub fn convert(&self, a: &El, k0: &Dom) -> El {
         self.convert_from(a, k0)
+    }
+}
+
+fn ext_rep(a: &El) -> &[El] {
+    match a {
+        El::Ext(v) => v,
+        _ => panic!("no element of an extension: {a:?}"),
     }
 }
 

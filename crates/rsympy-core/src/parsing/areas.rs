@@ -52,7 +52,7 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 14] = [
+static AREAS: [&Area; 16] = [
     &super::ext::AREA,
     &super::routes_groebner::AREA,
     &super::routes_roots::AREA,
@@ -63,6 +63,8 @@ static AREAS: [&Area; 14] = [
     &super::routes_polyoptions::AREA,
     &super::routes_resultants::AREA,
     &super::routes_polymisc::AREA,
+    &super::routes_modules::AREA,
+    &super::routes_agca::AREA,
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,

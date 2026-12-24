@@ -315,6 +315,11 @@ impl DMP {
         self.per(dup_revert(&self.rep, n, &self.dom))
     }
 
+    pub fn sturm(&self) -> Vec<DMP> {
+        univariate(self.lev);
+        self.per_all(rsympy_poly::rootisolation::dup_sturm(&self.rep, &self.dom))
+    }
+
     pub fn subresultants(&self, g: &DMP) -> Vec<DMP> {
         let (f, g) = self.unify(g);
         f.per_all(dmp_subresultants(&f.rep, &g.rep, f.lev, &f.dom))

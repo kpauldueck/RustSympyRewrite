@@ -3,16 +3,18 @@
 //! the functions of `polytools`. The algorithms are in the crate
 //! `rsympy-poly`.
 
+pub mod agca;
 pub mod constructor;
-
 pub mod dispersion;
 pub mod distributedmodules;
+pub mod dmf;
 pub mod dmp;
 pub mod domains;
 pub mod groebner;
 pub mod linear;
 pub mod matrices;
 pub mod numberfields;
+pub mod old_rings;
 pub mod options;
 pub mod partfrac;
 pub mod poly;
