@@ -30,6 +30,24 @@ impl PyRandom {
         r
     }
 
+    /// `random.Random()` after `setstate((3, state, None))`: 624 words and
+    /// the position.
+    pub fn from_state(state: &[u32]) -> Option<PyRandom> {
+        let (&mti, mt) = state.split_last()?;
+        let mti = usize::try_from(mti).ok().filter(|i| *i <= N)?;
+        Some(PyRandom {
+            mt: mt.try_into().ok()?,
+            mti,
+        })
+    }
+
+    /// `getstate()[1]`.
+    pub fn state(&self) -> Vec<u32> {
+        let mut out = self.mt.to_vec();
+        out.push(self.mti as u32);
+        out
+    }
+
     /// `seed(a)` for an int `a`: the key is `abs(a)` split into 32-bit
     /// words, least significant first (`[0]` for 0).
     pub fn seed(&mut self, a: &Int) {

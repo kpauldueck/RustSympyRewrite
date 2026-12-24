@@ -7174,6 +7174,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_RootSum",
     },
+    // FunctionBase
+    CompareInfo {
+        class_key: (4, 0, "Function"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
     // CompoundPSpace
     CompareInfo {
         class_key: (5, 0, "CompoundPSpace"),
@@ -8475,6 +8486,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // RandomDomain
     CompareInfo {
         class_key: (5, 0, "RandomDomain"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_RandomDomain",
+    },
+    // SingleDomain
+    CompareInfo {
+        class_key: (5, 0, "SingleDomain"),
         sort_key: "Basic.sort_key",
         hashable_content: "Basic._hashable_content",
         compare: "Basic.compare",

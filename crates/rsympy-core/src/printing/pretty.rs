@@ -254,7 +254,7 @@ impl PrettyPrinter {
 
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> Pict {
-        if e.info().area
+        if e.has_hooks()
             && let Some(p) = crate::parsing::areas::pretty(self, e)
         {
             return p;

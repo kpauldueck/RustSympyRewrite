@@ -529,9 +529,8 @@ fn trigsimp_measured(mut args: Args) -> Obj {
 
 /// Takes the options of `trigsimp`'s methods out of the keywords.
 fn trigsimp_options(args: &mut Args) -> TrigsimpOptions {
-    if args.take("measure").is_some() {
-        not_ported("trigsimp with a measure");
-    }
+    let measure = args.take("measure");
+    let measure = measure.and_then(|f| super::routes_simp::measure(&f));
     let mut given_flag = |name: &str| args.take(name).map(|v| v.truthy());
     let (deep, recursive) = (given_flag("deep"), given_flag("recursive"));
     let (compare, first) = (given_flag("compare"), given_flag("first"));
@@ -555,6 +554,7 @@ fn trigsimp_options(args: &mut Args) -> TrigsimpOptions {
         recursive,
         compare,
         first,
+        measure,
         groebner: groebner_options(
             args.take("hints"),
             args.take("quick"),

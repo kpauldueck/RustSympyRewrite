@@ -134,7 +134,13 @@ impl StrPrinter {
             El::Ex(_) => self.print(&to_sympy(k, c)),
             El::Poly(p) => self.print_PolyElement(p),
             El::Frac(f) => self.print_FracElement(f),
+            El::Real(x) if let Dom::RR(prec) = k => {
+                // `str(mpf)`, with the digits of the element's context
+                let digits = rsympy_mpf::prec_to_dps(*prec);
+                rsympy_mpf::to_str(x, digits, true, None, None, false)
+            }
             El::Real(_) | El::Cplx(_) => not_ported("str() of an mpmath number"),
+            El::Ext(_) => self.print(&to_sympy(k, c)),
             El::Alg(_) | El::List(_) => not_ported("str() of an ANP"),
         }
     }
@@ -322,6 +328,8 @@ impl LatexPrinter {
                     false => format!(r"\frac{{{}}}{{{}}}", part(&f.numer), part(&f.denom)),
                 }
             }
+            // emptyPrinter
+            El::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", super::str_of(&to_sympy(k, c))),
             _ => not_ported("LatexPrinter for this element of a domain"),
         }
     }
@@ -347,6 +355,8 @@ impl LatexPrinter {
                 let (k, v) = over(r);
                 format!(r"{k}\left({v}\right)")
             }
+            // emptyPrinter
+            Dom::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", domains::name(k)),
             _ => not_ported("LatexPrinter for this domain"),
         }
     }

@@ -239,6 +239,10 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
     }
     match basic_class(e) {
         Some(c) => Pattern::Class(c),
+        // (nothing in an expression is an object of these)
+        None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
+            Pattern::Class(C::FunctionBase)
+        }
         None => not_ported(format!("the class {}", e.target)),
     }
 }
@@ -353,7 +357,14 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Inst(i) if i.is(e.target) => true,
         Obj::Entry(_) | Obj::UndefFunction(_) => {
             // (a class is an instance of its metaclass)
-            if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
+            let function = matches!(o, Obj::UndefFunction(_))
+                || matches!(o, Obj::Entry(f) if class_mro(f.target)
+                    .is_some_and(|m| m.contains(&"sympy.core.function.Application")));
+            if e.target == "sympy.core.function.FunctionClass" {
+                function
+            } else if e.target == "sympy.core.function.UndefinedFunction" {
+                matches!(o, Obj::UndefFunction(_))
+            } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
             } else {
                 not_ported(format!("isinstance of a class and {}", e.target))
@@ -396,7 +407,13 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
         (Obj::Entry(a), Obj::Entry(b)) if a.kind == NsKind::Type && b.kind == NsKind::Type => {
             match class_mro(a.target) {
                 Some(mro) => b.target == "builtins.object" || mro.contains(&b.target),
-                None => not_ported(format!("issubclass of {}", a.target)),
+                None => match a.target {
+                    "sympy.core.function.BadSignatureError"
+                    | "sympy.core.function.BadArgumentsError" => {
+                        [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
+                    }
+                    _ => not_ported(format!("issubclass of {}", a.target)),
+                },
             }
         }
         _ => not_ported("issubclass with these arguments"),
@@ -617,9 +634,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [Obj::Str(name)] = args.pos.as_slice() else {
                 not_ported("Wild with other than a name and keywords");
             };
-            if given(properties).is_some_and(|p| p.truthy()) {
-                not_ported("a Wild with properties");
-            }
+            let properties = given(properties).map_or_else(Vec::new, |p| {
+                dispatch::iterate(&p)
+                    .iter()
+                    .map(super::pyrun::nodes::property)
+                    .collect()
+            });
             let exclude = match &exclude {
                 None => vec![],
                 Some(Obj::List(l)) => l.borrow().iter().map(pattern).collect(),
@@ -627,7 +647,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(_) => not_ported("a Wild with this exclude"),
             };
             let facts = eval::assumptions(&args.kw);
-            expr(symbol::wild_keys(name, exclude, vec![], &facts))
+            expr(symbol::wild_keys(name, exclude, properties, &facts))
         }
         "sympy.core.sympify._sympify" => {
             let [a] = args.bind(["a"], 1);
@@ -1142,7 +1162,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.logic.boolalg.simplify_logic" => {
             let [e, form, deep, force, dontcare] =
                 args.bind(["expr", "form", "deep", "force", "dontcare"], 1);
-            let dontcare = given(dontcare).map(|d| sympify_expr(&d));
+            let dontcare = given(dontcare).map(|d| sympified(Some(d)));
             let form = given(form).map(|f| string(&f, "a form"));
             expr(boolalg::simplify_logic_dontcare(
                 &sympified(e),
@@ -1420,6 +1440,7 @@ fn term_specs(o: &Obj) -> Vec<boolalg::TermSpec> {
                     .map(|(k, v)| (sympify_expr(k), small(v, "a bit")))
                     .collect(),
             ),
+            // _input_to_binlist
             _ => type_error("A term list can only contain lists, ints or dicts."),
         })
         .collect()
@@ -1497,6 +1518,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&crate::printing::matrix_str(&m)));
             }
+            if let Some(text) = super::routes_agca::text(&o) {
+                return Ok(Obj::str(&text));
+            }
             if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
@@ -1517,6 +1541,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     &obj_from_py(&o),
                     StrSettings::default(),
                 )));
+            }
+            if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
+                return Ok(Obj::str("S"));
             }
             if let Obj::Elem(e) = &o
                 && let El::Rat(q) = &e.1
@@ -1543,6 +1570,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o if super::matobj::is_matrix(&o) => super::matobj::attribute(&o, "__class__"),
             Obj::Expr(e) => class_of(&e),
             Obj::Inst(i) => i.class(),
+            Obj::UndefFunction(_) => {
+                super::dispatch::object("sympy.core.function.UndefinedFunction", true)
+            }
             o @ (Obj::Int(_)
             | Obj::Bool(_)
             | Obj::Str(_)
@@ -2304,10 +2334,10 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "as_ordered_factors" | "as_ordered_terms" => {
             let [order, data] = args.bind(["order", "data"], 0);
-            if flag(data, false) {
-                not_ported("as_ordered_terms with data");
-            }
             let order = given(order).map(|o| string(&o, "an order"));
+            if flag(data, false) {
+                not_ported(format!("{name} with data of this expression"));
+            }
             Obj::list(exprs(if name == "as_ordered_factors" {
                 compare::as_ordered_factors(e, order.as_deref())
             } else {

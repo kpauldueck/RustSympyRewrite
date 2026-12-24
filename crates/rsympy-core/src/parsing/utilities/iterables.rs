@@ -1,7 +1,6 @@
 //! `sympy.utilities.iterables`.
 
 use super::super::instance::{self, Instance};
-use super::super::pyobj::Numbered;
 use super::*;
 
 // ---------------------------------------------------------------------------
@@ -1318,48 +1317,60 @@ fn numbered_symbols(mut args: Args) -> Obj {
         Some(Obj::Str(s)) => s.to_string(),
         Some(_) => not_ported("numbered_symbols with this prefix"),
     };
-    let cls = param("cls")
-        .filter(|c| !matches!(c, Obj::None))
-        .unwrap_or_else(|| dispatch::object("sympy.core.symbol.Symbol", true));
+    let given = param("cls").unwrap_or(Obj::None);
     let start = param("start").map_or(Int::from(0), |s| as_int(&s, true));
-    let exclude: Vec<Obj> = match param("exclude") {
+    let exclude = match param("exclude") {
         None | Some(Obj::None) => vec![],
         Some(Obj::Set(s)) => s.to_vec(),
         Some(o) => items(&o),
     };
-    let next = Rc::new(RefCell::new(start));
-    let of = Numbered {
-        prefix,
-        cls,
-        next,
-        exclude,
-        args: pos.collect(),
-        assumptions: args.kw,
-    };
-    numbered(of)
+    let rest: Vec<Obj> = pos.collect();
+    numbered(prefix, given, start, exclude, rest, args.kw)
 }
 
-/// The generator that `numbered_symbols` returns.
-pub(in crate::parsing) fn numbered(of: Numbered) -> Obj {
-    let (prefix, cls, next) = (of.prefix.clone(), of.cls.clone(), of.next.clone());
-    let cls = match cls {
+/// `numbered_symbols(prefix, cls, start, exclude, *args, **assumptions)`.
+pub(crate) fn numbered(
+    prefix: String,
+    cls: Obj,
+    start: Int,
+    exclude: Vec<Obj>,
+    args: Vec<Obj>,
+    kw: Vec<(String, Obj)>,
+) -> Obj {
+    // (the generator puts Symbol for `None` when it starts)
+    let begun = match &cls {
         Obj::None => dispatch::object("sympy.core.symbol.Symbol", true),
-        cls => cls,
+        cls => cls.clone(),
     };
-    let (exclude, args, kw) = (of.exclude.clone(), of.args.clone(), of.assumptions.clone());
-    let it = std::iter::from_fn(move || {
-        loop {
-            let mut a = vec![Obj::str(&format!("{prefix}{}", next.borrow()))];
-            a.extend(args.iter().cloned());
-            let s = eval::call(&cls, a, kw.clone());
-            let after = &*next.borrow() + &Int::from(1);
-            *next.borrow_mut() = after;
-            if !exclude.iter().any(|x| py_eq(x, &s)) {
-                return Some(s);
-            }
+    let at = Rc::new(RefCell::new((cls, start)));
+    let state = {
+        let assumptions = kw.iter().map(|(k, v)| (Obj::str(k), v.clone()));
+        let assumptions: Vec<_> = assumptions.collect();
+        let (at, prefix) = (at.clone(), Obj::str(&prefix));
+        let (exclude, args) = (exclude.clone(), args.clone());
+        move || {
+            let (cls, next) = at.borrow().clone();
+            [
+                prefix.clone(),
+                cls,
+                Obj::Int(next),
+                Obj::Set(Rc::new(exclude.clone())),
+                Obj::tuple(args.clone()),
+                Obj::dict(assumptions.clone()),
+            ]
         }
-    });
-    Obj::Iter(Rc::new(PyIter::numbered(it, of)))
+    };
+    let next = move || loop {
+        let n = at.borrow().1.clone();
+        let mut a = vec![Obj::str(&format!("{prefix}{n}"))];
+        a.extend(args.iter().cloned());
+        let s = eval::call(&begun, a, kw.clone());
+        *at.borrow_mut() = (begun.clone(), &n + &Int::from(1));
+        if !exclude.iter().any(|x| py_eq(x, &s)) {
+            return Some(s);
+        }
+    };
+    Obj::Iter(Rc::new(PyIter::numbered(std::iter::from_fn(next), state)))
 }
 
 // ---------------------------------------------------------------------------

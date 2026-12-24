@@ -21,7 +21,7 @@ use crate::polys::polyutils::polynomial_error;
 
 use super::calls;
 use super::eval::{Args, index, py_eq, sympify_expr, type_error, type_name};
-use super::polyobj::{convert, elem, monom, monom_obj, own_domain};
+use super::polyobj::{convert, elem, monom, monom_obj};
 use super::pyobj::Obj;
 use super::routes::{flag, given};
 use super::routes_domains::items;
@@ -195,7 +195,17 @@ pub(super) fn class_method(pure: bool, name: &str, args: Args) -> Obj {
     }
     let opt = Options::build(gens, &args.kw);
     let p = match (name, rep) {
-        ("from_dict", Obj::Dict(d)) => from_dict(&d.borrow(), &opt),
+        ("from_dict", Obj::Dict(d)) => {
+            let items = d.borrow().clone();
+            let p = from_dict(&items, &opt);
+            if let Some(k) = &opt.domain {
+                // (it converts the coefficients in the dict itself)
+                for (_, c) in d.borrow_mut().iter_mut() {
+                    *c = elem(k, convert(k, c));
+                }
+            }
+            p
+        }
         ("from_list", o) => from_list(
             &items(o).unwrap_or_else(|| not_ported("Poly.from_list of this object")),
             &opt,
@@ -277,6 +287,14 @@ pub(super) fn small(o: &Obj) -> i64 {
         o => index(o).and_then(|i| i.as_i64()),
     }
     .unwrap_or_else(|| not_ported("this number"))
+}
+
+/// [`small`] of what has to be an `int`.
+pub(super) fn integer(o: &Obj) -> i64 {
+    match o {
+        Obj::Int(_) | Obj::Bool(_) => small(o),
+        o => type_error(format!("``int`` expected, got {}", type_name(o))),
+    }
 }
 
 fn exprs(v: &[Obj]) -> Vec<Expr> {
@@ -812,16 +830,9 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             pair(node(t), if same { int(1) } else { x(c) })
         }
         "copy" => x(e.clone()),
-        "simplify" => {
-            none();
-            // (only what is no sum, product or power is simplified by itself)
-            let handled = |e: &Expr| {
-                e.args().is_empty() || e.is_Add() || e.is_Mul() || e.is_Pow() || e.is_cls(C::Exp)
-            };
-            if !p.as_expr().preorder().iter().all(handled) {
-                not_ported("simplify of a Poly with functions");
-            }
-            x(e.clone())
+        name if super::routes_core::has_method(e, name) => {
+            let v = super::routes_core::method(e, name, args);
+            v.unwrap_or_else(|_| not_ported(format!("the method Poly.{name}")))
         }
         _ => not_ported(format!("the method Poly.{name}")),
     }
@@ -909,7 +920,10 @@ pub(super) fn dmp_getattr(p: &DMP, name: &str) -> Option<Obj> {
         "dom" => Obj::Domain(p.dom.clone()),
         "lev" => int(p.lev as i64),
         "_rep" => dmp_list(p),
-        "rep" => not_ported("DMP.rep, which is deprecated"),
+        "rep" => {
+            crate::ctx::warn_deprecated();
+            dmp_list(p)
+        }
         "is_zero" => Obj::Bool(p.is_zero()),
         "is_one" => Obj::Bool(p.is_one()),
         "is_ground" => Obj::Bool(p.is_ground()),
@@ -926,7 +940,7 @@ pub(super) fn dmp_getattr(p: &DMP, name: &str) -> Option<Obj> {
     })
 }
 
-fn dmp_list(p: &DMP) -> Obj {
+pub(super) fn dmp_list(p: &DMP) -> Obj {
     fn walk(k: &Dom, c: &El) -> Obj {
         match c {
             El::List(v) => Obj::list(v.iter().map(|c| walk(k, c)).collect()),
@@ -948,17 +962,13 @@ pub(super) fn dmp_new(mut args: Args) -> Obj {
         Some(Obj::Inst(_)) => not_ported("a DMP over an old polynomial ring"),
         _ => type_error("a domain expected"),
     };
-    fn walk(k: &Dom, o: &Obj) -> El {
-        match o {
-            Obj::List(l) => El::List(l.borrow().iter().map(|o| walk(k, o)).collect()),
-            o => match own_domain(o) {
-                Some((k0, a)) if k0 == *k => a,
-                _ if k.is_exraw() => convert(k, o),
-                _ => not_ported(format!("a {} in a DMP", type_name(o))),
-            },
-        }
+    let rep = rep.expect("required");
+    if let (Obj::List(_), Some(lev)) = (&rep, &lev) {
+        let lev = small(lev) as usize;
+        let rep = super::routes_agca::nested_list(&k, &rep, lev);
+        return dmp_obj(DMP::new(rep, &k, lev));
     }
-    let El::List(rep) = walk(&k, &rep.expect("required")) else {
+    let El::List(rep) = super::routes_agca::nested(&k, &rep) else {
         // rep = dmp_ground(...)
         not_ported("a DMP of an element")
     };
@@ -1034,7 +1044,7 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         }
         "integrate" | "diff" => {
             let [m, j] = args.bind(["m", "j"], 0);
-            let (m, j) = (m.map_or(1, |m| small(&m)), j.map_or(0, |j| small(&j)));
+            let (m, j) = (m.map_or(1, |m| integer(&m)), j.map_or(0, |j| integer(&j)));
             return dmp_obj(if name == "diff" {
                 p.diff(m, j as usize)
             } else {
@@ -1043,12 +1053,12 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         }
         "eval" => {
             let [a, j] = args.bind(["a", "j"], 1);
-            let j = j.map_or(0, |j| small(&j));
+            let j = j.map_or(0, |j| integer(&j));
             return value(p.eval(&convert(k, &a.expect("required")), j as usize));
         }
         "degree" => {
             let [j] = args.bind(["j"], 0);
-            return int(p.degree(j.map_or(0, |j| small(&j))));
+            return int(p.degree(j.map_or(0, |j| integer(&j))));
         }
         _ => args.no_more_keywords(),
     }
@@ -1082,7 +1092,7 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "sub" => dmp_obj(p.sub(&g())),
         "mul" => dmp_obj(p.mul(&g())),
         "sqr" => dmp_obj(p.sqr()),
-        "pow" => dmp_obj(p.pow(small(one()))),
+        "pow" => dmp_obj(p.pow(integer(one()))),
         "pdiv" => {
             let (a, b) = p.pdiv(&g());
             pair(dmp_obj(a), dmp_obj(b))
@@ -1101,7 +1111,7 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "total_degree" => int(p.total_degree()),
         "LC" => e(p.lc()),
         "TC" => e(p.tc()),
-        "nth" => e(p.nth(&pos.iter().map(small).collect::<Vec<_>>())),
+        "nth" => e(p.nth(&pos.iter().map(integer).collect::<Vec<_>>())),
         "max_norm" => e(p.max_norm()),
         "l1_norm" => e(p.l1_norm()),
         "l2_norm_squared" => e(p.l2_norm_squared()),
@@ -1153,6 +1163,7 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
             pair(monom_obj(&j), dmp_obj(f))
         }
         "lift" => dmp_obj(p.lift()),
+        "sturm" => list(p.sturm()),
         _ => not_ported(format!("the method DMP.{name}")),
     }
 }

@@ -4,10 +4,7 @@
 //! `__slots__`; [`extension_of`] and [`instance`] go between that and the
 //! struct.
 
-use std::cell::RefCell;
 use std::rc::Rc;
-
-use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -16,7 +13,7 @@ use crate::integrals::risch::{self, BuildOptions, DifferentialExtension, First, 
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, sympify_expr};
 use crate::parsing::instance::Instance;
-use crate::parsing::pyobj::{Numbered, Obj};
+use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::expr;
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
@@ -79,20 +76,17 @@ fn slots(de: &DifferentialExtension) -> Vec<(&'static str, Obj)> {
     let ts = if de.fa.is_none() {
         Obj::None
     } else {
-        let class = |name| dispatch::object(&format!("sympy.core.symbol.{name}"), true);
-        crate::parsing::utilities::iterables::numbered(Numbered {
-            prefix: "t".to_string(),
-            // (the generator fills in Symbol when it starts)
-            cls: match (de.dummy, de.T.len()) {
-                (true, _) => class("Dummy"),
-                (false, 1) => Obj::None,
-                (false, _) => class("Symbol"),
-            },
-            next: Rc::new(RefCell::new(Int::from(de.T.len() as i64 - 1))),
-            exclude: vec![],
-            args: vec![],
-            assumptions: vec![],
-        })
+        let class = if de.dummy { "Dummy" } else { "Symbol" };
+        let class = dispatch::object(&format!("sympy.core.symbol.{class}"), true);
+        let taken = de.T.len() - 1;
+        // (one that has begun has its class)
+        let class = match (taken, de.dummy) {
+            (0, false) => Obj::None,
+            _ => class,
+        };
+        let numbered = crate::parsing::utilities::iterables::numbered;
+        let start = (taken as i64).into();
+        numbered("t".into(), class, start, vec![], vec![], vec![])
     };
     vec![
         ("f", or_none(de.f.clone(), expr)),

@@ -653,6 +653,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["GroebnerBasis", "Basic", "Printable", "object"], // GroebnerBasis
     &["ComplexRootOf", "RootOf", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ComplexRootOf
     &["RootSum", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RootSum
+    &["Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FunctionBase
     &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
     &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
     &["SingleContinuousDomain", "ContinuousDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleContinuousDomain
@@ -772,6 +773,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CircularOrthogonalEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularOrthogonalEnsembleModel
     &["CircularSymplecticEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularSymplecticEnsembleModel
     &["RandomDomain", "Basic", "Printable", "object"], // RandomDomain
+    &["SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleDomain
     &["MatrixDomain", "RandomDomain", "Basic", "Printable", "object"], // MatrixDomain
     &["PSpace", "Basic", "Printable", "object"], // PSpace
     &["RandomSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RandomSymbol

@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use rsympy_num::{Int, Rational};
 use rsympy_poly::domain::{AlgField, ExBin, ExOps, Sign};
-use rsympy_poly::{Dom, El, FracElem, Obj, Order, Outer, PolyElem, PolyRing, fields};
+use rsympy_poly::{Dom, El, ExtField, FracElem, Obj, Order, Outer, PolyElem, PolyRing, fields};
 
 use crate::compare;
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
@@ -24,6 +24,7 @@ use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
 
+use super::agca::extensions;
 use super::numberfields;
 use super::polyutils::{expr_from_dict, not_a_coeff};
 
@@ -231,6 +232,14 @@ impl ExOps for CoreOps {
         Some(a != s::zero() && ops::lt(&a, &s::zero()).truthy())
     }
 
+    fn modulus_cmp(&self, a: &ExtField, b: &ExtField) -> Ordering {
+        let [x, y] = [a, b].map(|k| extensions::modulus(k).expr());
+        match compare::ordered(vec![x.clone(), y])[0] == x {
+            true => Ordering::Less,
+            false => Ordering::Greater,
+        }
+    }
+
     fn numer_denom(&self, a: &Obj) -> (Obj, Obj) {
         let (n, d) = unwrap(a).as_numer_denom();
         (wrap(&n), wrap(&d))
@@ -284,8 +293,15 @@ pub fn name(k: &Dom) -> String {
             let ext = unwrap(&a.ext).expand(true, &Hints::default());
             format!("QQ<{ext}>")
         }
+        Dom::Ext(x) => extensions::name(x),
         k => k.name(),
     }
+}
+
+/// `repr` of the element `n` of `f`.
+pub fn modular_repr(f: &rsympy_poly::domain::FiniteField, n: &rsympy_num::Int) -> String {
+    let symmetric = if f.symmetric { "Symmetric" } else { "" };
+    format!("{symmetric}ModularIntegerMod{}({n})", f.modulus)
 }
 
 /// `K.poly_ring(*gens)`.
@@ -330,15 +346,10 @@ pub fn to_sympy(k: &Dom, a: &El) -> Expr {
         (Dom::RR(p), El::Real(x)) => float(x, *p),
         (Dom::CC(p), El::Cplx(z)) => complex(float(&z.0, *p), float(&z.1, *p)),
         (Dom::Alg(f), El::Alg(v)) => alg_to_sympy(f, v),
-        (Dom::Ext(f), El::Alg(v)) => {
-            // from the lowest power, as dup_to_dict goes
-            let terms = v.iter().rev().enumerate().filter(|(_, c)| c.truthy());
-            let terms = terms.map(|(i, c)| (vec![i as i64], to_sympy(&f.domain, c)));
-            expr_from_dict(terms, &[unwrap(&f.symbol)])
-        }
         (_, El::Poly(p)) => poly_as_expr(p, None),
         (_, El::Frac(f)) => frac_as_expr(f, None),
         (_, El::Ex(e)) => unwrap(e),
+        (Dom::Ext(x), El::Ext(v)) => extensions::to_sympy(x, v),
         _ => panic!("no element of {k:?}: {a:?}"),
     }
 }
@@ -504,7 +515,6 @@ pub fn from_sympy(k: &Dom, e: &Expr) -> El {
             }
         }
         Dom::FF(_) => k.from_int(&int()),
-        Dom::Ext(_) => crate::error::not_ported("FiniteExtension.from_sympy"),
         Dom::ZZI | Dom::QQI => {
             let ground = k.dom();
             let (r, b) = e.as_coeff_Add(false);
@@ -538,6 +548,7 @@ pub fn from_sympy(k: &Dom, e: &Expr) -> El {
         Dom::Alg(f) => alg_from_sympy(k, f, e),
         Dom::Poly(r) => El::Poly(Box::new(ring_from_expr(r, e))),
         Dom::Frac(r) => El::Frac(Box::new(field_from_expr(r, e))),
+        Dom::Ext(x) => extensions::from_sympy(x, e),
         Dom::EX(_) => ex_el(e),
         Dom::EXRAW(_) => {
             if !e.is_a(Tag::Expr) {
@@ -768,6 +779,9 @@ pub fn algebraic_field(ext: &[Expr]) -> Dom {
     let (g, root) = numberfields::to_number_field(ext);
     let mut g = g.rep;
     if !g.dom.is_qq() {
+        if !g.dom.is_zz() {
+            not_ported("an algebraic field by an element that is no algebraic number");
+        }
         g = g.convert(&Dom::QQ);
     }
     field_with(ext, &root, g.rep)

@@ -115,7 +115,10 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         not_ported("an IndexedIntegral without its variables");
     };
     if !args.pos.is_empty() || !args.kw.is_empty() {
-        raise(ErrorKind::TypeError, "IndexedIntegral.doit() takes 1 positional argument");
+        raise(
+            ErrorKind::TypeError,
+            "IndexedIntegral.doit() takes 1 positional argument",
+        );
     }
     let base = class("sympy.integrals.integrals.Integral", i.args());
     let result = dispatch::method(&base, "doit", vec![], vec![]);

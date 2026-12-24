@@ -268,9 +268,16 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
                 text if instance::is_instance(text)
-                    || ["PyFunction_(", "Closure_(", "Pattern_("]
-                        .iter()
-                        .any(|p| text.starts_with(p)) =>
+                    || [
+                        "PyFunction_(",
+                        "Closure_(",
+                        "Pattern_(",
+                        "Keys_(",
+                        "Values_(",
+                        "ItemsView_(",
+                    ]
+                    .iter()
+                    .any(|p| text.starts_with(p)) =>
                 {
                     testing::parse_object(text)
                 }
@@ -776,7 +783,15 @@ fn same_text(x: &str, y: &str) -> bool {
         instance::forget();
         testing::parse_object(text)
     };
+    // (written again, since a function has more than one spelling)
+    let rewritten = |text: &str| {
+        let o = read(text);
+        instance::begin_answer();
+        testing::with_sorted_terms(|| encode(&o))
+    };
     same_but_floats(x, y)
+        || instance::is_instance(x)
+            && catch(|| (rewritten(x), rewritten(y))).is_ok_and(|(p, q)| p == q)
         || (instance::is_instance(x) || x.starts_with("Function("))
             && catch(|| {
                 let (x, y) = (read(x), read(y));
@@ -883,6 +898,8 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         .map(|(k, v)| (k.clone(), decode(v)))
         .collect();
     let member = || name.rsplit('.').next().expect("a name");
+    // the object after a change, if it cannot change in place
+    let changed: std::cell::RefCell<Option<Obj>> = std::cell::RefCell::default();
     let some_items = || {
         // one item more than the test took, to see that there are more
         let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
@@ -894,7 +911,13 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
         "getitem" => dispatch::subscript(&args[0], &args[1]),
-        "setitem" => dispatch::set_subscript(&args[0], &args[1], &args[2]),
+        "setitem" => match dispatch::with_item(&args[0], &args[1], &args[2]) {
+            Some(new) => {
+                changed.replace(Some(new));
+                Obj::None
+            }
+            None => dispatch::set_subscript(&args[0], &args[1], &args[2]),
+        },
         "cmp" if let Some(sign) = name.strip_prefix("hash ") => {
             Obj::Bool(same_hash(&args[0], &args[1]) == (sign == "=="))
         }
@@ -962,6 +985,16 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         // One more than the test took if that was all, to see whether it goes
         // on. (If the test stopped before the end, SymPy did not compute the
         // next item, which can take very long.)
+        // (the item after the last one raised in SymPy)
+        (Obj::Iter(it), Some(taken)) if ev["r"].get("error").is_some() => {
+            let items = (0..taken.len()).map_while(|_| it.next()).collect();
+            let items = encode(&Obj::list(items))["list"].clone();
+            return match catch(|| it.next()) {
+                Err(e) if e.kind == ErrorKind::NotPortedYet => unported(&e.message),
+                Err(e) => json!({"iter": items, "done": false, "error": e.kind.python_name()}),
+                Ok(o) => json!({"iter": items, "done": o.is_none()}),
+            };
+        }
         (Obj::Iter(it), Some(taken)) => {
             let more = usize::from(ev["r"]["done"] == json!(true));
             let n = taken.len() + more;
@@ -974,7 +1007,8 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
         // (the numbers of new Dummies and frames go on from the answer)
-        let both = number_all(&json!([answer, encode(&args[0])]).to_string(), ev);
+        let after = changed.take().unwrap_or_else(|| args[0].clone());
+        let both = number_all(&json!([answer, encode(&after)]).to_string(), ev);
         let both: Json = serde_json::from_str(&both).expect("JSON");
         let after = testing::number_objects(&both[1].to_string());
         let after: Json = serde_json::from_str(&after).expect("JSON");

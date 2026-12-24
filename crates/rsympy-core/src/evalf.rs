@@ -174,7 +174,6 @@ impl Options {
         }
     }
 
-    /// `options.get('maxprec')`.
     pub(crate) fn given_maxprec(&self) -> Option<i64> {
         self.maxprec
     }
@@ -1540,10 +1539,8 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Pow => Some(evalf_pow(x.arg(0), x.arg(1), prec, options)),
         C::Log => {
             if x.args().len() > 1 {
-                let args = (x.args().iter())
-                    .map(|a| a.doit(&Default::default()))
-                    .collect();
-                return Some(evalf_(&x.func(args), prec, options));
+                let e = x.doit(&functions::Hints::default());
+                return Some(evalf_(&e, prec, options));
             }
             Some(evalf_log(x.arg(0), prec, options))
         }
@@ -1567,7 +1564,9 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
 /// `evalf(x, prec, options)`: evaluates `x` to a binary precision of
 /// `prec`.
 pub fn evalf_(x: &Expr, prec: i64, options: &mut Options) -> Res {
-    let mut r = match table(x, prec, options) {
+    // (`evalf_table` has the types themselves, not what derives from them)
+    let known = (x.python().is_none()).then(|| table(x, prec, options));
+    let mut r = match known.flatten() {
         Some(r) => r,
         None => fallback(x, prec, options),
     };

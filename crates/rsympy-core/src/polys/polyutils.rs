@@ -7,7 +7,7 @@ use rsympy_poly::Monom;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand::{expand_mul, expand_multinomial};
 use crate::expr::Expr;
-use crate::exprtools::decompose_power;
+use crate::exprtools::{decompose_power, decompose_power_rat};
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
@@ -103,15 +103,26 @@ fn add_term(poly: &mut Rep, monom: Monom, coeff: Vec<Expr>) {
     poly.insert(monom, c);
 }
 
-fn no_series(opt: &Options) {
+/// The base and the exponent of a factor; with `series=True` they are those of
+/// `decompose_power_rat` (`None`: an exponent that is no integer).
+fn series_base_exp(factor: &Expr, opt: &Options) -> (Expr, Option<i64>) {
     if opt.series == Some(true) {
-        not_ported("the option series=True");
+        let (base, exp) = decompose_power_rat(factor);
+        let exp = exp.as_int().and_then(Int::as_i64);
+        (base, exp)
+    } else {
+        let (base, exp) = base_exp(factor);
+        (base, Some(exp))
     }
+}
+
+/// The exponents of a ring's elements are integers here.
+fn integral(exp: Option<i64>) -> i64 {
+    exp.unwrap_or_else(|| not_ported("a series with rational exponents"))
 }
 
 /// `_parallel_dict_from_expr_if_gens(exprs, opt)`.
 fn dicts_if_gens(exprs: &[Expr], opt: &Options) -> Vec<Rep> {
-    no_series(opt);
     exprs
         .iter()
         .map(|e| {
@@ -124,9 +135,9 @@ fn dicts_if_gens(exprs: &[Expr], opt: &Options) -> Vec<Rep> {
                         coeff.push(factor);
                         continue;
                     }
-                    let (base, exp) = base_exp(&factor);
+                    let (base, exp) = series_base_exp(&factor, opt);
                     if let Some(i) = opt.gens.iter().position(|g| *g == base) {
-                        monom[i] = exp;
+                        monom[i] = integral(exp);
                     } else {
                         let gens: Vec<_> = opt
                             .gens
@@ -150,7 +161,6 @@ fn dicts_if_gens(exprs: &[Expr], opt: &Options) -> Vec<Rep> {
 
 /// `_parallel_dict_from_expr_no_gens(exprs, opt)`.
 fn dicts_no_gens(exprs: &[Expr], opt: &Options) -> (Vec<Rep>, Vec<Expr>) {
-    no_series(opt);
     let is_coeff = |f: &Expr| {
         if let Some(d) = &opt.domain {
             contains_expr(d, f)
@@ -174,9 +184,9 @@ fn dicts_no_gens(exprs: &[Expr], opt: &Options) -> (Vec<Rep>, Vec<Expr>) {
                 if !not_a_coeff(&factor) && (factor.is_Number() || is_coeff(&factor)) {
                     coeff.push(factor);
                 } else {
-                    let (base, exp) = base_exp(&factor);
+                    let (base, exp) = series_base_exp(&factor, opt);
                     let old = elements.get(&base).copied().unwrap_or(0);
-                    elements.insert(base.clone(), old + exp);
+                    elements.insert(base.clone(), old + integral(exp));
                     gens.insert(base, ());
                 }
             }

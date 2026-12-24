@@ -12,6 +12,27 @@ use super::combsimp::combsimp;
 use super::pipeline::{SimplifyOptions, simplify_with};
 use super::special::inversecombine;
 use super::{stages, sums};
+use crate::error::not_ported;
+use crate::parsing::Obj;
+
+/// `e._eval_simplify(**kwargs)` of a class that Python code defines.
+fn own_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
+    if opts.measure.is_some() {
+        not_ported("_eval_simplify of Python code with a measure");
+    }
+    let count_ops = crate::parsing::dispatch::object("sympy.core.function.count_ops", false);
+    let kwargs = vec![
+        ("ratio".to_string(), Obj::Float(opts.ratio)),
+        ("measure".to_string(), count_ops),
+        (
+            "rational".to_string(),
+            opts.rational.map_or(Obj::None, Obj::Bool),
+        ),
+        ("inverse".to_string(), Obj::Bool(opts.inverse)),
+        ("doit".to_string(), Obj::Bool(opts.doit)),
+    ];
+    crate::parsing::pyrun::nodes::own_method(e, "_eval_simplify", vec![], kwargs)
+}
 
 /// `e._eval_simplify(**kwargs)`; `None` when `e` has no such method.
 pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
@@ -19,6 +40,9 @@ pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
         // BasisDependent.simplify(**kwargs)
         let f = |v: &Expr| simplify_with(v, opts);
         return Some(crate::vector::basisdependent::map_components(e, f));
+    }
+    if crate::parsing::pyrun::nodes::has_own(e, "_eval_simplify") {
+        return Some(own_simplify(e, opts));
     }
     Some(match hook_owner(head_of(e), Hook::EvalSimplify) {
         "" => return None,

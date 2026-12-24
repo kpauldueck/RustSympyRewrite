@@ -1487,6 +1487,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::Application,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "AppliedUndef",
@@ -1545,6 +1546,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -1609,6 +1611,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -1667,6 +1670,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -1738,6 +1742,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -1808,6 +1813,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -1878,6 +1884,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -1948,6 +1955,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2021,6 +2029,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2094,6 +2103,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2160,6 +2170,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2226,6 +2237,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2292,6 +2304,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2358,6 +2371,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2424,6 +2438,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2490,6 +2505,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2548,6 +2564,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2615,6 +2632,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2682,6 +2700,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2748,6 +2767,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2811,6 +2831,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2873,6 +2894,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2931,6 +2953,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -2989,6 +3012,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3047,6 +3071,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3105,6 +3130,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3163,6 +3189,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3221,6 +3248,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3279,6 +3307,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3337,6 +3366,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3400,6 +3430,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3580,6 +3611,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3638,6 +3670,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3703,6 +3736,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3768,6 +3802,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3826,6 +3861,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3890,6 +3926,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -3948,6 +3985,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -4006,6 +4044,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -4070,6 +4109,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -4134,6 +4174,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -4192,6 +4233,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Heaviside",
@@ -4254,6 +4296,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -4315,6 +4358,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Piecewise",
@@ -5932,6 +5976,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::AtomicExpr,
             ClassId::Application,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -6454,6 +6499,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6512,6 +6558,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6570,6 +6617,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6628,6 +6676,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6686,6 +6735,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6744,6 +6794,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6802,6 +6853,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6860,6 +6912,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6923,6 +6976,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -6993,6 +7047,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7063,6 +7118,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7128,6 +7184,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7192,6 +7249,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7254,6 +7312,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7312,6 +7371,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7374,6 +7434,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7432,6 +7493,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7490,6 +7552,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7548,6 +7611,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7606,6 +7670,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7671,6 +7736,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7729,6 +7795,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7793,6 +7860,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7851,6 +7919,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7909,6 +7978,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -7967,6 +8037,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8025,6 +8096,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8083,6 +8155,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8141,6 +8214,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8199,6 +8273,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8257,6 +8332,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8315,6 +8391,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8373,6 +8450,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8431,6 +8509,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8489,6 +8568,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8547,6 +8627,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8605,6 +8686,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8663,6 +8745,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8721,6 +8804,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8779,6 +8863,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8841,6 +8926,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8899,6 +8985,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -8961,6 +9048,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -9023,6 +9111,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -9081,6 +9170,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -9139,6 +9229,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -10391,6 +10482,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::Application,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -13912,6 +14004,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -13971,6 +14064,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -14189,6 +14283,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -14648,6 +14743,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erf,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -14716,6 +14812,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erfc,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -14784,6 +14881,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erfi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -14852,6 +14950,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erf2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -14920,6 +15019,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erfinv,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -14978,6 +15078,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erfcinv,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15036,6 +15137,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erf2inv,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15094,6 +15196,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Ei,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15162,6 +15265,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Expint,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15228,6 +15332,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Li,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15297,6 +15402,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::LiOffset,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15355,6 +15461,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Si,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15419,6 +15526,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Ci,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15482,6 +15590,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Shi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15544,6 +15653,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Chi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15606,6 +15716,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Fresnels,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15669,6 +15780,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Fresnelc,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15732,6 +15844,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::DirichletEta,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15790,6 +15903,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::RiemannXi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15848,6 +15962,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Stieltjes,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15906,6 +16021,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Polylog,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -15964,6 +16080,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Lerchphi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16022,6 +16139,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Beta,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16080,6 +16198,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Betainc,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16138,6 +16257,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::BetaincRegularized,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "betainc_regularized",
@@ -16199,6 +16319,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Besselj,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16261,6 +16382,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Bessely,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16323,6 +16445,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Besseli,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16386,6 +16509,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Besselk,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16450,6 +16574,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hankel1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16508,6 +16633,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hankel2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16566,6 +16692,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Jn,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16624,6 +16751,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Yn,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16682,6 +16810,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hn1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16746,6 +16875,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hn2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16810,6 +16940,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airyai,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16872,6 +17003,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airybi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16934,6 +17066,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airyaiprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -16996,6 +17129,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airybiprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17058,6 +17192,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Marcumq,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17120,6 +17255,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Multigamma,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17178,6 +17314,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Jacobi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17236,6 +17373,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Gegenbauer,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17294,6 +17432,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ChebyshevtRoot,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17352,6 +17491,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ChebyshevuRoot,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17410,6 +17550,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Legendre,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17468,6 +17609,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::AssocLegendre,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17526,6 +17668,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hermite,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17588,6 +17731,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HermiteProb,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17650,6 +17794,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Laguerre,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17708,6 +17853,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::AssocLaguerre,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17766,6 +17912,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Ynm,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17824,6 +17971,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Znm,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17882,6 +18030,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::EllipticK,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17944,6 +18093,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::EllipticF,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18002,6 +18152,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::EllipticE,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18064,6 +18215,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::EllipticPi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18122,6 +18274,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hyper,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "hyper",
@@ -18180,6 +18333,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Meijerg,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "meijerg",
@@ -18238,6 +18392,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Appellf1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18296,6 +18451,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::SingularityFunction,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18359,6 +18515,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieus,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18417,6 +18574,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieuc,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18475,6 +18633,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieusprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18533,6 +18692,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieucprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18608,6 +18768,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepPower1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18666,6 +18827,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepPower2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18724,6 +18886,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepLog1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18782,6 +18945,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepAtanh,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18840,6 +19004,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepAsin1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18898,6 +19063,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepAsin2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -18956,6 +19122,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepSqrts1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19014,6 +19181,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepSqrts2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19072,6 +19240,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepLog2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19130,6 +19299,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepCosasin,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19188,6 +19358,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepSinasin,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19246,6 +19417,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Erfs,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19304,6 +19476,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Eis,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19362,6 +19535,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::BesseliScaled,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -19420,6 +19594,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::BesselkScaled,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -22722,6 +22897,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -22838,6 +23014,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::DefinedFunction,
             ClassId::MultiFactorial,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -22896,6 +23073,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::DefinedFunction,
             ClassId::Carmichael,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -24270,6 +24448,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::Rf,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24327,6 +24506,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::LaplaceTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24384,6 +24564,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::InverseLaplaceTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "InverseLaplaceTransform",
@@ -24441,6 +24622,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::MellinTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24498,6 +24680,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::InverseMellinTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "InverseMellinTransform",
@@ -24555,6 +24738,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::FourierTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24612,6 +24796,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::InverseFourierTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24669,6 +24854,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::SineTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24726,6 +24912,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::InverseSineTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24783,6 +24970,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::CosineTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24840,6 +25028,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::InverseCosineTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24897,6 +25086,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::HankelTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -24954,6 +25144,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::InverseHankelTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25068,6 +25259,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25126,6 +25318,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceLengthActiveDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25184,6 +25377,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceLengthPassiveDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25242,6 +25436,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceLengthPassiveInverseDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25300,6 +25495,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceVelocityDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25358,6 +25554,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceVelocityInverseDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25416,6 +25613,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
             ClassId::TendonForceLengthDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -25474,6 +25672,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::CharacteristicCurveFunction,
             ClassId::TendonForceLengthInverseDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -27950,6 +28149,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::DefinedFunction,
             ClassId::Dagger,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Dagger",
@@ -34090,6 +34290,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::Wavefunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Wavefunction",
@@ -34601,6 +34802,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::SqCommutator,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -35998,6 +36200,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::Wigner3j,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -36168,6 +36371,63 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: false,
         unbranched: false,
     },
+    // FunctionBase
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "Function",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
     // CompoundPSpace
     FunctionInfo {
         nargs: None,
@@ -36284,6 +36544,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::SingleContinuousDomain,
             ClassId::RandomDomain,
+            ClassId::SingleDomain,
         ],
         hooks: [
             "SingleDomain",
@@ -39439,6 +39700,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::SingleDiscreteDomain,
             ClassId::RandomDomain,
+            ClassId::SingleDomain,
         ],
         hooks: [
             "SingleDomain",
@@ -42704,6 +42966,58 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[ClassId::Basic, ClassId::RandomDomain],
         hooks: [
             "RandomDomain",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // SingleDomain
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Basic, ClassId::RandomDomain, ClassId::SingleDomain],
+        hooks: [
+            "SingleDomain",
             "",
             "",
             "Basic",

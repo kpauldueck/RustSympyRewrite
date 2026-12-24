@@ -1919,6 +1919,14 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         ("partitions", "Partition") => new_partition(&a.pos),
+        ("subsets", "ksubsets") => {
+            let [v, k] = a.bind(["superset", "k"], 2);
+            // (`itertools.combinations`)
+            let k = point(&required(k));
+            let v = items(&required(v));
+            let v = crate::parsing::utilities::iterables::combinations(&v, k, false);
+            Obj::iter(v.into_iter().map(Obj::tuple))
+        }
         ("partitions", "random_integer_partition") => {
             let [n, seed] = a.bind(["n", "seed"], 1);
             let mut n = as_int(&required(n));

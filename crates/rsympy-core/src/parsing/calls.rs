@@ -27,6 +27,7 @@ use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIB
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_gaps;
+use super::routes_hooks;
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -98,6 +99,11 @@ pub(crate) fn check_attribute(e: &Expr, name: &str) {
 pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if name == "name" && e.is_a(Tag::AppliedUndef) {
         return Obj::str(e.class_name()); // set on each undefined function
+    }
+    if name == "nargs"
+        && let Some(v) = routes_hooks::attribute(e, name)
+    {
+        return v; // (Application.__new__ sets it)
     }
     if e.is_a(Tag::AppliedUndef)
         && let Some(u) = e.undef_data()
@@ -425,16 +431,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let options = EvalfOptions {
                 subs,
                 maxn: small(maxn, 100),
-                chop: match chop {
-                    None | Some(Obj::Bool(false)) => Chop::No,
-                    Some(Obj::Bool(true)) => Chop::Yes,
-                    Some(Obj::Float(x)) if x != 0.0 => Chop::Tol(x),
-                    Some(Obj::Int(i)) if !i.is_zero() && !i.is_negative() => Chop::Tol(
-                        i.to_f64()
-                            .unwrap_or_else(|| not_ported("evalf with this chop")),
-                    ),
-                    _ => not_ported("evalf with this chop in evaluated code"),
-                },
+                chop: chop_option(chop),
                 quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
             };
@@ -1049,5 +1046,19 @@ pub(crate) fn interval_method(name: &str) -> Option<(bool, bool)> {
         "Lopen" => Some((true, false)),
         "Ropen" => Some((false, true)),
         _ => None,
+    }
+}
+
+/// The option `chop=` of `evalf`.
+pub fn chop_option(o: Option<Obj>) -> Chop {
+    match o {
+        None | Some(Obj::Bool(false)) => Chop::No,
+        Some(Obj::Bool(true)) => Chop::Yes,
+        Some(Obj::Float(x)) if x != 0.0 => Chop::Tol(x),
+        Some(Obj::Int(i)) if !i.is_zero() && !i.is_negative() => Chop::Tol(
+            i.to_f64()
+                .unwrap_or_else(|| not_ported("evalf with this chop")),
+        ),
+        _ => not_ported("evalf with this chop in evaluated code"),
     }
 }

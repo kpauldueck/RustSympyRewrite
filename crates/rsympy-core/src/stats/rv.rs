@@ -359,7 +359,7 @@ impl DomainOps for Base {
     fn symbols(&self, d: &Expr) -> Expr {
         match d.cls() {
             C::RandomDomain => d.arg(0).clone(),
-            C::MatrixDomain => sets::finite_set(vec![d.arg(0).clone()]),
+            C::SingleDomain | C::MatrixDomain => sets::finite_set(vec![d.arg(0).clone()]),
             _ => product_domain_symbols(d),
         }
     }
@@ -378,6 +378,7 @@ impl DomainOps for Base {
     fn contains(&self, d: &Expr, item: &[(Expr, Expr)]) -> bool {
         match d.cls() {
             C::ProductDomain => product_domain_contains(d, item),
+            C::SingleDomain => super::crv::single_domain_contains(d, item),
             _ => raise(ErrorKind::NotImplementedError, ""),
         }
     }
@@ -412,7 +413,7 @@ pub(crate) fn pspace_ops(ps: &Expr) -> &'static dyn PSpaceOps {
 /// The module that has the class of this domain.
 pub(crate) fn domain_ops(d: &Expr) -> &'static dyn DomainOps {
     match d.cls() {
-        C::RandomDomain | C::ProductDomain | C::MatrixDomain => &Base,
+        C::RandomDomain | C::ProductDomain | C::SingleDomain | C::MatrixDomain => &Base,
         C::SingleFiniteDomain | C::ProductFiniteDomain | C::ConditionalFiniteDomain => {
             &frv::Domains
         }

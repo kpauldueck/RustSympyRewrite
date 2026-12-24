@@ -21,6 +21,10 @@ use super::routes::{basic, expr, exprs, fuzzy, given, sympified};
 /// The functions of this area by module path.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(expr(match target {
+        "sympy.sets.sets.Set._infimum_key" => {
+            let [e] = args.bind(["expr"], 1);
+            sets::infimum_key(&sympify_expr(&e.expect("required")))
+        }
         "sympy.sets.sets.imageset" => {
             args.no_more_keywords();
             let count = args.pos.len();

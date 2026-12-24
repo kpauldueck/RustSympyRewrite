@@ -573,11 +573,20 @@ pub fn sympify(o: &Obj) -> Obj {
     }
 }
 
+/// The `TypeError` of `as_Basic(o)`.
+fn not_basic(o: &Obj) -> ! {
+    raise(
+        ErrorKind::TypeError,
+        format!("Argument must be a Basic object, not `{}`", type_name(o)),
+    )
+}
+
 /// [`sympify`] where only a SymPy object is handled.
 pub fn sympify_expr(o: &Obj) -> Expr {
     match sympify(o) {
         Obj::Expr(e) => e,
-        other => not_ported(format!("a {} as a SymPy argument", type_name(&other))),
+        other => super::pyrun::nodes::node(&other)
+            .unwrap_or_else(|| not_ported(format!("a {} as a SymPy argument", type_name(&other)))),
     }
 }
 
@@ -665,6 +674,9 @@ fn no_arguments() -> Args {
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
+    }
+    if let Some(v) = super::pyrun::nodes::binop(op, a, b) {
+        return v;
     }
     if let Some(v) = super::pyrun::classes::binop(op, a, b) {
         return v;
@@ -1573,6 +1585,14 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     if let Some(v) = super::core::order(op, a, b) {
         return v;
     }
+    if let Some(o) = super::routes_agca::order(a, b) {
+        return Obj::Bool(match op {
+            CmpOp::Lt => o.is_lt(),
+            CmpOp::Le => o.is_le(),
+            CmpOp::Gt => o.is_gt(),
+            CmpOp::Ge => o.is_ge(),
+        });
+    }
     if let Some(v) = super::pyrun::classes::order(op, a, b) {
         return v;
     }
@@ -1788,6 +1808,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                     super::dispatch::object("sympy.assumptions.ask.AssumptionKeys", true)
                 }
                 None if name.starts_with("__") => not_ported(format!("Q.{name}")),
+                None if super::pyrun::nodes::is_registered(name) => {
+                    not_ported("a predicate that register_handler made")
+                }
                 None => raise(
                     ErrorKind::AttributeError,
                     format!("'AssumptionKeys' object has no attribute '{name}'"),
@@ -2375,7 +2398,10 @@ fn new_pow(b: &Expr, e: &Expr, evaluate: Option<Obj>) -> Expr {
 fn new_lambda(sig: &Obj, body: &Obj) -> Expr {
     let sig = match sig {
         // (deprecated) signature = tuple(signature)
-        Obj::List(l) => sympify_expr(&Obj::tuple(l.borrow().clone())),
+        Obj::List(l) => {
+            crate::ctx::warn_deprecated();
+            sympify_expr(&Obj::tuple(l.borrow().clone()))
+        }
         sig => sympify_expr(sig),
     };
     match crate::error::catch(|| sympify_expr(body)) {
@@ -2514,12 +2540,30 @@ fn new_node(cls: C, args: Args) -> Expr {
                 v => containers::dict(v.iter().map(pair).collect()),
             };
         }
+        C::Piecewise
+            if let Some(Obj::Tuple(pair)) = args.pos.first()
+                && let [o @ Obj::List(_), _] = &pair[..] =>
+        {
+            not_basic(o)
+        }
+        C::ITE
+            if args.pos.len() == 3
+                && let Some(o) = args.pos.iter().find(|o| matches!(o, Obj::List(_))) =>
+        {
+            raise(
+                ErrorKind::TypeError,
+                format!("expecting bool or Boolean, not `{o:?}`."),
+            )
+        }
         C::ExprCondPair if evaluate.is_none() && !unknown => {
             if let Some(o) = args
                 .pos
                 .iter()
                 .find(|o| !matches!(o, Obj::Expr(_) | Obj::Int(_) | Obj::Bool(_)))
             {
+                if matches!(args.pos.first(), Some(Obj::List(_))) {
+                    not_basic(&args.pos[0]);
+                }
                 not_ported(format!("ExprCondPair of a {}", type_name(o)));
             }
             return functions::piecewise::expr_cond_pair_args(&args.sympify());
@@ -2539,6 +2583,15 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         C::FiniteSet | C::Union | C::Intersection if !unknown => {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
+            if evaluate && matches!(args.pos.first(), Some(Obj::List(_))) {
+                match cls {
+                    C::Union => raise(
+                        ErrorKind::AttributeError,
+                        "'list' object has no attribute 'func'",
+                    ),
+                    _ => raise(ErrorKind::TypeError, "unhashable type: 'list'"),
+                }
+            }
             return match cls {
                 C::FiniteSet => crate::sets::finite_set_with(args.sympify(), evaluate),
                 C::Union => crate::sets::union_with(args.sympify(), evaluate),

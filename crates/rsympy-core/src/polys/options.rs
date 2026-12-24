@@ -7,6 +7,7 @@ use rsympy_poly::{Dom, Order};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::parsing::eval::py_eq;
 use crate::parsing::{Obj, sympify_obj};
 use crate::sympify::sympify_str;
 
@@ -63,7 +64,7 @@ impl PartialEq for Keys {
 /// Keyword arguments in the order they were given.
 pub type Keywords = Vec<(String, Obj)>;
 
-const FLAGS: [&str; 10] = [
+pub(crate) const FLAGS: [&str; 10] = [
     "auto", "frac", "formal", "polys", "include", "all", "gen", "series", "symbols", "method",
 ];
 const OPTIONS: [&str; 15] = [
@@ -84,8 +85,21 @@ const OPTIONS: [&str; 15] = [
     "strict",
 ];
 
-fn option_error(what: impl Into<String>) -> ! {
+pub(crate) fn option_error(what: impl Into<String>) -> ! {
     raise(ErrorKind::OptionError, what)
+}
+
+/// `"{what} %s" % v`, where Python takes a tuple for the values to put in.
+pub(crate) fn formatted(what: &str, v: &Obj) -> String {
+    if let Obj::Tuple(t) = v
+        && t.len() != 1
+    {
+        raise(
+            ErrorKind::TypeError,
+            "the wrong number of arguments for format string",
+        );
+    }
+    format!("{what} {v:?}")
 }
 
 /// `allowed_flags(args, flags)`.
@@ -106,7 +120,7 @@ pub fn allowed_flags(args: &Keywords, flags: &[&str]) {
 }
 
 /// The options that exclude `option`'s being given (`cls.excludes`).
-fn excludes(option: &str) -> &'static [&'static str] {
+pub(crate) fn excludes(option: &str) -> &'static [&'static str] {
     match option {
         "field" => &["domain", "split", "gaussian"],
         "greedy" | "composite" => &[
@@ -156,6 +170,7 @@ fn boolean(option: &str, v: &Obj) -> bool {
         Obj::Int(i) if i.is_zero() => false,
         Obj::Int(i) if i.is_one() => true,
         Obj::Expr(e) if e.is_Integer() && (e.p().is_zero() || e.p().is_one()) => e.p().is_one(),
+        v if [true, false].iter().any(|b| py_eq(v, &Obj::Bool(*b))) => v.truthy(),
         v => option_error(format!(
             "'{option}' must have a boolean value assigned, got {v:?}"
         )),
@@ -218,7 +233,7 @@ fn str_of(o: &Obj) -> String {
 }
 
 /// `Wrt.preprocess(wrt)`.
-fn wrt(v: &Obj) -> Vec<String> {
+pub(crate) fn wrt(v: &Obj) -> Vec<String> {
     match v {
         Obj::Str(t) => {
             let t = t.trim();
@@ -253,7 +268,7 @@ fn wrt(v: &Obj) -> Vec<String> {
             }
             out
         }
-        Obj::Expr(e) if !e.is_cls(C::Tuple) => vec![e.to_string()],
+        Obj::Expr(e) => vec![e.to_string()],
         v => match sequence(v) {
             Some(v) => v.iter().map(str_of).collect(),
             None => option_error("invalid argument for 'wrt' option"),
@@ -266,8 +281,9 @@ pub fn monomial_key(v: &Obj) -> Order {
     match v {
         Obj::Order(o) => o.clone(),
         Obj::Str(t) => Order::from_name(t),
+        Obj::Expr(e) if e.is_Symbol() => Order::from_name(&e.to_string()),
         Obj::None => Order::Lex,
-        v => not_ported(format!("the monomial order {v:?}")),
+        v => crate::parsing::order_option(v),
     }
 }
 
@@ -278,7 +294,7 @@ pub fn domain(v: &Obj) -> Dom {
         Obj::Ring(r) => return Dom::Poly(r.clone()),
         Obj::Field(r) => return Dom::Frac(r.clone()),
         Obj::Str(t) => t.to_string(),
-        v => option_error(format!("expected a valid domain specification, got {v:?}")),
+        v => option_error(formatted("expected a valid domain specification, got", v)),
     };
     let bad =
         || -> ! { option_error(format!("expected a valid domain specification, got {text}")) };
@@ -361,30 +377,28 @@ pub fn finite_field(modulus: Int, symmetric: bool) -> Dom {
 pub fn modulus(v: &Obj) -> Int {
     match sympify_obj(v) {
         Obj::Expr(e) if e.is_Integer() && e.p().is_positive() => e.p(),
+        Obj::Tuple(_) | Obj::List(_) if matches!(v, Obj::Str(_)) => raise(
+            ErrorKind::AttributeError,
+            "a sequence has no attribute 'is_Integer'",
+        ),
         v => option_error(format!("'modulus' must a positive integer, got {v:?}")),
     }
 }
 
 /// `Extension.preprocess(extension)`.
-fn extension(v: &Obj) -> Option<Extension> {
-    let number = match v {
-        Obj::Bool(b) => Some(i64::from(*b)),
-        Obj::Int(i) => i.as_i64(),
-        Obj::Expr(e) if e.is_Integer() => e.p().as_i64(),
-        _ => None,
-    };
-    match number {
-        Some(1) => return Some(Extension::True),
-        Some(0) => option_error("'False' is an invalid argument for 'extension'"),
-        _ => {}
+fn extension(v: &Obj) -> Extension {
+    if py_eq(v, &Obj::Int(Int::ONE)) {
+        return Extension::True;
+    }
+    if py_eq(v, &Obj::Int(Int::ZERO)) {
+        option_error("'False' is an invalid argument for 'extension'");
     }
     let items = match v {
         Obj::Set(s) => s.to_vec(),
+        Obj::Str(t) if t.is_empty() => vec![],
+        Obj::Str(_) => not_ported("an extension by the characters of a string"),
         v => sequence(v).unwrap_or_else(|| vec![v.clone()]),
     };
-    if items.is_empty() {
-        return None;
-    }
     let mut out: Vec<Expr> = Vec::new();
     for o in &items {
         let Obj::Expr(e) = sympify_obj(o) else {
@@ -394,7 +408,7 @@ fn extension(v: &Obj) -> Option<Extension> {
             out.push(e);
         }
     }
-    Some(Extension::Of(out))
+    Extension::Of(out)
 }
 
 /// A value in the dict that an `Options` is.
@@ -405,15 +419,40 @@ pub(crate) enum Value<'a> {
     Domain(&'a Dom),
     Names(Vec<String>),
     Order(&'a Order),
+    Int(&'a Int),
 }
 
 impl Options {
+    /// The `Options` that is this dict.
+    pub fn from_items(items: &[(String, Obj)]) -> Options {
+        let mut opt = Options::default();
+        let mut given = Vec::new();
+        for (k, v) in items {
+            opt.set(k, v, &mut given);
+            opt.key(k);
+        }
+        opt
+    }
+
     /// Options with these generators (which the caller knows to be good).
     pub fn with_gens(gens: &[Expr]) -> Options {
         Options {
             gens: gens.to_vec(),
             ..Options::default()
         }
+    }
+
+    /// A Python `Options` object.
+    pub fn of(o: &Obj) -> Option<Options> {
+        if let Obj::Options(o) = o {
+            return Some((**o).clone());
+        }
+        let items = crate::parsing::options_items(o)?;
+        let mut opt = Options::default();
+        for (k, v) in &items {
+            opt.set(k, v, &mut vec![]);
+        }
+        Some(opt)
     }
 
     /// `build_options(gens, args)`.
@@ -428,10 +467,11 @@ impl Options {
         args: &Keywords,
         defaults: Option<(&str, Obj)>,
     ) -> Options {
-        if let ([], [(k, Obj::Options(o))]) = (gens_given, args.as_slice())
+        if let ([], [(k, o)]) = (gens_given, args.as_slice())
             && k == "opt"
+            && let Some(opt) = Options::of(o)
         {
-            return (**o).clone();
+            return opt;
         }
         let mut args = args.clone();
         if !gens_given.is_empty() {
@@ -477,6 +517,13 @@ impl Options {
     /// The `postprocess` of each option, in `Options.__order__`.
     fn postprocess(&mut self, split: bool) {
         if let Some(Extension::Of(e)) = &self.extension {
+            if e.is_empty() {
+                // (preprocess made None of it)
+                raise(
+                    ErrorKind::TypeError,
+                    "algebraic_field() argument after * must be an iterable",
+                );
+            }
             self.domain = Some(domains::algebraic_field(e));
             self.key("domain");
         }
@@ -534,6 +581,7 @@ impl Options {
             ("wrt", names(&self.wrt)),
             ("sort", names(&self.sort)),
             ("order", self.order.as_ref().map(Value::Order)),
+            ("modulus", self.modulus.as_ref().map(Value::Int)),
             ("field", flag(self.field)),
             ("greedy", flag(self.greedy)),
             ("composite", flag(self.composite)),
@@ -586,7 +634,11 @@ impl Options {
             "expand" => self.expand = flag(),
             "gens" => {
                 self.gens = match v {
-                    Obj::Expr(e) if !e.is_cls(C::Tuple) => gens(&[Obj::Expr(e.clone())]),
+                    // (a Tuple too is one generator)
+                    Obj::Expr(e) => {
+                        check_gens(std::slice::from_ref(e), false);
+                        vec![e.clone()]
+                    }
                     v => match sequence(v) {
                         Some(v) => gens(&v),
                         None => not_ported(format!("gens={v:?}")),
@@ -612,7 +664,7 @@ impl Options {
                 boolean(k, v);
             }
             "gaussian" => self.gaussian = flag(),
-            "extension" => self.extension = extension(v),
+            "extension" => self.extension = Some(extension(v)),
             "modulus" => self.modulus = Some(modulus(v)),
             "symmetric" => self.symmetric = flag(),
             "strict" => self.strict = flag(),
@@ -625,7 +677,7 @@ impl Options {
             "series" => self.series = flag(),
             "method" => match v {
                 Obj::Str(t) => self.method = Some(t.to_lowercase()),
-                v => option_error(format!("expected a string, got {v:?}")),
+                v => option_error(formatted("expected a string, got", v)),
             },
             "gen" | "symbols" => not_ported(format!("the option '{k}'")),
             _ => unreachable!("checked above"),

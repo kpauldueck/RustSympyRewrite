@@ -5,7 +5,7 @@
 use crate::ctx;
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::functions::{FunctionClass, complexes, exponential, lambda, misc, piecewise};
+use crate::functions::{FunctionClass, Nargs, complexes, exponential, lambda, misc, piecewise};
 use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::numbers::s;
 use crate::{ops, polyhooks, relational};
@@ -239,6 +239,16 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::KroneckerDelta, "preferred_index") => return Some(expr(e.arg(0).clone())),
         (C::KroneckerDelta, "killable_index") => return Some(expr(e.arg(1).clone())),
         _ => {}
+    }
+    if name == "nargs" && e.is_a(Tag::Function) && !e.is_cls(C::WildFunction) {
+        // Application.__new__
+        return Some(match crate::functions::head_of(e).instance_nargs() {
+            Nargs::Finite(v) if !v.is_empty() => {
+                let counts = v.iter().map(|&n| Expr::integer(n));
+                expr(crate::sets::finite_set(counts.collect()))
+            }
+            _ => expr(crate::sets::singleton(C::Naturals0).expect("a singleton")),
+        });
     }
     if matches!(e.cls(), C::Lambda | C::IdentityFunction) {
         return Some(match name {

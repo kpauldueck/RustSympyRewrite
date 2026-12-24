@@ -15,7 +15,7 @@ use rsympy_poly::{
     euclidtools as et, factortools as ft, galoistools as gf, sqfreetools as sq,
 };
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::polys::options;
 
 use super::eval::{Args, index, type_error, type_name};
@@ -55,6 +55,8 @@ struct Src<'a> {
     extra: &'a [Obj],
     kw: &'a [(String, Obj)],
     ring: Option<&'a Arc<PolyRing>>,
+    /// Whether the domain was given.
+    domain: bool,
 }
 
 fn small(o: &Obj) -> i64 {
@@ -133,6 +135,20 @@ impl Src<'_> {
                     db::dmp_ground(c, u)
                 }
             }
+        }
+    }
+
+    /// The lists of an argument, whatever they hold.
+    fn shape(&self, i: usize) -> Dmp {
+        fn walk(o: &Obj) -> El {
+            match o {
+                Obj::List(l) => El::List(l.borrow().iter().map(walk).collect()),
+                _ => El::Int(Int::ONE),
+            }
+        }
+        match self.ring {
+            Some(_) => self.p(i),
+            None => list(walk(self.arg(i))),
         }
     }
 
@@ -235,7 +251,7 @@ impl Src<'_> {
     }
 }
 
-fn plain(k: &Dom, c: El) -> Obj {
+pub(super) fn plain(k: &Dom, c: El) -> Obj {
     match c {
         El::List(v) => Obj::list(v.into_iter().map(|c| plain(k, c)).collect()),
         c => elem(k, c),
@@ -283,6 +299,7 @@ pub(super) fn ring_poly(ring: &Arc<PolyRing>, o: &Obj) -> Dmp {
         extra: &[],
         kw: &[],
         ring: Some(ring),
+        domain: true,
     };
     x.poly(o, u)
 }
@@ -321,6 +338,9 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         "prem" => P(da::dmp_prem(&x.p(0), &x.p(1), u, k)),
         "pquo" => P(da::dmp_pquo(&x.p(0), &x.p(1), u, k)),
         "pexquo" => P(da::dmp_pexquo(&x.p(0), &x.p(1), u, k)),
+        "rr_div" | "ff_div" if db::dmp_zero_p(&x.shape(1), u) => {
+            raise(ErrorKind::ZeroDivisionError, "polynomial division")
+        }
         "rr_div" => two(da::dmp_div_as(&x.p(0), &x.p(1), u, k, false)),
         "ff_div" => two(da::dmp_div_as(&x.p(0), &x.p(1), u, k, true)),
         "div" => two(da::dmp_div(&x.p(0), &x.p(1), u, k)),
@@ -420,6 +440,7 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
             let v = db::dmp_list_terms(&x.p(0), u, k, order.as_ref());
             L(v.into_iter().map(|(m, c)| T(vec![M(m), C(c)])).collect())
         }
+        "random" if dup => P(db::dup_random(x.i(0), x.i(1), x.i(2), k)),
         "slice" => P(db::dup_slice(&x.p(0), x.n(1), x.n(2), k)),
 
         // densetools
@@ -499,6 +520,10 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
             };
             return Some(Raw::pair(elem(&ring, c), f));
         }
+        "revert" if !dup && u > 0 => raise(
+            ErrorKind::MultivariatePolynomialError,
+            "dmp_revert of a multivariate polynomial",
+        ),
         "revert" => P(dt::dup_revert(&x.p(0), x.i(1), k)),
 
         // euclidtools
@@ -664,10 +689,49 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         }
         "zz_wang" => {
             zz(x);
-            if x.kw.iter().any(|(_, v)| !matches!(v, Obj::None)) || !x.extra.is_empty() {
-                return None;
-            }
-            ps(ft::dmp_zz_wang(&x.p(0), u, None))
+            let named = |name| x.kw.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+            // (a function has them behind the domain, a method behind f)
+            let more = if x.ring.is_some() {
+                &x.pos[1.min(x.pos.len())..]
+            } else {
+                x.extra
+            };
+            let option = |name, i: usize| {
+                let v = named(name).or(more.get(i));
+                v.filter(|v| !matches!(v, Obj::None))
+            };
+            let modulus = option("mod", 0).map(small);
+            let seed = match option("seed", 1) {
+                None => None,
+                Some(v @ (Obj::List(_) | Obj::Tuple(_))) => Some(ints(v)),
+                Some(_) => return None,
+            };
+            ps(ft::dmp_zz_wang_seeded(&x.p(0), u, modulus, seed.as_deref()))
+        }
+        "zz_wang_hensel_lifting" if u > 0 => {
+            zz(x);
+            let (h, lc) = match x.ring {
+                Some(r) => {
+                    let head = r.with_symbols(r.symbols[..1].to_vec());
+                    let tail = r.drop_gen(0);
+                    let of =
+                        |r: &Arc<PolyRing>, i| x.list(i).iter().map(|o| ring_poly(r, o)).collect();
+                    (of(&head, 1), of(&tail, 2))
+                }
+                None => {
+                    let of = |i| x.list(i).iter().map(|o| list(nested(k, o))).collect();
+                    (of(1), of(2))
+                }
+            };
+            let (h, lc): (Vec<Dmp>, Vec<Dmp>) = (h, lc);
+            ps(ft::dmp_zz_wang_hensel_lifting(
+                &x.p(0),
+                &h,
+                &lc,
+                &x.cs(3),
+                &x.int(4),
+                u,
+            ))
         }
         _ => return None,
     })
@@ -762,6 +826,7 @@ pub(super) fn ring_method(
         extra: &[],
         kw,
         ring: Some(r),
+        domain: true,
     };
     run(rest, dup, &x)
 }
@@ -808,7 +873,13 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     ) {
         return Err(args);
     }
-    let at = args.pos.iter().rposition(|o| matches!(o, Obj::Domain(_)));
+    let is_domain = |o: &Obj| matches!(o, Obj::Domain(_));
+    let at = if name.ends_with("_clear_denoms") {
+        // (another one follows)
+        args.pos.iter().position(is_domain)
+    } else {
+        args.pos.iter().rposition(is_domain)
+    };
     let k = match at.map(|i| &args.pos[i]) {
         Some(Obj::Domain(k)) => k.clone(),
         _ => Dom::ZZ,
@@ -822,12 +893,23 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         extra,
         kw: &args.kw,
         ring: None,
+        domain: at.is_some(),
     };
     let made = if let Some(n) = name.strip_prefix("dup_") {
         special(name, &src(before, 0), before).or_else(|| run(n, true, &src(before, 0)))
     } else if let Some(n) = name.strip_prefix("dmp_") {
         match (n, before.split_last()) {
             ("LC" | "TC", _) => run(n, true, &src(before, 0)),
+            // f, u, K0, K1
+            ("convert", Some((k0, [f, u]))) if index(u).is_some_and(|u| !u.is_negative()) => {
+                let pos = [f.clone(), k0.clone()];
+                special(name, &src(&pos, small(u) as usize), &pos)
+            }
+            ("ground", Some((u, [c]))) if small(u) == -1 => Some(if c.truthy() {
+                c.clone()
+            } else {
+                Obj::list(vec![])
+            }),
             ("validate", _) | ("nest", _) => special(name, &src(before, 0), before),
             (_, Some((u, rest))) if let Some(u) = index(u).and_then(|u| u.as_i64()) => {
                 match usize::try_from(u) {
@@ -858,6 +940,23 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
 
 fn dict(v: Vec<(Obj, Obj)>) -> Obj {
     Obj::Dict(Rc::new(RefCell::new(v)))
+}
+
+/// The coefficients of a dense polynomial that are not zero, from the lowest
+/// monomial on.
+fn to_dict(f: &Obj, u: usize, m: &mut Vec<i64>, add: &mut dyn FnMut(&[i64], &Obj)) {
+    let Obj::List(f) = f else {
+        type_error("a dense polynomial expected");
+    };
+    for (n, c) in f.borrow().iter().rev().enumerate() {
+        m.push(n as i64);
+        if u > 0 {
+            to_dict(c, u - 1, m, add);
+        } else if c.truthy() {
+            add(m, c);
+        }
+        m.pop();
+    }
 }
 
 /// Functions whose arguments are no polynomials over the domain.
@@ -986,27 +1085,32 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
                 .collect();
             list_of(db::dmp_from_dict(&d, u, k))
         }
-        "dup_to_raw_dict" => {
-            if !x.kw.is_empty() {
-                return None;
+        "dup_to_raw_dict" | "dup_to_dict" | "dmp_to_dict" => {
+            // (the coefficients stay as they are)
+            let zero = match x.kw {
+                [] => x.extra.first().is_some_and(Obj::truthy),
+                [(name, v)] if name == "zero" && x.extra.is_empty() => v.truthy(),
+                _ => return None,
+            };
+            let raw = name == "dup_to_raw_dict";
+            let monomial = |m: &[i64]| {
+                if raw {
+                    Obj::Int(m[0].into())
+                } else {
+                    monom_obj(m)
+                }
+            };
+            let mut d = vec![];
+            to_dict(x.arg(0), u, &mut vec![], &mut |m, c| {
+                d.push((monomial(m), c.clone()));
+            });
+            if d.is_empty() && zero && db::dmp_zero_p(&x.shape(0), u) {
+                if !x.domain {
+                    return None;
+                }
+                d.push((monomial(&vec![0; u + 1]), elem(k, k.zero())));
             }
-            let d = db::dup_to_raw_dict(&x.p(0));
-            dict(
-                d.iter()
-                    .map(|(m, c)| (Obj::Int(Int::from(*m)), elem(k, c.clone())))
-                    .collect(),
-            )
-        }
-        "dup_to_dict" | "dmp_to_dict" => {
-            if !x.kw.is_empty() || !x.extra.is_empty() {
-                return None;
-            }
-            let d = db::dmp_to_dict(&x.p(0), u);
-            dict(
-                d.iter()
-                    .map(|(m, c)| (monom_obj(m), elem(k, c.clone())))
-                    .collect(),
-            )
+            dict(d)
         }
         "dmp_inject" => {
             let (f, v) = db::dmp_inject(&x.p(0), u, k, x.flag("front", false));
@@ -1022,6 +1126,12 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
         }
         _ => return None,
     })
+}
+
+/// `int(q)`: towards zero.
+pub(super) fn truncated(q: &rsympy_num::Rational) -> Int {
+    let a = (q.numer().abs()).floor_div(q.denom()).expect("not zero");
+    if q.numer().is_negative() { -a } else { a }
 }
 
 fn ints(o: &Obj) -> Vec<Int> {
@@ -1075,6 +1185,14 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
     let two = |(a, b)| Obj::tuple(vec![one(a), one(b)]);
     let three = |(a, b, c)| Obj::tuple(vec![one(a), one(b), one(c)]);
     let plain_call = args.kw.is_empty() && extra.is_empty();
+    // the `symmetric` of a function of f and p
+    let symmetric = match (n, &args.kw[..]) {
+        _ if !name.starts_with("gf_to_") => None,
+        (2, []) => Some(true),
+        (2, [(k, v)]) if k == "symmetric" => Some(v.truthy()),
+        (3, []) => Some(x[2].truthy()),
+        _ => None,
+    };
     let last = || int(n.wrapping_sub(1));
     let b = Obj::Bool;
     Ok(match name {
@@ -1104,7 +1222,7 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
             let (c, v) = gf::gf_sqf_list(&f(0), &last(), all);
             Obj::tuple(vec![Obj::Int(c), factors(v)])
         }
-        _ if !plain_call => return Err(args),
+        _ if !plain_call && symmetric.is_none() => return Err(args),
         "gf_crt" => Obj::Int(gf::gf_crt(&f(0), &f(1))),
         "gf_crt1" => {
             let (p, e, s) = gf::gf_crt1(&f(0));
@@ -1117,7 +1235,8 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
         "gf_TC" => Obj::Int(f(0).last().cloned().unwrap_or_default()),
         "gf_strip" => one(gf::gf_strip(f(0))),
         "gf_trunc" | "gf_normal" | "gf_from_int_poly" => one(gf::gf_trunc(&f(0), &int(1))),
-        "gf_to_int_poly" if n == 2 => one(gf::gf_to_int_poly(&f(0), &int(1))),
+        "gf_to_int_poly" if symmetric == Some(true) => one(gf::gf_to_int_poly(&f(0), &int(1))),
+        "gf_to_int_poly" if symmetric == Some(false) => one(f(0)),
         "gf_from_dict" => {
             let Obj::Dict(d) = get(0) else {
                 return Err(args);
@@ -1141,13 +1260,18 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
             }
             one(gf::gf_trunc(&v, &int(1)))
         }
-        "gf_to_dict" if n == 2 => {
+        "gf_to_dict" if let Some(symmetric) = symmetric => {
             let (f, p) = (f(0), int(1));
             let deg = f.len() as i64 - 1;
             dict(
                 (0..=deg)
                     .filter_map(|k| {
-                        let a = gf::gf_int(&f[(deg - k) as usize], &p);
+                        let a = &f[(deg - k) as usize];
+                        let a = if symmetric {
+                            gf::gf_int(a, &p)
+                        } else {
+                            a.clone()
+                        };
                         (!a.is_zero()).then(|| (small_int(k), Obj::Int(a)))
                     })
                     .collect(),

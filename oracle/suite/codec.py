@@ -490,6 +490,8 @@ class _Text(exprenc._Encoder):
         """A class that SymPy makes as it runs: each FreeGroup has its own
         subclass of FreeGroupElement, whose `group` is that group."""
         if t in pysource.CLASSES:
+            if t in Basic._constructor_postprocessor_mapping:
+                raise Unencodable("a class with constructor postprocessors")
             if self.blank:
                 return t.__name__
             n, old = self._number(t)

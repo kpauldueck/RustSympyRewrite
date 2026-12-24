@@ -25,7 +25,7 @@ fn required(o: Option<Obj>) -> Obj {
 }
 
 /// The `FunctionClass` that `o` is, if it is one.
-pub(super) fn function_class(o: &Obj) -> Option<FunctionClass> {
+pub(crate) fn function_class(o: &Obj) -> Option<FunctionClass> {
     match o {
         Obj::UndefFunction(f) => Some(FunctionClass::Undefined(f.clone())),
         Obj::Entry(e) => {
@@ -181,9 +181,12 @@ fn uniquely_named_symbol(mut args: Args) -> Obj {
         *slot = Some(o);
     }
     let [name, v, compare, modify] = bound;
-    if given(compare).is_some() || given(modify).is_some() {
-        not_ported("uniquely_named_symbol with compare or modify");
-    }
+    // (`compare=str`)
+    let (compare, modify) = (given(compare), given(modify));
+    let key = |x: &str| match &compare {
+        Some(f) => super::eval::call(f, vec![Obj::str(x)], vec![]),
+        None => Obj::str(x),
+    };
     let Some(name) = name else {
         type_error("uniquely_named_symbol() missing 1 required positional argument");
     };
@@ -207,16 +210,29 @@ fn uniquely_named_symbol(mut args: Args) -> Obj {
         Some(Obj::Expr(e)) if e.is_a(Tag::Expr) => vec![e],
         Some(_) => not_ported("uniquely_named_symbol with these exprs"),
     };
-    let taken: Vec<String> = v
+    if compare.is_some() {
+        match key(&x) {
+            Obj::Str(t) => x = t.to_string(),
+            _ => not_ported("uniquely_named_symbol whose compare gives no str"),
+        }
+    }
+    let taken: Vec<Obj> = v
         .iter()
         .flat_map(|e| e.atoms_where(|a| a.is_a(Tag::Symbol) || a.is_a(Tag::AppliedUndef)))
         .map(|a| match a.is_a(Tag::Symbol) {
             true => a.name().expect("a Symbol").to_string(),
             false => a.class_name().to_string(),
         })
+        .map(|name| key(&name))
         .collect();
-    while taken.contains(&x) {
-        x = next_name(&x);
+    while taken.iter().any(|t| super::eval::py_eq(&Obj::str(&x), t)) {
+        x = match &modify {
+            None => next_name(&x),
+            Some(f) => match super::eval::call(f, vec![Obj::str(&x)], vec![]) {
+                Obj::Str(t) => t.to_string(),
+                _ => not_ported("uniquely_named_symbol whose modify gives no str"),
+            },
+        };
     }
     expr(symbol(&Obj::str(&x), default, &kw))
 }
@@ -270,12 +286,12 @@ fn kern_s(s: &str) -> Obj {
             i = j + 2; // the first char after 2nd )
         }
         if t.contains(&' ') {
-            // (its name goes on with random letters, which don't show)
-            while t.windows(kern.len()).any(|w| w == kern) {
+            // (SymPy goes on with random letters)
+            while t.windows(kern.len()).any(|w| *w == kern[..]) {
                 kern.push('a');
             }
-            t = t
-                .into_iter()
+            let new = t.into_iter();
+            t = new
                 .flat_map(|c| if c == ' ' { kern.clone() } else { vec![c] })
                 .collect();
             hit = true;
@@ -305,8 +321,7 @@ fn kern_s(s: &str) -> Obj {
             o => o.clone(),
         }
     }
-    let kern: String = kern.into_iter().collect();
-    clear(&v, &crate::symbol::symbol(&kern))
+    clear(&v, &crate::symbol::symbol(&kern.iter().collect::<String>()))
 }
 
 // ---------------------------------------------------------------------------
@@ -534,6 +549,11 @@ fn read_evalf_result(o: &Obj) -> crate::evalf::Res {
             _ => not_ported("this mpf"),
         },
     };
+    // (the test writes a part that is zero as the int)
+    let part = |o: &Obj| match o {
+        Obj::Int(i) if i.is_zero() => None,
+        o => part(o),
+    };
     let acc = |o: &Obj| small(o).map(i128::from);
     match items(o, "complex_accuracy").as_slice() {
         [re, im, re_acc, im_acc] => Res::Quad(Quad {
@@ -599,20 +619,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [t] = args.bind(["s"], 1);
             match required(t) {
                 Obj::Str(t) => kern_s(&t),
-                // (`'"' in s` is about its items)
-                o @ (Obj::List(_) | Obj::Tuple(_)) => {
-                    let quoted = |q: &str| {
-                        let q = Obj::str(q);
-                        dispatch::iterate(&o)
-                            .iter()
-                            .any(|x| super::eval::py_eq(x, &q))
-                    };
-                    if quoted("(") && !(quoted("\"") || quoted("'")) {
-                        not_ported("kernS of this list");
-                    }
-                    super::eval::sympify(&o)
-                }
-                _ => not_ported("kernS of an object that is no string"),
+                o => super::eval::sympify(&o), // (no parentheses to look at)
             }
         }
         "traversal.iterargs" => {
@@ -667,29 +674,8 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 crate::evalf::Res::Quad(q) if q.re.is_some() || q.im.is_some() => {
                     Obj::Int(Int::from(crate::evalf::complex_accuracy(&q)))
                 }
-                _ => not_ported("an accuracy that is infinite"),
+                _ => Obj::Float(f64::INFINITY),
             }
-        }
-        "evalf.get_integer_part" => {
-            let [e, no, options, ints] = args.bind(["expr", "no", "options", "return_ints"], 3);
-            let no = match index(&required(no)).and_then(|n| n.as_i64()) {
-                Some(1) => 1,
-                Some(-1) => -1,
-                _ => not_ported("get_integer_part with this direction"),
-            };
-            let e = match required(e) {
-                Obj::Expr(e) => e,
-                _ => not_ported("get_integer_part of a Python object"),
-            };
-            match required(options) {
-                Obj::Dict(d) if d.borrow().is_empty() => {}
-                _ => not_ported("get_integer_part with options"),
-            }
-            if !flag(ints, false) && !e.is_cls(C::ComplexInfinity) {
-                not_ported("get_integer_part without return_ints");
-            }
-            let (re, im) = crate::evalf::integer_part_ints(&e, no);
-            Obj::tuple(vec![Obj::Int(re), Obj::Int(im)])
         }
         _ => return Err(args),
     })
