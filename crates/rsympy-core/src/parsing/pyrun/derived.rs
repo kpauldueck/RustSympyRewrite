@@ -26,6 +26,7 @@ use super::{Native, PyObj};
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
 const EXPR: &str = "sympy.core.expr.Expr";
+pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
 const INTEGER: &str = "sympy.core.numbers.Integer";
@@ -84,7 +85,10 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
     if target == "sympy.core.symbol.Symbol" {
         return Some(new_symbol(class, args));
     }
-    if matches!(target, FUNCTION | DEFINED) || function_class(target).is_some() {
+    if target == HYPER_REP && args.pos.len() > 1 {
+        not_ported("a HyperRep of Python code with parameters"); // (unpolarify)
+    }
+    if matches!(target, FUNCTION | DEFINED | HYPER_REP) || function_class(target).is_some() {
         return Some(new_function(target, &c, class, args));
     }
     match target {

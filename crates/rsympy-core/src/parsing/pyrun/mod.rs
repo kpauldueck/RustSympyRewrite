@@ -17,6 +17,7 @@ pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
+mod values;
 
 pub(super) use multidispatch::DISPATCHER;
 
