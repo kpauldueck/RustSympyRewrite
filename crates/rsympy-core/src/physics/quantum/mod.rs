@@ -61,7 +61,7 @@ pub(crate) mod anticommutator;
 pub(crate) mod boson;
 pub(crate) mod cartesian;
 pub(crate) mod cg;
-mod circuitplot;
+pub(crate) mod circuitplot;
 pub(crate) mod circuitutils;
 pub(crate) mod commutator;
 pub(crate) mod constants;
@@ -220,6 +220,7 @@ pub(crate) fn derivable(cls: C) -> bool {
             | C::Bra
             | C::TimeDepKet
             | C::TimeDepBra
+            | C::OneQubitGate
     )
 }
 
@@ -401,8 +402,9 @@ pub(crate) fn dispatch_method(e: &Expr, basename: &str, arg: &Obj, options: &Opt
         }
     }
     not_implemented(format!(
-        "{}.{basename} cannot handle: {arg:?}",
-        e.class_name()
+        "{}.{basename} cannot handle: {}",
+        e.class_name(),
+        crate::physics::py::repr(arg)
     ))
 }
 

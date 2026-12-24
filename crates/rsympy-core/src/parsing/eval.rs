@@ -1967,6 +1967,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        // a method of a matrix class, as the function it is
+        Obj::Entry(e) if super::members::is_matrix_method(e.target, name) => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         _ => routes_gaps::class_attribute(obj, name).unwrap_or_else(|| {
             if let Obj::Entry(e) = obj
                 && e.kind == NsKind::Type

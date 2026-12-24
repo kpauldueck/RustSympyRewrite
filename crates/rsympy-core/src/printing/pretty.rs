@@ -868,7 +868,7 @@ impl PrettyPrinter {
             }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                if !self.settings.perm_cyclic {
+                if !crate::ctx::perm_cyclic(self.settings.perm_cyclic) {
                     let column = |(u, l): (usize, &usize)| {
                         let column = Pict::from(u.to_string()).below(Pict::from(l.to_string()));
                         if u == 0 { column } else { column.left(" ") }

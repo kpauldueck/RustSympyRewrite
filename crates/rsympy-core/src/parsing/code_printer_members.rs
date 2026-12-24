@@ -152,7 +152,10 @@ pub(super) fn has_method(p: &CodePrinter, name: &str) -> bool {
 /// `printer.name` for what is no method; `None` for a name that is not
 /// known here.
 pub(super) fn attribute(p: &PrinterObj, code: &CodePrinter, name: &str) -> Option<Obj> {
-    if let Some((_, v)) = p.attributes.borrow().iter().find(|(k, _)| k == name) {
+    // (what printing has put in the sets since then is not known)
+    if !SETS.contains(&name)
+        && let Some((_, v)) = p.attributes.borrow().iter().find(|(k, _)| k == name)
+    {
         return Some(v.clone());
     }
     let missing = || -> ! {
@@ -189,8 +192,19 @@ pub(super) fn attribute(p: &PrinterObj, code: &CodePrinter, name: &str) -> Optio
     }
 }
 
+/// The sets that `doprint` makes, or whoever calls `_print` without it.
+const SETS: [&str; 2] = ["_not_supported", "_number_symbols"];
+
 /// `printer.name = v`, for a name that no printer asks for.
 pub(super) fn set_attribute(p: &PrinterObj, name: &str, v: Obj) {
+    if SETS.contains(&name) && matches!(&v, Obj::Set(s) if s.is_empty()) {
+        p.set(name, v);
+        let attributes = p.attributes.borrow();
+        if SETS.iter().all(|n| attributes.iter().any(|(k, _)| k == n)) {
+            p.printed.set(true);
+        }
+        return;
+    }
     if is_known(name) {
         not_ported(format!("setting the attribute {name} of a {}", p.name()));
     }

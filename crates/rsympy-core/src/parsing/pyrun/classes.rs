@@ -77,6 +77,14 @@ impl PyClass {
             .collect()
     }
 
+    /// `cls.__name__`, which may have been set.
+    pub(super) fn current_name(&self) -> std::sync::Arc<str> {
+        match self.own("__name__") {
+            Some(Obj::Str(name)) => (&*name).into(),
+            _ => self.name.as_str().into(),
+        }
+    }
+
     /// Adds names for the methods to look up.
     pub fn add_later(&self, names: Vec<(String, Obj)>) {
         for (k, v) in names {
@@ -143,6 +151,18 @@ pub fn class(source: &str, names: Vec<(String, Obj)>) -> Rc<PyClass> {
     let c = p.class().expect("define makes a class").clone();
     c.outer.set(&c.name, made);
     c
+}
+
+/// `type(name, bases, attributes)`.
+pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) -> Obj {
+    Obj::Run(Rc::new(PyObj::Class(Rc::new(PyClass {
+        name: name.to_string(),
+        bases,
+        attributes: RefCell::new(attributes),
+        source: None,
+        outer: Scope::module(vec![]),
+        singleton: false,
+    }))))
 }
 
 /// Runs a `class` statement.
@@ -786,6 +806,15 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             predicates::set_q_attribute(name, v);
         }
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
+        Obj::Entry(e)
+            if e.target == "sympy.combinatorics.permutations.Permutation"
+                && name == "print_cyclic" =>
+        {
+            crate::ctx::set_print_cyclic(match v {
+                Obj::None => None,
+                v => Some(v.truthy()),
+            });
+        }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
         }
@@ -1183,6 +1212,10 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
         }
         Found::Outside(_) if let Some(v) = values::method(o, name, args.clone(), vec![]) => v,
         Found::Outside(b) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(&b), o) => {
+            // (what `object` has)
+            if OBJECT.contains(&name) && base.lookup(name).is_none() {
+                return None;
+            }
             let mut a = super::arguments(name, args);
             a.name = name.to_string();
             let v = protocol::call_inherited(&base, i, name, a);

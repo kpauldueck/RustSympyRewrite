@@ -574,7 +574,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         && e.target == "sympy.combinatorics.permutations.Permutation"
         && name == "print_cyclic"
     {
-        return Some(Obj::None);
+        return Some(crate::ctx::print_cyclic().map_or(Obj::None, Obj::Bool));
     }
     if let Obj::Entry(e) = o
         && is_galois(o)

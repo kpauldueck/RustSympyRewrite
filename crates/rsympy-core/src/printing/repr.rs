@@ -175,7 +175,7 @@ impl ReprPrinter {
             }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                match self.settings.perm_cyclic {
+                match crate::ctx::perm_cyclic(self.settings.perm_cyclic) {
                     true if a.is_empty() => "Permutation()".to_string(),
                     true => format!("Permutation{}", perm::cyclic_text(a)),
                     false => perm::array_text(a),

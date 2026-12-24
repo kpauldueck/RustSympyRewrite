@@ -13,7 +13,7 @@
 
 pub(crate) mod class_nodes;
 pub mod classes;
-pub(super) mod derived;
+pub(crate) mod derived;
 mod generators;
 pub(crate) mod glue;
 pub(super) mod matrices;
@@ -186,6 +186,8 @@ impl Native {
         "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
     /// What it returned makes these replacements in a string.
     pub const REPLACE: &'static str = "sympy.utilities.misc._replace";
+    /// What it returned makes a controlled gate of this gate's class.
+    pub const CONTROLLED: &'static str = "sympy.physics.quantum.circuitplot.CreateCGate";
     /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
     pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
     /// The functions whose result holds just their arguments: their module
@@ -195,7 +197,13 @@ impl Native {
         &'static str,
         &'static str,
         &'static [&'static str],
-    ); 8] = [
+    ); 9] = [
+        (
+            "sympy.physics.quantum.circuitplot",
+            Self::CONTROLLED,
+            "ControlledGate",
+            &["onequbitgate"],
+        ),
         (
             "sympy.polys.numberfields.modules",
             Self::MULTIPLY,
@@ -1920,7 +1928,12 @@ impl Code {
                 continue;
             }
             const HANDLED: &str = "<the exception being handled>";
-            let path = format!("builtins.{}", e.kind.python_name());
+            let path = match e.kind {
+                ErrorKind::PrintMethodNotImplementedError => {
+                    "sympy.printing.codeprinter.PrintMethodNotImplementedError".to_string()
+                }
+                kind => format!("builtins.{}", kind.python_name()),
+            };
             let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));
