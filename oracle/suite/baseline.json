@@ -1688,8 +1688,8 @@
     250
   ],
   "printing/pretty/tests/test_pretty.py": [
-    128,
-    2580
+    131,
+    2591
   ],
   "printing/tests/test_c.py": [
     33,
@@ -1744,8 +1744,8 @@
     96
   ],
   "printing/tests/test_latex.py": [
-    150,
-    3338
+    152,
+    3342
   ],
   "printing/tests/test_maple.py": [
     34,
