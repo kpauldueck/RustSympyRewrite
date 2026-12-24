@@ -287,6 +287,31 @@ impl Native {
         }
     }
 
+    /// The conditions in the `known_functions` of the C and Rust printers,
+    /// by their places in the module.
+    const LAMBDAS: [&str; 10] = [
+        "sympy.printing.c.<lambda>#0",
+        "sympy.printing.c.<lambda>#1",
+        "sympy.printing.rust.<lambda>#0",
+        "sympy.printing.rust.<lambda>#1",
+        "sympy.printing.rust.<lambda>#2",
+        "sympy.printing.rust.<lambda>#3",
+        "sympy.printing.rust.<lambda>#4",
+        "sympy.printing.rust.<lambda>#5",
+        "sympy.printing.rust.<lambda>#6",
+        "sympy.printing.rust.<lambda>#7",
+    ];
+
+    /// One of these conditions.
+    pub(crate) fn lambda(module: &str, index: impl std::fmt::Display) -> Option<Obj> {
+        let name = format!("{module}.<lambda>#{index}");
+        let target = Self::LAMBDAS.into_iter().find(|t| **t == *name)?;
+        Some(Obj::Run(Rc::new(PyObj::Native(Native {
+            target,
+            captured: vec![],
+        }))))
+    }
+
     /// The function by its module and name.
     pub fn named(module: &str, name: &str) -> Option<Obj> {
         [Self::PRIORITY, Self::CACHED, Self::MEMOIZE]
@@ -404,6 +429,22 @@ impl Function {
         self.outer.names.borrow().clone()
     }
 
+    /// `f.name = value`.
+    pub fn set_attribute(&self, name: &str, value: Obj) {
+        let mut all = self.attributes.borrow_mut();
+        match all.iter_mut().find(|(k, _)| k == name) {
+            Some(slot) => slot.1 = value,
+            None => all.push((name.to_string(), value)),
+        }
+    }
+
+    /// `f.__dict__[name]`, or a `f.__doc__` that was set.
+    pub fn attribute(&self, name: &str) -> Option<Obj> {
+        let all = self.attributes.borrow();
+        let found = all.iter().find(|(k, _)| k == name);
+        found.map(|(_, v)| v.clone())
+    }
+
     /// How many positional arguments it needs and how many more it takes;
     /// None with `*args`.
     pub fn argument_counts(&self) -> Option<(usize, usize)> {
@@ -441,6 +482,19 @@ impl Function {
             0 => int(required),
             _ => Obj::tuple((required..=required + optional).map(int).collect()),
         }
+    }
+
+    /// The names that the code looks up outside of it, sorted.
+    pub fn open_names(&self) -> Vec<String> {
+        let mut open = Open {
+            bound: vec![self.locals.clone()],
+            found: std::collections::BTreeSet::new(),
+        };
+        match &self.body {
+            Body::Value(v) => open.node(v),
+            Body::Block(v) => v.iter().for_each(|s| open.node(s)),
+        }
+        open.found.into_iter().collect()
     }
 
     /// `inspect.signature(f).parameters`.
@@ -688,6 +742,61 @@ pub fn compiled(source: &str, globals: Vec<(String, Obj)>) -> Obj {
 fn with_origin(source: &str, globals: Vec<(String, Obj)>, origin: Origin) -> Obj {
     let f = Rc::into_inner(function(source, globals)).expect("a new one");
     Obj::Lambda(Rc::new(Function { origin, ..f }))
+}
+
+/// The search for names that no function around them binds.
+struct Open {
+    bound: Vec<Vec<String>>,
+    found: std::collections::BTreeSet<String>,
+}
+
+impl Open {
+    fn node(&mut self, n: &N) {
+        let node = n.borrow();
+        match node.kind {
+            Kind::Name => {
+                let name = node.get("id").str().expect("an identifier");
+                if !self.bound.iter().flatten().any(|b| b == name) {
+                    self.found.insert(name.to_string());
+                }
+                return;
+            }
+            Kind::Lambda => {
+                let f = make_function(n, &Scope::module(vec![]), None);
+                let args = node.child("args");
+                let args = args.borrow();
+                for d in args.children("defaults") {
+                    self.node(&d);
+                }
+                self.bound.push(f.locals.clone());
+                self.node(&node.child("body"));
+                self.bound.pop();
+                return;
+            }
+            Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp => {
+                let mut found = Found::default();
+                for g in node.children("generators") {
+                    found.node(&g.borrow().child("target"));
+                }
+                self.bound.push(found.assigned);
+            }
+            Kind::FunctionDef | Kind::ClassDef => not_ported("a def inside this function"),
+            _ => {}
+        }
+        for f in &node.fields {
+            match f {
+                V::Node(c) => self.node(c),
+                V::List(items) => items.iter().filter_map(V::node).for_each(|c| self.node(c)),
+                _ => {}
+            }
+        }
+        if matches!(
+            node.kind,
+            Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp
+        ) {
+            self.bound.pop();
+        }
+    }
 }
 
 /// What a function's body says about the function.

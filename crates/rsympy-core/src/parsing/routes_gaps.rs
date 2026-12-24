@@ -625,7 +625,7 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "name" | "__name__" => Obj::str(&f.name),
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
             "_diff_wrt" => Obj::Bool(false),
-            "_imp_" => f.implementation.as_ref()?.object(),
+            "_imp_" => f.imp?.get(),
             _ => {
                 // the facts that follow from the given ones are values
                 let fact = crate::facts::Fact::from_name(name.strip_prefix("is_")?)?;

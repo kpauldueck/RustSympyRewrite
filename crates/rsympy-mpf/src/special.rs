@@ -4,7 +4,7 @@
 use crate::ctx::{self, CtxResult, Value};
 use crate::pynum::{N, attempt};
 use crate::{ctx_bessel as b, ctx_elliptic as l, ctx_expint as x, ctx_hyper as h};
-use crate::{ctx_orthogonal as o, ctx_zeta as z};
+use crate::{ctx_orthogonal as o, ctx_quad as q, ctx_zeta as z};
 
 /// `getattr(ctx, name)(*args)`; `None` for a name this module does not
 /// know. A `derivative` is the last argument. The precision and rounding
@@ -13,6 +13,9 @@ pub fn call(name: &str, args: &[N]) -> Option<CtxResult<Value>> {
     let one = N::from(1);
     let deriv = |i: usize| args.get(i).map_or(0, N::small);
     let f: Box<dyn Fn() -> N> = match (name, args) {
+        ("log1p", [z]) => Box::new(|| q::log1p(z)),
+        ("expm1", [z]) => Box::new(|| q::expm1(z)),
+        ("powm1", [x, y]) => Box::new(|| q::powm1(x, y)),
         ("erf", [z]) => Box::new(|| x::erf(z)),
         ("erfc", [z]) => Box::new(|| x::erfc(z)),
         ("erfi", [z]) => Box::new(|| x::erfi(z)),

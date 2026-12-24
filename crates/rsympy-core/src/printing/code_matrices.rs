@@ -69,7 +69,6 @@ impl CodePrinter {
         let by_rows = |r: usize, c: usize| (0..r).flat_map(move |i| (0..c).map(move |j| (i, j)));
         let indices: Vec<(usize, usize)> = match self.language() {
             "C" | "C++" | "JavaScript" | "R" => by_rows(r, c).collect(),
-            "Rust" => not_ported("RustCodePrinter._traverse_matrix_indices"),
             "Fortran" => by_rows(c, r).map(|(j, i)| (i, j)).collect(),
             "GLSL" if self.flag("mat_transpose") => by_rows(c, r).collect(),
             "GLSL" => by_rows(r, c).collect(),
@@ -252,6 +251,38 @@ impl CodePrinter {
         }
     }
 
+    /// `_print_SparseRepMatrix` of Julia (with columns) and of Octave (rows).
+    fn matlab_sparse(&self, m: &Mat, columns: bool) -> String {
+        // col_list()
+        let places = (0..m.cols()).flat_map(|j| (0..m.rows()).map(move |i| (i, j)));
+        let places: Vec<(usize, usize)> =
+            places.filter(|&(i, j)| m.get(i, j) != s::zero()).collect();
+        // make row vectors of the indices and entries
+        let vector = |f: &dyn Fn(&(usize, usize)) -> Expr| {
+            let v: Vec<Expr> = places.iter().map(f).collect();
+            let (rows, cols) = match (columns, v.len()) {
+                // Matrix([])
+                (true, 0) => (0, 0),
+                (true, n) => (n, 1),
+                (false, n) => (1, n),
+            };
+            let m = Mat::new(MatClass::Dense, rows, cols, v);
+            match columns {
+                true => self.julia_matrix(&m),
+                false => self.octave_matrix(&m),
+            }
+        };
+        let one_more = |i: usize| Expr::integer(i as i64 + 1);
+        format!(
+            "sparse({}, {}, {}, {}, {})",
+            vector(&|p| one_more(p.0)),
+            vector(&|p| one_more(p.1)),
+            vector(&|p| m.get(p.0, p.1)),
+            m.rows(),
+            m.cols()
+        )
+    }
+
     fn octave_matrix(&self, m: &Mat) -> String {
         match m.shape() {
             (0, 0) => "[]".to_string(),
@@ -431,6 +462,9 @@ impl CodePrinter {
             ("JuliaCodePrinter", "_print_MatrixBase") => self.julia_matrix(mat()),
             ("JuliaCodePrinter", "_print_MatrixElement") => {
                 format!("{}[{},{}]", self.parent(e), next(1), next(2))
+            }
+            ("JuliaCodePrinter" | "OctaveCodePrinter", "_print_SparseRepMatrix") => {
+                self.matlab_sparse(mat(), class == "JuliaCodePrinter")
             }
             ("JuliaCodePrinter" | "OctaveCodePrinter", "_print_MatrixSlice") => {
                 let (r, c) = mex::shape(e.arg(0));

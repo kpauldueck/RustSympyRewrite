@@ -15,6 +15,7 @@ import pathlib
 import pkgutil
 import warnings
 
+import antlr_runtime  # noqa: F401
 import sympy
 
 OUT = (pathlib.Path(__file__).parent.parent
@@ -28,6 +29,8 @@ PLAIN = ("function", "staticmethod", "classmethod", "builtin_function_or_method"
 def modules():
     for m in sorted(pkgutil.walk_packages(sympy.__path__, "sympy."), key=lambda m: m.name):
         if ".tests" in m.name or ".benchmarks" in m.name or m.name.endswith("__main__"):
+            continue
+        if m.name == "sympy.testing.runtests_pytest":  # (depends on pytest being there)
             continue
         try:
             with warnings.catch_warnings():

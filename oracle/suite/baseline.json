@@ -81,7 +81,7 @@
   ],
   "codegen/tests/test_ast.py": [
     0,
-    226
+    227
   ],
   "codegen/tests/test_cfunctions.py": [
     0,
@@ -456,8 +456,8 @@
     1764
   ],
   "functions/elementary/tests/test_piecewise.py": [
-    67,
-    3510
+    68,
+    3515
   ],
   "functions/elementary/tests/test_trigonometric.py": [
     97,
@@ -913,7 +913,7 @@
   ],
   "ntheory/tests/test_hypothesis.py": [
     2,
-    4671
+    4867
   ],
   "ntheory/tests/test_modular.py": [
     2,
@@ -992,8 +992,8 @@
     178
   ],
   "physics/biomechanics/tests/test_curve.py": [
-    111,
-    632
+    118,
+    646
   ],
   "physics/biomechanics/tests/test_musculotendon.py": [
     40,
@@ -1068,8 +1068,8 @@
     99
   ],
   "physics/mechanics/tests/test_kane5.py": [
-    0,
-    165
+    1,
+    170
   ],
   "physics/mechanics/tests/test_lagrange.py": [
     6,
@@ -1696,8 +1696,8 @@
     797
   ],
   "printing/tests/test_codeprinter.py": [
-    0,
-    11
+    1,
+    13
   ],
   "printing/tests/test_conventions.py": [
     1,
@@ -1736,12 +1736,12 @@
     285
   ],
   "printing/tests/test_julia.py": [
-    30,
-    406
+    31,
+    407
   ],
   "printing/tests/test_lambdarepr.py": [
-    5,
-    96
+    8,
+    102
   ],
   "printing/tests/test_latex.py": [
     150,
@@ -1756,16 +1756,16 @@
     239
   ],
   "printing/tests/test_mathml.py": [
-    41,
-    617
+    109,
+    1031
   ],
   "printing/tests/test_numpy.py": [
     3,
     30
   ],
   "printing/tests/test_octave.py": [
-    38,
-    627
+    39,
+    628
   ],
   "printing/tests/test_precedence.py": [
     13,
@@ -2012,8 +2012,8 @@
     1044
   ],
   "solvers/tests/test_numeric.py": [
-    8,
-    155
+    9,
+    167
   ],
   "solvers/tests/test_pde.py": [
     11,
@@ -2057,11 +2057,11 @@
   ],
   "stats/tests/test_continuous_rv.py": [
     84,
-    3464
+    5474
   ],
   "stats/tests/test_discrete_rv.py": [
-    16,
-    773
+    17,
+    1449
   ],
   "stats/tests/test_error_prop.py": [
     2,
@@ -2241,39 +2241,39 @@
   ],
   "utilities/tests/test_autowrap.py": [
     0,
-    26
+    27
   ],
   "utilities/tests/test_codegen.py": [
     23,
     266
   ],
   "utilities/tests/test_codegen_julia.py": [
-    28,
-    145
+    30,
+    148
   ],
   "utilities/tests/test_codegen_octave.py": [
-    28,
-    147
+    30,
+    150
   ],
   "utilities/tests/test_codegen_rust.py": [
-    17,
-    77
+    19,
+    80
   ],
   "utilities/tests/test_decorator.py": [
     2,
-    24
+    25
   ],
   "utilities/tests/test_enumerative.py": [
-    1,
+    4,
     15022
   ],
   "utilities/tests/test_iterables.py": [
-    41,
-    1037
+    44,
+    1042
   ],
   "utilities/tests/test_lambdify.py": [
-    4,
-    440
+    83,
+    875
   ],
   "utilities/tests/test_misc.py": [
     7,
@@ -2284,8 +2284,8 @@
     52644
   ],
   "utilities/tests/test_source.py": [
-    0,
-    1
+    2,
+    3
   ],
   "utilities/tests/test_wester.py": [
     237,

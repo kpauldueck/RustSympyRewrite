@@ -391,7 +391,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
 }
 
 /// `cls.__mro__` without `object`, for a class of either class table.
-fn class_mro(path: &str) -> Option<&'static [&'static str]> {
+pub(super) fn class_mro(path: &str) -> Option<&'static [&'static str]> {
     if let Some(row) = super::instance::class_row(path) {
         return Some(row.mro);
     }
@@ -776,23 +776,6 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported("the arity of a class"),
             }
         }
-        "sympy.utilities.lambdify.implemented_function" => {
-            use functions::implementation::Implementation;
-            let [f, implementation] = args.bind(["symfunc", "implementation"], 2);
-            let f = match f.expect("required") {
-                Obj::UndefFunction(f) => f,
-                Obj::Str(name) => functions::undefined_function(&name, &[]),
-                _ => raise(
-                    ErrorKind::ValueError,
-                    "symfunc should be either a string or an UndefinedFunction instance.",
-                ),
-            };
-            let implementation = Implementation::new(&implementation.expect("required"));
-            if f.implementation.is_some() {
-                type_error("got multiple values for keyword argument '_imp_'");
-            }
-            Obj::UndefFunction(functions::application::implemented(&f, implementation))
-        }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
             count_ops(&e.expect("required"), flag(visual, false))
@@ -1042,27 +1025,22 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            let seq = seq.expect("required");
-            let (default, warn) = (flag(default, true), flag(warn, false));
-            let keys = given(keys).filter(Obj::truthy);
-            if keys.is_some() || !default {
-                let keys = match keys {
-                    None => vec![],
-                    Some(Obj::List(l)) => l.borrow().clone(),
-                    Some(Obj::Tuple(t)) => t.to_vec(),
-                    Some(f) => vec![f],
-                };
-                let items = dispatch::iterate(&seq);
-                return Ok(Obj::list(super::routes_core::ordered_by(
-                    items, &keys, default, warn,
-                )));
+            // (what an iterator has left is looked at more than once here)
+            let seq = match seq.expect("required") {
+                Obj::Iter(i) => Obj::list(dispatch::iterate(&Obj::Iter(i))),
+                o => o,
+            };
+            let warn = flag(warn, false);
+            let default = flag(default, true);
+            if given(keys.clone()).is_some() || !default || warn {
+                let keys = keys.unwrap_or(Obj::None);
+                return Ok(super::utilities::ordered_with(seq, keys, default, warn));
             }
-            if warn
-                || dispatch::iterate(&seq)
-                    .iter()
-                    .any(|o| o.as_expr().is_none())
+            if dispatch::iterate(&seq)
+                .iter()
+                .any(|o| o.as_expr().is_none())
             {
-                return Ok(super::routes_core::ordered(&seq, warn));
+                return Ok(super::routes_core::ordered(&seq));
             }
             let items = match &seq {
                 Obj::List(l) => l.borrow().clone(),
@@ -1759,6 +1737,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Complex(..) => type_error("float() argument must not be 'complex'"),
             Obj::None => type_error(format!("{name}() argument must not be 'NoneType'")),
             o if name == "float"
+                && let Some(x) = super::core::mpnum::py_float(&o) =>
+            {
+                Obj::Float(x)
+            }
+            Obj::Str(s) if name == "float" => Obj::Float(super::lambdify::float_of_str(&s)),
+            o if name == "float"
                 && let Some(q) = super::polyobj::rational(&o) =>
             {
                 let x = rounding::py_float(&Expr::rational(q.numer().clone(), q.denom().clone()));
@@ -1792,7 +1776,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             [o, Obj::Str(name)] if let Some(v) = super::members::hasattr(o, name) => Obj::Bool(v),
             [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
-                Obj::Bool(f.implementation.is_some())
+                Obj::Bool(f.imp.is_some())
             }
             _ => not_ported("hasattr of this object"),
         },

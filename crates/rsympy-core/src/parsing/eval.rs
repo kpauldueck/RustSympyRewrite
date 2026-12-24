@@ -1054,7 +1054,7 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
                 Kind::Sub => Obj::Complex(ar - br, ai - bi),
                 Kind::Mult => Obj::Complex(ar * br - ai * bi, ar * bi + ai * br),
                 Kind::Div => calls::complex_div((ar, ai), (br, bi)),
-                Kind::Pow => not_ported("complex powers in Python code"),
+                Kind::Pow => super::lambdify::complex_pow((ar, ai), (br, bi)),
                 _ => unsupported(op, a, b),
             }
         }
@@ -1366,8 +1366,14 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 false
             }
             Obj::Entry(en) if is_plain(e) && is_opaque(en) => false,
-            Obj::Tuple(_) if is_plain(e) => {
-                sympify_strict(o);
+            Obj::Tuple(v) if is_plain(e) => {
+                // (only strings can be such that sympify fails)
+                if !v
+                    .iter()
+                    .all(|x| matches!(x, Obj::List(_) | Obj::Dict(_)) || num(x).is_some())
+                {
+                    sympify_strict(o);
+                }
                 false
             }
             // a Tuple, or what cannot be sympified: no Set
@@ -1426,6 +1432,21 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     x.len() == y.len()
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
+                }
+                (Obj::Dict(_), o) | (o, Obj::Dict(_))
+                    if num(o).is_some()
+                        || matches!(
+                            o,
+                            Obj::None
+                                | Obj::Str(_)
+                                | Obj::Bytes(_)
+                                | Obj::Tuple(_)
+                                | Obj::List(_)
+                                | Obj::Set(_)
+                                | Obj::FrozenSet(_)
+                        ) =>
+                {
+                    false
                 }
                 (
                     Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
@@ -1740,6 +1761,16 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
+        // (dicts have no order)
+        (Obj::Dict(_), o) | (o, Obj::Dict(_))
+            if num(o).is_some()
+                || matches!(
+                    o,
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_)
+                ) =>
+        {
+            fail()
+        }
         (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
             let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
             Obj::Bool(match op {
@@ -1854,6 +1885,13 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
+            f.imp.expect("just seen").get()
+        }
+        Obj::UndefFunction(_) if name == "_imp_" => raise(
+            ErrorKind::AttributeError,
+            "type object has no attribute '_imp_'",
+        ),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
@@ -2393,7 +2431,15 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
                     Obj::Expr(crate::accumbounds::abs(e))
                 }
-                Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
+                // _Py_c_abs
+                Obj::Complex(re, im) => {
+                    let r = re.hypot(*im);
+                    if r.is_infinite() && re.is_finite() && im.is_finite() {
+                        raise(ErrorKind::OverflowError, "absolute value too large");
+                    }
+                    Obj::Float(r)
+                }
+                Obj::Expr(_) | Obj::Entry(_) => not_ported("this abs()"),
                 o => match num(o) {
                     Some(Num::I(i)) => Obj::Int(i.abs()),
                     Some(Num::F(x)) => Obj::Float(x.abs()),
@@ -2912,10 +2958,7 @@ fn new_function(args: Args) -> Obj {
         None => f,
     };
     Obj::UndefFunction(match imp {
-        Some(imp) => functions::application::implemented(
-            &f,
-            functions::implementation::Implementation::new(&imp),
-        ),
+        Some(imp) => functions::application::with_imp(&f, functions::imp::Imp::new(imp)),
         None => f,
     })
 }

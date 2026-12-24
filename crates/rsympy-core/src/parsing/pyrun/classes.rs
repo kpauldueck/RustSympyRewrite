@@ -210,6 +210,32 @@ pub(super) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
     out
 }
 
+/// The names of the classes in `cls.__mro__`, without `object`; `None` if
+/// what comes from SymPy is more than one class, or one without a table.
+pub(crate) fn mro_names(c: &Rc<PyClass>) -> Option<Vec<String>> {
+    let line = mro(c);
+    let (last, own) = line.split_last()?;
+    let mut names = Vec::new();
+    for x in own {
+        let Obj::Run(p) = x else { return None };
+        names.push(p.class()?.name.clone());
+    }
+    let Obj::Entry(e) = last else { return None };
+    let assoc_op = [
+        "sympy.core.operations.AssocOp",
+        "sympy.core.basic.Basic",
+        "sympy.printing.defaults.Printable",
+        "sympy.core.evalf.EvalfMixin",
+    ];
+    let paths = match e.target {
+        t if t == assoc_op[0] => &assoc_op[..],
+        t => crate::parsing::routes::class_mro(t)?,
+    };
+    let name = |p: &&str| p.rsplit('.').next().expect("a name").to_string();
+    names.extend(paths.iter().map(name));
+    Some(names)
+}
+
 /// What a lookup finds.
 enum Found {
     /// In a class that Python code defines.
@@ -393,12 +419,12 @@ pub(super) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
 }
 
 /// Whether `o` is an object of a class derived from `Basic`.
-pub(super) fn is_basic_object(o: &Obj) -> bool {
+pub(in crate::parsing) fn is_basic_object(o: &Obj) -> bool {
     class_of(o).is_some_and(|c| c.is_basic())
 }
 
 /// The attribute `name` of the class, if Python code defines it.
-pub(super) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
     let mut others = false;
     for x in mro(c) {
         match &x {
@@ -553,7 +579,13 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             }
         }),
         Obj::Entry(e) if e.kind == NsKind::Type && matches!(name, "__name__" | "__qualname__") => {
-            e.target.strip_prefix("builtins.").map(Obj::str)
+            match (e.target.strip_prefix("builtins."), name) {
+                (Some(own), _) => Some(Obj::str(own)),
+                (None, "__name__") if e.target.starts_with("sympy.") => {
+                    e.target.rsplit('.').next().map(Obj::str)
+                }
+                _ => None,
+            }
         }
         // object.__new__, Basic.__new__
         Obj::Entry(e) if e.kind == NsKind::Type && name == "__new__" => {

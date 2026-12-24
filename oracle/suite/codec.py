@@ -40,7 +40,9 @@ values of the names they use (pysource.py), and run by whoever reads them:
 
 and an object of such a class is `New_(2, PyClass_(1, ...), args, {...})`.
 A generator (or `zip`, `map`, an itertools object) that a test passes is
-`{"obj": ["builtins.generator", "Gen_([...])"]}`, the items it gives.
+`{"obj": ["builtins.generator", "Gen_([...])"]}`, the items it gives; of one
+that gives thousands `Gen_([...], True)`, the first ones (an event in which
+SymPy asks for more than those does not come out the same, and is dropped).
 
 `encode(v)` raises `Unencodable(reason)` for anything else, and for objects
 that do not come back equal from their text. Nothing is ever approximated.
@@ -158,6 +160,8 @@ def resolve(dotted):
     then attributes. (`sympy.solvers.solveset` the module is shadowed by the
     function, so modules are looked up in sys.modules.)"""
     parts = dotted.split(".")
+    if len(parts) == 1:
+        return resolve_module(dotted)
     for i in range(len(parts) - 1, 0, -1):
         name = ".".join(parts[:i])
         mod = sys.modules.get(name)
@@ -177,6 +181,14 @@ def resolve(dotted):
     raise LookupError(dotted)
 
 
+def resolve_module(name):
+    try:
+        __import__(name)
+    except ImportError:
+        raise LookupError(name) from None
+    return sys.modules[name]
+
+
 def global_name(v):
     """The dotted name of a class or function, if it can be found by it."""
     mod = getattr(v, "__module__", None)
@@ -194,6 +206,17 @@ def global_name(v):
     except LookupError:
         pass
     return None
+
+
+_MPMATH = {id(v): name for name, v in sorted(vars(mpmath).items(), reverse=True)
+           if not name.startswith("_") and not isinstance(v, types.ModuleType)
+           and callable(v)}
+
+
+def mpmath_name(v):
+    """The name of a function, class or constant of `mpmath` (the first, if
+    it has more than one)."""
+    return _MPMATH.get(id(v))
 
 
 # ---------------------------------------------------------------------------
@@ -352,7 +375,8 @@ class _Text(exprenc._Encoder):
         """A function of a test file, or one that SymPy's code made."""
         if self.codec is None or v.__dict__:
             raise why
-        source = pysource.FUNCTIONS.get(v.__code__)
+        made = pysource.lambdified(v)
+        source = made or pysource.FUNCTIONS.get(v.__code__)
         place = None if source else pysource.inner_place(v)
         if source is None and place is None:
             raise why
@@ -368,6 +392,8 @@ class _Text(exprenc._Encoder):
             return f"Ref_({n})"
         if source:
             text = f"PyFunc_({n}, {source!r}, {self._print(pysource.captured(v, source))}"
+            if made:
+                return f"{text}, (), {{}}, {v.__doc__!r})"
         else:
             cells = {name: c.cell_contents for name, c in zip(
                 v.__code__.co_freevars, v.__closure__ or ())}
@@ -400,9 +426,10 @@ class _Text(exprenc._Encoder):
             of = self.codec.given[id(v)][1]
             if isinstance(of, types.GeneratorType):
                 return self._numbered(of)
-            return f"Gen_({self._print(of.items)})"
+            return f"Gen_({self._print(of.items)}{', True' if of.more else ''})"
         elif t is types.GeneratorType and v.gi_code is _generator.__code__:
-            return f"Gen_({self._print(list(v.gi_frame.f_locals['items']))})"
+            of = v.gi_frame.f_locals
+            return f"Gen_({self._print(list(of['items']))}{', True' if of['more'] else ''})"
         elif t is types.GeneratorType and v.gi_code is numbered_symbols.__code__:
             return self._numbered(v)
         elif t.__module__ == "xml.dom.minidom" or t.__name__ == "RawText":
@@ -548,6 +575,12 @@ class _Text(exprenc._Encoder):
         elif type(expr) is tuple:
             return "(" + "".join(self._print(x) + ", " for x in expr) + ")"
         elif not isinstance(expr, (Basic, UndefinedFunction)):
+            if (name := mpmath_name(expr)) is not None:
+                return f"mpmath_({name!r})"
+            if isinstance(expr, types.BuiltinFunctionType) and (name := global_name(expr)):
+                return name
+            if isinstance(expr, types.ModuleType):
+                return f"Module_({expr.__name__!r})"
             if isinstance(expr, type):
                 if exprenc._NS.get(expr.__name__) is expr:
                     return expr.__name__
@@ -626,10 +659,12 @@ def _bad(v):
 
 
 class _Items:
-    """The items of an iterator that a test hands to SymPy."""
+    """The items of an iterator that a test hands to SymPy; the first of
+    them if there are `more`."""
 
-    def __init__(self, items):
+    def __init__(self, items, more=False):
         self.items = items
+        self.more = more
 
 
 _VIEWS = {type({}.keys()): "Keys_", type({}.values()): "Values_", type({}.items()): "ItemsView_"}
@@ -1026,7 +1061,8 @@ def _namespace():
     if NUMERIC:
         ns.update(numpy=_Dotted("numpy"), Lambdified_=NUMERIC.make_lambdified)
     ns.update(
-        sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
+        sympy=_Dotted("sympy"), builtins=_Dotted("builtins"),
+        math=_Dotted("math"), cmath=_Dotted("cmath"), Module_=resolve_module, ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
         EXRAW=EXRAW, GF_=lambda p, sym: GF(p, symmetric=sym),
         RR_=lambda prec: field(RealField, RR, prec),
         CC_=lambda prec: field(ComplexField, CC, prec),
@@ -1063,10 +1099,10 @@ def _namespace():
         Keys_=lambda v: dict.fromkeys(v).keys(), Values_=lambda v: dict(enumerate(v)).values(),
         ItemsView_=lambda v: dict(v).items(), StringIO_=_string_io, Gen_=_generator,
         numbered_symbols_=_numbered_symbols, Xml_=_xml,
-        mpmath_=lambda name: getattr(mpmath.mp, name), mpmatrix_=mpmath.matrix,
+        mpmath_=lambda name: getattr(mpmath, name), mpmatrix_=mpmath.matrix,
         Permutation=lambda af, size: Permutation(af, size=size),
         Cycle_=make_cycle, New_=_new, Class_=_new_class, Ref_=_ref, Shared_=_shared, Count_=int, Holding_=_holding,
-        Method_=getattr, Lambda_=_make_lambda, Module_=__import__("importlib").import_module, Set_=lambda v: _later_set(v) if callable(v) else set(v),
+        Method_=getattr, Lambda_=_make_lambda, Set_=lambda v: _later_set(v) if callable(v) else set(v),
         LaterDict_=_later_dict, FrozenSet_=frozenset, float=float)
     return ns
 
@@ -1153,7 +1189,10 @@ def _new(n, path, base, attributes):
     return v
 
 
-def _py_func(n, source, names, defaults=tuple, kwdefaults=dict):
+def _py_func(n, source, names, defaults=tuple, kwdefaults=dict, doc=None):  # noqa: PLR0913
+    if n not in OBJECTS and doc is not None:
+        OBJECTS[n], ns = pysource.make_lambdified(source, doc())
+        ns.update(_undot_all(names()))
     if n not in OBJECTS:
         # the default values come first, as they do in Python
         f, ns = pysource.make_function(source, _undot_all(defaults()), _undot_all(kwdefaults()))
@@ -1202,8 +1241,10 @@ def _string_io(text, at):
     return f
 
 
-def _generator(items):
+def _generator(items, more=False):
     yield from _undot_all(items)
+    if more:
+        raise Unencodable("an iterator without an end")
 
 
 def _numbered_symbols(prefix, cls, start, exclude, args, assumptions):  # noqa: PLR0913
@@ -1603,6 +1644,8 @@ class Codec:
             return {"expr": self.text(v)}
         if isinstance(v, UndefinedFunction):
             return {"expr": self.text(v)}
+        if (name := mpmath_name(v)) is not None:
+            return {"obj": ["mpmath", f"mpmath_({name!r})"]}
         if NUMERIC and (j := NUMERIC.encode(v)) is not None:
             return j
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
@@ -1717,10 +1760,10 @@ def settings():
                if polyconfig._default_config[k] != v}
     if changed:
         out["polys"] = changed
-    if numbers._errdict["divide"]:
-        out["seterr"] = True  # 0/0 raises
     if mpmath.mp.prec != 53:
         out["mp_prec"] = mpmath.mp.prec
+    if numbers._errdict["divide"]:
+        out["seterr"] = True  # 0/0 raises
     data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
     if data._substitutions_dict or data._substitutions_dict_tensmul:
         # the (deprecated) components set with `A.data = ...`

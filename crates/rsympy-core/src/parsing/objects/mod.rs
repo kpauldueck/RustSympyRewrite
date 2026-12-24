@@ -5,7 +5,6 @@
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
-mod codegen;
 mod crypto;
 mod discrete;
 mod factors;
@@ -28,6 +27,7 @@ pub(super) use logic::to_encoded;
 pub(super) use nt::{factor_product, visual_factors};
 
 use crate::stats::routes::FINITE_DENSITY;
+use crate::utilities::codegen::printers;
 use rsympy_ntheory::{NtError, NtResult};
 use rsympy_num::{Int, Rational};
 use rsympy_poly::El;
@@ -127,6 +127,8 @@ const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
+    super::utilities::PART,
+    super::utilities::TRAVERSER,
     facts::DEFAULT_DICT,
     facts::AND,
     facts::OR,
@@ -151,11 +153,6 @@ const STATEFUL: &[&str] = &[
     logic::ENCODED_CNF,
     logic::LITERAL,
     logic::PROP_KB,
-    codegen::INOUT_ARGUMENT,
-    codegen::INPUT_ARGUMENT,
-    codegen::OUTPUT_ARGUMENT,
-    codegen::RESULT,
-    codegen::ROUTINE,
     unify::COMPOUND,
     unify::VARIABLE,
     "sympy.ntheory.ecm.Point",
@@ -191,6 +188,7 @@ pub(crate) fn known(path: &str) -> bool {
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
         || super::pyrun::DISPATCH_CLASSES.contains(&path)
+        || printers::is_printer(path)
 }
 
 /// A `Partition` as the `FiniteSet` that it is.
@@ -365,9 +363,6 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
-    if let Some(name) = target.strip_prefix("sympy.utilities.codegen.") {
-        return codegen::call(name, args);
-    }
     if target.starts_with("sympy.discrete.") {
         return discrete::call(target, args);
     }
@@ -442,6 +437,14 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         let target = format!("sympy.combinatorics.{class}.{name}");
         return call_function(&target, args)
             .unwrap_or_else(|_| not_ported(format!("the function {target}")));
+    }
+    if let Obj::Inst(i) = o
+        && printers::ours(i)
+    {
+        let mut args = args;
+        let v = printers::method(i, name, &mut args);
+        args.no_more_keywords();
+        return v.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))));
     }
     let r = match o {
         Obj::Entry(e) if logic::has_static(e.target, name) => {
@@ -561,9 +564,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Inst(i) = o
-        && let Some(v) = logic::property(i, name)
-            .or_else(|| codegen::property(i, name))
-            .or_else(|| factors::property(i, name))
+        && let Some(v) = logic::property(i, name).or_else(|| factors::property(i, name))
     {
         return Some(v);
     }
@@ -944,6 +945,9 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return free::len(i) != 0;
     }
+    if matches!(o, Obj::Inst(i) if printers::ours(i)) {
+        return true;
+    }
     if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
         return true;
     }
@@ -1029,6 +1033,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             return crate::printing::repr::srepr(e);
         }
         Obj::Expr(e) => return e.to_string(),
+        Obj::Inst(_) if let Some(t) = super::core::mpnum::py_str(o, repr) => return t,
         Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
         o if groups::is_group(o) => {
