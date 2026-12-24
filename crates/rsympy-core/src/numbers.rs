@@ -5,6 +5,8 @@
 //! MRO. Each `*_add`/`*_mul`/... function here is one class's method, and
 //! falls through to its base class's the same way.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use rsympy_mpf::{self as mlib, Mpf, Rnd};
@@ -1188,6 +1190,52 @@ fn rational_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
     None
 }
 
+thread_local! {
+    /// The answers of [`power_factors`] for large numbers.
+    static POWER_FACTORS: RefCell<HashMap<Int, Vec<(Int, Int)>>> = RefCell::new(HashMap::new());
+}
+
+/// Forgets the factors that powers of integers have needed.
+pub(crate) fn clear_power_factors() {
+    POWER_FACTORS.with(|m| m.borrow_mut().clear());
+}
+
+/// `Integer._eval_power`'s factors of a positive integer: `perfect_power(b)`
+/// or `Integer(b).factors(limit=2**15)`. SymPy caches the power, so the
+/// factors of a large number are found once.
+fn power_factors(b_pos: &Int) -> Vec<(Int, Int)> {
+    let large = b_pos.as_u64().is_none_or(|n| n >> 32 != 0);
+    if large && let Some(v) = POWER_FACTORS.with(|m| m.borrow().get(b_pos).cloned()) {
+        return v;
+    }
+    let factors = ctx::with_nt(|nt| match rsympy_ntheory::perfect_power(nt, b_pos) {
+        Some((b, e)) => vec![(b, Int::from(e))],
+        None => {
+            let opts = rsympy_ntheory::FactorOpts {
+                limit: Some(Int::small(1 << 15)),
+                use_trial: true,
+                use_rho: false,
+                use_pm1: false,
+                use_ecm: true,
+            };
+            rsympy_ntheory::factorint(nt, b_pos, &opts)
+                .iter()
+                .map(|(k, v)| (k.clone(), Int::from(v)))
+                .collect()
+        }
+    });
+    if large {
+        POWER_FACTORS.with(|m| {
+            let mut m = m.borrow_mut();
+            if m.len() >= 1000 {
+                m.clear();
+            }
+            m.insert(b_pos.clone(), factors.clone());
+        });
+    }
+    factors
+}
+
 /// `Integer._eval_power`.
 fn integer_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
     let p = int(base);
@@ -1240,23 +1288,7 @@ fn integer_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         return Some(result);
     }
     let b_pos = p.abs();
-    let dict: Vec<(Int, Int)> =
-        ctx::with_nt(|nt| match rsympy_ntheory::perfect_power(nt, &b_pos) {
-            Some((b, e)) => vec![(b, Int::from(e))],
-            None => {
-                let opts = rsympy_ntheory::FactorOpts {
-                    limit: Some(Int::small(1 << 15)),
-                    use_trial: true,
-                    use_rho: false,
-                    use_pm1: false,
-                    use_ecm: true,
-                };
-                rsympy_ntheory::factorint(nt, &b_pos, &opts)
-                    .iter()
-                    .map(|(k, v)| (k.clone(), Int::from(v)))
-                    .collect()
-            }
-        });
+    let dict = power_factors(&b_pos);
     let mut out_int = Int::ONE;
     let mut out_rad = s::one();
     let mut sqr_int = Int::ONE;

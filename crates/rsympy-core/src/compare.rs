@@ -1054,6 +1054,13 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
                 return p.cmp(q);
             }
         }
+        ("Symbol._hashable_content", "Symbol._hashable_content")
+        | ("Dummy._hashable_content", "Dummy._hashable_content") => {
+            let [d, o] = [a, b].map(|e| e.symbol_data().expect("a Symbol"));
+            if d.assumptions0 == o.assumptions0 && d.other_assumptions == o.other_assumptions {
+                return d.name.cmp(&o.name).then(d.dummy_index.cmp(&o.dummy_index));
+            }
+        }
         _ => {}
     }
     let st = hashable_content(a);
