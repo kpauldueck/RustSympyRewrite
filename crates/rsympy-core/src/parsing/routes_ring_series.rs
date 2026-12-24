@@ -155,6 +155,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     }
                     None => not_ported("rs_pow with this exponent"),
                 },
+                Obj::Elem(e) if e.0.is_qq() => {
+                    raise(ErrorKind::ValueError, "an MPQ is not an integer")
+                }
                 _ => not_ported("rs_pow with this exponent"),
             };
             series(|| rs::rs_pow_rational(&p, a, b, &x, prec), poly_elem)

@@ -1338,6 +1338,19 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
                     "Cannot unify an ANP with an int",
                 );
             }
+            // (the `int` that stands for the element, by the `int` as it is)
+            if let (Dom::FF(f), Obj::Int(n)) = (k, one(pos)) {
+                let of = |c: &El| match c {
+                    El::Ff(c) => c.py_mod(n).unwrap_or_else(|_| {
+                        raise(ErrorKind::ZeroDivisionError, "integer modulo by zero")
+                    }),
+                    _ => unreachable!("an element of {f:?}"),
+                };
+                let terms = p.d.iter().map(|(m, c)| (m.clone(), k.from_int(&of(c))));
+                let mut q = r.zero();
+                q.d.extend(terms.filter(|(_, c)| c.truthy()));
+                return poly_elem(q);
+            }
             poly_elem(p.trunc_ground(&number(k, one(pos))))
         }
         // These change the polynomial itself, unless it is a generator.

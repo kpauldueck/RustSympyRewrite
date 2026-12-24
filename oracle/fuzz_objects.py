@@ -306,7 +306,8 @@ class Sessions:
             out = ["c = Truss()", f"c.add_node(('A', 0, 0), ('B', {r(2, 6)}, 0), ('C', {r(1, 4)}, {r(2, 4)}))", f"c.add_member(('AB', 'A', 'B'), ('AC', 'A', 'C'), ('BC', 'B', 'C'))", "c.apply_support(('A', 'pinned'), ('B', 'roller'))", f"c.apply_load(('C', {self.p('P', r(5, 20))}, {self.p(270, 180, 0, 45)}))", "c.solve()"]
             steps = "c.nodes c.node_labels c.node_positions c.members c.supports c.loads c.reaction_loads c.internal_forces c.member_lengths c.change_node_label(('A','D')) c.change_member_label(('AB','X')) c.remove_member('AB') c.remove_load(('C',5,0)) c.remove_node('A')".split()
         else:
-            out = [f"c = Arch((0, 0), ({r(6, 12)}, 0), crown_x={r(3, 5)}, crown_y={r(2, 6)})", f"c.apply_load(0, 'C', start={r(1, 2)}, end={r(3, 5)}, mag=-{r(2, 6)})" if self.chance(.5) else f"c.apply_load(-1, 'C', start={r(1, 5)}, mag={r(3, 15)}, angle={self.p(270, 300)})", f"c.change_support_type(left_support='{self.p('hinge', 'roller')}')", f"c.solve()"]
+            half = r(3, 6)
+            out = [f"c = Arch((0, 0), ({2 * half}, 0), crown_x={half}, crown_y={r(2, 6)})", f"c.apply_load(0, 'C', start={r(1, 2)}, end={r(3, 5)}, mag=-{r(2, 6)})" if self.chance(.5) else f"c.apply_load(-1, 'C', start={r(1, 5)}, mag={r(3, 15)}, angle={self.p(270, 300)})", f"c.change_support_type(left_support='{self.p('hinge', 'roller')}')", f"c.solve()"]
             steps = "c.get_shape_eqn c.get_loads c.supports c.left_support c.right_support c.reaction_force c.bending_moment_at(2) c.axial_force_at(2) c.shear_force_at(3) c.remove_load('C')".split()
         return out + self.some(steps, 6)
 
@@ -375,7 +376,7 @@ def problem(seed, kinds):
     symbols = [w for w in words if w not in HOMES and w not in made
                and w in "x y z a b s t f n d h l A K R F P II phi theta n1 n2".split()]
     if symbols:
-        steps.append(["run", f"{', '.join(symbols)} = symbols('{' '.join(symbols)}{',' if len(symbols) == 1 else ''}')"])
+        steps.append(["run", f"{', '.join(symbols)} = symbols('{' '.join(symbols)}')"])
     steps += [["run", line] for line in lines]
     return kind, steps
 

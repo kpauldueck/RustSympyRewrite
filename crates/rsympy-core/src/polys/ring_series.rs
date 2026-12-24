@@ -1219,9 +1219,16 @@ pub fn function(name: &str) -> Option<Function> {
 
 /// `rs_newton(p, x, prec)`: the power sums of the roots.
 pub fn rs_newton(p: &PolyElem, x: &Symbol, prec: i64) -> PolyElem {
+    let i = var(&p.ring, x);
+    if p.ring.ngens() != 1 && !p.is_zero() {
+        // (`_invert_monoms` gives monomials with one exponent)
+        if i > 0 {
+            raise(ErrorKind::IndexError, "tuple index out of range");
+        }
+        not_implemented("No constant term in series");
+    }
     let p1 = invert_monoms(p);
     let p2 = rs_series_inversion(&p1, x, prec);
-    let i = var(&p.ring, x);
     let p3 = rs_mul(&p1.diff(i), &p2, x, prec);
     plus(&p3.mul(&p.ring.gen_at(i)).neg(), p.degree(0))
 }
