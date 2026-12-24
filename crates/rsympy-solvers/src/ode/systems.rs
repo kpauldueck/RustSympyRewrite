@@ -1875,6 +1875,13 @@ fn match_obj(m: Classified, eqs: Obj, funcs: Obj) -> Obj {
         .collect();
     let yes = |b: bool| b.then_some(Obj::Bool(true));
     let mat = |m: Option<Matrix>| m.map(Matrix::into_obj);
+    // `match['rhs'] = b` comes early when b is not zero; otherwise the key
+    // only comes with `match.update(system_info)`, after 't_'
+    let (rhs, late_rhs) = if m.is_homogeneous {
+        (None, mat(m.rhs))
+    } else {
+        (mat(m.rhs), None)
+    };
     str_dict(vec![
         ("no_of_equation", Some(Obj::Int(n.into()))),
         ("eq", Some(eqs)),
@@ -1883,23 +1890,24 @@ fn match_obj(m: Classified, eqs: Obj, funcs: Obj) -> Obj {
         ("is_linear", yes(true)),
         ("is_homogeneous", Some(Obj::Bool(m.is_homogeneous))),
         ("is_general", yes(true)),
-        ("rhs", mat(m.rhs)),
+        ("rhs", rhs),
         ("func_coeff", mat(m.func_coeff)),
         ("is_constant", m.is_constant.map(Obj::Bool)),
         ("type_of_equation", Some(Obj::str(m.type_of_equation))),
-        ("tau", m.tau.map(Obj::Expr)),
-        ("t_", m.t_.map(Obj::Expr)),
-        (
-            "commutative_antiderivative",
-            mat(m.commutative_antiderivative),
-        ),
         ("A1", mat(m.a1)),
         ("A0", mat(m.a0)),
         ("g(t)", m.g_t.map(Obj::Expr)),
+        ("tau", m.tau.map(Obj::Expr)),
         ("J", mat(m.j)),
         ("f(t)", m.f_t.map(Obj::Expr)),
         ("P", mat(m.p)),
         ("is_transformed", yes(m.is_transformed)),
+        ("t_", m.t_.map(Obj::Expr)),
+        ("rhs", late_rhs),
+        (
+            "commutative_antiderivative",
+            mat(m.commutative_antiderivative),
+        ),
         ("is_second_order", yes(m.is_second_order)),
         ("is_higher_order", yes(m.is_higher_order)),
     ])

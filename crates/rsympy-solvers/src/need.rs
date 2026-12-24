@@ -315,10 +315,6 @@ pub(crate) fn factor_list(f: &Expr, gens: &[Expr]) -> (Expr, Vec<(Expr, usize)>)
 
 /// `cse(e)`: the replacements and the one reduced expression.
 pub(crate) fn cse(e: &Expr) -> (Vec<(Expr, Expr)>, Expr) {
-    if recorded::active() {
-        let rows = recorded::rows("cse", &[e], "");
-        return (recorded::pairs(&rows[0]), rows[1][0].clone());
-    }
     let f = dispatch::object("sympy.simplify.cse_main.cse", false);
     let r = dispatch::iterate(&dispatch::call(&f, vec![Obj::Expr(e.clone())], vec![]));
     let pairs = dispatch::iterate(&r[0]);
