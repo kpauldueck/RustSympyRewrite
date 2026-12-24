@@ -9,6 +9,7 @@ mod route;
 use common::{Value, Vector, run_partial};
 use route::{to_obj, to_value};
 use rsympy_core::error::{ErrorKind, catch, reraise};
+use rsympy_core::expr::Expr;
 use rsympy_core::parsing::instance::Inst;
 use rsympy_core::parsing::{Obj, dispatch, pyrepr};
 
@@ -182,6 +183,47 @@ fn run(name: &Value, args: &Value, kwargs: &Value, steps: &Value) -> Value {
     Value::List(out)
 }
 
+fn symbol() -> Expr {
+    rsympy_core::symbol::symbol("x")
+}
+
+/// `(num, den)` of a transfer function in `x`, or the name of a connection and
+/// its systems.
+fn system(spec: &Value) -> Obj {
+    let Value::Tuple(items) = spec else {
+        panic!("not a system: {spec:?}")
+    };
+    let (name, args) = match &items[0] {
+        Value::Str(name) => (&**name, items[1..].iter().map(system).collect()),
+        _ => {
+            let mut args: Vec<Obj> = items.iter().map(to_obj).collect();
+            args.push(Obj::Expr(symbol()));
+            ("TransferFunction", args)
+        }
+    };
+    let path = format!("sympy.physics.control.lti.{name}");
+    dispatch::call(&dispatch::object(&path, true), args, vec![])
+}
+
+fn control(name: &str, spec: &Value, kwargs: &Value) -> Value {
+    let Value::Dict(kwargs) = kwargs else {
+        panic!("not a dict")
+    };
+    let kwargs = kwargs.iter();
+    let kwargs = kwargs.map(|(k, v)| (string(k).to_string(), to_obj(v)));
+    let path = format!("sympy.physics.control.control_plots.{name}");
+    let f = dispatch::object(&path, false);
+    let out = dispatch::call(&f, vec![system(spec)], kwargs.collect());
+    if !name.ends_with("_expr") {
+        return show(&out);
+    }
+    let mut out = dispatch::iterate(&out);
+    let w = out.pop().expect("the frequency");
+    let value = Obj::Expr(Expr::rational(3, 7));
+    let at = |e: &Obj| dispatch::method(e, "subs", vec![w.clone(), value.clone()], vec![]);
+    Value::Tuple(out.iter().map(|e| show(&at(e))).collect())
+}
+
 fn answer(v: &Vector) -> Value {
     let args = &v.args;
     match &*v.op {
@@ -225,6 +267,20 @@ fn answer(v: &Vector) -> Value {
                 vec![],
             ))
         }
+        "operator" => {
+            let (a, b) = (read(&args[1]), read(&args[2]));
+            show(&dispatch::binary(string(&args[0]), &a, &b))
+        }
+        "subs" => {
+            let (e, x) = (read(&args[0]), Obj::Expr(symbol()));
+            let new = read(&args[1]);
+            let pairs = Obj::dict(vec![(x.clone(), new.clone())]);
+            Value::Tuple(vec![
+                show(&dispatch::method(&e, "subs", vec![x, new], vec![])),
+                show(&dispatch::method(&e, "subs", vec![pairs], vec![])),
+            ])
+        }
+        "control" => control(string(&args[0]), &args[1], &args[2]),
         op => panic!("unknown operation {op}"),
     }
 }

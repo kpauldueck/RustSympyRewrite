@@ -1481,8 +1481,16 @@ fn lambdified(args: &[Obj]) -> Function {
     for &i in order.iter().rev() {
         let name = crate::physics::py::str(&Obj::Expr(params[i].clone()));
         if *dummify || any_dummy || !is_safe_identifier(&name) {
-            let dummy = V(eval::call_global("Dummy", vec![], vec![]));
+            let mut dummy = V(eval::call_global("Dummy", vec![], vec![]));
             names[i] = format!("_{}", dummy.attr("name").str());
+            // uniquely_named_symbol(dummy.name, expr): the printers order
+            // factors by the class too. SymPy's names are "Dummy_123"; with
+            // zeros in front they stay in the order they were made in
+            if expr.is_instance("sympy.core.expr.Expr") {
+                let index = names[i].trim_start_matches("_Dummy_");
+                names[i] = format!("Dummy_{index:0>20}");
+                dummy = V(Obj::Expr(crate::symbol::symbol(&names[i])));
+            }
             expr = v(expr)
                 .m("xreplace", args![pair(&params[i], &dummy)])
                 .expr();

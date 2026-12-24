@@ -1,5 +1,6 @@
 """Differential vectors for what functions made by `lambdify` compute with
-numpy, mpmath and SymPy, and for the data series of `sympy.plotting`.
+numpy, mpmath and SymPy, for the data series of `sympy.plotting` and the
+numbers behind the plots of `sympy.physics.control`.
 
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_numeric.py
 
@@ -13,6 +14,7 @@ n)` or `("bool", b)`, a complex number of Python's `("complex", re, im)` and an
 array `("array", dtype, [shape], [numbers])`, a complex one with both parts.
 """
 
+import operator
 import os
 import random
 import sys
@@ -28,6 +30,8 @@ import sympy as sp
 from sympy import (Abs, Float, I, Integer, Max, Min, Mod, Piecewise, Product, Rational, Sum,
                    arg, atan2, ceiling, conjugate, cos, cosh, cot, exp, floor, frac, gamma, im, log,
                    oo, pi, re, sec, sign, sin, sinh, sqrt, symbols, tan, tanh, zeta)
+from sympy.physics import control
+from sympy.physics.control import control_plots
 from sympy.plotting import series
 from sympy.utilities.lambdify import lambdify
 
@@ -321,5 +325,80 @@ for e in (x, -x, x**2, sin(x), 1/x, log(x), sqrt(x), Integer(0), Integer(7), Rat
           exp(x), x*y, 1000*x, x/1000, exp(-x**2), floor(x), x**3 - x, 123456*x**2, -x**2 - 5, gamma(x)):
     for a, b, w, h in ((0, 1, 55, 21), (-3.5, 2, 30, 9), (-10, 10, 21, 6), (1e-3, 1e5, 24, 7)):
         add("textplot", (e, a, b, w, h), lines)
+
+
+# ---------------------------------------------------------------------------
+# numpy's numbers next to SymPy's objects
+
+
+OPERATORS = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv,
+             "**": operator.pow, "%": operator.mod, "<": operator.lt, ">=": operator.ge,
+             "==": operator.eq, "!=": operator.ne}
+
+
+def operate(sign, a, b):
+    return show(OPERATORS[sign](read(a), read(b)))
+
+
+def substitute(e, v):
+    return e.subs(x, read(v)), e.subs({x: read(v)})
+
+
+for v in (np.float64(0.5), np.float64(-3.0), np.float64("nan"), np.float64("inf"), np.int64(3),
+          np.complex128(1 + 2j)):
+    v = show(v)
+    for e in (x, Float(0.5), Integer(3), pi, x + I, Rational(1, 2), oo):
+        for sign in OPERATORS:
+            add("operator", (sign, v, e), operate)
+            add("operator", (sign, e, v), operate)
+    for e in (x**2 + y, sin(x), arg(1/(x*I + 2)), log(Abs(x))):
+        add("subs", (e, v), substitute)
+
+
+# ---------------------------------------------------------------------------
+# sympy.physics.control.control_plots
+
+
+def system(spec):
+    """`(num, den)` with the variable x, or the name of a connection and its
+    systems."""
+    if isinstance(spec[0], str):
+        return getattr(control, spec[0])(*map(system, spec[1:]))
+    return control.TransferFunction(*spec, x)
+
+
+def control_data(name, spec, kwargs):
+    out = getattr(control_plots, name)(system(spec), **kwargs)
+    if name.endswith("_expr"):
+        return tuple(e.subs(out[-1], Rational(3, 7)) for e in out[:-1])
+    return show(out)
+
+
+SYSTEMS = [(Integer(1), x**2 + 0.5*x + 2), (x, 6*x**2 + 3*x + 1), (x, x**3 - 1), (Integer(10), x**3),
+           (Integer(5), x**2 + (2 + I)*x + 10), (Integer(1), Integer(1)), (Integer(0), x + 1),
+           (x**3 + 100*x, (x + 1)**5), (Integer(1), (x + 1)**7), (Integer(1), x**2 + 4),
+           ("Series", (Integer(1), x - 5), (x, x + 2)), ("Parallel", (Integer(1), x), (x, x + 3)),
+           ("Feedback", (Integer(2), x + 1), (x, x + 4)), (exp(-x), x + 1), (y, x + 1)]
+BODE = ["bode_magnitude_numerical_data", "bode_phase_numerical_data"]
+for spec in SYSTEMS:
+    for name in ("nyquist_plot_expr", "nichols_plot_expr"):
+        add("control", (name, spec, {}), control_data)
+    for kw in ({}, {"freq_unit": "Hz"}, {"initial_exp": 0, "final_exp": 1}):
+        for name in BODE:
+            add("control", (name, spec, {"n": 12, **kw}), control_data)
+    for kw in ({"phase_unit": "deg"}, {"phase_unwrap": False}, {"phase_unit": "deg", "freq_unit": "Hz"}):
+        add("control", (BODE[1], spec, {"n": 25, "initial_exp": -1, "final_exp": 2, **kw}), control_data)
+for name in BODE:
+    add("control", (name, SYSTEMS[0], {"freq_unit": "hz"}), control_data)
+    add("control", (name, SYSTEMS[0], {"xscale": "log"}), control_data)
+    add("control", (name, ("TransferFunctionMatrix",), {}), control_data)
+add("control", (BODE[1], SYSTEMS[0], {"phase_unit": "degree"}), control_data)
+for name in ("impulse_response", "step_response", "ramp_response"):
+    for spec in SYSTEMS[-2:]:
+        add("control", (name + "_numerical_data", spec, {}), control_data)
+    add("control", (name + "_numerical_data", SYSTEMS[0], {"lower_limit": -1}), control_data)
+add("control", ("ramp_response_numerical_data", SYSTEMS[0], {"slope": -0.1}), control_data)
+for spec in SYSTEMS[-2:]:
+    add("control", ("pole_zero_numerical_data", spec, {}), control_data)
 
 write("numeric", VECTORS, __doc__.splitlines()[0])

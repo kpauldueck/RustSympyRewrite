@@ -1184,9 +1184,15 @@ pub(crate) fn unary(op: Kind, a: &Obj) -> Obj {
 pub(crate) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
         Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
-            if let (Obj::Expr(_), Some(n)) = (a, numeric::python_number(b)) =>
+            if let (Obj::Expr(e), Some(n)) = (a, numeric::python_number(b)) =>
         {
-            compare_op(op, a, &n)
+            let r = compare_op(op, a, &n);
+            // Infinity.__eq__ gives `other == float('inf')`, which is numpy's
+            if matches!(r, Obj::Bool(_)) && matches!(e.cls(), C::Infinity | C::NegativeInfinity) {
+                numeric::Value::from(r).numpy().into_obj()
+            } else {
+                r
+            }
         }
         Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
             if let (Some(n), Obj::Expr(_)) = (numeric::python_number(a), b) =>
