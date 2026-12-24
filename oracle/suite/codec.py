@@ -182,6 +182,10 @@ from sympy.vector.scalar import BaseScalar  # noqa: E402
 from sympy.vector.vector import BaseVector  # noqa: E402
 
 
+# classes of exprenc's namespace whose args may not say all about an object
+LOSE_STATE = ("RootSum", "GroebnerBasis")
+
+
 class _Text(exprenc._Encoder):
     """exprenc's encoder, plus the classes outside its namespace. With
     `codec`, objects may also be written with their state (`New_`)."""
@@ -195,7 +199,7 @@ class _Text(exprenc._Encoder):
         if ref is None and isinstance(expr, Basic) and (
                 (exprenc._NS.get(type(expr).__name__) is type(expr)
                  or isinstance(expr, (AppliedUndef, Singleton_, sp.core.symbol.Str)))
-                and not self.codec.strict
+                and type(expr).__name__ not in LOSE_STATE and not self.codec.strict
                 or isinstance(expr, (Singleton_, UndefinedFunction))
                 or not self.codec.needs_state(expr)):
             return self._constructor(expr, **kwargs)
@@ -460,6 +464,8 @@ class _Text(exprenc._Encoder):
         elif isinstance(expr, _PLAIN):
             if type(expr) in _PLAIN:
                 return repr(expr) if type(expr) is not float else f"float({repr(expr)!r})"
+            if t.__module__ == "lark.lexer":
+                return repr(str(expr))  # (the name of a Symbol)
             return self._state(expr, Unencodable(f"a {type_path(t)}")) \
                 if self.codec else _bad(expr)
         elif type(expr) is tuple:
