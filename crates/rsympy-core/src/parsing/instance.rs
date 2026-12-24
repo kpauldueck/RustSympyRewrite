@@ -1007,6 +1007,10 @@ fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
         out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
         write_names(out, &f.captured.borrow());
+        if let Some(defaults) = super::objects::unify::defaults(f) {
+            out.push_str(", ");
+            write(out, &defaults);
+        }
         out.push(')');
     }
 }

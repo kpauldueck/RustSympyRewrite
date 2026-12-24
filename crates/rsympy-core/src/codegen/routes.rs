@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use super::algorithms::{self, NewtonOptions};
+use super::algorithms::{self, NewtonOptions, StepFn};
 use super::approximations::SeriesApprox;
 use super::ast;
 use super::rewriting::{self, Optim};
@@ -320,9 +320,12 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 fn newton_options(args: &mut Args) -> NewtonOptions {
     let mut o = NewtonOptions::default();
     let mut take = |k: &str| args.take(k).filter(|v| !matches!(v, Obj::None));
-    if take("delta_fn").is_some() {
-        not_ported("newtons_method with a delta_fn");
-    }
+    o.delta_fn = take("delta_fn").map(|f| -> StepFn {
+        Box::new(move |e, x| {
+            let args = vec![Obj::Expr(e.clone()), Obj::Expr(x.clone())];
+            sympify_expr(&crate::parsing::eval::call(&f, args, vec![]))
+        })
+    });
     if let Some(v) = take("atol") {
         o.atol = sympify_expr(&v);
     }
@@ -415,9 +418,11 @@ fn closure(name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
     pyrun::inner(REWRITING, name, index, captured).expect("one of them")
 }
 
-/// The place in `sympy.codegen.rewriting` that `o` is the function of, and
-/// what it captured.
-fn place(o: &Obj) -> Option<(&'static str, i64, Vec<(String, Obj)>)> {
+/// A function's name, its number under that name, and what it captured.
+type Place = (&'static str, i64, Vec<(String, Obj)>);
+
+/// The place in `sympy.codegen.rewriting` that `o` is the function of.
+fn place(o: &Obj) -> Option<Place> {
     match o {
         Obj::Lambda(f) => match f.origin {
             Origin::SymPy(at) if at.module == REWRITING => Some((at.name, at.index, f.captured())),
@@ -450,6 +455,11 @@ fn replace_optim(i: &Rc<Instance>) -> Option<Vec<Optim>> {
     }
     if !first || cost.is_some() {
         return None;
+    }
+    if let (Obj::Entry(q), Obj::Entry(v)) = (&query, &value) {
+        let matinv = &*q.target == "sympy.codegen.rewriting._matinv_predicate"
+            && &*v.target == "sympy.codegen.rewriting._matinv_transform";
+        return matinv.then(|| rewriting::named("matinv_opt")).flatten();
     }
     let (at, index, captured) = place(&query)?;
     let (at_value, index_value, _) = place(&value)?;

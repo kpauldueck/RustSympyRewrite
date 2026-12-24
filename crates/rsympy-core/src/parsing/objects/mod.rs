@@ -14,12 +14,12 @@ mod fp;
 mod free;
 pub(crate) mod groups;
 mod lie;
-mod logic;
+pub(super) mod logic;
 mod nt;
 pub(crate) mod perm;
 mod random;
 mod small;
-mod unify;
+pub(super) mod unify;
 
 pub(super) use factors::divmod;
 pub(super) use logic::{clauses, to_encoded};
@@ -153,6 +153,7 @@ const STATEFUL: &[&str] = &[
     codegen::ROUTINE,
     unify::COMPOUND,
     unify::VARIABLE,
+    unify::COND_VARIABLE,
     "sympy.ntheory.ecm.Point",
     "sympy.ntheory.qs.FactorBaseElem",
     "sympy.ntheory.qs.SievePolynomial",
@@ -739,7 +740,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     for (x, y) in [(a, b), (b, a)] {
         if let Obj::Inst(x) = x
             && unify::ours(x)
-            && !matches!(y, Obj::Inst(_))
+            && !matches!(y, Obj::Inst(y) if !unify::ours(y) || x.path() == y.path())
         {
             return false;
         }

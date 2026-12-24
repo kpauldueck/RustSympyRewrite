@@ -17,7 +17,7 @@ use crate::sets;
 
 use super::baseclasses as base;
 use super::diagram_drawing::{
-    ArrowStringDescription, Cell, DiagramGrid, Group, GrowableGrid, Hints, Layout,
+    ArrowFormatter, ArrowStringDescription, Cell, DiagramGrid, Group, GrowableGrid, Hints, Layout,
     XypicDiagramDrawer, xypic_draw_diagram,
 };
 
@@ -172,6 +172,33 @@ fn read_arrow(i: &Instance) -> ArrowStringDescription {
     }
 }
 
+fn write_arrow(a: &ArrowStringDescription) -> Rc<Instance> {
+    let attributes = vec![
+        ("unit", Obj::str(&a.unit)),
+        ("curving", Obj::str(&a.curving)),
+        ("curving_amount", a.curving_amount.map_or(Obj::str(""), int)),
+        ("looping_start", Obj::str(&a.looping_start)),
+        ("looping_end", Obj::str(&a.looping_end)),
+        ("horizontal_direction", Obj::str(&a.horizontal_direction)),
+        ("vertical_direction", Obj::str(&a.vertical_direction)),
+        ("label_position", Obj::str(&a.label_position)),
+        ("label", Obj::str(&a.label)),
+        ("label_displacement", Obj::str(&a.label_displacement)),
+        ("arrow_style", Obj::str(&a.arrow_style)),
+        ("forced_label_position", Obj::Bool(a.forced_label_position)),
+    ];
+    Instance::new(ARROW, Obj::None, attributes)
+}
+
+/// A Python function that changes an arrow.
+fn formatter(f: Obj) -> ArrowFormatter {
+    Rc::new(move |arrow| {
+        let i = write_arrow(arrow);
+        dispatch::call(&f, vec![Obj::Inst(i.clone())], vec![]);
+        *arrow = read_arrow(&i);
+    })
+}
+
 /// `**hints`. (Others than these change nothing.)
 fn hints(pairs: impl IntoIterator<Item = (String, Obj)>) -> Hints {
     let mut hints = Hints::default();
@@ -205,7 +232,7 @@ fn groups(o: Option<Obj>, diagram: &Expr) -> Option<Vec<Group>> {
             e.clone()
         }
         // FiniteSet(*group) if iterable(group)
-        Obj::List(_) | Obj::Tuple(_) => {
+        Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) => {
             let items = dispatch::iterate(g);
             sets::finite_set(items.iter().map(eval::sympify_expr).collect())
         }
@@ -352,14 +379,21 @@ pub(super) fn method(i: &Instance, name: &str, mut args: Args) -> Result<Obj, Ar
                 Some(Obj::Inst(g)) if g.is(GRID) => read_diagram_grid(g),
                 _ => type_error("draw takes a DiagramGrid"),
             };
-            if i.get("arrow_formatters").truthy() || i.get("default_arrow_formatter").truthy() {
-                not_ported("drawing with Python functions as arrow formatters");
-            }
+            let arrow_formatters = match i.get("arrow_formatters") {
+                Obj::Dict(d) => {
+                    let d = d.borrow();
+                    let pairs = d.iter().map(|(k, f)| (text(k), formatter(f.clone())));
+                    pairs.collect()
+                }
+                o => not_ported(format!("a {} of arrow formatters", type_name(&o))),
+            };
+            let default = i.get("default_arrow_formatter");
             let drawer = XypicDiagramDrawer {
                 unit: text(&i.get("unit")),
                 default_curving_amount: small(&i.get("default_curving_amount")),
                 default_curving_step: small(&i.get("default_curving_step")),
-                ..XypicDiagramDrawer::new()
+                arrow_formatters,
+                default_arrow_formatter: default.truthy().then(|| formatter(default)),
             };
             let format = format.map_or_else(String::new, |f| text(&f));
             Ok(Obj::str(&drawer.draw(

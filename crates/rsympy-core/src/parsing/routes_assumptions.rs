@@ -1,6 +1,7 @@
 //! Routes to `sympy.assumptions` and to `sympy.logic` beyond `boolalg`
 //! (see [`super::routes`]).
 
+use crate::assumptions::cnf::Cnf;
 use crate::assumptions::{self as asm, facts, lra_satask, refine, satask};
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -29,16 +30,6 @@ fn set(v: Vec<Expr>) -> Obj {
 
 fn dict(pairs: impl Iterator<Item = (Obj, Obj)>) -> Obj {
     Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(pairs.collect())))
-}
-
-/// The keys of a table to make, whose order the dict keeps.
-fn ordered_keys(o: Obj) -> Vec<Expr> {
-    if let Obj::Set(v) | Obj::FrozenSet(v) = &o
-        && v.len() > 1
-    {
-        not_ported("a dict in the order of a set");
-    }
-    context(Some(o))
 }
 
 /// `{predicate: (implied, rejected)}`.
@@ -408,6 +399,15 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 &context(c),
             ))
         }
+        "satask.get_relevant_clsfacts" => {
+            let [e, f] = args.bind(["exprs", "relevant_facts"], 1);
+            let mut found = match f {
+                None | Some(Obj::None) => Cnf::from_clauses([]),
+                Some(f) => super::objects::logic::cnf(&f),
+            };
+            let new = satask::relevant_clsfacts(&context(e), &mut found);
+            Obj::tuple(vec![set(new), super::objects::logic::from_cnf(&found)])
+        }
         "satask.satask" => {
             let [p, a, c, known, iterations] = args.bind(
                 [
@@ -513,7 +513,7 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [keys, cnf] = args
                 .bind(["known_facts_keys", "known_facts_cnf"], 2)
                 .map(|o| o.expect("required"));
-            let v = facts::single_fact_lookup(&ordered_keys(keys), &sympify_expr(&cnf));
+            let v = facts::single_fact_lookup(&context(Some(keys)), &sympify_expr(&cnf));
             dict(v.into_iter().map(|(k, v)| (Obj::Expr(k), set(v))))
         }
         "facts.ask_full_inference" => {
@@ -524,7 +524,7 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "facts.generate_known_facts_dict" => {
             let [keys, fact] = args.bind(["keys", "fact"], 2).map(|o| o.expect("required"));
-            let keys = ordered_keys(keys);
+            let keys = context(Some(keys));
             // (SymPy reads `key.function`)
             if !keys.iter().all(asm::is_applied) {
                 not_ported("generate_known_facts_dict of keys that are not applied");

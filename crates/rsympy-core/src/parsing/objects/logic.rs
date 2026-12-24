@@ -63,7 +63,7 @@ fn from_literal(l: &Literal) -> Obj {
     Obj::Inst(Instance::new(LITERAL, Obj::None, attributes))
 }
 
-fn cnf(o: &Obj) -> Cnf {
+pub(in crate::parsing) fn cnf(o: &Obj) -> Cnf {
     match o {
         Obj::Inst(i) if i.is(CNF) => Cnf::from_clauses(
             items(&i.get("clauses"))
@@ -74,7 +74,7 @@ fn cnf(o: &Obj) -> Cnf {
     }
 }
 
-fn from_cnf(c: &Cnf) -> Obj {
+pub(in crate::parsing) fn from_cnf(c: &Cnf) -> Obj {
     let attributes = vec![("clauses", clauses(c.clauses()))];
     Obj::Inst(Instance::new(CNF, Obj::None, attributes))
 }

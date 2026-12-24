@@ -438,6 +438,11 @@ impl Function {
         self.outer.names.borrow().clone()
     }
 
+    /// `f.__code__.co_argcount`.
+    pub(crate) fn argument_count(&self) -> usize {
+        self.params.names.len()
+    }
+
     /// The number of arguments, if there is just one.
     fn arity(&self) -> Option<usize> {
         let p = &self.params;

@@ -50,6 +50,10 @@ pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
         "Relational" | "Equality" | "Unequality" | "BooleanFunction" | "And" | "Or" | "Xor" => {
             crate::logic::simplify::eval_simplify(e, opts)
         }
+        // self.applyfunc(simplify)
+        "DenseNDimArray" | "ImmutableDenseNDimArray" => {
+            crate::tensor::array::applyfunc(e, |x| simplify_with(x, &SimplifyOptions::default()))
+        }
         "ExprCondPair" | "FiniteSet" => {
             e.func(e.args().iter().map(|a| simplify_with(a, opts)).collect())
         }

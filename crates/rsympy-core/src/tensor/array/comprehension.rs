@@ -6,10 +6,11 @@ use rsympy_num::Int;
 
 use crate::construct::raw;
 use crate::error::{ErrorKind, raise};
-use crate::expr::Expr;
+use crate::expr::{AttrValue, Expr};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::eval;
 use crate::parsing::pyobj::Obj;
 
 use super::{Class, NDimArray, choices};
@@ -19,6 +20,38 @@ pub fn comprehension(function: &Expr, limits: &[[Expr; 3]]) -> Expr {
     let mut args = vec![function.clone()];
     args.extend(limits.iter().map(check_limit));
     raw(C::ArrayComprehension, args)
+}
+
+/// `ArrayComprehensionMap(function, *limits)`: `function` is a lambda, which
+/// the node has as an attribute.
+pub fn comprehension_map(function: &Obj, limits: &[[Expr; 3]]) -> Expr {
+    let args = limits.iter().map(check_limit).collect();
+    let attrs = vec![("_lambda", AttrValue::from_obj(function))];
+    Expr::make_with_attrs(C::ArrayComprehensionMap, args, attrs)
+}
+
+/// `e._get_element(values)`.
+fn element(e: &Expr, values: &[i64]) -> Obj {
+    if !e.is_cls(C::ArrayComprehensionMap) {
+        let limits = values.iter().zip(limits(e));
+        return Obj::Expr(limits.fold(e.arg(0).clone(), |f, (v, l)| {
+            f.subs(l.arg(0), &Expr::integer(*v))
+        }));
+    }
+    let Some(f) = e.attr("_lambda").map(AttrValue::to_obj) else {
+        crate::error::not_ported("an ArrayComprehensionMap without its function");
+    };
+    let Obj::Lambda(function) = &f else {
+        unreachable!("a lambda");
+    };
+    match function.argument_count() {
+        0 => eval::call(&f, vec![], vec![]),
+        1 => {
+            let product = values.iter().fold(Int::ONE, |a, v| &a * &Int::from(*v));
+            eval::call(&f, vec![Obj::Int(product)], vec![])
+        }
+        _ => f,
+    }
 }
 
 /// `_check_limits_validity` of one limit.
@@ -49,7 +82,10 @@ fn check_limit([var, inf, sup]: &[Expr; 3]) -> Expr {
 
 /// `e._limits`.
 pub fn limits(e: &Expr) -> &[Expr] {
-    &e.args()[1..]
+    match e.cls() {
+        C::ArrayComprehensionMap => e.args(),
+        _ => &e.args()[1..],
+    }
 }
 
 /// `e.shape`.
@@ -110,15 +146,7 @@ pub fn expand(e: &Expr) -> NDimArray {
         .collect();
     let items = choices(&ranges)
         .iter()
-        .map(|values| {
-            let item = values
-                .iter()
-                .zip(limits(e))
-                .fold(e.arg(0).clone(), |f, (v, l)| {
-                    f.subs(l.arg(0), &Expr::integer(*v))
-                });
-            Obj::Expr(item)
-        })
+        .map(|values| element(e, values))
         .collect();
     let shape = shape(e).into_iter().map(Obj::Expr).collect();
     NDimArray::from_list(Class::DENSE, items, shape)
@@ -151,8 +179,15 @@ pub fn len(e: &Expr) -> Int {
     }
 }
 
-/// `ArrayComprehension(*args)`.
-pub(crate) fn rebuild(args: &[Expr]) -> Expr {
+/// `e.func(*args)`.
+pub(crate) fn rebuild(e: &Expr, args: &[Expr]) -> Expr {
+    if e.is_cls(C::ArrayComprehensionMap) {
+        let Some(f) = e.attr("_lambda") else {
+            crate::error::not_ported("an ArrayComprehensionMap without its function");
+        };
+        let limits: Vec<[Expr; 3]> = args.iter().map(|l| limit(l.args())).collect();
+        return comprehension_map(&f.to_obj(), &limits);
+    }
     let Some((function, limits)) = args.split_first() else {
         raise(
             ErrorKind::TypeError,

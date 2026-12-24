@@ -12,9 +12,10 @@ use crate::parsing::Obj;
 use crate::relational;
 use crate::symbol;
 
-/// The keyword arguments of [`newtons_method`]. The step is always
-/// `-e/e.diff(x)`.
+/// The keyword arguments of [`newtons_method`].
 pub struct NewtonOptions {
+    /// `delta_fn(expr, wrt)`: the step, `-e/e.diff(x)` if not given.
+    pub delta_fn: Option<StepFn>,
     pub atol: Expr,
     pub rtol: Expr,
     pub delta: Option<Expr>,
@@ -29,6 +30,7 @@ pub struct NewtonOptions {
 impl Default for NewtonOptions {
     fn default() -> Self {
         NewtonOptions {
+            delta_fn: None,
             atol: crate::numbers::float_from_f64(1e-12),
             rtol: crate::numbers::float_from_f64(4e-16),
             delta: None,
@@ -41,6 +43,9 @@ impl Default for NewtonOptions {
         }
     }
 }
+
+/// A function of the expression and the variable.
+pub type StepFn = Box<dyn Fn(&Expr, &Expr) -> Expr>;
 
 fn block(args: Vec<Expr>) -> Expr {
     ast::code_block(args)
@@ -72,10 +77,13 @@ pub fn newtons_method(expr: &Expr, wrt: &Expr, options: &NewtonOptions) -> Expr 
         None => (symbol::dummy(None, &[]), "delta".to_string()),
         Some(d) => (d.clone(), name(d).to_string()),
     };
-    let delta_expr = ops::div(
-        &ops::neg(expr),
-        &crate::derivative::diff(expr, std::slice::from_ref(wrt)),
-    );
+    let delta_expr = match &o.delta_fn {
+        Some(step) => step(expr, wrt),
+        None => ops::div(
+            &ops::neg(expr),
+            &crate::derivative::diff(expr, std::slice::from_ref(wrt)),
+        ),
+    };
     let mut body = Vec::new();
     if o.cse {
         let options = crate::cse::CseOptions::default();

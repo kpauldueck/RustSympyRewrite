@@ -133,13 +133,10 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                     "ArrayComprehension requires values lower and upper bound for the expression",
                 );
             }
-            if target.ends_with("Map") {
-                match function {
-                    Obj::Lambda(_) | Obj::Entry(_) | Obj::Method(_) => {
-                        not_ported("ArrayComprehensionMap")
-                    }
-                    _ => raise(ErrorKind::ValueError, "Data type not supported"),
-                }
+            // isLambda(function)
+            let map = target.ends_with("Map");
+            if map && !matches!(function, Obj::Lambda(f) if f.name == "<lambda>") {
+                raise(ErrorKind::ValueError, "Data type not supported");
             }
             let limits: Vec<[Expr; 3]> = limits
                 .iter()
@@ -153,6 +150,9 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                     [sympify_strict(&l[0]), sympify_strict(&l[1]), sup]
                 })
                 .collect();
+            if map {
+                return Ok(expr(comprehension::comprehension_map(function, &limits)));
+            }
             expr(comprehension::comprehension(
                 &sympify_expr(function),
                 &limits,
@@ -252,7 +252,7 @@ fn builtin(name: &str, args: Args) -> Result<Obj, Args> {
     let Some(o) = args.pos.first() else {
         return Err(args);
     };
-    let comprehension = matches!(o, Obj::Expr(e) if e.is_cls(C::ArrayComprehension));
+    let comprehension = matches!(o, Obj::Expr(e) if is_comprehension(e));
     if !is_array(o) && !comprehension {
         return Err(args);
     }
@@ -300,14 +300,17 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     }
     if name == "doit"
         && let Obj::Expr(e) = obj
-        && (matches!(e.cls(), C::ArrayComprehension | C::ArrayDerivative)
+        && (is_comprehension(e)
+            || e.is_cls(C::ArrayDerivative)
             || expressions::is_codegen(e))
     {
         return Ok(crate::parsing::routes_array::call_method(e, name, args));
     }
     if let Obj::Expr(e) = obj {
         match e.cls() {
-            C::ArrayComprehension => return comprehension_method(e, name, args),
+            C::ArrayComprehension | C::ArrayComprehensionMap => {
+                return comprehension_method(e, name, args);
+            }
             C::TensorProduct if name == "rank" => {
                 args.bind::<0>([], 0);
                 return Ok(int(crate::tensor::functions::shape(e).len() as i64));
@@ -441,6 +444,10 @@ fn to_matrix(a: &NDimArray) -> Obj {
     })
 }
 
+fn is_comprehension(e: &Expr) -> bool {
+    matches!(e.cls(), C::ArrayComprehension | C::ArrayComprehensionMap)
+}
+
 fn comprehension_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
     if !["rank", "tolist", "tomatrix"].contains(&name) {
         return Err(args);
@@ -515,7 +522,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         Obj::Entry(e) => {
             name == "zeros" && Class::made_by(e.target).is_some_and(|c| c.path() == e.target)
         }
-        Obj::Expr(e) if e.is_cls(C::ArrayComprehension) => {
+        Obj::Expr(e) if is_comprehension(e) => {
             ["rank", "tolist", "tomatrix", "doit"].contains(&name)
         }
         Obj::Expr(e) if e.is_cls(C::ArrayDerivative) || expressions::is_codegen(e) => {
@@ -560,7 +567,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "_diff_wrt" => Some(Obj::Bool(true)),
             _ => basic_attribute(e, name),
         },
-        (C::ArrayComprehension, _) => Some(match name {
+        (C::ArrayComprehension | C::ArrayComprehensionMap, _) => Some(match name {
             "function" => expr(e.arg(0).clone()),
             "limits" | "_limits" => tuple(comprehension::limits(e).to_vec()),
             "variables" | "bound_symbols" => {
@@ -664,7 +671,7 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         (false, false) => {
             let own = |o: &Obj| {
                 matches!(o, Obj::Expr(e) if matches!(e.cls(),
-                C::ArrayComprehension | C::ArrayDerivative | C::TensorProduct)
+                C::ArrayComprehension | C::ArrayComprehensionMap | C::ArrayDerivative | C::TensorProduct)
                     || expressions::is_codegen(e) || expressions::is_array_expr(e)
                     || e.is_cls(C::ArrayElement))
             };

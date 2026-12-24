@@ -151,7 +151,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         || e.is_a(Tag::Set)
         || e.is_cls(C::Tuple)
         || crate::tensor::is_array(e)
-        || e.is_cls(C::ArrayComprehension);
+        || matches!(e.cls(), C::ArrayComprehension | C::ArrayComprehensionMap);
     if !known && !e.is_a(Tag::GeometryEntity) && !(e.is_cls(C::Indexed) && name == "subs") {
         // What Basic gives the classes of an area that have none of their own
         // (areas::attribute has looked).

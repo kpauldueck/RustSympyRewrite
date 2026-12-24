@@ -334,6 +334,8 @@ pub enum AttrValue {
     List(Vec<AttrValue>),
     /// A `dict`, in insertion order.
     Dict(Vec<(AttrValue, AttrValue)>),
+    /// A function of Python code, by the number `pyrun::nodes` keeps it under.
+    Function(u64),
 }
 
 impl AttrValue {
@@ -351,6 +353,7 @@ impl AttrValue {
             AttrValue::Dict(v) => {
                 Obj::dict(v.iter().map(|(k, v)| (k.to_obj(), v.to_obj())).collect())
             }
+            AttrValue::Function(at) => crate::parsing::pyrun::nodes::kept(*at),
         }
     }
 
@@ -371,6 +374,7 @@ impl AttrValue {
                     .map(|(k, v)| (AttrValue::from_obj(k), AttrValue::from_obj(v)))
                     .collect(),
             ),
+            Obj::Lambda(_) => AttrValue::Function(crate::parsing::pyrun::nodes::keep(o)),
             o => crate::error::not_ported(format!("{o:?} as an attribute of an expression")),
         }
     }

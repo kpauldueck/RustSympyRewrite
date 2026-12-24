@@ -506,6 +506,9 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         }
         return eval::call(&get("method"), args.pos, args.kw);
     }
+    if let Some(v) = super::objects::unify::call_closure(f, &mut args) {
+        return v;
+    }
     let x = match (args.pos.len(), args.kw.is_empty()) {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),

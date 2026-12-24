@@ -33,6 +33,7 @@ use crate::functions::call;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::Obj;
 use crate::relational;
 use crate::symbol;
 
@@ -249,6 +250,36 @@ fn new(label: Expr, options: Options) -> Expr {
         strides: options.strides,
     };
     Expr::make_with_kb(C::IndexedBase, Data::IndexedBase(Arc::new(data)), args, kb)
+}
+
+/// An `IndexedBase` from its args and its attributes: the assumptions it
+/// was given need not be its label's.
+pub(crate) fn with_state(args: Vec<Expr>, attrs: &[(String, Obj)]) -> Option<Expr> {
+    let get = |name: &str| attrs.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+    let Some(Obj::Dict(given)) = get("_generator") else {
+        return None;
+    };
+    let given = given.borrow();
+    let assumptions = given.iter().map(|(k, v)| match (k, v) {
+        (Obj::Str(k), Obj::Bool(v)) => Some((Fact::from_name(k)?, Some(*v))),
+        _ => None,
+    });
+    let strides = match get("_strides")? {
+        Obj::None => Strides::None,
+        Obj::Str(s) => Strides::Str(s.to_string()),
+        Obj::Tuple(t) => {
+            let items = t.iter().map(|o| o.as_expr().cloned());
+            Strides::Tuple(items.collect::<Option<_>>()?)
+        }
+        _ => return None,
+    };
+    let options = Options {
+        shape: args.get(1).map(|shape| shape.args().to_vec()),
+        assumptions: assumptions.collect::<Option<_>>()?,
+        offset: Some(get("_offset")?.as_expr()?.clone()),
+        strides,
+    };
+    Some(new(args.first()?.clone(), options))
 }
 
 /// `IndexedBase.shape`.
