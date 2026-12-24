@@ -120,9 +120,7 @@ fn key(o: &Obj, m: &Obj) -> Obj {
         type_error(format!("'{}' object is not callable", type_name(o)));
     };
     let list = || match m {
-        Obj::Int(_) | Obj::None => {
-            type_error(format!("'{}' object is not iterable", type_name(m)))
-        }
+        Obj::Int(_) | Obj::None => type_error(format!("'{}' object is not iterable", type_name(m))),
         m => items(m).unwrap_or_else(|| not_ported("a monomial of this type")),
     };
     let sum = || {
@@ -270,11 +268,7 @@ fn orderings(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "LexOrder" | "GradedLexOrder" | "ReversedGradedLexOrder" => {
             args.bind::<0>([], 0);
-            Obj::Inst(Instance::new(
-                &format!("{MODULE}{name}"),
-                Obj::None,
-                vec![],
-            ))
+            Obj::Inst(Instance::new(&format!("{MODULE}{name}"), Obj::None, vec![]))
         }
         "InverseOrder" => {
             let [o] = args.bind(["O"], 1);
@@ -613,7 +607,11 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         "is_default" => Obj::Bool(class == LEX),
         "O" if class == INVERSE => what,
         "args" if class == PRODUCT => what,
-        _ => return None,
+        _ if name.starts_with("__") => return None,
+        _ => raise(
+            ErrorKind::AttributeError,
+            format!("a monomial order has no attribute '{name}'"),
+        ),
     })
 }
 

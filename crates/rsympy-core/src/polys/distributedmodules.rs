@@ -58,10 +58,7 @@ fn index(m: &[i64]) -> i64 {
 }
 
 fn out_of_range(what: &str) -> ! {
-    raise(
-        ErrorKind::IndexError,
-        format!("{what} index out of range"),
-    )
+    raise(ErrorKind::IndexError, format!("{what} index out of range"))
 }
 
 /// `sdm_LC(f, K)`.
@@ -89,6 +86,7 @@ pub fn sdm_from_dict(d: Vec<Term>, o: &Order) -> Sdm {
 
 /// `sdm_sort(f, O)`.
 pub fn sdm_sort<C>(f: &mut [(Monom, C)], o: &Order) {
+    f.iter().for_each(|t| o.check(&t.0));
     f.sort_by(|a, b| o.cmp(&b.0, &a.0));
 }
 
@@ -134,12 +132,7 @@ pub fn sdm_deg<C>(f: &[(Monom, C)]) -> i64 {
     f.iter()
         .map(|t| sdm_monomial_deg(&t.0))
         .max()
-        .unwrap_or_else(|| {
-            raise(
-                ErrorKind::ValueError,
-                "max() iterable argument is empty",
-            )
-        })
+        .unwrap_or_else(|| raise(ErrorKind::ValueError, "max() iterable argument is empty"))
 }
 
 /// `sdm_ecart(f)`.
@@ -448,13 +441,7 @@ pub fn sdm_groebner_extended(
     groebner(g, nf, o, k, true)
 }
 
-fn groebner(
-    g: &[Sdm],
-    nf: NormalForm,
-    o: &Order,
-    k: &Dom,
-    extended: bool,
-) -> (Vec<Sdm>, Vec<Sdm>) {
+fn groebner(g: &[Sdm], nf: NormalForm, o: &Order, k: &Dom, extended: bool) -> (Vec<Sdm>, Vec<Sdm>) {
     let Some(first) = g.iter().find(|f| !f.is_empty()) else {
         return (vec![], vec![]);
     };
@@ -497,10 +484,7 @@ fn groebner(
         true => left.iter().map(|i| coefficients[*i].clone()).collect(),
         false => vec![],
     };
-    (
-        left.iter().map(|i| b.s[*i].clone()).collect(),
-        coefficients,
-    )
+    (left.iter().map(|i| b.s[*i].clone()).collect(), coefficients)
 }
 
 /// The elements whose leading monomial no other's divides. SymPy keeps them
