@@ -679,7 +679,11 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
     }
     if i.plain {
         // (`from sympy import *` has Tuple)
-        out.push_str(if path == super::objects::TUPLE { "Tuple" } else { path });
+        out.push_str(if path == super::objects::TUPLE {
+            "Tuple"
+        } else {
+            path
+        });
         out.push('(');
         separated(out, &i.args(), write);
         out.push(')');

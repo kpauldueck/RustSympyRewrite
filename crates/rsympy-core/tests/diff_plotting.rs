@@ -7,8 +7,8 @@ mod route;
 
 use common::{Value, Vector, run_partial};
 use route::{to_obj, to_value};
-use rsympy_core::generated::ClassId;
-use rsympy_core::parsing::{Obj, dispatch};
+use rsympy_core::parsing::{Obj, dispatch, instance};
+use rsympy_core::testing;
 
 fn call(path: &str, is_class: bool, args: Vec<Obj>, kw: Vec<(&str, Obj)>) -> Obj {
     let kw = kw.into_iter().map(|(k, x)| (k.to_string(), x)).collect();
@@ -48,11 +48,9 @@ fn read(v: &Value) -> Obj {
             Obj::Str(path) => dispatch::object(path, true),
             o => panic!("the class {o:?}"),
         },
-        // (a list of one tuple is sympified to a list of such a Tuple)
         "T" => {
-            let path = "sympy.plotting.utils._plot_sympify";
-            let list = Obj::list(vec![Obj::tuple(args)]);
-            dispatch::iterate(&call(path, false, vec![list], vec![])).remove(0)
+            let text: Vec<String> = args.iter().map(instance::encode).collect();
+            testing::parse_object(&format!("Tuple({})", text.join(", ")))
         }
         _ => Obj::tuple(all(items)),
     }
@@ -76,10 +74,7 @@ fn show(o: &Obj) -> Value {
             "Tuple" => tagged("T", dispatch::iterate(o).iter().map(show)),
             name => panic!("the answer is a {name}"),
         },
-        Obj::Expr(e)
-            if e.is_cls(ClassId::Tuple)
-                && e.args().first().is_some_and(|x| x.is_cls(ClassId::Dummy)) =>
-        {
+        Obj::Expr(e) if testing::encode(e).starts_with("Tuple(Dummy(") => {
             tagged("dummy", dispatch::iterate(o)[1..].iter().map(show))
         }
         Obj::Entry(e) => tagged("C", [Value::Str(e.target.to_string())]),
@@ -118,6 +113,26 @@ fn replay(v: &Vector) -> Value {
             args,
             vec![],
         ),
+        // (the arguments are symbols, the expression, the flags that are set
+        // and what the function is called with)
+        "lambdify" => {
+            let items = |i: usize| dispatch::iterate(&args[i]);
+            let names: Vec<String> = items(2)
+                .iter()
+                .map(|n| match n {
+                    Obj::Str(n) => n.to_string(),
+                    n => panic!("the flag {n:?}"),
+                })
+                .collect();
+            let kw = names.iter().map(|n| (n.as_str(), Obj::Bool(true)));
+            let path = "sympy.plotting.experimental_lambdify.experimental_lambdify";
+            let fun = call(path, false, args[..2].to_vec(), kw.collect());
+            let mut out = vec![dispatch::attribute(&fun, "eval_str")];
+            if !items(3).is_empty() {
+                out.push(dispatch::call(&fun, items(3), vec![]));
+            }
+            Obj::list(out)
+        }
         "neg" => dispatch::unary("-", &args[0]),
         "invert" => dispatch::unary("~", &args[0]),
         "list" => Obj::list(dispatch::iterate(&args[0])),
@@ -129,5 +144,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn plotting_matches_sympy() {
-    run_partial("plotting", 0, replay);
+    run_partial("plotting", 71, replay);
 }

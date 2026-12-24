@@ -1,5 +1,6 @@
 """Differential vectors for sympy.plotting: the interval arithmetic
-(`intervalmath`) and the arguments of the plot functions (`utils`).
+(`intervalmath`), the arguments of the plot functions (`utils`) and the
+translation of expressions to code (`experimental_lambdify`).
 
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_plotting.py
 
@@ -255,6 +256,48 @@ def utils():
     call("utils._check_arguments", [Tuple(x * u)], 1, 1, params={u: 1}, other=2)
 
 
+def lambdify(syms, e, flags=(), at=()):
+    """The translated code, and what it answers for the arguments `at`."""
+    from sympy.plotting.experimental_lambdify import experimental_lambdify
+
+    def fn(syms, e, flags, at):
+        function = experimental_lambdify(syms, e, **dict.fromkeys(flags, True))
+        return [function.eval_str] + ([function(*at)] if at else [])
+    push("lambdify", [syms, e, list(flags), list(at)], fn)
+
+
+def lambdas():
+    modes = [[], ["use_interval"], ["use_np"], ["use_python_math"], ["use_python_cmath"],
+             ["use_evalf"], ["use_evalf", "float_wrap_evalf"], ["use_evalf", "complex_wrap_evalf"],
+             ["use_python_math", "use_evalf", "float_wrap_evalf"], ["use_np", "complex_wrap_evalf"]]
+    exp, pi, E, I, oo = sp.exp, sp.pi, sp.E, sp.I, sp.oo
+    piece = sp.Piecewise((x, x < 1), (sin(x), True))
+    for e in (x, S(3), x + y * pi, sin(x)**2 + cos(2 * x * y), sp.Max(x, 5, y), sp.Min(x, sin(y)),
+              abs(x), exp(x) + E, E**(x * I) + I, oo, Eq(x, y), sp.Ne(x, sin(y)), sp.And(x < y, y > 1),
+              sp.Or(x < 1, Eq(sin(x), y)), sp.gamma(x + 1) * sin(sin(x)), sp.log(x) / sp.sqrt(x),
+              sp.zeta(x) + sp.LambertW(cos(x)), sp.asin(x) + sp.ceiling(y) - sp.floor(x), f(x), f(sin(x), y),
+              piece, sp.Integral(x, (x, 0, y)), symbols("pivot") + x, symbols("I_1") * x, sp.zoo, S(1) / 3 * x,
+              S("0.5") * x, sp.besselj(0, x), sp.sec(x), sp.sign(x), sp.erf(x) * sp.re(y), sp.GoldenRatio * x):
+        for flags in modes:
+            lambdify([x, y], e, flags)
+    ranges = [("I", 0.5, 1.5, True), ("I", 1.0, 2.0, True)]
+    for e in (x + y, x * y - 2, sin(x) + y, sp.sqrt(x) / y, exp(x) - y, x**2 + y**2 < 2, Eq(x, y),
+              sp.And(x < y, y > 1), sp.Or(x < 1, y > 5), sp.Not(x < y), sp.Max(x, y), abs(x) - pi, S(2),
+              sp.ceiling(x) + sp.floor(y), sp.tan(x), sp.acosh(x), sp.gamma(x), sp.Ne(x, y)):
+        lambdify([x, y], e, ["use_interval"], ranges)
+        lambdify([y, x], e, ["use_interval"], ranges)
+    for at in ((S(1), S(2)), (1, 2), (2.5, 0.5), (x, y), (S(1),), (1, 2, 3)):
+        for e in (x + y, sp.Max(x, y), x < y, Eq(x, y), sin(x) * y, sp.sqrt(x) + y, abs(x), pi * x):
+            lambdify([x, y], e, [], at)
+            lambdify([x, y], e, ["use_evalf"], at)
+    lambdify([x, 1], x)
+    lambdify([x], x + y)
+    lambdify([x], x + y, [], (1,))
+    lambdify([], x)
+    lambdify([symbols("x1"), symbols("x0")], symbols("x0") + 2 * symbols("x1"))
+    lambdify([symbols("x-3")], symbols("x-3") + 1, [], (1,))
+
+
 def main():
     if importlib.util.find_spec("numpy") is None:
         print("no numpy here: oracle/diff/core_plotting.json is left as it is", file=sys.stderr)
@@ -267,6 +310,7 @@ def main():
     functions(rng)
     memberships()
     utils()
+    lambdas()
     write("plotting", VECTORS, __doc__)
 
 

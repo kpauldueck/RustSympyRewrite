@@ -1,10 +1,12 @@
 //! The C library's functions that Rust computes with formulas of its own.
 //!
 //! `f64::exp`, `ln`, `sin`, ... call the C library, so on the same machine they
-//! give what Python and numpy get. `f64::asinh`, `acosh` and `atanh` do not:
-//! they differ from it in the last digit for every tenth number. These are
+//! give what Python and numpy get. `f64::atanh` does not: it differs in the last
+//! digit for more than a quarter of the numbers. `asinh` and `acosh` depend on
+//! the Rust version (1.97 calls the library, older ones had formulas). These are
 //! glibc's algorithms (`sysdeps/ieee754/dbl-64/{s_asinh,e_acosh,e_atanh}.c`,
-//! the first two from Sun's fdlibm).
+//! the first two from Sun's fdlibm), the same as the library's for 100000
+//! numbers each.
 
 use std::f64::consts::LN_2;
 

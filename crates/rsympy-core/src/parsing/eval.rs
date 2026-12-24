@@ -1003,6 +1003,18 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
     }
 }
 
+/// How an int compares with a float, by their exact values.
+fn int_cmp_float(i: &Int, x: f64) -> Option<std::cmp::Ordering> {
+    match Int::from_f64_trunc(x) {
+        Some(whole) => Some(i.cmp(&whole).then_with(|| {
+            // (the part that was cut off, exact as well)
+            0.0f64.partial_cmp(&x.fract()).expect("finite")
+        })),
+        // an infinity, or NaN
+        None => 0.0f64.partial_cmp(&x),
+    }
+}
+
 fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
     let small = |i: &Int| i.as_i64().filter(|v| v.unsigned_abs() <= 1 << 53);
     let bitwise = |f: fn(i64, i64) -> i64| match (x.as_i64(), y.as_i64()) {
@@ -1512,20 +1524,10 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Some(Num::I(x)), Some(Num::I(y))) => return decide(Some(x.cmp(&y))),
         (Some(Num::F(x)), Some(Num::F(y))) => return decide(x.partial_cmp(&y)),
         (Some(Num::C(..)), _) | (_, Some(Num::C(..))) => fail(),
-        (Some(x), Some(y)) => {
-            // An int with a float: exact while the int is.
-            let exact = |n: &Num| match n {
-                Num::I(i) => i
-                    .as_i64()
-                    .filter(|v| v.unsigned_abs() <= 1 << 53)
-                    .map(|v| v as f64),
-                Num::F(f) => Some(*f),
-                Num::C(..) => None,
-            };
-            let (Some(x), Some(y)) = (exact(&x), exact(&y)) else {
-                not_ported("ordering a large Python int and a float");
-            };
-            return decide(x.partial_cmp(&y));
+        // (an int with a float: Python compares the exact values)
+        (Some(Num::I(x)), Some(Num::F(y))) => return decide(int_cmp_float(&x, y)),
+        (Some(Num::F(x)), Some(Num::I(y))) => {
+            return decide(int_cmp_float(&y, x).map(std::cmp::Ordering::reverse));
         }
         _ => {}
     }

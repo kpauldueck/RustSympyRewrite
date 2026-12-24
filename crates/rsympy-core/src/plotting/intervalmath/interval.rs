@@ -8,7 +8,7 @@ use super::lib_interval::{exp, log};
 use super::membership::{self, both};
 use crate::error::{ErrorKind, raise};
 use crate::parsing::dispatch;
-use crate::parsing::eval::Args;
+use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::Inst;
 use crate::parsing::protocol::{isinstance, not_implemented};
 use crate::parsing::pyobj::Obj;
@@ -21,6 +21,10 @@ fn float(x: &Obj) -> Obj {
     match x {
         Obj::Float(_) => x.clone(),
         Obj::Int(_) | Obj::Bool(_) => (v(x) * 1.0).0,
+        Obj::None => type_error("float() argument must be a string or a real number"),
+        Obj::Inst(i) if i.is(PATH) => {
+            type_error("float() argument must be a string or a real number, not 'interval'")
+        }
         _ => dispatch::call(
             &dispatch::object("builtins.float", true),
             vec![x.clone()],
@@ -429,7 +433,7 @@ fn pow_int(inter: &V, power: &V) -> Obj {
         Obj::Float(x) => v(Obj::Int(Int::from_f64_trunc(*x).expect("a finite float"))),
         _ => power * 1, // (a bool)
     };
-    let is_odd = power.op("&", 1).truthy();
+    let is_odd = power.op("%", 2).truthy();
     let (a, b) = (start.pow(&power), end.pow(&power));
     if !is_odd && start.cmp("<", 0) && end.cmp(">", 0) {
         valid(&v(0), &max(&[a, b]))

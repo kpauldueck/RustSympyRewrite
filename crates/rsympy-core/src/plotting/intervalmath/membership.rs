@@ -10,8 +10,7 @@ use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::{Obj, PyIter};
 use crate::physics::pyval::{V, tup, v};
 
-pub(super) const PATH: &str =
-    "sympy.plotting.intervalmath.interval_membership.intervalMembership";
+pub(super) const PATH: &str = "sympy.plotting.intervalmath.interval_membership.intervalMembership";
 
 /// `intervalMembership(a, b)`.
 pub(super) fn new(a: Obj, b: Obj) -> Obj {
@@ -20,9 +19,10 @@ pub(super) fn new(a: Obj, b: Obj) -> Obj {
     Obj::Inst(obj)
 }
 
-/// `fuzzy_bool(x)`.
+/// `fuzzy_bool(x)`: anything else than a truth value is unknown.
 fn fuzzy_bool(x: &V) -> Option<bool> {
-    (!x.is_none()).then(|| x.truthy())
+    let truth = [true, false];
+    truth.into_iter().find(|b| x.cmp("==", Obj::Bool(*b)))
 }
 
 pub(super) fn fuzzy(x: Option<bool>) -> Obj {
@@ -79,7 +79,9 @@ pub(super) fn method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj>
         ),
         "__eq__" | "__ne__" => {
             let [other] = args.bind(["other"], 1).map(|x| x.expect("required"));
-            wrapped.op(if name == "__eq__" { "==" } else { "!=" }, other).0
+            wrapped
+                .op(if name == "__eq__" { "==" } else { "!=" }, other)
+                .0
         }
         _ => return None,
     })
