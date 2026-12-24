@@ -14,9 +14,11 @@ Nothing here is a test that must pass: a difference is a bug to fix and to
 keep as a vector of a `gen_diff_*.py`.
 """
 
+import ast
 import collections
 import contextlib
 import importlib
+import io
 import json
 import multiprocessing
 import multiprocessing.pool
@@ -465,7 +467,7 @@ def stop(*_):
 def ask_sympy(code):
     """The object `ask.rs` prints, or None if SymPy takes too long."""
     try:
-        return answer(code)
+        return session(code) if isinstance(code, list) else answer(code)
     except TooLong:  # (also one that comes while `answer` cleans up)
         return None
 
@@ -476,6 +478,8 @@ def imported(line):
     kind, path, _, name = line.split(" ")
     if kind in ("int", "float"):
         return name, {"int": int, "float": float}[kind](path)
+    if kind == "sympy":
+        path = f"sympy.{path}"
     module, _, member = path.rpartition(".")
     return name, getattr(importlib.import_module(module), member)
 
@@ -495,14 +499,26 @@ def ordered(a):
     return a
 
 
-def answer(code):
+def texts_of(a):
     import sympy
-    from exprenc import fresh_state
 
     texts = {
         "repr": lambda a: sympy.srepr(ordered(a), order="none"), "str": sympy.sstr,
         "latex": sympy.latex, "pretty": lambda a: sympy.pretty(a, use_unicode=True),
     }
+    out = {}
+    for k, f in texts.items():
+        try:
+            out[k] = f(a)
+        except Exception as x:
+            out[k] = {"error": type(x).__name__}
+    return out
+
+
+def answer(code):
+    import sympy
+    from exprenc import fresh_state
+
     signal.signal(signal.SIGALRM, stop)
     fresh_state()
     signal.setitimer(signal.ITIMER_REAL, LIM)
@@ -512,15 +528,49 @@ def answer(code):
             a = sympy.sympify(code, locals=dict(map(imported, imports)) or None)
         except Exception as x:
             return {"error": type(x).__name__}
-        out = {}
-        for k, f in texts.items():
-            try:
-                out[k] = f(a)
-            except Exception as x:
-                out[k] = {"error": type(x).__name__}
-        return out
+        return texts_of(a)
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
+
+
+def session(steps):
+    """The list `ask.rs` prints for these steps, as far as SymPy got in time."""
+    from exprenc import fresh_state
+
+    signal.signal(signal.SIGALRM, stop)
+    fresh_state()
+    names, out = {"__name__": "__main__"}, []
+    try:
+        for kind, code in steps:
+            if kind == "import":
+                if code == "*":
+                    exec("from sympy import *", names)
+                else:
+                    name, value = imported(code)
+                    names[name] = value
+                continue
+            printed, value, made = io.StringIO(), None, {}
+            signal.setitimer(signal.ITIMER_REAL, 2 * LIM)
+            with contextlib.redirect_stdout(printed):
+                try:
+                    tree = ast.parse(code)
+                    if len(tree.body) == 1 and isinstance(tree.body[0], ast.Expr):
+                        value = eval(compile(ast.Expression(tree.body[0].value), "<doc>", "eval"), names)
+                        made = {} if value is None else texts_of(value)
+                    else:
+                        exec(compile(tree, "<doc>", "exec"), names)
+                except Exception as x:
+                    out.append({"error": type(x).__name__})
+                    continue
+                finally:
+                    signal.setitimer(signal.ITIMER_REAL, 0)
+            if printed.getvalue():
+                made["printed"] = printed.getvalue()
+            out.append(made or None)
+    except TooLong:
+        pass
+    signal.setitimer(signal.ITIMER_REAL, 0)
+    return out
 
 
 def make(job):
@@ -548,7 +598,7 @@ def ask_rsympy(codes):
         r = subprocess.run(["sh", "-c", 'ulimit -v 6291456; exec "$0"', str(ASK)], input=text,
                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         # (some functions print what they do)
-        out += [json.loads(line) for line in r.stdout.splitlines() if line.startswith(('{"', '"'))]
+        out += [json.loads(line) for line in r.stdout.splitlines() if line.startswith(('{"', '"', '['))]
         if len(out) < len(codes) and (not out or out[-1] != "timeout" or r.returncode != 3):
             out.append("crash")
     return out
