@@ -339,7 +339,9 @@ impl Lagrange<'_> {
             );
         }
         // Compose dict of operating conditions
-        if !op_point.is_none() && !is_iterable(&op_point.0) {
+        // (`iterable` says no to a dict)
+        let given = matches!(op_point.0, Obj::None | Obj::Dict(_)) || is_iterable(&op_point.0);
+        if !given {
             type_error("op_point must be either a dictionary or an iterable of dictionaries.");
         }
         let op_point = operating_point(op_point);
