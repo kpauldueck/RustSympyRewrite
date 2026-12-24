@@ -167,5 +167,6 @@ fn run(v: &Vector) -> Value {
 /// The vectors that do not pass yet wait for `simplify` and the ODE solvers.
 #[test]
 fn pde() {
-    common::run_partial("pde", 9, run);
+    rsympy_solvers::install();
+    common::run_partial("pde", 6, run);
 }

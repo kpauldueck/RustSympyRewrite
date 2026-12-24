@@ -42,7 +42,6 @@ mod intmath;
 pub mod libhyper;
 mod mpc;
 mod mpf;
-pub mod polynomials;
 mod pyfloat;
 pub mod pynum;
 pub mod special;

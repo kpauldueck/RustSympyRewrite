@@ -225,7 +225,7 @@ pub fn term_factors(f: &Expr) -> Vec<Expr> {
 }
 
 /// `_solve_exponential(lhs, rhs, symbol, domain)`.
-fn solve_exponential(lhs: &Expr, rhs: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
+pub fn solve_exponential(lhs: &Expr, rhs: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
     let unsolved_result = unsolved(&ops::sub(lhs, rhs), symbol, domain);
     let newlhs = powdenest(lhs);
     if *lhs != newlhs {
@@ -288,7 +288,7 @@ pub fn is_exponential(f: &Expr, symbol: &Expr) -> bool {
 }
 
 /// `_solve_logarithm(lhs, rhs, symbol, domain)`.
-fn solve_logarithm(lhs: &Expr, rhs: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
+pub fn solve_logarithm(lhs: &Expr, rhs: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
     let new_lhs = logcombine(lhs, true);
     let new_f = ops::sub(&new_lhs, rhs);
     solveset_(&new_f, symbol, domain, false)

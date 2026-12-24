@@ -27,6 +27,7 @@ use rsympy_core::polys::rationaltools::together;
 use rsympy_core::powsimp::{Combine, powsimp, powsimp_deep_exp};
 use rsympy_core::py::PyDict;
 use rsympy_core::radsimp::{collect_abs, normal, radsimp};
+use rsympy_core::sets::finite_set;
 use rsympy_core::simplify::{logcombine, signsimp};
 use rsympy_core::simptools::count_ops;
 use rsympy_core::traversal::{Keys, bottom_up, preorder_traversal};
@@ -110,14 +111,17 @@ fn eval_simplify(expr: &Expr, ratio: f64, doit: bool) -> Option<Expr> {
             }
         }
         C::Piecewise => piecewise_simplify(e),
-        C::Sum | C::Product | C::Hyper | C::Meijerg | C::Sign => {
-            not_ported(format!("{}._eval_simplify", e.class_name()))
+        C::Hyper => {
+            rsympy_core::simplify::hyperexpand::hyperexpand(e, false, Some("default"), None)
         }
-        _ if is_bessel(e)
-            || e.is_a(Tag::Set)
-            || e.is_Matrix()
-            || !(e.is_a(Tag::Expr) || is_tuple(e)) =>
-        {
+        // XXX include doit?
+        C::Sign => e.func(vec![factor_terms(e.arg(0), false, false, false, false)]),
+        C::Sum | C::Product => not_ported(format!("{}._eval_simplify", e.class_name())),
+        // BesselBase._eval_simplify
+        _ if is_bessel(e) => super::besselsimp::besselsimp(e),
+        C::FiniteSet => finite_set(e.args().iter().map(|a| simplify_with(a, ratio)).collect()),
+        _ if e.is_a(Tag::Set) => return None,
+        _ if e.is_Matrix() || !(e.is_a(Tag::Expr) || is_tuple(e)) => {
             not_ported(format!("simplify of a {}", e.class_name()))
         }
         _ if e.has_own("_eval_simplify") => not_ported(format!("simplify of a {}", e.class_name())),

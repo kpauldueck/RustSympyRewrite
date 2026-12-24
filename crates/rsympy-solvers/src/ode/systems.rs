@@ -1976,6 +1976,9 @@ fn dsolve_system_route(args: &mut Args) -> Obj {
             }
             value_error("List of equations should be passed. The input is not valid.")
         }
+        Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None => {
+            value_error("List of equations should be passed. The input is not valid.")
+        }
         o => items(&o, "dsolve_system"),
     };
     let funcs = match given(funcs) {

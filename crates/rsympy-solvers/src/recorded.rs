@@ -54,6 +54,19 @@ pub(crate) fn active() -> bool {
     ANSWERS.with(|a| a.borrow().is_some())
 }
 
+/// Takes the answers away until the guard is dropped: for code whose own
+/// questions the vectors do not hold.
+#[cfg(test)]
+pub(crate) fn pause() -> impl Drop {
+    struct Paused(Option<HashMap<String, Answer>>);
+    impl Drop for Paused {
+        fn drop(&mut self) {
+            set(self.0.take());
+        }
+    }
+    Paused(ANSWERS.with(|a| a.borrow_mut().take()))
+}
+
 /// `text` with each `dummy_index` replaced by `f` of it.
 pub fn renumber(text: &str, mut f: impl FnMut(u64) -> u64) -> String {
     const KEY: &str = "dummy_index=";

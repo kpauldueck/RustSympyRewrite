@@ -41,7 +41,7 @@ pub fn as_set(e: &Expr) -> Expr {
             "Sorry, as_set has not yet been implemented for multivariate expressions",
         )
     };
-    if x.is_commutative() == Some(true) {
+    if crate::kind::kind(x) == crate::kind::Kind::Number {
         // x.kind is NumberKind
         let mut reps = Vec::new();
         for r in atoms(e, &[Pattern::Tag(Tag::Relational)]) {

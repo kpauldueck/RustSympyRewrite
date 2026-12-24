@@ -89,6 +89,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Sum" => crate::concrete::summations::doit(e, hints),
         "Product" => crate::concrete::products::doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
+        "ImageSet" => crate::sets::arith::doit(e),
         "UnevaluatedExpr" => {
             if deep {
                 e.arg(0).doit(hints)

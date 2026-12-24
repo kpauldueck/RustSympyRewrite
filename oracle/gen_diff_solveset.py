@@ -207,4 +207,64 @@ for g in ((sin(x), cos(x)), (x**2 + x + 1, sin(x)), (sqrt(x), 6*x**2 - 5), (x,),
           (x**2, y, x), (x*y, exp(x), log(x))):
     add("compogen", *g, x, call=lambda *v: dg.compogen(list(v[:-1]), v[-1]))
 
-write("solveset", VECTORS, "sympy.solvers.solveset and decompogen: the parts that need no polys")
+# ---------------------------------------------------------------------------
+# matrices, polys and the parts of the sets that need a solver
+
+ROWS = (((1, 2, 3), (4, 5, 6)), ((1, 2, 3), (2, 4, 6)), ((1, 2, 3), (2, 4, 7)), ((a, 1, b), (1, a, 1)),
+        ((0, 0, 0), (0, 1, 2)), ((1.5, 2, 1), (3, -1, 0.5)), ((I, 1, 0), (1, I, 2)),
+        ((sqrt(2), 1, 1), (2, sqrt(2), 3)), ((a, b, 0), (2*a, 2*b, 0)))
+
+
+def system(rows):
+    return sp.Matrix(rows)
+
+
+for rows in ROWS:
+    rows = Tuple(*(Tuple(*q) for q in rows))
+    add("linsolve:augmented", rows, x, y,
+        call=lambda q, *s: ss.linsolve(system(q), *s))
+    add("linsolve:pair", rows, x, y,
+        call=lambda q, *s: ss.linsolve((system(q)[:, :-1], system(q)[:, -1]), *s))
+    add("linear_eq_to_matrix:matrix", rows, x, y,
+        call=lambda q, *s: [list(v) for v in ss.linear_eq_to_matrix(
+            system(q)[:, :-1]*sp.Matrix(s) - system(q)[:, -1], *s)])
+
+POLYS = (x**2 - 2, x**3 - x - 1, x**4 + 1, x**5 - x + 1, 3*x**3 - 7*x + S(1)/3, x**2 + 1, x*(x**2 + 4),
+         1.5*x**2 - x + 0.25, x**3 + I*x - 1.0, (x**2 + 9)*(x - 4), x**6 + x**2 + 1, 2*x**5 - S(3)/7,
+         x**3 + 0.5*x**2 + 0.5 + I, x**2 + 2.0*x + 5, 7*x**7 - 3*x**2 + x - 11, x - 3, Integer(5))
+for e in POLYS:
+    for n in (15, 30):
+        add("nroots", sp.Poly(e, x).as_expr(), x, Integer(n),
+            call=lambda e, v, n: sp.Poly(e, v).nroots(n=int(n)))
+for e in (((x**2 - 1)*(x - 2)).subs(x, x*(1 + sqrt(2))), (x**2 - 3).subs(x, x + sqrt(2)),
+          (x**3 - 2).subs(x, x + sqrt(5)), x**2 - sqrt(2)*x + 1, x**3 + sqrt(3)*x + 1,
+          (x**3 - x - 1).subs(x, x*sqrt(3)), 1.5*x**2 - x - 3, x**3 - 1.0*x + 2, x**4 + 0.5):
+    add("roots", e, x, call=lambda e, v: sp.roots(e, v))
+
+n = Symbol("n")
+IMAGES = [(n, e, S.Integers) for e in (2*n + 1, 3*n, n**2, n*pi, pi*n/2 + 1, I*n, n + I*n, n**2 + I*(n**2 - 4),
+                                       exp(n), 1/n, (n - 1)*I + n, n/(n - 2), n*a)]
+IMAGES += [(n, e, S.Naturals) for e in (2*n - 7, 1/n, n**2 + 1, sqrt(n))]
+IMAGES = [sp.ImageSet(sp.Lambda(v, e), t) for v, e, t in IMAGES]
+OTHERS = (S.Reals, S.Integers, Interval(-5, 9), Interval.open(0, 4), Interval(1, oo), Interval(0, 1),
+          sp.ImageSet(sp.Lambda(n, 4*n + 3), S.Integers), sp.ImageSet(sp.Lambda(n, n**2 - 1), S.Integers))
+for e in IMAGES:
+    for o in OTHERS:
+        if e.has(I) and isinstance(o, sp.ImageSet):
+            continue  # (diophantine of complex numbers: by the hash order)
+        add("intersect", e, o, call=lambda e, o: e.intersect(o))
+    for o in (S.Zero, S.One, S(3), S(7)/2, pi, I, -5 + I, y):
+        add("contains", e, o, call=lambda e, o: e.contains(o))
+for e in (x**2, x**3 - 3*x, 1/x, x + 1/x, exp(x), log(x), Abs(x), x**4 - 2*x**2, sqrt(x), 1/(x**2 - 1), 2*x + 1,
+          x**2 - 3*x + 2, 1/(x - 3)):
+    for d in (Interval(-2, 2), Interval(1, 2), Interval.open(1, 4), Interval.Lopen(0, 1)):
+        add("imageset", sp.Lambda(x, e), d, call=sp.imageset)
+for e in (x**3 > x, x**4 < 1, 1/x > 2, Abs(x) < 3, exp(x) > 1, sin(x) > 2, sin(x) < 2, sin(x) > 0, x**3 - 2 >= 0,
+          (x - 1)*(x - 2)*(x - 3) <= 0, Ne(x**3, 8), And(x**3 > 1, x < 5), x/(x + 1) < 2, log(x) < 1,
+          And(sin(x) < 2, x > 1), sqrt(x) > 2, Eq(x**3, x)):
+    add("as_set", e, call=lambda e: e.as_set())
+for e in (sin(x), sin(2*x) + cos(3*x), tan(x)**2, x**3 + 1, exp(x), Abs(sin(x)), sin(x)*cos(x), sin(pi*x), Mod(x, 4),
+          log(x), x + sin(x), Integer(3), sin(x) > 0, sec(x/3), exp(I*x), sin(x)**2 + x**2):
+    add("periodicity", e, x, call=sp.periodicity)
+
+write("solveset", VECTORS, "sympy.solvers.solveset and decompogen: with the parts of matrices, polys, sets and calculus they rest on")
