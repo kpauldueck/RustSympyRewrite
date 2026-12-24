@@ -12,6 +12,7 @@ With DIR, writes many more random combinations there, for a stress run (RSYMPY_D
 import importlib
 import pathlib
 import random
+import re
 import sys
 import warnings
 
@@ -192,7 +193,7 @@ def add(body):
         return
     except Exception as exc:  # noqa: BLE001: the exception is the answer
         vec["out"] = {"error": type(exc).__name__}
-    if " at 0x" in str(vec["out"]) or "Dummy" in body and "_1" in str(vec["out"]):
+    if " at 0x" in str(vec["out"]) or re.search(r"\bd_\d{4,}", str(vec["out"])):
         return
     VECTORS.append(vec)
 

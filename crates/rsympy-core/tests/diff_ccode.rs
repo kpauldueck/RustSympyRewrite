@@ -3,6 +3,7 @@
 //! settings and objects; see `oracle/gen_diff_ccode.py`).
 
 mod common;
+#[allow(dead_code)]
 #[path = "common/route.rs"]
 mod route;
 
@@ -76,7 +77,7 @@ fn value(o: &Obj) -> Value {
 
 #[test]
 fn printers_of_c_and_its_like_match_sympy() {
-    run_partial("ccode", 10000, |v| match v.op.as_str() {
+    run_partial("ccode", 352, |v| match v.op.as_str() {
         "run" => {
             let lines: Vec<String> = (v.str(0).split('\n'))
                 .map(|line| format!("    {line}"))
