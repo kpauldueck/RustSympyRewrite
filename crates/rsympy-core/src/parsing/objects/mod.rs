@@ -879,6 +879,9 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
     {
         return super::dispatch::iterate(&i.base());
     }
+    if let Some(set) = as_finite_set(o) {
+        return super::dispatch::iterate(&Obj::Expr(set));
+    }
     if let Some(a) = perm::array_form(o) {
         return ints(a.iter().map(|&i| i as i64));
     }

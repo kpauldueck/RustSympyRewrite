@@ -1482,6 +1482,7 @@ impl Parser<'_> {
                         || path == objects::OPTIONS
                         || path == "builtins.object"
                         || crate::parsing::domainmatrix::is_class(&path)
+                        || crate::parsing::matobj::is_other_domain(&path)
                         || path == array::PATH
                         || crate::parsing::numberfields::is_class(&path)
                         || path == routes_puiseux::POLY

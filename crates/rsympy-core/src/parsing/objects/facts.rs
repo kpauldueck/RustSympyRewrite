@@ -850,12 +850,21 @@ fn load_rules() -> Obj {
     let triggers = (grouped_triggers(rules).iter())
         .map(|(k, v)| (literal_obj(k), places(v)))
         .collect();
+    // (the file has them sorted: by name, and True before False)
+    let in_order = |name: &str| {
+        let mut v = pairs_of(&rules.get(name)).expect("a defaultdict");
+        v.sort_by_cached_key(|(k, _)| match k {
+            Obj::Tuple(t) => (format!("{:?}", t[0]), matches!(t[1], Obj::Bool(false))),
+            k => (format!("{k:?}"), false),
+        });
+        default_dict("set", v)
+    };
     let attributes = vec![
         ("beta_rules", Obj::list(beta)),
         ("defined_facts", rules.get("defined_facts")),
-        ("full_implications", rules.get("full_implications")),
+        ("full_implications", in_order("full_implications")),
         ("beta_triggers", default_dict("set", triggers)),
-        ("prereq", rules.get("prereq")),
+        ("prereq", in_order("prereq")),
     ];
     Obj::Inst(Instance::new(RULES, Obj::None, attributes))
 }

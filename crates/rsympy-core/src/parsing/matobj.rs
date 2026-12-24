@@ -86,6 +86,37 @@ fn other_domain(cls: MatClass, rep: &DomainMatrix) -> Obj {
     ))
 }
 
+/// `m.diff(*args, evaluate=evaluate, **kwargs)`, by `ArrayDerivative`.
+fn array_derivative(m: &Mat, mut args: Args, evaluate: bool) -> Obj {
+    const CLASS: &str = "sympy.tensor.array.array_derivatives.ArrayDerivative";
+    args.pos.insert(0, Obj::Expr(m.to_expr()));
+    args.kw.push(("evaluate".into(), Obj::Bool(evaluate)));
+    let v = eval::call(&dispatch::object(CLASS, true), args.pos, args.kw);
+    if m.cls.is_mutable() && evaluate {
+        return dispatch::method(&v, "as_mutable", vec![], vec![]);
+    }
+    v
+}
+
+/// Whether objects of this class are made by [`other_domain`].
+pub(crate) fn is_other_domain(path: &str) -> bool {
+    path == class_path(MatClass::ImmutableDense) || path == class_path(MatClass::ImmutableSparse)
+}
+
+/// The matrix over EXRAW with the entries of one that [`other_domain`] made:
+/// the recorder's text shows no more of it.
+pub(super) fn shown(i: &Instance) -> Option<Obj> {
+    if !is_other_domain(i.path()) {
+        return None;
+    }
+    let cls = match i.path() == class_path(MatClass::ImmutableDense) {
+        true => MatClass::ImmutableDense,
+        false => MatClass::ImmutableSparse,
+    };
+    let rep = domainmatrix::domain_matrix(&i.get("_rep"))?;
+    Some(wrap(domainmatrix::from_rep(cls, &rep.to_sympy())))
+}
+
 /// The matrix, if `o` is an explicit one.
 pub fn matrix(o: &Obj) -> Option<Mat> {
     match o {
@@ -2672,8 +2703,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             pair((part(C::Re), part(C::Im)))
         }
         "diff" => {
-            if args.take("evaluate").is_some_and(|v| !v.truthy()) || !args.kw.is_empty() {
-                not_ported("diff of a matrix with options");
+            let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+            let is_list = |o: &Obj| matches!(o, Obj::List(_));
+            if !evaluate || !args.kw.is_empty() || args.pos.iter().any(is_list) {
+                return array_derivative(m, args, evaluate);
             }
             let mut vars: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
             if vars.is_empty() {
@@ -2691,7 +2724,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     || e.is_cls(C::Tuple) && e.args().len() == 2 && e.arg(0).is_Symbol()
             };
             if !vars.iter().all(simple) {
-                not_ported("diff of a matrix with these variables");
+                return array_derivative(m, args, evaluate);
             }
             wrap(m.applyfunc(&mut |e| crate::derivative::diff(e, &vars)))
         }
