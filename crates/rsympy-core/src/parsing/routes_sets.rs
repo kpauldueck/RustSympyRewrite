@@ -349,18 +349,15 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             Some(Obj::list(exprs(sets::conditionset::bound_symbols(e))))
         }
         (C::PowerSet, "arg") => arg(0),
-        (C::CartesianComplexRegion | C::Complexes, _) => {
-            let part = |i: usize| {
-                let parts = sets::region_psets(e).into_iter().map(|p| p.arg(i).clone());
-                Some(expr(sets::union(parts.collect())))
-            };
-            match name {
-                "sets" => Some(expr(sets::region_sets(e))),
-                "psets" => Some(Obj::tuple(exprs(sets::region_psets(e)))),
-                "a_interval" => part(0),
-                "b_interval" => part(1),
-                _ => None,
-            }
+        (_, "is_Union") => Some(Obj::Bool(e.is_cls(C::Union))),
+        (_, "is_EmptySet") => {
+            crate::ctx::warn_deprecated();
+            // (Set.is_EmptySet is None)
+            Some(if e.is_cls(C::EmptySet) {
+                Obj::Bool(true)
+            } else {
+                Obj::None
+            })
         }
         _ => None,
     }

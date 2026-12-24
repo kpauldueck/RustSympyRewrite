@@ -647,7 +647,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (prim, clear, fraction) =
                 (flag(prim, false), flag(clear, true), flag(fraction, true));
             expr(match t.expect("required") {
-                Obj::Expr(e) if is_plain(&e) => exprtools::gcd_terms(&e, prim, clear, fraction),
+                Obj::Expr(e) if e.is_cls(C::Dict) => not_ported("gcd_terms of a Dict"),
+                Obj::Expr(e) => exprtools::gcd_terms(&e, prim, clear, fraction),
+                o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Set(_)) => {
+                    let v: Vec<Expr> = dispatch::iterate(&o).iter().map(sympify_expr).collect();
+                    exprtools::gcd_terms_seq(&v, prim, clear, fraction)
+                }
                 o => not_ported(format!("gcd_terms of a {}", type_name(&o))),
             })
         }
@@ -1310,6 +1315,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 "tuple" => Obj::tuple(v),
                 _ => eval::new_set(v),
             }
+        }
+        "iter" => {
+            let v = dispatch::iterate(&one(&args));
+            Obj::Iter(Rc::new(super::pyobj::PyIter::new(v.into_iter())))
         }
         "len" => match one(&args) {
             o if super::matobj::is_matrix(&o) => {

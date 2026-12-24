@@ -140,9 +140,10 @@ nobody writes expected values by hand.
   `tests/common/mod.rs` to load the file and compare outcomes. A wrong
   answer (wrong value, wrong exception, Rust panic) always fails.
   `common::run` also fails on `NotPortedYet`; `common::run_partial(area, n,
-  ...)` allows exactly `n` vectors to reach unported code. That count only
-  ever goes down: lower it when your port makes vectors pass, never raise
-  it to hide a regression.
+  ...)` allows at most `n` vectors to reach unported code. That count only
+  ever goes down: lower it when your port makes vectors pass (the test
+  prints the new count with `--nocapture`), never raise it to hide a
+  regression.
 
 ## SymPy's own tests
 

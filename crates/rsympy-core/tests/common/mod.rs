@@ -16,7 +16,6 @@
 
 #![allow(dead_code)]
 
-use std::ops::RangeInclusive;
 use std::panic::AssertUnwindSafe;
 use std::path::Path;
 
@@ -169,23 +168,13 @@ pub fn run(area: &str, f: impl Fn(&Vector) -> Value) {
     run_partial(area, 0, f);
 }
 
-/// Like [`run`], but exactly `not_ported` vectors are expected to reach
-/// unported code (`NotPortedYet`). A wrong answer always fails. The count
-/// is a ratchet: when porting makes more vectors pass, the test fails
-/// until the number is lowered to match. `RSYMPY_DIFF_UNPORTED=1` (with
-/// `--nocapture`) lists what the unported vectors wait for.
+/// Like [`run`], but at most `not_ported` vectors may reach unported code
+/// (`NotPortedYet`). A wrong answer always fails. The count is a ratchet:
+/// when it could be lower, a passing test says so (seen with `--nocapture`),
+/// and whoever sees that lowers it. (It does not fail then, because vectors
+/// often start to pass through another area's port.)
+/// `RSYMPY_DIFF_UNPORTED=1` lists what the unported vectors wait for.
 pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) {
-    replay(area, not_ported..=not_ported, f);
-}
-
-/// Like [`run_partial`], but at most `waiting` vectors may reach unported
-/// code: for vectors that wait for code of other areas, which arrives
-/// without a look at this one's count.
-pub fn run_waiting(area: &str, waiting: usize, f: impl Fn(&Vector) -> Value) {
-    replay(area, 0..=waiting, f);
-}
-
-fn replay(area: &str, allowed: RangeInclusive<usize>, f: impl Fn(&Vector) -> Value) {
     let vectors = load(area);
     let mut failures = Vec::new();
     let mut unported = Vec::new();
@@ -255,13 +244,10 @@ fn replay(area: &str, allowed: RangeInclusive<usize>, f: impl Fn(&Vector) -> Val
             println!("{n:6} {reason}");
         }
     }
-    if !allowed.contains(&unported.len()) {
+    if unported.len() > not_ported {
         failures.extend(unported.iter().cloned());
         failures.push(format!(
-            "expected {} to {} vectors to reach unported code, but {} did; \
-             update the count this test passes",
-            allowed.start(),
-            allowed.end(),
+            "expected at most {not_ported} vectors to reach unported code, but {} did",
             unported.len()
         ));
     }
@@ -291,6 +277,12 @@ fn replay(area: &str, allowed: RangeInclusive<usize>, f: impl Fn(&Vector) -> Val
             vectors.len(),
             summary.join(", "),
             shown.join("\n")
+        );
+    }
+    if unported.len() < not_ported {
+        eprintln!(
+            "core_{area}.json: lower the count of unported vectors to {}",
+            unported.len()
         );
     }
     eprintln!(

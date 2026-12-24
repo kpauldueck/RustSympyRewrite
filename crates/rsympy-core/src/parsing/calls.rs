@@ -93,7 +93,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
-        return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
+        return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     if let Some(v) = super::routes_matrices::attribute(e, name) {
         return v;
@@ -261,6 +261,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
                 not_ported("subs called with other than (old, new) or (pairs)");
+            }
+            if let Some(v) = super::routes_core::subs_with_class(e, &args.pos, simultaneous) {
+                return v;
             }
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {

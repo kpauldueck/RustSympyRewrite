@@ -1155,6 +1155,8 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("arg", "atan2", complexes::arg_rewrite_atan2),
     // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
     ("atan2", "log", trigonometric::atan2_rewrite_log),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
+    ("Equality", "Add", crate::relational::eq_rewrite_add),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),

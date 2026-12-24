@@ -1,7 +1,7 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_trigsimp.json`
 //! (`trigsimp` with every method, `exptrigsimp`, `futrig`, `trigsimp_old` and
-//! `trigsimp_groebner`; see `oracle/gen_diff_trigsimp.py`). The calls into
-//! `sympy.polys` give the answers recorded there.
+//! `trigsimp_groebner`; see `oracle/gen_diff_trigsimp.py`). The calls of
+//! `groebner` and `ratsimpmodprime` give the answers recorded there.
 
 mod common;
 

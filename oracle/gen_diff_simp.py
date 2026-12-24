@@ -8,8 +8,8 @@ the `_eval_simplify` methods, the other functions of simplify/simplify.py,
 `combsimp`, `ratsimp`, `nfloat`, `Expr.equals` and `Expr.is_constant`, over
 written expressions for each branch and random ones.
 
-The calls into sympy.polys, gammasimp and hyperexpand are recorded with their
-answers (see polyrec.py).
+The calls of gammasimp, hyperexpand and solve are recorded with their answers
+(see polyrec.py).
 """
 
 import random
