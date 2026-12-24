@@ -529,6 +529,11 @@ impl LatexPrinter {
 
     /// The `LatexPrinter` method for `e`'s class.
     pub(crate) fn own_method(&self, e: &Expr, exp: Option<&str>) -> String {
+        if e.python().is_some() && e.is_a(Tag::Function) {
+            // (Printer._print ignores `_print_gamma` for a class derived from
+            // gamma with another name)
+            return self.print_Function(e, exp);
+        }
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),

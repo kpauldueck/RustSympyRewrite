@@ -2,7 +2,7 @@
 
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::generated_printing::{
     PRECEDENCE_BY_NAME, PRECEDENCE_TRADITIONAL, PRINT_INFO, Precedence,
 };
@@ -59,7 +59,18 @@ pub(crate) fn prec(e: &Expr) -> f64 {
     f64::from(match entry {
         Precedence::Value(v) => v,
         Precedence::Default => PREC_ATOM,
-        // precedence_Mul: (no Function has a `precedence` attribute)
+        // precedence_Mul: a Function with a low `precedence` attribute, which
+        // only a class of Python code has, comes before the sign
+        Precedence::Mul
+            if e.args().iter().any(|a| {
+                a.python().is_some()
+                    && a.is_a(Tag::Function)
+                    && crate::parsing::areas::python_attribute(a, "precedence").is_some()
+                    && prec(a) < f64::from(PREC_MUL)
+            }) =>
+        {
+            PREC_MUL
+        }
         Precedence::Mul => sign(e.could_extract_minus_sign(), PREC_MUL),
         Precedence::Rational => sign(rational_p_negative(e), PREC_MUL),
         Precedence::Integer => sign(rational_p_negative(e), PREC_ATOM),

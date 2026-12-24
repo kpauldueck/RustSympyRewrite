@@ -394,6 +394,11 @@ impl PrettyPrinter {
 
     /// `self._print_<Class>(e)`.
     fn own_method(&self, e: &Expr) -> Pict {
+        if e.python().is_some() && e.is_a(Tag::Function) {
+            // (Printer._print ignores `_print_gamma` for a class derived from
+            // gamma with another name)
+            return self.print_Function(e);
+        }
         let sym = self.sym;
         match PRETTY_PRINT[e.cls() as usize] {
             "_print_RandomSymbol" => match e.arg(0).name() {
