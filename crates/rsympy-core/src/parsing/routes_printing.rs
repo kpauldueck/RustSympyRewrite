@@ -1,14 +1,12 @@
 //! Routes to `sympy.printing`: the pretty printer and the code printers
 //! (see [`super::routes`]).
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
-use crate::printing::Obj as P;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::mathml;
@@ -16,7 +14,7 @@ use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::python_printer::python;
 use crate::printing::smtlib::smtlib_code;
 use crate::printing::str::FullPrec;
-use crate::printing::{obj_from_py, setting_from_py};
+use crate::printing::{Obj as P, obj_from_py, setting_from_py};
 
 use super::eval::{Args, index, sympify, sympify_expr};
 use super::pyobj::{Obj, PrinterObj};
@@ -123,7 +121,14 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
     doprint_with(&CodePrinter::new(class, settings), expr, assign_to)
 }
 
-fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
+/// `p.doprint(expr, assign_to)`.
+pub(super) fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
+    if matches!(expr, Obj::List(_) | Obj::Tuple(_))
+        && matches!(assign_to, Obj::None)
+        && let list @ (P::List(_) | P::Tuple(_)) = code_list(expr)
+    {
+        return py_from_obj(&p.doprint_list(&list));
+    }
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
         Obj::List(_) | Obj::Tuple(_) => p.doprint_block(&code_block(expr, assign_to)),
@@ -178,11 +183,7 @@ fn object(target: &str, settings: Vec<(String, Obj)>) -> Obj {
     let Obj::Entry(entry) = super::dispatch::object(target, true) else {
         unreachable!("a class outside the namespace")
     };
-    Obj::Printer(Rc::new(PrinterObj {
-        class: entry.target,
-        settings,
-        mangled: RefCell::default(),
-    }))
+    Obj::Printer(Rc::new(PrinterObj::new(entry.target, settings)))
 }
 
 /// A C or C++ printer as an object, for the user's functions.
@@ -196,29 +197,20 @@ pub(crate) fn printer_object(p: &CodePrinter) -> Obj {
     object(&format!("sympy.printing.{module}.{class}"), settings)
 }
 
-/// `printer.doprint(expr, assign_to=None)` and `printer._print(expr)`.
-pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
-    let Obj::Printer(p) = printer else {
-        unreachable!("a method of a printer")
-    };
-    let class = p.class.rsplit('.').next().expect("a name");
-    let settings = p
-        .settings
-        .iter()
-        .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
-    let printer = CodePrinter::new(class, settings.collect());
-    printer.with_mangled(&p.mangled, || {
-        if name == "doprint" {
-            let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);
-            let assign_to = assign_to.unwrap_or(Obj::None);
-            return doprint_with(&printer, &expr.expect("required"), &assign_to);
+/// `sympify(_convert_python_lists(o))`: a list as [`P::List`], a tuple with
+/// one in it as [`P::Tuple`].
+fn code_list(o: &Obj) -> P {
+    match o {
+        Obj::List(v) => P::List(v.borrow().iter().map(code_list).collect()),
+        Obj::Tuple(v) => {
+            let v: Vec<P> = v.iter().map(code_list).collect();
+            match v.iter().any(|x| !matches!(x, P::Expr(_))) {
+                true => P::Tuple(v),
+                false => P::Expr(sympify_expr(o)),
+            }
         }
-        let [expr] = args.bind(["expr"], 1);
-        match expr.expect("required") {
-            Obj::Expr(e) => Obj::str(&printer.bare_print(&e)),
-            o => not_ported(format!("_print of {o:?}")),
-        }
-    })
+        o => P::Expr(sympify_expr(o)),
+    }
 }
 
 /// The assignments of the items of `expr` to those of the list (or tuple)
@@ -228,8 +220,7 @@ fn code_block(expr: &Obj, assign_to: &Obj) -> Vec<Statement> {
         Obj::List(v) => Some(v.borrow().clone()),
         to => items(to),
     };
-    if matches!(expr, Obj::Expr(e) if !e.is_a(Tag::Set) && !e.is_cls(C::Dict) && !e.is_cls(C::Tuple)
-        && e.as_mat().is_none())
+    if matches!(expr, Obj::Expr(e) if !e.is_a(Tag::Set) && !e.is_cls(C::Dict) && !e.is_cls(C::Tuple) && e.as_mat().is_none())
     {
         raise(ErrorKind::TypeError, "object has no len()");
     }
@@ -261,6 +252,9 @@ fn items(o: &Obj) -> Option<Vec<Obj>> {
         Obj::Tuple(v) => Some(v.to_vec()),
         Obj::Expr(e) if e.is_cls(C::Tuple) => {
             Some(e.args().iter().cloned().map(Obj::Expr).collect())
+        }
+        o if let Some(m) = super::matobj::matrix(o) => {
+            Some(m.flat().iter().cloned().map(Obj::Expr).collect())
         }
         _ => None,
     }
@@ -298,7 +292,7 @@ fn target(expr: &Obj, assign_to: &Obj) -> Expr {
 }
 
 /// What `doprint` returns (or a setting), for the evaluator.
-fn py_from_obj(o: &crate::printing::Obj) -> Obj {
+pub(super) fn py_from_obj(o: &P) -> Obj {
     match o {
         P::Expr(e) => Obj::Expr(e.clone()),
         P::Str(s) => Obj::str(s),
@@ -319,8 +313,41 @@ fn py_from_obj(o: &crate::printing::Obj) -> Obj {
     }
 }
 
+/// `ccode(o)`, `pycode(o)`, ... for an object of a Python-made class, if it
+/// has a method for that printer.
+pub(super) fn print_by_function(target: &str, args: &Args) -> Option<Obj> {
+    let (class, given) = code_function(target, args.clone()).ok()?;
+    let Obj::None = given.assign_to else {
+        return None;
+    };
+    super::pyrun::doprint(class, given.settings, &given.expr)
+}
+
+/// The arguments of a function of a code printer.
+struct Given {
+    expr: Obj,
+    assign_to: Obj,
+    settings: Vec<(String, Obj)>,
+}
+
 /// Calls the function of a code printer called `target`.
 fn call_code_function(target: &str, args: Args) -> Result<Obj, Args> {
+    let (class, given) = code_function(target, args)?;
+    let settings = given.settings;
+    let expr = match given.expr {
+        Obj::Expr(e) if class == "RustCodePrinter" => {
+            let settings = settings.iter();
+            let settings = settings.map(|(k, v)| (k.clone(), setting_from_py(k, v)));
+            Obj::Expr(CodePrinter::new(class, settings.collect()).prepare_rust(&e))
+        }
+        expr => expr,
+    };
+    Ok(doprint(class, &expr, &given.assign_to, settings))
+}
+
+/// The class of the printer of the function called `target`, and what its
+/// arguments mean; the arguments back if there is no such function.
+fn code_function(target: &str, args: Args) -> Result<(&'static str, Given), Args> {
     let find = |table: &[(&str, &'static str)]| table.iter().find(|f| f.0 == target).map(|f| f.1);
     let c = match target {
         "sympy.printing.codeprinter.ccode" => Some("c99"),
@@ -363,16 +390,12 @@ fn call_code_function(target: &str, args: Args) -> Result<Obj, Args> {
         (Some(_), Some(Obj::Str(s))) => c_printer(&s),
         (Some(_), Some(_)) => raise(ErrorKind::AttributeError, "no attribute 'lower'"),
     };
-    let expr = match expr {
-        Obj::Expr(e) if target == "sympy.printing.codeprinter.rust_code" => {
-            let given = settings
-                .iter()
-                .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
-            Obj::Expr(CodePrinter::new(class, given.collect()).prepare_rust(&e))
-        }
-        expr => expr,
+    let given = Given {
+        expr,
+        assign_to,
+        settings,
     };
-    Ok(doprint(class, &expr, &assign_to, settings))
+    Ok((class, given))
 }
 
 /// The expression of a function of `sympy.printing.dot`.
@@ -595,6 +618,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             && target.rsplit('.').next().is_some_and(CodePrinter::exists) =>
         {
             new_printer(target, args)
+        }
+        "sympy.printing.conventions.requires_partial" => {
+            let [e] = args.bind(["expr"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            Obj::Bool(crate::printing::conventions::requires_partial(&e))
         }
         "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => smtlib(args),
         _ => return call_code_function(target, args),

@@ -2,7 +2,7 @@
 //! values its code can produce (`int`, `float`, `str`, containers, ...),
 //! and the namespace objects (classes and functions) known by identity.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -29,6 +29,15 @@ pub struct PrinterObj {
     /// `mangled_symbols` of an `FCodePrinter`: what it has printed so far
     /// decides the names of the next symbols.
     pub mangled: RefCell<Vec<(Expr, Expr)>>,
+    /// `module_imports`, a `defaultdict`.
+    pub modules: Obj,
+    /// `reserved_words` of a `CodePrinter`, which has its own set.
+    pub reserved: RefCell<Vec<String>>,
+    /// Whether `doprint` was called: it makes `_not_supported` and
+    /// `_number_symbols`.
+    pub printed: Cell<bool>,
+    /// Whether `doprint` is running a method of a Python object.
+    pub inside: Cell<bool>,
 }
 
 /// A Python object.

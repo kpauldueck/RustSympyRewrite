@@ -283,7 +283,12 @@ fn decode_value(j: &Json) -> Obj {
 /// The dict that the attribute `name` of an object is, in the object's text.
 fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     let mark = format!("'{name}': {{");
-    let start = text.find(&mark)? + mark.len() - 1;
+    dict_from(&text[text.find(&mark)? + mark.len() - 1..])
+}
+
+/// The first dict in the text.
+fn dict_from(text: &str) -> Option<&str> {
+    let start = text.find('{')?;
     let (mut depth, mut quote, mut escaped) = (0, None, false);
     let end = text[start..].char_indices().find_map(|(i, c)| {
         match (quote, c) {
@@ -301,8 +306,8 @@ fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     Some(&text[start..end])
 }
 
-/// A recorded code printer, by its settings: what else it holds follows from
-/// them, or (`module_imports`) does not change what it prints.
+/// A recorded code printer, by its settings and what printing has changed:
+/// what else it holds follows from the settings.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
     if !target.starts_with("sympy.printing.") || target.ends_with(".LatexPrinter") {
@@ -343,6 +348,24 @@ fn printer(v: &Json) -> Option<Obj> {
         let pair = |(k, v): &(Obj, Obj)| Some((k.as_expr()?.clone(), v.as_expr()?.clone()));
         *p.mangled.borrow_mut() = d.borrow().iter().map(pair).collect::<Option<_>>()?;
     }
+    const MODULES: &str = "'module_imports': New_(";
+    if let Some((_, rest)) = text.split_once(MODULES)
+        && let Some(modules) = dict_from(rest)
+    {
+        let Obj::Dict(d) = testing::parse_object(modules) else {
+            return None;
+        };
+        p.module_imports().swap(&d);
+    }
+    // (the only one whose words are its own, not the class's)
+    if target == "sympy.printing.codeprinter.CodePrinter"
+        && let Some((_, words)) = text.split_once("'reserved_words': Set_([")
+    {
+        let words = words.split("])").next().unwrap_or_default().split('\'');
+        let words = words.skip(1).step_by(2).map(String::from);
+        *p.reserved.borrow_mut() = words.collect();
+    }
+    p.printed.set(text.contains("'_not_supported': "));
     Some(Obj::Printer(p))
 }
 
@@ -530,7 +553,9 @@ fn encode(o: &Obj) -> Json {
                 .iter()
                 .map(|(k, v)| json!([expr(k), expr(v)]))
                 .collect();
-            json!({"obj": [p.class, settings, mangled]})
+            let modules = encode(&Obj::Dict(p.module_imports()));
+            let reserved = json!(*p.reserved.borrow());
+            json!({"obj": [p.class, settings, mangled, modules, reserved]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         o => match testing::encode_obj(o) {

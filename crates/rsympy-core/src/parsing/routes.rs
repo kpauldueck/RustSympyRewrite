@@ -1699,6 +1699,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
                 Obj::Bool(f.implementation.is_some())
             }
+            [Obj::Printer(p), Obj::Str(name)] => Obj::Bool(super::code_printers::has(p, name)),
             _ => not_ported("hasattr of this object"),
         },
         "sum" => {
