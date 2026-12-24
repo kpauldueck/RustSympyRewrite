@@ -33,6 +33,7 @@ use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
 use super::routes_concrete;
+use super::routes_core;
 use super::routes_misc;
 use super::routes_numbers;
 
@@ -128,7 +129,8 @@ fn variables(v: &[Obj]) -> Vec<Expr> {
 
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
-    if routes_numbers::has_method(e, name)
+    if routes_core::has_method(e, name)
+        || routes_numbers::has_method(e, name)
         || routes_concrete::has_method(e, name)
         || routes_misc::has_method(e, name)
     {
@@ -163,6 +165,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         return Err(args);
     }
     args.name = name.to_string();
+    let args = match routes_core::method(e, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let args = match routes_misc::method(e, name, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
@@ -318,6 +324,9 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
 
 /// `e.subs(*args, simultaneous=simultaneous)`.
 fn subs(e: &Expr, args: Args, simultaneous: bool, hack2: bool) -> Result<Obj, Args> {
+    if let Some(v) = routes_core::subs_with_class(e, &args.pos, simultaneous) {
+        return Ok(v);
+    }
     if !simultaneous && !hack2 {
         return Ok(calls::call_method(&expr(e.clone()), "subs", args));
     }
@@ -353,9 +362,7 @@ fn rcall(e: &Expr, args: &[Expr]) -> Expr {
     if e.is_a(Tag::Predicate) {
         return crate::assumptions::apply(e, args.to_vec());
     }
-    if e.is_Symbol() {
-        not_ported("rcall of a Symbol");
-    }
+    // (a Symbol is no callable: Symbol.__call__ is gone)
     if e.args().is_empty() {
         return e.clone();
     }
@@ -407,7 +414,9 @@ fn get_o(e: &Expr) -> Option<Expr> {
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let arg = |i: usize| Some(expr(e.arg(i).clone()));
     let cls = e.cls();
-    if let Some(v) = routes_classes::attribute(e, name).or_else(|| routes_misc::attribute(e, name))
+    if let Some(v) = routes_classes::attribute(e, name)
+        .or_else(|| routes_misc::attribute(e, name))
+        .or_else(|| routes_core::attribute(e, name))
     {
         return Some(v);
     }
@@ -496,6 +505,10 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
 /// object).
 pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     args.name = name.to_string();
+    args = match routes_core::class_method(obj, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let Obj::Entry(entry) = obj else {
         return Err(args);
     };
@@ -560,6 +573,9 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
 
 /// `obj.name` for a class or an undefined function.
 pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    if let Some(v) = routes_core::class_attribute(obj, name) {
+        return Some(v);
+    }
     if let Obj::UndefFunction(f) = obj {
         return Some(match name {
             "name" | "__name__" => Obj::str(&f.name),
@@ -590,6 +606,10 @@ fn nargs(n: &functions::Nargs) -> Obj {
 /// Calls the SymPy function (or class) called `target`.
 pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
     let args = match routes_classes::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
+    let args = match routes_core::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };

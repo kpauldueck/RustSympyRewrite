@@ -117,7 +117,7 @@ pub(crate) fn simplify_intersection(args: Vec<Expr>) -> Expr {
 }
 
 /// `Intersection._handle_finite_sets(args)`.
-fn handle_finite_sets(args: &[Expr]) -> Option<Expr> {
+pub(crate) fn handle_finite_sets(args: &[Expr]) -> Option<Expr> {
     // First separate the FiniteSets from the others
     let (fs_args, mut others): (Vec<Expr>, Vec<Expr>) =
         args.iter().cloned().partition(is_finite_flag);
