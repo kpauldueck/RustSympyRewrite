@@ -131,6 +131,10 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             return;
         }
         Kind::NamedExpr => skip("an assignment expression"),
+        Kind::Comprehension if !assignable(&node.child("target")) => raise(
+            ErrorKind::ValueError,
+            "expression must have Store context but has Load instead",
+        ),
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -160,6 +164,17 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             }
             _ => {}
         }
+    }
+}
+
+/// Whether the target of a comprehension is one: `parse_expr` of
+/// `ast_parser` puts calls in the place of names.
+fn assignable(n: &N) -> bool {
+    let node = n.borrow();
+    match node.kind {
+        Kind::Tuple | Kind::List => node.children("elts").iter().all(assignable),
+        Kind::Starred => assignable(&node.child("value")),
+        k => matches!(k, Kind::Name | Kind::Attribute | Kind::Subscript),
     }
 }
 
@@ -1548,6 +1563,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Float(x), Obj::Float(y)) if x != y && !x.is_nan() => false,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
+        _ if super::pyrun::same_class(a, b) => true,
         _ => not_ported("whether two equal Python objects are the same object"),
     }
 }

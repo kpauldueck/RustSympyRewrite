@@ -388,6 +388,14 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
         return None;
     };
     match (name, args) {
+        ("__sub__" | "__pow__", [other]) if base(&c) == Some(INTEGER) => {
+            let op = if name == "__sub__" {
+                Kind::Sub
+            } else {
+                Kind::Pow
+            };
+            nodes::held_binop(op, o, other).map(Some)
+        }
         ("__eq__", [other]) if plain_eq(b.target) => {
             if classes::own_attribute(&c, "_hashable_content").is_some() {
                 return None;

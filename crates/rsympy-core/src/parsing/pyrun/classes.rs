@@ -151,7 +151,7 @@ pub fn object(c: &Rc<PyClass>) -> Obj {
     Obj::Run(Rc::new(PyObj::Class(c.clone())))
 }
 
-fn same_class(a: &Obj, b: &Obj) -> bool {
+pub(super) fn same_class(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Run(a), Obj::Run(b)) => match (a.class(), b.class()) {
             (Some(a), Some(b)) => Rc::ptr_eq(a, b),
@@ -381,6 +381,22 @@ fn named_arg(c: &Rc<PyClass>, i: &Instance, name: &str) -> Option<Obj> {
 /// iterable.
 const NOT_ITERABLE: &str = "sympy.utilities.iterables.NotIterable";
 
+const COMPARISONS: [&str; 4] = ["__lt__", "__le__", "__gt__", "__ge__"];
+
+/// Whether a class of SymPy or one that it inherits from defines the
+/// attribute, other than `object`.
+fn defines(class: &Obj, name: &str) -> bool {
+    let Obj::Entry(e) = class else {
+        return true;
+    };
+    match crate::parsing::members::is_known(e.target) {
+        true => {
+            crate::parsing::members::owner(e.target, name).is_some_and(|c| c != "builtins.object")
+        }
+        false => true,
+    }
+}
+
 /// Looks `name` up in the class and its bases, or in those after `after`.
 fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
     let mro = mro(c);
@@ -397,6 +413,7 @@ fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
                     return Found::Own(v);
                 }
             }
+            x if COMPARISONS.contains(&name) && !defines(x, name) => {}
             x if outside_has(x, name) => return Found::Outside(x.clone()),
             _ => {}
         }
@@ -437,7 +454,7 @@ pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
                 }
             }
             Obj::Entry(e) if e.target == "builtins.object" => {}
-            _ => others = true,
+            x => others |= defines(x, name),
         }
     }
     None
@@ -1061,6 +1078,18 @@ fn binop_operand(op: Kind, o: &Obj, other: &Obj) -> Option<Obj> {
     foreign_operand(o, other)
 }
 
+/// Whether the class derives from `Expr`.
+fn is_expr(c: &Rc<PyClass>) -> bool {
+    const EXPR: &str = "sympy.core.expr.Expr";
+    mro(c).iter().any(|x| match x {
+        Obj::Entry(e) => {
+            e.target == EXPR
+                || crate::parsing::routes::class_mro(e.target).is_none_or(|m| m.contains(&EXPR))
+        }
+        _ => false,
+    })
+}
+
 /// The number or SymPy object that `o`'s own operators make of `other`;
 /// `None` if they return `NotImplemented`.
 fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
@@ -1077,6 +1106,8 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
         Obj::Expr(e) if eval::is_plain(e) && matrices::is_matrix(other) => true,
         // (Basic itself has no operators, and its `==` knows only Basic)
         Obj::Expr(e) if e.is_cls(C::Basic) && !c.is_basic() => true,
+        // (they take only what is an Expr)
+        Obj::Expr(e) if eval::is_plain(e) && c.is_basic() && !is_expr(&c) => true,
         Obj::Expr(e) if eval::is_plain(e) && !c.is_basic() => {
             if !matches!(find(&c, "_op_priority", None), Found::Nothing) {
                 not_ported(format!("an operator of a {} on a {}", type_name(o), c.name));

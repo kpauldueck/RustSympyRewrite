@@ -61,6 +61,11 @@ pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
     classes::known_instance(nodes::plain(o).as_ref().unwrap_or(o), class)
 }
 
+/// Whether both are the same class.
+pub(in crate::parsing) fn same_class(a: &Obj, b: &Obj) -> bool {
+    classes::same_class(a, b)
+}
+
 /// `issubclass(a, b)` where `a` is a class of Python code.
 pub(crate) fn issubclass(a: &Obj, b: &Obj) -> bool {
     classes::issubclass(a, b)

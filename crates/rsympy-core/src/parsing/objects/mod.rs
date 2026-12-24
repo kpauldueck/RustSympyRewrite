@@ -812,6 +812,15 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     if let Some(v) = small::order(op, a, b) {
         return v;
     }
+    // (neither side knows the other)
+    let nothing = |o: &Obj| matches!(o, Obj::Inst(i) if i.is("builtins.object"));
+    if (nothing(a) && matches!(b, Obj::Expr(_))) || (nothing(b) && matches!(a, Obj::Expr(_))) {
+        type_error(format!(
+            "'{op:?}' not supported between instances of '{}' and '{}'",
+            type_name(a),
+            type_name(b)
+        ))
+    }
     not_ported(format!(
         "{op:?} of a {} and a {}",
         type_name(a),

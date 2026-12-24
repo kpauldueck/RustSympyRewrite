@@ -477,6 +477,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         (Some(x), None, _, other) | (None, Some(x), other, _) => match other {
             Obj::Int(y) => return Some(x == *y),
             Obj::Expr(e) if e.is_Integer() => return Some(*e == Expr::integer(x)),
+            Obj::Expr(e) if e.is_cls(C::Symbol) && e.python().is_none() => return Some(false),
             _ => {}
         },
     }
