@@ -11,6 +11,7 @@
 
 pub mod array;
 pub mod components;
+pub(crate) mod data;
 pub mod functions;
 pub mod index_methods;
 pub mod indexed;

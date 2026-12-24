@@ -42,7 +42,7 @@ pub fn ipartfrac(denoms: &[Int]) -> Vec<Int> {
 }
 
 /// `fermat_coords(n)`: the Fermat primes whose product is `n`.
-fn fermat_coords(n: &Int) -> Option<Vec<Int>> {
+pub(crate) fn fermat_coords(n: &Int) -> Option<Vec<Int>> {
     let mut n = n.clone();
     let mut primes = Vec::new();
     for p in [3, 5, 17, 257, 65537].map(Int::small) {
@@ -117,7 +117,7 @@ fn cos_257() -> Expr {
 }
 
 /// `cos_table()[q]()`: `cos(pi/q)` in square roots.
-fn cos_table(q: &Int) -> Option<Expr> {
+pub(crate) fn cos_table(q: &Int) -> Option<Expr> {
     static COS_17: LazyLock<Expr> = LazyLock::new(|| crate::ctx::with_evaluate(true, cos_17));
     static COS_257: LazyLock<Expr> = LazyLock::new(|| crate::ctx::with_evaluate(true, cos_257));
     Some(match q.as_i64()? {

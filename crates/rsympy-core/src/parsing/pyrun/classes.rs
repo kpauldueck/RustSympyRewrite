@@ -954,6 +954,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_str" => {
             functions::set_prime(v);
         }
+        o if name == "data" && crate::tensor::data::set(o, &v) => {}
         // (it has slots)
         Obj::Expr(e) if e.is_cls(C::Basic) => raise(
             ErrorKind::AttributeError,

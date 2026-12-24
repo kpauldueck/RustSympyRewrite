@@ -399,32 +399,37 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "rcall" => {
             args.no_more_keywords();
-            expr(rcall(e, &args.pos))
+            rcall(e, &args.pos)
         }
         _ => return Err(args),
     })
 }
 
 /// `Basic._recursive_call(expr_to_call, on_args)`.
-fn rcall(e: &Expr, on: &[Obj]) -> Expr {
+fn rcall(e: &Expr, on: &[Obj]) -> Obj {
+    let itself = || expr(e.clone());
     if e.is_Symbol() {
-        return e.clone(); // XXX Calling a Symbol creates an UndefinedFunction
+        return itself(); // XXX Calling a Symbol creates an UndefinedFunction
     }
-    if e.is_cls(C::Lambda) || e.is_a(Tag::Predicate) {
-        return sympify_expr(&super::dispatch::call(
-            &expr(e.clone()),
-            on.to_vec(),
-            vec![],
-        ));
+    let callable = crate::parsing::members::owner(e.info().path, "__call__").is_some();
+    if matches!(e.cls(), C::Lambda | C::IdentityFunction)
+        || e.is_a(Tag::Predicate)
+        || callable && e.info().area
+    {
+        return super::dispatch::call(&itself(), on.to_vec(), vec![]);
     }
-    if e.args().is_empty() && !e.info().area {
-        return e.clone();
+    if e.args().is_empty() && !callable && e.python().is_none() {
+        return itself();
     }
-    if e.info().area {
+    if e.python().is_some() {
         not_ported(format!("rcall of a {}", e.class_name()));
     }
-    let args: Vec<Expr> = e.args().iter().map(|a| rcall(a, on)).collect();
-    e.func(args)
+    let args: Vec<Expr> = e
+        .args()
+        .iter()
+        .map(|a| sympify_expr(&rcall(a, on)))
+        .collect();
+    expr(e.func(args))
 }
 
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
