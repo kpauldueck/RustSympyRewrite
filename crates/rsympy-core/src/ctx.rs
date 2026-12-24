@@ -117,12 +117,17 @@ pub fn with_py_random<T>(f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
 
 /// `print(text)`: to the screen, unless [`capture_output`] asked for it.
 pub fn print_out(text: &str) {
+    write_out(&format!("{text}\n"));
+}
+
+/// `sys.stdout.write(text)`, where [`print_out`] writes.
+pub fn write_out(text: &str) {
     let kept = PRINTED.with(|p| {
         let mut p = p.borrow_mut();
-        p.as_mut().map(|all| all.extend([text, "\n"])).is_some()
+        p.as_mut().map(|all| all.push_str(text)).is_some()
     });
     if !kept {
-        println!("{text}");
+        print!("{text}");
     }
 }
 

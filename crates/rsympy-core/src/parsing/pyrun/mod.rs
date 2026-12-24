@@ -93,7 +93,7 @@ thread_local! {
 pub(in crate::parsing) fn print(text: &str) {
     PRINTED.with_borrow_mut(|p| match p.last_mut() {
         Some(p) => p.push_str(text),
-        None => print!("{text}"),
+        None => crate::ctx::write_out(text),
     });
 }
 
