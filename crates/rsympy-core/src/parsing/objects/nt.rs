@@ -2060,8 +2060,10 @@ fn surd(u: Int, v: Int, n: Int, den: Int, pure: bool) -> Expr {
     let sum = ops::add(&over(u), &ops::mul(&over(v), &root));
     let rv = if den.is_one() || pure {
         sum
-    } else {
+    } else if sum.is_Add() {
         mul_with(vec![Expr::rational(Int::ONE, den), sum], false)
+    } else {
+        ops::mul(&Expr::rational(Int::ONE, den), &sum)
     };
     without_minus(rv)
 }

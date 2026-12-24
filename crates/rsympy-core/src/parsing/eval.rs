@@ -1663,6 +1663,16 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
+        // (dicts have no order)
+        (Obj::Dict(_), o) | (o, Obj::Dict(_))
+            if num(o).is_some()
+                || matches!(
+                    o,
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_)
+                ) =>
+        {
+            fail()
+        }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {
             not_ported("ordering these Python objects")
