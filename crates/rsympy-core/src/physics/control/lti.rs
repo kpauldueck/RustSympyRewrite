@@ -983,7 +983,7 @@ fn cancel(x: V) -> V {
 }
 
 /// `self.simplify()`.
-fn simplify(x: &V) -> V {
+pub(super) fn simplify(x: &V) -> V {
     let e = x.expr();
     match e.cls() {
         C::TransferFunction | C::PIDController => {

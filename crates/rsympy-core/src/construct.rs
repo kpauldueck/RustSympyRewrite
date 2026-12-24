@@ -373,6 +373,20 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             crate::physics::paulialgebra::remember(&e);
             e
         }
+        // (`elements` follow from the args)
+        ("sympy.core.containers.Dict", _) => {
+            let Some(Obj::Dict(d)) = get("_dict") else {
+                unknown()
+            };
+            let pair = |(k, v): &(Obj, Obj)| match (k, v) {
+                (Obj::Expr(k), Obj::Expr(v)) => {
+                    crate::containers::tuple(vec![k.clone(), v.clone()])
+                }
+                _ => unknown(),
+            };
+            let items = d.borrow().iter().map(pair).collect();
+            crate::containers::dict_in_order(args, items)
+        }
         _ => {
             let Some(cls) = crate::testing::class_by_path(path) else {
                 unknown()
@@ -390,11 +404,15 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 });
                 return if plain { e } else { unknown() };
             }
-            let attrs = attrs
+            let slots = attrs
                 .iter()
                 .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))
                 .collect();
-            Expr::make_with_attrs(cls, args, attrs)
+            let e = Expr::make_with_attrs(cls, args, slots);
+            if cls == C::DimensionSystem {
+                units::dimensions::remember_maps(&e, get);
+            }
+            e
         }
     }
 }

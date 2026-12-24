@@ -64,6 +64,7 @@ pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
         "MatrixExpr" | "MatrixSymbol" => e.clone(),
         "BesselBase" => besselsimp(e),
         "hyper" => stages::hyperexpand(e),
+        "TransferFunction" | "TransferFunctionMatrix" => crate::physics::control::simplify(e),
         _ => head_of(e).eval_simplify(e, opts),
     })
 }

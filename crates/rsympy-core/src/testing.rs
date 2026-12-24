@@ -1952,6 +1952,7 @@ fn needs_state(e: &Expr) -> bool {
             | C::Dimension
             | C::PhysicalConstant
             | C::Prefix
+            | C::Dict
     );
     let attrs = e
         .attrs()

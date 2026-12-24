@@ -738,7 +738,16 @@ fn same(got: &Json, want: &Json) -> bool {
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
             }
             (Json::String(x), Json::String(y)) if a == "expr" && x.contains("New_(") => {
-                same_text(x, y)
+                // (equal nodes may be one object or several, which only the
+                // text shows)
+                let read = |text: &str| {
+                    catch(|| {
+                        instance::forget();
+                        let e = testing::parse_object(text);
+                        testing::with_sorted_terms(|| testing::encode_object(&e))
+                    })
+                };
+                same_text(x, y) || matches!((read(x), read(y)), (Ok(x), Ok(y)) if x == y)
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
                 match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {

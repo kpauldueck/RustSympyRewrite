@@ -389,6 +389,18 @@ pub(super) fn new_system(mut args: Args) -> Expr {
     )
 }
 
+/// Sets the dicts of a `DimensionSystem` that was read with its state.
+pub(crate) fn remember_maps<'a>(e: &Expr, get: impl Fn(&str) -> Option<&'a Obj>) {
+    let maps = ["_quantity_dimension_map", "_quantity_scale_factors"].map(get);
+    if let [Some(dimensions), Some(scale_factors)] = maps {
+        let maps = Maps {
+            dimensions: dimensions.clone(),
+            scale_factors: scale_factors.clone(),
+        };
+        state::set_dimension_system_maps(e, maps);
+    }
+}
+
 /// `DimensionSystem.func(*args)`.
 pub(crate) fn rebuild_system(args: Vec<Expr>) -> Expr {
     new_system(Args {

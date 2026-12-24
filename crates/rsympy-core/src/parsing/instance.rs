@@ -707,6 +707,9 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
         o => match crate::testing::encode_obj(o) {
+            Some((_, text)) if let Some(m) = super::domainmatrix::as_matrix(o) => {
+                write_matrix(out, m, &text)
+            }
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),
             _ => not_ported(format!("writing a {}", type_name(o))),
@@ -730,6 +733,31 @@ fn anonymous(o: &Obj) -> String {
     write(&mut out, o);
     writer(|w| w.blank = old);
     out
+}
+
+/// Writes a DomainMatrix or its `rep`, whose own `text` numbers them from 1.
+fn write_matrix(out: &mut String, m: &super::domainmatrix::MatrixObj, text: &str) {
+    let parts = text.matches("New_(").count();
+    let whole = usize::from(text.starts_with("New_(1, 'sympy.polys.matrices.domainmatrix"));
+    if parts == 0 {
+        out.push_str(text);
+        return;
+    }
+    if parts != 1 + whole {
+        not_ported("writing a DomainMatrix of objects with state");
+    }
+    // (two numbers, as the matrix does not keep its `rep` as an object)
+    let at = std::ptr::from_ref(m).addr() as u64;
+    let mut text = text.to_string();
+    for part in 0..parts {
+        let (n, old) = writer(|w| w.number(CONTAINER, at + part as u64));
+        if old {
+            out.push_str(&format!("Ref_({n})"));
+            return;
+        }
+        text = text.replacen(&format!("New_({}, ", part + 1), &format!("New#({n}, "), 1);
+    }
+    out.push_str(&text.replace("New#(", "New_("));
 }
 
 fn write_instance(out: &mut String, i: &Rc<Instance>) {

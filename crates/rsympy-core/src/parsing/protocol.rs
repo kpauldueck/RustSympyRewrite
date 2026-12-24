@@ -226,6 +226,9 @@ pub(super) fn call_function(path: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `obj.name(*args)` where `name` is a method in its class.
 pub(super) fn call_method(obj: &Rc<Inst>, name: &str, mut args: Args) -> Obj {
+    if let super::instance::ObjClass::Python(_) = &obj.class {
+        return super::dispatch::method(&Obj::Inst(obj.clone()), name, args.pos, args.kw);
+    }
     args.name = name.to_string();
     let Some((owner, member)) = obj.class.lookup(name) else {
         // an attribute that holds a function
@@ -290,6 +293,9 @@ pub(crate) fn special(obj: &Rc<Inst>, name: &str, args: Vec<Obj>) -> Option<Obj>
 
 /// `obj.name`.
 pub(crate) fn getattr(obj: &Rc<Inst>, name: &str) -> Obj {
+    if let super::instance::ObjClass::Python(_) = &obj.class {
+        return super::eval::getattr(&Obj::Inst(obj.clone()), name);
+    }
     let found = obj.class.lookup(name);
     if let Some((owner, member)) = found {
         match member {
@@ -363,6 +369,9 @@ pub(super) fn class_attribute(class: &Obj, path: &str, name: &str) -> Option<Obj
 
 /// `obj.name = value`.
 pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
+    if let super::instance::ObjClass::Python(_) = &obj.class {
+        return super::pyrun::classes::set_attribute(&Obj::Inst(obj.clone()), name, value);
+    }
     if let Some((owner, Member::Property)) = obj.class.lookup(name) {
         owner_area(owner)
             .and_then(|a| (a.set_property)(owner, name, obj, &value))

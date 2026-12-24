@@ -563,7 +563,7 @@ fn type_name_of_class(c: &Obj) -> String {
 }
 
 /// `o.name = v`.
-pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
+pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
     match o {
         Obj::Inst(i) if class_of(o).is_some() => {
             let c = class_of(o).expect("checked");
@@ -666,6 +666,8 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
         }
+        // (object.__new__: what the class keeps in slots is set later)
+        _ if protocol::base_class(base).is_some() => Obj::None,
         t => not_ported(format!("{t}.__new__ for a class derived from it")),
     };
     Ok(Obj::Inst(Instance::of(class, base, vec![])))
