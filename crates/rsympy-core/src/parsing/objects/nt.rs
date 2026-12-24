@@ -742,12 +742,11 @@ pub(super) fn sieve_item(i: &Obj) -> Obj {
         if step < 1 || stop < 1 {
             not_ported("a slice of the sieve that goes backwards");
         }
-        // SymPy gives an array.array
-        return int_list(
-            (start..stop)
-                .step_by(step as usize)
-                .map(|i| ok(nt::prime(&Int::from(i)))),
-        );
+        let primes = (start..stop)
+            .step_by(step as usize)
+            .map(|i| ok(nt::prime(&Int::from(i))));
+        let typecode = vec![("typecode", Obj::str("L"))];
+        return Obj::Inst(Instance::new(ARRAY, int_list(primes), typecode));
     }
     let n = as_int(i);
     if n < 1 {

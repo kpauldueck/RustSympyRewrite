@@ -247,7 +247,7 @@ pub(super) fn matrix_slice_of(parent: &Expr, row: &Expr, col: &Expr) -> Expr {
 pub fn function_matrix(r: &Expr, c: &Expr, f: &Expr) -> Expr {
     check_dim(r);
     check_dim(c);
-    if !f.is_cls(C::Lambda) {
+    if !f.is_cls(C::Lambda) && !f.is_cls(C::IdentityFunction) {
         raise(
             ErrorKind::ValueError,
             format!("{f} should be compatible with SymPy function classes."),
@@ -270,7 +270,7 @@ pub fn elementwise(f: &Expr, e: &Expr) -> Expr {
             format!("{e} must be a matrix instance."),
         );
     }
-    if !f.is_cls(C::Lambda) {
+    if !f.is_cls(C::Lambda) && !f.is_cls(C::IdentityFunction) {
         raise(
             ErrorKind::ValueError,
             format!("{f} should be compatible with SymPy function classes."),

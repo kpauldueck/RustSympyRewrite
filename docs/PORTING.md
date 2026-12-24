@@ -210,7 +210,7 @@ to the total:
 | pass | every event matches |
 | wrong | at least one event gives another answer (or crashes, or takes over 10 s) |
 | not_ported | no wrong answer, but some event needs unported code |
-| unencodable | an event uses a value that cannot be written down: a lambda, a class defined in the test file |
+| unencodable | an event uses a value that cannot be written down: a module, an open file, an object of another package |
 | unstable | SymPy itself does not repeat its answer for an event |
 | unportable | an event is about Python itself: lambdify, pickling, `hash()` |
 | no_events | the test asks SymPy nothing that can be compared, or defers to a helper that is not recorded; never counted as a pass |
@@ -221,9 +221,15 @@ from top to bottom of the middle rows.
 
 **Why the recordings can be trusted.** After a file is recorded,
 `oracle/suite/verify.py` reads each event back from the recording and asks
-SymPy again, alone, from a fresh state and under another hash seed. An event
-that SymPy then answers differently is marked `unstable` (its answer hung on
-hash order, or on what the test did before) and is not held against rsympy.
+SymPy again, alone, from a fresh state and under two other hash seeds. If
+SymPy then answers differently because of what the test did before (its
+caches, random numbers, Dummy counts), the test runs once more with that
+event from a fresh state, and the answer it gives there is the one recorded.
+Then a third hash seed is asked, since two items of a set come in the same
+order half of the time. If only the order in which SymPy fills its dicts hangs
+on hash values, the event keeps its answer and says so (`"u":true`), and the
+order in dicts is not compared. What still differs is marked `unstable`
+("hash order" or "history") and is not held against rsympy.
 All others are proven to be complete: the recording holds everything the
 answer depends on. The Rust program also checks itself on made-up events
 before each run, including changed answers that it must reject.
@@ -232,6 +238,10 @@ before each run, including changed answers that it must reject.
 In an event's inputs the Dummies are numbered 1, 2, ... in the order of
 their indices; new ones in an answer get 1000000, 1000001, ... in the order
 they appear. Both sides are numbered the same way before comparing.
+A name that `codegen.py` makes from `hash(expr)` (`result_5397460570204848505`)
+is written `result_1`, and a name with ten digits or more in rsympy's answer is
+numbered the same way. The tuples that SymPy makes in hash order (the args of
+`sympy.core.logic.And`; `_HASH_ORDER` in `codec.py`) are written sorted.
 Objects that no constructor rebuilds (a `ReferenceFrame`, a `FreeGroup`) are
 written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
 An open text file is written as all that is left to read of it (`{"file": text}`).
@@ -247,6 +257,22 @@ library's functions. What samples at random points cannot be replayed.
 `oracle/gen_tables_numpy.py` and `oracle/gen_diff_numeric.py` need numpy too,
 and leave their files as they are without it.
 
+**Functions and classes of a test.** A lambda, a local function or a class
+that the test defines is written as its source with the values of the names
+it uses: `PyFunc_(1, 'lambda x: x + a', {'a': Symbol('a')})`,
+`PyClass_(2, 'class F(Function): ...', {'Function': Function}, {})`, and an
+object of such a class as `New_(3, PyClass_(...), args, attributes)`. A
+generator is `Gen_([...])`, the items it had left. rsympy runs the source
+with its own interpreter (`crates/rsympy-core/src/parsing/pyrun/`: simple
+statements, closures, classes with Python's method lookup). Where SymPy asks
+an object for a method, the class's own method is asked first; the parts of
+SymPy that know such objects are in `pyrun/derived.rs`, everything else is
+`NotPortedYet`. `Closure_(...)` is a function that SymPy itself made (the
+result of `strategies.chain(...)`, a decorator); the ones that are ported are
+in `pyrun::Native`. Of a generator that gives more than 2,000 items the first
+2,000 are recorded. An event's `m` is the object afterwards, if the call
+changed it, and `ma` the lists and dicts among the arguments that it changed.
+
 **Working with it.**
 
 ```
@@ -257,7 +283,8 @@ and leave their files as they are without it.
 ./ci.sh suite --reason "class Union" # the events that wait for something
 ./ci.sh suite --update               # keep a better score
 ./ci.sh suite core --dump /tmp/o.jsonl # every event's test and outcome, one JSON per line
-./ci.sh suite-record                 # make the recordings (then --force to redo)
+./ci.sh suite-record                 # make the recordings that are missing
+./ci.sh suite-record --force polys/agca   # one directory again
 ```
 
 The list "Not ported" in the output says what to port next: for each missing
@@ -279,7 +306,7 @@ the number of events.
   there.
 
 **The recordings.** One gzipped file of JSON lines for each test file, in
-`oracle/suite/events/`: about 19 MB, in git. Two more are 19 MB between
+`oracle/suite/events/`: about 22 MB, in git. Two more are 19 MB between
 them, loops over hundreds of thousands of numbers
 (`external/tests/test_ntheory.py`, `ntheory/tests/test_primetest.py`), and
 stay out of git. The run says so when they are missing, and does not count
@@ -289,14 +316,31 @@ them. To make them (about 15 minutes):
 ./ci.sh suite-record external/tests/test_ntheory.py ntheory/tests/test_primetest.py
 ```
 
-`./ci.sh suite-record --force` makes all of them again, in about an hour and
-a half with two processes (`-j 4` uses four). It saves file by file; run it
-without `--force` to go on after a stop. A test gets 60 seconds of CPU time
-on SymPy, else it is in the bucket `timeout`.
+**Changing an encoding.** When you teach `codec.py` to write a class, record
+the directories whose tests use it again, and commit what changed:
+
+```
+./ci.sh suite-record --force polys/agca geometry/tests/test_point.py
+```
+
+This is the one command for it. It writes the shards of the files named and
+no others, says `(changed)` for each that differs, and gives the same bytes
+again if nothing about the file did: an event's text has no time, address or
+hash order in it. An event that could be recorded before and cannot now is a
+bug in the encoding.
+
+`./ci.sh suite-record --force` with no path makes all of them again, in about
+two hours with two processes (`-j 4` uses four). It saves file by file; run
+it without `--force` to go on after a stop. A test gets 120 seconds of CPU
+time on SymPy, else it is in the bucket `timeout` (one that takes about that
+long can go either way).
 
 `cargo test`, and so the default `./ci.sh`, replays everything that is in
-git, in about 10 seconds. `./ci.sh suite` adds the two large files, prints
-the same tables and takes about a minute after the build.
+git. `./ci.sh suite` adds the two large files, prints the same tables and
+takes about a minute after the build. The events go to one process per CPU
+in blocks (`RSYMPY_SUITE_JOBS` sets how many), and an event's limit of 10 s
+is CPU time, so a busy machine changes how long a run takes and not what
+passes.
 
 ## Reporting
 

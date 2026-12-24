@@ -1,0 +1,764 @@
+//! Classes that Python code derives from SymPy's own classes: what the
+//! base's constructor, `==`, printing and the functions that ask an object
+//! for its methods do with an object of such a class.
+//!
+//! The object is an [`Instance`]: its base are the args. A method that the
+//! Python class defines is asked first, as Python would; what no arm here
+//! knows is `NotPortedYet`.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use rsympy_num::Int;
+
+use crate::error::{ErrorKind, not_ported};
+use crate::functions;
+use crate::generated::ClassId as C;
+use crate::parsing::ast::Kind;
+use crate::parsing::dispatch;
+use crate::parsing::eval::{self, Args, type_error};
+use crate::parsing::instance::Instance;
+use crate::parsing::pyobj::{Obj, PrinterObj};
+
+use super::classes::{self, PyClass};
+use super::{Native, PyObj};
+
+const FUNCTION: &str = "sympy.core.function.Function";
+const EXPR: &str = "sympy.core.expr.Expr";
+const LATTICE: &str = "sympy.core.operations.LatticeOp";
+const ASSOC: &str = "sympy.core.operations.AssocOp";
+const INTEGER: &str = "sympy.core.numbers.Integer";
+
+/// The class of SymPy that comes first in the bases of `c`.
+fn base(c: &Rc<PyClass>) -> Option<&'static str> {
+    classes::mro(c).iter().find_map(|b| match b {
+        Obj::Entry(e) => Some(e.target),
+        _ => None,
+    })
+}
+
+/// The function class that `target` names, other than `Function`.
+fn function_class(target: &str) -> Option<C> {
+    let Obj::Entry(e) = dispatch::object(target, true) else {
+        return None;
+    };
+    let c = eval::basic_class(e)?;
+    // (those whose `__new__` is Function's)
+    matches!(
+        c,
+        C::Abs | C::Re | C::Im | C::Sign | C::Tanh | C::Sin | C::Cos
+    )
+    .then_some(c)
+}
+
+fn sympified(o: &Obj) -> Obj {
+    if classes::is_basic_object(o) {
+        return o.clone();
+    }
+    Obj::Expr(eval::sympify_expr(o))
+}
+
+/// `Base.__new__(cls, *args, **kwargs)` for the bases that do more than
+/// `Basic.__new__`.
+pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
+    let c = match class {
+        Obj::Run(p) => p.class()?.clone(),
+        _ => return None,
+    };
+    if target == EXPR && args.pos.is_empty() && args.kw.is_empty() && base(&c) == Some(INTEGER) {
+        // (`q` is an attribute of the class)
+        let q = vec![("q", Obj::Int(Int::from(1)))];
+        return Some(Obj::Inst(Instance::of(
+            class.clone(),
+            Obj::tuple(vec![]),
+            q,
+        )));
+    }
+    if matches!(target, EXPR | "sympy.core.basic.Basic") && classes::derives_from_operation(&c) {
+        // (their slots show in what the test sees)
+        not_ported(format!(
+            "{target}.__new__ for a class derived from Add, Mul or Pow"
+        ));
+    }
+    if target == FUNCTION || function_class(target).is_some() {
+        return Some(new_function(target, &c, class, args));
+    }
+    match target {
+        LATTICE => Some(new_lattice(&c, class, args)),
+        ASSOC => Some(new_assoc(&c, class, args)),
+        _ => None,
+    }
+}
+
+/// The class of the code printer `name`.
+fn printer_target(name: &str) -> Option<String> {
+    let module = match name {
+        "RCodePrinter" => "rcode",
+        "RustCodePrinter" => "rust",
+        "FCodePrinter" => "fortran",
+        "C89CodePrinter" | "C99CodePrinter" | "C11CodePrinter" => "c",
+        "NumPyPrinter" | "SciPyPrinter" => "numpy",
+        "MpmathPrinter" | "PythonCodePrinter" => "pycode",
+        "LambdaPrinter" | "NumExprPrinter" => "lambdarepr",
+        "TensorflowPrinter" => "tensorflow",
+        _ => return None,
+    };
+    Some(format!("sympy.printing.{module}.{name}"))
+}
+
+/// `cls._nargs` of a class derived from Function: what
+/// `FunctionClass.__init__` found (its own `nargs`, the signature of `eval`,
+/// or what the class it derives from has).
+fn nargs(c: &Rc<PyClass>) -> Option<Vec<i64>> {
+    if classes::own_attribute(c, "_nargs").is_some() {
+        not_ported("a function class with _nargs of its own");
+    }
+    let int = |o: &Obj| match o {
+        Obj::Int(n) => n.as_i64(),
+        _ => None,
+    };
+    let of_base = function_class(base(c)?);
+    let eval = classes::own_attribute(c, "eval");
+    if let Some(v) = classes::own_attribute(c, "nargs") {
+        if c.own("nargs").is_none() && (eval.is_some() || of_base.is_some()) {
+            // (its objects have another `nargs` then)
+            not_ported("a function class with an inherited nargs and an eval");
+        }
+        let read = match &v {
+            Obj::None => return None,
+            Obj::Tuple(t) if !t.is_empty() => t.iter().map(int).collect(),
+            v => int(v).map(|n| vec![n]),
+        };
+        let Some(mut v): Option<Vec<i64>> = read else {
+            not_ported("a function class with this nargs");
+        };
+        v.sort_unstable();
+        v.dedup();
+        return Some(v);
+    }
+    let Some(eval) = eval else {
+        return of_base.and_then(|t| functions::head(t).class_nargs());
+    };
+    let Some(f) = function_of(&eval) else {
+        not_ported("an eval that is no function");
+    };
+    if f.takes_any() && of_base.is_none() {
+        return None;
+    }
+    let Some(n) = f.arity() else {
+        not_ported("the nargs of this eval");
+    };
+    Some(vec![n as i64])
+}
+
+/// `FunctionClass.nargs`.
+fn nargs_set(nargs: Option<Vec<i64>>) -> Obj {
+    match nargs {
+        Some(v) => {
+            let v = v.iter().map(|n| Obj::Int(Int::from(*n))).collect();
+            eval::call_global("FiniteSet", v, vec![])
+        }
+        None => Obj::Expr(crate::sets::singleton(C::Naturals0).expect("a set")),
+    }
+}
+
+/// `cls.name` where the metaclass of the classes derived from Function
+/// defines it.
+pub(super) fn class_property(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+    let is_function = || base(c).is_some_and(|t| t == FUNCTION || function_class(t).is_some());
+    (name == "nargs" && is_function()).then(|| nargs_set(nargs(c)))
+}
+
+/// `Function.__new__` and `Application.__new__`.
+fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
+    let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+    if !args.kw.is_empty() {
+        not_ported("a function with other keywords");
+    }
+    if ["_should_evalf", "_eval_evalf"]
+        .iter()
+        .any(|n| classes::own_attribute(c, n).is_some())
+    {
+        not_ported("a function class with evalf of its own");
+    }
+    let own_eval = classes::own_attribute(c, "eval");
+    let head = function_class(target).map(functions::head);
+    let nargs = nargs(c);
+    let n = args.pos.len();
+    if let Some(v) = &nargs
+        && !v.contains(&(n as i64))
+    {
+        type_error(format!("{} takes {v:?} arguments ({n} given)", c.name));
+    }
+    let args: Vec<Obj> = args.pos.iter().map(sympified).collect();
+    let is_float = |o: &Obj| matches!(o, Obj::Expr(e) if e.has_cls(C::Float));
+    if evaluate && args.iter().any(is_float) {
+        not_ported("a function of Python code at a Float");
+    }
+    if evaluate {
+        let value = match (own_eval, head) {
+            (Some(_), _) => {
+                let v = dispatch::method(class, "eval", args.clone(), vec![]);
+                (!matches!(v, Obj::None)).then_some(v)
+            }
+            (None, Some(h)) => {
+                let plain: Option<Vec<_>> = args.iter().map(|a| a.as_expr().cloned()).collect();
+                let Some(plain) = plain else {
+                    not_ported(format!("{}.eval of this", c.name));
+                };
+                h.eval(&plain).map(Obj::Expr)
+            }
+            (None, None) => None,
+        };
+        if let Some(v) = value {
+            // `_sympify(result)`, in Function's __new__ and not Application's
+            let of_function = target == FUNCTION || function_class(target).is_some();
+            return match of_function && !classes::is_basic_object(&v) {
+                true => Obj::Expr(eval::sympify_strict(&v)),
+                false => v,
+            };
+        }
+    }
+    let nargs = nargs_set(nargs);
+    Obj::Inst(Instance::of(
+        class.clone(),
+        Obj::tuple(args),
+        vec![("nargs", nargs)],
+    ))
+}
+
+fn function_of(o: &Obj) -> Option<&super::Function> {
+    match o {
+        Obj::Lambda(f) => Some(f),
+        Obj::Run(p) => match &**p {
+            PyObj::ClassMethod(f) => function_of(f),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn is_true(o: &Obj) -> Option<bool> {
+    match o {
+        Obj::Bool(b) => Some(*b),
+        _ => None,
+    }
+}
+
+/// `LatticeOp.__new__`.
+fn new_lattice(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
+    if classes::own_attribute(c, "_new_args_filter").is_some() {
+        not_ported("a _new_args_filter of Python code");
+    }
+    let constant = |name: &str| {
+        classes::own_attribute(c, name)
+            .unwrap_or_else(|| not_ported(format!("a LatticeOp without {name}")))
+    };
+    let (zero, identity) = (constant("zero"), constant("identity"));
+    let mut found = Vec::new();
+    for arg in &args.pos {
+        // (the arguments are sympified one by one)
+        let arg = if classes::is_basic_object(arg) {
+            arg.clone()
+        } else {
+            Obj::Expr(eval::sympify_strict(arg))
+        };
+        if eval::py_eq(&arg, &zero) {
+            return zero;
+        }
+        if eval::py_eq(&arg, &identity) {
+            continue;
+        }
+        match &arg {
+            Obj::Inst(i) if classes::class_of(&arg).is_some_and(|k| Rc::ptr_eq(&k, c)) => {
+                found.extend(i.args());
+            }
+            _ => found.push(arg),
+        }
+    }
+    let Obj::Set(set) = eval::new_set(found) else {
+        unreachable!("new_set makes a set")
+    };
+    let items = set.to_vec();
+    match items.as_slice() {
+        [] => return identity,
+        [one] => return one.clone(),
+        _ => {}
+    }
+    let ordered = dispatch::object("sympy.core.sorting.ordered", false);
+    let base = dispatch::iterate(&eval::call(
+        &ordered,
+        vec![Obj::list(items.clone())],
+        vec![],
+    ));
+    let attributes = vec![
+        ("is_commutative", Obj::Bool(true)),
+        ("_argset", Obj::FrozenSet(Rc::new(items))),
+    ];
+    Obj::Inst(Instance::of(class.clone(), Obj::tuple(base), attributes))
+}
+
+/// `AssocOp.__new__` with `AssocOp.flatten`.
+fn new_assoc(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
+    let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+    if !args.kw.is_empty() || classes::own_attribute(c, "flatten").is_some() {
+        not_ported("this AssocOp of Python code");
+    }
+    let identity = classes::own_attribute(c, "identity")
+        .unwrap_or_else(|| not_ported("an AssocOp without identity"));
+    let args: Vec<Obj> = args.pos.iter().map(sympified).collect();
+    let made = |args: Vec<Obj>, commutative: bool| {
+        let attributes = vec![("is_commutative", Obj::Bool(commutative))];
+        Obj::Inst(Instance::of(class.clone(), Obj::tuple(args), attributes))
+    };
+    if !evaluate {
+        return match args.as_slice() {
+            [] => identity,
+            [one] => one.clone(),
+            _ => {
+                let all: Vec<Option<bool>> = args
+                    .iter()
+                    .map(|a| is_true(&dispatch::attribute(a, "is_commutative")))
+                    .collect();
+                if all.contains(&Some(false)) {
+                    made(args, false)
+                } else if all.contains(&None) {
+                    not_ported("an is_commutative of None")
+                } else {
+                    made(args, true)
+                }
+            }
+        };
+    }
+    let args: Vec<Obj> = args
+        .into_iter()
+        .filter(|a| !eval::is_same_object(a, &identity))
+        .collect();
+    match args.as_slice() {
+        [] => return identity,
+        [one] => return one.clone(),
+        _ => {}
+    }
+    let mut stack = args;
+    let mut flat = Vec::new();
+    while let Some(o) = stack.pop() {
+        match &o {
+            Obj::Inst(i) if classes::class_of(&o).is_some_and(|k| Rc::ptr_eq(&k, c)) => {
+                stack.extend(i.args());
+            }
+            _ => flat.push(o),
+        }
+    }
+    flat.reverse();
+    made(flat, false)
+}
+
+/// The bases whose `__eq__` is that of `Basic` or `Expr`.
+fn plain_eq(target: &str) -> bool {
+    matches!(
+        target,
+        "sympy.core.basic.Basic" | EXPR | LATTICE | ASSOC | FUNCTION
+    ) || function_class(target).is_some()
+}
+
+/// A special method that a base of the class defines: `None` if it is not
+/// known here, `Some(None)` for `NotImplemented`.
+pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Option<Option<Obj>> {
+    let c = classes::class_of(o)?;
+    let Obj::Entry(b) = base_class else {
+        return None;
+    };
+    match (name, args) {
+        ("__eq__", [other]) if plain_eq(b.target) => {
+            if classes::own_attribute(&c, "_hashable_content").is_some() {
+                return None;
+            }
+            let (Obj::Inst(me), Some(d)) = (o, classes::class_of(other)) else {
+                return match other {
+                    Obj::Inst(_) | Obj::Run(_) | Obj::Matrix(_) => None,
+                    // (another type, or nothing that sympify takes)
+                    _ => Some(Some(Obj::Bool(false))),
+                };
+            };
+            if !d.is_basic() {
+                return Some(None);
+            }
+            if !Rc::ptr_eq(&c, &d) {
+                return same_source(&c, &d).then_some(None);
+            }
+            let Obj::Inst(them) = other else {
+                return None;
+            };
+            let (a, b) = (me.args(), them.args());
+            let same = a.len() == b.len() && a.iter().zip(&b).all(|(x, y)| eval::py_eq(x, y));
+            Some(Some(Obj::Bool(same)))
+        }
+        ("__str__" | "__repr__", []) => {
+            let text = print("StrPrinter", vec![], o)?;
+            Some(Some(Obj::str(&text)))
+        }
+        _ => None,
+    }
+}
+
+/// Whether the two are certainly different classes.
+fn same_source(a: &PyClass, b: &PyClass) -> bool {
+    a.name != b.name
+}
+
+/// `cls.name(*args)` for a class method of a base.
+pub(super) fn class_method(class: &Obj, name: &str, args: &Args) -> Option<Obj> {
+    let Obj::Run(p) = class else {
+        return None;
+    };
+    let c = p.class()?;
+    match (name, args.pos.as_slice()) {
+        ("make_args", [o]) if base(c) == Some(LATTICE) && args.kw.is_empty() => Some(match o {
+            Obj::Inst(i) if classes::known_instance(o, class) == Some(true) => i.get("_argset"),
+            o => Obj::FrozenSet(Rc::new(vec![sympified(o)])),
+        }),
+        _ => None,
+    }
+}
+
+/// Whether [`class_method`] knows the name for some class.
+pub(super) fn has_class_method(c: &Rc<PyClass>, name: &str) -> bool {
+    name == "make_args" && base(c) == Some(LATTICE)
+}
+
+/// The printer's method that an object is asked for
+/// (`Printer.printmethod`).
+fn print_method(printer: &str) -> Option<&'static str> {
+    Some(match printer {
+        "StrPrinter" => "_sympystr",
+        "ReprPrinter" => "_sympyrepr",
+        "RCodePrinter" => "_rcode",
+        "RustCodePrinter" => "_rust_code",
+        "FCodePrinter" => "_fcode",
+        "C89CodePrinter" | "C99CodePrinter" | "C11CodePrinter" => "_ccode",
+        "NumPyPrinter" | "SciPyPrinter" => "_numpycode",
+        "MpmathPrinter" => "_mpmathcode",
+        "LambdaPrinter" => "_lambdacode",
+        "TensorflowPrinter" => "_tensorflowcode",
+        "NumExprPrinter" => "_numexprcode",
+        "PythonCodePrinter" => "_pythoncode",
+        _ => return None,
+    })
+}
+
+/// `printer._print(o)`: what the object's own method for the printer gives.
+fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Option<String> {
+    let c = classes::class_of(o)?;
+    let method = print_method(printer)?;
+    if classes::own_attribute(&c, method).is_some() {
+        let module = match printer {
+            "StrPrinter" => "sympy.printing.str.StrPrinter".to_string(),
+            "ReprPrinter" => "sympy.printing.repr.ReprPrinter".to_string(),
+            p => printer_target(p)?,
+        };
+        let Obj::Entry(entry) = dispatch::object(&module, true) else {
+            return None;
+        };
+        let p = Obj::Printer(Rc::new(PrinterObj {
+            class: entry.target,
+            settings,
+            mangled: RefCell::default(),
+        }));
+        return match dispatch::method(o, method, vec![p], vec![]) {
+            Obj::Str(t) => Some(t.to_string()),
+            _ => not_ported("a print method that returns no str"),
+        };
+    }
+    if printer != "StrPrinter" || !settings.is_empty() {
+        return None;
+    }
+    // StrPrinter._print_LatticeOp and _print_Function
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    let args = i.args();
+    let known = match base(&c)? {
+        LATTICE => true,
+        t => t == FUNCTION || function_class(t).is_some(),
+    };
+    if !known || classes::own_attribute(&c, "func").is_some() {
+        return None;
+    }
+    let shown: Vec<String> = args
+        .iter()
+        .map(|a| super::methods::text(a, "str"))
+        .collect();
+    Some(format!("{}({})", c.name, shown.join(", ")))
+}
+
+/// SymPy's functions that ask their argument for a method.
+pub(super) fn call(target: &str, args: &Args) -> Option<Obj> {
+    let o = args.pos.first()?;
+    let c = classes::class_of(o)?;
+    if !c.is_basic() || !args.kw.is_empty() {
+        return None;
+    }
+    let text = |printer: &str| {
+        (args.pos.len() == 1)
+            .then(|| print(printer, vec![], o))
+            .flatten()
+    };
+    let one_line = |t: String| {
+        // (`indent_code` and the like leave a line without braces alone)
+        let plain =
+            !t.contains(['\n', '{', '}', '(']) || !t.contains('\n') && !t.contains(['{', '}']);
+        if plain {
+            t
+        } else {
+            not_ported("this text of a print method")
+        }
+    };
+    Some(match target {
+        "sympy.sstr" | "sympy.printing.str.sstr" => Obj::str(&text("StrPrinter")?),
+        "sympy.srepr" | "sympy.printing.repr.srepr" => Obj::str(&text("ReprPrinter")?),
+        "sympy.rcode" | "sympy.printing.rcode.rcode" => Obj::str(&one_line(text("RCodePrinter")?)),
+        "sympy.rust_code" | "sympy.printing.codeprinter.rust_code" => {
+            Obj::str(&one_line(text("RustCodePrinter")?))
+        }
+        "sympy.ccode" | "sympy.printing.codeprinter.ccode" => {
+            Obj::str(&one_line(text("C99CodePrinter")?))
+        }
+        "sympy.fcode" | "sympy.printing.codeprinter.fcode" => {
+            let t = one_line(text("FCodePrinter")?);
+            if t.len() > 60 || t.starts_with(['!', 'C', 'c', '*', ' ']) {
+                not_ported("this Fortran line of a print method");
+            }
+            Obj::str(&format!("      {t}"))
+        }
+        "sympy.refine" | "sympy.assumptions.refine.refine" => {
+            let assumptions = args.pos.get(1).cloned().unwrap_or(Obj::Bool(true));
+            refine(o, &assumptions)?
+        }
+        "sympy.physics.quantum.dagger.Dagger" | "sympy.physics.quantum.Dagger" => {
+            // Expr.adjoint: adjoint.eval asks for `_eval_adjoint`
+            classes::own_attribute(&c, "_eval_adjoint")?;
+            if ["adjoint", "conjugate", "transpose"]
+                .iter()
+                .any(|n| classes::own_attribute(&c, n).is_some())
+            {
+                return None;
+            }
+            match dispatch::method(o, "_eval_adjoint", vec![], vec![]) {
+                Obj::None => return None,
+                v => v,
+            }
+        }
+        _ => return None,
+    })
+}
+
+/// `printer.doprint(o)` for a code printer.
+pub(super) fn doprint(printer: &Obj, args: &Args) -> Option<Obj> {
+    let (Obj::Printer(p), [o]) = (printer, args.pos.as_slice()) else {
+        return None;
+    };
+    if !args.kw.is_empty() || !classes::is_basic_object(o) {
+        return None;
+    }
+    let class = p.class.rsplit('.').next()?;
+    let t = print(class, p.settings.clone(), o)?;
+    if t.contains(['\n', '{', '}']) || class == "FCodePrinter" {
+        return None;
+    }
+    Some(match class {
+        "NumExprPrinter" => Obj::str(&format!("numexpr.evaluate('{t}', truediv=True)")),
+        _ => Obj::str(&t),
+    })
+}
+
+/// `refine(o, assumptions)`.
+fn refine(o: &Obj, assumptions: &Obj) -> Option<Obj> {
+    const HANDLED: &[&str] = &[
+        "Abs",
+        "Pow",
+        "atan2",
+        "re",
+        "im",
+        "arg",
+        "sign",
+        "MatrixElement",
+        "Piecewise",
+    ];
+    let args = dispatch::iterate(&dispatch::attribute(o, "args"));
+    let f = dispatch::object("sympy.assumptions.refine.refine", false);
+    let args = args
+        .into_iter()
+        .map(|a| eval::call(&f, vec![a, assumptions.clone()], vec![]))
+        .collect();
+    let o = eval::call(&dispatch::attribute(o, "func"), args, vec![]);
+    let c = classes::class_of(&o)?;
+    if classes::own_attribute(&c, "_eval_refine").is_some() {
+        let v = dispatch::method(&o, "_eval_refine", vec![assumptions.clone()], vec![]);
+        if !matches!(v, Obj::None) {
+            return Some(v);
+        }
+    }
+    (!HANDLED.contains(&c.name.as_str())).then_some(o)
+}
+
+// ---------------------------------------------------------------------------
+// operators
+
+/// `o._op_priority` of an `Expr` that Python code's class derives from.
+fn priority(c: &Rc<PyClass>) -> f64 {
+    match classes::own_attribute(c, "_op_priority") {
+        Some(Obj::Float(x)) => x,
+        Some(Obj::Int(n)) => n.to_f64().unwrap_or(f64::MAX),
+        Some(_) => not_ported("an _op_priority that is no number"),
+        None => 10.0,
+    }
+}
+
+/// Whether `Add` keeps the number as it is: next to a `Mul` it does not
+/// combine anything.
+fn kept_in_sum(op: Kind, number_is_left: bool, other: &Obj) -> bool {
+    match (op, other) {
+        (Kind::Add, Obj::Expr(e)) => e.is_cls(C::Mul),
+        (Kind::Sub, Obj::Expr(e)) => number_is_left || e.is_cls(C::Mul),
+        _ => false,
+    }
+}
+
+/// What the operator `op` of a plain expression makes of an object of a
+/// class derived from `Integer`: `None` if its reflected operator is asked.
+/// (`Err`: not known.)
+pub(super) fn operand(op: Kind, o: &Obj, other: &Obj) -> Result<Option<Obj>, ()> {
+    let c = classes::class_of(o).ok_or(())?;
+    if base(&c) != Some(INTEGER) {
+        return Err(());
+    }
+    if priority(&c) > 10.0 {
+        return Ok(None);
+    }
+    if kept_in_sum(op, false, other) {
+        return Err(());
+    }
+    integer(op, o).map(Some).ok_or(())
+}
+
+/// The number: the arithmetic of `Integer` makes a plain one of it, except
+/// that a power keeps the object as its argument.
+fn integer(op: Kind, o: &Obj) -> Option<Obj> {
+    let (Obj::Inst(i), false) = (o, matches!(op, Kind::Pow)) else {
+        return None;
+    };
+    match i.find("p") {
+        Some(Obj::Int(p)) => Some(Obj::Expr(eval::sympify_expr(&Obj::Int(p)))),
+        _ => None,
+    }
+}
+
+const SIGNS: &[(&str, Kind)] = &[
+    ("__radd__", Kind::Add),
+    ("__rsub__", Kind::Sub),
+    ("__rmul__", Kind::Mult),
+    ("__rtruediv__", Kind::Div),
+    ("__rmod__", Kind::Mod),
+    ("__rfloordiv__", Kind::FloorDiv),
+    ("__rpow__", Kind::Pow),
+    ("__add__", Kind::Add),
+    ("__sub__", Kind::Sub),
+    ("__mul__", Kind::Mult),
+    ("__truediv__", Kind::Div),
+    ("__mod__", Kind::Mod),
+    ("__floordiv__", Kind::FloorDiv),
+    ("__pow__", Kind::Pow),
+];
+
+/// The `binary_op_wrapper` of `call_highest_priority(name)(f)`.
+fn by_priority(name: &str, f: &Obj, me: &Obj, other: &Obj) -> Obj {
+    let c = classes::class_of(me)
+        .unwrap_or_else(|| not_ported("call_highest_priority for an object of SymPy's"));
+    let mine = priority(&c);
+    if let Some(d) = classes::class_of(other) {
+        if d.is_basic() && priority(&d) > mine {
+            return dispatch::method(other, name, vec![me.clone()], vec![]);
+        }
+        if !d.is_basic() {
+            not_ported("call_highest_priority with an object of another class");
+        }
+    } else {
+        match other {
+            Obj::Expr(e) if eval::is_plain(e) => {
+                if 10.0 > mine {
+                    let (_, op) = SIGNS
+                        .iter()
+                        .find(|(n, _)| *n == name)
+                        .unwrap_or_else(|| not_ported(format!("{name} by priority")));
+                    if kept_in_sum(*op, name.starts_with("__r"), other) {
+                        not_ported("a sum that holds a number of Python code's class");
+                    }
+                    let me = integer(*op, me)
+                        .unwrap_or_else(|| not_ported("an operator of an expression on this"));
+                    return if name.starts_with("__r") {
+                        eval::binop(*op, &me, other)
+                    } else {
+                        eval::binop(*op, other, &me)
+                    };
+                }
+            }
+            Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Str(_) | Obj::None => {}
+            _ => not_ported("the _op_priority of this object"),
+        }
+    }
+    eval::call(f, vec![me.clone(), other.clone()], vec![])
+}
+
+/// A call of one of the decorators of SymPy that a class body uses, or of
+/// what it returned.
+pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
+    let given = |k: usize, args: &Args| {
+        if args.pos.len() != k || !args.kw.is_empty() {
+            type_error(format!("{} takes {k} arguments", n.target));
+        }
+    };
+    let more = |x: Obj| {
+        let mut captured = n.captured.clone();
+        captured.push(x);
+        Obj::Run(Rc::new(PyObj::Native(Native {
+            target: n.target,
+            captured,
+        })))
+    };
+    match (n.target, n.captured.as_slice()) {
+        (Native::PRIORITY, [] | [_]) => {
+            given(1, &args);
+            more(args.pos.remove(0))
+        }
+        (Native::PRIORITY, [Obj::Str(name), f]) => {
+            given(2, &args);
+            by_priority(name, f, &args.pos[0], &args.pos[1])
+        }
+        (Native::CACHED | Native::MEMOIZE, []) => {
+            given(1, &args);
+            Obj::Run(Rc::new(PyObj::Property(more(args.pos.remove(0)))))
+        }
+        (Native::CACHED | Native::MEMOIZE, [f]) => {
+            given(1, &args);
+            let me = &args.pos[0];
+            let Obj::Lambda(function) = f else {
+                not_ported("a cached property of this object")
+            };
+            let mark = if n.target == Native::CACHED {
+                "__"
+            } else {
+                "_"
+            };
+            let name = format!("{mark}{}", function.name);
+            let kept = crate::error::catch_kind(ErrorKind::AttributeError, || {
+                dispatch::attribute(me, &name)
+            });
+            kept.unwrap_or_else(|| {
+                let v = eval::call(f, vec![me.clone()], vec![]);
+                classes::set_attribute(me, &name, v.clone());
+                v
+            })
+        }
+        _ => not_ported(format!("{} with these arguments", n.target)),
+    }
+}

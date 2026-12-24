@@ -21,7 +21,6 @@ use crate::logic::boolalg;
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::plotting::numeric;
-use crate::py::PyDict;
 use crate::relational::{self, CmpOp};
 use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
@@ -40,100 +39,6 @@ use super::routes_gaps;
 use super::routes_matrices;
 use super::routes_trig;
 use crate::matrices::operators;
-
-/// A Python `lambda` object, made by SymPy's own code. (The evaluator refuses
-/// one in the code it is given: SymPy's `lambda_notation` turns `lambda` into
-/// `Lambda(...)` calls.)
-pub struct PyCode {
-    /// Its text, unless it was made while another one ran.
-    pub(crate) source: Option<String>,
-    params: Vec<String>,
-    body: N,
-    /// `__globals__`
-    globals: PyDict<String, Obj>,
-    /// The variables of the function around it.
-    enclosing: PyDict<String, Obj>,
-}
-
-impl PyCode {
-    /// `eval(source, globals)` for the text of one `lambda` with plain
-    /// parameters.
-    pub(crate) fn compile(source: &str, globals: Vec<(String, Obj)>) -> Obj {
-        let e = parse_eval(source);
-        let V::Node(n) = e.borrow().get("body").clone() else {
-            unreachable!("an expression")
-        };
-        if super::ast::kind(&n) != Kind::Lambda {
-            not_ported("a function that is no lambda");
-        }
-        let mut unported = None;
-        check(&n, &mut unported, true);
-        if let Some(what) = unported {
-            not_ported(format!("a lambda with {what}"));
-        }
-        let mut names = PyDict::new();
-        for (k, v) in globals {
-            names.insert(k, v);
-        }
-        PyCode::object(Some(source.to_string()), &n, names, PyDict::new())
-    }
-
-    fn object(
-        source: Option<String>,
-        n: &N,
-        globals: PyDict<String, Obj>,
-        enclosing: PyDict<String, Obj>,
-    ) -> Obj {
-        let node = n.borrow();
-        let params = node.child("args").borrow().children("args");
-        let name = |p: &N| p.borrow().get("arg").str().expect("a name").to_string();
-        Obj::Lambda(std::rc::Rc::new(super::pyfunc::PyLambda::Code(PyCode {
-            source,
-            params: params.iter().map(name).collect(),
-            body: node.child("body"),
-            globals,
-            enclosing,
-        })))
-    }
-
-    /// The names in `__globals__`, sorted.
-    pub(crate) fn globals(&self) -> Vec<(String, Obj)> {
-        let mut names: Vec<(String, Obj)> = self
-            .globals
-            .iter()
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
-        names.sort_by(|a, b| a.0.cmp(&b.0));
-        names
-    }
-
-    pub(super) fn call(&self, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) -> Obj {
-        if pos.len() > self.params.len() {
-            type_error("<lambda>() takes fewer positional arguments");
-        }
-        let mut local = self.enclosing.clone();
-        let mut pos = pos.into_iter();
-        for p in &self.params {
-            let by_name = kw.iter().position(|(k, _)| k == p);
-            let v = match (pos.next(), by_name) {
-                (Some(v), None) => v,
-                (None, Some(i)) => kw.remove(i).1,
-                (None, None) => type_error("<lambda>() missing a required argument"),
-                _ => type_error("<lambda>() got multiple values for an argument"),
-            };
-            local.insert(p.clone(), v);
-        }
-        if !kw.is_empty() {
-            type_error("<lambda>() got an unexpected keyword argument");
-        }
-        let mut ns = Namespace {
-            local,
-            null_names: None,
-            global: Globals::Custom(self.globals.clone()),
-        };
-        Evaluator { ns: &mut ns }.eval(&self.body)
-    }
-}
 
 /// `compile(..., 'eval')`'s code object: the checked `Expression` tree.
 pub struct Compiled(N);
@@ -156,7 +61,7 @@ pub fn compile_expression(e: N) -> Compiled {
         raise(ErrorKind::SyntaxError, "can't use starred expression here");
     }
     let mut unported = None;
-    check(&body, &mut unported, false);
+    check(&body, &mut unported);
     if let Some(what) = unported {
         not_ported(format!("evaluating Python code with {what}"));
     }
@@ -165,14 +70,51 @@ pub fn compile_expression(e: N) -> Compiled {
 
 /// `eval(code, globals, locals)`.
 pub fn eval_expr(code: &Compiled, ns: &mut Namespace) -> Obj {
-    Evaluator { ns }.eval(&code.0)
+    Evaluator { names: ns }.eval(&code.0)
+}
+
+/// Where the evaluated code runs: what its names mean, and the syntax that
+/// only code inside a function has.
+pub(super) trait Names: Sized {
+    /// `LOAD_NAME`.
+    fn name(&mut self, id: &str) -> Obj;
+
+    /// The value of a node that the evaluator leaves to its place.
+    fn other(ev: &mut Evaluator<'_, Self>, n: &N) -> Obj;
+
+    /// `super()`, which looks at the function that calls it.
+    fn call_super(&mut self) -> Option<Obj> {
+        None
+    }
+}
+
+impl Names for Namespace {
+    /// Locals, globals, builtins.
+    fn name(&mut self, id: &str) -> Obj {
+        if let Some(v) = self.local_get(id) {
+            return v;
+        }
+        if id == "__builtins__" && matches!(self.global, Globals::Custom(_)) {
+            not_ported("the name __builtins__ in evaluated code");
+        }
+        if let Some(v) = self.global_get(id) {
+            return v;
+        }
+        match namespace::builtin(id) {
+            Some(e) => Obj::from_entry(e),
+            None => raise(ErrorKind::NameError, format!("name '{id}' is not defined")),
+        }
+    }
+
+    fn other(_: &mut Evaluator<'_, Self>, n: &N) -> Obj {
+        unreachable!("check() lets no {} through", super::ast::kind(n).name())
+    }
 }
 
 /// The compiler's own errors, and the first construct the evaluator
 /// cannot run. An error anywhere in the code wins, as it does in Python,
 /// where nothing runs until everything compiles.
-/// `lambdas` says whether a lambda is one that it can run.
-fn check(n: &N, unported: &mut Option<&'static str>, lambdas: bool) {
+fn check(n: &N, unported: &mut Option<&'static str>) {
     let node = n.borrow();
     let mut skip = |what| {
         unported.get_or_insert(what);
@@ -182,19 +124,6 @@ fn check(n: &N, unported: &mut Option<&'static str>, lambdas: bool) {
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
-        Kind::Lambda if lambdas => {
-            let args = node.child("args");
-            let args = args.borrow();
-            let none = |f: &str| args.get(f).list().is_empty();
-            if !(none("posonlyargs") && none("kwonlyargs") && none("defaults"))
-                || args.get("vararg").node().is_some()
-                || args.get("kwarg").node().is_some()
-            {
-                skip("other than plain parameters");
-            }
-            check(&node.child("body"), unported, lambdas);
-            return;
-        }
         Kind::Lambda => {
             // Its body is a function's, where other rules apply.
             skip("a lambda");
@@ -232,10 +161,10 @@ fn check(n: &N, unported: &mut Option<&'static str>, lambdas: bool) {
     }
     for f in &node.fields {
         match f {
-            V::Node(c) => check(c, unported, lambdas),
+            V::Node(c) => check(c, unported),
             V::List(items) => {
                 for c in items.iter().filter_map(V::node) {
-                    check(c, unported, lambdas);
+                    check(c, unported);
                 }
             }
             _ => {}
@@ -243,19 +172,19 @@ fn check(n: &N, unported: &mut Option<&'static str>, lambdas: bool) {
     }
 }
 
-struct Evaluator<'a> {
-    ns: &'a mut Namespace,
+pub(super) struct Evaluator<'a, T: Names> {
+    pub(super) names: &'a mut T,
 }
 
-impl Evaluator<'_> {
-    fn eval(&mut self, n: &N) -> Obj {
+impl<T: Names> Evaluator<'_, T> {
+    pub(super) fn eval(&mut self, n: &N) -> Obj {
         let node = n.borrow();
         match node.kind {
             Kind::Constant => match node.get("value") {
                 V::Const(c) => constant(c),
                 _ => unreachable!("Constant.value"),
             },
-            Kind::Name => self.name(node.get("id").str().expect("Name.id")),
+            Kind::Name => self.names.name(node.get("id").str().expect("Name.id")),
             Kind::BinOp => {
                 let op = super::ast::kind(&node.child("op"));
                 let a = self.eval(&node.child("left"));
@@ -268,12 +197,6 @@ impl Evaluator<'_> {
             }
             Kind::BoolOp => self.bool_op(n),
             Kind::Compare => self.compare(n),
-            Kind::Lambda => {
-                let Globals::Custom(globals) = &self.ns.global else {
-                    unreachable!("check() lets no Lambda through here")
-                };
-                PyCode::object(None, n, globals.clone(), self.ns.local.clone())
-            }
             Kind::IfExp => {
                 let branch = if self.eval(&node.child("test")).truthy() {
                     "body"
@@ -305,34 +228,33 @@ impl Evaluator<'_> {
             Kind::Set => new_set(self.eval_all(&node.children("elts"))),
             Kind::Dict => {
                 let mut pairs = Vec::new();
-                for (k, v) in node.children("keys").iter().zip(&node.children("values")) {
-                    pairs.push((self.eval(k), self.eval(v)));
+                for (k, v) in node.get("keys").list().iter().zip(node.children("values")) {
+                    match k.node() {
+                        Some(k) => pairs.push((self.eval(k), self.eval(&v))),
+                        None => pairs.extend(mapping(&self.eval(&v))),
+                    }
                 }
                 new_dict(pairs)
             }
-            k => unreachable!("check() lets no {} through", k.name()),
+            _ => {
+                drop(node);
+                T::other(self, n)
+            }
         }
     }
 
+    /// The items of a display or of a call's arguments.
     fn eval_all(&mut self, nodes: &[N]) -> Vec<Obj> {
-        nodes.iter().map(|n| self.eval(n)).collect()
-    }
-
-    /// `LOAD_NAME`: locals, globals, builtins.
-    fn name(&mut self, id: &str) -> Obj {
-        if let Some(v) = self.ns.local_get(id) {
-            return v;
+        let mut out = Vec::with_capacity(nodes.len());
+        for n in nodes {
+            if super::ast::kind(n) == Kind::Starred {
+                let v = self.eval(&n.borrow().child("value"));
+                out.extend(super::dispatch::iterate(&v));
+            } else {
+                out.push(self.eval(n));
+            }
         }
-        if id == "__builtins__" && matches!(self.ns.global, Globals::Custom(_)) {
-            not_ported("the name __builtins__ in evaluated code");
-        }
-        if let Some(v) = self.ns.global_get(id) {
-            return v;
-        }
-        match namespace::builtin(id) {
-            Some(e) => Obj::from_entry(e),
-            None => raise(ErrorKind::NameError, format!("name '{id}' is not defined")),
-        }
+        out
     }
 
     fn bool_op(&mut self, n: &N) -> Obj {
@@ -370,13 +292,43 @@ impl Evaluator<'_> {
         let node = n.borrow();
         let func = self.eval(&node.child("func"));
         let args = self.eval_all(&node.children("args"));
-        let mut kwargs = Vec::new();
+        let mut kwargs: Vec<(String, Obj)> = Vec::new();
         for k in node.children("keywords") {
             let k = k.borrow();
-            let name = k.get("arg").str().expect("checked").to_string();
-            kwargs.push((name, self.eval(&k.child("value"))));
+            let v = self.eval(&k.child("value"));
+            let Some(name) = k.get("arg").str() else {
+                for (k, v) in mapping(&v) {
+                    match k {
+                        Obj::Str(k) if kwargs.iter().all(|(n, _)| *n != *k) => {
+                            kwargs.push((k.to_string(), v));
+                        }
+                        Obj::Str(_) => type_error("got multiple values for keyword argument"),
+                        _ => type_error("keywords must be strings"),
+                    }
+                }
+                continue;
+            };
+            if kwargs.iter().any(|(n, _)| n == name) {
+                type_error(format!("got multiple values for keyword argument '{name}'"));
+            }
+            kwargs.push((name.to_string(), v));
+        }
+        if args.is_empty()
+            && kwargs.is_empty()
+            && matches!(&func, Obj::Entry(e) if e.target == "builtins.super")
+            && let Some(v) = self.names.call_super()
+        {
+            return v;
         }
         call(&func, args, kwargs)
+    }
+}
+
+/// The items of the operand of `**`.
+fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
+    match o {
+        Obj::Dict(d) => d.borrow().clone(),
+        o => not_ported(format!("** of a {}", type_name(o))),
     }
 }
 
@@ -406,7 +358,7 @@ pub fn new_set(items: Vec<Obj>) -> Obj {
 
 /// `{key: value, ...}`: an equal key given again keeps the first key and
 /// takes the new value.
-fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
+pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
     let mut dict: Vec<(Obj, Obj)> = Vec::new();
     for (k, v) in items {
         check_hashable(&k);
@@ -456,6 +408,7 @@ pub fn type_name(o: &Obj) -> String {
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
+        Obj::Run(p) => p.type_name(),
         Obj::Method(_) => "method".into(),
         Obj::Py(o) => o.class().rsplit('.').next().expect("a name").into(),
         Obj::Iter(_) => "generator".into(),
@@ -533,14 +486,23 @@ pub fn convert(o: &Obj) -> Option<Expr> {
     })
 }
 
+/// The end of `sympify` for what it has no converter for.
+fn instance_as_expr<T>(o: &Obj, sympify: impl Fn(&Obj) -> T) -> T {
+    match o {
+        Obj::Inst(i) if i.is("collections.defaultdict") => sympify(&i.base()),
+        Obj::Inst(i) if !matches!(i.class(), Obj::Run(_)) => {
+            not_ported(format!("a {} in an expression", type_name(o)))
+        }
+        o => match super::pyrun::classes::converted(o) {
+            Some(v) => sympify(&v),
+            None => sympify_error(o),
+        },
+    }
+}
+
 /// `_sympify(a)`.
 pub fn sympify_strict(o: &Obj) -> Expr {
-    convert(o).unwrap_or_else(|| {
-        if matches!(o, Obj::Inst(i) if super::instance::is_basic(i)) {
-            not_ported(format!("a {} in an expression", type_name(o)));
-        }
-        sympify_error(o)
-    })
+    convert(o).unwrap_or_else(|| instance_as_expr(o, sympify_strict))
 }
 
 /// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay
@@ -570,7 +532,7 @@ pub fn sympify(o: &Obj) -> Obj {
         {
             not_ported(format!("sympify of a {}", i.class.name()))
         }
-        _ => sympify_error(o),
+        _ => instance_as_expr(o, sympify),
     }
 }
 
@@ -666,6 +628,9 @@ fn no_arguments() -> Args {
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
+    }
+    if let Some(v) = super::pyrun::classes::binop(op, a, b) {
+        return v;
     }
     if let Some(v) = areas::binop(op, a, b) {
         return v;
@@ -945,6 +910,14 @@ pub fn index(o: &Obj) -> Option<Int> {
         Obj::Int(i) => Some(i.clone()),
         Obj::Bool(b) => Some(Int::from(i64::from(*b))),
         Obj::Expr(e) => e.as_int().cloned(),
+        o @ Obj::Inst(_) => match super::pyrun::index(o)? {
+            Obj::Int(i) => Some(i),
+            Obj::Bool(b) => Some(Int::from(i64::from(b))),
+            o => type_error(format!(
+                "__index__ returned non-int (type {})",
+                type_name(&o)
+            )),
+        },
         _ => None,
     }
 }
@@ -1259,6 +1232,27 @@ pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
 }
 
+/// `e.args == o` for what is no SymPy object.
+fn args_eq(e: &Expr, o: &Obj) -> Option<bool> {
+    Some(match o {
+        Obj::Tuple(t) => {
+            let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
+            seq_eq(&args, t)
+        }
+        Obj::None
+        | Obj::Int(_)
+        | Obj::Float(_)
+        | Obj::Complex(..)
+        | Obj::Str(_)
+        | Obj::List(_)
+        | Obj::Dict(_)
+        | Obj::Set(_)
+        | Obj::PyRange(..)
+        | Obj::Ellipsis => false,
+        _ => return None,
+    })
+}
+
 /// `a == b`, as a `bool`.
 pub fn py_eq(a: &Obj, b: &Obj) -> bool {
     if let Some(v) = areas::eq(a, b) {
@@ -1295,6 +1289,12 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
             {
                 v
             }
+            // Tuple.__eq__: self.args == other
+            _ if matches!(e.cls(), C::Tuple | C::TupleArg | C::ExprCondPair)
+                && let Some(v) = args_eq(e, o) =>
+            {
+                v
+            }
             Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
                 if !is_plain(e) && !e.is_a(Tag::SeqBase) {
                     not_ported(format!("{} == a Python number", e.class_name()));
@@ -1312,11 +1312,6 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
             Obj::Tuple(_) if is_plain(e) => {
                 sympify_strict(o);
                 false
-            }
-            // Tuple.__eq__: self.args == other
-            Obj::Tuple(t) if matches!(e.cls(), C::Tuple | C::ExprCondPair) => {
-                let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
-                seq_eq(&args, t)
             }
             // a Tuple, or what cannot be sympified: no Set
             Obj::Tuple(_) if e.is_a(Tag::Set) => false,
@@ -1404,7 +1399,7 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 }
 
 /// `a is b`, where that can be told.
-fn is_same_object(a: &Obj, b: &Obj) -> bool {
+pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
@@ -1419,6 +1414,8 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
             }
             x == y
         }
+        // (there is one object of a Kind for each value)
+        (Obj::Kind(_), _) | (_, Obj::Kind(_)) => py_eq(a, b),
         (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
@@ -1514,6 +1511,9 @@ fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
 }
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::pyrun::classes::order(op, a, b) {
+        return v;
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::order(op, a, b);
     }
@@ -1575,10 +1575,18 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             }
             // (the operators of a Set take sets alone; an ordinal compares
             // with an int, but not with a float)
-            if (e.is_a(Tag::Set) || e.is_cls(C::SetExpr)) && num(o).is_some()
-                || e.is_cls(C::OmegaPower) && matches!(o, Obj::Float(_))
+            if (e.is_a(Tag::Set) || e.is_cls(C::SetExpr))
+                && (num(o).is_some() || matches!(o, Obj::None | Obj::Str(_)))
             {
                 fail()
+            }
+            if matches!(
+                e.cls(),
+                C::Ordinal | C::OmegaPower | C::OrdinalZero | C::OrdinalOmega
+            ) && matches!(o, Obj::Float(_) | Obj::None | Obj::Str(_))
+                && !matches!(o, Obj::Float(x) if *x == 0.0)
+            {
+                fail();
             }
             if !is_plain(e)
                 || matches!(o, Obj::Dict(_) | Obj::Set(_))
@@ -1722,6 +1730,8 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        // (a property of the metaclass)
+        Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
             .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
     }
@@ -2085,7 +2095,7 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
-        Obj::Lambda(f) => f.call(args),
+        Obj::Lambda(f) => super::pyrun::call(f, args.pos, args.kw),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
 }
@@ -2117,7 +2127,8 @@ fn call_lambda(l: &Expr, args: Args) -> Obj {
 
 /// `<name>(*args, **kwargs)` for a class or function of SymPy's namespace.
 pub fn call_global(name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
-    let f = namespace::default_global_obj(name).unwrap_or_else(|| {
+    let found = namespace::default_global(name).or_else(|| namespace::builtin(name));
+    let f = found.map(Obj::from_entry).unwrap_or_else(|| {
         raise(
             ErrorKind::NameError,
             format!("name '{name}' is not defined"),

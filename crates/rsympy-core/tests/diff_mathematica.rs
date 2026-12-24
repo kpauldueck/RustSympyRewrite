@@ -88,7 +88,7 @@ fn transformation(v: &Value) -> Obj {
     if let Some(words) = s.strip_prefix("split:") {
         let words: Vec<String> = words.split(' ').map(|w| format!("'{w}',")).collect();
         let predicate = format!(
-            "PyFunction_('lambda s: s not in words and splittable(s)', {{'words': ({}), \
+            "PyFunc_(1, 'lambda s: s not in words and splittable(s)', {{'words': ({}), \
              'splittable': {module}._token_splittable}})",
             words.concat()
         );
@@ -103,7 +103,7 @@ fn transformation(v: &Value) -> Obj {
         "('x')" => Obj::str("x"),
         "(None)" => Obj::None,
         s if s.starts_with("lambda ") || s.starts_with("lambda:") => {
-            testing::parse_object(&format!("PyFunction_({s:?}, {{}})"))
+            testing::parse_object(&format!("PyFunc_(1, {s:?}, {{}})"))
         }
         s => dispatch::object(&format!("{module}.{s}"), false),
     }

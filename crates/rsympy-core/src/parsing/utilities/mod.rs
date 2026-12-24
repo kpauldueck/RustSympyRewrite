@@ -282,6 +282,11 @@ pub(crate) fn iterable(o: &Obj) -> bool {
         Obj::Entry(e) if e.kind != super::namespace::NsKind::Type => {
             not_ported(format!("iterable() of {}", e.target))
         }
+        Obj::Inst(i) => super::pyrun::iterable(o).unwrap_or_else(|| {
+            // (a dict is excluded)
+            let has = |n: &str| i.class.lookup(n).is_some();
+            !i.is("collections.defaultdict") && (has("__iter__") || has("__getitem__"))
+        }),
         _ => false,
     }
 }

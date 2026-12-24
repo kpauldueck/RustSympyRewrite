@@ -39,6 +39,7 @@ use super::eval::type_name;
 use super::generated_objects::OBJECT_CLASSES;
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
+use super::pyrun::{self, Origin, PyClass, PyObj};
 
 /// A row of the table of classes.
 pub struct ClassRow {
@@ -89,6 +90,8 @@ pub enum ObjClass {
     /// A class that SymPy makes as it runs (each `FreeGroup` has its own
     /// class of elements).
     Made(Rc<MadeClass>),
+    /// A class that a test's Python code defines.
+    Python(Rc<PyClass>),
 }
 
 /// A class made at run time by `type(name, bases, attributes)`.
@@ -104,6 +107,16 @@ impl ObjClass {
         class_row(path).map_or_else(|| ObjClass::Named(intern(path)), ObjClass::Known)
     }
 
+    /// The class that this object is, if it is one.
+    pub fn of_object(o: &Obj) -> Option<ObjClass> {
+        match o {
+            Obj::Entry(e) if e.kind == NsKind::Type => Some(ObjClass::of_path(e.target)),
+            Obj::MadeClass(c) => Some(ObjClass::Made(c.clone())),
+            Obj::Run(p) => p.class().map(|c| ObjClass::Python(c.clone())),
+            _ => None,
+        }
+    }
+
     /// `cls.__name__`.
     pub fn name(&self) -> &str {
         match self {
@@ -111,6 +124,7 @@ impl ObjClass {
                 path.rsplit('.').next().expect("a name")
             }
             ObjClass::Made(m) => &m.name,
+            ObjClass::Python(c) => &c.name,
         }
     }
 
@@ -120,16 +134,19 @@ impl ObjClass {
             ObjClass::Known(r) => r.path,
             ObjClass::Named(path) => path,
             ObjClass::Made(m) => intern(&m.bases[0]),
+            ObjClass::Python(c) => intern(&format!("test.{}", c.name)),
         }
     }
 
     /// `cls.__mro__` without a run-time class itself and without `object`.
+    /// (What a class of Python code inherits, [`super::pyrun`] looks up.)
     pub fn mro(&self) -> impl Iterator<Item = &'static str> + '_ {
         let of =
             |path: &str| class_row(path).map_or_else(|| vec![intern(path)], |r| r.mro.to_vec());
         let paths: Vec<&'static str> = match self {
             ObjClass::Known(r) => r.mro.to_vec(),
             ObjClass::Named(path) => vec![path],
+            ObjClass::Python(_) => vec![],
             ObjClass::Made(m) => m.bases.iter().flat_map(|b| of(b)).collect(),
         };
         paths.into_iter()
@@ -150,6 +167,7 @@ impl ObjClass {
             (ObjClass::Known(a), ObjClass::Known(b)) => std::ptr::eq(*a, *b),
             (ObjClass::Named(a), ObjClass::Named(b)) => a == b,
             (ObjClass::Made(a), ObjClass::Made(b)) => Rc::ptr_eq(a, b),
+            (ObjClass::Python(a), ObjClass::Python(b)) => Rc::ptr_eq(a, b),
             _ => false,
         }
     }
@@ -194,11 +212,8 @@ impl Instance {
 
     /// The same for a class object.
     pub fn of(cls: Obj, base: Obj, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
-        let class = match cls {
-            Obj::Entry(e) => ObjClass::of_path(e.target),
-            Obj::MadeClass(c) => ObjClass::Made(c),
-            _ => not_ported("an object of a class of this kind"),
-        };
+        let class = ObjClass::of_object(&cls)
+            .unwrap_or_else(|| not_ported("an object of a class of this kind"));
         Instance::with(class, base, attributes)
     }
 
@@ -242,6 +257,7 @@ impl Instance {
     pub fn class(&self) -> Obj {
         match &self.class {
             ObjClass::Made(c) => Obj::MadeClass(c.clone()),
+            ObjClass::Python(c) => pyrun::classes::object(c),
             class => super::dispatch::object(class.path(), true),
         }
     }
@@ -397,6 +413,9 @@ pub fn reset() {
 
 /// Whether the object is a `Basic`, which the recordings mark as `expr`.
 pub fn is_basic(i: &Instance) -> bool {
+    if let ObjClass::Python(c) = &i.class {
+        return c.is_basic();
+    }
     super::objects::is_basic(i.path())
 }
 
@@ -405,6 +424,7 @@ pub fn class_path(cls: &Obj) -> String {
     match cls {
         Obj::Entry(e) => e.target.to_string(),
         Obj::MadeClass(c) => c.bases[0].clone(),
+        Obj::Run(p) if let Some(c) = p.class() => format!("test.{}", c.name),
         _ => not_ported("an object of a class of this kind"),
     }
 }
@@ -427,8 +447,11 @@ pub fn type_path(i: &Instance) -> &'static str {
 /// Whether [`crate::testing::parse_object`] is for this text; the others are
 /// expressions ([`crate::testing::parse`]).
 pub fn is_instance(text: &str) -> bool {
-    text.contains("New_(")
-        || text.contains("Ref_(")
+    ["New_(", "Ref_(", "PyFunc_(", "PyClass_(", "Closure_("]
+        .iter()
+        .any(|m| text.contains(m))
+        || text.starts_with("Gen_(")
+        || text.starts_with("numbered_symbols_(")
         || text.starts_with("Class_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
@@ -471,6 +494,7 @@ struct Writer {
 const INSTANCE: u8 = 0;
 const CONTAINER: u8 = 1;
 const MADE: u8 = 2;
+const CODE: u8 = 3;
 
 impl Writer {
     /// The object's number in this answer, and whether the text has it
@@ -606,18 +630,44 @@ fn write(out: &mut String, o: &Obj) {
         Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
         Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
+        Obj::Inst(i) if i.is(super::objects::ARRAY) => {
+            out.push_str("Array_(");
+            write(out, &i.get("typecode"));
+            out.push_str(", ");
+            write(out, &i.base());
+            out.push(')');
+        }
         Obj::Inst(i) => write_instance(out, i),
+        Obj::Options(opt) => {
+            // (those that a GroebnerBasis has)
+            let gens = opt.gens.iter().cloned().map(Obj::Expr).collect();
+            let mut items = vec![
+                (Obj::str("order"), Obj::Order(opt.order())),
+                (Obj::str("gens"), Obj::tuple(gens)),
+            ];
+            if let Some(d) = &opt.domain {
+                items.push((Obj::str("domain"), Obj::Domain(d.clone())));
+            }
+            if let Some(p) = opt.polys {
+                items.push((Obj::str("polys"), Obj::Bool(p)));
+            }
+            let at = Rc::as_ptr(opt) as *const u8 as usize;
+            let (n, _) = writer(|w| w.number(CONTAINER, at as u64));
+            out.push_str(&format!("New_({n}, '{}', ", super::objects::OPTIONS));
+            write_dict(out, &items);
+            out.push_str(", {})");
+        }
         Obj::Py(_) if let Some(i) = writer(|w| w.fields.of(o)) => {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
         Obj::MadeClass(c) => write_made_class(out, c),
-        Obj::Lambda(f)
-            if let Some((code, source)) =
-                f.code().and_then(|c| Some((c, c.source.as_deref()?))) =>
-        {
+        Obj::Lambda(f) if f.origin == Origin::Compiled => {
+            let source = f.source.as_deref().expect("it was compiled from it");
             out.push_str(&format!("Lambda_({}, {{", super::pyrepr::str_repr(source)));
-            separated(out, &code.globals(), |out, (k, v)| {
+            let mut names = f.captured();
+            names.sort_by(|a, b| a.0.cmp(&b.0));
+            separated(out, &names, |out, (k, v)| {
                 out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
                 match v {
                     // (also those that `from sympy import *` has)
@@ -627,12 +677,17 @@ fn write(out: &mut String, o: &Obj) {
             });
             out.push_str("})");
         }
+        Obj::Lambda(f) => write_function(out, f),
+        Obj::Run(p) => match &**p {
+            PyObj::Class(c) => write_python_class(out, c),
+            PyObj::Native(n) => write_native(out, p, n),
+            _ => not_ported(format!("writing a {}", type_name(o))),
+        },
         Obj::Method(m) => {
             out.push_str("Method_(");
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
-        Obj::Lambda(f) => out.push_str(&f.text()),
         Obj::Entry(e)
             if ["sympy.", "builtins.", "numpy."]
                 .iter()
@@ -733,6 +788,7 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
     out.push_str(&format!("New_({n}, "));
     match &i.class {
         ObjClass::Made(m) => write_made_class(out, m),
+        ObjClass::Python(c) => write_python_class(out, c),
         class => out.push_str(&format!("'{}'", class.path())),
     }
     out.push_str(", ");
@@ -812,6 +868,93 @@ fn write_made_class(out: &mut String, c: &Rc<MadeClass>) {
         write(out, v);
     });
     out.push_str("})");
+}
+
+/// Writes `Ref_(n)` if the text has the object already, or only `blank` to
+/// sort by; else the start, `name(n, `, and the caller goes on (`true`).
+fn write_code(out: &mut String, name: &str, id: usize, blank: &str) -> bool {
+    if writer(|w| w.blank) {
+        out.push_str(blank);
+        return false;
+    }
+    let (n, old) = writer(|w| w.number(CODE, id as u64));
+    if old {
+        out.push_str(&format!("Ref_({n})"));
+        return false;
+    }
+    out.push_str(&format!("{name}({n}, "));
+    true
+}
+
+fn write_names(out: &mut String, names: &[(String, Obj)]) {
+    out.push('{');
+    separated(out, names, |out, (k, v)| {
+        out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
+        write(out, v);
+    });
+    out.push('}');
+}
+
+fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
+    let Some(source) = &f.source else {
+        not_ported("writing a function made as Python code ran")
+    };
+    if let Origin::SymPy(module, name) = f.origin {
+        if write_code(out, "Closure_", Rc::as_ptr(f) as usize, name) {
+            out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+        }
+        return;
+    }
+    let source = super::pyrepr::str_repr(source);
+    if !write_code(out, "PyFunc_", Rc::as_ptr(f) as usize, &source) {
+        return;
+    }
+    out.push_str(&format!("{source}, "));
+    write_names(out, &f.captured());
+    let (defaults, keyword) = (f.defaults.borrow(), f.keyword_defaults.borrow());
+    if !defaults.is_empty() || !keyword.is_empty() {
+        out.push_str(", ");
+        write(out, &Obj::tuple(defaults.clone()));
+    }
+    if !keyword.is_empty() {
+        out.push_str(", ");
+        write_names(out, &keyword);
+    }
+    out.push(')');
+}
+
+fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
+    let (module, name) = n.target.rsplit_once('.').expect("a path");
+    if let (pyrun::Native::SPLIT, [predicate]) = (n.target, &n.captured[..]) {
+        if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
+            out.push_str(&format!(
+                "'{module}', '{name}.<locals>._split_symbols', 0, {{'predicate': "
+            ));
+            write(out, predicate);
+            out.push_str("})");
+        }
+        return;
+    }
+    if !n.captured.is_empty() {
+        not_ported(format!("writing what {} returned", n.target));
+    }
+    if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
+        out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+    }
+}
+
+fn write_python_class(out: &mut String, c: &Rc<PyClass>) {
+    let Some((source, early)) = &c.source else {
+        not_ported("writing a class made as Python code ran")
+    };
+    if !write_code(out, "PyClass_", Rc::as_ptr(c) as usize, &c.name) {
+        return;
+    }
+    out.push_str(&format!("{}, ", super::pyrepr::str_repr(source)));
+    write_names(out, early);
+    out.push_str(", ");
+    write_names(out, &c.later());
+    out.push(')');
 }
 
 /// A class made at run time, before its attributes are set.

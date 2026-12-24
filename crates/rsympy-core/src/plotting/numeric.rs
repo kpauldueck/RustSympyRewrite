@@ -28,9 +28,8 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::routes_printing::doprint;
 use crate::physics::pyval::{V, args, v};
 
-/// How the recordings write what `lambdify` returned, and a lambda.
+/// How the recordings write what `lambdify` returned.
 pub(crate) const LAMBDIFIED: &str = "Lambdified_";
-pub(crate) const LAMBDA: &str = "Function_";
 /// numpy's own numbers in an object's state.
 const SCALARS: [&str; 4] = [
     "numpy.float64",
@@ -41,18 +40,18 @@ const SCALARS: [&str; 4] = [
 
 /// Whether an object's text is `path(args)`.
 pub(crate) fn is_plain(path: &str) -> bool {
-    path == LAMBDIFIED || path == LAMBDA || SCALARS.contains(&path)
+    path == LAMBDIFIED || SCALARS.contains(&path)
 }
 
 /// Whether objects of this kind are functions.
 pub(crate) fn is_function(path: &str) -> bool {
-    path == LAMBDIFIED || path == LAMBDA
+    path == LAMBDIFIED
 }
 
 /// The type the recordings give with the text of such an object.
 pub fn type_path(i: &Inst) -> &'static str {
     match i.path() {
-        LAMBDIFIED | LAMBDA => "builtins.function",
+        LAMBDIFIED => "builtins.function",
         path => path,
     }
 }
@@ -1413,33 +1412,28 @@ impl Function {
     /// The one that an object of a recording (or of this file) is; `None`
     /// for other objects.
     pub fn of(o: &Obj) -> Option<Rc<Function>> {
-        let i = o.as_inst()?;
-        match i.path() {
-            LAMBDA => Some(i.cached(|| lambda(&i.args()))),
-            LAMBDIFIED => Some(i.cached(|| lambdified(&i.args()))),
-            _ => None,
+        if let Obj::Lambda(f) = o {
+            return f.numeric();
         }
+        let i = o.as_inst()?;
+        (i.path() == LAMBDIFIED).then(|| i.cached(|| lambdified(&i.args())))
     }
-}
 
-/// `lambda x, y: ...`.
-fn lambda(args: &[Obj]) -> Function {
-    let [Obj::Str(source)] = args else {
-        panic!("a lambda is its text")
-    };
-    let source = source.trim_start_matches("lambda").trim_start();
-    let (params, body) = source
-        .split_once(':')
-        .unwrap_or_else(|| not_ported("this lambda"));
-    let expression = parse_eval(body);
-    Function {
-        params: params
-            .split(',')
-            .map(|p| p.trim().to_string())
-            .filter(|p| !p.is_empty())
-            .collect(),
-        module: Module::Numpy,
-        code: compile(&expression.borrow().child("body")),
+    /// `lambda x, y: ...`, without the `lambda`.
+    pub(crate) fn of_lambda(source: &str) -> Function {
+        let (params, body) = source
+            .split_once(':')
+            .unwrap_or_else(|| not_ported("this lambda"));
+        let expression = parse_eval(body.trim_start());
+        Function {
+            params: params
+                .split(',')
+                .map(|p| p.trim().to_string())
+                .filter(|p| !p.is_empty())
+                .collect(),
+            module: Module::Numpy,
+            code: compile(&expression.borrow().child("body")),
+        }
     }
 }
 
@@ -1560,7 +1554,7 @@ pub(crate) fn call(f: &Obj, args: &[Obj]) -> Obj {
     }
     match Function::of(f) {
         Some(function) => function.call_on(args),
-        None => not_ported("calling this function on numbers"),
+        None => eval::call(f, args.to_vec(), vec![]),
     }
 }
 

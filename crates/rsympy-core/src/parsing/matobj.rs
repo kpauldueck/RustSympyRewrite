@@ -1645,7 +1645,8 @@ const METHODS: [&str; 122] = [
 ];
 
 /// More methods (the array above got long).
-const MORE: [&str; 21] = [
+const MORE: [&str; 22] = [
+    "print_nonzero",
     "solve",
     "solve_least_squares",
     "strongly_connected_components",
@@ -1709,6 +1710,27 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
                 let log = name == "_eval_matrix_log_jblock";
                 return wrap(super::matrix_tools::jordan_block_function(&m, log));
             }
+            "print_nonzero" => {
+                let [symb] = args.bind(["symb"], 0);
+                let mark = symb.map_or("X".to_string(), |s| super::pyrun::text(&s, "str"));
+                let cell = |i, j| match eval::py_eq(
+                    &Obj::Expr(m.get(i, j).clone()),
+                    &Obj::Int(0.into()),
+                ) {
+                    true => " ",
+                    false => mark.as_str(),
+                };
+                let rows: Vec<String> = (0..m.rows())
+                    .map(|i| {
+                        format!(
+                            "[{}]",
+                            (0..m.cols()).map(|j| cell(i, j)).collect::<String>()
+                        )
+                    })
+                    .collect();
+                super::pyrun::print(&(rows.join("\n") + "\n"));
+                return Obj::None;
+            }
             "is_nilpotent" => {
                 let _: [Option<Obj>; 0] = args.bind([], 0);
                 return Obj::Bool(m.is_nilpotent());
@@ -1746,6 +1768,10 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         ));
     }
     let mut args = args;
+    if let ("subs", [o @ (Obj::Iter(_) | Obj::PyRange(..))]) = (name, args.pos.as_slice()) {
+        // (the entries would share a generator)
+        args.pos = vec![Obj::list(super::dispatch::iterate(o))];
+    }
     if let ("xreplace", [Obj::Dict(rule)]) = (name, args.pos.as_slice()) {
         // the ints of Python equal the Integers, and the new matrix
         // sympifies its entries

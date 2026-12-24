@@ -73,7 +73,7 @@ fn read(v: &Value) -> Obj {
 }
 
 fn function(source: &str) -> Obj {
-    Obj::Inst(Inst::plain("Function_", vec![Obj::str(source)]))
+    Obj::Lambda(pyrun::function(source, vec![]))
 }
 
 fn tagged(tag: &str, rest: Vec<Value>) -> Value {

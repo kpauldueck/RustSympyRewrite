@@ -17,7 +17,7 @@ use super::perm::{af, af_obj, array_form, point, point_obj, points, usizes};
 use super::random::Random;
 use super::*;
 
-pub(super) const GROUP: &str = "sympy.combinatorics.perm_groups.PermutationGroup";
+pub(crate) const GROUP: &str = "sympy.combinatorics.perm_groups.PermutationGroup";
 pub(super) const COSET: &str = "sympy.combinatorics.perm_groups.Coset";
 pub(super) const SYMMETRIC: &str = "sympy.combinatorics.perm_groups.SymmetricPermutationGroup";
 
@@ -52,6 +52,42 @@ fn objs(v: &[Group]) -> Obj {
 pub(super) fn read(i: &Rc<Instance>) -> Group {
     let g = i.cached(|| Group::with(i.args().iter().map(p).collect(), false, None));
     (*g).clone()
+}
+
+/// `PermutationGroup(*args)` with what it remembers of its own answers, as far
+/// as that changes the type or the way of later ones.
+pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
+    const CHOSEN: [&str; 9] = [
+        "_elements",
+        "_base",
+        "_strong_gens",
+        "_strong_gens_slp",
+        "_basic_orbits",
+        "_transversals",
+        "_transversal_slp",
+        "_random_gens",
+        "_fp_presentation",
+    ];
+    let i = Instance::plain(GROUP, args);
+    let g = read(&i);
+    for (k, v) in state {
+        match (k.as_str(), v) {
+            (_, Obj::None) => {}
+            ("_is_sym", Obj::Bool(b)) => g.is_sym.set(Some(*b)),
+            ("_is_alt", Obj::Bool(b)) => g.is_alt.set(Some(*b)),
+            ("_order", Obj::Int(n)) => g.set_order(n.clone()),
+            ("_order", Obj::Expr(n)) if n.is_a(Tag::Integer) => {
+                g.set_order(n.p());
+                g.order_sympy.set(true);
+            }
+            // (a group has more than one base)
+            (k, v) if k == "_order" || CHOSEN.contains(&k) && v.truthy() => {
+                not_ported(format!("a PermutationGroup that has {k}"));
+            }
+            _ => {}
+        }
+    }
+    Obj::Inst(i)
 }
 
 pub(super) fn is_group(o: &Obj) -> bool {

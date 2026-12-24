@@ -7,11 +7,12 @@ use std::rc::Rc;
 
 use super::generated_lambdify::{TABLES, Table};
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::parsing::eval::{Args, PyCode, type_error};
+use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::Inst;
 use crate::parsing::objects::module;
 use crate::parsing::protocol::{ObjectArea, dict_set};
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun;
 use crate::physics::pyval::{V, class, sym, tup, v};
 
 const LAMBDIFIER: &str = "sympy.plotting.experimental_lambdify.Lambdifier";
@@ -176,8 +177,8 @@ fn init(obj: &Rc<Inst>, args: &mut Args) {
     let mut add = |name: &str, x: Obj| namespace.push((name.to_string(), x));
     let sqrt = "sympy.functions.elementary.miscellaneous.sqrt";
     add("sqrt", crate::parsing::dispatch::object(sqrt, false));
-    add("Eq", PyCode::compile("lambda x, y: x == y", vec![]));
-    add("Ne", PyCode::compile("lambda x, y: x != y", vec![]));
+    add("Eq", pyrun::compiled("lambda x, y: x == y", vec![]));
+    add("Ne", pyrun::compiled("lambda x, y: x != y", vec![]));
     for (flag, name, path) in [
         ("use_python_math", "math", "math"),
         ("use_python_cmath", "cmath", "cmath"),
@@ -194,7 +195,7 @@ fn init(obj: &Rc<Inst>, args: &mut Args) {
     }
     let eval_str = format!("lambda {argstr} : ( {newexpr} )");
     obj.set("eval_str", Obj::str(&eval_str));
-    obj.set("lambda_func", PyCode::compile(&eval_str, namespace));
+    obj.set("lambda_func", pyrun::compiled(&eval_str, namespace));
 }
 
 /// `dict_str.update(...)` for each module that is used.

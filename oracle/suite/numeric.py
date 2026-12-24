@@ -12,9 +12,6 @@ names, so the other recordings stay as they are.
         a number of one of numpy's types
     numpy.rad2deg
         a function of numpy's namespace
-    Function_('lambda x, y: 2 * x')
-        a lambda whose text says all: it uses nothing but its arguments and
-        numpy (`np`)
     Lambdified_((x, ), cos(x), None, False)
         what `lambdify(args, expr, modules, dummify=...)` returned in
         `sympy.plotting.series`. The call determines the function.
@@ -22,7 +19,6 @@ names, so the other recordings stay as they are.
 Anything else stays `Unencodable`.
 """
 
-import ast
 import functools
 import sys
 import types
@@ -63,9 +59,6 @@ def text(v, printer):
         made = getattr(v, "__lambdified__", None)
         if made is not None:
             return f"Lambdified_({', '.join(map(printer._print, made))})"
-        source = lambda_source(v)
-        if source is not None:
-            return f"Function_({source!r})"
     return None
 
 
@@ -101,54 +94,6 @@ def array(dtype, shape, data):
 
 # ---------------------------------------------------------------------------
 # functions
-
-
-@functools.lru_cache(None)
-def _lambdas(filename):
-    with open(filename, encoding="utf-8") as f:
-        tree = ast.parse(f.read())
-    return [n for n in ast.walk(tree) if isinstance(n, ast.Lambda)]
-
-
-def lambda_source(f):
-    """The text of a lambda that needs nothing from around it; else None."""
-    code = f.__code__
-    if f.__name__ != "<lambda>" or f.__closure__ or f.__defaults__ or f.__kwdefaults__ \
-            or f.__dict__:
-        return None
-    # the last instruction, `return`, has the position of the whole body
-    *_, (line, end_line, col, end_col) = code.co_positions()
-    try:
-        found = [n for n in _lambdas(code.co_filename) if
-                 (n.body.lineno, n.body.end_lineno, n.body.col_offset, n.body.end_col_offset)
-                 == (line, end_line, col, end_col)]
-    except (OSError, SyntaxError):
-        return None
-    if len(found) != 1:
-        return None
-    names = {a.arg for a in ast.walk(found[0]) if isinstance(a, ast.arg)}
-    for n in ast.walk(found[0].body):
-        if isinstance(n, ast.Name) and n.id not in names and not (
-                n.id == "np" and f.__globals__.get("np") is np):
-            return None
-        if not isinstance(n, (ast.Name, ast.Constant, ast.BinOp, ast.UnaryOp, ast.Call,
-                              ast.Attribute, ast.operator, ast.unaryop, ast.Load)):
-            return None
-    return ast.unparse(found[0])
-
-
-def make_lambda(source):
-    f = eval(compile(source, f"<{source}>", "eval"), {"np": np})  # noqa: S307
-    _SOURCES[f.__code__] = source
-    return f
-
-
-_SOURCES = {}
-_source_in_file = lambda_source
-
-
-def lambda_source(f):  # noqa: F811
-    return _SOURCES.get(f.__code__) or _source_in_file(f)
 
 
 def watch_lambdify():

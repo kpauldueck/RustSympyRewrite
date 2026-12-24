@@ -70,6 +70,8 @@ pub struct FpData {
     pub free: Free,
     pub generators: Vec<W>,
     pub relators: Rc<Vec<W>>,
+    /// Whether `relators` is a tuple, as `subgroup` gives it, and no list.
+    pub relators_tuple: Cell<bool>,
     pub table: RefCell<Option<CosetTable>>,
     pub standardized: Cell<bool>,
     pub order: RefCell<Option<Order>>,
@@ -106,6 +108,7 @@ impl FpGroup {
             free: free.clone(),
             generators,
             relators: Rc::new(relators),
+            relators_tuple: Cell::new(false),
             table: RefCell::new(None),
             standardized: Cell::new(false),
             order: RefCell::new(None),
@@ -161,7 +164,9 @@ impl FpGroup {
         let group = if p.gens.is_empty() {
             FpGroup::new(&FreeGroup::named(&[]), vec![])
         } else {
-            FpGroup::with(&p.free, p.gens, p.rels)
+            let g = FpGroup::with(&p.free, p.gens, p.rels);
+            g.relators_tuple.set(true);
+            g
         };
         (group, p.elements)
     }

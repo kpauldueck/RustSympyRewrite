@@ -18,6 +18,7 @@ use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::{Inst, int};
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun;
 use crate::physics::pyval::{Py, V, args, call, class, dict, f, sympify, tup, v};
 
 const PATH: &str = "sympy.plotting.series.";
@@ -851,17 +852,20 @@ fn init_surface_base(s: &V, kw: &Kwargs) {
     s.set("use_cm", kw.get("use_cm", false));
     s.set("is_polar", kw.either("is_polar", "polar", false));
     s.set("surface_color", kw.get("surface_color", none()));
-    s.set("color_func", kw.get("color_func", lambda("x, y, z: z")));
+    s.set(
+        "color_func",
+        kw.get("color_func", color_by_height("SurfaceBaseSeries")),
+    );
     if callable(&s.attr("surface_color")) {
         s.set("color_func", s.attr("surface_color"));
         s.set("surface_color", none());
     }
 }
 
-/// One of SymPy's own lambdas.
-fn lambda(source: &str) -> V {
-    let source = Obj::str(&format!("lambda {source}"));
-    V(Obj::Inst(Inst::plain(numeric::LAMBDA, vec![source])))
+/// The default `color_func` of a class.
+fn color_by_height(class: &str) -> V {
+    let name = format!("{class}.__init__.<locals>.<lambda>");
+    V(pyrun::inner("sympy.plotting.series", &name).expect("in the list"))
 }
 
 /// `SurfaceBaseSeries._set_surface_label`.
@@ -894,7 +898,7 @@ fn init_parametric_surface(s: &V, exprs: &[V], ranges: &[V], label: &V, kw: &Kwa
     s.set("ranges", ranges.to_vec());
     s.set(
         "color_func",
-        kw.get("color_func", lambda("x, y, z, u, v: z")),
+        kw.get("color_func", color_by_height("ParametricSurfaceSeries")),
     );
     set_surface_label(s, label);
     post_init(s);
@@ -1361,7 +1365,10 @@ fn create_lambda_func(s: &V) {
 fn arity(f: &V) -> usize {
     match Function::of(&f.0) {
         Some(f) => f.arity(),
-        None => not_ported("arity() of this function"),
+        None => match &f.0 {
+            Obj::Lambda(f) => f.parameters().len(),
+            _ => not_ported("arity() of this function"),
+        },
     }
 }
 

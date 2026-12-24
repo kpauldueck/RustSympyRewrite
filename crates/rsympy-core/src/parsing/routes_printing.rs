@@ -11,11 +11,11 @@ use crate::matrices::expressions as mex;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::mathml;
-use crate::printing::obj_from_py;
 use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::python_printer::python;
 use crate::printing::smtlib::smtlib_code;
 use crate::printing::str::FullPrec;
+use crate::printing::{obj_from_py, setting_from_py};
 
 use super::eval::{Args, index, sympify, sympify_expr};
 use super::pyobj::{Obj, PrinterObj};
@@ -117,7 +117,7 @@ fn c_printer(standard: &str) -> &'static str {
 pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, Obj)>) -> Obj {
     let settings = settings
         .iter()
-        .map(|(k, v)| (k.clone(), obj_from_py(v)))
+        .map(|(k, v)| (k.clone(), setting_from_py(k, v)))
         .collect();
     doprint_with(&CodePrinter::new(class, settings), expr, assign_to)
 }
@@ -159,7 +159,9 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
             mangled: RefCell::default(),
         }))
     };
-    let given = settings.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
+    let given = settings
+        .iter()
+        .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
     let p = CodePrinter::new(class, given.collect());
     let all = p.settings().iter().map(|(k, v)| {
         let as_given = settings.iter().find(|(name, _)| name == k);
@@ -179,7 +181,10 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
         unreachable!("a method of a printer")
     };
     let class = p.class.rsplit('.').next().expect("a name");
-    let settings = p.settings.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
+    let settings = p
+        .settings
+        .iter()
+        .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
     let printer = CodePrinter::new(class, settings.collect());
     printer.with_mangled(&p.mangled, || {
         if name == "doprint" {
@@ -338,7 +343,9 @@ fn call_code_function(target: &str, args: Args) -> Result<Obj, Args> {
     };
     let expr = match expr {
         Obj::Expr(e) if target == "sympy.printing.codeprinter.rust_code" => {
-            let given = settings.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
+            let given = settings
+                .iter()
+                .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
             Obj::Expr(CodePrinter::new(class, given.collect()).prepare_rust(&e))
         }
         expr => expr,
@@ -458,7 +465,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             for (k, v) in std::mem::take(&mut args.kw) {
                 match k.as_str() {
                     "printer" => printer = Some(v),
-                    _ => settings.push((k, obj_from_py(&v))),
+                    _ => {
+                        let v = setting_from_py(&k, &v);
+                        settings.push((k, v));
+                    }
                 }
             }
             args.pos.truncate(1);
@@ -498,7 +508,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let kwargs = std::mem::take(&mut args.kw);
             let mut kwargs: Vec<_> = kwargs
                 .iter()
-                .map(|(k, v)| (k.clone(), obj_from_py(v)))
+                .map(|(k, v)| (k.clone(), setting_from_py(k, v)))
                 .collect();
             if args.pos.len() > 1 {
                 not_ported("dotprint with positional options");
