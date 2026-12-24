@@ -129,5 +129,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn codegen_matches_sympy() {
-    run_partial("codegen", 1, replay);
+    run_partial("codegen", 2, replay);
 }

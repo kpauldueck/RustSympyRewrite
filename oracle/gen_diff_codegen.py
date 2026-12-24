@@ -163,11 +163,23 @@ class Program:
         except Exception as exc:  # noqa: BLE001: the exception is the answer
             vec["out"] = {"error": type(exc).__name__}
         else:
-            vec["out"] = codec.Codec().encode(out)
+            vec["out"] = lists(codec.Codec().encode(out))
             # (the texts of sets have the order of their hashes)
             if re.search(r"(result|out)_\d{5}|, \{\w+, \w+", repr(vec["out"])):
                 return
         VECTORS.append(vec)
+
+
+def lists(v):
+    """An encoded value with its sets as sorted lists."""
+    if isinstance(v, list):
+        return [lists(u) for u in v]
+    if not isinstance(v, dict):
+        return v
+    ((tag, v),) = v.items()
+    if tag == "set":
+        return {"list": sorted(lists(v), key=lambda u: str(*u.values()))}
+    return {tag: lists(v)}
 
 
 class Ref:
@@ -416,6 +428,31 @@ def printers():
             t.add("twice")
 
 
+def states():
+    """What a generator's printer holds after some work."""
+    attributes = {
+        "CCodeGen": ["headers", "libraries", "_settings", "_dereference"],
+        "FCodeGen": ["mangled_symbols", "used_name", "_settings", "known_functions"],
+        "RustCodeGen": ["_settings", "_dereference"],
+        "JuliaCodeGen": ["_settings", "known_functions"],
+        "OctaveCodeGen": ["_settings", "known_functions"],
+    }
+    for _ in times(120):
+        t = Program()
+        kind = R.choice(["CCodeGen", "FCodeGen", *attributes])
+        g = t.call(CODEGEN + kind)
+        for _ in range(R.choice([0, 1, 1, 2])):
+            e = R.choice([scalar, scalar, odd, body])()
+            made = t.method(g, "routine", "name", named("a", e) if isinstance(e, sp.Expr) else e,
+                            None, None)
+            t.method(g, "write", [made], "name")
+        name = R.choice(attributes[kind])
+        v = t.get(t.get(g, "printer"), name)
+        if name in ("headers", "libraries", "_dereference"):
+            t.call("sorted", v)
+        t.add("state")
+
+
 def variables():
     """The classes of a Routine."""
     types = [None, "int", "float", "complex"]
@@ -545,7 +582,7 @@ def wrappers():
         t.add("autowrap")
 
 
-for seed, area in enumerate((whole_files, dumps, parts, common, printers, variables, wrappers)):
+for seed, area in enumerate((whole_files, dumps, parts, common, printers, variables, wrappers, states)):
     R.seed(SEED * 100 + seed)
     area()
 if STRESS:
