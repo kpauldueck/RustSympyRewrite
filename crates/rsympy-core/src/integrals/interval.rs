@@ -31,8 +31,24 @@ pub fn eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> 
     match (e.cls(), a, b) {
         // (with a missing bound it is just simple substitution)
         (C::Piecewise, Some(a), Some(b)) => piecewise_eval_interval(e, x, a, b, true),
+        _ if e.is_a(Tag::ExprWithLimits) => with_limits_eval_interval(e, x, a, b),
         _ => expr_eval_interval(e, x, a, b),
     }
+}
+
+/// `ExprWithLimits._eval_interval(x, a, b)`: the new bounds in the limits
+/// of `x`.
+fn with_limits_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> Expr {
+    let (Some(a), Some(b)) = (a, b) else {
+        not_ported("ExprWithLimits._eval_interval with a missing bound");
+    };
+    let mut args = e.args().to_vec();
+    for limit in &mut args[1..] {
+        if limit.arg(0) == x {
+            *limit = limit.func(vec![x.clone(), a.clone(), b.clone()]);
+        }
+    }
+    e.func(args)
 }
 
 /// `Expr._eval_interval(self, x, a, b)`.
