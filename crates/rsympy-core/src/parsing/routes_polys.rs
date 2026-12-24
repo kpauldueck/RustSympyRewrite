@@ -626,7 +626,7 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
         "nroots" => {
             let [f, n, maxsteps, cleanup] = args.bind(["f", "n", "maxsteps", "cleanup"], 1);
             let e = sympify_expr(&f.expect("required"));
-            let opt = Options::build(&[], &[("greedy".to_string(), Obj::Bool(false))]);
+            let opt = Options::build(&[], &vec![("greedy".to_string(), Obj::Bool(false))]);
             let Ok((f, _)) = pt::poly_from_expr(&e, &opt) else {
                 polyutils::polynomial_error(format!(
                     "Cannot compute numerical roots of {e}, not a polynomial"

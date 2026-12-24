@@ -135,6 +135,7 @@ def codes():
             add(f"solve_linear(Eq({e}, y))")
     out += [("eval", c) for c in SPECIAL]
     out += [("eval", f"nsolve({c})") for c in NSOLVE]
+    out += [("eval", c) for c in polynomial_codes()]
     names = ["a", "b", "c", "d", "x", "y", "0", "0", "1", "2", "x + y", "-3", "x*y",
              "S(1)/2"]
     for n in (1, 2, 2, 2, 3, 3, 3, 3, 4, 4):
@@ -236,6 +237,77 @@ NSOLVE = [f"{f}, {v}" for f, vs in FUNCTIONS for v in vs] + [
     "[x + y, x - y], [x, y], [1], dict=True", "[x + y], [x, y], [1, 2], dict=True",
     "[x + y, 2*x + 2*y - 1], [x, y], [1, 2], dict=True",
 ]
+
+
+PIECEWISE = [
+    "Piecewise((1, y > 0), (2, True))", "Piecewise((x, x > 1), (x, True))",
+    "Piecewise((x**2 - (x - 1)*(x + 1), x < 1), (2, x < 3), (x, True))",
+    "Piecewise((1, x < 1), (2, x < 0), (3, x > 2), (4, True))",
+    "Piecewise((x, Eq(x, 1)), (1, True))", "Piecewise((x, Eq(x, 2)), (x**2 - x, True))",
+    "Piecewise((sin(x)**2 + cos(x)**2, x > y), (y/y, True))",
+    "Piecewise((x + y, And(Eq(x, 0), Eq(x + y, 0))), (1, True))",
+    "Piecewise((r, r > 0), (-r, r < 0), (0, True))", "Piecewise((1, x > 0), (0, x < -1))",
+    "Piecewise((x, (x > 0) & (x < 5)), (y, x >= 5), (z, True))",
+]
+SIMPLIFIED = [
+    "sin(x)**2 + cos(x)**2 - x", "(x**2 - 1)/(x - 1)", "exp(x)*exp(-x)", "log(x) + log(p)",
+    "log(p) + log(p + 1)", "sqrt(8) - sqrt(2)", "x**y*x**2", "(x + 1)**2 - x**2 - 2*x - 1",
+    "tan(x)*cos(x)", "gamma(x + 1)/gamma(x)", "factorial(k)/factorial(k - 1)", "Abs(x)*Abs(y)",
+    "exp(I*x) + exp(-I*x)", "(exp(x) + exp(-x))/2", "sinh(x)/cosh(x)", "1/(1 + 1/x)",
+    "x/y + y/x", "(x*sin(y) + x)/x", "2*sin(x)*cos(x)", "sqrt(x**2)", "sqrt(p**2*x)",
+    "Eq(2*x, 2)", "Eq(x + y, y)", "(x + 1)*(x - 1) < 0", "x**2 + 2*x*y + y**2", "a/b - c/b",
+    "1/(sqrt(2) + 1)", "f(x*(x + 1) - x**2)", "sin(x)/x - sin(x)/x*(1 + y)", "Tuple(x + x*y/y, 1)",
+    "log(4)/log(2)", "exp(2*log(x))", "besselj(1, x)", "cos(x)**4 - sin(x)**4", "erf(x)/2 + erf(x)/2",
+]
+COEFFS = ["0", "0", "1", "1", "-1", "2", "-2", "3", "5", "-7", "S(1)/2", "-S(4)/3"]
+WIDE = COEFFS + ["a", "b", "-y", "sqrt(2)", "I", "a + 1"]
+
+
+def polynomial_codes():
+    """`solve`, `roots`, `nroots` and `simplify`, which need polynomials."""
+    rng = random.Random(21)
+
+    def poly(n, pool):
+        return " + ".join(f"({rng.choice(pool[2:])})*x**{i}" if i == n else
+                          f"({rng.choice(pool)})*x**{i}" for i in range(n, -1, -1))
+
+    out = []
+    for n, pool, count in ((2, COEFFS, 15), (2, WIDE, 25), (3, COEFFS, 20), (3, WIDE, 6),
+                           (4, COEFFS, 12)):
+        for _ in range(count):
+            out.append(f"solve({poly(n, pool)}, x)")
+    for n in range(2, 8):
+        for _ in range(4):
+            e = poly(n, COEFFS)
+            out += [f"nroots({e})", f"Poly({e}, x).nroots(n=25)"]
+        out.append(f"Poly({poly(n, COEFFS + ['I', '1.5'])}, x).nroots()")
+        out.append(f"Poly({poly(n, COEFFS)}, x).nroots(n=5, cleanup=False)")
+    out += ["nroots(3)", "nroots(sin(x) + 1)", "nroots(x*y - 1)", "nroots(Poly(x**2 - 2))",
+            "Poly(x**3 - x, x).nroots(maxsteps=2)", "Poly(a*x**2 + 1, x).nroots()"]
+    for e in ("x**5 + 15*x + 12", "2*(x + 1)**5 - 10*(x + 1) + 24", "x**5 - x - 1",
+              "x**5 - 10*x**3 + 5*x**2 + 10*x + 1", "x**5 - 2*x**4 + x**3 + 2*x - 1"):
+        out.append(f"roots({e}, x, quintics=True)")
+    linear = ["a*x + b*y - c", "x + y - 1", "x - y", "2*x + 3*y - z", "x + 2*z - 1", "a*x - y",
+              "y - z - 1", "x*b + z", "0.5*x - y", "x + I*y - 2", "sqrt(2)*x - y - 1", "x + y - 2",
+              "x + y + z - a", "3*x - 3*z", "exp(a)*x - z"]
+    for n in (2, 2, 2, 3, 3, 3):
+        for _ in range(12):
+            eqs = ", ".join(rng.sample(linear, n))
+            out.append(f"solve([{eqs}], [x, y, z][:{n}])")
+    nonlinear = ["x**2 + y**2 - 1", "x*y - 1", "x - y**2", "x**2 - y", "x + y - 3", "x**2 - 4",
+                 "x**2 - x*y", "(x - 1)*(y - 2)", "sqrt(x) - y"]
+    for _ in range(25):
+        out.append(f"solve([{', '.join(rng.sample(nonlinear, 2))}], [x, y])")
+    out += [f"simplify({e})" for e in PIECEWISE + SIMPLIFIED + EXPRS if e not in SLOW]
+    out += [f"trigsimp({e})" for e in SIMPLIFIED]
+    out += [f"separatevars({e})" for e in EXPRS[:40] + SIMPLIFIED if "Eq" not in e and "<" not in e]
+    out += [f"solve({e}, x)" for e in (
+        "x**4 - 10*x**2 + 1", "x**6 - 1", "exp(2*x) - 3*exp(x) + 2", "cos(x)**2 - 1", "sqrt(x) + x - 6",
+        "sqrt(x + 1) - sqrt(x) - S(1)/2", "log(x)**2 - log(x) - 2", "x*exp(x) - 2", "x + exp(x)",
+        "sin(x) + cos(x)", "x**(S(2)/3) - 4", "x**4 + a*x**2 + b", "Eq(x**2, Matrix([y])[0])",
+        "Poly(x**2 - 2, x)", "[Poly(x**2 - y, x, y), Poly(x - 1, x)]", "Abs(x - 1) - 2",
+        "2**x - 8", "x**3 - 3*x + 1", "x**2 + 0.1*x - 3", "tan(x)**2 - 3", "Matrix([x - 1, x**2 - 1])")]
+    return out
 
 
 def text(v):
