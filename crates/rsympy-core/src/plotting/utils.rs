@@ -56,7 +56,8 @@ fn call(name: &str, args: &mut Args) -> Option<Obj> {
         "_check_arguments" => {
             let params = v(args.take("params").unwrap_or(Obj::None));
             // (any other keyword is taken too: **kwargs)
-            args.kw.retain(|(k, _)| matches!(&**k, "args" | "nexpr" | "npar"));
+            args.kw
+                .retain(|(k, _)| matches!(&**k, "args" | "nexpr" | "npar"));
             let [a, nexpr, npar] = args.bind(["args", "nexpr", "npar"], 3);
             let a = v(a.expect("required"));
             check_arguments(&a, count(nexpr, 0), count(npar, 0), &params)

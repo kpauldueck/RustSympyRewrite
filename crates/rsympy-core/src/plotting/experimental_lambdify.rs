@@ -221,12 +221,38 @@ fn dict_str(this: &V) -> V {
 
 /// `Lambdifier.get_dict_fun`
 fn dict_fun(this: &V) -> V {
-    let out = v(Obj::dict(this.attr("builtin_functions_different").0.as_dict().borrow().clone()));
+    let out = v(Obj::dict(
+        this.attr("builtin_functions_different")
+            .0
+            .as_dict()
+            .borrow()
+            .clone(),
+    ));
     for (flag, same, different, module) in [
-        ("use_np", "numpy_functions_same", "numpy_functions_different", "np"),
-        ("use_python_math", "math_functions_same", "math_functions_different", "math"),
-        ("use_python_cmath", "cmath_functions_same", "cmath_functions_different", "cmath"),
-        ("use_interval", "interval_functions_same", "interval_functions_different", "imath"),
+        (
+            "use_np",
+            "numpy_functions_same",
+            "numpy_functions_different",
+            "np",
+        ),
+        (
+            "use_python_math",
+            "math_functions_same",
+            "math_functions_different",
+            "math",
+        ),
+        (
+            "use_python_cmath",
+            "cmath_functions_same",
+            "cmath_functions_different",
+            "cmath",
+        ),
+        (
+            "use_interval",
+            "interval_functions_same",
+            "interval_functions_different",
+            "imath",
+        ),
     ] {
         if !this.attr(flag).truthy() {
             continue;
@@ -277,7 +303,12 @@ fn str2tree(exprstr: &str) -> Obj {
     }
     let at = at.unwrap_or_else(|| not_ported("str2tree: the UnboundLocalError of an open call"));
     let func = tup(vec![Obj::str(&exprstr[start..end]), str2tree(&tail[..at])]);
-    tup(vec![Obj::str(&exprstr[..start]), func.0, str2tree(&tail[at..])]).0
+    tup(vec![
+        Obj::str(&exprstr[..start]),
+        func.0,
+        str2tree(&tail[at..]),
+    ])
+    .0
 }
 
 /// `Lambdifier.tree2str(tree)`

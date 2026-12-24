@@ -30,7 +30,7 @@ use crate::physics::pyval::{V, args, v};
 
 /// How the recordings write what `lambdify` returned, and a lambda.
 pub(crate) const LAMBDIFIED: &str = "Lambdified_";
-pub(crate) const LAMBDA: &str = "Lambda_";
+pub(crate) const LAMBDA: &str = "Function_";
 /// numpy's own numbers in an object's state.
 const SCALARS: [&str; 4] = [
     "numpy.float64",

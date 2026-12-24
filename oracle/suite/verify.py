@@ -11,8 +11,6 @@ another answer than it gave inside the test, there is no single answer to
 copy, and the event is labelled `unstable`:
 
 - "hash order" if seed 0 gives the recorded answer again;
-- "numpy's last bits depend on the processor" (files with numpy only) if it
-  gives another answer with numpy's code for newer processors switched off;
 - "history" if it does not: the answer depended on what the test did before
   (caches, random numbers, Dummy counts) or on state of an object that the
   recording does not hold.
@@ -290,21 +288,6 @@ def main():
             if "timeout" in (bad[i], again.get(str(i))):
                 why = "too slow on its own"
             lines[i] = codec.dumps({"o": ev["o"], "n": ev["n"], "x": ["unstable", why]})
-    if codec.NUMERIC:
-        # numpy has its own versions of `exp`, `tan`, `abs`, ... for newer
-        # processors, and their last bits differ
-        for off in codec.NUMERIC.OTHER_CPUS:
-            todo = [i for i in todo if not lines[i].startswith('{"o"')
-                    or "x" not in json.loads(lines[i])]
-            env = dict(os.environ, NPY_DISABLE_CPU_FEATURES=off)
-            r = subprocess.run(
-                [sys.executable, __file__, args.rel, "--again", "--limit", str(args.limit)],
-                input=json.dumps(dict.fromkeys(todo)), capture_output=True, text=True,
-                env=env, check=True)
-            for i in map(int, json.loads(r.stdout)):
-                ev = json.loads(lines[i])
-                lines[i] = codec.dumps({"o": ev["o"], "n": ev["n"], "x": [
-                    "unstable", "numpy's last bits depend on the processor"]})
     head["verified"] = True
     lines[0] = codec.dumps(head)
     from record import write_shard

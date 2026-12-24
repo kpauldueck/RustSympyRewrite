@@ -12,7 +12,7 @@ names, so the other recordings stay as they are.
         a number of one of numpy's types
     numpy.rad2deg
         a function of numpy's namespace
-    Lambda_('lambda x, y: 2 * x')
+    Function_('lambda x, y: 2 * x')
         a lambda whose text says all: it uses nothing but its arguments and
         numpy (`np`)
     Lambdified_((x, ), cos(x), None, False)
@@ -36,8 +36,6 @@ except ImportError:
 
 DTYPES = ("float64", "complex128", "int64", "bool")
 SCALARS = () if np is None else (np.float64, np.complex128, np.int64, np.bool_)
-# numpy's groups of processor features: without AVX-512, without AVX2 too
-OTHER_CPUS = ("X86_V4 AVX512_ICL AVX512_SPR", "X86_V3 X86_V4 AVX512_ICL AVX512_SPR")
 
 
 def is_value(v):
@@ -67,7 +65,7 @@ def text(v, printer):
             return f"Lambdified_({', '.join(map(printer._print, made))})"
         source = lambda_source(v)
         if source is not None:
-            return f"Lambda_({source!r})"
+            return f"Function_({source!r})"
     return None
 
 

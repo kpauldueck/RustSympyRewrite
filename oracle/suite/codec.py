@@ -91,7 +91,6 @@ def for_file(rel):
             numeric.watch_lambdify()
 
 
-
 class Unencodable(Exception):
     """No faithful text for this value; `str(exc)` says why."""
 
@@ -770,7 +769,7 @@ def _namespace():
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = array(getattr(sp, name))
     if NUMERIC:
-        ns.update(numpy=_Dotted("numpy"), Lambda_=NUMERIC.make_lambda,
+        ns.update(numpy=_Dotted("numpy"), Function_=NUMERIC.make_lambda,
                   Lambdified_=NUMERIC.make_lambdified)
     ns.update(
         sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
