@@ -753,7 +753,7 @@
   ],
   "matrices/expressions/tests/test_matexpr.py": [
     33,
-    816
+    817
   ],
   "matrices/expressions/tests/test_matmul.py": [
     25,
@@ -764,8 +764,8 @@
     348
   ],
   "matrices/expressions/tests/test_permutation.py": [
-    10,
-    158
+    12,
+    162
   ],
   "matrices/expressions/tests/test_sets.py": [
     1,
@@ -784,28 +784,28 @@
     138
   ],
   "matrices/expressions/tests/test_transpose.py": [
-    4,
-    78
+    5,
+    79
   ],
   "matrices/tests/test_commonmatrix.py": [
     10,
-    586
+    587
   ],
   "matrices/tests/test_decompositions.py": [
     6,
     490
   ],
   "matrices/tests/test_determinant.py": [
-    7,
-    488
+    8,
+    497
   ],
   "matrices/tests/test_domains.py": [
     0,
-    109
+    113
   ],
   "matrices/tests/test_eigen.py": [
-    6,
-    761
+    7,
+    767
   ],
   "matrices/tests/test_graph.py": [
     2,
@@ -820,12 +820,12 @@
     72
   ],
   "matrices/tests/test_matrices.py": [
-    108,
-    3784
+    114,
+    3810
   ],
   "matrices/tests/test_matrixbase.py": [
-    132,
-    4047
+    140,
+    4083
   ],
   "matrices/tests/test_normalforms.py": [
     2,
@@ -1440,8 +1440,8 @@
     3484
   ],
   "polys/matrices/tests/test_sdm.py": [
-    39,
-    1822
+    41,
+    1824
   ],
   "polys/matrices/tests/test_xxm.py": [
     5,
@@ -2209,7 +2209,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    10789
+    10793
   ],
   "utilities/tests/test_wester.py": [
     108,
