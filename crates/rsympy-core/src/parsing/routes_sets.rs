@@ -324,6 +324,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 sets::end(e).is_cls(C::Infinity)
                     || sets::end(e) == crate::numbers::float_from_f64(f64::INFINITY),
             )),
+            "is_Union" => Some(Obj::Bool(false)),
             _ => None,
         };
     }

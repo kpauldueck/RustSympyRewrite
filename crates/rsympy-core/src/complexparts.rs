@@ -50,6 +50,7 @@ impl Expr {
             }
             "Mul" => mul_as_real_imag(self, hints),
             "Pow" => pow_as_real_imag(self, deep, hints),
+            "MatrixBase" => Some(crate::matrices::expressions::as_real_imag(self)),
             "" => raise(
                 ErrorKind::AttributeError,
                 format!(

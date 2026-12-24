@@ -47,6 +47,7 @@ fn exponent_value(x: &Exponent) -> Value {
     match x {
         Exponent::Int(i) => Value::Int(i.clone()),
         Exponent::Expr(e) => Value::Expr(e.clone()),
+        Exponent::Float(_) => unreachable!("no case has a float exponent"),
     }
 }
 

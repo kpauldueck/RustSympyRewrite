@@ -838,7 +838,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         // --------------------------------------- traversal and sorting
-        "sympy.core.traversal.preorder_traversal" | "sympy.core.traversal.postorder_traversal" => {
+        "sympy.core.traversal.preorder_traversal"
+        | "sympy.core.traversal.postorder_traversal"
+        | "sympy.utilities.iterables.postorder_traversal" => {
+            if target.starts_with("sympy.utilities.") {
+                crate::ctx::warn_deprecated();
+            }
             let [node, keys] = args.bind(["node", "keys"], 1);
             let by_sort_key: [&dyn Fn(&Expr) -> compare::SortKey; 1] =
                 [&|e| compare::default_sort_key(e, None)];
@@ -1531,6 +1536,19 @@ fn symbols(mut args: Args) -> Obj {
                 Obj::tuple(items)
             };
         }
+        Obj::Set(v) => {
+            let mut kw = args.kw.clone();
+            kw.push(("cls".to_string(), cls.clone()));
+            let f = dispatch::object("sympy.core.symbol.symbols", false);
+            let mut items: Vec<Obj> = Vec::new();
+            for n in v.iter() {
+                let made = dispatch::call(&f, vec![n.clone()], kw.clone());
+                if !items.iter().any(|o| eval::py_eq(o, &made)) {
+                    items.push(made);
+                }
+            }
+            return Obj::Set(Rc::new(items));
+        }
         o => not_ported(format!("symbols() of a {}", type_name(&o))),
     };
 
@@ -2017,6 +2035,10 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if let [Obj::Set(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_)] = args.pos.as_slice()
             {
                 type_error("Expecting 1 or more Basic args, not a single iterable");
+            }
+            // set(patterns)
+            if (args.pos.iter()).any(|o| matches!(o, Obj::Set(_) | Obj::List(_) | Obj::Dict(_))) {
+                type_error("unhashable type");
             }
             let p: Vec<Pattern> = args.pos.iter().map(pattern).collect();
             if p.iter().any(Pattern::is_type) {

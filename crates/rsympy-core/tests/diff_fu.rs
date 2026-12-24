@@ -42,7 +42,7 @@ fn plus_one(e: &Expr) -> Expr {
 #[test]
 fn fu_matches_sympy() {
     // the 12: gcd (sympy.polys) in Mod.eval
-    run_partial("fu", 12, |v| {
+    run_partial("fu", 0, |v| {
         let e = v.expr(0);
         Value::Expr(match v.op.as_str() {
             "TR5" => fu::tr5_with(&e, limit(v)),

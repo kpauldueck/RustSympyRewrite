@@ -890,9 +890,11 @@ pub(crate) fn as_real_imag(e: &Expr) -> (Expr, Expr) {
             };
             (part(C::Re), part(C::Im))
         }
-        C::BlockDiagMatrix | C::FunctionMatrix => {
-            not_ported(format!("{}._eval_as_real_imag", e.class_name()))
+        C::FunctionMatrix => {
+            // (re(Matrix(self)), im(Matrix(self)))
+            as_real_imag(&as_explicit(e).to_expr())
         }
+        C::BlockDiagMatrix => not_ported(format!("{}._eval_as_real_imag", e.class_name())),
         _ => {
             let c = eval_conjugate(e).expect("a matrix");
             let two_i = ops::mul(&Expr::integer(2), &s::imaginary_unit());

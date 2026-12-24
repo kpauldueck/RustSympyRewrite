@@ -290,6 +290,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             };
             let pairs = match args.pos.as_slice() {
                 [o, n] => SubsArgs::Pair(old(o), new(n)),
+                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Dict(d)] => {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
