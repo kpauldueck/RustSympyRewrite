@@ -168,5 +168,5 @@ fn run(v: &Vector) -> Value {
 #[test]
 fn pde() {
     rsympy_solvers::install();
-    common::run_partial("pde", 2, run);
+    common::run_partial("pde", 0, run);
 }

@@ -10,7 +10,7 @@ fn sets_with_solvers_match_sympy() {
     let big = std::thread::Builder::new().stack_size(256 << 20);
     let run = big.spawn(|| {
         rsympy_solvers::install();
-        sets::replay(129);
+        sets::replay(4);
     });
     if let Err(e) = run.expect("a thread").join() {
         std::panic::resume_unwind(e);

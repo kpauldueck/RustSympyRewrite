@@ -287,6 +287,6 @@ pub fn replay(unported: usize) {
 fn sets_match_sympy() {
     // (`rsympy-solvers` replays them with its solvers in a test of its own)
     if env!("CARGO_PKG_NAME") == "rsympy-core" {
-        replay(356);
+        replay(353);
     }
 }

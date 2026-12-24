@@ -147,7 +147,6 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "as_expr" => e.is_a(Tag::Expr),
         "equals" => is_plain(e),
         "to_nnf" | "to_anf" | "simplify" if e.is_a(Tag::Boolean) && !e.is_a(Tag::Expr) => true,
-        "simplify" => e.is_a(Tag::Expr),
         "to_nnf" => e.is_a(Tag::Boolean),
         "_intervals" | "piecewise_integrate" => e.is_cls(C::Piecewise),
         _ => false,

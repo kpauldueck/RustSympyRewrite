@@ -1355,6 +1355,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if matches!(e.cls(), C::Tuple | C::Dict) => {
                 Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
             }
+            // (a Point: `__len__`)
+            Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__len__").is_ok() => {
+                Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
+            }
             Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
             o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..)) => {
                 Obj::Int(Int::from(dispatch::iterate(&o).len() as i64))
