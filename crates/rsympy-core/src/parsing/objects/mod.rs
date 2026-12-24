@@ -51,11 +51,15 @@ pub(crate) const PLAIN: &[&str] = &[
 /// Arrays, which only `Prufer` holds here: their items and shape.
 pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
 
+/// Python's array: a list as the base, and its `typecode`.
+pub(crate) const ARRAY: &str = "array.array";
+
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
     "collections.defaultdict",
+    ARRAY,
     logic::CNF,
     logic::CONTEXT,
     logic::ENCODED_CNF,
@@ -621,6 +625,11 @@ fn holds_set(o: &Obj) -> bool {
 }
 
 pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
+    if let Obj::Inst(i) = o
+        && i.is(ARRAY)
+    {
+        return super::dispatch::iterate(&i.base());
+    }
     if let Some(i) = protocol::handles(o) {
         return protocol::iterate(i);
     }

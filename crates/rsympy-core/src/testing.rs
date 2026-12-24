@@ -542,6 +542,19 @@ impl Parser<'_> {
                                 o => Val::Obj(o),
                             };
                         }
+                        "Array_" => {
+                            self.expect(b'(');
+                            let typecode = Obj::str(&self.string());
+                            self.expect(b',');
+                            let items = self.value();
+                            let items = self.object(items);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Inst(Inst::new(
+                                objects::ARRAY,
+                                items,
+                                vec![("typecode", typecode)],
+                            )));
+                        }
                         "Gen_" => {
                             self.expect(b'(');
                             let Obj::List(items) = self.list() else {

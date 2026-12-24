@@ -1537,7 +1537,11 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "subsets" => {
             let [seq, k, repetition] = args.bind(["seq", "k", "repetition"], 1);
-            let v = items(&seq.expect("required"));
+            let seq = seq.expect("required");
+            if matches!(&seq, Obj::Set(v) | Obj::FrozenSet(v) if v.len() > 1) {
+                not_ported("the subsets of a set, in the order of its hash table");
+            }
+            let v = items(&seq);
             let repeat = repetition.is_some_and(|r| r.truthy());
             let sizes = match small_or_none(k, "a size") {
                 None => 0..=v.len(),

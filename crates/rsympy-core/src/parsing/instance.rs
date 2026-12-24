@@ -619,6 +619,13 @@ fn write(out: &mut String, o: &Obj) {
         Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
         Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
+        Obj::Inst(i) if i.is(super::objects::ARRAY) => {
+            out.push_str("Array_(");
+            write(out, &i.get("typecode"));
+            out.push_str(", ");
+            write(out, &i.base());
+            out.push(')');
+        }
         Obj::Inst(i) => write_instance(out, i),
         Obj::MadeClass(c) => write_made_class(out, c),
         Obj::Lambda(f) => write_function(out, f),
