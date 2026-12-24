@@ -1042,6 +1042,10 @@ pub(super) fn isqrt(n: &Obj) -> Obj {
             }
             e.p().floor_div(&e.q()).expect("a denominator")
         }
+        Obj::Str(_) => raise(
+            ErrorKind::TypeError,
+            "'<' not supported between instances of 'str' and 'int'",
+        ),
         _ => not_ported("isqrt of this object"),
     };
     n.isqrt().map_or_else(

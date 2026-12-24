@@ -1085,6 +1085,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if i.is(super::routes_monomials::MONOMIAL) && !repr => {
             return super::routes_monomials::py_str(i);
         }
+        Obj::Inst(i) if i.is(factors::FACTORS) => return factors::py_str(i),
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();

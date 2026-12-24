@@ -141,6 +141,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     Ok(match name {
+        "bitcount" => {
+            let [n] = args.bind(["n"], 1);
+            let n = index(&required(n)).unwrap_or_else(|| not_ported("bitcount of this object"));
+            Obj::Int(rsympy_num::Int::from(n.abs().bit_length() as i64))
+        }
         "complex_accuracy" => {
             let [r] = args.bind(["result"], 1);
             match required(r) {

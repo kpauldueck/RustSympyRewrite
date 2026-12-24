@@ -107,8 +107,8 @@ impl Names for Namespace {
         }
     }
 
-    fn other(_: &mut Evaluator<'_, Self>, n: &N) -> Obj {
-        unreachable!("check() lets no {} through", super::ast::kind(n).name())
+    fn other(ev: &mut Evaluator<'_, Self>, n: &N) -> Obj {
+        super::pyrun::in_eval(n, ev.names)
     }
 }
 
@@ -125,28 +125,18 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
-        Kind::Lambda => {
+        Kind::Lambda if yields(&node.child("body")) => {
             // Its body is a function's, where other rules apply.
-            skip("a lambda");
-            return;
-        }
-        Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp => {
-            skip("a comprehension");
+            skip("a lambda that yields");
             return;
         }
         Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Starred => skip("a starred expression"),
-        Kind::JoinedStr => skip("an f-string"),
-        Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
-            skip("a dict display with **");
-        }
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
             for k in &keywords {
                 let k = k.borrow();
                 let Some(arg) = k.get("arg").str() else {
-                    skip("**kwargs");
                     continue;
                 };
                 if seen.iter().any(|s| s == arg) {
@@ -171,6 +161,17 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             _ => {}
         }
     }
+}
+
+/// Whether there is a `yield` or an `await` in this code.
+fn yields(n: &N) -> bool {
+    let node = n.borrow();
+    matches!(node.kind, Kind::Await | Kind::Yield | Kind::YieldFrom)
+        || node.fields.iter().any(|f| match f {
+            V::Node(c) => yields(c),
+            V::List(items) => items.iter().filter_map(V::node).any(yields),
+            _ => false,
+        })
 }
 
 pub(super) struct Evaluator<'a, T: Names> {
@@ -1523,6 +1524,9 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
             // Equal singletons, and equal results of cached constructors,
             // are the same object.
             let cached = |e: &Expr| e.args().is_empty() && !e.is_Float();
+            if x.is_cls(C::Basic) && cached(x) {
+                return x.ptr_eq(y);
+            }
             if x == y && !x.ptr_eq(y) && !cached(x) {
                 not_ported("whether two equal SymPy objects are the same object");
             }

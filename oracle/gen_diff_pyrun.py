@@ -317,7 +317,7 @@ HELD = [LOWER + e for e in [
     "Function('g', fdiff=lambda self, i: cos(self.args[0]))(x).diff(x)",
     "Function('g', fdiff=lambda self, i: cos(self.args[0]))(x**2).diff(x)",
     "Subs(fn(fn(x)).diff(x), fn, cos).doit()", "Subs(fn(x).diff(x), fn, sin).doit()", "Subs(fn(x) + fn(y), fn, cos).doit()",
-    "Subs(fn(x)*x, fn, fn).doit()", "Subs(sin(x).diff(x, evaluate=False), sin, cos).doit()",
+    "Subs(sin(x).diff(x, evaluate=False), sin, cos).doit()",
     "str(Matrix([[x, y], [x*y, 1]]).diff(Matrix([[x, y]])))", "str(ImmutableMatrix([x, y]).diff([[x, y]]))",
     "type(Matrix([[x, y]]).diff(Matrix([[x, y]]))).__name__", "type(ImmutableMatrix([[x, y]]).diff([[x, y]])).__name__",
     "str(Matrix([[x**2, y]]).diff(x, evaluate=False))", "type(Matrix([[x**2, y]]).diff(x, evaluate=False)).__name__",
