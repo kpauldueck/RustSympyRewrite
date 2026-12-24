@@ -32,6 +32,7 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::Tag;
 use crate::plotting::numeric;
 use crate::polys::options::{Extension, Options, Value};
 use crate::py::intern;
@@ -418,6 +419,7 @@ pub fn reset() {
     drop((kept, decoded));
     pyrun::class_nodes::reset();
     pyrun::reset();
+    super::core::sieve::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
     begin_answer();
@@ -1134,6 +1136,10 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
             out.push(')');
         }
         return;
+    }
+    let of_predicate = |o: &Obj| matches!(o, Obj::Expr(p) if p.is_a(Tag::Predicate));
+    if n.captured.iter().any(of_predicate) {
+        not_ported("writing the handler of a predicate of SymPy's");
     }
     if !n.captured.is_empty() {
         not_ported(format!("writing what {} returned", n.target));

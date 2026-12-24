@@ -224,7 +224,6 @@ pub(super) fn as_finite_set(o: &Obj) -> Option<crate::Expr> {
 /// Forgets the objects that SymPy keeps one of.
 pub(super) fn forget() {
     free::forget();
-    super::core::sieve::reset();
 }
 
 pub(super) fn is_basic(path: &str) -> bool {
@@ -1040,6 +1039,7 @@ pub(super) fn len(o: &Obj) -> Obj {
     }
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
+        _ if matches!(o, Obj::Inst(i) if i.is(logic::CONTEXT)) => int(items(o).len() as i64),
         _ if matches!(o, Obj::Expr(_)) => type_error("object of type 'Permutation' has no len()"),
         _ if groups::is_group(o) => int(items(o).len() as i64),
         _ if matches!(o, Obj::Inst(i) if free::ours(i)) => match o {

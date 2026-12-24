@@ -17,7 +17,7 @@
   ],
   "assumptions/tests/test_query.py": [
     65,
-    4451
+    4453
   ],
   "assumptions/tests/test_refine.py": [
     16,
@@ -2309,7 +2309,7 @@
   ],
   "vector/tests/test_coordsysrect.py": [
     12,
-    850
+    851
   ],
   "vector/tests/test_dyadic.py": [
     2,

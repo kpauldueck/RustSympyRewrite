@@ -18,6 +18,7 @@ use crate::ops;
 use crate::power::pow_with;
 
 use super::super::calls;
+use super::super::core::sieve;
 use super::super::dispatch;
 use super::super::eval::{
     Args, index, is_plain, num, sympify_expr, sympify_strict, type_error, type_name,
@@ -119,6 +120,10 @@ fn pair((a, b): (Int, Int)) -> Obj {
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let name = &target["sympy.ntheory.".len()..];
+    if ["factor_.", "ecm.", "qs."].iter().any(|m| name.starts_with(m)) {
+        // (they look for primes in the sieve)
+        sieve::used();
+    }
     Ok(match name {
         t if t.starts_with("elliptic_curve.") => return super::elliptic::call(t, args),
         // ------------------------------------------------ deprecated
@@ -175,7 +180,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "generate.prime" => {
             let [n] = args.bind(["nth"], 1);
-            Obj::Int(ok(nt::prime(&need(n))))
+            let n = need(n);
+            let p = ok(nt::prime(&n));
+            sieve::grow_for(size(&n));
+            Obj::Int(p)
         }
         "generate._primepi" => {
             let [n] = args.bind(["n"], 1);
@@ -475,18 +483,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "qs.SievePolynomial" => {
             let [a, b, n] = args.bind(["a", "b", "N"], 3).map(whole);
-            let p = qs::SievePolynomial::new(&a, &b, &n);
-            Obj::Inst(Instance::new(
-                SIEVE_POLYNOMIAL,
-                Obj::None,
-                vec![
-                    ("a", Obj::Int(p.a)),
-                    ("b", Obj::Int(p.b)),
-                    ("a2", Obj::Int(p.a2)),
-                    ("ab", Obj::Int(p.ab)),
-                    ("b2", Obj::Int(p.b2)),
-                ],
-            ))
+            polynomial_obj(qs::SievePolynomial::new(&a, &b, &n))
         }
         "qs.FactorBaseElem" => {
             let [p, t, l] = args.bind(["prime", "tmem_p", "log_p"], 3).map(required);
@@ -500,6 +497,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .map(|f| prime_element(Obj::Int(f.prime), Obj::Int(f.tmem_p), int(f.log_p)));
             Obj::tuple(vec![index(i1000), index(i5000), Obj::list(base.collect())])
         }
+        "qs._generate_polynomial" => polynomials(args),
         "qs._gen_sieve_array" => {
             let [m, base] = args.bind(["M", "factor_base"], 2);
             let base = factor_base(&required(base));
@@ -587,6 +585,53 @@ fn prime_element(p: Obj, t: Obj, l: Obj) -> Obj {
             ("b_ainv", Obj::None),
         ],
     ))
+}
+
+fn polynomial_obj(p: qs::SievePolynomial) -> Obj {
+    Obj::Inst(Instance::new(
+        SIEVE_POLYNOMIAL,
+        Obj::None,
+        vec![
+            ("a", Obj::Int(p.a)),
+            ("b", Obj::Int(p.b)),
+            ("a2", Obj::Int(p.a2)),
+            ("ab", Obj::Int(p.ab)),
+            ("b2", Obj::Int(p.b2)),
+        ],
+    ))
+}
+
+/// `_generate_polynomial(N, M, factor_base, idx_1000, idx_5000, randint)`,
+/// which changes the elements of the factor base as it goes on.
+fn polynomials(mut args: Args) -> Obj {
+    let names = ["N", "M", "factor_base", "idx_1000", "idx_5000", "randint"];
+    let [n, m, base, i1000, i5000, randint] = args.bind(names, 6);
+    let (n, m, base, randint) = (whole(n), whole(m), required(base), required(randint));
+    let index = |o: Option<Obj>| given(o).map(|o| small(&o));
+    let (i1000, i5000) = (index(i1000), index(i5000));
+    let mut polys = qs::Polynomials::new(&n, &m, items(&base).len(), i1000, i5000);
+    let next = move || {
+        let mut elements = factor_base(&base);
+        let mut draw = |a: i64, b: i64| {
+            Ok(as_int(&dispatch::call(
+                &randint,
+                vec![int(a), int(b)],
+                vec![],
+            )))
+        };
+        let g = ok(polys.next(&mut draw, &n, &mut elements));
+        let number = |v: Option<Int>| v.map_or(Obj::None, Obj::Int);
+        for (o, f) in items(&base).iter().zip(elements) {
+            let Obj::Inst(o) = o else {
+                unreachable!("factor_base() took it")
+            };
+            o.set("soln1", number(f.soln1));
+            o.set("soln2", number(f.soln2));
+            o.set("b_ainv", f.b_ainv.map_or(Obj::None, int_list));
+        }
+        Some(polynomial_obj(g))
+    };
+    Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(next))))
 }
 
 fn factor_base(o: &Obj) -> Vec<qs::FactorBaseElem> {
@@ -707,7 +752,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
 pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<Obj> {
     Some(match (class, name) {
         ("Sieve", "_reset" | "extend" | "extend_to_no" | "_primerange") => {
-            return super::super::core::sieve::shared_method(name, args);
+            return sieve::shared_method(name, args);
         }
         ("Sieve", "primerange") => {
             let [a, b] = args.bind(["a", "b"], 1);
@@ -715,10 +760,21 @@ pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<O
                 None => (Int::from(2), ceiling(a)),
                 b => (ceiling(a), ceiling(b)),
             };
-            int_list(nt::primerange(&a, &b))
+            if b < 100_000 {
+                let range = Args::new(vec![Obj::Int(a), Obj::Int(b)], vec![]);
+                return sieve::shared_method(name, range);
+            }
+            if a < b {
+                sieve::grow(size(&b));
+            }
+            int_iter(nt::primerange(&a, &b).into_iter())
         }
         ("Sieve", "totientrange" | "mobiusrange") => {
             let [a, b] = args.bind(["a", "b"], 2).map(|o| size(&ceiling(o)));
+            if b < 100_000 {
+                let range = Args::new(vec![int(a), int(b)], vec![]);
+                return sieve::shared_method(name, range);
+            }
             let a = a.max(1);
             if a >= b {
                 return Some(int_list::<Int>(vec![]));
@@ -736,6 +792,7 @@ pub(super) fn global_method(class: &str, name: &str, mut args: Args) -> Option<O
             if n < 2 {
                 value_error(format!("n should be >= 2 but got: {n}"));
             }
+            sieve::grow(size(&n));
             let b = nt::primepi(&n);
             let next = if nt::isprime(&n) {
                 b.clone()
@@ -839,13 +896,20 @@ pub(super) fn sieve_item(i: &Obj) -> Obj {
     if n < 1 {
         starts_at_1();
     }
+    sieve::grow_to_no(size(&n));
     Obj::Int(ok(nt::prime(&n)))
 }
 
 pub(super) fn sieve_contains(x: &Obj) -> bool {
     match x {
         Obj::Expr(e) if !is_plain(e) => not_ported("in for the sieve and this object"),
-        _ => index(x).is_some_and(|n| n >= 2 && nt::isprime(&n)),
+        _ => index(x).is_some_and(|n| {
+            if n >= 2 && n.is_odd() {
+                // (`search(n)` makes it grow)
+                sieve::grow(size(&n));
+            }
+            n >= 2 && nt::isprime(&n)
+        }),
     }
 }
 

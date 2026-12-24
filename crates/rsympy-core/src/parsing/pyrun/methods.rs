@@ -697,6 +697,9 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
                 None => raise(ErrorKind::KeyError, format!("{index:?}")),
             }
         }
+        Obj::Entry(_) if crate::parsing::objects::involved(o) => {
+            dispatch::method(o, "__delitem__", vec![index.clone()], vec![]);
+        }
         o => not_ported(format!("deleting an item of a {}", type_name(o))),
     }
 }

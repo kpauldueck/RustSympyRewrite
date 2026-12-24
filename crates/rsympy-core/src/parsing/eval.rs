@@ -1614,6 +1614,13 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
                 not_ported("whether a set holds a set");
             }
             check_hashable(item);
+            if let Obj::Int(i) = item {
+                // (sets of thousands of numbers are asked thousands of times)
+                return v.iter().any(|x| match x {
+                    Obj::Int(j) => i == j,
+                    x => py_eq(x, item),
+                });
+            }
             v.iter().any(|x| py_eq(x, item))
         }
         Obj::Str(s) => match item {
@@ -1932,6 +1939,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                     super::dispatch::object("sympy.assumptions.ask.AssumptionKeys", true)
                 }
                 None if name.starts_with("__") => not_ported(format!("Q.{name}")),
+                None if super::pyrun::predicates::is_stale(name) => {
+                    not_ported("a predicate that register_handler made")
+                }
                 None => raise(
                     ErrorKind::AttributeError,
                     format!("'AssumptionKeys' object has no attribute '{name}'"),

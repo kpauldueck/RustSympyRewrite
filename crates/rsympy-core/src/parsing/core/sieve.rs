@@ -1,6 +1,7 @@
 //! `sympy.ntheory.generate`: `Sieve` objects other than `sympy.sieve`,
 //! whose lists of numbers grow, and `cycle_length`.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -290,14 +291,56 @@ thread_local! {
     };
 }
 
+thread_local! {
+    /// Whether a function that uses `sympy.sieve` ran since `_reset()`: they
+    /// do not say how far they made it grow.
+    static USED: Cell<bool> = const { Cell::new(false) };
+}
+
+pub(in crate::parsing) fn used() {
+    USED.set(true);
+}
+
+/// `sympy.sieve.extend(n)`, for a call that does that.
+pub(in crate::parsing) fn grow(n: i64) {
+    if n <= 1_000_000 {
+        SHARED.with(|s| extend(s, n));
+    } else {
+        used();
+    }
+}
+
+/// `sympy.sieve.extend_to_no(n)`, likewise.
+pub(in crate::parsing) fn grow_to_no(n: i64) {
+    if n <= 80_000 {
+        SHARED.with(|s| extend_to_no(s, n));
+    } else {
+        used();
+    }
+}
+
+/// `prime(nth)`: how it makes the sieve grow.
+pub(in crate::parsing) fn grow_for(nth: i64) {
+    let known = SHARED.with(|s| numbers(s, "_list").len() as i64);
+    if nth > known && nth < 1000 {
+        grow(8 * nth);
+    }
+}
+
 /// A method of `sympy.sieve` that shows or changes how far it has grown.
 pub(in crate::parsing) fn shared_method(name: &str, args: Args) -> Option<Obj> {
+    if name == "_reset" && args.pos.is_empty() && args.kw.iter().all(|(k, _)| k == "prime") {
+        USED.set(false);
+    }
     let o = Obj::Inst(SHARED.with(Rc::clone));
     method(&o, name, args).ok()
 }
 
 /// An attribute of `sympy.sieve`.
 pub(in crate::parsing) fn shared_attribute(name: &str) -> Option<Obj> {
+    if USED.get() && name == "_list" {
+        not_ported("how far SymPy's functions have made the sieve grow");
+    }
     SHARED.with(|s| s.find(name))
 }
 
@@ -309,6 +352,9 @@ pub(in crate::parsing) fn reset() {
 /// `repr(sympy.sieve)`.
 pub(in crate::parsing) fn shared_text() -> String {
     let part = |(kind, name): (&str, &str)| {
+        if USED.get() {
+            not_ported("how far SymPy's functions have made the sieve grow");
+        }
         let v = SHARED.with(|s| numbers(s, name));
         let n = v.len();
         format!(

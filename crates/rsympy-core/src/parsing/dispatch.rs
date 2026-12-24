@@ -442,7 +442,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
 }
 
 /// So many items that Python would hardly get to the end either.
-const ENDLESS: usize = 200_000;
+const ENDLESS: usize = 500_000;
 
 /// `hash(o)`, if it is the same in every process.
 fn fixed_hash(o: &Obj) -> Option<u64> {

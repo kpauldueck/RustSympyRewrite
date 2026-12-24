@@ -440,6 +440,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "full_cyclic_form" => lists(pm::full_cyclic_form(a)),
         "_cyclic_form" | "_cycle_structure" | "_rank" => Obj::None,
         "print_cyclic" => print_cyclic(),
+        "_hashable_content" => Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string()))),
         "is_Permutation" => Obj::Bool(true),
         "is_even" => Obj::Bool(!odd()),
         "is_odd" => Obj::Bool(odd()),

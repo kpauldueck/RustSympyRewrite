@@ -101,6 +101,18 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             let more = dispatch::iterate(&v[3]);
             Ok(apply_pairs(&v[0], &v[1], &v[2], &more, u, &zero))
         }
+        // (rsympy has none of these packages)
+        "sympy.external.importtools.import_module" => match args.pos.first() {
+            Some(Obj::Str(name))
+                if matches!(
+                    name.split('.').next(),
+                    Some("scipy" | "numpy" | "pymc" | "pymc3" | "matplotlib" | "tensorflow" | "jax")
+                ) =>
+            {
+                Ok(Obj::None)
+            }
+            _ => Err(args),
+        },
         "sympy.matrices.common._matrixify" => match args.pos.as_slice() {
             [mat @ Obj::Inst(m)] if m.path() == objects::MPMATRIX => {
                 let rows = dispatch::iterate(&m.base());

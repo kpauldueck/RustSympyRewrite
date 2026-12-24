@@ -677,6 +677,13 @@ pub(super) fn text(i: &Instance) -> Option<String> {
         }
         // (only its __str__ is a set's: `AssumptionsContext()` when empty)
         CONTEXT if items(&i.base()).is_empty() => Some("AssumptionsContext()".to_string()),
+        // (`printer._print_set(self)`)
+        CONTEXT => {
+            let mut v = exprs(&items(&i.base()));
+            crate::compare::sorted_default(&mut v);
+            let v: Vec<String> = v.iter().map(ToString::to_string).collect();
+            Some(format!("AssumptionsContext({{{}}})", v.join(", ")))
+        }
         // (a set of sets: with more than one the order is that of the hashes)
         CNF => {
             let clauses: Vec<Vec<Obj>> = items(&i.get("clauses")).iter().map(items).collect();

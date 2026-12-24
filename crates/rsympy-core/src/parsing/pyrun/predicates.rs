@@ -39,6 +39,8 @@ thread_local! {
     /// The handlers of the predicates that `register_handler` made: the name
     /// of each and its classes.
     static HANDLERS: RefCell<Vec<(String, Vec<Obj>)>> = const { RefCell::new(Vec::new()) };
+    /// The names of such predicates whose classes are forgotten.
+    static STALE: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// What `Q.name.register(*types)` added to predicates of SymPy's own: the
     /// predicate, the types and the function.
     static CASES: RefCell<Vec<(Expr, Vec<Obj>, Obj)>> = const { RefCell::new(Vec::new()) };
@@ -48,7 +50,13 @@ thread_local! {
 pub(super) fn reset() {
     forget();
     drop(HANDLERS.take());
+    drop(STALE.take());
     drop(CASES.take());
+}
+
+/// Whether `register_handler` made this predicate, and its classes are gone.
+pub(in crate::parsing) fn is_stale(name: &str) -> bool {
+    STALE.with(|t| t.borrow().iter().any(|n| n == name))
 }
 
 /// `del Q.name`.
@@ -217,6 +225,8 @@ pub(crate) fn added_case(p: &Expr, args: &[Expr], assumptions: &Expr) -> Option<
 }
 
 pub(super) fn forget() {
+    let gone = HANDLERS.take().into_iter().map(|(n, _)| n);
+    STALE.with(|t| t.borrow_mut().extend(gone));
     let added = ADDED.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(added);
 }
