@@ -1454,6 +1454,13 @@ fn worker() {
     main.join().expect("the worker thread");
 }
 
+/// A directory for the files that the events write.
+fn scratch() -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("rsympy-suite-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a directory for temporary files");
+    dir
+}
+
 struct Worker {
     child: std::process::Child,
     out: std::io::Lines<BufReader<std::process::ChildStdout>>,
@@ -1465,6 +1472,8 @@ impl Worker {
         let mut child = Command::new("sh")
             .args(["-c", &format!("ulimit -v {MEMORY}; exec \"$0\" --worker")])
             .arg(exe)
+            // (`codegen(..., to_files=True)` writes to the current directory)
+            .current_dir(scratch())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

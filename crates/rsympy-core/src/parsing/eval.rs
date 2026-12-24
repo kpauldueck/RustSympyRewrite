@@ -494,7 +494,6 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         Obj::Expr(e) => e.clone(),
         // sympify_matrix: arg.as_immutable()
         Obj::Matrix(m) => m.borrow().to_expr(),
-        Obj::Inst(i) if let Some(m) = super::protocol::matrix_of(i) => return convert(&m),
         Obj::Bool(true) => s::true_(),
         Obj::Bool(false) => s::false_(),
         Obj::Int(i) => Expr::integer(i.clone()),

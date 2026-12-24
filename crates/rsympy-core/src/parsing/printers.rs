@@ -755,7 +755,9 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
     };
     match (name, p.engine()) {
         ("_print_Pow", Engine::Str(e))
-            if args.pos.len() > 1 || args.kw.iter().any(|(k, _)| k == "rational") =>
+            if args.pos.len() > 1
+                || args.kw.iter().any(|(k, _)| k == "rational")
+                || matches!(args.pos.first(), Some(Obj::Expr(x)) if !x.is_Pow()) =>
         {
             let [expr, rational] = args.bind(["expr", "rational"], 1);
             match expr {
