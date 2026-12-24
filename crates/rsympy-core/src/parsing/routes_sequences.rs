@@ -116,6 +116,8 @@ fn call_convolution(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, b, cycle, dps, prime, dyadic, subset] =
                 args.bind(["a", "b", "cycle", "dps", "prime", "dyadic", "subset"], 2);
             let set = |o: Option<Obj>| o.is_some_and(|o| o.truthy());
+            let reduced = matches!(prime, Some(Obj::Expr(_)))
+                && cycle.as_ref().is_some_and(|c| !as_int(c).is_zero());
             let options = Options {
                 cycle: cycle.map_or(Int::ZERO, |c| as_int(&c)),
                 dps: given(dps).map(|d| small(&d, "convolution's dps")),
@@ -125,6 +127,8 @@ fn call_convolution(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let out = convolutions::convolution(&numbers(a), &numbers(b), &options);
             let object = |n| match n {
+                // (sum(...) % prime)
+                Number::Int(i) if reduced => expr(Expr::integer(i)),
                 Number::Int(i) => Obj::Int(i),
                 Number::Expr(e) => expr(e),
                 Number::Float(x) => Obj::Float(x),

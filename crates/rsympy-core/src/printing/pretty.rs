@@ -615,7 +615,11 @@ impl PrettyPrinter {
                     let columns = a.iter().enumerate().map(column);
                     return columns.reduce(row).unwrap_or(Pict::from("")).parens(sym);
                 }
-                self.pretty_cycle(a)
+                // self._print_Cycle(Cycle(expr)): nothing is left of an identity
+                match crate::combinatorics::perm::cyclic_form(a).is_empty() {
+                    true => Pict::from("").parens(sym),
+                    false => self.pretty_cycle(a),
+                }
             }
             m => self
                 .matrix_method(m, e)

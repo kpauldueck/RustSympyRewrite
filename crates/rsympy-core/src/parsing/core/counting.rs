@@ -32,8 +32,10 @@ fn small(i: &Int) -> i64 {
 
 fn small_obj(o: &Obj) -> i64 {
     match o {
-        Obj::Int(i) => small(i),
-        o => not_ported(format!("a {} as a count", type_name(o))),
+        o => match index(o) {
+            Some(i) => small(&i),
+            None => not_ported(format!("a {} as a count", type_name(o))),
+        },
     }
 }
 

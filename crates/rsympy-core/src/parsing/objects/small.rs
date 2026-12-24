@@ -401,9 +401,9 @@ fn new_partition(args: &[Obj]) -> Obj {
                 if (0..l.len()).any(again) {
                     value_error("Partition contained duplicate elements.");
                 }
-                finite_set(l.iter().map(sympify_strict).collect())
+                finite_set(l.iter().map(sympify_expr).collect())
             }
-            Obj::Set(v) => finite_set(v.iter().map(sympify_strict).collect()),
+            Obj::Set(v) => finite_set(v.iter().map(sympify_expr).collect()),
             Obj::Inst(_) => not_ported("a Partition of other objects"),
             o => sympify_strict(o),
         };

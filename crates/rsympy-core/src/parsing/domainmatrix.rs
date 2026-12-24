@@ -1440,7 +1440,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
 }
 
 /// `dict(o)` of an `SDM`, a `PolyElement` or a plain dict.
-pub(super) fn entries(o: &Obj) -> Option<Obj> {
+pub(crate) fn entries(o: &Obj) -> Option<Obj> {
     if let Obj::Dict(d) = o {
         return Some(dict(d.borrow().clone()));
     }

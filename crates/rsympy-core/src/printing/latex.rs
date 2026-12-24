@@ -520,6 +520,10 @@ impl LatexPrinter {
                 if let Some(name) = self.settings.symbol_names.get(e) {
                     return name.clone();
                 }
+                if e.arg(0).is_cls(C::Indexed) {
+                    // (its name is a text)
+                    return self.deal_with_super_sub(&super::str_of(e.arg(0)), false);
+                }
                 self.print(e.arg(0))
             }
             "_print_RandomDomain" => format!(

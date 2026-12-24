@@ -15,6 +15,8 @@ keep as a vector of a `gen_diff_*.py`.
 """
 
 import collections
+import contextlib
+import importlib
 import json
 import multiprocessing
 import multiprocessing.pool
@@ -468,6 +470,16 @@ def ask_sympy(code):
         return None
 
 
+def imported(line):
+    """The name and object of `class sympy.core.mul.Mul as Mul` (or `function`)
+    or `int 3 as int_3` (or `float`), the lines that can stand before the code."""
+    kind, path, _, name = line.split(" ")
+    if kind in ("int", "float"):
+        return name, {"int": int, "float": float}[kind](path)
+    module, _, member = path.rpartition(".")
+    return name, getattr(importlib.import_module(module), member)
+
+
 def answer(code):
     import sympy
     from exprenc import fresh_state
@@ -481,7 +493,8 @@ def answer(code):
     signal.setitimer(signal.ITIMER_REAL, LIM)
     try:
         try:
-            a = sympy.sympify(code)
+            *imports, code = code.split("\n")
+            a = sympy.sympify(code, locals=dict(map(imported, imports)) or None)
         except Exception as x:
             return {"error": type(x).__name__}
         out = {}
@@ -503,7 +516,10 @@ def make(job):
 
 def recheck():
     """(another process, with another hash seed) SymPy's answers again"""
-    json.dump([ask_sympy(c) for c in json.load(sys.stdin)], sys.stdout)
+    with contextlib.redirect_stdout(sys.stderr):  # (some answers print)
+        with multiprocessing.Pool(JOBS, maxtasksperchild=200) as pool:
+            answers = pool.map(ask_sympy, json.load(sys.stdin), chunksize=5)
+    json.dump(answers, sys.stdout)
 
 
 # ---------------------------------------------------------------------------
@@ -516,7 +532,8 @@ def ask_rsympy(codes):
         text = "".join(json.dumps(c) + "\n" for c in codes[len(out):])
         r = subprocess.run(["sh", "-c", 'ulimit -v 6291456; exec "$0"', str(ASK)], input=text,
                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        out += [json.loads(line) for line in r.stdout.splitlines()]
+        # (some functions print what they do)
+        out += [json.loads(line) for line in r.stdout.splitlines() if line.startswith(('{"', '"'))]
         if len(out) < len(codes) and (not out or out[-1] != "timeout" or r.returncode != 3):
             out.append("crash")
     return out
@@ -554,6 +571,12 @@ def main():
     with multiprocessing.Pool(JOBS, maxtasksperchild=500) as pool:
         jobs = [(s, kinds) for s in range(seed, seed + count)]
         made = {c: (k, w) for k, c, w in pool.imap(make, jobs, chunksize=10) if w}
+    report(made, count, time.time() - start)
+
+
+def report(made, count, taken=0):
+    """Asks rsympy the codes of `made`, which has the kind and SymPy's answer
+    for each, and prints what differs. Returns the codes not answered alike."""
     codes = list(made)
     middle = time.time()
     with multiprocessing.pool.ThreadPool(JOBS) as pool:
@@ -561,29 +584,30 @@ def main():
     got = {}
     for i, part in enumerate(parts):
         got.update(zip(codes[i::JOBS], part))
-    unported, example, found = collections.Counter(), {}, []
-    for c in codes:
-        d = compare(made[c][1], got[c])
-        if d and d[0] == "unported":
-            unported[d[1]] += 1
-            if len(c) < len(example.get(d[1], c + " ")):
-                example[d[1]] = c
-        elif d:
-            found.append((c, d))
-    again = []
+    found = [(c, d) for c in codes if (d := compare(made[c][1], got[c]))]
+    # what SymPy itself changes with the hash seed does not count
+    again = set()
     if found:
         env = dict(os.environ, PYTHONHASHSEED="1")
-        r = subprocess.run([sys.executable, __file__, "--recheck"], env=env, text=True, check=True,
-                           input=json.dumps([c for c, _ in found]), stdout=subprocess.PIPE)
-        again = json.loads(r.stdout)
-    real = [(c, d) for (c, d), w in zip(found, again) if w is None or not compare(made[c][1], w)]
+        r = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve()), "--recheck"],
+                           env=env, text=True, check=True,
+                           input=json.dumps([c for c, _ in found]),
+                           stdout=subprocess.PIPE)
+        again = {c for (c, _), w in zip(found, json.loads(r.stdout)) if w and compare(made[c][1], w)}
+    real = [(c, d) for c, d in found if c not in again and d[0] != "unported"]
+    missing = [(c, d[1]) for c, d in found if c not in again and d[0] == "unported"]
+    unported, example = collections.Counter(why for _, why in missing), {}
+    for c, why in missing:
+        if len(c) < len(example.get(why, c + " ")):
+            example[why] = c
     for c, (what, w, g) in real:
         print(f"## [{made[c][0]}] {what}: {c}\n  sympy {w}\n  rust  {g}")
-    for why, n in unported.most_common(40):
-        print(f"{n:6} not ported: {why[:150]}: {example[why][:200]}")
-    print(f"{len(codes)} of {count} compared, {len(real)} differ, {len(found) - len(real)} change with "
-          f"the hash seed, {sum(unported.values())} not ported; "
-          f"SymPy {middle - start:.0f} s, rsympy {time.time() - middle:.0f} s")
+    for why, n in unported.most_common():
+        print(f"{n:6} not ported: {why[:150]}: {example[why].split(chr(10))[-1][:200]}")
+    print(f"{len(codes)} of {count} compared, {len(real)} differ, {len(again)} change with "
+          f"the hash seed, {len(missing)} not ported; "
+          f"SymPy {taken:.0f} s, rsympy {time.time() - middle:.0f} s")
+    return [c for c, _ in real + missing]
 
 
 if __name__ == "__main__":
