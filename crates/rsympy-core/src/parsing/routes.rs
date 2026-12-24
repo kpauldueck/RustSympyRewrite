@@ -2028,6 +2028,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
             [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
+            [Obj::Inst(i), Obj::Str(name)]
+                if &**name == "__call__" && (super::core::mpnum::is_number(i) || i.is(super::objects::ARRAY)) =>
+            {
+                Obj::Bool(false)
+            }
             [o @ (Obj::Entry(_) | Obj::Method(_) | Obj::Run(_)), Obj::Str(name)]
                 if &**name == "__call__" =>
             {

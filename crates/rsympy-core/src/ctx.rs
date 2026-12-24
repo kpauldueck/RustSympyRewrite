@@ -220,6 +220,7 @@ pub fn reset() {
     ANY_SET_ORDER.set(false);
     PRINT_CYCLIC.set(None);
     WARNED.with(|w| w.set(false));
+    crate::utilities::codegen::routine::allow_complex(false);
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();
     rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());

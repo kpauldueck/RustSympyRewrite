@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
+use crate::facts::Fact;
 use crate::generated::{CLASSES, Tag};
 use crate::testing;
 
@@ -15,6 +16,7 @@ use super::eval::{getattr, new_set, py_eq, type_name};
 use super::ext::PyObject;
 use super::generated_members::MEMBERS;
 use super::namespace::NsKind;
+use super::printers;
 use super::pyobj::Obj;
 
 type Row = &'static (&'static str, usize, &'static [usize], &'static str);
@@ -193,7 +195,9 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         Some(Found::Slot) if set => true,
         Some(_) => readable(o, name),
         None if set => true,
-        None if lookup(class, "__getattr__").is_some() || lookup(class, "__dict__").is_some() => {
+        None if lookup(class, "__getattr__").is_some() => readable(o, name),
+        // (a name of this kind is a class's, not an object's)
+        None if lookup(class, "__dict__").is_some() && !name.starts_with("__") => {
             readable(o, name)
         }
         None => false,
@@ -252,14 +256,24 @@ fn class_of(o: &Obj) -> Option<Row> {
 }
 
 /// Whether the class of `o`, or the class `o`, has something under the name
-/// that cannot be called.
+/// that is no method.
 fn is_value(o: &Obj, name: &str) -> bool {
     let class = class_of(o);
     let row = class.or_else(|| row(&path_of(o)?));
     match row.and_then(|row| lookup(row, name)) {
-        Some(Found::Data) => true,
-        Some(Found::Code | Found::Slot) => class.is_some(),
+        Some(Found::Data | Found::Code | Found::Slot) => true,
         _ => false,
+    }
+}
+
+/// `Expr.expr_free_symbols` and those of the classes below it.
+fn expr_free_symbols(e: &Expr, found: &mut Vec<Expr>) {
+    match owner(e.info().path, "expr_free_symbols") {
+        Some("sympy.core.expr.AtomicExpr") => found.push(e.clone()),
+        Some("sympy.core.expr.Expr") => {
+            e.args().iter().for_each(|a| expr_free_symbols(a, found));
+        }
+        _ => {}
     }
 }
 
@@ -267,14 +281,52 @@ fn is_value(o: &Obj, name: &str) -> bool {
 fn property(o: &Obj, name: &str) -> Option<Obj> {
     let Obj::Expr(e) = o else { return None };
     let own = owner(e.info().path, name)?;
+    // (a Poly says nothing of these but that it commutes)
+    if e.info().path.starts_with("sympy.polys.polytools.P")
+        && let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name)
+        && own.starts_with("sympy.core.")
+        && fact != Fact::Commutative
+    {
+        return Some(Obj::None);
+    }
     let class = |path| Some(dispatch::object(path, true));
     match (own, name) {
         ("sympy.core.basic.Basic", "__sympy__") => Some(Obj::Bool(true)),
         ("sympy.core.basic.Basic", "is_comparable") => Some(Obj::Bool(false)),
+        ("sympy.core.basic.Basic", "canonical_variables")
+            if owner(e.info().path, "bound_symbols").is_none() =>
+        {
+            Some(Obj::dict(vec![]))
+        }
+        ("sympy.core.basic.Basic", "assumptions0") => Some(Obj::dict(vec![])),
+        ("sympy.core.symbol.Symbol", "_assumptions0") => {
+            let facts = getattr(o, "assumptions0");
+            let Obj::Dict(facts) = facts else { return None };
+            let facts = facts.borrow();
+            let mut facts: Vec<_> = facts.iter().collect();
+            facts.sort_by_key(|(k, _)| match k {
+                Obj::Str(s) => s.to_string(),
+                _ => String::new(),
+            });
+            let pair = |(k, v): &(Obj, Obj)| Obj::tuple(vec![k.clone(), v.clone()]);
+            Some(Obj::tuple(facts.into_iter().map(pair).collect()))
+        }
+        ("sympy.core.symbol.Symbol", "_diff_wrt") => Some(Obj::Bool(true)),
+        ("sympy.core.symbol.Symbol", "binary_symbols" | "free_symbols") => {
+            Some(new_set(vec![o.clone()]))
+        }
+        ("sympy.core.symbol.Symbol", "kind") if e.is_commutative() == Some(false) => {
+            Some(Obj::Kind(Rc::new(crate::kind::Kind::Undefined)))
+        }
         ("sympy.core.basic.Basic", "_sorted_args") => Some(getattr(o, "args")),
-        ("sympy.core.basic.Basic", "expr_free_symbols") => {
+        (
+            "sympy.core.basic.Basic" | "sympy.core.expr.Expr" | "sympy.core.expr.AtomicExpr",
+            "expr_free_symbols",
+        ) => {
             crate::ctx::warn_deprecated();
-            Some(new_set(vec![]))
+            let mut found = vec![];
+            expr_free_symbols(e, &mut found);
+            Some(new_set(found.into_iter().map(Obj::Expr).collect()))
         }
         ("sympy.core.expr.Expr", "_add_handler") => class("sympy.core.add.Add"),
         ("sympy.core.expr.Expr", "_mul_handler") => class("sympy.core.mul.Mul"),
@@ -359,6 +411,24 @@ fn instance_dict(o: &Obj) -> Option<Obj> {
         Obj::Expr(e) if e.is_a(Tag::Application) => {
             vec![("nargs".to_string(), getattr(o, "nargs"))]
         }
+        Obj::Printer(p) if p.python.is_none() && printers::is_plain(p.class) => {
+            let mut names = vec!["_str", "_settings", "_context", "_print_level"];
+            names.extend((p.class == printers::LATEX).then_some("_delim_dict"));
+            let set = p.attributes.borrow().clone();
+            let held = names.into_iter().map(|n| (n.to_string(), getattr(o, n)));
+            held.chain(set).collect()
+        }
+        Obj::Expr(e) if e.info().path == "sympy.physics.units.quantities.Quantity" => [
+            "_name",
+            "_abbrev",
+            "_latex_repr",
+            "_unicode_repr",
+            "_ascii_repr",
+            "_mathml_repr",
+            "_is_prefixed",
+        ]
+        .map(|n| (n.to_string(), getattr(o, n)))
+        .to_vec(),
         Obj::Expr(e) if PLAIN.iter().any(|p| inherits(e.info().path, p)) => vec![],
         _ => return None,
     };
@@ -452,7 +522,7 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
     }
     let mut names: BTreeSet<String> = names.into_iter().map(str::to_string).collect();
     match o {
-        Obj::Printer(_) => return None,
+        Obj::Printer(p) if p.python.is_some() || !printers::is_plain(p.class) => return None,
         // (`UndefinedFunction.__new__` gives the class these)
         Obj::UndefFunction(f) => {
             names.extend(["_kwargs", "name", "nargs"].map(str::to_string));

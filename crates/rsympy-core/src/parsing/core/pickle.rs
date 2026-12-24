@@ -17,7 +17,11 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::instance::Instance;
+use crate::parsing::anp::{self, ANP};
 use crate::parsing::namespace::NsKind;
+use crate::parsing::objects::ARRAY;
+use crate::parsing::printers;
+use crate::parsing::routes_agca::DMF;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::members;
 
@@ -26,6 +30,7 @@ use super::required;
 const DOMAIN_MATRIX: &str = "sympy.polys.matrices.domainmatrix.DomainMatrix";
 const REGISTRY: &str = "sympy.core.singleton.SingletonRegistry";
 const REBUILD_UNDEF: &str = "sympy.core.function._rebuild_undef";
+const ARRAY_AGAIN: &str = "array._array_reconstructor";
 const WARNING: &str = "sympy.utilities.exceptions.SymPyDeprecationWarning";
 
 type Kw = Vec<(String, Obj)>;
@@ -70,20 +75,13 @@ fn facts<'a>(items: impl Iterator<Item = (&'a str, bool)>) -> Kw {
 fn reduce_symbol(e: &Expr, cls: Obj) -> Option<Reduced> {
     let d = e.symbol_data()?;
     let name = Obj::str(&d.name);
-    let path = e.info().path;
     if let Some(SymbolExtra::Pauli { i, label }) = d.extra.as_deref() {
         return Some(new(cls, vec![Obj::Int((*i).into()), Obj::str(label)]));
     }
     if d.extra.is_some() || !d.other_assumptions.is_empty() {
         not_ported(format!("pickling a {}", e.class_name()));
     }
-    if path == "sympy.core.symbol.Wild" {
-        if d.wild.is_some() {
-            not_ported("pickling a Wild with conditions");
-        }
-        let none = || Obj::tuple(vec![]);
-        return Some(new(cls, vec![name, none(), none()]));
-    }
+    // (a Wild loses its conditions)
     let mut args = vec![name];
     args.extend(d.dummy_index.map(|i| Obj::Int(i.into())));
     let kw = facts(d.assumptions_orig.iter().map(|(k, v)| (k.name(), *v)));
@@ -157,9 +155,9 @@ fn reduce_expr(o: &Obj, e: &Expr) -> Reduced {
     new(cls(), args)
 }
 
-/// `obj.__reduce_ex__(4)`, or what `copyreg` has for it; `None` for a value
+/// `obj.__reduce_ex__(protocol)`, or what `copyreg` has for it; `None` for a value
 /// that `pickle` writes itself.
-fn reduce(o: &Obj) -> Option<Reduced> {
+fn reduce(o: &Obj, protocol: u8) -> Option<Reduced> {
     Some(match o {
         Obj::Expr(e) => reduce_expr(o, e),
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => {
@@ -188,6 +186,37 @@ fn reduce(o: &Obj) -> Option<Reduced> {
             }
             let mut made = new(class, vec![]);
             made.state = Some(state_of(o, &["rows", "cols", "_rep"]));
+            made
+        }
+        Obj::Domain(k) if k.is_alg() => {
+            const HELD: [&str; 11] = [
+                "orig_ext",
+                "ext",
+                "mod",
+                "domain",
+                "dom",
+                "ngens",
+                "symbols",
+                "gens",
+                "unit",
+                "zero",
+                "one",
+            ];
+            let value = |n: &str| (Obj::str(n), dispatch::attribute(o, n));
+            let mut held: Vec<_> = HELD.into_iter().map(value).collect();
+            // (these three only keep what was worked out before)
+            held.extend([
+                (Obj::str("_maximal_order"), Obj::None),
+                (Obj::str("_discriminant"), Obj::None),
+                (Obj::str("_nilradicals_mod_p"), Obj::dict(vec![])),
+            ]);
+            let mut made = new(dispatch::object(&type_path(o), true), vec![]);
+            made.state = Some(Obj::dict(held));
+            made
+        }
+        Obj::Printer(p) if p.python.is_none() && printers::is_plain(p.class) => {
+            let mut made = new(dispatch::object(p.class, true), vec![]);
+            made.state = Some(members::attribute(o, "__dict__"));
             made
         }
         Obj::Domain(_) => {
@@ -230,9 +259,33 @@ fn reduce(o: &Obj) -> Option<Reduced> {
             }
             new(dispatch::object(&path, true), vec![])
         }
+        Obj::Inst(i) if i.is(ARRAY) => reduce_array(i, protocol),
+        Obj::Elem(e) if e.0.is_alg() => return reduce(&anp::of_element(o)?, protocol),
         Obj::Inst(i) => reduce_instance(o, i),
         Obj::Py(p) if p.as_any().is::<Registry>() => {
             new(dispatch::object(REGISTRY, true), vec![])
+        }
+        Obj::Py(p) if p.class() == DOMAIN_MATRIX => {
+            let rep = dispatch::attribute(o, "rep");
+            let format = dispatch::attribute(&rep, "fmt");
+            let items = if matches!(format, Obj::Str(s) if &*s == "sparse") {
+                dispatch::call(&dispatch::object("builtins.dict", true), vec![rep], vec![])
+            } else {
+                dispatch::method(o, "to_list", vec![], vec![])
+            };
+            let rest = ["shape", "domain"].map(|n| dispatch::attribute(o, n));
+            call_of(DOMAIN_MATRIX, std::iter::once(items).chain(rest).collect())
+        }
+        Obj::Py(p) if p.class() == ANP => {
+            let parts = ["to_list", "mod_to_list"];
+            let mut args = parts.map(|n| dispatch::method(o, n, vec![], vec![])).to_vec();
+            args.push(dispatch::attribute(o, "dom"));
+            call_of(ANP, args)
+        }
+        Obj::Py(p) if p.class() == DMF => {
+            let mut made = new(dispatch::object(DMF, true), vec![]);
+            made.state = Some(state_of(o, &["num", "den", "lev", "dom"]));
+            made
         }
         _ => return None,
     })
@@ -242,6 +295,60 @@ fn type_path(o: &Obj) -> String {
     members::path_of(o).unwrap_or_else(|| not_ported(format!("pickling a {}", type_name(o))))
 }
 
+/// `array.__reduce_ex__(protocol)`.
+fn reduce_array(i: &Rc<Instance>, protocol: u8) -> Reduced {
+    let code = i.get("typecode");
+    let items = i.base();
+    if protocol < 3 {
+        return call_of(ARRAY, vec![code, items]);
+    }
+    // (the names that CPython has for how the machine writes numbers)
+    let (format, size) = match &code {
+        Obj::Str(s) if &**s == "L" => (10, 8),
+        Obj::Str(s) if &**s == "i" => (8, 4),
+        _ => not_ported("pickling an array of this kind"),
+    };
+    let number = |o: &Obj| match o {
+        Obj::Int(n) => n.as_i64().unwrap_or_else(|| not_ported("pickling a large number")),
+        _ => not_ported("pickling an array of what is no int"),
+    };
+    let items = dispatch::iterate(&items);
+    let bytes: Vec<u8> = items
+        .iter()
+        .flat_map(|o| number(o).to_le_bytes()[..size].to_vec())
+        .collect();
+    let class = dispatch::object(ARRAY, true);
+    let args = vec![class, code, Obj::Int(format.into()), Obj::Bytes(bytes.into())];
+    call_of(ARRAY_AGAIN, args)
+}
+
+/// `array._array_reconstructor(cls, typecode, format, items)`.
+fn array_again(args: &[Obj]) -> Obj {
+    let [_, code, Obj::Int(format), Obj::Bytes(items)] = args else {
+        broken()
+    };
+    let items: Vec<Obj> = match format.as_i64() {
+        Some(10) if items.len() % 8 == 0 => (items.chunks(8))
+            .map(|c| i64::from_le_bytes(c.try_into().expect("eight")).into())
+            .collect::<Vec<Int>>(),
+        Some(8) if items.len() % 4 == 0 => (items.chunks(4))
+            .map(|c| i64::from(i32::from_le_bytes(c.try_into().expect("four"))).into())
+            .collect(),
+        _ => not_ported("reading an array of this kind"),
+    }
+    .into_iter()
+    .map(Obj::Int)
+    .collect();
+    if items.iter().any(|n| matches!(n, Obj::Int(n) if n.is_negative())) && matches!(format.as_i64(), Some(10)) {
+        not_ported("reading an array of large numbers");
+    }
+    made_array(code, Obj::list(items))
+}
+
+fn made_array(code: &Obj, items: Obj) -> Obj {
+    Obj::Inst(Instance::new(ARRAY, items, vec![("typecode", code.clone())]))
+}
+
 fn reduce_instance(o: &Obj, i: &Rc<Instance>) -> Reduced {
     let path = i.path();
     let state = || {
@@ -249,17 +356,6 @@ fn reduce_instance(o: &Obj, i: &Rc<Instance>) -> Reduced {
         let held: Vec<_> = held.into_iter().map(|(k, v)| (Obj::str(&k), v)).collect();
         (!held.is_empty()).then(|| Obj::dict(held))
     };
-    if path == DOMAIN_MATRIX {
-        let rep = dispatch::attribute(o, "rep");
-        let sparse = matches!(dispatch::attribute(&rep, "fmt"), Obj::Str(s) if &*s == "sparse");
-        let items = if sparse {
-            dispatch::call(&dispatch::object("builtins.dict", true), vec![rep], vec![])
-        } else {
-            dispatch::method(o, "to_list", vec![], vec![])
-        };
-        let args = vec![items, dispatch::attribute(o, "shape"), dispatch::attribute(o, "domain")];
-        return call_of(DOMAIN_MATRIX, args);
-    }
     if path == WARNING {
         let names = ["message", "deprecated_since_version", "active_deprecations_target"];
         let args = names.map(|n| dispatch::attribute(o, n));
@@ -277,18 +373,16 @@ fn reduce_instance(o: &Obj, i: &Rc<Instance>) -> Reduced {
             return new(i.class(), vec![i.get("symbols")]);
         }
         Some(_) if path == "sympy.polys.monomials.MonomialOps" => vec![i.get("ngens")],
+        Some("sympy.core.basic.Basic" | "sympy.geometry.entity.GeometryEntity")
+            if i.attributes().is_empty() =>
+        {
+            return new(i.class(), i.args());
+        }
         Some("sympy.core.logic.Logic") => dispatch::iterate(&dispatch::attribute(o, "args")),
         Some(_) => not_ported(format!("pickling a {path}")),
     };
     let slots = match path {
         "sympy.polys.monomials.Monomial" => Some(["exponents", "gens"].as_slice()),
-        "sympy.polys.polyclasses.DMF" => Some(["num", "den", "lev", "dom"].as_slice()),
-        "sympy.polys.polyclasses.ANP" => {
-            let args = ["to_list", "mod_to_list"];
-            let mut args = args.map(|n| dispatch::method(o, n, vec![], vec![])).to_vec();
-            args.push(dispatch::attribute(o, "dom"));
-            return call_of(path, args);
-        }
         _ => None,
     };
     let plain = ["__reduce__", "__reduce_ex__", "__getstate__", "__getnewargs_ex__"];
@@ -346,7 +440,8 @@ fn make(cls: &Obj, args: Vec<Obj>, kw: Kw, stateful: bool) -> Obj {
         return Obj::Py(Rc::new(Registry));
     }
     let bare = stateful && args.is_empty() && kw.is_empty();
-    if bare || path == "sympy.core.logic.Logic" || path == "sympy.polys.monomials.MonomialOps" {
+    let printer = printers::is_plain(path);
+    if bare && !printer || path == "sympy.core.logic.Logic" || path == "sympy.polys.monomials.MonomialOps" {
         return Obj::Inst(Instance::bare(path));
     }
     dispatch::call(cls, args, kw)
@@ -373,6 +468,13 @@ fn apply(f: &Obj, args: Vec<Obj>) -> Obj {
         let kw = kw.map(|(k, v)| (k.to_string(), v)).to_vec();
         return dispatch::call(&dispatch::object(WARNING, true), vec![message], kw);
     }
+    match (e.target, args.as_slice()) {
+        (ARRAY_AGAIN, args) => return array_again(args),
+        (ARRAY, [code, items @ Obj::List(_)]) => {
+            return made_array(code, Obj::list(dispatch::iterate(items)));
+        }
+        _ => {}
+    }
     let known = members::is_class(e.target) && e.target.starts_with("sympy.")
         || matches!(e.target, "builtins.set" | "builtins.frozenset");
     if !known {
@@ -397,6 +499,11 @@ fn keywords(kw: &Obj) -> Kw {
 fn with_state(o: &Obj, state: &Obj) -> Obj {
     if let Obj::Dmp(_) = o {
         // (`DMP.__new__` was given all of it)
+        return o.clone();
+    }
+    if let Obj::Printer(p) = o {
+        let settings = dispatch::subscript(state, &Obj::str("_settings"));
+        printers::set_attribute(p, "_settings", settings);
         return o.clone();
     }
     let Obj::Inst(i) = o else {
@@ -426,6 +533,9 @@ fn with_state(o: &Obj, state: &Obj) -> Obj {
             let parts = Obj::tuple(vec![take("num"), take("den")]);
             dispatch::call(&class, vec![parts, take("dom"), take("lev")], vec![])
         }
+        "sympy.polys.domains.algebraicfield.AlgebraicField" => {
+            dispatch::call(&class, vec![take("domain"), take("ext")], vec![])
+        }
         _ => {
             for (k, v) in state {
                 i.set(&k, v);
@@ -438,7 +548,7 @@ fn with_state(o: &Obj, state: &Obj) -> Obj {
 /// `copy.copy(obj)` and `copy.deepcopy(obj)` for an object that Python's
 /// `copy` has no rule of its own for; `part` copies what it holds.
 pub(in crate::parsing) fn copied(o: &Obj, part: &dyn Fn(&Obj) -> Obj) -> Obj {
-    let Some(r) = reduce(o) else {
+    let Some(r) = reduce(o, 4) else {
         not_ported(format!("copying a {}", type_name(o)));
     };
     let args = r.args.iter().map(part).collect();
@@ -570,8 +680,9 @@ impl Pickler {
         }
         let name = &target[module.len() + 1..];
         if self.protocol >= 4 {
-            self.text(module, true);
-            self.text(name, true);
+            // (the class `array` has texts of its own for its names)
+            self.text(module, target != ARRAY);
+            self.text(name, target != ARRAY);
             self.out.push(0x93);
         } else if let Some((class, name)) = name.split_once('.') {
             self.line("builtins", "getattr");
@@ -741,7 +852,7 @@ impl Pickler {
                 self.global(e.target);
             }
             o => {
-                let Some(r) = reduce(o) else {
+                let Some(r) = reduce(o, self.protocol) else {
                     not_ported(format!("pickling a {}", type_name(o)));
                 };
                 self.reduced(r, key);
@@ -769,7 +880,10 @@ impl Pickler {
                 }
             }
             How::Call(f) => {
-                self.save(&f);
+                match &f {
+                    Obj::Entry(e) if e.target.ends_with("._new") => self.class_method(e.target),
+                    f => self.save(f),
+                }
                 self.tuple(&r.args, None);
                 self.out.push(b'R');
             }
@@ -779,6 +893,15 @@ impl Pickler {
             self.save(&state);
             self.out.push(b'b');
         }
+    }
+
+    /// `cls.name`, a class method: `getattr(cls, 'name')`.
+    fn class_method(&mut self, target: &str) {
+        let (class, name) = target.rsplit_once('.').expect("a dotted name");
+        self.global("builtins.getattr");
+        self.tuple(&[dispatch::object(class, true), Obj::str(name)], None);
+        self.out.push(b'R');
+        self.put(None);
     }
 
     /// `functools.partial(cls.__new__, cls, *args, **kwargs)()`.
@@ -963,7 +1086,13 @@ impl Unpickler<'_> {
         let known = module.starts_with("sympy.")
             || matches!(
                 &*target,
-                "builtins.set" | "builtins.frozenset" | "builtins.getattr" | "functools.partial"
+                "builtins.set"
+                    | "builtins.frozenset"
+                    | "builtins.getattr"
+                    | "builtins.str"
+                    | "functools.partial"
+                    | ARRAY
+                    | ARRAY_AGAIN
             );
         if !known {
             not_ported(format!("unpickling {target}"));

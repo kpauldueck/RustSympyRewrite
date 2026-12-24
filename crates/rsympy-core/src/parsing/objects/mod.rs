@@ -1096,7 +1096,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
     if matches!(o, Obj::Inst(i) if printers::ours(i) || arrays::ours(i)) {
         return true;
     }
-    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
+    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) || module_name(o).is_some() {
         return true;
     }
     if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {

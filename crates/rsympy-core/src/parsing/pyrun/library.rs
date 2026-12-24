@@ -448,6 +448,7 @@ fn copy(o: &Obj, deep: bool) -> Obj {
         | Obj::Float(_)
         | Obj::Bool(_)
         | Obj::Str(_)
+        | Obj::Bytes(_)
         | Obj::None
         | Obj::FrozenSet(_)
         | Obj::Entry(_)

@@ -1080,6 +1080,16 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 not_ported("functools.wraps for what is no Python function");
             };
             function.set_attribute("__name__", dispatch::attribute(f, "__name__"));
+            if let Obj::Lambda(f) = f {
+                // (what was set on it, `__doc__` too)
+                let held = f.attributes.borrow().clone();
+                if !held.iter().any(|(k, _)| k == "__doc__") {
+                    function.set_attribute("__doc__", f.doc());
+                }
+                for (k, v) in held {
+                    function.set_attribute(&k, v);
+                }
+            }
             function.set_attribute("__wrapped__", f.clone());
             g
         }

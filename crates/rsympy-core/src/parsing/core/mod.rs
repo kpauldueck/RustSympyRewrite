@@ -17,6 +17,7 @@ pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
 pub(super) mod pickle;
+mod plain;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
@@ -55,7 +56,11 @@ pub(crate) const AREA: Area = Area {
             .or_else(|| registry::subscript(o, i))
     },
     call_object: registry::call_object,
-    contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
+    contains: |o, x| {
+        sieve::contains(o, x)
+            .or_else(|| rules::contains(o, x))
+            .or_else(|| plain::contains(o, x))
+    },
     ..Area::NONE
 };
 
@@ -63,7 +68,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 17] = [
+    let parts: [Call; 18] = [
         args::call,
         assume::call,
         basics::call,
@@ -75,6 +80,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         ntheory::call,
         odd::call,
         pickle::call,
+        plain::call,
         registry::call,
         rules::call,
         sandbox::call,
@@ -130,6 +136,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         .or_else(|| misc::attribute(o, name))
         .or_else(|| odd::attribute(o, name))
         .or_else(|| stdlib::attribute(o, name))
+        .or_else(|| plain::attribute(o, name))
 }
 
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
@@ -142,6 +149,7 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         .or_else(|| odd::eq(a, b))
         .or_else(|| views::eq(a, b))
         .or_else(|| lra::eq(a, b))
+        .or_else(|| plain::eq(a, b))
 }
 
 /// `a < b` and the others, before [`super::eval::order`]'s own rules.
@@ -158,6 +166,7 @@ pub(super) fn known(path: &str) -> bool {
         args::CLASSES,
         lra::CLASSES,
         odd::CLASSES,
+        plain::CLASSES,
         registry::CLASSES,
         rules::CLASSES,
         sandbox::CLASSES,
