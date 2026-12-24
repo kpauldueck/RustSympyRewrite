@@ -176,7 +176,9 @@ impl CodePrinter {
     fn print_rust_Function(&self, e: &Expr) -> String {
         let args = e.args();
         let Some(known) = self.known_function(e.class_name()) else {
-            // (an `implemented_function`'s `_imp_` would be inlined here)
+            if let Some(new) = super::codeprinter::inlined(e) {
+                return self.print(&new);
+            }
             return self.print_not_supported(e);
         };
         let arg = |i: usize| {

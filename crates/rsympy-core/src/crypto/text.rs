@@ -244,7 +244,10 @@ pub fn hill(msg: &Text, key: &Mat, symbols: Option<&Text>, pad: Option<&str>) ->
         p.resize(p.len() + k - r, fill);
     }
     let key = if pad.is_none() {
-        key.inv_mod(Some(&Int::from(a.len())))
+        if !key.is_square() {
+            raise(ErrorKind::NonSquareMatrixError, "");
+        }
+        crate::matrices::domains::inv_mod(key, &Int::from(a.len()))
     } else {
         key.clone()
     };

@@ -480,7 +480,7 @@ impl Ctx<'_> {
                 if e.is_cls(C::Factorization) {
                     raise(ErrorKind::AttributeError, "predicates");
                 }
-                truth(mex::factorizations::predicate(e.cls()) == Some(pred))
+                truth(mex::named::factor_predicate(e.cls()) == Some(pred))
             }
 
             (IntegerElements, "MatPow") => {

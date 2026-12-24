@@ -1356,7 +1356,7 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 }
 
 /// `a is b`, where that can be told.
-pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
+pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
@@ -1376,6 +1376,11 @@ pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::UndefFunction(x), Obj::UndefFunction(y)) if x == y => {
+            std::sync::Arc::ptr_eq(x, y)
+                || not_ported("whether two equal functions are the same object")
+        }
         (Obj::Int(x), Obj::Int(y)) if x != y => false,
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
         (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
@@ -1652,6 +1657,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
+        Obj::Entry(e) if routes_matrices::class_attribute(e.target, name).is_some() => {
+            routes_matrices::class_attribute(e.target, name).expect("just found")
+        }
         Obj::Entry(e)
             if e.target == "sympy.sets.sets.Interval" && calls::interval_method(name).is_some() =>
         {
@@ -1843,6 +1851,16 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             super::routes_sequences::subscript(e, idx)
         }
         Obj::Expr(e) if e.is_a(Tag::Set) => super::routes_sets::subscript(e, idx),
+        Obj::Expr(e) if e.is_cls(C::DeferredVector) => {
+            let Some(i) = index(idx) else {
+                not_ported("a DeferredVector's component by other than an int");
+            };
+            if i.is_negative() {
+                raise(ErrorKind::IndexError, "DeferredVector index out of range");
+            }
+            let name = e.name().expect("a Symbol has a name");
+            Obj::Expr(crate::symbol::symbol(&format!("{name}[{i}]")))
+        }
         Obj::Expr(e) if !is_plain(e) => routes_gaps::subscript(e, idx)
             .unwrap_or_else(|| not_ported(format!("indexing a {}", e.class_name()))),
         Obj::Dict(d) => {

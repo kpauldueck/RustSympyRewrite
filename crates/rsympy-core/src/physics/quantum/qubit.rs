@@ -374,7 +374,11 @@ fn qubit_to_matrix(qubit: &Obj, format: &Obj) -> Obj {
 
 /// `measure_all(qubit, normalize=normalize)`.
 fn measure_all(m: Mat, normalize: bool) -> Obj {
-    let m = if normalize { m.normalized() } else { m };
+    let m = if normalize {
+        m.normalized(&crate::matrices::simp::iszero)
+    } else {
+        m
+    };
     let size = m.rows().max(m.cols());
     let nqubits = ((size as f64).ln() / 2f64.ln()) as i64;
     let mut results = vec![];
@@ -399,7 +403,11 @@ fn measure_partial(m: Mat, bits: &Obj, normalize: bool) -> Obj {
             .map(|b| small(b).unwrap_or_else(|| type_error("the bit is no integer")))
             .collect(),
     };
-    let m = if normalize { m.normalized() } else { m };
+    let m = if normalize {
+        m.normalized(&crate::matrices::simp::iszero)
+    } else {
+        m
+    };
     let mut output = vec![];
     for outcome in possible_outcomes(&m, &bits) {
         // Calculate probability of finding the specified bits with
@@ -410,7 +418,7 @@ fn measure_partial(m: Mat, bits: &Obj, normalize: bool) -> Obj {
         // probability.
         if probability != s::zero() {
             let next = if normalize {
-                outcome.normalized()
+                outcome.normalized(&crate::matrices::simp::iszero)
             } else {
                 outcome
             };

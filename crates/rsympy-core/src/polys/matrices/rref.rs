@@ -19,7 +19,7 @@ pub fn rref(m: &DomainMatrix, method: &str) -> (DomainMatrix, Vec<usize>) {
     let old = m.fmt();
     let m = m.to_fmt(fmt);
     let (out, pivots) = match method.as_str() {
-        "GJ" => gauss_jordan(&m.to_field()),
+        "GJ" => gauss_jordan(&to_field(&m)),
         "FF" | "CD" => {
             let m = if method == "CD" {
                 m.clear_denoms_rowwise(true).1
@@ -50,7 +50,7 @@ pub fn rref_den(
     let (out, den, pivots) = match method.as_str() {
         "FF" => fraction_free(&m),
         "GJ" => {
-            let (f, pivots) = gauss_jordan(&m.to_field());
+            let (f, pivots) = gauss_jordan(&to_field(&m));
             if keep_domain && f.domain() != m.domain() {
                 let r = f.clear_denoms(true).1;
                 let den = pivot(&r, &pivots);
@@ -73,6 +73,15 @@ pub fn rref_den(
         _ => unknown(&method),
     };
     (out.to_fmt(old), den, pivots)
+}
+
+/// `_to_field(M)`: over the field of the domain, if it has one.
+fn to_field(m: &DomainMatrix) -> DomainMatrix {
+    if m.domain().has_assoc_field() {
+        m.to_field()
+    } else {
+        m.clone()
+    }
 }
 
 fn unknown(method: &str) -> ! {

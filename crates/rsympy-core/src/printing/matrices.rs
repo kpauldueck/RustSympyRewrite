@@ -2,7 +2,7 @@
 
 use super::latex::LatexPrinter;
 use super::precedence::{
-    PREC_ATOM, PREC_MUL, PREC_POW, prec_traditional, precedence, precedence_traditional,
+    PREC_ATOM, PREC_FUNC, PREC_MUL, PREC_POW, prec_traditional, precedence, precedence_traditional,
 };
 use super::repr::ReprPrinter;
 use super::str::{StrPrinter, StrSettings};
@@ -96,6 +96,13 @@ impl StrPrinter {
         Some(match method {
             "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             "_print_MatrixSymbol" => mex::name(e),
+            "_print_DeferredVector" => e.name().expect("a name").to_string(),
+            "_print_ArraySymbol" => self.print(e.arg(0)),
+            "_print_ArrayElement" => {
+                let indices: Vec<String> = e.arg(1).args().iter().map(|i| self.print(i)).collect();
+                let name = self.parenthesize(e.arg(0), PREC_FUNC, true);
+                format!("{name}[{}]", indices.join(", "))
+            }
             "_print_MatrixElement" => format!(
                 "{}[{}, {}]",
                 self.parenthesize(e.arg(0), PREC_ATOM, true),
@@ -261,6 +268,12 @@ impl LatexPrinter {
         Some(match method {
             "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             "_print_MatrixSymbol" => self.print_MatrixSymbol(e),
+            "_print_ArraySymbol" => self.print(e.arg(0)),
+            "_print_ArrayElement" => {
+                let indices: Vec<String> = e.arg(1).args().iter().map(|i| self.print(i)).collect();
+                let name = self.parenthesize(e.arg(0), PREC_FUNC, true);
+                format!("{{{{{name}}}_{{{}}}}}", indices.join(", "))
+            }
             "_print_MatrixElement" => format!(
                 "{{{}}}_{{{},{}}}",
                 self.parenthesize(e.arg(0), PREC_ATOM, true),

@@ -1347,7 +1347,16 @@ pub(super) fn expr_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     let target = match name {
         "cancel" | "factor" => format!("sympy.polys.polytools.{name}"),
         "together" => "sympy.polys.rationaltools.together".to_string(),
-        "apart" => "sympy.polys.partfrac.apart".to_string(),
+        "apart" => {
+            if args.pos.len() > 1 {
+                type_error("apart() takes from 1 to 2 positional arguments");
+            }
+            if super::matobj::is_matrix_expr(e) && !e.is_a(crate::generated::Tag::Symbol) {
+                // (factor_terms and as_numer_denom of a matrix expression)
+                not_ported("apart of a matrix expression");
+            }
+            "sympy.polys.partfrac.apart".to_string()
+        }
         "as_poly" => "sympy.polys.polytools.Poly".to_string(),
         _ => {
             args.bind::<0>([], 0);

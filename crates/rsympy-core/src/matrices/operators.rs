@@ -120,10 +120,10 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
                 _ => unknown(),
             })
         }
+        (Operand::Mat(x), Operand::Expr(y)) if op == "pow" => x.pow_or_expr(y, None),
         (Operand::Mat(x), Operand::Expr(y)) => Operand::Mat(match op {
             "mul" => x.scalar_mul(y),
             "truediv" => x.scalar_mul(&ops::div(&s::one(), y)),
-            "pow" => x.pow(y, None),
             "mod" => x.applyfunc(&mut |e| ops::rem(e, y)),
             "add" | "sub" | "matmul" => unsupported(op, a, b),
             _ if x.cls.is_mutable() => unsupported(op, a, b),

@@ -97,6 +97,11 @@ pub fn matches(pattern: &Expr, expr: &Expr, repl_dict: Option<&Repl>, old: bool)
         C::Tensor | C::WildTensor | C::WildTensorIndex | C::TensMul | C::TensAdd => {
             crate::tensor::wild::matches(pattern, expr, repl_dict, old)
         }
+        C::MatAdd | C::MatMul => {
+            // (Add.matches and Mul.matches take the parts of a matrix
+            // expression for those of a scalar one)
+            not_ported("matching a sum or product of matrices")
+        }
         _ if pattern.is_a(Tag::Atom) => {
             // Atom.matches
             (pattern == expr).then(|| copy(repl_dict))

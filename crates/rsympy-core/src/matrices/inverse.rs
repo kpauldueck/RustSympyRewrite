@@ -1,14 +1,12 @@
 //! `matrices/inverse.py`.
 
+use super::determinant::IsZero;
+use super::domains::inv_dm;
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, simp, special};
-use crate::error::{ErrorKind, catch_any, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
-use crate::parsing::domainmatrix;
-use crate::polys::domains::{ex_domain, to_sympy};
-use crate::polys::matrices::DomainMatrix;
-use rsympy_num::{Int, Rational};
 
 fn not_square() -> ! {
     raise(
@@ -17,34 +15,19 @@ fn not_square() -> ! {
     )
 }
 
-/// `_inv_DM(dM, cancel)`.
-fn inv_dom(m: &DomainMatrix, cancel: bool) -> Mat {
-    let k = m.domain();
-    // RR[a, b, ...] is computed in QQ[a, b, ...]
-    let exact = (!k.is_rr() && !k.is_cc() && !k.is_exact()).then(|| k.get_exact());
-    let work = exact.as_ref().map(|k| m.convert_to(k));
-    let work = work.as_ref().unwrap_or(m);
-    let inverse = catch_any(&[ErrorKind::DMNonInvertibleMatrixError], || {
-        work.inv_den(None)
-    });
-    let Ok((mut inverse, mut den)) = inverse else {
-        non_invertible()
-    };
-    if let Some(exact) = &exact {
-        inverse = inverse.convert_to(k);
-        den = k.convert_from(&den, exact);
-    }
-    if cancel {
-        let inverse = inverse.to_field();
-        domainmatrix::to_matrix(&inverse.div(&den, k))
-    } else {
-        domainmatrix::to_matrix(&inverse).scalar_div(&to_sympy(k, &den))
-    }
-}
-
 impl Mat {
     /// `self.inv(method, try_block_diag=...)`.
     pub fn inv(&self, method: Option<&str>, try_block_diag: bool) -> Mat {
+        self.inv_by(method, try_block_diag, None)
+    }
+
+    /// `self.inv(method, iszerofunc, try_block_diag)` for a function that
+    /// is not `_iszero`.
+    pub fn inv_with(&self, method: Option<&str>, try_block_diag: bool, iszero: IsZero) -> Mat {
+        self.inv_by(method, try_block_diag, Some(iszero))
+    }
+
+    fn inv_by(&self, method: Option<&str>, try_block_diag: bool, given: Option<IsZero>) -> Mat {
         if !self.is_square() {
             not_square();
         }
@@ -52,52 +35,46 @@ impl Mat {
             let blocks: Vec<Mat> = self
                 .get_diag_blocks()
                 .iter()
-                .map(|b| b.inv(method, false))
+                .map(|b| b.inv_by(method, false, given))
                 .collect();
             return special::block_diag(MatClass::Dense, &blocks);
         }
-        let rv = match method {
-            None => match self.rationals() {
-                Some(_) => self.inv_dm(),
-                None => {
-                    let m = domainmatrix::to_dm(self, None, None);
-                    if !m.domain().is_exraw() {
-                        inv_dom(&m, true)
-                    } else if self.cls.is_sparse() {
-                        self.inv(Some("LDL"), false)
-                    } else {
-                        self.inv_ge()
-                    }
-                }
-            },
-            Some("DM") if self.rationals().is_some() => self.inv_dm(),
-            Some("DM" | "DMNC") => {
-                let mut m = domainmatrix::to_dm(self, None, None);
-                if m.domain().is_exraw() {
-                    m = m.convert_to(&ex_domain());
-                }
-                inv_dom(&m, method == Some("DM"))
-            }
-            Some("GE") => self.inv_ge(),
-            Some("LU") => self.inv_lu(),
-            Some("ADJ") => {
-                let d = self.verify_invertible();
+        // (`iszerofunc is _iszero` is asked for no method only)
+        let dm = match method {
+            None if given.is_none() => self.try_dm(false),
+            Some("DM" | "DMNC") => self.try_dm(true),
+            _ => None,
+        };
+        if let Some(dm) = dm {
+            return inv_dm(&dm, method != Some("DMNC")).convert(self.cls);
+        }
+        let iszero = given.unwrap_or(ISZERO);
+        // (`isinstance(M, SparseMatrix)`: an immutable one is none)
+        let default = match self.cls {
+            MatClass::Sparse => "LDL",
+            _ => "GE",
+        };
+        let rv = match method.unwrap_or(default) {
+            "GE" => self.inv_ge(iszero),
+            "LU" => self.inv_lu(iszero),
+            "ADJ" => {
+                let d = self.verify_invertible(iszero);
                 self.adjugate("berkowitz").scalar_div(&d)
             }
-            Some("CH") => {
-                self.verify_invertible();
+            "CH" => {
+                self.verify_invertible(iszero);
                 self.cholesky_solve(&self.eye_like())
             }
-            Some("LDL") => {
-                self.verify_invertible();
+            "LDL" => {
+                self.verify_invertible(iszero);
                 self.ldl_solve(&self.eye_like())
             }
-            Some("QR") => {
-                self.verify_invertible();
+            "QR" => {
+                self.verify_invertible(iszero);
                 self.qr_solve(&self.eye_like())
             }
-            Some("BLOCK") => self.inv_block(),
-            Some(_) => raise(ErrorKind::ValueError, "Inversion method unrecognized"),
+            "BLOCK" => self.inv_block(),
+            _ => raise(ErrorKind::ValueError, "Inversion method unrecognized"),
         };
         rv.convert(self.cls)
     }
@@ -107,14 +84,14 @@ impl Mat {
     }
 
     /// `_verify_invertible(M)`: the determinant.
-    fn verify_invertible(&self) -> Expr {
+    fn verify_invertible(&self, iszero: IsZero) -> Expr {
         if !self.is_square() {
             not_square();
         }
         let d = self.det("berkowitz");
         let zero = simp::equals(&d, &s::zero()).unwrap_or_else(|| {
             let ok = self.rref(ISZERO, SIMPLIFY, true).0;
-            (0..ok.rows()).any(|j| ok.get(j, j).is_zero() == Some(true))
+            (0..ok.rows()).any(|j| iszero(&ok.get(j, j)) == Some(true))
         });
         if zero {
             non_invertible();
@@ -122,20 +99,8 @@ impl Mat {
         d
     }
 
-    /// `_inv_DM(dM)` over ZZ or QQ.
-    fn inv_dm(&self) -> Mat {
-        let n = self.rows();
-        let big = Mat::hstack(MatClass::Dense, &[self.clone(), self.eye_like()]);
-        let (red, pivots) = big.rref(ISZERO, SIMPLIFY, true);
-        if pivots.iter().take(n).enumerate().any(|(i, p)| i != *p) || pivots.len() < n {
-            non_invertible();
-        }
-        let v: Vec<Vec<Rational>> = red.block(0..n, n..2 * n).rationals().expect("Rationals");
-        Mat::from_rationals(MatClass::Dense, n, n, &v)
-    }
-
     /// `_inv_GE(M)`.
-    pub fn inv_ge(&self) -> Mat {
+    pub fn inv_ge(&self, iszero: IsZero) -> Mat {
         if !self.is_square() {
             not_square();
         }
@@ -144,20 +109,20 @@ impl Mat {
             MatClass::Dense,
             &[self.as_mutable(), special::eye(MatClass::Dense, n, n)],
         );
-        let red = big.rref(ISZERO, SIMPLIFY, true).0;
-        if (0..n).any(|j| red.get(j, j).is_zero() == Some(true)) {
+        let red = big.rref(iszero, SIMPLIFY, true).0;
+        if (0..n).any(|j| iszero(&red.get(j, j)) == Some(true)) {
             non_invertible();
         }
         red.block(0..n, n..2 * n)
     }
 
     /// `_inv_LU(M)`.
-    pub fn inv_lu(&self) -> Mat {
+    pub fn inv_lu(&self, iszero: IsZero) -> Mat {
         if !self.is_square() {
             not_square();
         }
         if !self.free_symbols().is_empty() {
-            self.verify_invertible();
+            self.verify_invertible(iszero);
         }
         self.lu_solve(&self.eye_like())
     }
@@ -203,6 +168,39 @@ impl Mat {
         }
     }
 
+    /// `_pinv_diagonalization(M)`.
+    fn pinv_diagonalization(&self) -> Mat {
+        let h = self.adjoint();
+        let tall = self.rows() >= self.cols();
+        let found = catch_any(&[ErrorKind::MatrixError], || {
+            let square = if tall {
+                h.matmul(self)
+            } else {
+                self.matmul(&h)
+            };
+            let (p, d) = square.diagonalize(false, false, true);
+            let d = d.applyfunc(&mut |x| {
+                if x.is_zero() == Some(true) {
+                    s::zero()
+                } else {
+                    simp::invert(x)
+                }
+            });
+            if tall {
+                p.matmul(&d).matmul(&p.adjoint()).matmul(&h)
+            } else {
+                h.matmul(&p).matmul(&d).matmul(&p.adjoint())
+            }
+        });
+        found.unwrap_or_else(|_| {
+            raise(
+                ErrorKind::NotImplementedError,
+                "pinv for rank-deficient matrices where diagonalization of A.H*A fails is not \
+                 supported yet.",
+            )
+        })
+    }
+
     /// `self.pinv(method)`.
     pub fn pinv(&self, method: &str) -> Mat {
         if self.is_zero_matrix() == Some(true) {
@@ -214,44 +212,11 @@ impl Mat {
                 let bp = b.pinv_full_rank();
                 c.pinv_full_rank().matmul(&bp)
             }
-            "ED" => not_ported("Matrix.diagonalize"),
+            "ED" => self.pinv_diagonalization(),
             _ => raise(
                 ErrorKind::ValueError,
                 format!("invalid pinv method '{method}'"),
             ),
         }
-    }
-
-    /// `inv_mod(m)`, where `None` is a modulus that is no integer. SymPy
-    /// inverts over `GF(m)`; the inverse is unique, so the adjugate over the
-    /// integers gives the same one.
-    pub fn inv_mod(&self, m: Option<&Int>) -> Mat {
-        if !self.is_square() {
-            super::non_square();
-        }
-        let Some(m) = m else {
-            raise(
-                ErrorKind::TypeError,
-                "inv_mod: modulus m must be an integer",
-            );
-        };
-        if !m.is_positive() {
-            raise(ErrorKind::ValueError, "modulus must be a positive integer");
-        }
-        if m.is_one() || self.is_empty() || !self.flat().iter().all(|e| e.is_Integer()) {
-            not_ported("inv_mod modulo 1, or of a matrix that is empty or not of integers");
-        }
-        let int = |e: &Expr| e.as_int().expect("integers make integers").clone();
-        let adjugate = self.adjugate("berkowitz");
-        let det = int(&self.det("berkowitz"));
-        let Ok(inverse) = rsympy_ntheory::invert(&det, m) else {
-            non_invertible();
-        };
-        // (dMi.to_Matrix() makes a Matrix for every class)
-        let (rows, cols) = self.shape();
-        Mat::from_fn(MatClass::Dense, rows, cols, |i, j| {
-            let x = &int(&adjugate.get(i, j)) * &inverse;
-            Expr::integer(x.py_mod(m).expect("a positive modulus"))
-        })
     }
 }

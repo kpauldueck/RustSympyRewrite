@@ -434,7 +434,28 @@ fn static_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
     }
 }
 
+/// `MatrixExpr.from_index_summation(expr, first_index, last_index, dimensions)`.
+fn from_index_summation(mut args: Args) -> Obj {
+    let [e, first, last, _] = args.bind(["expr", "first_index", "last_index", "dimensions"], 1);
+    let given = [first, last].into_iter().flatten();
+    let first: Vec<Expr> = given
+        .filter(|o| !matches!(o, Obj::None))
+        .map(|o| sympify_strict(&o))
+        .collect();
+    let array = indexed::convert_indexed_to_array(&sympify_strict(&e.expect("required")), &first);
+    Obj::Expr(to_matrix::convert_array_to_matrix(&array))
+}
+
 pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if name == "from_index_summation"
+        && match obj {
+            Obj::Entry(e) => e.target.starts_with("sympy.matrices.expressions."),
+            Obj::Expr(e) => e.is_a(Tag::MatrixExpr),
+            _ => false,
+        }
+    {
+        return Ok(from_index_summation(args));
+    }
     let e = match obj {
         Obj::Entry(e) => {
             return match e

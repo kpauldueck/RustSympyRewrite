@@ -15,6 +15,7 @@ use crate::accumbounds;
 use crate::basic::{self, SubsArgs};
 use crate::concrete;
 use crate::containers;
+use crate::ctx;
 use crate::derivative;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -127,7 +128,8 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         return true;
     }
     match name {
-        "doit" | "as_dummy" => true,
+        "rewrite" | "doit" | "as_dummy" => true,
+        "refine" => e.is_a(Tag::Basic),
         // Basic's, which routes::call_method knows; the containers and sets
         // that have one of their own are below
         "atoms" | "compare" | "dummy_eq" | "find" | "has" | "has_free" | "has_xfree" | "match"
@@ -185,6 +187,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let options = calls::derivative_options(&mut args);
             expr(derivative::diff_with(e, &variables(&args.pos), options))
         }
+        "refine" => expr(super::routes_assumptions::refine_method(e, &mut args)),
         "as_dummy" => {
             none(&mut args);
             expr(if e.is_a(Tag::Symbol) {
@@ -581,12 +584,27 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "name" | "__name__" => Obj::str(&f.name),
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
             "_diff_wrt" => Obj::Bool(false),
+            "_imp_" => f.implementation.as_ref()?.object(),
             _ => return None,
         });
     }
     let Obj::Entry(entry) = obj else {
         return None;
     };
+    if entry.target == "sympy.core.add.global_parameters" {
+        return Some(Obj::Bool(match name {
+            "exp_is_pow" => ctx::exp_is_pow(),
+            "evaluate" => ctx::evaluate(),
+            "distribute" => ctx::distribute(),
+            _ => return None,
+        }));
+    }
+    if entry.target == "sympy.matrices.utilities._dotprodsimp_state" && name == "state" {
+        return Some(crate::matrices::simp::dotprodsimp_state().map_or(Obj::None, Obj::Bool));
+    }
+    if name == "from_index_summation" && entry.target.starts_with("sympy.matrices.expressions.") {
+        return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    }
     routes_misc::class_attribute(eval::basic_class(entry)?, name)
 }
 

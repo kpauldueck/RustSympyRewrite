@@ -255,6 +255,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Wild",
     },
+    // DeferredVector
+    CompareInfo {
+        class_key: (2, 0, "DeferredVector"),
+        sort_key: "Symbol.sort_key",
+        hashable_content: "Symbol._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Atom._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_DeferredVector",
+    },
     // Add
     CompareInfo {
         class_key: (3, 1, "Add"),

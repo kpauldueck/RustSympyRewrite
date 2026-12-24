@@ -70,6 +70,18 @@ pub fn symbol_with(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Symbol, name, assumptions, None)
 }
 
+/// `DeferredVector(name, **assumptions)`.
+pub fn deferred_vector(name: &str, assumptions: &[(AssumptionKey, bool)]) -> Expr {
+    make_symbol(
+        C::DeferredVector,
+        name,
+        assumptions.to_vec(),
+        None,
+        None,
+        None,
+    )
+}
+
 /// `Symbol(name, **assumptions)` with any keywords.
 pub fn symbol_keys(name: &str, assumptions: &[(AssumptionKey, bool)]) -> Expr {
     make_symbol(C::Symbol, name, assumptions.to_vec(), None, None, None)

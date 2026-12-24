@@ -44,6 +44,7 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "_print_Symbol",
     "_print_Symbol",
     "_print_Symbol",
+    "_print_Symbol",
     "_print_Add",
     "_print_Mul",
     "_print_Pow",

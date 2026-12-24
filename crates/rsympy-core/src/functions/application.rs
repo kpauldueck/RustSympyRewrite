@@ -17,6 +17,7 @@ use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData, WildFunctionData, WildFunctionName};
 use crate::facts::{Fact, Kb};
+use crate::functions::implementation::Implementation;
 use crate::functions::{Head, hook_owner};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_compare::{
@@ -345,6 +346,9 @@ pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Opti
     };
     if func.is_empty() {
         // Fall-back evaluation
+        if let Some(imp) = e.undef_data().and_then(|u| u.implementation.as_ref()) {
+            return imp.evalf(e.args(), prec);
+        }
         let imp = hook_owner(h, Hook::Imp);
         if !imp.is_empty() {
             not_ported(format!("{imp}._imp_"));
@@ -509,7 +513,16 @@ fn make_undefined(name: &str, kwargs: Kb, nargs: Option<NargsArg>) -> Arc<UndefD
         kwargs,
         assumptions,
         nargs,
+        implementation: None,
     })
+}
+
+/// `UndefinedFunction(f.__name__, _imp_=staticmethod(implementation),
+/// **f._kwargs)`.
+pub fn implemented(f: &Arc<UndefData>, implementation: Implementation) -> Arc<UndefData> {
+    let mut f = (**f).clone();
+    f.implementation = Some(implementation);
+    Arc::new(f)
 }
 
 impl Head for Arc<UndefData> {

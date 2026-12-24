@@ -392,7 +392,7 @@ pub fn elementwise(function: &Expr, element: &Expr) -> Expr {
 }
 
 /// `e._get_function_fdiff()`, as the Lambda the constructors make of it.
-pub(super) fn function_fdiff(function: &Expr) -> Expr {
+pub(crate) fn function_fdiff(function: &Expr) -> Expr {
     let d = symbol::dummy(Some("d"), &[]);
     let fdiff = lambda::call(function, std::slice::from_ref(&d)).diff(&d);
     if fdiff.is_a(Tag::Function) {

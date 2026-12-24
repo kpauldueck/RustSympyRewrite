@@ -174,14 +174,6 @@ pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Exp
     let array = |i: &Expr| {
         i.is_cls(C::Tuple) || i.is_a(Tag::NDimArray) || crate::matrices::expressions::is_matrix(i)
     };
-    if let [v] = variables
-        && expr.is_a(Tag::MatrixExpr)
-        && options.evaluate
-        && v.is_Symbol()
-        && !v.is_a(Tag::MatrixExpr)
-    {
-        return crate::matrices::expressions::derivatives::diff_by(expr, variables);
-    }
     let by_array = variables.iter().any(|i| {
         if i.is_cls(C::Tuple) {
             match i.args().first() {
@@ -369,6 +361,9 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             if c.is_positive() != Some(true) || vfree.is_empty() {
                 continue;
             }
+            if v.is_a(Tag::MatrixExpr) && cls == C::ArrayDerivative {
+                break;
+            }
             let absent = if v.is_cls(C::AppliedUndef) {
                 // these match exactly since
                 // x.diff(f(x)) == g(x).diff(f(x)) == 0
@@ -452,6 +447,7 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
             eval_derivative_n_times(&expr, &v, count)
         };
         if let Some(o) = &obj
+            && o.is_a(Tag::Expr)
             && o.is_zero() == Some(true)
         {
             return o.clone();
@@ -846,7 +842,7 @@ fn derivative_eval_derivative(e: &Expr, v: &Expr) -> Expr {
         if is_derivative(&dedv) {
             let mut vc = e.args()[1..].to_vec();
             vc.extend_from_slice(&dedv.args()[1..]);
-            return construct(dedv.cls(), dedv.arg(0), &vc, UNEVALUATED);
+            return canonical(&construct(dedv.cls(), dedv.arg(0), &vc, UNEVALUATED));
         }
         // dedv (d(self.expr)/dv) could have simplified things such that the
         // derivative wrt things in self.variables can now be done. Thus,
@@ -974,7 +970,15 @@ pub fn doit(d: &Expr, hints: &Hints) -> Expr {
         simplify,
     };
     let rv = construct(d.cls(), &expr, &d.args()[1..], options);
-    if rv != *d && has(&rv, &[Pattern::Class(C::Derivative)]) {
+    if rv != *d
+        && has(
+            &rv,
+            &[
+                Pattern::Class(C::Derivative),
+                Pattern::Class(C::ArrayDerivative),
+            ],
+        )
+    {
         return rv.doit(&hints);
     }
     rv

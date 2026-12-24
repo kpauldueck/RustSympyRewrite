@@ -64,6 +64,8 @@ pub(super) fn type_name(o: &Obj) -> &'static str {
 pub(super) fn elem(k: &Dom, a: El) -> Obj {
     match a {
         El::Int(n) => Obj::Int(n),
+        // (a matrix over ZZ may hold one)
+        a @ El::Rat(_) => Obj::Elem(Rc::new((Dom::QQ, a))),
         El::Ex(_) if k.is_exraw() => Obj::Expr(ex(&a)),
         a => Obj::Elem(Rc::new((k.clone(), a))),
     }
@@ -311,6 +313,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
             }
             a => k.convert_from(&convert(&Dom::QQ, a), &Dom::QQ),
         },
+        Dom::Ext(_) => not_ported("an element of a FiniteExtension"),
         Dom::Poly(r) => return ring_new(r, one()),
         Dom::Frac(r) => return field_new(r, one()),
         Dom::EX(_) => match one() {
@@ -526,6 +529,7 @@ fn method(op: Kind, own: &Obj, other: &Obj, reflected: bool) -> Option<Obj> {
                 Dom::Frac(_) => field_method(op, k, a, other, reflected),
                 Dom::EX(_) => ex_method(op, k, a, other, reflected),
                 Dom::Alg(_) => alg_method(op, k, a, other, reflected),
+                Dom::Ext(_) => not_ported("operators of ExtensionElement"),
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }
         }
@@ -1212,7 +1216,11 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
         Obj::Ring(r) => Some(matches!(other, Obj::Ring(s) if r == s)),
         Obj::Field(r) => Some(matches!(other, Obj::Field(s) if r == s)),
         Obj::Order(r) => Some(matches!(other, Obj::Order(s) if r == s)),
-        Obj::Options(_) => not_ported("comparing Options"),
+        Obj::Options(x) => match other {
+            Obj::Options(y) => Some(x == y),
+            Obj::Dict(_) => not_ported("comparing Options with a dict"),
+            _ => Some(false),
+        },
         Obj::Dmp(p) => match other {
             Obj::Dmp(q) => Some(p.py_eq(q)),
             _ => Some(false),
@@ -1303,6 +1311,10 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
                 Dom::Alg(_) => match other {
                     Obj::Elem(e) if e.0 == *k => Some(e.1 == *a),
                     o => Some(k.convert_from(&try_convert(&Dom::QQ, o)?, &Dom::QQ) == *a),
+                },
+                Dom::Ext(_) => match other {
+                    Obj::Elem(e) => Some(**e == **x),
+                    _ => None,
                 },
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }

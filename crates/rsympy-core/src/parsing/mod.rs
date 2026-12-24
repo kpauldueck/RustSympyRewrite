@@ -15,13 +15,15 @@
 
 pub(crate) mod areas;
 pub(crate) mod calls;
-pub(crate) mod domainmatrix;
+pub mod domainmatrix;
 mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod generated_objects;
 mod lexer;
+mod mateig;
 pub mod matobj;
+mod matobj_more;
 mod matrix_tools;
 pub(crate) mod numberfields;
 mod poly_dense;

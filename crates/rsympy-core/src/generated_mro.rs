@@ -24,6 +24,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // Symbol
     &["Dummy", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // Dummy
     &["Wild", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // Wild
+    &["DeferredVector", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "NotIterable", "object"], // DeferredVector
     &["Add", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // Add
     &["Mul", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // Mul
     &["Pow", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Pow

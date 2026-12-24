@@ -202,6 +202,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // DeferredVector
+    PrintInfo {
+        repr_print: "_print_Symbol",
+        latex_print: "_print_Symbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // Add
     PrintInfo {
         repr_print: "_print_Add",

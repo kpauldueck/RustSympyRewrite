@@ -24,7 +24,7 @@ use crate::exprtools;
 use crate::functions;
 use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
 use crate::logic::boolalg;
-use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
+use crate::matching::{Repl, ReplaceOptions, ReplaceQuery, ReplaceValue};
 use crate::numbers::{self, s};
 use crate::printing::latex::{LatexSettings, latex_obj};
 use crate::printing::repr::{ReprSettings, srepr_obj};
@@ -271,7 +271,10 @@ pub(super) fn class_named(cls: C) -> Obj {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
-        _ => super::dispatch::object(CLASSES[cls as usize].path, true),
+        _ => dispatch::hidden_class(name).unwrap_or_else(|| match CLASSES[cls as usize].path {
+            "" => not_ported(format!("the class {name} as an object")),
+            path => dispatch::object(path, true),
+        }),
     }
 }
 
@@ -707,6 +710,35 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
                 factor,
             ))
         }
+        "sympy.core.function.arity" => {
+            let [cls] = args.bind(["cls"], 1);
+            match cls.expect("required") {
+                Obj::Lambda(f) => f.sympy_arity(),
+                // (for a class without nargs of its own they are the arity)
+                Obj::Entry(e) if e.target == "sympy.functions.elementary.exponential.log" => {
+                    let n = functions::head(C::Log).class_nargs().expect("one or two");
+                    Obj::tuple(n.into_iter().map(|n| Obj::Int(n.into())).collect())
+                }
+                _ => not_ported("the arity of a class"),
+            }
+        }
+        "sympy.utilities.lambdify.implemented_function" => {
+            use functions::implementation::Implementation;
+            let [f, implementation] = args.bind(["symfunc", "implementation"], 2);
+            let f = match f.expect("required") {
+                Obj::UndefFunction(f) => f,
+                Obj::Str(name) => functions::undefined_function(&name, &[]),
+                _ => raise(
+                    ErrorKind::ValueError,
+                    "symfunc should be either a string or an UndefinedFunction instance.",
+                ),
+            };
+            let implementation = Implementation::new(&implementation.expect("required"));
+            if f.implementation.is_some() {
+                type_error("got multiple values for keyword argument '_imp_'");
+            }
+            Obj::UndefFunction(functions::application::implemented(&f, implementation))
+        }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
             count_ops(&e.expect("required"), flag(visual, false))
@@ -952,11 +984,21 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            if given(keys).is_some() || !flag(default, true) {
-                not_ported("ordered with keys");
-            }
             let seq = seq.expect("required");
-            let warn = flag(warn, false);
+            let (default, warn) = (flag(default, true), flag(warn, false));
+            let keys = given(keys).filter(Obj::truthy);
+            if keys.is_some() || !default {
+                let keys = match keys {
+                    None => vec![],
+                    Some(Obj::List(l)) => l.borrow().clone(),
+                    Some(Obj::Tuple(t)) => t.to_vec(),
+                    Some(f) => vec![f],
+                };
+                let items = dispatch::iterate(&seq);
+                return Ok(Obj::list(super::routes_core::ordered_by(
+                    items, &keys, default, warn,
+                )));
+            }
             if warn
                 || dispatch::iterate(&seq)
                     .iter()
@@ -1444,6 +1486,13 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&text));
             }
+            if let Obj::Expr(e) = &o
+                && e.is_cls(C::DeferredVector)
+                && name == "repr"
+            {
+                let name = e.name().expect("a Symbol has a name");
+                return Ok(Obj::str(&format!("DeferredVector('{name}')")));
+            }
             if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),
@@ -1588,7 +1637,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o if let Some(q) = super::polyobj::rational(&o) => {
                 Obj::Int(q.numer().div_rem_trunc(q.denom()).expect("not zero").0)
             }
-            o => not_ported(format!("int() of a {}", type_name(&o))),
+            Obj::Elem(e) if let rsympy_poly::El::Ff(n) = e.1.clone() => Obj::Int(n),
+            o => match index(&o) {
+                Some(i) => Obj::Int(i),
+                None => not_ported(format!("int() of a {}", type_name(&o))),
+            },
         },
         "float" | "complex" => match one(&args) {
             Obj::Expr(e) if e.is_a(Tag::Expr) && is_plain(&e) => {
@@ -1659,6 +1712,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             [o, Obj::Str(name)] if let Some(v) = super::domainmatrix::hasattr(o, name) => {
                 Obj::Bool(v)
+            }
+            [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
+                Obj::Bool(f.implementation.is_some())
             }
             _ => not_ported("hasattr of this object"),
         },
@@ -1986,6 +2042,7 @@ fn split_ranges(name: &str) -> Vec<String> {
 
 /// The methods of [`call_method`]. Sorted by what they do, not by name.
 pub(crate) const METHODS: &[&str] = &[
+    "sort_key",
     "adjoint",
     "apart",
     "args_cnc",
@@ -2129,6 +2186,15 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             none(&mut args);
             expr(e.adjoint())
         }
+        "sort_key" => {
+            let [order] = args.bind(["order"], 0);
+            let order = match given(order) {
+                None => None,
+                Some(Obj::Str(t)) => Some(t.to_string()),
+                Some(_) => not_ported("sort_key with this order"),
+            };
+            super::objects::default_sort_key(&expr(e.clone()), order.as_deref())
+        }
         "dummy_eq" => {
             let [other, symbol] = args.bind(["other", "symbol"], 1);
             let symbol = given(symbol).map(|s| sympify_expr(&s));
@@ -2240,9 +2306,21 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "atoms" => {
             args.no_more_keywords();
             // types = tuple([t if isinstance(t, type) else type(t) ...])
+            // (the type of a Python value is the type of no part)
+            let foreign = |o: &&Obj| {
+                index(o).is_some() && o.as_expr().is_none()
+                    || matches!(
+                        o,
+                        Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::Matrix(_)
+                    )
+            };
+            if !args.pos.is_empty() && args.pos.iter().all(|o| foreign(&o)) {
+                return Obj::Set(Rc::new(vec![]));
+            }
             let types: Vec<Pattern> = args
                 .pos
                 .iter()
+                .filter(|o| !foreign(o))
                 .map(|o| match pattern(o) {
                     Pattern::Expr(x) => Pattern::type_of(&x),
                     p => p,
@@ -2378,9 +2456,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "replace" => {
             let [q, v, map, simultaneous, exact] =
                 args.bind(["query", "value", "map", "simultaneous", "exact"], 2);
-            let options = crate::matching::ReplaceOptions {
+            let options = ReplaceOptions {
                 simultaneous: flag(simultaneous, true),
-                exact: given(exact).map(|x| x.truthy()),
+                exact: given(exact).map(|v| v.truthy()),
             };
             let (q, v) = (q.expect("required"), v.expect("required"));
             if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {

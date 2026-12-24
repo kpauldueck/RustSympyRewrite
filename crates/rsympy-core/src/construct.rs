@@ -154,7 +154,11 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             });
             crate::functions::lambda::lambda(&sig, &body)
         }
-        C::Derivative | C::ArrayDerivative => match args.split_first() {
+        C::Derivative => match args.split_first() {
+            Some((expr, vars)) => crate::derivative::derivative(expr, vars),
+            None => missing_arguments(e),
+        },
+        C::ArrayDerivative => match args.split_first() {
             Some((expr, vars)) => {
                 crate::derivative::construct(e.cls(), expr, vars, crate::derivative::UNEVALUATED)
             }

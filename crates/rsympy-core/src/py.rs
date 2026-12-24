@@ -82,6 +82,19 @@ impl PyIntSet {
         }
     }
 
+    /// `set(d)` of a `dict` with these `len` keys: the table is made large
+    /// enough at once.
+    pub fn from_dict(len: usize, keys: impl Iterator<Item = rsympy_num::Int>) -> Self {
+        let mut s = PyIntSet::new();
+        if len * 5 >= (SET_MINSIZE - 1) * 3 {
+            s.resize(len * 2);
+        }
+        for k in keys {
+            s.add(k);
+        }
+        s
+    }
+
     pub fn len(&self) -> usize {
         self.used
     }

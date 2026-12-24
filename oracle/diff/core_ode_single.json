@@ -19325,6 +19325,108 @@
    "out": {
     "str": "New_(1, 'sympy.solvers.ode.single.SecondNonlinearAutonomousConserved', None, {'ode_problem': New_(2, 'sympy.solvers.ode.single.SingleODEProblem', None, {'eq': Add(Pow(Symbol('x'), Integer(2)), Pow(Function('f')(Symbol('x')), Integer(2)), Mul(Integer(-2), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Function('f')(Symbol('x')))), 'func': Function('f')(Symbol('x')), 'sym': Symbol('x'), 'prep': True, 'params': {'xi': None, 'eta': None}, '__order': 1}), '_matched': False})"
    }
+  },
+  {
+   "op": "matches",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Function('f')(Symbol('x'))), Mul(Float('0.5', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))))"
+    },
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    },
+    {
+     "str": "2nd_linear_bessel"
+    }
+   ],
+   "out": {
+    "str": "New_(1, 'sympy.solvers.ode.single.SecondLinearBessel', None, {'ode_problem': New_(2, 'sympy.solvers.ode.single.SingleODEProblem', None, {'eq': Add(Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Function('f')(Symbol('x'))), Mul(Float('0.5', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1))))), 'func': Function('f')(Symbol('x')), 'sym': Symbol('x'), 'prep': True, 'params': {'xi': None, 'eta': None}, '__order': 2, '__eq_high_order_free': Add(Mul(Integer(-1), Function('f')(Symbol('x'))), Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Pow(Symbol('x'), Integer(2)), Function('f')(Symbol('x'))), Mul(Float('0.5', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))))}), 'rn': {'n': Integer(1), 'a4': Integer(1), 'd4': Integer(1), 'c4': Float('0.5', precision=53), 'b4': Integer(0)}, '_matched': True})"
+   }
+  },
+  {
+   "op": "solve",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Function('f')(Symbol('x'))), Mul(Float('0.5', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))))"
+    },
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    },
+    {
+     "str": "2nd_linear_bessel"
+    }
+   ],
+   "out": {
+    "str": "Equality(Function('f')(Symbol('x')), Mul(Pow(Symbol('x'), Rational(1, 4)), Add(Mul(Symbol('C1'), besselj(Float('1.0307764064044151', precision=53), Symbol('x'))), Mul(Symbol('C2'), bessely(Float('1.0307764064044151', precision=53), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "matches",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Integer(-9), Mul(Integer(4), Pow(Symbol('x'), Integer(2)))), Function('f')(Symbol('x'))), Mul(Float('1.7', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))))"
+    },
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    },
+    {
+     "str": "2nd_linear_bessel"
+    }
+   ],
+   "out": {
+    "str": "New_(1, 'sympy.solvers.ode.single.SecondLinearBessel', None, {'ode_problem': New_(2, 'sympy.solvers.ode.single.SingleODEProblem', None, {'eq': Add(Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Integer(-9), Mul(Integer(4), Pow(Symbol('x'), Integer(2)))), Function('f')(Symbol('x'))), Mul(Float('1.7', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1))))), 'func': Function('f')(Symbol('x')), 'sym': Symbol('x'), 'prep': True, 'params': {'xi': None, 'eta': None}, '__order': 2, '__eq_high_order_free': Add(Mul(Integer(-9), Function('f')(Symbol('x'))), Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Integer(4), Pow(Symbol('x'), Integer(2)), Function('f')(Symbol('x'))), Mul(Float('1.7', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))))}), 'rn': {'n': Integer(3), 'a4': Integer(2), 'd4': Integer(1), 'c4': Float('1.7', precision=53), 'b4': Integer(0)}, '_matched': True})"
+   }
+  },
+  {
+   "op": "solve",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Integer(-9), Mul(Integer(4), Pow(Symbol('x'), Integer(2)))), Function('f')(Symbol('x'))), Mul(Float('1.7', precision=53), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))))"
+    },
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    },
+    {
+     "str": "2nd_linear_bessel"
+    }
+   ],
+   "out": {
+    "str": "Equality(Function('f')(Symbol('x')), Mul(Pow(Symbol('x'), Rational(-3152519739159347, 9007199254740992)), Add(Mul(Symbol('C1'), besselj(Float('3.0203476621077914', precision=53), Mul(Integer(2), Symbol('x')))), Mul(Symbol('C2'), bessely(Float('3.0203476621077914', precision=53), Mul(Integer(2), Symbol('x')))))))"
+   }
+  },
+  {
+   "op": "matches",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))), Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Float('-0.25', precision=53), Pow(Symbol('x'), Integer(2))), Function('f')(Symbol('x'))))"
+    },
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    },
+    {
+     "str": "2nd_linear_bessel"
+    }
+   ],
+   "out": {
+    "str": "New_(1, 'sympy.solvers.ode.single.SecondLinearBessel', None, {'ode_problem': New_(2, 'sympy.solvers.ode.single.SingleODEProblem', None, {'eq': Add(Mul(Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))), Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Float('-0.25', precision=53), Pow(Symbol('x'), Integer(2))), Function('f')(Symbol('x')))), 'func': Function('f')(Symbol('x')), 'sym': Symbol('x'), 'prep': True, 'params': {'xi': None, 'eta': None}, '__order': 2, '__eq_high_order_free': Add(Mul(Float('-0.25', precision=53), Function('f')(Symbol('x'))), Mul(Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))), Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Pow(Symbol('x'), Integer(2)), Function('f')(Symbol('x'))))}), 'rn': {'n': Float('0.5', precision=53), 'a4': Float('1.0', precision=53), 'd4': Integer(1), 'c4': Integer(1), 'b4': Integer(0)}, '_matched': True})"
+   }
+  },
+  {
+   "op": "solve",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))), Mul(Pow(Symbol('x'), Integer(2)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))), Mul(Add(Float('-0.25', precision=53), Pow(Symbol('x'), Integer(2))), Function('f')(Symbol('x'))))"
+    },
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    },
+    {
+     "str": "2nd_linear_bessel"
+    }
+   ],
+   "out": {
+    "str": "Equality(Function('f')(Symbol('x')), Add(Mul(Symbol('C1'), besselj(Float('0.5', precision=53), Mul(Float('1.0', precision=53), Symbol('x')))), Mul(Symbol('C2'), bessely(Float('0.5', precision=53), Mul(Float('1.0', precision=53), Symbol('x'))))))"
+   }
   }
  ]
 }

@@ -53,6 +53,12 @@ fn assumed(o: Option<Obj>) -> Expr {
     o.map_or_else(s::true_, |o| sympify_expr(&o))
 }
 
+/// `e.refine(assumption=True)`.
+pub(super) fn refine_method(e: &Expr, args: &mut Args) -> Expr {
+    let [a] = args.bind(["assumption"], 0);
+    refine::refine(e, &assumed(a))
+}
+
 /// The context argument: the `global_assumptions` by default.
 fn context(o: Option<Obj>) -> Vec<Expr> {
     match o {
