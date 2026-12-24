@@ -727,6 +727,7 @@ def record_file(path, root, limit):
     """The lines of one test file's shard."""
     rel = path.relative_to(root).as_posix()
     modname = "sympy." + rel[:-3].replace("/", ".")
+    codec.for_file(rel)
     found = test_functions(path)
     error = module = None
     try:

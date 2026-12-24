@@ -66,6 +66,21 @@ import exprenc
 
 MAX_TEXT = 200_000
 
+# Whether numpy's arrays, simple lambdas and the functions `lambdify` returned
+# are written down (see `numeric.py`): only in the files that need them.
+NUMERIC = False
+
+
+def for_file(rel):
+    """Sets the module up for a test file."""
+    global NUMERIC, MAX_TEXT
+    if rel.startswith(("plotting/tests/", "physics/control/tests/test_control_plots")):
+        import numeric
+        if numeric.np is not None:
+            NUMERIC, MAX_TEXT = numeric, 4_000_000
+            numeric.watch_lambdify()
+
+
 
 class Unencodable(Exception):
     """No faithful text for this value; `str(exc)` says why."""
@@ -171,6 +186,8 @@ class _Text(exprenc._Encoder):
     `codec`, objects may also be written with their state (`New_`)."""
 
     def _print(self, expr, **kwargs):
+        if NUMERIC and (text := NUMERIC.text(expr, self)) is not None:
+            return text
         if self.codec is None or type(expr) in _PLAIN:
             return self._constructor(expr, **kwargs)
         if type(expr) in _CONTAINERS:
@@ -691,6 +708,9 @@ def _namespace():
     for name in ("ImmutableDenseNDimArray", "MutableDenseNDimArray",
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = array(getattr(sp, name))
+    if NUMERIC:
+        ns.update(numpy=_Dotted("numpy"), Lambda_=NUMERIC.make_lambda,
+                  Lambdified_=NUMERIC.make_lambdified)
     ns.update(
         sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
         EXRAW=EXRAW, GF_=lambda p, sym: GF(p, symmetric=sym),
@@ -754,6 +774,9 @@ def _new(n, path, base, attributes):
     """`base` and `attributes` are functions (see `_Lazy`): the object must
     exist before what refers back to it."""
     if n in OBJECTS:
+        return OBJECTS[n]
+    if path == "numpy.ndarray":
+        OBJECTS[n] = NUMERIC.array(*base())
         return OBJECTS[n]
     cls = resolve(path) if isinstance(path, str) else path
     if n in OBJECTS:  # (made while its class was)
@@ -899,7 +922,7 @@ def _same(a, b):
         # each RR and CC makes its own mpf and mpc classes
         return type(a).__module__ == type(b).__module__ == "mpmath.ctx_mp_python" \
             and type(a).__name__ == type(b).__name__
-    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf)):
+    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf)) or NUMERIC and NUMERIC.is_value(a):
         return True  # (nan; the text comparison decides)
     r = a == b
     return r is True or (r is not False and bool(r) is True)
@@ -1088,6 +1111,8 @@ class Codec:
                     sp.core.function.AppliedUndef,):
                 raise Unencodable("a class defined in the test file")
             return {"expr": self.text(v)}
+        if NUMERIC and (j := NUMERIC.encode(v)) is not None:
+            return j
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
             name = global_name(v)
             if name is not None:
