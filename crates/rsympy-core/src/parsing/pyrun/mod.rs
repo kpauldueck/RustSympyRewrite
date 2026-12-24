@@ -148,6 +148,9 @@ impl Closure {
     }
 }
 
+/// Names and their values.
+pub type Bindings = Vec<(String, Obj)>;
+
 /// A function of SymPy that returns functions of its own, with the arguments
 /// that it and they were given so far.
 pub struct Native {
@@ -241,7 +244,7 @@ impl Native {
 
     /// If it is one of [`Self::returned`]: the module and qualified name, and
     /// what it captured.
-    pub fn place(&self) -> Option<(&'static str, String, Vec<(String, Obj)>)> {
+    pub fn place(&self) -> Option<(&'static str, String, Bindings)> {
         let (module, target, inner, names) = Self::RETURNED.iter().find(|r| r.1 == self.target)?;
         if names.len() > self.captured.len() {
             return None;

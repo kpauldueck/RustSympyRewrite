@@ -19,7 +19,7 @@ use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
 use crate::polys::matrices::sdm::Sdm;
 use crate::polys::matrices::{DomainMatrix, Rep, Shape};
-use crate::polys::options::Value;
+use crate::polys::options::{Extension, Value};
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
@@ -802,6 +802,12 @@ fn write_option(out: &mut String, v: Value) {
         }
         Value::Str(t) => {
             let _ = write!(out, "'{t}'");
+        }
+        Value::Extension(Extension::True) => out.push_str("True"),
+        Value::Extension(Extension::Of(v)) => {
+            let mut v: Vec<String> = v.iter().map(super::encode).collect();
+            v.sort();
+            let _ = write!(out, "Set_([{}])", v.join(", "));
         }
         Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
     }

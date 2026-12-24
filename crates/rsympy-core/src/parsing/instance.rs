@@ -33,7 +33,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::plotting::numeric;
-use crate::polys::options::Value;
+use crate::polys::options::{Extension, Value};
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -640,6 +640,10 @@ fn option_items(opt: &crate::polys::options::Options) -> Vec<(Obj, Obj)> {
         Value::Order(o) => Obj::Order(o.clone()),
         Value::Int(n) => Obj::Int(n.clone()),
         Value::Str(t) => Obj::str(t),
+        Value::Extension(Extension::True) => Obj::Bool(true),
+        Value::Extension(Extension::Of(v)) => {
+            Obj::Set(Rc::new(v.iter().cloned().map(Obj::Expr).collect()))
+        }
     };
     let items = opt.items().into_iter();
     items.map(|(k, v)| (Obj::str(k), value(v))).collect()

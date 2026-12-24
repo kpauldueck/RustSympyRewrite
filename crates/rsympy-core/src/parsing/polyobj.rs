@@ -1246,7 +1246,7 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
         Obj::Order(r) => Some(matches!(other, Obj::Order(s) if r == s)),
         Obj::Options(x) => match other {
             Obj::Options(y) => Some(x == y),
-            Obj::Dict(_) => not_ported("comparing Options with a dict"),
+            Obj::Dict(_) => Some(eval::py_eq(&super::instance::options_dict(x), other)),
             _ => Some(false),
         },
         Obj::Dmp(p) => match other {

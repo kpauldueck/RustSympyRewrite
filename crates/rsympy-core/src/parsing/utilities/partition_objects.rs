@@ -116,6 +116,9 @@ fn multiplicities(o: Option<Obj>) -> Vec<i64> {
     v
 }
 
+/// What goes through the states, and gives each to a function.
+type Walk<'a> = dyn FnMut(&mut State, &mut dyn FnMut(&State)) + 'a;
+
 fn required(o: Option<Obj>) -> Obj {
     o.expect("a required argument")
 }
@@ -124,7 +127,7 @@ fn method(owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Ob
     if owner == COMPONENT {
         return part_method(name, obj, args);
     }
-    let states = |f: &mut dyn FnMut(&mut State, &mut dyn FnMut(&State))| {
+    let states = |f: &mut Walk<'_>| {
         let mut out = Vec::new();
         on_state(obj, |s| f(s, &mut |s| out.push(state_list(s))));
         generator(out)

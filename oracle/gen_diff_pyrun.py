@@ -14,6 +14,11 @@ from sympy.core.decorators import call_highest_priority
 from sympy.core.operations import AssocOp, LatticeOp
 from sympy.multipledispatch.conflict import (
     ambiguous, consistent, ordering, super_signature, supercedes)
+from sympy.ntheory.continued_fraction import continued_fraction_reduce
+from sympy.polys.densebasic import dmp_apply_pairs, dup_apply_pairs
+from sympy.polys.orderings import ProductOrder, monomial_key
+from sympy.polys.puiseux import puiseux_ring
+from sympy.polys import ring_series
 
 from exprenc import value, write
 from gen_diff_evaluator import run
@@ -25,7 +30,11 @@ NAMES = dict(
     LatticeOp=LatticeOp, AssocOp=AssocOp, cached_property=cached_property,
     call_highest_priority=call_highest_priority, refine=sp.refine, sstr=sp.sstr, srepr=sp.srepr,
     ambiguous=ambiguous, consistent=consistent, ordering=ordering, super_signature=super_signature,
-    supercedes=supercedes)
+    supercedes=supercedes, puiseux_ring=puiseux_ring, QQ=sp.QQ, ZZ=sp.ZZ, Poly=sp.Poly, roots=sp.roots,
+    monomial_key=monomial_key, ProductOrder=ProductOrder, dup_apply_pairs=dup_apply_pairs,
+    dmp_apply_pairs=dmp_apply_pairs, continued_fraction_reduce=continued_fraction_reduce)
+SERIES = "rs_mul rs_square rs_pow rs_trunc rs_series_inversion rs_nth_root rs_exp rs_log rs_sin rs_cos rs_tan rs_atan rs_is_puiseux"
+NAMES |= {n: getattr(ring_series, n) for n in SERIES.split()}
 
 # --- statements and scopes -------------------------------------------------
 STATEMENTS = """
@@ -219,12 +228,62 @@ CONFLICT = [
         "v = ordering([(int,), (object,), (bool,)])\nreturn [s[0].__name__ for s in v]",
     ]]
 
+# --- Puiseux series --------------------------------------------------------
+TERMS = [
+    "x", "x**2 + 1", "x**QQ(1, 2)", "x**QQ(1, 3) + x", "x**QQ(-1, 2) + 2", "x**QQ(2, 3)*y + y**2/3",
+    "x**-2 + x**QQ(1, 6) - 5", "x**2*y**QQ(3, 4)", "0*x", "0*x + QQ(3, 2)", "x**QQ(5, 2) - x**QQ(1, 2)", "x**4 + x**2*y**6",
+]
+ATTRIBUTES = [
+    "(str(a), a == a, a.is_term, len(a.terms()), bool(a.poly))", "(a.poly.as_expr(), a.monom, a.ns)", "a.as_expr()",
+    "str(a.to_dict())", "str(-a)", "(str(a.diff(x)), str(a.diff(y)))", "str(a**2)", "str(a**3 + 1)", "str(1 - a*QQ(2, 3))",
+    "str(a/3)", "[str(m) for m in a]", "str(1/a)", "str(a**-2)", "str(a**QQ(1, 2))", "str(a**QQ(-2, 3))", "str(a**0)",
+]
+PAIRS = ["str(a + b)", "str(a - b)", "str(a*b)", "a == b", "str(a/b)"]
+RING_SERIES = [
+    "rs_mul(a, b, x, 3)", "rs_square(a, x, 2)", "rs_pow(a, 3, x, 2)", "rs_trunc(a, x, 1)", "rs_exp(b, x, 2)", "rs_sin(b, x, 2)",
+    "rs_cos(b, x, 2)", "rs_tan(b, x, 2)", "rs_atan(b, x, 2)", "rs_log(1 + b, x, 2)", "rs_series_inversion(1 + b, x, 2)",
+    "rs_nth_root(1 + b, 3, x, 2)", "rs_nth_root(b, 2, x, 3)", "rs_is_puiseux(b, x)", "rs_is_puiseux(a, x)",
+]
+RING = "R, x, y = puiseux_ring('x, y', QQ)\n"
+PUISEUX = [
+    RING + f"a = {a}\nreturn {what}" for a in TERMS for what in ATTRIBUTES] + [
+    RING + f"a, b = {a}, {b}\nreturn {what}" for a in TERMS for b in TERMS[::2] for what in PAIRS] + [
+    RING + f"a, b = {a}, {b}\nreturn str({what})" for a, b in [
+        ("x + 1", "x**QQ(1, 2)"), ("x**QQ(1, 3) + 2*x", "x + x**QQ(3, 2)"), ("x**-1 + y", "x**QQ(2, 3)*y"),
+        ("x**QQ(1, 2)*y**QQ(1, 2) + y", "x**2 + x*y")] for what in RING_SERIES] + [
+    RING + "return " + r for r in [
+        "(str(R), R.ngens, R.zero_monom, str(R.zero), str(R.one), str(R.from_int(3)), str(R(2)), R.index(y))",
+        "str(R({(QQ(1, 2), 0): 3, (1, 2): QQ(1, 3)}))", "str(R.from_dict({(QQ(1, 2), 0): QQ(3)}))", "x['a']", "R.index(x**2)",
+        "x/0", "(x + 1)**-1", "(x + y)/(x + 1)", "str(x + 1.5)", "x**y", "(x == 1, R(1) == 1, R(0) == 0, x == None)",
+        "(str(1/x), str(2/x**QQ(1, 2)), str(3 - x))", "x + puiseux_ring('x', QQ)[1]", "x*puiseux_ring('x', QQ)[1]"]] + [
+    "R, x, y = puiseux_ring('x, y', ZZ)\nreturn " + r for r in [
+        "str(R)", "str(x + 2)", "str(3*x**QQ(1, 2)*2)", "str((x + y)**2 - 1)", "x == R.gens[0]"]]
+# --- functions given to the polynomials ------------------------------------
+GIVEN = [
+    "dup_apply_pairs([1, 2, 3], [4, 5], lambda a, b: a - b, (), ZZ)", "dup_apply_pairs([1, 2], [1, 3], lambda a, b, c: c*(a - b), (2,), ZZ)",
+    "dup_apply_pairs([1, 2], [1, 2], lambda a, b: a - b, (), ZZ)", "dmp_apply_pairs([[1], [2, 3]], [[4, 5]], lambda a, b: a*b, (), 1, ZZ)",
+    "dmp_apply_pairs([[1], [2]], [[1], [2]], lambda a, b: a - b, (), 1, ZZ)",
+    "dmp_apply_pairs([[[1]], [[2], [3]]], [[[1]]], lambda a, b: a + b, (), 2, ZZ)",
+    "sorted([x*y, x**2, y**3, S(1), x + y**2], key=monomial_key('grlex', [y, x]))",
+    "sorted([x*y, x**2, y**3, S(1), x + y**2], key=monomial_key('ilex', [x, y]))", "monomial_key('grevlex', [x])(sin(y))",
+    "ProductOrder((monomial_key('grlex'), lambda m: m[1:]), (monomial_key('lex'), lambda m: m[:1]))((1, 2, 3))",
+    "roots(x**4 - 5*x**2 + 4, x, predicate=lambda r: r > 0)", "roots(x**2 + 1, x, predicate=lambda r: r.is_real)",
+    "roots((x - 1)**2*(x + 2), x, multiple=True, predicate=lambda r: r.is_negative)",
+    "sstr(Poly(x**2 + 20*x + 400).termwise(lambda k, c: c//10**(2 - k[0])))", "sstr(Poly(x*y + y).termwise(lambda k, c: ((k[1], k[0]), c + 1)))",
+    "Poly(x*y + y).termwise(lambda k, c: ((0, 0), c))", "sstr(Poly(x**2 + x).termwise(lambda k, c: 0))",
+    "Poly(x**2*y + x*y**3 + 1).monoms(order=lambda m: (m[1], m[0]))", "Poly(x**2*y + x*y**3 + 2).LC(order=lambda m: -m[1])",
+    "Poly(x**2*y + 3*x*y**3 + 2).terms(order=lambda m: m[1] - m[0])",
+    "continued_fraction_reduce([[2*Symbol('s', positive=True, integer=True)]])", "continued_fraction_reduce([1, [2, 1]])",
+    "continued_fraction_reduce([x, y])", "continued_fraction_reduce([Symbol('p', positive=True), [1]])",
+]
+
 
 def bodies():
     yield from (s.replace("; ", "\n") for s in STATEMENTS)
     yield from BLOCKS
     yield from ("return " + b for b in BUILTINS)
-    yield from MUTATIONS + CLASSES + DERIVED + CONFLICT
+    yield from MUTATIONS + CLASSES + DERIVED + CONFLICT + PUISEUX
+    yield from ("return " + b for b in GIVEN)
 
 
 def execute(body):

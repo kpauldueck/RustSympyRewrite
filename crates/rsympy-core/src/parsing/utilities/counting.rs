@@ -612,12 +612,12 @@ fn is_motzkin(n: &Int) -> bool {
     };
     // (the numbers become floats, which are exact up to here)
     let (mut tn1, mut tn, mut i) = (Int::ONE, Int::from(2), 3);
-    while tn < Int::from(n) {
+    while tn < n {
         let a = truncated(next_motzkin(i, &tn, &tn1));
         i += 1;
         tn1 = std::mem::replace(&mut tn, a);
     }
-    n == 1 || tn == Int::from(n)
+    n == 1 || tn == n
 }
 
 /// `cls.name(*args)` for the static methods of these two classes.
