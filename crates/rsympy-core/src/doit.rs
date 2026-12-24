@@ -89,6 +89,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Sum" => crate::concrete_doit::sum_doit(e, hints),
         "Product" => crate::concrete_doit::product_doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
+        "Tensor" | "TensMul" | "TensAdd" | "PartialDerivative" => {
+            crate::tensor::tensor::doit(e, hints)
+        }
         "UnevaluatedExpr" => {
             if deep {
                 e.arg(0).doit(hints)

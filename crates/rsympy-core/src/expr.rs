@@ -60,6 +60,12 @@ pub(crate) enum Data {
     /// Python attributes of the object that are neither in its `args` nor in
     /// its `_hashable_content`: how a BaseVector prints, ...
     Attrs(Arc<Attrs>),
+    /// What `sympy.tensor.tensor` keeps on an object besides its args
+    /// (never part of a comparison).
+    Tens(Arc<crate::tensor::tensor::TensState>),
+    /// Python's `None` among the args of an object, on a `Str` node (see
+    /// [`Expr::py_none`]).
+    PyNone,
     /// A `Subs` whose `_hashable_content()` needs unported code: comparing
     /// it with a `Subs` of other args raises `NotPortedYet`.
     SubsUnknown,
@@ -485,6 +491,18 @@ impl Expr {
         }
     }
 
+    /// Python's `None` where it stands among the `args` of an object
+    /// (`TensorHead(..., comm=None)`). It prints as `None` and equals only
+    /// itself.
+    pub fn py_none() -> Expr {
+        Expr::make(ClassId::Str, Data::PyNone, vec![])
+    }
+
+    /// Whether this is [`Expr::py_none`].
+    pub fn is_py_none(&self) -> bool {
+        matches!(self.0.data, Data::PyNone)
+    }
+
     pub fn symbol_data(&self) -> Option<&SymbolData> {
         match &self.0.data {
             Data::Sym(s) => Some(s),
@@ -503,6 +521,7 @@ impl Expr {
             Data::Sym(s) => Some(&s.name),
             Data::Undef(u) => Some(&u.name),
             Data::Str(s) => Some(s),
+            Data::PyNone => Some("None"),
             Data::WildFunction(w) => match &w.name {
                 WildFunctionName::Str(s) => Some(s),
                 _ => None,

@@ -6,11 +6,19 @@
 //! | [`index_methods`] | `tensor.index_methods`: `get_indices`, `get_contraction_structure` |
 //! | [`array`] | `tensor.array`: N-dimensional arrays |
 //! | [`functions`] | `tensor.functions`: `TensorProduct`, `shape` |
+//! | [`tensor`], [`wild`] | `tensor.tensor`: abstract tensors |
+//! | [`toperators`] | `tensor.toperators`: `PartialDerivative` |
 
 pub mod array;
 pub mod functions;
 pub mod index_methods;
 pub mod indexed;
+pub mod printing;
+pub(crate) mod routes;
+#[allow(clippy::module_inception)]
+pub mod tensor;
+pub mod toperators;
+pub mod wild;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

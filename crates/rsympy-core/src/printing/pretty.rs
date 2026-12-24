@@ -571,6 +571,12 @@ impl PrettyPrinter {
                 }
                 self.pretty_cycle(a)
             }
+            "_print_TensorIndex"
+            | "_print_Tensor"
+            | "_print_TensorElement"
+            | "_print_TensMul"
+            | "_print_TensAdd"
+            | "_print_PartialDerivative" => crate::tensor::printing::pretty(self, sym, e),
             m => self
                 .matrix_method(m, e)
                 .or_else(|| (m == "_print_NDimArray").then(|| self.print_array(e)))

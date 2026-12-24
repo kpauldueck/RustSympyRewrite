@@ -225,11 +225,11 @@
   ],
   "core/tests/test_args.py": [
     298,
-    4004
+    4013
   ],
   "core/tests/test_arit.py": [
     90,
-    4965
+    4973
   ],
   "core/tests/test_assumptions.py": [
     66,
@@ -973,7 +973,7 @@
   ],
   "physics/hep/tests/test_gamma_matrices.py": [
     0,
-    35
+    708
   ],
   "physics/mechanics/tests/test_actuator.py": [
     0,
@@ -1612,8 +1612,8 @@
     155
   ],
   "printing/pretty/tests/test_pretty.py": [
-    105,
-    2347
+    106,
+    2366
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1669,7 +1669,7 @@
   ],
   "printing/tests/test_latex.py": [
     120,
-    2960
+    2975
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -2125,19 +2125,19 @@
   ],
   "tensor/tests/test_printing.py": [
     0,
-    1
+    14
   ],
   "tensor/tests/test_tensor.py": [
-    0,
-    601
+    39,
+    2542
   ],
   "tensor/tests/test_tensor_element.py": [
     0,
-    4
+    17
   ],
   "tensor/tests/test_tensor_operators.py": [
-    0,
-    55
+    12,
+    518
   ],
   "unify/tests/test_rewrite.py": [
     0,
