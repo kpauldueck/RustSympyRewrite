@@ -225,6 +225,7 @@ def mpmath_name(v):
 _KNOWN = {v for v in exprenc._NS.values() if isinstance(v, type)}
 
 
+from sympy.core.function import Lambda  # noqa: E402
 from sympy.physics.secondquant import (  # noqa: E402
     FermionState, FockStateFermionBra, FockStateFermionKet)
 from sympy.physics.units.quantities import Quantity  # noqa: E402
@@ -612,7 +613,8 @@ class _Text(exprenc._Encoder):
         elif type(expr) is CoordSys3D:
             if expr._vector_names != ["i", "j", "k"]:
                 items.append(f"vector_names={expr._vector_names!r}")
-            if expr._variable_names not in _VARIABLES:
+            given = isinstance(expr._transformation, Lambda)
+            if expr._variable_names not in (_VARIABLES[3:] if given else _VARIABLES):
                 items.append(f"variable_names={expr._variable_names!r}")
         return f"{type_path(type(expr))}({', '.join(items)})"
 
@@ -942,6 +944,14 @@ def _rebuild(cls, raw):
     return build
 
 
+def _equations(args):
+    """The args of a CoordSys3D after its name, with a Lambda as the two tuples
+    that give it: SymPy calls a given Lambda with symbols of its own."""
+    if args and isinstance(args[0], Lambda):
+        return ((tuple(args[0].signature), tuple(args[0].expr)), *args[1:])
+    return args
+
+
 class _Dotted:
     def __init__(self, path):
         self.path = path
@@ -953,7 +963,9 @@ class _Dotted:
         cls = resolve(self.path)
         if names:  # the names of a CoordSys3D
             name, *rest = args
-            return cls(name.name, *rest, **names)
+            return cls(name.name, *_equations(rest), **names)
+        if cls is CoordSys3D and _equations(args[1:]) != args[1:]:
+            return cls(args[0].name, *_equations(args[1:]))
         return _build_generic(cls, [_undot(a) for a in args])
 
 

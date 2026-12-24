@@ -358,7 +358,7 @@ pub fn modgcd_univariate(f: &PolyElem, g: &PolyElem) -> Gcd {
 
 /// `_primitive(f, p)`: the content and the primitive part as a polynomial in
 /// all generators but the last, modulo p.
-fn primitive(f: &PolyElem, p: i64) -> (PolyElem, PolyElem) {
+pub fn primitive(f: &PolyElem, p: i64) -> (PolyElem, PolyElem) {
     let r = &f.ring;
     let k = r.ngens();
     let yring = last_ring(r);
@@ -382,9 +382,8 @@ fn primitive(f: &PolyElem, p: i64) -> (PolyElem, PolyElem) {
     (contf, quo)
 }
 
-/// `_LC(f)`: the leading coefficient of f as a polynomial in all generators
-/// but the last.
-fn lc_last(f: &PolyElem) -> PolyElem {
+/// `_deg(f)`: the degree of f as a polynomial in all generators but the last.
+pub fn deg_but_last(f: &PolyElem) -> Monom {
     let k = f.ring.ngens();
     let mut deg = vec![0; k - 1];
     for m in f.d.keys() {
@@ -392,6 +391,14 @@ fn lc_last(f: &PolyElem) -> PolyElem {
             deg = m[..k - 1].to_vec();
         }
     }
+    deg
+}
+
+/// `_LC(f)`: the leading coefficient of f as a polynomial in all generators
+/// but the last.
+pub fn lc_last(f: &PolyElem) -> PolyElem {
+    let k = f.ring.ngens();
+    let deg = deg_but_last(f);
     let terms = f.d.iter().filter(|(m, _)| m[..k - 1] == deg[..]);
     last_ring(&f.ring).from_terms(terms.map(|(m, c)| (vec![m[k - 1]], c.clone())))
 }

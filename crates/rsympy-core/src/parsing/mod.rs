@@ -61,6 +61,7 @@ pub(crate) mod routes_modules;
 mod routes_monomials;
 mod routes_numbers;
 mod routes_poly;
+mod routes_poly_helpers;
 mod routes_polymisc;
 mod routes_polyoptions;
 mod routes_polyrings;

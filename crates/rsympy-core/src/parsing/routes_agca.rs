@@ -56,7 +56,7 @@ pub(super) fn dmf_obj(f: Dmf) -> Obj {
     Obj::Py(Rc::new(f))
 }
 
-fn as_dmf(o: &Obj) -> Option<&Dmf> {
+pub(crate) fn as_dmf(o: &Obj) -> Option<&Dmf> {
     match o {
         Obj::Py(p) => p.as_any().downcast_ref(),
         _ => None,
@@ -1612,6 +1612,12 @@ fn nested_repr(k: &Dom, v: &[El]) -> String {
         _ => not_ported("repr() of a DMP over this domain"),
     };
     format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))
+}
+
+/// `repr(ANP(rep, mod, k))`.
+pub(crate) fn anp_repr(k: &Dom, rep: &[El], modulus: &[El]) -> String {
+    let (rep, modulus) = (nested_repr(k, rep), nested_repr(k, modulus));
+    format!("ANP({rep}, {modulus}, {})", domains::name(k))
 }
 
 /// `str(o)` and `repr(o)`, which are the same for what is here.

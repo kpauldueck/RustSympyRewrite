@@ -2519,7 +2519,8 @@ fn write_area_node(out: &mut String, e: &Expr) {
             items.push(format!("vector_names={}", text(&v)));
         }
         if let Some(v) = e.attr("_variable_names").and_then(names)
-            && !VARIABLES.iter().any(|k| v == *k)
+            && !(VARIABLES.iter().any(|k| v == *k)
+                && (!e.arg(1).is_cls(C::Lambda) || v == VARIABLES[3]))
         {
             items.push(format!("variable_names={}", text(&v)));
         }

@@ -1059,8 +1059,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         return t;
     }
     if let Obj::Inst(i) = o
-        && let Some(t) =
-            super::core::lra::repr(i).or_else(|| super::routes_integrals::text(i, repr))
+        && let Some(t) = (super::core::lra::repr(i)
+            .or_else(|| super::routes_integrals::text(i, repr)))
+        .or_else(|| super::routes_roots::text(i))
     {
         return t;
     }
