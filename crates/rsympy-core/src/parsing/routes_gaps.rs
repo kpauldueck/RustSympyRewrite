@@ -1376,6 +1376,13 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             match args.pos.as_slice() {
                 [Obj::Dict(_)] => eval::convert(&args.pos[0]).expect("a dict"),
+                // (a defaultdict is a dict)
+                [Obj::Py(o)]
+                    if let Some(d) = o.as_any().downcast_ref::<super::ext::DefaultDict>() =>
+                {
+                    let items = d.0.borrow().clone();
+                    eval::convert(&Obj::Dict(Rc::new(RefCell::new(items)))).expect("a dict")
+                }
                 _ => containers::dict(args.sympify()),
             }
         }
