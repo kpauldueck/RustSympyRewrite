@@ -314,7 +314,7 @@ pub fn mpc_pow(z: &Mpc, w: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
 /// `mpc_pow_mpf(z, p, prec, rnd)`.
 pub fn mpc_pow_mpf(z: &Mpc, p: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     if p.exp >= 0 {
-        let mut n = &p.man << check_shift(p.exp);
+        let mut n = &p.man << check_shift(p.e());
         if p.sign == 1 {
             n = -n;
         }
@@ -364,8 +364,8 @@ pub fn mpc_pow_int(z: &Mpc, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     if n.is_negative() {
         return mpc_reciprocal(&mpc_pow_int(z, &-n, prec + 4, ROUND_FAST)?, prec, rnd);
     }
-    let (mut aman, mut aexp, abc) = (a.man.clone(), a.exp, a.bc);
-    let (mut bman, mut bexp, bbc) = (b.man.clone(), b.exp, b.bc);
+    let (mut aman, mut aexp, abc) = (a.man.clone(), a.near_e(), a.bc);
+    let (mut bman, mut bexp, bbc) = (b.man.clone(), b.near_e(), b.bc);
     if a.sign == 1 {
         aman = -aman;
     }
@@ -384,15 +384,7 @@ pub fn mpc_pow_int(z: &Mpc, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
             bexp = aexp;
         }
         let (re, im) = complex_int_pow(&aman, &bman, n);
-        // int(n*aexp): only a zero mantissa (from inf/nan parts) can come
-        // with an n too large for the exponent to fit in i64.
-        let scaled = |man: &Int, e: i64| {
-            if man.is_zero() {
-                return FZERO;
-            }
-            let e = (n * &Int::from(e)).as_i64().expect("exponent fits in i64");
-            from_man_exp(man, e, prec, rnd)
-        };
+        let scaled = |man: &Int, e: i64| from_man_exp(man, n * &Int::from(e), prec, rnd);
         return Ok((scaled(&re, aexp), scaled(&im, bexp)));
     }
     let l = mpc_log(z, prec + 10, ROUND_FAST);
@@ -530,7 +522,7 @@ pub fn mpc_nthroot(z: &Mpc, n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     if n <= 20 {
         let prec2 = (1.2 * (prec + 10) as f64) as i64;
         let pf = mpc_abs(z, prec, ROUND_FAST);
-        let m = pf.exp + pf.bc;
+        let m = pf.mag();
         if m > -10 && m < prec {
             let af = to_fixed(a, prec2);
             let bf = to_fixed(b, prec2);
@@ -545,8 +537,8 @@ pub fn mpc_nthroot(z: &Mpc, n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     let prec2 = prec + 10 + 10;
     let nth = mpf_rdiv_int(&Int::ONE, &fnn, prec2, ROUND_FAST)?;
     let (re, im) = mpc_pow(z, &(nth, FZERO), prec2, rnd)?;
-    let re = normalize(re.sign, re.man, re.exp, re.bc, prec, rnd);
-    let im = normalize(im.sign, im.man, im.exp, im.bc, prec, rnd);
+    let re = normalize(re.sign, re.man, re.exp.clone(), re.bc, prec, rnd);
+    let im = normalize(im.sign, im.man, im.exp.clone(), im.bc, prec, rnd);
     Ok((re, im))
 }
 
@@ -892,8 +884,8 @@ pub fn acos_asin(z: &Mpc, prec: i64, rnd: Rnd, n: u8) -> MpfResult<Mpc> {
     if bsign == 1 && n == 1 {
         im = neg(&im);
     }
-    let re = normalize(re.sign, re.man, re.exp, re.bc, prec, rnd);
-    let im = normalize(im.sign, im.man, im.exp, im.bc, prec, rnd);
+    let re = normalize(re.sign, re.man, re.exp.clone(), re.bc, prec, rnd);
+    let im = normalize(im.sign, im.man, im.exp.clone(), im.bc, prec, rnd);
     Ok((re, im))
 }
 
@@ -948,7 +940,7 @@ pub fn mpc_fibonacci(z: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     if *im == FZERO {
         return Ok((mpf_fibonacci(re, prec, rnd), FZERO));
     }
-    let size = (re.exp + re.bc).abs().max((re.exp + re.bc).abs());
+    let size = re.mag().abs().max(re.mag().abs());
     let wp = prec + size + 20;
     let a = mpf_phi(wp, ROUND_FAST);
     let b = mpf_add(&mpf_shift(&a, 1), &FNONE, wp, ROUND_FAST);
@@ -993,7 +985,7 @@ pub fn mpc_expjpi(z: &Mpc, prec: i64, rnd: Rnd) -> Mpc {
     }
     let mut wp = prec + 10;
     if !im.man.is_zero() {
-        wp += 0.max(im.exp + im.bc);
+        wp += 0.max(im.mag());
     }
     let im = mpf_neg(
         &mpf_mul(&mpf_pi(wp, ROUND_FAST), im, wp, ROUND_FAST),

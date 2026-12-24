@@ -9,7 +9,9 @@
 //! one of these for the whole answer. `"timeout"` ends the process, as a
 //! crash does; the caller starts it again behind that line.
 
+use std::cell::RefCell;
 use std::panic::AssertUnwindSafe;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -46,6 +48,39 @@ fn text(f: impl FnOnce() -> String) -> Json {
     attempt(f).map_or_else(|e| e, |s| json!(testing::number_objects(&s)))
 }
 
+/// `srepr(o, order="none")`.
+fn repr(o: &Obj) -> String {
+    let settings = ReprSettings {
+        order: Some("none".into()),
+        ..ReprSettings::default()
+    };
+    srepr_obj(&obj_from_py(o), settings)
+}
+
+/// `ordered` of `fuzz.py`: `o` with a list, ordered by the text of the items,
+/// for every set in it.
+fn ordered(o: &Obj) -> Obj {
+    let all = |v: &[Obj]| v.iter().map(ordered).collect::<Vec<_>>();
+    let set = |name: &str, v: &[Obj]| {
+        let mut items = all(v);
+        items.sort_by_cached_key(repr);
+        items.insert(0, Obj::Str(name.into()));
+        Obj::List(Rc::new(RefCell::new(items)))
+    };
+    match o {
+        Obj::Set(v) => set("set", v),
+        Obj::FrozenSet(v) => set("frozenset", v),
+        Obj::Tuple(v) => Obj::Tuple(Rc::new(all(v))),
+        Obj::List(v) => Obj::List(Rc::new(RefCell::new(all(&v.borrow())))),
+        Obj::Dict(v) => {
+            let v = v.borrow();
+            let pairs = v.iter().map(|(k, v)| (k.clone(), ordered(v)));
+            Obj::Dict(Rc::new(RefCell::new(pairs.collect())))
+        }
+        o => o.clone(),
+    }
+}
+
 fn answer(code: &str) -> Json {
     ctx::reset();
     instance::forget();
@@ -71,12 +106,8 @@ fn answer(code: &str) -> Json {
         Ok(o) => o,
         Err(e) => return e,
     };
-    let repr = ReprSettings {
-        order: Some("none".into()),
-        ..ReprSettings::default()
-    };
     json!({
-        "repr": text(|| srepr_obj(&obj_from_py(&o), repr)),
+        "repr": text(|| repr(&ordered(&o))),
         "str": text(|| sstr_obj(&obj_from_py(&o), StrSettings::default())),
         "latex": text(|| latex_obj(&obj_from_py(&o), LatexSettings::default())),
         "pretty": text(|| pretty(&obj_from_py(&o), PrettySettings::default())),

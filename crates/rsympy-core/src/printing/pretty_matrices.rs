@@ -8,9 +8,14 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::{Mat, expressions as mex};
 
+/// `isinstance(e, MatrixSymbol)`
+fn is_symbol(e: &Expr) -> bool {
+    matches!(e.cls(), C::MatrixSymbol | C::RandomMatrixSymbol)
+}
+
 /// `x**e` prints the base in parentheses.
 fn needs_parens(base: &Expr) -> bool {
-    mex::is_matrix_expr(base) && !base.is_cls(C::MatrixSymbol)
+    mex::is_matrix_expr(base) && !is_symbol(base)
 }
 
 impl PrettyPrinter {
@@ -109,7 +114,7 @@ impl PrettyPrinter {
             }
             "_print_MatrixElement" => {
                 let [m, i, j] = unpack(e);
-                if m.is_cls(C::MatrixSymbol) && i.is_number() && j.is_number() {
+                if is_symbol(m) && i.is_number() && j.is_number() {
                     // ('_%d%d' takes the integer part)
                     let int = |x: &Expr| match x.is_Integer() {
                         true => x.p().to_string(),
@@ -129,7 +134,7 @@ impl PrettyPrinter {
             "_print_MatrixSlice" => {
                 let m = e.arg(0);
                 let mut func = self.print(m);
-                if !m.is_cls(C::MatrixSymbol) {
+                if !is_symbol(m) {
                     func = func.parens(sym);
                 }
                 let (rows, cols) = mex::shape(m);

@@ -304,6 +304,21 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
         return Ok(made(module, &made_name, captured));
     }
     Ok(match name {
+        "core.debug" | "branch.core.debug" => {
+            let [rule, file] =
+                args.bind([if module == "core" { "rule" } else { "brule" }, "file"], 1);
+            let Some(file) = file.filter(|f| !matches!(f, Obj::None)) else {
+                not_ported("a rule that prints to the terminal");
+            };
+            let (rule, file) = (required(rule), ("file", file));
+            if module == "core" {
+                let name = "debug.<locals>.debug_rl";
+                return Ok(made(module, name, vec![file, ("rule", rule)]));
+            }
+            let write = made(module, "debug.<locals>.write", vec![file]);
+            let name = "onaction.<locals>.onaction_brl";
+            made(module, name, vec![("brule", rule), ("fn", write)])
+        }
         "core.identity" | "core._identity" => required(args.bind(["x"], 1)[0].take()),
         "branch.core.identity" => list(vec![required(args.bind(["x"], 1)[0].take())]),
         "core.exhaust" => exhaust(required(args.bind(["rule"], 1)[0].take())),
@@ -509,6 +524,15 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         ("sympy.integrals.laplace", "DEBUG_WRAP.<locals>.wrap") => {
             return eval::call(&get("func"), args.pos, args.kw);
         }
+        ("branch.core", "debug.<locals>.write") if args.pos.len() == 3 => {
+            log(
+                &get("file"),
+                &args.pos[0],
+                ("In: ", &args.pos[1], "Out: "),
+                &args.pos[2],
+            );
+            return Obj::None;
+        }
         _ => {}
     }
     if (f.module.as_str(), f.name.as_str()) == ("sympy.integrals.laplace", "_laplace_deep_collect")
@@ -567,6 +591,18 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         },
         ("core", "chain.<locals>.chain_rl") => {
             (rules("rules").iter()).fold(x, |x, rule| call1(rule, &x))
+        }
+        ("core", "debug.<locals>.debug_rl") => {
+            let result = call1(&get("rule"), &x);
+            if !py_eq(&result, &x) {
+                log(
+                    &get("file"),
+                    &get("rule"),
+                    ("In:   ", &x, "Out:  "),
+                    &result,
+                );
+            }
+            result
         }
         ("core", "null_safe.<locals>.null_safe_rl") => match call1(&get("rule"), &x) {
             Obj::None => x,
@@ -711,6 +747,21 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         ("branch.core" | "branch.traverse", name) => list(branch(name, &get, x)),
         _ => not_ported(format!("calling {} that {} made", f.name, f.module)),
     }
+}
+
+/// What the `debug` functions write: the rule, the object before it and the
+/// one after it.
+fn log(file: &Obj, rule: &Obj, (label, before, out): (&str, &Obj, &str), after: &Obj) {
+    let write = |text: String| {
+        let f = dispatch::attribute(file, "write");
+        eval::call(&f, vec![Obj::Str(text.into())], vec![]);
+    };
+    let text = |o: &Obj| super::objects::py_str(o, false);
+    write(format!(
+        "Rule: {}\n",
+        text(&dispatch::attribute(rule, "__name__"))
+    ));
+    write(format!("{label}{}\n{out}{}\n\n", text(before), text(after)));
 }
 
 /// What the generator that a rule with branches returns gives.

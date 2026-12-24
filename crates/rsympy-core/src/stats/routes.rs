@@ -2,6 +2,9 @@
 //! `parsing::areas`): what is common to all kinds of random variables, then
 //! the hooks of each `routes_<module>.rs`.
 
+use rsympy_num::Int;
+
+use crate::ctx::with_py_random;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::HintValue;
@@ -432,6 +435,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     ErrorKind::ValueError,
                     "Process must be an instance of Stochastic Process",
                 )
+            }
+            "sample_stochastic_process" if args.pos.len() == 1 && args.kw.is_empty() => {
+                process_sample(&sympify_expr(&args.pos[0]))
             }
             "sample"
             | "sample_iter"
@@ -914,4 +920,37 @@ pub(crate) fn sympify_dict(o: &Obj) -> Expr {
             o => not_ported(format!("a {} as a density", type_name(&o))),
         },
     }
+}
+
+/// `process.sample()`: a generator.
+fn process_sample(process: &Expr) -> Obj {
+    if !process.is_cls(C::DiscreteMarkovChain) {
+        raise(
+            ErrorKind::NotImplementedError,
+            "Abstract method for sampling queries.",
+        );
+    }
+    let (process, mut first) = (process.clone(), true);
+    Obj::iter(std::iter::from_fn(move || {
+        if !std::mem::replace(&mut first, false) {
+            not_ported("sampling: sample_iter");
+        }
+        if !super::mx::is_explicit(process.arg(2)) {
+            raise(
+                ErrorKind::ValueError,
+                "Transition Matrix must be provided for sampling",
+            );
+        }
+        // random.choice(list(self.state_space))
+        let mut states = sets::iter::list(&super::stochastic::state_space(&process));
+        let n = Int::from(states.len());
+        if n.is_zero() {
+            raise(
+                ErrorKind::IndexError,
+                "Cannot choose from an empty sequence",
+            );
+        }
+        let i = with_py_random(|r| r.randbelow(&n)).as_i64().expect("small");
+        Some(expr(states.swap_remove(i as usize)))
+    }))
 }

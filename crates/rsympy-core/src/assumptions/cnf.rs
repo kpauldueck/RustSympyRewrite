@@ -122,9 +122,27 @@ fn composite(p: &Expr) -> Option<&'static [C]> {
         .map(|(_, v)| *v)
 }
 
-/// `to_NNF(expr, composite_map)`, with the composite predicates replaced
-/// when `composites` is set.
-pub fn to_nnf(expr: &Expr, composites: bool) -> Nnf {
+/// The `composite_map` of `to_NNF`.
+#[derive(Clone, Copy)]
+pub enum Composites<'a> {
+    /// `get_composite_predicates()`
+    All,
+    Map(&'a [(Expr, Expr)]),
+}
+
+/// `e.rcall(*args)` of predicates and what `Or`, `And`, ... make of them.
+fn rcall(e: &Expr, args: &[Expr]) -> Expr {
+    if e.is_a(Tag::Predicate) {
+        return apply(e, args.to_vec());
+    }
+    match e.args() {
+        [] => e.clone(),
+        v => e.func(v.iter().map(|a| rcall(a, args)).collect()),
+    }
+}
+
+/// `to_NNF(expr, composite_map)`.
+pub fn to_nnf(expr: &Expr, composites: Composites) -> Nnf {
     let rec = |e: &Expr| to_nnf(e, composites);
     let all = |v: &[Expr]| -> Vec<Nnf> { v.iter().map(rec).collect() };
     let converted;
@@ -181,20 +199,25 @@ pub fn to_nnf(expr: &Expr, composites: bool) -> Nnf {
             Nnf::And(vec![Nnf::Or(vec![l.invert(), m]), Nnf::Or(vec![l, r])])
         }
         _ => {
-            if composites && is_applied(expr) {
-                if let Some(parts) = composite(function(expr)) {
-                    return Nnf::Or(
-                        parts
-                            .iter()
-                            .map(|c| rec(&apply(&predicate(*c), arguments(expr).to_vec())))
-                            .collect(),
-                    );
+            let applied = is_applied(expr);
+            let pred = if applied { function(expr) } else { expr };
+            let of = |p: Expr| match applied {
+                true => rec(&rcall(&p, arguments(expr))),
+                false => rec(&p),
+            };
+            if pred.is_a(Tag::Predicate) {
+                match composites {
+                    Composites::All => {
+                        if let Some(parts) = composite(pred) {
+                            return Nnf::Or(parts.iter().map(|c| of(predicate(*c))).collect());
+                        }
+                    }
+                    Composites::Map(map) => {
+                        if let Some((_, p)) = map.iter().find(|(k, _)| k == pred) {
+                            return of(p.clone());
+                        }
+                    }
                 }
-            } else if composites
-                && expr.is_a(Tag::Predicate)
-                && let Some(parts) = composite(expr)
-            {
-                return Nnf::Or(parts.iter().map(|c| rec(&predicate(*c))).collect());
             }
             Nnf::Lit(Literal {
                 lit: expr.clone(),
@@ -239,7 +262,7 @@ impl Cnf {
 
     /// `CNF.to_CNF(expr)`.
     pub fn to_cnf(expr: &Expr) -> Cnf {
-        distribute_and_over_or(&to_nnf(expr, true))
+        distribute_and_over_or(&to_nnf(expr, Composites::All))
     }
 
     /// `CNF.from_prop(prop)`.

@@ -292,11 +292,11 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             ints(convolution_ntt(&a, &b, &p))
         }
         "convolutions.convolution_int" => {
+            // `int` of each coefficient
+            let int = Obj::from_entry(super::namespace::builtin("int").expect("a builtin"));
+            let int = |x| super::eval::call(&int, vec![x], vec![]);
             let [a, b] = args.bind(["a", "b"], 2).map(|o| {
-                let seq = sequence(&o);
-                if !seq.iter().all(|i| matches!(i, Obj::Int(_))) {
-                    not_ported("convolution_int of other than Python ints");
-                }
+                let seq: Vec<Obj> = sequence(&o).iter().cloned().map(int).collect();
                 as_ints(&seq)
             });
             ints(conv::convolution_int(&a, &b))

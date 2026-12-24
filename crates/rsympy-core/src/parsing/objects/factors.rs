@@ -26,6 +26,37 @@ pub(super) fn ours(i: &Instance) -> bool {
     i.is(FACTORS) || i.is(TERM)
 }
 
+/// `Factors.__repr__`.
+fn factors_text(i: &Instance) -> String {
+    let pairs = pairs_of(&i.get("factors")).unwrap_or_default();
+    let pairs = pairs.into_iter().map(|(k, v)| Obj::tuple(vec![k, v]));
+    let items: Vec<String> = dispatch::iterate(&crate::parsing::routes_core::ordered(&Obj::list(
+        pairs.collect(),
+    )))
+    .iter()
+    .map(|kv| match kv {
+        Obj::Tuple(kv) => format!(
+            "{}: {}",
+            super::py_str(&kv[0], false),
+            super::py_str(&kv[1], false)
+        ),
+        _ => unreachable!("made above"),
+    })
+    .collect();
+    format!("Factors({{{}}})", items.join(", "))
+}
+
+/// `str(o)` of a `Factors` or a `Term`.
+pub(super) fn py_str(i: &Instance) -> Option<String> {
+    if i.is(FACTORS) {
+        return Some(factors_text(i));
+    }
+    i.is(TERM).then(|| {
+        let parts = ["coeff", "numer", "denom"].map(|n| super::py_str(&i.get(n), false));
+        format!("Term({})", parts.join(", "))
+    })
+}
+
 fn exponent(o: &Obj) -> Exponent {
     match o {
         Obj::Int(i) => Exponent::Int(i.clone()),
@@ -66,26 +97,6 @@ fn factors(i: &Instance) -> Factors {
         factors,
         defaultdict,
     }
-}
-
-/// `Factors.__repr__`.
-pub(super) fn py_str(i: &Instance) -> String {
-    let pairs = pairs_of(&i.get("factors")).unwrap_or_default();
-    let pairs = pairs.into_iter().map(|(k, v)| Obj::tuple(vec![k, v]));
-    let items: Vec<String> = dispatch::iterate(&crate::parsing::routes_core::ordered(&Obj::list(
-        pairs.collect(),
-    )))
-    .iter()
-    .map(|kv| match kv {
-        Obj::Tuple(kv) => format!(
-            "{}: {}",
-            super::py_str(&kv[0], false),
-            super::py_str(&kv[1], false)
-        ),
-        _ => unreachable!("made above"),
-    })
-    .collect();
-    format!("Factors({{{}}})", items.join(", "))
 }
 
 /// `other`, made a `Factors` if it is none.

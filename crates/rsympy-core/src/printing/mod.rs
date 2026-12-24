@@ -306,6 +306,27 @@ fn obj_sort_key(o: &Obj) -> SortKey {
         Obj::None => plain("NoneType", o),
         Obj::UndefFunction(_) => plain("UndefinedFunction", o),
         Obj::Class(_) => plain("FunctionClass", o),
+        Obj::Other(crate::parsing::Obj::FrozenSet(v)) => {
+            let keys = v.iter().map(|x| obj_sort_key(&obj_from_py(x))).collect();
+            container("frozenset", sorted(keys))
+        }
+        // (an object that `sympify` does not take)
+        Obj::Other(o @ crate::parsing::Obj::Inst(i)) if !crate::parsing::instance::is_basic(i) => {
+            use crate::parsing::Obj as Py;
+            match i.base() {
+                Py::Tuple(_) | Py::List(_) => {
+                    let items = crate::parsing::dispatch::iterate(o);
+                    let keys = items.iter().map(|x| obj_sort_key(&obj_from_py(x)));
+                    container(&i.class_name(), keys.collect())
+                }
+                Py::Dict(_) | Py::Set(_) => not_ported("default_sort_key of this container"),
+                _ => key(
+                    0,
+                    &i.class_name(),
+                    vec![SortKey::Str(crate::physics::py::str(o))],
+                ),
+            }
+        }
         Obj::Other(_) => not_ported("default_sort_key of an object of sympy.polys"),
         Obj::List(v) => container("list", v.iter().map(obj_sort_key).collect()),
         Obj::Tuple(v) => container("tuple", v.iter().map(obj_sort_key).collect()),
@@ -321,6 +342,9 @@ fn obj_sort_key(o: &Obj) -> SortKey {
 }
 
 fn sort_by_key<T>(v: &[T], key: impl Fn(&T) -> SortKey) -> Vec<&T> {
+    if let [one] = v {
+        return vec![one];
+    }
     let mut keyed: Vec<(SortKey, &T)> = v.iter().map(|x| (key(x), x)).collect();
     compare::py_sort_by(&mut keyed, |a, b| compare::key_lt(&a.0, &b.0));
     keyed.into_iter().map(|(_, x)| x).collect()

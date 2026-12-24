@@ -754,15 +754,18 @@ impl Scope {
     fn own(&self, name: &str) -> Option<Obj> {
         if let Some(names) = &self.names_of_eval {
             return match self.kind {
-                ScopeKind::Eval => names.local_get(name),
+                // (what an assignment expression set comes first)
+                ScopeKind::Eval => self.set_here(name).or_else(|| names.local_get(name)),
                 _ => names.global_get(name),
             };
         }
+        self.set_here(name)
+    }
+
+    fn set_here(&self, name: &str) -> Option<Obj> {
         let names = self.names.borrow();
-        names
-            .iter()
-            .find(|(n, _)| n == name)
-            .map(|(_, v)| v.clone())
+        let found = names.iter().find(|(n, _)| n == name);
+        found.map(|(_, v)| v.clone())
     }
 
     fn set(&self, name: &str, value: Obj) {

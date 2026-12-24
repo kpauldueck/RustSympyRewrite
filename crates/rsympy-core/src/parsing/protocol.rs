@@ -90,6 +90,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::plotting::textplot::OBJECTS,
     &crate::plotting::utils::OBJECTS,
     &crate::plotting::series::OBJECTS,
+    &crate::plotting::plot::OBJECTS,
     &super::objects::stringpict::OBJECTS,
     &super::objects::tableform::OBJECTS,
     &super::objects::printing_helpers::DOT,

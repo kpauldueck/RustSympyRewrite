@@ -77,6 +77,7 @@ fn answer(o: &Obj) -> Value {
             "global {}",
             e.target.rsplit('.').next().expect("a name")
         )),
+        o if format!("{o:?}") == "<function <lambda>>" => Value::Str("global <lambda>".into()),
         o => to_value(o),
     }
 }

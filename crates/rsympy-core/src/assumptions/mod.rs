@@ -273,7 +273,7 @@ pub fn assuming<T>(facts: Vec<Expr>, f: impl FnOnce() -> T) -> T {
 
 /// `_extract_all_facts(assump, exprs)`: the clauses that only state unary
 /// predicates of `exprs`, with the predicates not applied.
-fn extract_all_facts(assump: &Cnf, exprs: &[Expr]) -> Cnf {
+pub fn extract_all_facts(assump: &Cnf, exprs: &[Expr]) -> Cnf {
     let mut facts = Cnf::default();
     for clause in assump.clauses() {
         let args: Option<Vec<Literal>> = clause

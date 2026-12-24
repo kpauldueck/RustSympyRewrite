@@ -110,6 +110,11 @@ pub fn combine(kinds: impl IntoIterator<Item = Kind>, pair: fn(Kind, Kind) -> Ki
         .unwrap_or_else(|| not_ported("the kind of no kinds"))
 }
 
+/// `Mul._kind_dispatcher(*kinds)`.
+pub fn product(kinds: impl IntoIterator<Item = Kind>) -> Kind {
+    combine(kinds, |a, b| mul_two(&a, &b))
+}
+
 /// `Mul._kind_dispatcher(k1, k2)`.
 fn mul_two(a: &Kind, b: &Kind) -> Kind {
     match (a, b) {

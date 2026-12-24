@@ -640,13 +640,14 @@ pub(super) fn py_str(i: &Rc<Instance>) -> String {
 /// A function or class of `free_groups`.
 pub(super) fn call(f: &str, a: &mut Args) -> Option<Obj> {
     Some(match f {
-        "FreeGroup" | "free_group" | "xfree_group" => {
+        "FreeGroup" | "free_group" | "xfree_group" | "vfree_group" => {
             let [v] = a.bind(["symbols"], 1);
             let g = group_on(&required(v));
             let gens = g.get("generators");
             let g = Obj::Inst(g);
             match f {
-                "FreeGroup" => g,
+                // (`vfree_group` also makes them names of the caller)
+                "FreeGroup" | "vfree_group" => g,
                 "free_group" => {
                     let mut v = vec![g];
                     v.extend(items(&gens));
