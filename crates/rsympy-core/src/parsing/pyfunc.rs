@@ -1,8 +1,6 @@
 //! `sympy_parser`'s functions, with token transformations that are any Python
 //! function ([`super::pyrun`]) or what `split_symbols_custom` returned.
 
-use std::rc::Rc;
-
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::py::PyDict;
 
@@ -162,11 +160,8 @@ pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
     Some(match path.strip_prefix(PARSER)? {
         "parse_expr" => parse_expr(args),
         "split_symbols_custom" => {
-            let args = args.bind(["predicate"], 1).map(|o| o.expect("required"));
-            Obj::Run(Rc::new(PyObj::Native(Native {
-                target: Native::SPLIT,
-                captured: args.to_vec(),
-            })))
+            let [predicate] = args.bind(["predicate"], 1);
+            Native::returned(Native::SPLIT, predicate.expect("required"))
         }
         "_token_splittable" => {
             let [name] = args.bind(["token_name"], 1);

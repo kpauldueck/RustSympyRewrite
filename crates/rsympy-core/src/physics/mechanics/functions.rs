@@ -11,10 +11,11 @@ use crate::numbers::s;
 use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_error, type_name};
-use crate::parsing::instance::{Inst, int};
+use crate::parsing::instance::int;
 use crate::parsing::matobj;
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun;
 pub(super) use crate::parsing::utilities::iterable as is_iterable;
 use crate::physics::mechanics::inertia::DYADIC;
 use crate::physics::mechanics::loads::{FRAME, POINT, VECTOR};
@@ -122,31 +123,19 @@ pub(crate) fn function(path: &str, args: &mut Args) -> Option<Obj> {
 // ---------------------------------------------------------------------------
 // for KanesMethod and LagrangesMethod
 
-/// The function that `_parse_linear_solver` makes for a method's name, as an
-/// object that holds the name.
-const SOLVER: &str = "sympy.physics.mechanics.functions._parse_linear_solver.<locals>.<lambda>";
-
 /// `_parse_linear_solver(linear_solver)`.
 pub(super) fn parse_linear_solver(linear_solver: &Obj) -> Obj {
-    if linear_solver.callable() || isinstance(linear_solver, SOLVER) {
+    if linear_solver.callable() {
         linear_solver.clone()
     } else {
-        Obj::Inst(Inst::with_base(
-            SOLVER,
-            Obj::tuple(vec![linear_solver.clone()]),
-        ))
+        pyrun::Native::returned(pyrun::Native::SOLVER, linear_solver.clone())
     }
 }
 
 /// `_parse_linear_solver(linear_solver)(a, b)`.
 pub(super) fn linear_solve(linear_solver: &pyval::V, a: &pyval::V, b: &pyval::V) -> pyval::V {
-    let args = args![a, b];
-    match parse_linear_solver(&linear_solver.0) {
-        Obj::Inst(i) if i.is_instance(SOLVER) => {
-            a.mk("solve", args![b], vec![("method", i.args().remove(0))])
-        }
-        f => pyval::V(dispatch::call(&f, args, vec![])),
-    }
+    let f = parse_linear_solver(&linear_solver.0);
+    pyval::V(dispatch::call(&f, args![a, b], vec![]))
 }
 
 /// `_f_list_parser(fl, ref_frame)`: the velocities in the frame of the points

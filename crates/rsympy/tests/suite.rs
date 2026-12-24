@@ -315,16 +315,14 @@ fn printer(v: &Json) -> Option<Obj> {
     }
     // (the constructor takes these out of the settings)
     if let Some(aliases) = attribute(text, "type_aliases") {
-        const DEFAULT: [&str; 6] = [
-            "real",
-            "float64",
-            "complex",
-            "complex128",
-            "integer",
-            "intc",
-        ];
+        const DEFAULT: [&str; 5] = ["real", "float64", "complex", "complex128", "integer"];
+        let integer = match target {
+            "sympy.printing.fortran.FCodePrinter" => "int32",
+            _ => "intc",
+        };
+        let default = |n: &str| DEFAULT.contains(&n) || n == integer;
         let mut names = aliases.split("'text': '").skip(1);
-        if !names.all(|n| DEFAULT.contains(&n.split('\'').next().unwrap_or_default())) {
+        if !names.all(|n| default(n.split('\'').next().unwrap_or_default())) {
             return None;
         }
     }
@@ -472,7 +470,15 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
         Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
-        Obj::MadeClass(_) | Obj::Run(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
+        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
+        Obj::Run(p) => {
+            let kind = if p.class().is_some() {
+                "builtins.type"
+            } else {
+                "builtins.function"
+            };
+            json!({"obj": [kind, instance::encode(o)]})
+        }
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();

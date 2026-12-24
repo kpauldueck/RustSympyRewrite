@@ -10,6 +10,7 @@ use crate::parsing::eval::{Args, check_hashable, new_set, py_eq, type_error, typ
 use crate::parsing::instance::{Inst, ObjClass, class_row};
 use crate::parsing::protocol::{getattr, isinstance};
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun;
 use crate::parsing::utilities::iterable;
 use crate::physics::mechanics::body_base;
 use crate::physics::mechanics::functions::{find_dynamicsymbols, validate_coordinates};
@@ -32,6 +33,7 @@ pub(crate) fn issubclass(cls: &Obj, path: &str) -> bool {
             ObjClass::of_path(e.target).mro().any(|p| p == path)
         }
         Obj::MadeClass(c) => ObjClass::Made(c.clone()).mro().any(|p| p == path),
+        Obj::Run(_) if cls.is_type() => pyrun::issubclass(cls, &dispatch::object(path, true)),
         o if o.is_type() => false,
         _ => type_error("issubclass() arg 1 must be a class"),
     }

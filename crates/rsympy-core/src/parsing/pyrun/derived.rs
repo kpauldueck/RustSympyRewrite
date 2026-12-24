@@ -759,6 +759,17 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 v
             })
         }
+        (Native::SOLVER, [method]) => {
+            // Matrix.solve(A, b, method=linear_solver)
+            given(2, &args);
+            let (a, b) = (args.pos.remove(0), args.pos.remove(0));
+            dispatch::method(
+                &a,
+                "solve",
+                vec![b],
+                vec![("method".into(), method.clone())],
+            )
+        }
         _ => not_ported(format!("{} with these arguments", n.target)),
     }
 }

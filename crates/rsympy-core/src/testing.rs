@@ -1204,21 +1204,12 @@ impl Parser<'_> {
         while self.eat(b',') {
             self.value();
         }
-        if let ("split_symbols_custom.<locals>._split_symbols", [(_, predicate)]) =
-            (&*name, &captured[..])
-        {
-            let o = Obj::Run(Rc::new(pyrun::PyObj::Native(pyrun::Native {
-                target: pyrun::Native::SPLIT,
-                captured: vec![predicate.clone()],
-            })));
-            if first {
-                instance::set_decoded(n, o.clone());
-            }
-            return o;
-        }
-        if captured.is_empty()
-            && let Some(o) = pyrun::inner(&module, &name)
-        {
+        let known = pyrun::Native::by_place(&module, &name, &captured).or_else(|| {
+            (captured.is_empty())
+                .then(|| pyrun::inner(&module, &name))
+                .flatten()
+        });
+        if let Some(o) = known {
             if first {
                 instance::set_decoded(n, o.clone());
             }

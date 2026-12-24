@@ -11,7 +11,7 @@ use route::{to_obj, to_value};
 use rsympy_core::error::{ErrorKind, catch, reraise};
 use rsympy_core::expr::Expr;
 use rsympy_core::parsing::instance::Inst;
-use rsympy_core::parsing::{Obj, dispatch, pyrepr};
+use rsympy_core::parsing::{Obj, dispatch, pyrepr, pyrun};
 
 fn string(v: &Value) -> &str {
     match v {

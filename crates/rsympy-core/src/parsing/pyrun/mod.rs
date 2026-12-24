@@ -57,6 +57,11 @@ pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
     classes::known_instance(o, class)
 }
 
+/// `issubclass(a, b)` where `a` is a class of Python code.
+pub(crate) fn issubclass(a: &Obj, b: &Obj) -> bool {
+    classes::issubclass(a, b)
+}
+
 /// `str(o)` or `repr(o)`, as `name` says.
 pub(in crate::parsing) fn text(o: &Obj, name: &str) -> String {
     methods::text(o, name)
@@ -130,6 +135,46 @@ impl Native {
     pub const MEMOIZE: &'static str = "sympy.utilities.decorator.memoize_property";
     /// What it returned is a token transformation of the parser.
     pub const SPLIT: &'static str = "sympy.parsing.sympy_parser.split_symbols_custom";
+    /// What it returned is `lambda A, b: Matrix.solve(A, b, method=...)`.
+    pub const SOLVER: &'static str = "sympy.physics.mechanics.functions._parse_linear_solver";
+    /// The functions whose result holds just their argument: that result's
+    /// qualified name, and the argument's.
+    const RETURNED: [(&'static str, &'static str, &'static str); 2] = [
+        (Self::SPLIT, "_split_symbols", "predicate"),
+        (Self::SOLVER, "<lambda>", "linear_solver"),
+    ];
+
+    /// What the function `target` returned for this argument.
+    pub fn returned(target: &'static str, argument: Obj) -> Obj {
+        Obj::Run(Rc::new(PyObj::Native(Native {
+            target,
+            captured: vec![argument],
+        })))
+    }
+
+    /// The same by the module and qualified name of the result, and what it
+    /// captured.
+    pub fn by_place(module: &str, name: &str, captured: &[(String, Obj)]) -> Option<Obj> {
+        let (outer, inner) = name.split_once(".<locals>.")?;
+        let [(k, v)] = captured else {
+            return None;
+        };
+        let found = Self::RETURNED
+            .iter()
+            .find(|r| r.0.rsplit_once('.') == Some((module, outer)) && (r.1, r.2) == (inner, k))?;
+        Some(Self::returned(found.0, v.clone()))
+    }
+
+    /// If it is one of [`Self::returned`]: the module and qualified name, the
+    /// name of what it captured, and that.
+    pub fn place(&self) -> Option<(&'static str, String, &'static str, &Obj)> {
+        let [v] = &self.captured[..] else {
+            return None;
+        };
+        let (target, inner, k) = Self::RETURNED.iter().find(|r| r.0 == self.target)?;
+        let (module, outer) = target.rsplit_once('.').expect("a path");
+        Some((module, format!("{outer}.<locals>.{inner}"), k, v))
+    }
 
     /// The function by its module and name.
     pub fn named(module: &str, name: &str) -> Option<Obj> {
@@ -494,7 +539,12 @@ fn make_function(n: &N, scope: &Rc<Scope>, source: Option<String>) -> Rc<Functio
 /// The function that SymPy's own code compiles from the text of a `lambda`,
 /// with these globals.
 pub fn compiled(source: &str, globals: Vec<(String, Obj)>) -> Obj {
-    with_origin(source, globals, Origin::Compiled)
+    let mut names = crate::py::PyDict::new();
+    for (k, v) in globals {
+        names.insert(k, v);
+    }
+    let globals = names.iter().map(|(k, v)| (k.clone(), v.clone()));
+    with_origin(source, globals.collect(), Origin::Compiled)
 }
 
 fn with_origin(source: &str, globals: Vec<(String, Obj)>, origin: Origin) -> Obj {

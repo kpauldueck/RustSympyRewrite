@@ -36,10 +36,19 @@ fn hash_order(class: &str, attribute: &str) -> bool {
     )
 }
 
+/// Whether nothing changes such an object or asks which of two equal ones it
+/// is. How many of them SymPy makes can depend on the order of a set.
+fn is_value(i: &Instance) -> bool {
+    i.path().starts_with("sympy.core.logic.")
+        || i.path() == "sympy.assumptions.cnf.Literal"
+        || matches!(i.base(), Obj::Tuple(_)) && i.attributes().is_empty()
+}
+
 #[derive(Default)]
 struct Comparison {
     any_order: bool,
-    /// The objects taken to be each other's counterparts so far.
+    /// The objects taken to be each other's counterparts so far ([`is_value`]
+    /// tells which do not matter).
     pairs: Vec<(u64, u64)>,
     /// The addresses of the functions that are being compared: one can hold
     /// itself.
@@ -147,12 +156,14 @@ impl Comparison {
     }
 
     fn instances(&mut self, a: &Instance, b: &Instance) -> bool {
-        let known = |p: &&(u64, u64)| p.0 == a.id || p.1 == b.id;
-        if let Some(pair) = self.pairs.iter().find(known) {
-            // (compared before, or being compared further out)
-            return *pair == (a.id, b.id);
+        if !is_value(a) {
+            let known = |p: &&(u64, u64)| p.0 == a.id || p.1 == b.id;
+            if let Some(pair) = self.pairs.iter().find(known) {
+                // (compared before, or being compared further out)
+                return *pair == (a.id, b.id);
+            }
+            self.pairs.push((a.id, b.id));
         }
-        self.pairs.push((a.id, b.id));
         let (x, y) = (a.attributes(), b.attributes());
         a.path() == b.path()
             && self.alike(&a.base(), &b.base())

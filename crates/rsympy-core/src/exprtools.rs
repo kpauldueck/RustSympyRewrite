@@ -1716,8 +1716,9 @@ impl FactorTerms {
             let args: Vec<Expr> = p.args().iter().map(|a| self.run(a)).collect();
             // (SymPy's cache of Mul finds the old `p` again, with all that it
             // has besides its args: a Quantity made with is_prefixed=True)
-            if args.as_slice() != p.args() {
-                p = p.func(args);
+            let new = p.func(args);
+            if new != p {
+                p = new;
             }
         }
         keep_coeff(&cont, &p, self.clear, self.sign)
