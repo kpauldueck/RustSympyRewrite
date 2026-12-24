@@ -1742,6 +1742,9 @@ fn galois(name: &str, args: Args) -> Result<Obj, Args> {
         "gf_Qbasis" => many(gf::gf_qbasis(&fs(0), &last())),
         "gf_berlekamp" => many(gf::gf_berlekamp(&f(0), &last())),
         "gf_ddf_zassenhaus" => factors(gf::gf_ddf_zassenhaus(&f(0), &last())),
+        "gf_edf_shoup" if i(1) < 1 && gf::gf_degree(&f(0)) > 0 => {
+            not_ported("factors of a degree below 1")
+        }
         "gf_edf_zassenhaus" => many(gf::gf_edf_zassenhaus(&f(0), i(1), &last())),
         "gf_ddf_shoup" => factors(gf::gf_ddf_shoup(&f(0), &last())),
         "gf_edf_shoup" => many(gf::gf_edf_shoup(&f(0), i(1), &last())),

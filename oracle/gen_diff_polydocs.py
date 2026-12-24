@@ -28,6 +28,7 @@ from sympy.polys.matrices.sdm import SDM
 from sympy.polys.matrices.dense import ddm_idet, ddm_iinv, ddm_imatmul
 from sympy.polys.matrices.domainmatrix import _collect_factors
 from sympy.polys.matrices.linsolve import _lin_eq2dict, _linear_eq_to_dict
+from sympy.polys.galoistools import gf_edf_zassenhaus
 from sympy.polys.modulargcd import _LC, _deg, _primitive
 from sympy.polys.monomials import monomial_deg
 from sympy.polys.numberfields.basis import round_two
@@ -168,6 +169,8 @@ dup_zz_irreducible_p([], ZZ)
 dup_sign_variations([], GF(5))
 dup_sign_variations([ZZ(1), ZZ(-2), ZZ(0), ZZ(3)], ZZ)
 dmp_eval_tail([], [ZZ(2)], 0, ZZ)
+gf_edf_zassenhaus([1, 1, 1, 1], 0, 5, ZZ)
+gf_edf_zassenhaus([1, 1, 1, 1], 1, 5, ZZ)
 Poly(x + 2, x).revert(0)
 Poly(x + 1, x).revert(0)
 _torational_factor_list(expand(((x**2)*(x - 2)).subs({x: x - sqrt(2)})), x)
