@@ -244,7 +244,7 @@ pub fn rs_mul(p1: &PolyElem, p2: &PolyElem, x: &Symbol, prec: i64) -> PolyElem {
             accumulate(k, &mut p, monom_mul(e1, e2), k.mul(v1, v2));
         }
     }
-    r.from_terms(p.into_iter())
+    r.from_terms(p)
 }
 
 /// `rs_square(p1, x, prec)`.
@@ -269,7 +269,7 @@ pub fn rs_square(p1: &PolyElem, x: &Symbol, prec: i64) -> PolyElem {
             accumulate(k, &mut p, monom_mul(e, e), k.pow(v, 2));
         }
     }
-    r.from_terms(p.into_iter())
+    r.from_terms(p)
 }
 
 /// `rs_pow(p1, n, x, prec)` for the Rational p/q.
@@ -684,15 +684,21 @@ pub fn rs_nth_root(p: &PolyElem, n: i64, x: &Symbol, prec: i64) -> PolyElem {
                 "maximum recursion depth exceeded",
             );
         }
-        rs_nth_root(&q, n, x, prec).mul(&root)
+        let res = rs_nth_root(&q, n, x, prec);
+        match root {
+            Some(root) => res.mul(&root),
+            None => raise(ErrorKind::TypeError, "a fraction of powers"),
+        }
     } else {
         nth_root1(&p, n, x, prec)
     };
     if m == 0 { res } else { mul_xin(&res, i, m / n) }
 }
 
-/// `R(c**Rational(1, n))` for an element `c` of the domain.
-fn root_constant(r: &Arc<PolyRing>, c: &El, n: i64) -> PolyElem {
+/// `R(c**Rational(1, n))` for an element `c` of the domain. `None` is a
+/// fraction with powers as its parts: the first product with it is a
+/// TypeError.
+fn root_constant(r: &Arc<PolyRing>, c: &El, n: i64) -> Option<PolyElem> {
     let k = &r.domain;
     let exp = Expr::rational(1, n);
     let of_expr = |f: &dyn Fn() -> PolyElem| match catch_any(&[ErrorKind::ValueError], f) {
@@ -702,7 +708,7 @@ fn root_constant(r: &Arc<PolyRing>, c: &El, n: i64) -> PolyElem {
             "The given series cannot be expanded in this domain.",
         ),
     };
-    match (k, c) {
+    Some(match (k, c) {
         (Dom::ZZ, El::Int(c)) => {
             of_expr(&|| ring_from_expr(r, &ops::pow(&Expr::integer(c.clone()), &exp)))
         }
@@ -710,8 +716,12 @@ fn root_constant(r: &Arc<PolyRing>, c: &El, n: i64) -> PolyElem {
         (Dom::QQ, c) => {
             let e = super::domains::to_sympy(k, c);
             let v = ops::pow(&e, &exp);
-            if e.is_negative() == Some(true) && n != -1 || !v.is_Rational() {
-                raise(ErrorKind::TypeError, "a fraction of roots");
+            let negative = e.is_negative() == Some(true) && n != -1;
+            if negative && n < 0 {
+                raise(ErrorKind::TypeError, "Invalid comparison of non-real");
+            }
+            if negative || !v.is_Rational() {
+                return None;
             }
             r.ground_new(convert_expr(k, &v))
         }
@@ -721,7 +731,7 @@ fn root_constant(r: &Arc<PolyRing>, c: &El, n: i64) -> PolyElem {
         }
         (Dom::RR(prec), El::Real(v)) => {
             use rsympy_mpf::{Rnd, from_rational, mpf_pow};
-            let (prec, rnd) = (i64::from(*prec), Rnd::Nearest);
+            let (prec, rnd) = (*prec, Rnd::Nearest);
             let (p, q) = (n.signum(), n.abs());
             let t = from_rational(&Int::from(p), &Int::from(q), prec, rnd);
             let v = t.and_then(|t| mpf_pow(v, &t, prec, rnd));
@@ -739,7 +749,7 @@ fn root_constant(r: &Arc<PolyRing>, c: &El, n: i64) -> PolyElem {
             r.ground_new(py::convert(k, &v))
         }
         _ => not_ported("a root in this domain"),
-    }
+    })
 }
 
 // ----- the functions -----

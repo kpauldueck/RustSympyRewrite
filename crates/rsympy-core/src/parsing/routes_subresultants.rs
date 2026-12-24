@@ -35,7 +35,9 @@ fn polys(o: &Obj) -> Vec<V> {
 }
 
 /// `f(p, q, x)` with a list as the result.
-fn sequence(name: &str) -> Option<fn(&V, &V, &V) -> Vec<V>> {
+type Sequence = fn(&V, &V, &V) -> Vec<V>;
+
+fn sequence(name: &str) -> Option<Sequence> {
     Some(match name {
         "subresultants_sylv" => sr::subresultants_sylv,
         "modified_subresultants_sylv" => sr::modified_subresultants_sylv,

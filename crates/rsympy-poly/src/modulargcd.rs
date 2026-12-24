@@ -868,8 +868,15 @@ fn divides(h: &PolyElem, f: &PolyElem, minpoly: &PolyElem, p: Option<i64>) -> bo
     rem.is_zero()
 }
 
-/// `_evaluate_ground(f, i, a)`: a generator of the domain evaluated.
+/// `_evaluate_ground(f, i, a)`: a generator of the domain evaluated. In SymPy
+/// the coefficients that become 0 stay.
 fn evaluate_ground(f: &PolyElem, i: usize, a: i64) -> PolyElem {
+    let mut f = evaluate_raw(f, i, a);
+    f.strip_zero();
+    f
+}
+
+fn evaluate_raw(f: &PolyElem, i: usize, a: i64) -> PolyElem {
     let Dom::Poly(tring) = &f.ring.domain else {
         not_ported("a modular gcd over this domain");
     };
@@ -886,7 +893,39 @@ fn evaluate_ground(f: &PolyElem, i: usize, a: i64) -> PolyElem {
         };
         (m.clone(), c)
     });
-    f.ring.with_domain(k).from_terms(terms.collect::<Vec<_>>())
+    f.ring.with_domain(k).raw(terms.collect())
+}
+
+/// Whether `f.rem([g, p])` is a KeyError in SymPy, for univariate f and g with
+/// coefficients 0: a term that comes out as 0 is deleted without a look if it
+/// is there.
+fn rem_fails(f: &PolyElem, g: &PolyElem) -> bool {
+    let k = &f.ring.domain;
+    let deg = g.degree(0);
+    let lc = g.coeff(&vec![deg]);
+    let mut d = f.d.clone();
+    while let Some(m) = d.keys().map(|m| m[0]).max() {
+        let c = d[&vec![m]].clone();
+        if m < deg || k.pymod(&c, &lc).truthy() {
+            // moved to the remainder, or removed as a multiple of p
+            d.remove(&vec![m]);
+            continue;
+        }
+        let q = k.quo(&c, &lc);
+        for (e, cg) in g.d.iter() {
+            let at = vec![m - deg + e[0]];
+            let old = d.get(&at).cloned();
+            let new = k.sub(&old.clone().unwrap_or_else(|| k.zero()), &k.mul(&q, cg));
+            if new.truthy() {
+                d.insert(at, new);
+            } else if old.is_none() {
+                return true;
+            } else {
+                d.remove(&at);
+            }
+        }
+    }
+    false
 }
 
 /// The leading monomial with the domain's generators as further ones.
@@ -920,6 +959,17 @@ fn func_field_p(f: &PolyElem, g: &PolyElem, minpoly: &PolyElem, p: i64) -> Optio
         Value::Ground(c) => modulo(int(&c), p).is_zero(),
         Value::Poly(c) => tr(&c, p).is_zero(),
     };
+    // SymPy fails at some points: what it does depends on which it takes
+    let fails = |a: i64| {
+        !zero_mod(delta.as_poly().evaluate(k - 1, &El::int(a)))
+            && rem_fails(
+                &evaluate_raw(&gamma, k - 1, a),
+                &evaluate_raw(minpoly, k - 1, a),
+            )
+    };
+    if (0..p).any(fails) {
+        not_ported("a modular gcd that fails at some random points");
+    }
     let last = last_ring(tring);
     for a in Points::below(p) {
         if zero_mod(delta.as_poly().evaluate(k - 1, &El::int(a))) {
