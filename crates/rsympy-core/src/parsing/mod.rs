@@ -54,6 +54,7 @@ pub mod ast;
 pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
+pub mod frontends;
 pub mod instance;
 mod mixins;
 pub mod namespace;

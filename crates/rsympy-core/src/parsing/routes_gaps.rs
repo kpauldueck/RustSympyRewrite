@@ -902,6 +902,7 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
             expr(derivative::diff_function(&f, &variables(v), options))
         }
         "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
+        "sympy.parsing.autolev.parse_autolev" => super::frontends::autolev::route(args),
         "sympy.functions.elementary.piecewise.piecewise_fold" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = match evaluate {

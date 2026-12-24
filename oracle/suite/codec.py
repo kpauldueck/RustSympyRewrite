@@ -12,6 +12,10 @@ unevaluated constructor text) to what SymPy's own tests handle:
     {"global": "mod.name"}  a function, or an object that lives in a SymPy
                             module (S, Q, lex, ...)
     {"complex": [re, im]}   {"bytes": hex}     {"slice": [a, b, c]}
+    {"file": text}          a text file open for reading: all that is left to
+                            read of it. Its name and encoding are not kept: read
+                            back it has none, so an answer that uses them does
+                            not pass verify.py.
     {"set": [...]}          {"fset": [...]}    sorted by their text
     {"iter": [...], "done": bool}  what a generator gave, and whether it
                             was used up
@@ -35,6 +39,7 @@ import builtins
 import collections
 import enum
 import fractions
+import io
 import json
 import re
 import sys
@@ -1064,6 +1069,8 @@ class Codec:
             return {"complex": [repr(v.real), repr(v.imag)]}
         if t is bytes:
             return {"bytes": v.hex()}
+        if t is io.TextIOWrapper:
+            return {"file": _rest_of_file(v)}
         sub = lambda items: [self.encode(x, depth + 1) for x in items]  # noqa: E731
         if t is tuple:
             return {"tuple": sub(v)}
@@ -1116,6 +1123,22 @@ class Codec:
         if isinstance(v, StdFactKB):
             raise Unencodable("a StdFactKB")
         return {"obj": [type_path(t), self.text(v)]}
+
+
+def _rest_of_file(f):
+    """What is left to read of an open text file, which stays where it is."""
+    try:
+        at = f.tell()
+        text = f.read()
+        f.seek(at)
+        text.encode()
+    except (OSError, ValueError) as exc:  # not for reading, closed, a pipe, ...
+        raise Unencodable(f"a _io.TextIOWrapper ({type(exc).__name__})") from None
+    if len(text) > MAX_TEXT:
+        raise Unencodable("a very large object")
+    if "\r" in text:  # its lines may end in other ways than "\n"
+        raise Unencodable("a _io.TextIOWrapper with carriage returns")
+    return text
 
 
 def _set_key(j):
@@ -1221,6 +1244,8 @@ def decode(j):  # noqa: C901, PLR0911, PLR0912
         return complex(float(v[0]), float(v[1]))
     if tag == "bytes":
         return bytes.fromhex(v)
+    if tag == "file":
+        return io.TextIOWrapper(io.BytesIO(v.encode()), encoding="utf-8", newline="\n")
     if tag == "tuple":
         return tuple(map(decode, v))
     if tag == "list":
