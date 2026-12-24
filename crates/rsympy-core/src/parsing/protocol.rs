@@ -79,6 +79,8 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &crate::plotting::intervalmath::OBJECTS,
+    &crate::plotting::utils::OBJECTS,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
     &super::mixins::LATEX,
@@ -447,19 +449,34 @@ pub(super) fn unary(name: &str, a: &Rc<Inst>) -> Obj {
     })
 }
 
+/// `a.name(b)`, or `b.name(a)` if that gives `NotImplemented`: `__eq__` or
+/// `__ne__`, which need not give a `bool` (an `interval` answers with an
+/// `intervalMembership`).
+fn rich(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
+    [(a, b), (b, a)].into_iter().find_map(|(o, other)| match o {
+        Obj::Inst(i) => special(i, name, vec![other.clone()]).filter(|v| !is_not_implemented(v)),
+        _ => None,
+    })
+}
+
 /// `a == b` where at least one is an [`Inst`].
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
+    eq_value(a, b).truthy()
+}
+
+/// What `a == b` gives.
+pub(super) fn eq_value(a: &Obj, b: &Obj) -> Obj {
     if let (Obj::Inst(x), Obj::Inst(y)) = (a, b)
         && Rc::ptr_eq(x, y)
         && x.class.lookup("__eq__").is_none()
     {
-        return true;
+        return Obj::Bool(true);
     }
     for (o, other) in [(a, b), (b, a)] {
         if let Obj::Inst(i) = o {
             if let Some(v) = special(i, "__eq__", vec![other.clone()]) {
                 if !is_not_implemented(&v) {
-                    return v.truthy();
+                    return v;
                 }
                 continue;
             }
@@ -470,24 +487,17 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             };
             let base = i.base();
             if !matches!(base, Obj::None) {
-                return py_eq(&base, &plain(other));
+                return Obj::Bool(py_eq(&base, &plain(other)));
             }
         }
     }
-    false
+    // identity
+    Obj::Bool(matches!((a, b), (Obj::Inst(x), Obj::Inst(y)) if Rc::ptr_eq(x, y)))
 }
 
 /// `a != b` where at least one is an [`Inst`].
-pub(super) fn ne(a: &Obj, b: &Obj) -> bool {
-    for (o, other) in [(a, b), (b, a)] {
-        if let Obj::Inst(i) = o
-            && let Some(v) = special(i, "__ne__", vec![other.clone()])
-            && !is_not_implemented(&v)
-        {
-            return v.truthy();
-        }
-    }
-    !eq(a, b)
+pub(super) fn ne(a: &Obj, b: &Obj) -> Obj {
+    rich("__ne__", a, b).unwrap_or_else(|| Obj::Bool(!eq(a, b)))
 }
 
 /// `a <sign> b` for an ordering, or `None` if neither side has one.

@@ -1061,13 +1061,20 @@ pub(crate) fn unary(op: Kind, a: &Obj) -> Obj {
 
 pub(crate) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
+        Kind::Eq
+            if (super::protocol::handles(a).or(super::protocol::handles(b))).is_some()
+                && areas::eq(a, b).is_none()
+                && !(matobj::is_matrix(a) || matobj::is_matrix(b)) =>
+        {
+            super::protocol::eq_value(a, b)
+        }
         Kind::Eq => Obj::Bool(py_eq(a, b)),
         Kind::NotEq
             if super::protocol::handles(a)
                 .or(super::protocol::handles(b))
                 .is_some() =>
         {
-            Obj::Bool(super::protocol::ne(a, b))
+            super::protocol::ne(a, b)
         }
         Kind::NotEq => Obj::Bool(!py_eq(a, b)),
         Kind::Is => Obj::Bool(is_same_object(a, b)),
