@@ -1065,7 +1065,7 @@
   ],
   "physics/mechanics/tests/test_jointsmethod.py": [
     7,
-    390
+    393
   ],
   "physics/mechanics/tests/test_kane.py": [
     9,
@@ -1084,8 +1084,8 @@
     99
   ],
   "physics/mechanics/tests/test_kane5.py": [
-    1,
-    170
+    2,
+    174
   ],
   "physics/mechanics/tests/test_lagrange.py": [
     6,
@@ -2028,8 +2028,8 @@
     1044
   ],
   "solvers/tests/test_numeric.py": [
-    9,
-    167
+    10,
+    172
   ],
   "solvers/tests/test_pde.py": [
     11,
@@ -2048,8 +2048,8 @@
     348
   ],
   "solvers/tests/test_solvers.py": [
-    139,
-    6120
+    141,
+    6142
   ],
   "solvers/tests/test_solveset.py": [
     182,
