@@ -105,6 +105,12 @@ pub fn trigsimp_with(expr: &Expr, options: &TrigsimpOptions) -> Expr {
         return expr.func(sides.collect());
     }
 
+    if expr.is_a(Tag::Vector) || expr.is_a(Tag::Dyadic) {
+        // BasisDependent.trigsimp(**opts)
+        let f = |v: &Expr| trigsimp_with(v, options);
+        return crate::vector::basisdependent::map_components(expr, f);
+    }
+
     let method = if options.old {
         TrigsimpMethod::Old
     } else {

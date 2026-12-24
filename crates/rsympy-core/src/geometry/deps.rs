@@ -100,26 +100,7 @@ fn is_simple(e: &Expr) -> bool {
 
 /// `simplify(e)`.
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    if e.is_zero() == Some(true) {
-        return if e.is_Number() { e.clone() } else { s::zero() };
-    }
-    if e.args().is_empty() || is_simple(e) {
-        return e.clone();
-    }
-    if e.is_a(Tag::Expr) && is_zero_polynomial(e) == Some(true) {
-        return s::zero();
-    }
-    if e.is_a(Tag::Relational) {
-        return crate::relational::simplify(e);
-    }
-    if e.is_number() && !e.has_cls(C::Float) {
-        // (surds that cancel)
-        let v = e.expand(true, &crate::functions::Hints::default());
-        if v.is_Rational() {
-            return v;
-        }
-    }
-    not_ported("simplify: geometry")
+    crate::simplify::simplify(e)
 }
 
 // ---------------------------------------------------------------------------
@@ -221,20 +202,7 @@ fn is_zero_polynomial(e: &Expr) -> Option<bool> {
 
 /// `expr.equals(other)` of two `Expr`s.
 pub(crate) fn expr_equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    let diff = ops::sub(a, b);
-    if diff.is_Atom() {
-        return Some(diff.is_zero() == Some(true));
-    }
-    if let Some(zero) = is_zero_polynomial(&diff) {
-        return Some(zero);
-    }
-    if diff.is_number() && is_nonzero_number(&diff) {
-        return Some(false);
-    }
-    not_ported("Expr.equals: geometry")
+    crate::simplify::constant::equals(a, b)
 }
 
 /// Whether the number `e` is clearly not zero.
@@ -487,61 +455,9 @@ pub(crate) fn cancel(e: &Expr) -> Expr {
     crate::polyhooks::cancel(e)
 }
 
-/// Whether `trigsimp(simplify(e))` is 0.
+/// `trigsimp(simplify(e)) is S.Zero`.
 pub(crate) fn simplifies_to_zero(e: &Expr) -> bool {
-    if e.is_zero() == Some(true) {
-        return true;
-    }
-    if let Some(zero) = is_zero_polynomial(e) {
-        return zero;
-    }
-    if e.is_number() && is_nonzero_number(e) {
-        return false;
-    }
-    if e.has_cls(C::Float) {
-        not_ported("simplify: geometry");
-    }
-    let expand = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
-    let v = expand(e);
-    if v.is_Rational() {
-        return !v.truthy();
-    }
-    // sin(t)**2 as 1 - cos(t)**2
-    let squares: Vec<(Expr, Expr)> = crate::basic::atoms(e, &[Pattern::Class(C::Sin)])
-        .into_iter()
-        .map(|s| {
-            let c = crate::functions::cos(s.arg(0));
-            (s.powi(2), Expr::integer(1) - c.powi(2))
-        })
-        .collect();
-    let v = expand(&v.xreplace(&squares.into_iter().collect()));
-    if v.is_cls(C::Zero) || !is_zero_at_a_point(&v) {
-        return v.is_cls(C::Zero);
-    }
-    not_ported("simplify: geometry")
-}
-
-/// Whether `e` could be zero for all values of its symbols: it is close to
-/// zero for some, or no values are known to be allowed.
-fn is_zero_at_a_point(e: &Expr) -> bool {
-    use crate::Fact;
-    let mut rule = Vec::new();
-    for (v, p) in e.free_symbols().into_iter().zip([7i64, 11, 17, 23, 31, 41]) {
-        let excluded = [
-            Fact::Negative,
-            Fact::Nonpositive,
-            Fact::Integer,
-            Fact::Irrational,
-            Fact::Imaginary,
-            Fact::Infinite,
-        ];
-        if excluded.iter().any(|f| v.is(*f) == Some(true)) || v.is(Fact::Rational) == Some(false) {
-            return true;
-        }
-        rule.push((v, Expr::rational(p, 10)));
-    }
-    let v = e.xreplace(&rule.into_iter().collect());
-    !(v.is_number() && is_nonzero_number(&v))
+    trigsimp(&simplify(e)).is_cls(C::Zero)
 }
 
 /// `trigsimp(e)`.

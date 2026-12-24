@@ -180,5 +180,5 @@ pub(crate) fn series_coefficients(f: &Expr, t: &Expr, n: usize) -> Option<Vec<Ex
 
 /// `simplify(expr)` (`sympy.simplify.simplify`).
 pub(crate) fn simplify(expr: &Expr) -> Expr {
-    crate::matrices::simp::simplify(expr)
+    crate::simplify::simplify(expr)
 }

@@ -14,19 +14,12 @@ use crate::ops;
 
 /// `sympy.simplify.simplify.simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
-    // Atoms come back before anything is tried.
-    if e.args().is_empty() {
-        return e.clone();
-    }
-    not_ported("simplify")
+    crate::simplify::simplify(e)
 }
 
 /// `sympy.polys.polytools.cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
-    if e.is_Rational() || e.is_Symbol() {
-        return e.clone();
-    }
-    not_ported("cancel")
+    crate::polyhooks::cancel(e)
 }
 
 /// `expand_mul(e)`.
@@ -198,13 +191,7 @@ pub fn dps_expand(expr: &Expr) -> Expr {
 
 /// `a.equals(b)`.
 pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    if a.is_Rational() && b.is_Rational() {
-        return Some(false);
-    }
-    not_ported("Expr.equals")
+    crate::simplify::constant::equals(a, b)
 }
 
 /// `1 / x`.

@@ -4,7 +4,7 @@ use crate::expand::expand_log;
 use crate::expr::Expr;
 use crate::exprtools::factor_terms;
 use crate::functions::{call, head_of, hook_owner};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::generated_function::Hook;
 
 use super::bessel::besselsimp;
@@ -15,6 +15,11 @@ use super::{stages, sums};
 
 /// `e._eval_simplify(**kwargs)`; `None` when `e` has no such method.
 pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
+    if e.is_a(Tag::Vector) || e.is_a(Tag::Dyadic) {
+        // BasisDependent.simplify(**kwargs)
+        let f = |v: &Expr| simplify_with(v, opts);
+        return Some(crate::vector::basisdependent::map_components(e, f));
+    }
     Some(match hook_owner(head_of(e), Hook::EvalSimplify) {
         "" => return None,
         "Atom" | "BooleanAtom" => e.clone(),

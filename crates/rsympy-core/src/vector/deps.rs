@@ -11,21 +11,7 @@ use crate::{ctx, symbol};
 
 /// `simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
-    // What SymPy's `simplify` gives back before it does anything:
-    // numbers (`expr.is_zero`, `collect_abs(signsimp(expr))`) and atoms.
-    if e.is_a(Tag::Expr) {
-        if e.is_zero() == Some(true) {
-            return if e.is_Number() {
-                e.clone()
-            } else {
-                crate::numbers::s::zero()
-            };
-        }
-        if e.args().is_empty() {
-            return e.clone();
-        }
-    }
-    not_ported("simplify")
+    crate::simplify::simplify(e)
 }
 
 /// `trigsimp(e)`.

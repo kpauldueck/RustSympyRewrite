@@ -77,11 +77,6 @@ fn count(expr: &Expr) -> Ops {
         for i in expr.args() {
             out.extend(count(i));
         }
-    } else if expr.is_cls(C::Dict) {
-        for (k, v) in crate::containers::dict_items(expr) {
-            out.extend(count(&k));
-            out.extend(count(&v));
-        }
     } else if expr.is_cls(C::CoordSys3D) {
         // iterable too: its base vectors
         for i in &crate::vector::coordsys::base_vectors(expr) {
