@@ -23,7 +23,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(expr(match target {
         "sympy.sets.sets.Set._infimum_key" => {
             let [e] = args.bind(["expr"], 1);
-            sets::infimum_key(&sympify_expr(&e.expect("required")))
+            let e = e.expect("required");
+            sets::infimum_key(&match super::objects::as_finite_set(&e) {
+                Some(set) => set,
+                None => sympify_expr(&e),
+            })
         }
         "sympy.sets.sets.imageset" => {
             args.no_more_keywords();

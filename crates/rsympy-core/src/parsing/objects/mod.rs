@@ -16,7 +16,7 @@ mod fp;
 mod free;
 pub(crate) mod groups;
 mod lie;
-mod logic;
+pub(in crate::parsing) mod logic;
 mod nt;
 pub(crate) mod perm;
 mod random;
@@ -172,7 +172,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 pub(crate) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::known(path)
         || path == super::routes_monomials::MONOMIAL
         || super::routes_sdm::known(path)
         || super::routes_polyoptions::known(path)
@@ -182,9 +182,15 @@ pub(crate) fn known(path: &str) -> bool {
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
-        || fp::OURS.contains(&path)
-        || lie::OURS.contains(&path)
         || path == super::pyrun::DISPATCHER
+}
+
+/// A `Partition` as the `FiniteSet` that it is.
+pub(super) fn as_finite_set(o: &Obj) -> Option<crate::Expr> {
+    match o {
+        Obj::Inst(i) if i.is(small::PARTITION) => Some(small::partition_set(i)),
+        _ => None,
+    }
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -197,7 +203,7 @@ pub(super) fn is_basic(path: &str) -> bool {
         || PLAIN.contains(&path)
         || BASIC.contains(&path)
         || lie::is_basic(path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::known(path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.

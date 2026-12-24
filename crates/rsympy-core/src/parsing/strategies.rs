@@ -11,8 +11,9 @@ use crate::relational::CmpOp;
 
 use super::ast::Kind;
 use super::eval::{self, Args, py_eq, type_name};
+use super::instance::Instance;
 use super::pyobj::Obj;
-use super::pyrun::{Closure, PyObj};
+use super::pyrun::{Closure, PyObj, nodes};
 use super::{dispatch, routes};
 
 const PREFIX: &str = "sympy.strategies.";
@@ -510,6 +511,9 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),
     };
+    if let Some(v) = super::routes_sdm::call_closure(f, &x) {
+        return v;
+    }
     if let Some(v) = super::routes_trig::call_closure(f, &x)
         .or_else(|| super::routes_integrals::hyper::objects::call_closure(f, &x))
     {
@@ -792,6 +796,12 @@ fn basic(mut args: Vec<Obj>) -> Obj {
         eval::type_error("Basic.__new__(): not enough arguments");
     }
     let class = args.remove(0);
+    if let Obj::Run(p) = &class
+        && let PyObj::Class(c) = &**p
+        && c.is_basic()
+    {
+        return Obj::Inst(Instance::of(class, Obj::tuple(args), vec![]));
+    }
     let Obj::Entry(entry) = &class else {
         not_ported(format!("Basic.__new__ of a {}", type_name(&class)))
     };
@@ -800,7 +810,8 @@ fn basic(mut args: Vec<Obj>) -> Obj {
     };
     let part = |o: Obj| match o {
         Obj::Expr(e) => e,
-        o => not_ported(format!("a Basic with a {} in its args", type_name(&o))),
+        o => nodes::node(&o)
+            .unwrap_or_else(|| not_ported(format!("a Basic with a {} in its args", type_name(&o)))),
     };
     Obj::Expr(crate::construct::raw(
         cls,

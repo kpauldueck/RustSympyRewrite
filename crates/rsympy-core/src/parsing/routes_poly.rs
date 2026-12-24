@@ -25,6 +25,7 @@ use super::calls;
 use super::eval::{self, Args, index, py_eq, sympify_expr, type_error, type_name};
 use super::polyobj::{convert, elem, monom, monom_obj};
 use super::pyobj::Obj;
+use super::pyrun::Closure;
 use super::routes::{flag, given};
 use super::routes_domains::items;
 
@@ -469,6 +470,27 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             args.no_more_keywords();
             return node(p.diff(&specs(p, &args.pos)));
+        }
+        "_unify" => {
+            let [g] = args.bind(["g"], 1);
+            let g = sympify_expr(&g.expect("required"));
+            let u = p.unify_expr(&g);
+            if Poly::of(&g).is_none() {
+                not_ported("Poly._unify with a number, which gives Poly.per");
+            }
+            // `per(rep, dom=dom, gens=gens, remove=None)`
+            let dom = Obj::Domain(u.dom.clone());
+            let gens = Obj::tuple(u.gens.iter().cloned().map(Obj::Expr).collect());
+            let cls = if p.pure { "PurePoly" } else { "Poly" };
+            let cls = super::dispatch::object(&format!("sympy.polys.polytools.{cls}"), true);
+            let defaults = Obj::tuple(vec![dom.clone(), gens, Obj::None]);
+            let captured = vec![
+                ("cls".to_string(), cls),
+                (Closure::DEFAULTS.to_string(), defaults),
+            ];
+            let name = "Poly._unify.<locals>.per";
+            let per = Closure::object("sympy.polys.polytools", name, 0, captured);
+            return Obj::tuple(vec![dom, per, dmp_obj(u.f), dmp_obj(u.g)]);
         }
         "termwise" => {
             let mut pos = args.pos.drain(..);

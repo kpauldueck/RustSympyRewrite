@@ -86,6 +86,17 @@ fn new_minimal(mut args: Args) -> Obj {
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     match target {
         MINIMAL => Ok(new_minimal(args)),
+        "sympy.polys.densebasic.dup_apply_pairs" | "sympy.polys.densebasic.dmp_apply_pairs" => {
+            let v = args.pos.as_slice();
+            let (u, k) = match v {
+                [_, _, _, _, k] => (0, k),
+                [_, _, _, _, Obj::Int(u), k] => (u.as_i64().unwrap_or(-1), k),
+                _ => return Err(args),
+            };
+            let zero = dispatch::attribute(k, "zero");
+            let more = dispatch::iterate(&v[3]);
+            Ok(apply_pairs(&v[0], &v[1], &v[2], &more, u, &zero))
+        }
         "sympy.matrices.common._matrixify" => match args.pos.as_slice() {
             [mat @ Obj::Inst(m)] if m.path() == objects::MPMATRIX => {
                 let rows = dispatch::iterate(&m.base());
@@ -116,6 +127,43 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             _ => Err(args),
         },
         _ => Err(args),
+    }
+}
+
+/// `dmp_apply_pairs(f, g, h, args, u, K)`.
+fn apply_pairs(f: &Obj, g: &Obj, h: &Obj, args: &[Obj], u: i64, zero: &Obj) -> Obj {
+    let (mut f, mut g) = (dispatch::iterate(f), dispatch::iterate(g));
+    let nothing = (0..u).fold(zero.clone(), |o, i| match i {
+        0 => Obj::list(vec![]),
+        _ => Obj::list(vec![o]),
+    });
+    while f.len() < g.len() {
+        f.insert(0, nothing.clone());
+    }
+    while g.len() < f.len() {
+        g.insert(0, nothing.clone());
+    }
+    let pair = |(a, b): (Obj, Obj)| match u {
+        0 => {
+            let args = [&[a, b], args].concat();
+            eval::call(h, args, vec![])
+        }
+        _ => apply_pairs(&a, &b, h, args, u - 1, zero),
+    };
+    let v: Vec<Obj> = f.into_iter().zip(g).map(pair).collect();
+    // `dmp_strip`
+    fn is_zero(o: &Obj, u: i64) -> bool {
+        match u {
+            0 => !o.truthy(),
+            1 => dispatch::iterate(o).is_empty(),
+            _ => matches!(dispatch::iterate(o).as_slice(), [o] if is_zero(o, u - 1)),
+        }
+    }
+    let first = v.iter().position(|o| !is_zero(o, u));
+    match first {
+        Some(i) => Obj::list(v[i..].to_vec()),
+        None if u == 0 => Obj::list(vec![]),
+        None => Obj::list(vec![nothing]),
     }
 }
 

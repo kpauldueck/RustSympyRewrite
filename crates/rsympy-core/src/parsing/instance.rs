@@ -1013,7 +1013,16 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
 fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
         out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
-        write_names(out, &f.captured.borrow());
+        let mut captured = f.captured.borrow().clone();
+        let defaults = captured
+            .iter()
+            .position(|(k, _)| k == pyrun::Closure::DEFAULTS);
+        let defaults = defaults.map(|i| captured.remove(i).1);
+        write_names(out, &captured);
+        if let Some(v) = defaults {
+            out.push_str(", ");
+            write(out, &v);
+        }
         out.push(')');
     }
 }
