@@ -10,7 +10,7 @@ use super::atn::{
 };
 use super::contexts::{Contexts, CtxId, EMPTY};
 use super::grammar::{Grammar, Op};
-use super::lexer::{Abort, Report, Stream, Tok, escape};
+use super::lexer::{Abort, LexerMemo, Report, Stream, Tok, escape};
 use super::predict::Dfa;
 use super::{Ctx, Node, Syntax, Token};
 use crate::error::{ErrorKind, raise};
@@ -70,6 +70,15 @@ struct Context {
     fields: Vec<(&'static str, usize)>,
 }
 
+/// What a grammar's predictions have worked out so far, apart from any input:
+/// the `decisionsToDFA` and `sharedContextCache` of the generated classes.
+#[derive(Default)]
+pub(super) struct Memo {
+    pub lexer: LexerMemo,
+    pub contexts: Contexts,
+    pub dfas: Vec<Dfa>,
+}
+
 pub(super) struct Parser {
     grammar: &'static Grammar,
     pub atn: &'static Atn,
@@ -105,15 +114,17 @@ impl Parser {
         grammar: &'static Grammar,
         lexer: &'static Atn,
         atn: &'static Atn,
+        mut memo: Memo,
         input: &str,
         raise: bool,
     ) -> Parser {
+        memo.dfas.resize_with(atn.decisions.len(), Dfa::default);
         Parser {
             grammar,
             atn,
-            stream: Stream::new(lexer, input, raise),
-            contexts: Contexts::new(),
-            dfas: atn.decisions.iter().map(|_| Dfa::default()).collect(),
+            stream: Stream::new(lexer, memo.lexer, input, raise),
+            contexts: memo.contexts,
+            dfas: memo.dfas,
             next: vec![None; atn.states.len()],
             state: -1,
             ctx: None,
@@ -133,6 +144,16 @@ impl Parser {
             Ok(c) => Ok(self.finish(c)),
             Err(_) => Err(Abort),
         }
+    }
+
+    /// What later parses can use.
+    pub fn memo(self) -> (Vec<Report>, Memo) {
+        let memo = Memo {
+            lexer: self.stream.lexer.memo,
+            contexts: self.contexts,
+            dfas: self.dfas,
+        };
+        (self.stream.reports, memo)
     }
 
     /// `getPrecedence()`

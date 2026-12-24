@@ -13054,6 +13054,118 @@
    "op": "parse",
    "args": [
     {
+     "str": "\\frac{d}{dx}|_{1}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Expected expression for derivative"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{1}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Expected expression for derivative"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{1} x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Derivative(Symbol('x'), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{1} x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Derivative(Symbol('x'), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{1}^{2} x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Expected expression for derivative"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{1}^{2} x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{x}^{2} x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{x}^{2} x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "\\frac{\\partial x^2}{\\partial x}"
     },
     {
@@ -16736,38 +16848,10 @@
    "op": "parse",
    "args": [
     {
-     "str": "f_{12}(x, y)"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Function('f_{12}')(Symbol('x'), Symbol('y'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "\\theta(x, 1)"
     },
     {
      "bool": false
-    }
-   ],
-   "out": {
-    "str": "Function('theta')(Symbol('x'), Integer(1))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\theta(x, 1)"
-    },
-    {
-     "bool": true
     }
    ],
    "out": {
@@ -16810,20 +16894,6 @@
     },
     {
      "bool": false
-    }
-   ],
-   "out": {
-    "str": "Function('theta_{a*b}')(Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\theta_{ab}(x)"
-    },
-    {
-     "bool": true
     }
    ],
    "out": {
@@ -16862,14 +16932,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "f^2(x)"
+     "str": "f(x)^2"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Pow(Symbol('f'), Integer(2)), Symbol('x'))"
+    "str": "Pow(Function('f')(Symbol('x')), Integer(2))"
    }
   },
   {
@@ -16879,7 +16949,7 @@
      "str": "f^2(x)"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -16918,14 +16988,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x(y + 1)"
+     "str": "x(y)"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Function('x')(Add(Symbol('y'), Integer(1)))"
+    "str": "Function('x')(Symbol('y'))"
    }
   },
   {
@@ -16935,7 +17005,7 @@
      "str": "x(y + 1)"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -16974,14 +17044,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\infty(x)"
+     "str": "\\pi(x)"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Function('infty')(Symbol('x'))"
+    "str": "Function('pi')(Symbol('x'))"
    }
   },
   {
@@ -16991,7 +17061,7 @@
      "str": "\\infty(x)"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17030,14 +17100,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sin(x)^2"
+     "str": "\\sin(x) y"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Pow(sin(Symbol('x')), Integer(2))"
+    "str": "Mul(sin(Symbol('x')), Symbol('y'))"
    }
   },
   {
@@ -17047,7 +17117,7 @@
      "str": "\\sin(x)^2"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17086,14 +17156,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sin x^2 y + 1"
+     "str": "\\sin x!"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Add(sin(Mul(Pow(Symbol('x'), Integer(2)), Symbol('y'))), Integer(1))"
+    "str": "sin(factorial(Symbol('x')))"
    }
   },
   {
@@ -17103,7 +17173,7 @@
      "str": "\\sin x^2 y + 1"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17142,14 +17212,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\cos x \\cdot y"
+     "str": "\\sin -x"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "cos(Mul(Symbol('x'), Symbol('y')))"
+    "str": "sin(Mul(Integer(-1), Symbol('x')))"
    }
   },
   {
@@ -17159,7 +17229,7 @@
      "str": "\\cos x \\cdot y"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17198,14 +17268,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\tan \\tan x"
+     "str": "\\cos x y z"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "tan(tan(Symbol('x')))"
+    "str": "cos(Mul(Symbol('x'), Mul(Symbol('y'), Symbol('z'))))"
    }
   },
   {
@@ -17215,7 +17285,7 @@
      "str": "\\tan \\tan x"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17254,14 +17324,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "|\\langle x ||"
+     "str": "|x| y |z|"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Abs(sympy.physics.quantum.state.Bra(Symbol('x')))"
+    "str": "Abs(Mul(Symbol('x'), Mul(Abs(Symbol('y')), Symbol('z'))))"
    }
   },
   {
@@ -17271,7 +17341,7 @@
      "str": "|\\langle x ||"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17310,14 +17380,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "|x \\rangle \\langle y |"
+     "str": "2 |x \\rangle"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "sympy.physics.quantum.operator.OuterProduct(sympy.physics.quantum.state.Ket(Symbol('x')), sympy.physics.quantum.state.Bra(Symbol('y')))"
+    "str": "Mul(Integer(2), sympy.physics.quantum.state.Ket(Symbol('x')))"
    }
   },
   {
@@ -17327,7 +17397,7 @@
      "str": "|x \\rangle \\langle y |"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17366,14 +17436,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\mathit{ab} \\mathit{ab}"
+     "str": "\\mathit{ab}_1"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('ab'), Symbol('ab'))"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -17383,7 +17453,7 @@
      "str": "\\mathit{ab} \\mathit{ab}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17422,14 +17492,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\mathit{ab1}"
+     "str": "\\mathit{a b}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\mathit{ab1}\n~~~~~~~~~~^"
+    "str": "Symbol('a b')"
    }
   },
   {
@@ -17439,7 +17509,7 @@
      "str": "\\mathit{ab1}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17478,14 +17548,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "E"
+     "str": "i"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('E')"
+    "str": "Symbol('i')"
    }
   },
   {
@@ -17495,7 +17565,7 @@
      "str": "E"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17534,14 +17604,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\e"
+     "str": "\\pi"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('e')"
+    "str": "Symbol('pi')"
    }
   },
   {
@@ -17551,7 +17621,7 @@
      "str": "\\e"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17590,14 +17660,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha_{\\beta + 1}"
+     "str": "\\alpha_\\beta"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('alpha_{beta + 1}')"
+    "str": "Symbol('alpha_{beta}')"
    }
   },
   {
@@ -17607,7 +17677,7 @@
      "str": "\\alpha_{\\beta + 1}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17646,14 +17716,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{1.5}"
+     "str": "x_{-1}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('x_{1.50000000000000}')"
+    "str": "Symbol('x_{-1}')"
    }
   },
   {
@@ -17663,7 +17733,7 @@
      "str": "x_{1.5}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17702,14 +17772,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{(y)}"
+     "str": "x_{y z}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('x_{y}')"
+    "str": "Symbol('x_{y*z}')"
    }
   },
   {
@@ -17719,7 +17789,7 @@
      "str": "x_{(y)}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17758,14 +17828,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{y!}"
+     "str": "x_{y - 1}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('x_{factorial(y)}')"
+    "str": "Symbol('x_{y - 1}')"
    }
   },
   {
@@ -17775,7 +17845,7 @@
      "str": "x_{y!}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17814,14 +17884,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{\\infty}"
+     "str": "x_{1/2}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('x_{oo}')"
+    "str": "Symbol('x_{1/2}')"
    }
   },
   {
@@ -17831,7 +17901,7 @@
      "str": "x_{\\infty}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17870,14 +17940,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x dx"
+     "str": "d\\alpha"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('x'), Symbol('dx'))"
+    "str": "Symbol('dalpha')"
    }
   },
   {
@@ -17887,7 +17957,7 @@
      "str": "x dx"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17926,14 +17996,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "dx = 3"
+     "str": "dx^2"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Equality(Symbol('dx'), Integer(3))"
+    "str": "Pow(Symbol('dx'), Integer(2))"
    }
   },
   {
@@ -17943,7 +18013,7 @@
      "str": "dx = 3"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -17982,14 +18052,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "d_1"
+     "str": "d x_1"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('d_{1}')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -17999,7 +18069,7 @@
      "str": "d_1"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18038,14 +18108,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x \\div 2 \\cdot 3"
+     "str": "x : 2 / 3"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Mul(Symbol('x'), Pow(Integer(2), Integer(-1))), Integer(3))"
+    "str": "Mul(Mul(Symbol('x'), Pow(Integer(2), Integer(-1))), Pow(Integer(3), Integer(-1)))"
    }
   },
   {
@@ -18055,7 +18125,7 @@
      "str": "x \\div 2 \\cdot 3"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18094,14 +18164,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "(x^2)^3"
+     "str": "{x}^2"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Pow(Pow(Symbol('x'), Integer(2)), Integer(3))"
+    "str": "Pow(Symbol('x'), Integer(2))"
    }
   },
   {
@@ -18111,7 +18181,7 @@
      "str": "(x^2)^3"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18150,14 +18220,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "(x!)^2"
+     "str": "x!^2"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Pow(factorial(Symbol('x')), Integer(2))"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -18167,7 +18237,7 @@
      "str": "(x!)^2"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18206,14 +18276,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "2^-1"
+     "str": "2^{-1}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Integer(2)"
+    "str": "Pow(Integer(2), Integer(-1))"
    }
   },
   {
@@ -18223,11 +18293,11 @@
      "str": "2^-1"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Integer(2)"
    }
   },
   {
@@ -18262,14 +18332,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "1,000.25"
+     "str": "00.50"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Float('1000.25', precision=53)"
+    "str": "Float('0.5', precision=53)"
    }
   },
   {
@@ -18279,7 +18349,7 @@
      "str": "1,000.25"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18318,14 +18388,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "1 000"
+     "str": "12,34"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Integer(1000)"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -18335,7 +18405,7 @@
      "str": "1 000"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18374,14 +18444,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "0.1 + 0.2"
+     "str": "12345678901234567890123.5"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Add(Float('0.10000000000000001', precision=53), Float('0.20000000000000001', precision=53))"
+    "str": "Float('12345678901234567890123.5', precision=83)"
    }
   },
   {
@@ -18391,7 +18461,7 @@
      "str": "0.1 + 0.2"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18430,14 +18500,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x &=& y"
+     "str": "x &= y"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\nx &=& y\n~~~~^"
+    "str": "Equality(Symbol('x'), Symbol('y'))"
    }
   },
   {
@@ -18447,7 +18517,7 @@
      "str": "x &=& y"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18486,14 +18556,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "{ x + y }"
+     "str": "x\\!y"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Add(Symbol('x'), Symbol('y'))"
+    "str": "Mul(Symbol('x'), Symbol('y'))"
    }
   },
   {
@@ -18503,7 +18573,7 @@
      "str": "{ x + y }"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18542,14 +18612,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lbrace x + 1 \\rbrace"
+     "str": "\\{ x \\} + 1"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Add(Mul(Symbol('lbrace'), Symbol('x')), Mul(Integer(1), Symbol('rbrace')))"
+    "str": "Add(Symbol('x'), Integer(1))"
    }
   },
   {
@@ -18559,7 +18629,7 @@
      "str": "\\lbrace x + 1 \\rbrace"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18598,27 +18668,27 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\Bigl( x \\Bigr)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Function('Bigl')(Mul(Symbol('x'), Symbol('Bigr')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\Bigl( x \\Bigr)"
+     "str": "\\left. x \\right|"
     },
     {
      "bool": true
     }
    ],
    "out": {
+    "str": "I don't understand this\n\\left. x \\right|\n~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\Bigl( x \\Bigr)"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
     "str": "Function('Bigl')(Mul(Symbol('x'), Symbol('Bigr')))"
    }
   },
@@ -18626,14 +18696,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "dxI"
+     "str": "dx\\mathit{ab1}}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('dx'), Symbol('I'))"
+    "str": "Symbol('dx')"
    }
   },
   {
@@ -18654,14 +18724,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\left\\l!"
+     "str": "\\si"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "factorial(Symbol('l'))"
+    "str": "Symbol('si')"
    }
   },
   {
@@ -18671,11 +18741,11 @@
      "str": "\\left\\l!"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "factorial(Symbol('l'))"
    }
   },
   {
@@ -18710,14 +18780,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "(x]1)|_{x=2}"
+     "str": "\\int\\frac{d\\alpha}{\\alpha^2}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n(x]1)|_{x=2}\n~~^"
+    "str": "Integral(Pow(Pow(Symbol('alpha'), Integer(2)), Integer(-1)), Tuple(Symbol('alpha')))"
    }
   },
   {
@@ -18727,7 +18797,7 @@
      "str": "(x]1)|_{x=2}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18766,14 +18836,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int^1 x b"
+     "str": "b"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "missing '_' at 'x'\n\\int^1 x b\n~~~~~~~^"
+    "str": "Symbol('b')"
    }
   },
   {
@@ -18783,7 +18853,7 @@
      "str": "\\int^1 x b"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -18808,38 +18878,38 @@
    "op": "parse",
    "args": [
     {
-     "str": "in1 x x = 1"
+     "str": "= 1y = = z"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Equality(Mul(Symbol('i'), Mul(Symbol('n'), Mul(Integer(1), Mul(Symbol('x'), Symbol('x'))))), Integer(1))"
+    "str": "I don't understand this\n= 1y = = z\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lbée x \\\\over"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\lbée x \\\\over\n~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lbée x \\\\over"
+     "str": "= 1y = = z"
     },
     {
      "bool": true
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n= 1y = = z\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\lbée x \\\\over"
+    },
+    {
+     "bool": false
     }
    ],
    "out": {
@@ -18864,38 +18934,38 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\b\\sumom\\log5}{2}"
+     "str": "|\\sum3}|\\log"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('b'), Mul(Symbol('sumom'), log(Integer(5), E)))"
+    "str": "I expected something else here\n|\\sum3}|\\log\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "(\\in\\inftyftyx]"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n(\\in\\inftyftyx]\n~~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\in\\inftyftyx]"
+     "str": "|\\sum3}|\\log"
     },
     {
      "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n|\\sum3}|\\log\n~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "(\\in\\inftyftyx]"
+    },
+    {
+     "bool": false
     }
    ],
    "out": {
@@ -18934,133 +19004,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "x \\d"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('x'), Symbol('d'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x \\d"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('x'), Symbol('d'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int daa"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Integral(Integer(1), Tuple(Symbol('a'))), Symbol('a'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin_2:"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\sin_2:\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x \\le-"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\nx \\le-\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x \\le-"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\nx \\le-\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(x, y, y, z)b)b"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Function('f')(Symbol('x'), Symbol('y'), Symbol('y'), Symbol('z')), Symbol('b'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "12,34545,678"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Integer(12345), Integer(45678))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "0. 0{"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Float('0.0', precision=53)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "0. 0{"
+     "str": "1*"
     },
     {
      "bool": true
@@ -19074,7 +19018,119 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\fra}}{x}"
+     "str": "dx_21\\partial"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('dx')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "a9^c"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('a'), Pow(Integer(9), Symbol('c')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ar:"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('ar')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ar:"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "(\\frac{1d}{d\\partialx})"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Mul(Integer(1), Symbol('d')), Pow(Symbol('dpartialx'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ll"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('ll')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\left(\\log 1"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "missing ')' at '<EOF>'\n\\left(\\log 1\n~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\left(\\log 1"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "missing ')' at '<EOF>'\n\\left(\\log 1\n~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\fra}"
     },
     {
      "bool": false
@@ -19130,28 +19186,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\f\\f"
+     "str": "\\fracrac{1}{1}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('f'), Symbol('f'))"
+    "str": "Mul(Symbol('fracrac'), Mul(Integer(1), Integer(1)))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "2 x  3 x3 x"
+     "str": "(--1)!"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Mul(Integer(3), Mul(Integer(3), Symbol('x'))))"
+    "str": "factorial(Integer(1))"
    }
   },
   {
@@ -19242,35 +19298,77 @@
    "op": "parse",
    "args": [
     {
-     "str": "(-"
+     "str": "\\lceil 2.!5 \\rcerceil"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n(-\n~~^"
+    "str": "I don't understand this\n\\lceil 2.!5 \\rcerceil\n~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int x^\\int2"
+     "str": "a   "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integral(Symbol('x'), Tuple(Symbol('x')))"
+    "str": "Symbol('a')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x^-1\\mathit{"
+     "str": "f_{_{1}''(x+"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nf_{_{1}''(x+\n~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "f_{_{1}''(x+"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nf_{_{1}''(x+\n~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\langle le x | 2"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(sympy.physics.quantum.state.Bra(Mul(Symbol('l'), Mul(Symbol('e'), Symbol('x')))), Integer(2))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x  "
     },
     {
      "bool": false
@@ -19284,7 +19382,21 @@
    "op": "parse",
    "args": [
     {
-     "str": "x^-1\\mathit{"
+     "str": "f(!"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('f')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "f(!"
     },
     {
      "bool": true
@@ -19292,76 +19404,6 @@
    ],
    "out": {
     "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "00.\\right)0"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integer(0)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\mathit{it{ab}_1"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "missing '}' at '{'\n\\mathit{it{ab}_1\n~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x  "
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('x')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x  "
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Symbol('x')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\px"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('px')"
    }
   },
   {
@@ -19396,14 +19438,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int\\mathit{ \\delta x"
+     "str": "\\lb[race ) \\rbra"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\int\\mathit{ \\delta x\n~~~~~~~~~~~~~^"
+    "str": "Symbol('lb')"
    }
   },
   {
@@ -19413,11 +19455,11 @@
      "str": "\\lb[race ) \\rbra"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('lb')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -19438,161 +19480,21 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\left((x)!"
+     "str": "\\\\left(eft. x \\right|_{x = 1}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing ')' at '<EOF>'\n\\left((x)!\n~~~~~~~~~~^"
+    "str": "I don't understand this\n\\\\left(eft. x \\right|_{x = 1}\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\left((x)!"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "missing ')' at '<EOF>'\n\\left((x)!\n~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\parti"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\frac{\\parti\n~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\operatoroverline{am"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('operatoroverline')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "*dx"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n*dx\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "*dx"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n*dx\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\f"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('f')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int_0 x  x dx"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "missing '^' at 'x'\n\\int_0 x  x dx\n~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin \\theta\\mathit{"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "sin(Symbol('theta'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin \\theta\\mathit{"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\partial f}{\\pa\\inftytial x}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Mul(Symbol('partial'), Symbol('f')), Pow(Mul(Symbol('pa'), Mul(Symbol('inftytial'), Symbol('x'))), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\begin{pmatr"
+     "str": "\\begin{pma\\overline{tr"
     },
     {
      "bool": false
@@ -19606,42 +19508,84 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\ssin(\\theta)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Function('ssin')(Symbol('theta'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\ssin(\\theta)"
+     "str": "\\begin{pma\\overline{tr"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Function('ssin')(Symbol('theta'))"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "3 d x\\lim"
+     "str": "a = = = b"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(3), Symbol('dx'))"
+    "str": "I expected something else here\na = = = b\n~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\log^3_2"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\log^3_2\n~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\fac{"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('fac')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\fac{"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\)ffrac{x2"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\)ffrac{x2\n^"
    }
   },
   {
@@ -19690,14 +19634,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sum_{n = 1}^{m} n + "
+     "str": "\\sum_{x = 1}} x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Sum(Symbol('n'), Tuple(Symbol('n'), Integer(1), Symbol('m')))"
+    "str": "I expected one of these: '^'\n\\sum_{x = 1}} x\n~~~~~~~~~~~~^"
    }
   },
   {
@@ -19718,14 +19662,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\cd"
+     "str": "\\mathhit{ab} ab"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('cd')"
+    "str": "Mul(Symbol('mathhit'), Mul(Mul(Symbol('a'), Symbol('b')), Mul(Symbol('a'), Symbol('b'))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\mathhit{ab} ab"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('mathhit'), Mul(Mul(Symbol('a'), Symbol('b')), Mul(Symbol('a'), Symbol('b'))))"
    }
   },
   {
@@ -19735,7 +19693,7 @@
      "str": "\\cd"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -19760,38 +19718,38 @@
    "op": "parse",
    "args": [
     {
-     "str": "!!"
+     "str": "x  v 2 \\cdot 3"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n!!\n^"
+    "str": "Mul(Mul(Symbol('x'), Mul(Symbol('v'), Integer(2))), Integer(3))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sin(\\cos \\th\\leeta)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "sin(cos(Mul(Symbol('th'), Symbol('leeta'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin(\\cos \\th\\leeta)"
+     "str": "x  v 2 \\cdot 3"
     },
     {
      "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Mul(Symbol('x'), Mul(Symbol('v'), Integer(2))), Integer(3))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin(\\cos \\th\\leeta)"
+    },
+    {
+     "bool": false
     }
    ],
    "out": {
@@ -19816,38 +19774,38 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\{\\lan\\inftygle"
+     "str": "i{\\lan\\inftygle"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\{\\lan\\inftygle\n~~~~~~~~~~~~~~~^"
+    "str": "Symbol('i')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x \\x \\ranglgle"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('x'), Mul(Symbol('x'), Symbol('ranglgle')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x \\x \\ranglgle"
+     "str": "i{\\lan\\inftygle"
     },
     {
      "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x \\x \\ranglgle"
+    },
+    {
+     "bool": false
     }
    ],
    "out": {
@@ -19886,42 +19844,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\exp^p"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\exp^p\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\exp^p"
+     "str": "xz < y"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\exp^p\n~~~~~~^"
+    "str": "StrictLessThan(Mul(Symbol('x'), Symbol('z')), Symbol('y'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{bdx}{\\partial x}"
+     "str": "\\cosh^{-1} x @anh^{.x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Mul(Symbol('b'), Symbol('dx')), Pow(Mul(Symbol('partial'), Symbol('x')), Integer(-1)))"
+    "str": "I don't understand this\n\\cosh^{-1} x @anh^{.x\n~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{\\partial}{\\partialb \\theta} \\frac{\\partial}{\\partial x} f(x, \\theta)"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Mul(Symbol('partial'), Pow(Mul(Symbol('partialb'), Symbol('theta')), Integer(-1))), Derivative(Function('f')(Symbol('x'), Symbol('theta')), Tuple(Symbol('x'), Integer(1))))"
    }
   },
   {
@@ -19942,28 +19900,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sin^a - 2} x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Pow(sin(Integer(-2)), Symbol('a'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin^a - 2} x"
+     "str": "= z\\mathit{"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "I don't understand this\n= z\\mathit{\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin^ax"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Pow(sin(Symbol('x')), Symbol('a'))"
    }
   },
   {
@@ -19998,140 +19956,154 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\mathitb b-"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('mathitb'), Symbol('b'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\mathitb b-"
+     "str": "(x^z"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "I expected something else here\n(x^z\n~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lzog_{2} x"
+     "str": "\\left|x\\rig-ra-ble"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('lzog_{2}'), Symbol('x'))"
+    "str": "I expected something else here\n\\left|x\\rig-ra-ble\n~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "3 d"
+     "str": "0.10.1 + 0.2"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(3), Symbol('d'))"
+    "str": "Add(Mul(Float('0.10000000000000001', precision=53), Float('0.10000000000000001', precision=53)), Float('0.20000000000000001', precision=53))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1im 2"
+     "str": "& b \\end{pmatr"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(1), Mul(Symbol('i'), Mul(Symbol('m'), Integer(2))))"
+    "str": "I don't understand this\n& b \\end{pmatr\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1im 2"
+     "str": "& b \\end{pmatr"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Integer(1), Mul(Symbol('i'), Mul(Symbol('m'), Integer(2))))"
+    "str": "I don't understand this\n& b \\end{pmatr\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\fr{x}"
+     "str": "\\ex\\exp x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('fr'), Symbol('x'))"
+    "str": "Mul(Symbol('ex'), exp(Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\-binom\\partialg 100"
+     "str": "\\_a dx"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('b'), Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('o'), Mul(Symbol('m'), Mul(Symbol('partialg'), Integer(100)))))))"
+    "str": "I don't understand this\n\\_a dx\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lceild 2. \\rceil"
+     "str": "\\frac{dx} x!"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('lceild')"
+    "str": "I expected one of these: '{' <INVALID>\n\\frac{dx} x!\n~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lceild 2. \\rceil"
+     "str": "\\frac{dx} x!"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "I expected one of these: '{' <INVALID>\n\\frac{dx} x!\n~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\-binom{log^3_\\partialx"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('b'), Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('o'), Symbol('m')))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sqdr[1]{{x}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('sqdr'), Integer(1))"
    }
   },
   {
@@ -20152,14 +20124,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "2 < 1 \\infty1"
+     "str": "\\lim_{x \\longrighta"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "missing LIM_APPROACH_SYM at '\\longrighta'\n\\lim_{x \\longrighta\n~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "-x^\\infty22"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "false"
+    "str": "Mul(Integer(-1), Pow(Symbol('x'), oo), Integer(22))"
    }
   },
   {
@@ -20180,14 +20166,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "a:/ b\\left("
+     "str": "f(x2"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Symbol('f')"
    }
   },
   {
@@ -20197,11 +20183,11 @@
      "str": "f(x2"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('f')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -20236,20 +20222,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\operatornae{arsinh} @"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\operatornae{arsinh} @\n~~~~~~~~~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": ".\\right)"
     },
     {
@@ -20264,14 +20236,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\i+t 3"
+     "str": ".\\right)"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n.\\right)\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int_+^2 3 dx"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(Symbol('i'), Mul(Symbol('t'), Integer(3)))"
+    "str": "I expected something else here\n\\int_+^2 3 dx\n~~~~~^"
    }
   },
   {
@@ -20292,21 +20278,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "xx!!)"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "sum_{n = 1}^{m} n 2 \\sin n"
+     "str": "sum_{x + 1 = 1}^{3} x"
     },
     {
      "bool": false
@@ -20314,6 +20286,20 @@
    ],
    "out": {
     "str": "Mul(Symbol('s'), Symbol('u'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "sum_{x + 1 = 1}^{3} x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -20348,14 +20334,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\begin{pmat}ix} a & b"
+     "str": "a / \\inftyb"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Mul(Symbol('a'), Pow(Symbol('inftyb'), Integer(-1)))"
    }
   },
   {
@@ -20365,7 +20351,7 @@
      "str": "a / \\inftyb"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -20404,14 +20390,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\li"
+     "str": "\\sin \\th"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('li')"
+    "str": "sin(Symbol('th'))"
    }
   },
   {
@@ -20421,7 +20407,7 @@
      "str": "\\sin \\th"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -20460,42 +20446,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\\\matathit{dot"
+     "str": "(!"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n(!\n~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "(!"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\\\matathit{dot\n^"
+    "str": "I expected something else here\n(!\n~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "2 xx"
+     "str": "^\\left|x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Mul(Symbol('x'), Symbol('x')))"
+    "str": "I don't understand this\n^\\left|x\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\ov"
+     "str": "||x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('ov')"
+    "str": "I expected something else here\n||x\n~~~^"
    }
   },
   {
@@ -20544,70 +20544,70 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\,\\sqrt{4}}"
+     "str": "\\lg 1000"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Pow(Integer(4), Rational(1, 2))"
+    "str": "log(Integer(1000), Integer(10))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "xb^22"
+     "str": "1..2)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('x'), Pow(Symbol('b'), Integer(22)))"
+    "str": "I don't understand this\n1..2)\n~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "xb^22"
+     "str": "1..2)"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('x'), Pow(Symbol('b'), Integer(22)))"
+    "str": "I don't understand this\n1..2)\n~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\left( x + y\\ry\\right ) z"
+     "str": "\\limim_{x \\to 3^{-}} a"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('x'), Mul(Symbol('y'), Symbol('ry'))), Symbol('z'))"
+    "str": "I expected something else here\n\\limim_{x \\to 3^{-}} a\n~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\overline{a^b^c"
+     "str": "\\l\\overline{{x\\\\limo 0} \\sin x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\overline{a^b^c\n~~~~~~~~~~~~~~~^"
+    "str": "I don't understand this\n\\l\\overline{{x\\\\limo 0} \\sin x\n~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -20656,14 +20656,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "{x}^2_"
+     "str": "x : y_"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n{x}^2_\n~~~~~~^"
+    "str": "I expected something else here\nx : y_\n~~~~~~^"
    }
   },
   {
@@ -20754,14 +20754,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sum_{n = 1}^\\intm} n + 1"
+     "str": "\\sum_{x = 1}^\\intx} x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\sum_{n = 1}^\\intm} n + 1\n~~~~~~~~~~~~~~~~~~^"
+    "str": "I expected something else here\n\\sum_{x = 1}^\\intx} x\n~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -20782,28 +20782,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\mathit{ab} \\mathi\\mathit{ab}"
+     "str": "2 |x \\ran\\mathit{e"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('ab'), Mul(Symbol('mathi'), Symbol('ab')))"
+    "str": "Integer(2)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\mathit{ab} \\mathi\\mathit{ab}"
+     "str": "2 |x \\ran\\mathit{e"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('ab'), Mul(Symbol('mathi'), Symbol('ab')))"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -20838,42 +20838,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\Bigl( x x \\Bigr)"
+     "str": "\\{ x x \\} + 1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Function('Bigl')(Mul(Symbol('x'), Mul(Symbol('x'), Symbol('Bigr'))))"
+    "str": "Add(Mul(Symbol('x'), Symbol('x')), Integer(1))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\Bigl( x x \\Bigr)"
+     "str": "\\{ x x \\} + 1"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Function('Bigl')(Mul(Symbol('x'), Mul(Symbol('x'), Symbol('Bigr'))))"
+    "str": "Add(Mul(Symbol('x'), Symbol('x')), Integer(1))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\\\frac{d}{dalph\\lebeta} 2"
+     "str": "\\\\frac{\\parial}\\lex} x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\\\frac{d}{dalph\\lebeta} 2\n^"
+    "str": "I don't understand this\n\\\\frac{\\parial}\\lex} x\n^"
    }
   },
   {
@@ -20894,28 +20894,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\log!1"
+     "str": "\\log_{x} !"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\log!1\n~~~~^"
+    "str": "I expected something else here\n\\log_{x} !\n~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\log!1"
+     "str": "\\log_{x} !"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\log!1\n~~~~^"
+    "str": "I expected something else here\n\\log_{x} !\n~~~~~~~~~^"
    }
   },
   {
@@ -21034,7 +21034,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "2 (x"
+     "str": "2 "
     },
     {
      "bool": false
@@ -21048,35 +21048,35 @@
    "op": "parse",
    "args": [
     {
-     "str": "log_1 "
+     "str": "lg_"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('l'), Mul(Symbol('o'), Symbol('g_{1}')))"
+    "str": "Symbol('l')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "a + b\\rangle- a"
+     "str": "\\l'og_{a^2} x/"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(Symbol('a'), Symbol('b'))"
+    "str": "Mul(Symbol('l'), Mul(Symbol('o'), Mul(Symbol('g_{a**2}'), Symbol('x'))))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "a + b\\rangle- a"
+     "str": "\\l'og_{a^2} x/"
     },
     {
      "bool": true
@@ -21090,126 +21090,112 @@
    "op": "parse",
    "args": [
     {
-     "str": "2^ - x2xy"
+     "str": "\\lim_{x \\to "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(2)"
+    "str": "I expected something else here\n\\lim_{x \\to\n~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\*lim_{x \\"
+     "str": "\\fra{partial f}{\\partial) x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\*lim_{x \\\n~~~~~~~~~^"
+    "str": "Mul(Symbol('fra'), Mul(Symbol('p'), Mul(Symbol('a'), Mul(Symbol('r'), Mul(Symbol('t'), Mul(Symbol('i'), Mul(Symbol('a'), Mul(Symbol('l'), Symbol('f')))))))))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\,(\\cd2t!)!"
+     "str": "\\binm{-1}{x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "factorial(Mul(Symbol('cd'), Mul(Integer(2), factorial(Symbol('t')))))"
+    "str": "Mul(Symbol('binm'), Mul(Integer(-1), Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\,(\\cd2t!)!"
+     "str": "\\binm{-1}{x}"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Mul(Symbol('binm'), Mul(Integer(-1), Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "(x^2))^3"
+     "str": "x_{>\\i:ty"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Pow(Symbol('x'), Integer(2))"
+    "str": "I expected something else here\nx_{>\\i:ty\n~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "f:"
+     "str": "(x + y:) z"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('f')"
+    "str": "I don't understand this\n(x + y:) z\n~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "> = [x:]"
+     "str": "!007"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n> = [x:]\n^"
+    "str": "I don't understand this\n!007\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "> = [x:]"
+     "str": "!007"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n> = [x:]\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "!12,34"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n!12,34\n^"
+    "str": "I don't understand this\n!007\n^"
    }
   },
   {
@@ -21244,154 +21230,112 @@
    "op": "parse",
    "args": [
     {
-     "str": "f_{a+bx)"
+     "str": "\\prod_{n = 1}^infty}\\right)1"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Product(Mul(Symbol('n'), Mul(Symbol('f'), Mul(Symbol('t'), Symbol('y')))), Tuple(Symbol('n'), Integer(1), Symbol('i')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\prod_{n = 1}^infty}\\right)1"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\nf_{a+bx)\n~~~~~~~^"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int_1^3 d\\right)"
+     "str": "1 -}{"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integral(Integer(1), Tuple(Symbol('right'), Integer(1), Integer(3)))"
+    "str": "Integer(1)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "-}{"
+     "str": "\\sind\\alpp"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n-}{\n~^"
+    "str": "Mul(Symbol('sind'), Symbol('alpp'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\log_{a^2}"
+     "str": "a@< b < c"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\log_{a^2}\n~~~~~~~~~~^"
+    "str": "I don't understand this\na@< b < c\n~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\log_{a^2}"
+     "str": "a@< b < c"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\log_{a^2}\n~~~~~~~~~~^"
+    "str": "I don't understand this\na@< b < c\n~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\\\bthit"
+     "str": "\\ovene{:verline{z}}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\\\bthit\n^"
+    "str": "Symbol('ovene')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\log_{x} \\right)1"
+     "str": "_\\\\sumsqrt{2}}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\log_{x} \\right)1\n~~~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\c{dx^2}{dx}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('c'), Mul(Pow(Symbol('dx'), Integer(2)), Symbol('dx')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\c{dx^2}{dx}"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('c'), Mul(Pow(Symbol('dx'), Integer(2)), Symbol('dx')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\i> \\le(x+a)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\i> \\le(x+a)\n~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\\\sumi_t x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\\\sumi_t x\n^"
+    "str": "I don't understand this\n_\\\\sumsqrt{2}}\n~^"
    }
   },
   {
@@ -21454,21 +21398,21 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\fda>c{d}{.d\\alpha} \\alpha^2"
+     "str": "\\fda>c{dx}.{\\partial x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "StrictGreaterThan(Symbol('fda'), Mul(Symbol('c'), Symbol('d')))"
+    "str": "StrictGreaterThan(Symbol('fda'), Mul(Symbol('c'), Symbol('dx')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\fda>c{d}{.d\\alpha} \\alpha^2"
+     "str": "\\fda>c{dx}.{\\partial x}"
     },
     {
      "bool": true
@@ -21482,56 +21426,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "dx dyd2yy"
+     "str": "x_{y!}2yy!}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('dx'), Mul(Symbol('dy'), Mul(Symbol('d'), Mul(Integer(2), Mul(Symbol('y'), Symbol('y'))))))"
+    "str": "Mul(Symbol('x_{factorial(y)}'), Mul(Integer(2), Mul(Symbol('y'), factorial(Symbol('y')))))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sqrt[2]!{4}"
+     "str": "\\log! 1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\sqrt[2]!{4}\n~~~~~~~~^"
+    "str": "I don't understand this\n\\log! 1\n~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\su'_{2 = 1}1}^{3} x"
+     "str": "\\in'ty = \\ininfty"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\su'_{2 = 1}1}^{3} x\n~~~~~~~~^"
+    "str": "Equality(Mul(Symbol('in'), Mul(Symbol('t'), Symbol('y'))), Symbol('ininfty'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\su'_{2 = 1}1}^{3} x"
+     "str": "\\in'ty = \\ininfty"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\su'_{2 = 1}1}^{3} x\n~~~~~~~~^"
+    "str": "Equality(Mul(Symbol('in'), Mul(Symbol('t'), Symbol('y'))), Symbol('ininfty'))"
    }
   },
   {
@@ -21664,14 +21608,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "xx^2["
+     "str": "x \\_div 2 \\cdo["
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('x'), Pow(Symbol('x'), Integer(2)))"
+    "str": "I don't understand this\nx \\_div 2 \\cdo[\n~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "{x}x}^2"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "{x}x}^2"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\fra"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('fra')"
    }
   },
   {
@@ -21692,14 +21678,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\text{he"
+     "str": "\\m.athit{}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Symbol('m')"
    }
   },
   {
@@ -21709,11 +21695,11 @@
      "str": "\\m.athit{}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('m')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -21734,28 +21720,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lbrace x + 1 \\\\sqrtbrace"
+     "str": "x\\!\\sqrt"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\lbrace x + 1 \\\\sqrtbrace\n~~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lbrace x + 1 \\\\sqrtbrace"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\lbrace x + 1 \\\\sqrtbrace\n~~~~~~~~~~~~~~^"
+    "str": "Symbol('x')"
    }
   },
   {
@@ -21770,6 +21742,20 @@
    ],
    "out": {
     "str": "Mul(Symbol('lalangle'), Symbol('alpha'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\lalangle \\alpha |"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -21804,42 +21790,42 @@
    "op": "parse",
    "args": [
     {
-     "str": ".)"
+     "str": "\\\\sqrt{"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\\\sqrt{\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\\\sqrt{"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n.)\n^"
+    "str": "I don't understand this\n\\\\sqrt{\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sqrt{-1}\\right"
+     "str": "-+"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Pow(Integer(-1), Rational(1, 2))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "1+"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integer(1)"
+    "str": "I expected something else here\n-+\n~~^"
    }
   },
   {
@@ -21850,20 +21836,6 @@
     },
     {
      "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\exp(x\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\exp(x"
-    },
-    {
-     "bool": true
     }
    ],
    "out": {
@@ -21888,6 +21860,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "x\\sq\\sqrt :xy"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "x_{\\ac{1}{2}}"
     },
     {
@@ -21902,28 +21888,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{}{\\partial x} x"
+     "str": "\\frac{partial 0}{\\partial x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\frac{}{\\partial x} x\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{}{\\partial x} x"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\frac{}{\\partial x} x\n~~~~~~^"
+    "str": "Mul(Mul(Symbol('p'), Mul(Symbol('a'), Mul(Symbol('r'), Mul(Symbol('t'), Mul(Symbol('i'), Mul(Symbol('a'), Mul(Symbol('l'), Integer(0)))))))), Pow(Mul(Symbol('partial'), Symbol('x')), Integer(-1)))"
    }
   },
   {
@@ -21934,6 +21906,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "missing ']' at '['\n[x[x\n~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "[x[x"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -21972,14 +21958,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\in/fty1 \\tim\\ranglees 2"
+     "str": "\\theta(x(x)"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('in'), Pow(Mul(Symbol('f'), Mul(Symbol('t'), Mul(Symbol('y'), Mul(Integer(1), Mul(Symbol('tim'), Mul(Symbol('ranglees'), Integer(2))))))), Integer(-1)))"
+    "str": "Symbol('theta')"
    }
   },
   {
@@ -21989,11 +21975,11 @@
      "str": "\\theta(x(x)"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('theta')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -22028,182 +22014,154 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int_{-\\inft|y}^{\\infty} e^{-x^2} dx"
+     "str": "x_{-1"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nx_{-1\n~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x_{-1"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected one of these: '}'\n\\int_{-\\inft|y}^{\\infty} e^{-x^2} dx\n~~~~~~~~~~~~^"
+    "str": "I expected something else here\nx_{-1\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x_{(y)\\partial}"
+     "str": "1.2"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('x_{partial*y}')"
+    "str": "Float('1.2', precision=53)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lim^"
+     "str": "2x2x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '_'\n\\lim^\n~~~~^"
+    "str": "Mul(Integer(2), Mul(Integer(2), Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frad}{d\\alpha\\beta} "
+     "str": "a  "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('frad')"
+    "str": "Symbol('a')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frad}{d\\alpha\\beta} "
+     "str": "a  "
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Symbol('a')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\arctan(x\\int)\\,"
+     "str": "\\sin 2x \\cot 3"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\arctan(x\\int)\\,\n~~~~~~~~~~~~~^"
+    "str": "Mul(sin(Mul(Integer(2), Symbol('x'))), cot(Integer(3)))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1::"
+     "str": "\\s}k=1} k\\partial"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(1)"
+    "str": "Symbol('s')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\fraa{7}{3}"
+     "str": "x_x_{|y|}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('fraa'), Mul(Integer(7), Integer(3)))"
+    "str": "Symbol('x_{x_{Abs(y)}}')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\fraa{7}{3}"
+     "str": "x_x_{|y|}"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('fraa'), Mul(Integer(7), Integer(3)))"
+    "str": "Symbol('x_{x_{Abs(y)}}')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d}{dx\\partial [xx]"
+     "str": "\\frac{d}{d\\alp'ha} \\alpha^2"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing '}' at '<EOF>'\n\\frac{d}{dx\\partial [xx]\n~~~~~~~~~~~~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\f\\frac{d}{dt} x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('f'), Derivative(Symbol('x'), Tuple(Symbol('t'), Integer(1))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac11'"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Pow(Integer(1), Integer(-1))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac11'"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
+    "str": "I expected one of these: '}'\n\\frac{d}{d\\alp'ha} \\alpha^2\n~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -22238,56 +22196,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frz{dx}{\\part x}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('frz'), Mul(Symbol('dx'), Mul(Symbol('part'), Symbol('x'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frz{dx}{\\part x}"
+     "str": "((((((\\partia((((((((()))é)))))))))))))"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('frz'), Mul(Symbol('dx'), Mul(Symbol('part'), Symbol('x'))))"
+    "str": "missing ')' at '('\n((((((\\partia((((((((()))é)))))))))))))\n~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\inf.(x)"
+     "str": "\\frac{\\partiz}{\\partial \\theta} \\frac{\\partial}{\\partial f(x, \\theta)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('inf')"
+    "str": "Mul(Symbol('partiz'), Pow(Mul(Symbol('partial'), Symbol('theta')), Integer(-1)))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sqrt[2]"
+     "str": "x(."
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '{'\n\\sqrt[2]\n~~~~~~~~^"
+    "str": "Symbol('x')"
    }
   },
   {
@@ -22316,20 +22260,6 @@
    ],
    "out": {
     "str": "Symbol('m')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\fra"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('fra')"
    }
   },
   {
@@ -22364,14 +22294,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "erline{z}"
+     "str": "\\fra)x+1}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('e'), Mul(Symbol('r'), Mul(Symbol('l'), Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('e'), Symbol('z')))))))"
+    "str": "Symbol('fra')"
    }
   },
   {
@@ -22381,11 +22311,11 @@
      "str": "\\fra)x+1}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('fra')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -22420,28 +22350,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sin^xx"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Pow(sin(Symbol('x')), Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ":-"
+     "str": ":over"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n:-\n^"
+    "str": "I don't understand this\n:over\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ":over"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n:over\n^"
    }
   },
   {
@@ -22462,28 +22392,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "1 \\cdot\\ne-"
+     "str": "1 \\cdot-"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(1), Symbol('ne'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "1 \\cdot\\ne-"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
+    "str": "Integer(1)"
    }
   },
   {
@@ -22494,6 +22410,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected one of these: '^'\n\\sum_{n = 0}\n~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sum_{n = 0}"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -22518,28 +22448,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "2 xrangle"
+     "str": "\\lae x + 1 |"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Mul(Symbol('x'), Mul(Symbol('r'), Mul(Symbol('a'), Mul(Symbol('n'), Mul(Symbol('g'), Mul(Symbol('l'), Symbol('e'))))))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2 xrangle"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Integer(2), Mul(Symbol('x'), Mul(Symbol('r'), Mul(Symbol('a'), Mul(Symbol('n'), Mul(Symbol('g'), Mul(Symbol('l'), Symbol('e'))))))))"
+    "str": "Add(Mul(Symbol('lae'), Symbol('x')), Integer(1))"
    }
   },
   {
@@ -22550,6 +22466,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "Equality(Symbol('fr'), Symbol('dx'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\fr={dx}"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -22588,14 +22518,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sqrt{rt{\\frac{a}{b}}"
+     "str": "\\lefanglet(x"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "missing '}' at '<EOF>'\n\\sqrt{rt{\\frac{a}{b}}\n~~~~~~~~~~~~~~~~~~~~~^"
+    "str": "Symbol('lefanglet')"
    }
   },
   {
@@ -22605,11 +22535,11 @@
      "str": "\\lefanglet(x"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('lefanglet')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -22644,20 +22574,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "--"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n--\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "\\i\\cdotnfty"
     },
     {
@@ -22672,38 +22588,38 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sinnh^3(x)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Pow(Symbol('sinnh'), Integer(3)), Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "''}{"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n''}{\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "''}{"
+     "str": "\\i\\cdotnfty"
     },
     {
      "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('i'), Symbol('cdotnfty'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sinn^n x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Pow(Symbol('sinn'), Symbol('n')), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "''}{"
+    },
+    {
+     "bool": false
     }
    ],
    "out": {
@@ -22718,6 +22634,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "missing '}' at '='\n\\mathit{HELLO worl=d}\n~~~~~~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\mathit{HELLO worl=d}"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -22756,28 +22686,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\s1in x y"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('s'), Mul(Integer(1), Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('x'), Symbol('y'))))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2 \\cddot x 3"
+     "str": "x("
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Mul(Symbol('cddot'), Mul(Symbol('x'), Integer(3))))"
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x("
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x \\ne"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Symbol('ne'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "y xx 3"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('y'), Mul(Symbol('x'), Mul(Symbol('x'), Integer(3))))"
    }
   },
   {
@@ -22788,6 +22746,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\log_{11}\n~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\log_{11} "
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -22812,28 +22784,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "le"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('l'), Symbol('e'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\l1"
+     "str": "\\log} 1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('l'), Integer(1))"
+    "str": "I don't understand this\n\\log} 1\n~~~~^"
    }
   },
   {
@@ -22854,14 +22812,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "(\\int^{b}_a x dx"
+     "str": "x["
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n(\\int^{b}_a x dx\n~~~~~~~~~~~~~~~~^"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -22871,7 +22829,7 @@
      "str": "(\\int^{b}_a x dx"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -22910,84 +22868,84 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sqrt[0[0]{4}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected one of these: ']'\n\\sqrt[0[0]{4}\n~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sqrt[0[0]{4}"
+     "str": "\\sq{]{x}"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected one of these: ']'\n\\sqrt[0[0]{4}\n~~~~~~~~~~~~~^"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\left|x\\righ\\right)t\\rangle"
+     "str": "\\logog 0"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\left|x\\righ\\right)t\\rangle\n~~~~~~~~~~~~~~~~~~^"
+    "str": "Mul(Symbol('logog'), Integer(0))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\left|x\\r"
+     "str": "|\\lang\\right)le x ||"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\left|x\\r\n~~~~~~~~~^"
+    "str": "I expected something else here\n|\\lang\\right)le x ||\n~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\log^2 "
+     "str": "|\\la"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\log^2\n~~~~~~^"
+    "str": "I expected something else here\n|\\la\n~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\log^2 "
+     "str": "|\\la"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\log^2\n~~~~~~^"
+    "str": "I expected something else here\n|\\la\n~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin_2 "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\sin_2\n~~~~~~^"
    }
   },
   {
@@ -23022,28 +22980,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\anh^3(x)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Pow(Symbol('anh'), Integer(3)), Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\anh^3(x)"
+     "str": "\\frac{d(x+1)}{"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Pow(Symbol('anh'), Integer(3)), Symbol('x'))"
+    "str": "I expected something else here\n\\frac{d(x+1)}{\n~~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "2|x \\rangle"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), sympy.physics.quantum.state.Ket(Symbol('x')))"
    }
   },
   {
@@ -23064,7 +23022,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "x2}y^{3*}"
+     "str": "x2)*^3"
     },
     {
      "bool": false
@@ -23078,21 +23036,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\infty , \\infty"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "oo"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\infty , \\infty"
+     "str": "x2)*^3"
     },
     {
      "bool": true
@@ -23106,14 +23050,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "nt \\fr'c{x}{d!}"
+     "str": "x < \\,y = "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('n'), Mul(Symbol('t'), Mul(Symbol('fr'), Mul(Symbol('c'), Mul(Symbol('x'), factorial(Symbol('d')))))))"
+    "str": "I expected something else here\nx < \\,y =\n~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "12,345,67"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Integer(12345)"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d^2}{dx1^2} x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Mul(Pow(Symbol('d'), Integer(2)), Pow(Mul(Symbol('dx'), Pow(Integer(1), Integer(2))), Integer(-1))), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d^2}{dx1^2} x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Mul(Pow(Symbol('d'), Integer(2)), Pow(Mul(Symbol('dx'), Pow(Integer(1), Integer(2))), Integer(-1))), Symbol('x'))"
    }
   },
   {
@@ -23148,28 +23134,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\prod_od_{i = 1{n} (i + 1)"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "missing '{' at 'o'\n\\prod_od_{i = 1{n} (i + 1)\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\ranglex)"
+     "str": "\\rangle x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('ranglex')"
+    "str": "I don't understand this\n\\rangle x\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\rangle x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\rangle x\n^"
    }
   },
   {
@@ -23204,14 +23190,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lft(\\begin{mat"
+     "str": "f(x|d"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Symbol('f')"
    }
   },
   {
@@ -23221,11 +23207,11 @@
      "str": "f(x|d"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('f')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -23246,28 +23232,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "f_{12}(x, y)y)"
+     "str": "\\lim_{x \\to 0^-} \\frac{ac{1}{x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Function('f_{12}')(Symbol('x'), Symbol('y')), Symbol('y'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f_{12}(x, y)y)"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
+    "str": "I expected one of these: '}'\n\\lim_{x \\to 0^-} \\frac{ac{1}{x}\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -23288,14 +23260,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "11 x2 x 3 x 4"
+     "str": "\\frac{d}{d"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\frac{d}{d\n~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "22 x \\fac{1}{2}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(11), Mul(Integer(2), Mul(Integer(3), Integer(4))))"
+    "str": "Mul(Integer(22), Mul(Symbol('x'), Mul(Symbol('fac'), Mul(Integer(1), Integer(2)))))"
    }
   },
   {
@@ -23316,14 +23302,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\over/ne{"
+     "str": "\\sin{{x}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "missing '}' at '<EOF>'\n\\sin{{x}\n~~~~~~~~^"
    }
   },
   {
@@ -23333,7 +23319,7 @@
      "str": "\\sin{{x}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -23372,28 +23358,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "a \\"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\na \\\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int f(x) dx +:1"
+     "str": "\\int_0^1 \\frac:dx}{x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integral(Function('f')(Symbol('x')), Tuple(Symbol('x')))"
+    "str": "I expected something else here\n\\int_0^1 \\frac:dx}{x}\n~~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int_0^1 \\frac:dx}{x}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\int_0^1 \\frac:dx}{x}\n~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -23414,56 +23400,70 @@
    "op": "parse",
    "args": [
     {
-     "str": "x__{\\int"
+     "str": "x^x^"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\nx__{\\int\n~~^"
+    "str": "Pow(Symbol('x'), Symbol('x'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x__{\\int"
+     "str": "\\begin{\\matrix} a "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('begin'), Mul(Symbol('matrix'), Symbol('a')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\begin{\\matrix} a "
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\nx__{\\int\n~~^"
+    "str": "Mul(Symbol('begin'), Mul(Symbol('matrix'), Symbol('a')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1,,000.5"
+     "str": "\\le0+10+1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(1)"
+    "str": "I don't understand this\n\\le0+10+1\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "+="
+     "str": "\\frac{=}{x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n+=\n~^"
+    "str": "I expected something else here\n\\frac{=}{x}\n~~~~~~^"
    }
   },
   {
@@ -23554,6 +23554,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "\\{ x \\}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "x +x +\ty"
     },
     {
@@ -23582,14 +23596,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{x_{a}"
+     "str": "-(-xx)"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\nx_{x_{a}\n~~~~~~~~^"
+    "str": "Mul(Symbol('x'), Symbol('x'))"
    }
   },
   {
@@ -23599,7 +23613,7 @@
      "str": "x_{x_{a}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
@@ -23638,27 +23652,27 @@
    "op": "parse",
    "args": [
     {
-     "str": "^\\too"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n^\\too\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "^\\too"
+     "str": "\\l"
     },
     {
      "bool": true
     }
    ],
    "out": {
+    "str": "Symbol('l')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "^\\too"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
     "str": "I don't understand this\n^\\too\n^"
    }
   },
@@ -23666,14 +23680,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\it 3"
+     "str": "\\int1^2 3 dx"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('it'), Integer(3))"
+    "str": "Integral(Pow(Integer(1), Integer(23)), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23684,6 +23698,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Pow(Symbol('dx'), Integer(2)), Pow(Mul(Symbol('dx'), Symbol('dx')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d x^2}{d xd x}"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -23708,20 +23736,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\i\\i"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('i'), Symbol('i'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "x \\\\\\ y"
     },
     {
@@ -23736,154 +23750,98 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{-"
+     "str": "\\alpha^\\b"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\nx_{-\n~~~~^"
+    "str": "Pow(Symbol('alpha'), Symbol('b'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\2_3 x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\2_3 x\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\2_3 x"
+     "str": "\\alpha^\\b"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\2_3 x\n^"
+    "str": "Pow(Symbol('alpha'), Symbol('b'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int_a^\\tob x dx"
+     "str": "\\2g_2^3 x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integral(Symbol('x'), Tuple(Symbol('x'), Symbol('a'), Symbol('tob')))"
+    "str": "I don't understand this\n\\2g_2^3 x\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x \n\n\r\n y"
+     "str": "(x+1)|_{x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('x'), Symbol('y'))"
+    "str": "Add(Symbol('x'), Integer(1))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\left|x + 1\\right|\\sqrt"
+     "str": "\\log2_1 _1 xx"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '\\rangle'\n\\left|x + 1\\right|\\sqrt\n~~~~~~~~~~~^"
+    "str": "log(Integer(2), E)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\left|x + 1\\right|\\sqrt"
+     "str": "\\log2_1 _1 xx"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected one of these: '\\rangle'\n\\left|x + 1\\right|\\sqrt\n~~~~~~~~~~~^"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": " 22"
+     "str": "\\aa_\\b"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(22)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log "
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\log\n~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x_5"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('x_{5}')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x_5"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Symbol('x_{5}')"
+    "str": "Symbol('aa_{b}')"
    }
   },
   {
@@ -23918,28 +23876,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "1 =  = 1"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n1 =  = 1\n~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "1 =  = 1"
+     "str": "n{"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n1 =  = 1\n~~~~~^"
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "-\\inftnfty"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-1), Symbol('inftnfty'))"
    }
   },
   {
@@ -23974,6 +23932,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "\\lim_{\\lpha \\to nfty} \\frac{1}{\\alpha}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Limit(Pow(Symbol('alpha'), Integer(-1)), Symbol('lpha'), Mul(Symbol('n'), Mul(Symbol('f'), Mul(Symbol('t'), Symbol('y')))), Symbol('+-'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "\nd"
     },
     {
@@ -23988,70 +23960,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\nd"
+     "str": "2^é"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n2^é\n~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\c,os os x y z"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('c')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\c,os os x y z"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('d')"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1,00é"
+     "str": "\\langlealpha_\\beta"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n1,00é\n~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|\\la,nlangle x ||"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n|\\la,nlangle x ||\n~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\langle_{1.5}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\langle_{1.5}\n~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\langle_{1.5}"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\langle_{1.5}\n~~~~~~~^"
+    "str": "Symbol('langlealpha_{beta}')"
    }
   },
   {
@@ -24072,7 +24030,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "1 - (x - )"
+     "str": "1 - "
     },
     {
      "bool": false
@@ -24086,98 +24044,98 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int x^22 y dy"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integral(Mul(Pow(Symbol('x'), Integer(22)), Symbol('y')), Tuple(Symbol('y')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int x^22 y dy"
+     "str": "1 - "
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Integral(Mul(Pow(Symbol('x'), Integer(22)), Symbol('y')), Tuple(Symbol('y')))"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "_\\f:rac{(2_a+ x)}{1}"
+     "str": "\\int\\"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n_\\f:rac{(2_a+ x)}{1}\n^"
+    "str": "I don't understand this\n\\int\\\n~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\{x{x\\}<"
+     "str": "\\frac{\\partial}{\\partial \\thet1 \\frac{\\partial}{\\partial x} f(x, \\theta)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing '\\}' at '{'\n\\{x{x\\}<\n~~~^"
+    "str": "missing '}' at '<EOF>'\n\\frac{\\partial}{\\partial \\thet1 \\frac{\\partial}{\\partial x} f(x, \\theta)\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x  - 1"
+     "str": "x \\( y"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(Symbol('x'), Integer(-1))"
+    "str": "Mul(Symbol('x'), Symbol('y'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x  - 1"
+     "str": "x \\( y"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Add(Symbol('x'), Integer(-1))"
+    "str": "Mul(Symbol('x'), Symbol('y'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\intac{\\\\partial{\\partial}"
+     "str": "1- x 22"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\intac{\\\\partial{\\partial}\n~~~~~~~^"
+    "str": "Add(Integer(1), Mul(Integer(-1), Mul(Symbol('x'), Integer(22))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "a^2 + b^^2 = c^2"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('a'), Integer(2)), Symbol('b'))"
    }
   },
   {
@@ -24198,14 +24156,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "f(*"
+     "str": "\\ope-torname{foo}(x)"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('f')"
+    "str": "Add(Symbol('ope'), Mul(Integer(-1), Mul(Symbol('t'), Mul(Symbol('o'), Mul(Symbol('r'), Mul(Symbol('n'), Mul(Symbol('a'), Mul(Symbol('m'), Mul(Symbol('e'), Mul(Mul(Symbol('f'), Mul(Symbol('o'), Symbol('o'))), Symbol('x')))))))))))"
    }
   },
   {
@@ -24215,11 +24173,11 @@
      "str": "f(*"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Symbol('f')"
    }
   },
   {
@@ -24254,28 +24212,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "1 ("
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integer(1)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "1 ("
+     "str": "\\log{11 x"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "I expected something else here\n\\log{11 x\n~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "2 (x("
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Integer(2)"
    }
   },
   {
@@ -24310,42 +24268,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\\\b\\binom{om{3 "
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\\\b\\binom{om{3\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\\\b\\binom{om{3 "
+     "str": "{^{i \\1i}"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\\\b\\binom{om{3\n^"
+    "str": "I don't understand this\n{^{i \\1i}\n~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "a = b \\le c"
+     "str": "\\log^2 "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "error": "TypeError"
+    "str": "I expected something else here\n\\log^2\n~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "a'12} b_{21}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol(\"a'\"), Integer(12))"
    }
   },
   {
@@ -24366,14 +24324,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\l\\cdotm_{x \\to 3^+} a"
+     "str": "x\\\\lerangle? y"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('l')"
+    "str": "I don't understand this\nx\\\\lerangle? y\n~^"
    }
   },
   {
@@ -24383,11 +24341,11 @@
      "str": "\\l\\cdotm_{x \\to 3^+} a"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Symbol('l')"
    }
   },
   {
@@ -24422,77 +24380,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lim_{x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected one of these: <INVALID>\n\\lim_{x\n~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lim_{x"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected one of these: <INVALID>\n\\lim_{x\n~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log\\ssum"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "log(Symbol('ssum'), E)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int_0^^1"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\int_0^^1\n~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sinin(x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('sinin')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sinin(x"
+     "str": "1^00,00\\,0/.5"
     },
     {
      "bool": true
@@ -24500,6 +24388,62 @@
    ],
    "out": {
     "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int f((x) d"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('f'), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\left"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\left\n~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\tfrtfra"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('tfrtfra')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\tfrtfra"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Symbol('tfrtfra')"
    }
   },
   {
@@ -24520,42 +24464,70 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha_{\\be\\left(ta +\\partial 1}"
+     "str": "\\p\\l-eft(i"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\alpha_{\\be\\left(ta +\\partial 1}\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^"
+    "str": "Add(Mul(Symbol('p'), Symbol('l')), Mul(Integer(-1), Mul(Symbol('e'), Mul(Symbol('f'), Symbol('t')))))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lef>t\\lfloor x \\right\\rfloor"
+     "str": "\\overlin"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "StrictGreaterThan(Symbol('lef'), Mul(Symbol('t'), floor(Symbol('x'))))"
+    "str": "Symbol('overlin')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lef>t\\lfloor x \\right\\rfloor"
+     "str": "\\overlin"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "StrictGreaterThan(Symbol('lef'), Mul(Symbol('t'), floor(Symbol('x'))))"
+    "str": "Symbol('overlin')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x\\le_{\\alphxa_{!b}}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\nx\\le_{\\alphxa_{!b}}\n~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "f(x,,y))"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\nf(x,,y))\n~~~~^"
    }
   },
   {
@@ -24566,6 +24538,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('a')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "a"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -24604,28 +24590,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "x \n\n = \r\n  "
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\nx \n\n =\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\partial 0}{\\limpartial x}"
+     "str": "\\frac{\\pa\\limal x^2}{\\partial x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Mul(Symbol('partial'), Integer(0)), Pow(Mul(Symbol('limpartial'), Symbol('x')), Integer(-1)))"
+    "str": "Mul(Mul(Symbol('pa'), Mul(Symbol('limal'), Pow(Symbol('x'), Integer(2)))), Pow(Mul(Symbol('partial'), Symbol('x')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{\\pa\\limal x^2}{\\partial x}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Mul(Symbol('pa'), Mul(Symbol('limal'), Pow(Symbol('x'), Integer(2)))), Pow(Mul(Symbol('partial'), Symbol('x')), Integer(-1)))"
    }
   },
   {
@@ -24646,42 +24632,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "1}+ 2"
+     "str": "\\left. x \\rig=h"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(1)"
+    "str": "I don't understand this\n\\left. x \\rig=h\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1}+ 2"
+     "str": "\\frac{c{xy<"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "missing '}' at '{'\n\\frac{c{xy<\n~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{c{xy<"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "missing '}' at '{'\n\\frac{c{xy<\n~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\langle x + 1 ||"
+     "str": "f_{12}(x, x, y)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "sympy.physics.quantum.state.Bra(Add(Symbol('x'), Integer(1)))"
+    "str": "Function('f_{12}')(Symbol('x'), Symbol('x'), Symbol('y'))"
    }
   },
   {
@@ -24702,28 +24702,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sum_\\overline{{}n"
+     "str": "\\sum_\\overline{{}x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\sum_\\overline{{}n\n~~~~~^"
+    "str": "I don't understand this\n\\sum_\\overline{{}x\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sum_\\overline{{}n"
+     "str": "\\sum_\\overline{{}x"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\sum_\\overline{{}n\n~~~~~^"
+    "str": "I don't understand this\n\\sum_\\overline{{}x\n~~~~~^"
    }
   },
   {
@@ -24758,28 +24758,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lim!]x \\to \\infty} x^2 y"
+     "str": "\\int!](x) dx + 1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '_'\n\\lim!]x \\to \\infty} x^2 y\n~~~~^"
+    "str": "I expected something else here\n\\int!](x) dx + 1\n~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lim!]x \\to \\infty} x^2 y"
+     "str": "\\int!](x) dx + 1"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected one of these: '_'\n\\lim!]x \\to \\infty} x^2 y\n~~~~^"
+    "str": "I expected something else here\n\\int!](x) dx + 1\n~~~~^"
    }
   },
   {
@@ -24968,147 +24968,147 @@
    "op": "parse",
    "args": [
     {
-     "str": "|\\langle\\o"
+     "str": "\\cos x y\\o"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n|\\langle\\o\n~~~~~~~~~~^"
+    "str": "cos(Mul(Symbol('x'), Mul(Symbol('y'), Symbol('o'))))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int1 - (x - y)"
+     "str": "\\int1 - 2"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integral(Add(Integer(1), Mul(Integer(-1), Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Tuple(Symbol('x')))"
+    "str": "Integral(Add(Integer(1), Integer(-2)), Tuple(Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int1 - (x - y)"
+     "str": "\\int1 - 2"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Integral(Add(Integer(1), Mul(Integer(-1), Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Tuple(Symbol('x')))"
+    "str": "Integral(Add(Integer(1), Integer(-2)), Tuple(Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha_eta"
+     "str": "I "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('alpha_{e}'), Mul(Symbol('t'), Symbol('a')))"
+    "str": "Symbol('I')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1,\\mathit{000,000.5"
+     "str": "\\frac{\\parti}{^2 f}{\\partial x^2}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(1)"
+    "str": "I don't understand this\n\\frac{\\parti}{^2 f}{\\partial x^2}\n~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int^1 dx"
+     "str": "\\int_0^\\binom{ x^2 dx|_{x=2}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing '_' at 'dx'\n\\int^1 dx\n~~~~~~~^"
+    "str": "I expected one of these: '}'\n\\int_0^\\binom{ x^2 dx|_{x=2}\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int^1 dx"
+     "str": "\\int_0^\\binom{ x^2 dx|_{x=2}"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "missing '_' at 'dx'\n\\int^1 dx\n~~~~~~~^"
+    "str": "I expected one of these: '}'\n\\int_0^\\binom{ x^2 dx|_{x=2}\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\limx !y"
+     "str": "\\le\\limft(x\\right)-negthithinspace y"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(factorial(Symbol('limx')), Symbol('y'))"
+    "str": "I don't understand this\n\\le\\limft(x\\right)-negthithinspace y\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x\\langle_{-1"
+     "str": "\\left.\\langle x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('x')"
+    "str": "I don't understand this\n\\left.\\langle x\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\infty^!2"
+     "str": "\\!e"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "oo"
+    "str": "Symbol('e')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\infty^!2"
+     "str": "\\!e"
     },
     {
      "bool": true
@@ -25150,28 +25150,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\th\\theta_1'(x)"
+     "str": "f(2f(2)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('th'), Function(\"theta_{1}'\")(Symbol('x')))"
+    "str": "Symbol('f')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\th\\theta_1'(x)"
+     "str": "f(2f(2)"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('th'), Function(\"theta_{1}'\")(Symbol('x')))"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -25248,14 +25248,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lfllfloor 2.5 \\rflor"
+     "str": "\\sq\\sqrt[0{4}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('lfllfloor'), Mul(Float('2.5', precision=53), Symbol('rflor')))"
+    "str": "Symbol('sq')"
    }
   },
   {
@@ -25284,20 +25284,6 @@
    ],
    "out": {
     "str": "Symbol('ct')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\infty = \\i"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Equality(oo, Symbol('i'))"
    }
   },
   {
@@ -25332,14 +25318,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d x y y}{\\fra/y}"
+     "str": "\\frac{dx}!"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Mul(Symbol('dx'), Mul(Symbol('y'), Symbol('y'))), Pow(Mul(Symbol('fra'), Pow(Symbol('y'), Integer(-1))), Integer(-1)))"
+    "str": "I expected one of these: '{' <INVALID>\n\\frac{dx}!\n~~~~~~~~~^"
    }
   },
   {
@@ -25349,7 +25335,7 @@
      "str": "\\frac{dx}!"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -25374,56 +25360,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lflox"
+     "str": "\\left. x \\lm\\r"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('lflox')"
+    "str": "I don't understand this\n\\left. x \\lm\\r\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lflox"
+     "str": "\\* d "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('d')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\* d "
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('lflox')"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lfloor "
+     "str": "\\int]_{a}^b x dx"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\lfloor\n~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|\\]langlex||y|"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n|\\]langlex||y|\n~^"
+    "str": "I don't understand this\n\\int]_{a}^b x dx\n~~~~^"
    }
   },
   {
@@ -25434,20 +25420,6 @@
     },
     {
      "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n(x]\\log\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(x]\\log"
-    },
-    {
-     "bool": true
     }
    ],
    "out": {
@@ -25472,41 +25444,41 @@
    "op": "parse",
    "args": [
     {
-     "str": "-x^\\par\\sumial"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Integer(-1), Pow(Symbol('x'), Symbol('par')), Symbol('sumial'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_{a}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\log_{a}\n~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_{a}"
+     "str": "\\cd\\cd\\cdot x"
     },
     {
      "bool": true
     }
    ],
    "out": {
+    "str": "Mul(Mul(Symbol('cd'), Symbol('cd')), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "-(2\\par\\sumial"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n-(2\\par\\sumial\n~~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\log_{a}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
     "str": "I expected something else here\n\\log_{a}\n~~~~~~~~^"
    }
   },
@@ -25514,28 +25486,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{\\inft"
+     "str": "x_{y - 1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\nx_{\\inft\n~~~~~~~~^"
+    "str": "I expected something else here\nx_{y - 1\n~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\overine{3}"
+     "str": "x_{y - 1"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nx_{y - 1\n~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sqrt2]{4}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('overine'), Integer(3))"
+    "str": "I expected one of these: '{' '['\n\\sqrt2]{4}\n~~~~~^"
    }
   },
   {
@@ -25556,20 +25542,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\ma\\sqrt<mathit{x"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "x "
     },
     {
@@ -25584,56 +25556,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\mathit{ab}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('ab')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{d}{dx} x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Mul(Symbol('d'), Pow(Symbol('d'), Integer(-1))), Mul(Symbol('dx'), Symbol('x')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{d}{dx} x"
+     "str": "x "
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Mul(Symbol('d'), Pow(Symbol('d'), Integer(-1))), Mul(Symbol('dx'), Symbol('x')))"
+    "str": "Symbol('x')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "-]"
+     "str": "|x \\rangle \\ngle y |"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n-]\n~^"
+    "str": "Mul(sympy.physics.quantum.state.Ket(Symbol('x')), Mul(Symbol('ngle'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "3x]'"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(3), Symbol('x'))"
    }
   },
   {
@@ -25654,7 +25612,21 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\(x)"
+     "str": "\\tfrtfrac{a}{b}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('tfrtfrac'), Mul(Symbol('a'), Symbol('b')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x)!"
     },
     {
      "bool": false
@@ -25668,28 +25640,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\(x)"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "I0"
+     "str": "\\mathi0{ab1}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('I'), Integer(0))"
+    "str": "Mul(Symbol('mathi'), Mul(Integer(0), Mul(Symbol('a'), Mul(Symbol('b'), Integer(1)))))"
    }
   },
   {
@@ -25710,28 +25668,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\s){0} x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('s')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\s){0} x"
+     "str": "\\inftfty"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Symbol('inftfty')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\f){x}{0}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('f')"
    }
   },
   {
@@ -25766,112 +25724,154 @@
    "op": "parse",
    "args": [
     {
-     "str": "|dx"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n|dx\n~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|dx"
+     "str": "\\ovein"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n|dx\n~~~^"
+    "str": "Symbol('ovein')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": ")|{-30|"
+     "str": "\\f"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n)|{-30|\n^"
+    "str": "Symbol('f')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "2sin("
+     "str": "|{1/2}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Mul(Symbol('s'), Mul(Symbol('i'), Symbol('n'))))"
+    "str": "I expected something else here\n|{1/2}\n~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d}{dt},x"
+     "str": "\\)sqr0t{-1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Expected expression for derivative"
+    "str": "I don't understand this\n\\)sqr0t{-1\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d}{dt},x"
+     "str": "\\)sqr0t{-1"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "I don't understand this\n\\)sqr0t{-1\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "|x + y \\ranglgle"
+     "str": "\\frac{d}{d [x]"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n|x + y \\ranglgle\n~~~~~~~~~~~~~~~~^"
+    "str": "missing '}' at '<EOF>'\n\\frac{d}{d [x]\n~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x!\\lim"
+     "str": "\\rcsi x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "factorial(Symbol('x'))"
+    "str": "Mul(Symbol('rcsi'), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "(x +\\mathit{ 1)!"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "missing '}' at '1'\n(x +\\mathit{ 1)!\n~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "(x +\\mathit{ 1)!"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "missing '}' at '1'\n(x +\\mathit{ 1)!\n~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\rangle_{y}^{z}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\rangle_{y}^{z}\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{7}\\lim{{3}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\frac{7}\\lim{{3}\n~~~~~~~~^"
    }
   },
   {
@@ -25920,14 +25920,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "x \\le y \\g+\\ge z\\overline{"
+     "str": "1 \\ne+q \\overline{1"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "LessThan(Symbol('x'), Mul(Symbol('y'), Symbol('g')))"
+    "str": "Add(Mul(Integer(1), Symbol('ne')), Symbol('q'))"
    }
   },
   {
@@ -25962,6 +25962,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "\\pi("
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('pi')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "x\\leq "
     },
     {
@@ -25976,42 +25990,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\prod_{n = 1}^{\\ininfty} 1"
+     "str": "x^{2} < \\inf\\frac"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Product(Integer(1), Tuple(Symbol('n'), Integer(1), Symbol('ininfty')))"
+    "str": "StrictLessThan(Pow(Symbol('x'), Integer(2)), Symbol('inf'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int 33"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integral(Integer(33), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int 33"
+     "str": "x^{2} < \\inf\\frac"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Integral(Integer(33), Tuple(Symbol('x')))"
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int_1^2 3 dx dx"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('dx'), Tuple(Symbol('x'), Integer(1), Integer(23)))"
    }
   },
   {
@@ -26032,259 +26046,189 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d}{\\parti\\r"
+     "str": "\\frac{\\partial 0}{\\p{\\partial x\\lim"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\frac{d}{\\parti\\r\n~~~~~~~~~~~~~~~~~^"
+    "str": "missing '}' at '{'\n\\frac{\\partial 0}{\\p{\\partial x\\lim\n~~~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lb\\lbraax \\rbrace"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('lb'), Mul(Symbol('lbraax'), Symbol('rbrace')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lb\\lbraax \\rbrace"
+     "str": "\\frac{\\partial 0}{\\p{\\partial x\\lim"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('lb'), Mul(Symbol('lbraax'), Symbol('rbrace')))"
+    "str": "missing '}' at '{'\n\\frac{\\partial 0}{\\p{\\partial x\\lim\n~~~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1-2"
+     "str": "x^2*|\\langle_{x=1}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(Integer(1), Integer(-2))"
+    "str": "Pow(Symbol('x'), Integer(2))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "||x"
+     "str": "2]"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n||x\n~~~^"
+    "str": "Integer(2)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d}{dx} \\m-athit{+ \\frac{"
+     "str": "ee"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(Derivative(Symbol('m'), Tuple(Symbol('x'), Integer(1))), Mul(Integer(-1), Mul(Symbol('a'), Mul(Symbol('t'), Mul(Symbol('h'), Mul(Symbol('i'), Symbol('t')))))))"
+    "str": "Mul(Symbol('e'), Symbol('e'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d}{dx} \\m-athit{+ \\frac{"
+     "str": "ee"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Mul(Symbol('e'), Symbol('e'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lim_{h \\to 0} \\frac{f(x+h) - f(x)"
+     "str": "\\int_!f(a)}^{\\mathit{f(b)} f("
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '}'\n\\lim_{h \\to 0} \\frac{f(x+h) - f(x)\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^"
+    "str": "I don't understand this\n\\int_!f(a)}^{\\mathit{f(b)} f(\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "a = "
+     "str": "\\s@in_2^3 x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\na =\n~~~^"
+    "str": "I don't understand this\n\\s@in_2^3 x\n~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "=2^-1"
+     "str": "\\frac{\\si0 x}y{\\cos x}0"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n=2^-1\n^"
+    "str": "I don't understand this\n\\frac{\\si0 x}y{\\cos x}0\n~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "=2^-1"
+     "str": "\\frac{\\si0 x}y{\\cos x}0"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n=2^-1\n^"
+    "str": "I don't understand this\n\\frac{\\si0 x}y{\\cos x}0\n~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lim\\logpi^{|xy|}"
+     "str": "\\int^b"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '_'\n\\lim\\logpi^{|xy|}\n~~~~^"
+    "str": "I expected something else here\n\\int^b\n~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x__{\\sqrt{2}}"
+     "str": "a = b \\le c \\ne x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\nx__{\\sqrt{2}}\n~~^"
+    "error": "TypeError"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{\\partial in(x y)})}{\\partial \\theta}"
+     "str": "\\int \\frac{1}{a} + \\frac{1}{b{} dx"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '{' <INVALID>\n\\frac{\\partial in(x y)})}{\\partial \\theta}\n~~~~~~~~~~~~~~~~~~~~~~~^"
+    "str": "Integral(Pow(Symbol('a'), Integer(-1)), Tuple(Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{\\partial in(x y)})}{\\partial \\theta}"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected one of these: '{' <INVALID>\n\\frac{\\partial in(x y)})}{\\partial \\theta}\n~~~~~~~~~~~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "a \\a \\,+ d"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Add(Mul(Symbol('a'), Symbol('a')), Symbol('d'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "[x]\\infty"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('x'), oo)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\f\\inftycd}{d\\alpha\\bet} 2"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('f'), Symbol('inftycd'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\f\\inftycd}{d\\alpha\\bet} 2"
+     "str": "\\int \\frac{1}{a} + \\frac{1}{b{} dx"
     },
     {
      "bool": true
@@ -26292,6 +26236,90 @@
    ],
    "out": {
     "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "| x \\@dgle"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n| x \\@dgle\n~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sum_^n = 1}^{m} n 2  \\sin n"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected one of these: '{'\n\\sum_^n = 1}^{m} n 2  \\sin n\n~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "f_{\\rangle12=nfty, y)"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nf_{\\rangle12=nfty, y)\n~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "f_{\\rangle12=nfty, y)"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nf_{\\rangle12=nfty, y)\n~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{da}b}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected one of these: '{' <INVALID>\n\\frac{da}b}\n~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\f\\inftyc\\partial}{dx} "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('f'), Mul(Symbol('inftyc'), Symbol('partial')))"
    }
   },
   {
@@ -26302,6 +26330,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x|_{x}{x}"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -26326,84 +26368,112 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\iy\\,"
+     "str": "x,"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('iy')"
+    "str": "Symbol('x')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\iy\\,"
+     "str": "12xto4"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(12), Mul(Symbol('x'), Mul(Symbol('t'), Mul(Symbol('o'), Integer(4)))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "12xto4"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Mul(Integer(12), Mul(Symbol('x'), Mul(Symbol('t'), Mul(Symbol('o'), Integer(4)))))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "0.1 + 0.\\dxto2"
+     "str": "\\int :in x x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n0.1 + 0.\\dxto2\n~~~~~~~~^"
+    "str": "I don't understand this\n\\int :in x x\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lim_{x} \\sqrt"
+     "str": "\\sqrt[0]0]{4}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: <INVALID>\n\\lim_{x} \\sqrt\n~~~~~~~^"
+    "str": "missing '{' at '0'\n\\sqrt[0]0]{4}\n~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "in t d"
+     "str": "y x3"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('t'), Symbol('d'))))"
+    "str": "Mul(Symbol('y'), Mul(Symbol('x'), Integer(3)))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "in t d"
+     "str": "y x3"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('t'), Symbol('d'))))"
+    "str": "Mul(Symbol('y'), Mul(Symbol('x'), Integer(3)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "in t 3"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('t'), Integer(3))))"
    }
   },
   {
@@ -26438,77 +26508,63 @@
    "op": "parse",
    "args": [
     {
-     "str": "xx"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('x'), Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "xx"
+     "str": "\\int_a^b x dxxdx"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('x'), Symbol('x'))"
+    "str": "Integral(Mul(Symbol('x'), Mul(Symbol('dx'), Symbol('x'))), Tuple(Symbol('x'), Symbol('a'), Symbol('b')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{d}"
+     "str": "123"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: '{' <INVALID>\n\\frac{d}\n~~~~~~~~^"
+    "str": "Integer(123)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\pi^^{|xy|}"
+     "str": "\\langle\\sqrtx |"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('pi')"
+    "str": "sympy.physics.quantum.state.Bra(Symbol('sqrtx'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\langl\\,e \\alpha |"
+     "str": "9 + y\\} z"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('langl'), Mul(Symbol('e'), Symbol('alpha')))"
+    "str": "Add(Integer(9), Symbol('y'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\langl\\,e \\alpha |"
+     "str": "9 + y\\} z"
     },
     {
      "bool": true
@@ -26522,14 +26578,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{(c{(2_a + x)}{1}"
+     "str": "aa / "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing ')' at '{'\n\\frac{(c{(2_a + x)}{1}\n~~~~~~~~^"
+    "str": "Mul(Symbol('a'), Symbol('a'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int_{f\\partial(a)a)}^{f(b)} f"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\int_{f\\partial(a)a)}^{f(b)} f\n~~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -26540,6 +26610,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\infty\\\n~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\infty\\"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -26564,98 +26648,98 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\binom{"
+     "str": "\\langle x + 1 |."
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "sympy.physics.quantum.state.Bra(Add(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ththeta_{ab}(x)-"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Function('ththeta_{a*b}')(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ththeta_{ab}(x)-"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\binom{\n~~~~~~~^"
+    "str": "Invalid LaTeX"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "2 |x \\rangangle."
+     "str": "x xy"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(2)"
+    "str": "Mul(Symbol('x'), Mul(Symbol('x'), Symbol('y')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "f(f(@)!"
+     "str": "\\tan ]n x-"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\nf(f(@)!\n~~~~^"
+    "str": "I don't understand this\n\\tan ]n x-\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x'''"
+     "str": "\\frac'artiabl}{dx"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol(\"x'''\")"
+    "str": "I expected one of these: '{' <INVALID>\n\\frac'artiabl}{dx\n~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x'''"
+     "str": "\\frac'artiabl}{dx"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Symbol(\"x'''\")"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sqrt]+ b}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected one of these: '{' '['\n\\sqrt]+ b}\n~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac'{d\\albpha\\a} 2"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\frac'{d\\albpha\\a} 2\n~~~~~^"
+    "str": "I expected one of these: '{' <INVALID>\n\\frac'artiabl}{dx\n~~~~~^"
    }
   },
   {
@@ -26676,28 +26760,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "n^]x"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lfloor 2.5 \\rf\\langleloor"
+     "str": "\\sqrt[0\\langle]{4}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\lfloor 2.5 \\rf\\langleloor\n~~~~~~~~~~~~~~~~~~~~~~~~~~^"
+    "str": "I don't understand this\n\\sqrt[0\\langle]{4}\n~~~~~~~^"
    }
   },
   {
@@ -26708,6 +26778,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected one of these: <INVALID>\n\\lim_{x} xx\n~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\lim_{x} xx"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -26732,28 +26816,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\dnt\\inftydx"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('dnt'), Symbol('inftydx'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\alpha{\\beta + 1}"
+     "str": "\\i"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('alpha'), Add(Symbol('beta'), Integer(1)))"
+    "str": "Symbol('i')"
    }
   },
   {
@@ -26774,28 +26844,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "f'(x)(y)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Function(\"f'\")(Symbol('x')), Symbol('y'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f'(x)(y)"
+     "str": "x_1__2"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Function(\"f'\")(Symbol('x')), Symbol('y'))"
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "f'_{12}(x, y)"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Function(\"f_{12}'\")(Symbol('x'), Symbol('y'))"
    }
   },
   {
@@ -26816,14 +26886,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\cos x yy z"
+     "str": "\\sin \\frac{x}{22}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "cos(Mul(Symbol('x'), Mul(Symbol('y'), Mul(Symbol('y'), Symbol('z')))))"
+    "str": "sin(Mul(Symbol('x'), Pow(Integer(22), Integer(-1))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin \\frac{x}{22}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "sin(Mul(Symbol('x'), Pow(Integer(22), Integer(-1))))"
    }
   },
   {
@@ -26838,20 +26922,6 @@
    ],
    "out": {
     "str": "Mul(Integer(1000), Integer(0))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "1,0000,000."
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
    }
   },
   {
@@ -26886,28 +26956,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int f(xdx "
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integral(Symbol('f'), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int f(xdx "
+     "str": "\\lim_{m_{x \\"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "I expected one of these: <INVALID>\n\\lim_{m_{x \\\n~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int_0^1 \\frac{d}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\int_0^1 \\frac{d}\n~~~~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -26928,42 +26998,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sqrt[3]{n x}"
+     "str": "\\Bi( x \\Bigr)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Pow(Mul(Symbol('n'), Symbol('x')), Rational(1, 3))"
+    "str": "Function('Bi')(Mul(Symbol('x'), Symbol('Bigr')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "/x + \\"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n/x + \\\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "/x + \\"
+     "str": "\\Bi( x \\Bigr)"
     },
     {
      "bool": true
     }
    ],
    "out": {
+    "str": "Function('Bi')(Mul(Symbol('x'), Symbol('Bigr')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "/x + \\"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
     "str": "I don't understand this\n/x + \\\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\mat{ab} ab"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('mat'), Mul(Mul(Symbol('a'), Symbol('b')), Mul(Symbol('a'), Symbol('b'))))"
    }
   },
   {
@@ -26974,6 +27058,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n.$\n~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ".$"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -27012,14 +27110,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "a^\\alphab^c"
+     "str": "1\\log"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Pow(Pow(Symbol('a'), Symbol('alphab')), Symbol('c'))"
+    "str": "Integer(1)"
    }
   },
   {
@@ -27029,11 +27127,11 @@
      "str": "1\\log"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Integer(1)"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -27068,14 +27166,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "]"
+     "str": "e^{i"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n]\n^"
+    "str": "Symbol('e')"
    }
   },
   {
@@ -27085,11 +27183,11 @@
      "str": "e^{i"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('e')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -27110,28 +27208,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "-0@"
+     "str": "1 -  @2x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n-0@\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-0@"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n-0@\n~~^"
+    "str": "I don't understand this\n1 -  @2x\n~~~~~^"
    }
   },
   {
@@ -27142,6 +27226,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('fra_{c}'), Mul(Pow(Symbol('d'), Integer(2)), Mul(Pow(Symbol('dx'), Integer(2)), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\fra_c{d^2}{dx^2} x"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -27166,42 +27264,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "2^-0"
+     "str": "x!^0"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integer(2)"
+    "str": "factorial(Symbol('x'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "2^-0"
+     "str": "\\{ x \\} +y1"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Mul(Symbol('y'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\{ x \\} +y1"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\Biglx \\Bigr)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('Biglx'), Symbol('Bigr'))"
+    "str": "Add(Symbol('x'), Mul(Symbol('y'), Integer(1)))"
    }
   },
   {
@@ -27222,42 +27320,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\s>inin \\fra}{2}"
+     "str": "\\>sin(2"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "StrictGreaterThan(Symbol('s'), Mul(Symbol('i'), Mul(Symbol('n'), Mul(Symbol('i'), Mul(Symbol('n'), Symbol('fra'))))))"
+    "str": "I don't understand this\n\\>sin(2\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\s>inin \\fra}{2}"
+     "str": "\\s* x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('s'), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\s* x"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Mul(Symbol('s'), Symbol('x'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\mattest}"
+     "str": "{ x  y }"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('mattest')"
+    "str": "Mul(Symbol('x'), Symbol('y'))"
    }
   },
   {
@@ -27446,56 +27558,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\log00"
+     "str": "\\03 x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "log(Integer(0), E)"
+    "str": "I don't understand this\n\\03 x\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\log00"
+     "str": "\\03 x"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "log(Integer(0), E)"
+    "str": "I don't understand this\n\\03 x\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{\\partial}{\\partial \\theta} (frac{\\partial}{\\partial x} f(, \\theta)"
+     "str": "\\frac{d}(dx}|_{}^{2} x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Expected expression for derivative"
+    "str": "I expected one of these: '{' <INVALID>\n\\frac{d}(dx}|_{}^{2} x\n~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\the<_1*'(x)"
+     "str": "f(<*"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\the<_1*'(x)\n~~~~~^"
+    "str": "Symbol('f')"
    }
   },
   {
@@ -27544,147 +27656,35 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sin{rac{x}{2}"
+     "str": "\\s{x)^2"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing '}' at '<EOF>'\n\\sin{rac{x}{2}\n~~~~~~~~~~~~~~^"
+    "str": "Symbol('s')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\prod\\left(_{n = 1}^{\\inftnftty} 1"
+     "str": "x^{2}2}\\left( < \\iinfty"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\prod\\left(_{n = 1}^{\\inftnftty} 1\n~~~~~~~~~~^"
+    "str": "Mul(Pow(Symbol('x'), Integer(2)), Integer(2))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\prod\\left(_{n = 1}^{\\inftnftty} 1"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\prod\\left(_{n = 1}^{\\inftnftty} 1\n~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int_\\infty{a}^b x  dx"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\int_\\infty{a}^b x  dx\n~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "h_{\\theta}(x_0,1)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Function('h_{theta}')(Symbol('x_{0}'), Integer(1))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int^nt^{b}_{a} x dx"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\int^nt^{b}_{a} x dx\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int^nt^{b}_{a} x dx"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\int^nt^{b}_{a} x dx\n~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "y,1''"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('y')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\\\sin )-x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\\\sin )-x\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "ft. x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('f'), Symbol('t'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "ft. x"
+     "str": "x^{2}2}\\left( < \\iinfty"
     },
     {
      "bool": true
@@ -27698,14 +27698,112 @@
    "op": "parse",
    "args": [
     {
-     "str": "0!.50"
+     "str": "[a ]"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "factorial(Integer(0))"
+    "str": "Symbol('a')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\rangle\\su\\tu\\tom^3_{k = 1} c"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\rangle\\su\\tu\\tom^3_{k = 1} c\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\\\Delta "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\\\Delta\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\\\Delta "
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\\\Delta\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\tis x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('tis'), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ \\frac{3}{z}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\ \\frac{3}{z}\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x^{!}y^{3}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x^{!}y^{3}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -27726,42 +27824,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{0}{00}"
+     "str": "\\frac{1}{xx}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(0), Pow(Integer(0), Integer(-1)))"
+    "str": "Pow(Mul(Symbol('x'), Symbol('x')), Integer(-1))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{0}{00}"
+     "str": "\\it_{1}^{2} x + y"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Pow(Symbol('it_{1}'), Integer(2)), Symbol('x')), Symbol('y'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\it_{1}^{2} x + y"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Integer(0), Pow(Integer(0), Integer(-1)))"
+    "str": "Add(Mul(Pow(Symbol('it_{1}'), Integer(2)), Symbol('x')), Symbol('y'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\nt 0 dx"
+     "str": "xg/2}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('nt'), Mul(Integer(0), Symbol('dx')))"
+    "str": "Mul(Mul(Symbol('x'), Symbol('g')), Pow(Integer(2), Integer(-1)))"
    }
   },
   {
@@ -27880,42 +27992,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{1/\\rrangle2}"
+     "str": "x_{\\a\\ranglellpha_{b}}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('x_{1/(rrangle*2)}')"
+    "str": "Symbol('x_{a*ranglellpha_{b}}')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "--1--1"
+     "str": "-1-11"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(Integer(1), Integer(1))"
+    "str": "Add(Integer(-1), Integer(-11))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "--1--1"
+     "str": "-1-11"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Add(Integer(1), Integer(1))"
+    "str": "Add(Integer(-1), Integer(-11))"
    }
   },
   {
@@ -27950,21 +28062,21 @@
    "op": "parse",
    "args": [
     {
-     "str": "1 x =2 x 3 ) 4"
+     "str": "2 )\\fr=ac{1}{2}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Equality(Mul(Integer(1), Symbol('x')), Mul(Integer(2), Integer(3)))"
+    "str": "Integer(2)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1 x =2 x 3 ) 4"
+     "str": "2 )\\fr=ac{1}{2}"
     },
     {
      "bool": true
@@ -28006,77 +28118,77 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\rac{x}{0}"
+     "str": "\\rac1{x}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('rac'), Mul(Symbol('x'), Integer(0)))"
+    "str": "Mul(Symbol('rac'), Mul(Integer(1), Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\rac{x}{0}"
+     "str": "\\rac1{x}"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('rac'), Mul(Symbol('x'), Integer(0)))"
+    "str": "Mul(Symbol('rac'), Mul(Integer(1), Symbol('x')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sin -n -x"
+     "str": "\\sin(x)) +"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(sin(Mul(Integer(-1), Symbol('n'))), Mul(Integer(-1), Symbol('x')))"
+    "str": "sin(Symbol('x'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sum_z{x = 1}^{}\\lim{ x"
+     "str": "\\\\cos -"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\sum_z{x = 1}^{}\\lim{ x\n~~~~~^"
+    "str": "I don't understand this\n\\\\cos -\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\fddc{\\partial^2 f}{\\p{\\partial x^2}"
+     "str": "\\arct\\binom{n(x+1)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('fddc'), Mul(Pow(Symbol('partial'), Integer(2)), Symbol('f')))"
+    "str": "Symbol('arct')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\fddc{\\partial^2 f}{\\p{\\partial x^2}"
+     "str": "\\arct\\binom{n(x+1)"
     },
     {
      "bool": true
@@ -28090,14 +28202,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "1 x 2 x 3 (x 4"
+     "str": " dy"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Integer(1), Mul(Integer(2), Integer(3)))"
+    "str": "Symbol('dy')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "2 x \\frac{1}{2}\\le"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n2 x \\frac{1}{2}\\le\n~~~~~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -28108,6 +28234,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\na \\sum& b \\end{pmr\n~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "a \\sum& b \\end{pmr"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -28132,20 +28272,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "x \\r<angle"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "StrictLessThan(Mul(Symbol('x'), Symbol('r')), Mul(Symbol('a'), Mul(Symbol('n'), Mul(Symbol('g'), Mul(Symbol('l'), Symbol('e'))))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "\\frac{d x^}{d x}"
     },
     {
@@ -28160,42 +28286,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int -x "
+     "str": "\\int \\int x dx d"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integral(Mul(Integer(-1), Symbol('x')), Tuple(Symbol('x')))"
+    "str": "Mul(Integral(Symbol('x'), Tuple(Symbol('x')), Tuple(Symbol('x'))), Symbol('d'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\^0 x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\^0 x\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\^0 x"
+     "str": "\\int \\int x dx d"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\^0 x\n^"
+    "str": "Mul(Integral(Symbol('x'), Tuple(Symbol('x')), Tuple(Symbol('x'))), Symbol('d'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\c{1.0}{x}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('c'), Mul(Float('1.0', precision=53), Symbol('x')))"
    }
   },
   {
@@ -28230,6 +28356,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "2 - (x - a)"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(2), Mul(Integer(-1), Add(Symbol('x'), Mul(Integer(-1), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "\\intnt t d x"
     },
     {
@@ -28244,231 +28384,35 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\intnt t d x"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('intnt'), Mul(Symbol('t'), Symbol('dx')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x(y + 1)\\le\\f"
+     "str": "\\frac{d}{dx} \\\\cdotc{d>}{dy}\\sumx y"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "LessThan(Function('x')(Add(Symbol('y'), Integer(1))), Symbol('f'))"
+    "str": "I don't understand this\n\\frac{d}{dx} \\\\cdotc{d>}{dy}\\sumx y\n~~~~~~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frad}{d9"
+     "str": "a .\\qquad b\\mathit{"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('frad')"
+    "str": "Symbol('a')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "[x))"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n[x))\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "[x))"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n[x))\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x''''"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol(\"x''''\")"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\left.x^2\\right|_{x=1\\ra\\logngle"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\left.x^2\\right|_{x=1\\ra\\logngle\n~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\parti<aldiv b"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "StrictLessThan(Symbol('parti'), Mul(Symbol('a'), Mul(Symbol('l'), Mul(Symbol('di'), Mul(Symbol('v'), Symbol('b'))))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\parti<aldiv b"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "StrictLessThan(Symbol('parti'), Mul(Symbol('a'), Mul(Symbol('l'), Mul(Symbol('di'), Mul(Symbol('v'), Symbol('b'))))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x(0y"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('x')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\ssin^{1 - 2} x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Pow(Symbol('ssin'), Add(Integer(1), Integer(-2))), Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(-]1)!"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n(-]1)!\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(-]1)!"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n(-]1)!\n~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\]e\\left("
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\]e\\left(\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\si)x) y"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('si')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "0\\lim + 0"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integer(0)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "0\\lim + 0"
+     "str": "a .\\qquad b\\mathit{"
     },
     {
      "bool": true
@@ -28482,56 +28426,252 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\l]m \\to 0} x + 1"
+     "str": "\\tan \\ta"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('l')"
+    "str": "tan(Symbol('ta'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "1 !2 x 3 x 4"
+     "str": "x^{2}y^}y^{3}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(factorial(Integer(1)), Mul(Integer(2), Mul(Integer(3), Integer(4))))"
+    "str": "Mul(Pow(Symbol('x'), Integer(2)), Symbol('y'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lo"
+     "str": "1,234..<56"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('lo')"
+    "str": "Integer(1)"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lo"
+     "str": "1,234..<56"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('lo')"
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x\\pa"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Symbol('pa'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\,int_a^b x dx"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('i'), Mul(Symbol('n'), Mul(Pow(Symbol('t_{a}'), Symbol('b')), Mul(Symbol('x'), Symbol('dx')))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\f]rac{d}{\\partial x} x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('f')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\f]rac{d}{\\partial x} x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "(-1)1)!"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-1), Integer(1))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "1 x\\le ["
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n1 x\\le [\n~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\]in_2 xx]"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\]in_2 xx]\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\]in_2 xx]"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\]in_2 xx]\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sum_{x + 1 = 1}^{3} "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\sum_{x + 1 = 1}^{3}\n~~~~~~~~~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\lim,"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected one of these: '_'\n\\lim,\n~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\i]tint x dx) dy"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('i')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\i]tint x dx) dy"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "2 x \\!ac{1}{2}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), Mul(Symbol('x'), Mul(Symbol('a'), Mul(Symbol('c'), Mul(Integer(1), Integer(2))))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ln "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\ln\n~~~^"
    }
   },
   {
@@ -28542,6 +28682,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n,x_{a}\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ",x_{a}"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -28580,14 +28734,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "2 - x - \\rangle"
+     "str": "\\sinx\\sumum"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Invalid LaTeX"
+    "str": "Mul(Symbol('sinx'), Symbol('sumum'))"
    }
   },
   {
@@ -28597,7 +28751,7 @@
      "str": "\\sinx\\sumum"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -28636,14 +28790,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\log \\overline{x"
+     "str": "\\sqrt\\cdot{x + b'"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\log \\overline{x\n~~~~~~~~~~~~~~~~^"
+    "str": "I don't understand this\n\\sqrt\\cdot{x + b'\n~~~~~^"
    }
   },
   {
@@ -28653,7 +28807,7 @@
      "str": "\\sqrt\\cdot{x + b'"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -28692,20 +28846,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int "
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\int\n~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "\\coscos "
     },
     {
@@ -28720,41 +28860,41 @@
    "op": "parse",
    "args": [
     {
-     "str": "'/ < y "
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n'/ < y\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\dfra"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('dfra')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\dfra"
+     "str": "\\coscos "
     },
     {
      "bool": true
     }
    ],
    "out": {
+    "str": "Symbol('coscos')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "/x ="
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n/x =\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\dfra"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
     "str": "Symbol('dfra')"
    }
   },
@@ -28762,14 +28902,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int \\intint x dx dy"
+     "str": "\\int dt dd"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Integral(Mul(Symbol('intint'), Mul(Symbol('x'), Symbol('dx'))), Tuple(Symbol('y')))"
+    "str": "Integral(Symbol('dt'), Tuple(Symbol('d')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int dt dd"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('dt'), Tuple(Symbol('d')))"
    }
   },
   {
@@ -28804,14 +28958,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\cdot( { \\begin{matrix} 1 \\end{matrix} } ) + [\\begin{array}{cc} 1 \\end{array})"
+     "str": "f(xx2"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "LaTeXParsingError"
+    "str": "Symbol('f')"
    }
   },
   {
@@ -28821,11 +28975,11 @@
      "str": "f(xx2"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
-    "str": "Symbol('f')"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -28846,6 +29000,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "\\lnx"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('lnx')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "]xt{hello}"
     },
     {
@@ -28874,28 +29042,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sin \\a"
+     "str": "1,0009.25"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "sin(Symbol('a'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "39."
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Integer(3)"
+    "str": "Mul(Integer(1000), Float('9.25', precision=53))"
    }
   },
   {
@@ -28916,20 +29070,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\si\\sin^x"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": ":x!!!"
     },
     {
@@ -28944,14 +29084,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\tan,tan ."
+     "str": ":x!!!"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n:x!!!\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\s[ -"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\tan,tan .\n~~~~^"
+    "str": "Symbol('s')"
    }
   },
   {
@@ -28972,7 +29126,77 @@
    "op": "parse",
    "args": [
     {
-     "str": "xb}_{a"
+     "str": "frac{d}{d\\alpha} \\alpha^2"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('f'), Mul(Symbol('r'), Mul(Symbol('a'), Mul(Symbol('c'), Mul(Symbol('d'), Mul(Symbol('dalpha'), Pow(Symbol('alpha'), Integer(2))))))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "frac{d}{d\\alpha} \\alpha^2"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('f'), Mul(Symbol('r'), Mul(Symbol('a'), Mul(Symbol('c'), Mul(Symbol('d'), Mul(Symbol('dalpha'), Pow(Symbol('alpha'), Integer(2))))))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ">)\\lim+"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n>)\\lim+\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "|x + y "
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n|x + y\n~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frax+1}1}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('frax'), Integer(1))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frax+1}1}"
     },
     {
      "bool": true
@@ -28980,62 +29204,6 @@
    ],
    "out": {
     "str": "Invalid LaTeX"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "frac11"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('f'), Mul(Symbol('r'), Mul(Symbol('a'), Mul(Symbol('c'), Integer(11)))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ">n2x) x) y"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n>n2x) x) y\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\é2 x"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\é2 x\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\é2 x"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\é2 x\n^"
    }
   },
   {
@@ -29126,28 +29294,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "x>"
+     "str": "x >v 2 \\"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\nx>\n~~^"
+    "str": "I don't understand this\nx >v 2 \\\n~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "x>"
+     "str": "x >v 2 \\"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\nx>\n~~^"
+    "str": "I don't understand this\nx >v 2 \\\n~~~~~~~^"
    }
   },
   {
@@ -29224,6 +29392,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "\\sq"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('sq')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "a \\dot b"
     },
     {
@@ -29238,27 +29420,41 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sqrt{x + b"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\sqrt{x + b\n~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sqrt{x + b"
+     "str": "a \\dot b"
     },
     {
      "bool": true
     }
    ],
    "out": {
+    "str": "Mul(Symbol('a'), Mul(Symbol('dot'), Symbol('b')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x_{y {y - 1}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nx_{y {y - 1}\n~~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sqrt{x + b"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
     "str": "I expected something else here\n\\sqrt{x + b\n~~~~~~~~~~~^"
    }
   },
@@ -29266,14 +29462,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\in: d"
+     "str": "\\in: 3"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('in'), Pow(Symbol('d'), Integer(-1)))"
+    "str": "Mul(Symbol('in'), Pow(Integer(3), Integer(-1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\in: 3"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('in'), Pow(Integer(3), Integer(-1)))"
    }
   },
   {
@@ -29308,14 +29518,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "1*1*2"
+     "str": "\\iinftn"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Mul(Integer(1), Integer(1)), Integer(2))"
+    "str": "Symbol('iinftn')"
    }
   },
   {
@@ -29325,7 +29535,7 @@
      "str": "\\iinftn"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -29364,20 +29574,6 @@
    "op": "parse",
    "args": [
     {
-     "str": ")n \\cos \\theta"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n)n \\cos \\theta\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "\\alpha_{1}"
     },
     {
@@ -29392,38 +29588,38 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\thet(x, 1)"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Function('thet')(Symbol('x'), Integer(1))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin !\\theta"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\sin !\\theta\n~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin !\\theta"
+     "str": "\\alpha_{1}"
     },
     {
      "bool": true
+    }
+   ],
+   "out": {
+    "str": "Symbol('alpha_{1}')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\lim_{x \\t y + 1} x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "missing LIM_APPROACH_SYM at '\\t'\n\\lim_{x \\t y + 1} x\n~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin !\\theta"
+    },
+    {
+     "bool": false
     }
    ],
    "out": {
@@ -29448,42 +29644,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "f<(x)^2"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "StrictLessThan(Symbol('f'), Pow(Symbol('x'), Integer(2)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x&= y"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Equality(Symbol('x'), Symbol('y'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x&= y"
+     "str": "\\sd{k ]= 1}^{10} k^2"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Equality(Symbol('x'), Symbol('y'))"
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\thheta({x, 1)"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('thheta')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\lim_{h \\to 0} frac{f(x+h) - f(x)}{h}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Limit(Mul(Symbol('f'), Mul(Symbol('r'), Mul(Symbol('a'), Mul(Symbol('c'), Mul(Add(Function('f')(Add(Symbol('x'), Symbol('h'))), Mul(Integer(-1), Function('f')(Symbol('x')))), Symbol('h')))))), Symbol('h'), Integer(0), Symbol('+-'))"
    }
   },
   {
@@ -29494,6 +29690,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n_{x=1\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "_{x=1"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -29532,14 +29742,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "xx \\ge y"
+     "str": "\\sin^{-1}"
     },
     {
-     "bool": true
+     "bool": false
     }
    ],
    "out": {
-    "str": "GreaterThan(Mul(Symbol('x'), Symbol('x')), Symbol('y'))"
+    "str": "I expected something else here\n\\sin^{-1}\n~~~~~~~~~^"
    }
   },
   {
@@ -29549,7 +29759,7 @@
      "str": "\\sin^{-1}"
     },
     {
-     "bool": false
+     "bool": true
     }
    ],
    "out": {
@@ -29588,42 +29798,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{(2_a + x)}{)}{1}"
+     "str": "x\\!yy"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Mul(Symbol('y'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x\\!yy"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected one of these: ')'\n\\frac{(2_a + x)}{)}{1}\n~~~~~~~~^"
+    "str": "Mul(Symbol('x'), Mul(Symbol('y'), Symbol('y')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\lbrace x + 1y \\rbrace"
+     "str": "\\cos x \\binom{/ y"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Add(Mul(Symbol('lbrace'), Symbol('x')), Mul(Integer(1), Mul(Symbol('y'), Symbol('rbrace'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|x| y |\\binom{z|"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "missing '|' at '\\binom'\n|x| y |\\binom{z|\n~~~~~~~^"
+    "str": "cos(Symbol('x'))"
    }
   },
   {
@@ -29634,20 +29844,6 @@
     },
     {
      "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\\\sinsin(\n^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\\\sinsin("
-    },
-    {
-     "bool": true
     }
    ],
    "out": {
@@ -29672,42 +29868,70 @@
    "op": "parse",
    "args": [
     {
-     "str": "x y 2  2 ="
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\nx y 2  2 =\n~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\partial \\sin(x y)}{\\parti \\theta}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Mul(Symbol('partial'), sin(Mul(Symbol('x'), Symbol('y')))), Pow(Mul(Symbol('parti'), Symbol('theta')), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\partial \\sin(x y)}{\\parti \\theta}"
+     "str": "x \n\n = *\n y"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Mul(Symbol('partial'), sin(Mul(Symbol('x'), Symbol('y')))), Pow(Mul(Symbol('parti'), Symbol('theta')), Integer(-1)))"
+    "str": "I don't understand this\nx \n\n = *\n y\n~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "-{"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n-{\n~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\alpha_ha_ha_{\\beta + 1}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('alpha_{h}'), Mul(Symbol('a_{h}'), Symbol('a_{beta + 1}')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{1x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Expected expression for derivative"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{d}{dx}|_{1x"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -29826,14 +30050,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "0.\\partia\\a"
+     "str": "\\sin(x)((y)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected one of these: <INVALID>\n0.\\partia\\a\n~~^"
+    "str": "sin(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "1\\pa\\alphaa"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(1), Mul(Symbol('pa'), Symbol('alphaa')))"
    }
   },
   {
@@ -29854,28 +30092,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "x \\e y \\ge z"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "GreaterThan(Mul(Symbol('x'), Mul(Symbol('e'), Symbol('y'))), Symbol('z'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x \\e y \\ge z"
+     "str": "x + 1"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "GreaterThan(Mul(Symbol('x'), Mul(Symbol('e'), Symbol('y'))), Symbol('z'))"
+    "str": "Add(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "1 \\eq 1"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(1), Mul(Symbol('eq'), Integer(1)))"
    }
   },
   {
@@ -29910,6 +30148,20 @@
    "op": "parse",
    "args": [
     {
+     "str": "adx /"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
      "str": "\\frac{{2}"
     },
     {
@@ -29924,42 +30176,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{{2}"
+     "str": "'0"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n'0\n^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin_2 x_"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\sin_2 x_\n~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin_2 x_"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected one of these: '}'\n\\frac{{2}\n~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-\\'nfty"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n-\\'nfty\n~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log^2 x_"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\log^2 x_\n~~~~~~~~~^"
+    "str": "I expected something else here\n\\sin_2 x_\n~~~~~~~~~^"
    }
   },
   {
@@ -29970,20 +30222,6 @@
     },
     {
      "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('t'), Mul(Symbol('h'), Symbol('i')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "thi"
-    },
-    {
-     "bool": true
     }
    ],
    "out": {
@@ -30008,42 +30246,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "|\\langle }x ||"
+     "str": "\\cos x y }z"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\n|\\langle }x ||\n~~~~~~~~~^"
+    "str": "cos(Mul(Symbol('x'), Symbol('y')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\int (\\int x d dy"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\int (\\int x d dy\n~~~~~~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int (\\int x d dy"
+     "str": "\\cos x y }z"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I expected something else here\n\\int (\\int x d dy\n~~~~~~~~~~~~~~~~~^"
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\ma)"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('ma')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int \\frac{x}{"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\int \\frac{x}{\n~~~~~~~~~~~~~~^"
    }
   },
   {
@@ -30064,35 +30316,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{\\sin y"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\nx_{\\sin y\n~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "e(bb"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Symbol('e')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "e(bb"
+     "str": "y''1\\lim"
     },
     {
      "bool": true
@@ -30106,14 +30330,56 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_\\lim{(\\sqrt"
+     "str": "\\al\\alpha_{\\beta + 1}"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I expected something else here\nx_\\lim{(\\sqrt\n~~^"
+    "str": "Mul(Symbol('al'), Symbol('alpha_{beta + 1}'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "1 bb"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(1), Mul(Symbol('b'), Symbol('b')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x_\\lim-1\\sqrt"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nx_\\lim-1\\sqrt\n~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x_\\lim-1\\sqrt"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\nx_\\lim-1\\sqrt\n~~^"
    }
   },
   {
@@ -30134,28 +30400,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\theta\\log(x, 1)"
+     "str": "\\lim_{x \\to y\\log + 1} x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Symbol('theta'), log(Symbol('x'), E))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\theta\\log(x, 1)"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('theta'), log(Symbol('x'), E))"
+    "str": "Limit(Symbol('x'), Symbol('x'), Mul(Symbol('y'), log(Integer(1), E)), Symbol('+-'))"
    }
   },
   {
@@ -30170,6 +30422,34 @@
    ],
    "out": {
     "str": "Add(Add(Symbol('a'), Mul(Symbol('b'), oo)), Mul(Integer(-1), Symbol('a')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "a + b\\infty- a"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "Add(Add(Symbol('a'), Mul(Symbol('b'), oo)), Mul(Integer(-1), Symbol('a')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": " x"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
    }
   },
   {
@@ -30232,14 +30512,14 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sin^{0} x "
+     "str": "\\frac{x}{0 "
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "sin(Symbol('x'))"
+    "str": "missing '}' at '<EOF>'\n\\frac{x}{0\n~~~~~~~~~~^"
    }
   },
   {
@@ -30274,28 +30554,28 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\lanngl"
+     "str": "\\\\fracleft. x \\right"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('lanngl')"
+    "str": "I don't understand this\n\\\\fracleft. x \\right\n^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{\\part\\limial}{\\partial \\theta} \\frac{\\partial}{\\partial x} f(x, \\theta)"
+     "str": "2 - \\lim(x - y)"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Mul(Mul(Symbol('part'), Symbol('limial')), Pow(Mul(Symbol('partial'), Symbol('theta')), Integer(-1))), Derivative(Function('f')(Symbol('x'), Symbol('theta')), Tuple(Symbol('x'), Integer(1))))"
+    "str": "Integer(2)"
    }
   },
   {
@@ -30400,56 +30680,42 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\logy"
+     "str": "\\ln_33 x"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Symbol('logy')"
+    "str": "log(Symbol('x'), Integer(33))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\theta(x, 1"
+     "str": "[x]]"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing ')' at '<EOF>'\n\\theta(x, 1\n~~~~~~~~~~~^"
+    "str": "Symbol('x')"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\theta(x, 1"
+     "str": "[x]]"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "missing ')' at '<EOF>'\n\\theta(x, 1\n~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d \\sinxinx}{/ x}"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\frac{d \\sinxinx}{/ x}\n~~~~~~~~~~~~~~~~~~^"
+    "str": "Invalid LaTeX"
    }
   },
   {
@@ -30484,20 +30750,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{![2"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\nx_{![2\n~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "dxs!"
     },
     {
@@ -30512,98 +30764,98 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\prodz_{n{n = 1}^{\\inft1"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\n\\prodz_{n{n = 1}^{\\inft1\n~~~~~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "dx z"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('dx'), Symbol('z'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "dx z"
+     "str": "dxs!"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "Mul(Symbol('dx'), Symbol('z'))"
+    "str": "Mul(Symbol('dx'), factorial(Symbol('s')))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\frac{\\partial^2 f}{\\tial x^2}"
+     "str": "xz^{2}2} < \\i\\infty"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "Mul(Mul(Pow(Symbol('partial'), Integer(2)), Symbol('f')), Pow(Mul(Symbol('tial'), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    "str": "Mul(Symbol('x'), Mul(Pow(Symbol('z'), Integer(2)), Integer(2)))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\mathit{()<"
+     "str": "x\\x\\to=z"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "missing '}' at '('\n\\mathit{()<\n~~~~~~~~^"
+    "str": "Mul(Symbol('x'), Symbol('x'))"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\{ x \\9} + 1"
+     "str": "\\mathit{~~"
     },
     {
      "bool": false
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\{ x \\9} + 1\n~~~~~^"
+    "str": "I don't understand this\n\\mathit{~~\n~~~~~~~~^"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\{ x \\9} + 1"
+     "str": "\\mathit{~~"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\{ x \\9} + 1\n~~~~~^"
+    "str": "I don't understand this\n\\mathit{~~\n~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\mathi.t{ab11}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('mathi')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x\\,9 y"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Mul(Integer(9), Symbol('y')))"
    }
   },
   {
@@ -30614,6 +30866,20 @@
     },
     {
      "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\n\\frac{x}{dx]}\n~~~~~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac{x}{dx]}"
+    },
+    {
+     "bool": true
     }
    ],
    "out": {
@@ -30652,20 +30918,6 @@
    "op": "parse",
    "args": [
     {
-     "str": "xy"
-    },
-    {
-     "bool": true
-    }
-   ],
-   "out": {
-    "str": "Mul(Symbol('x'), Symbol('y'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
      "str": "x|_{y}^"
     },
     {
@@ -30680,42 +30932,70 @@
    "op": "parse",
    "args": [
     {
-     "str": "x_{1.5y"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I expected something else here\nx_{1.5y\n~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\la=ngle%"
-    },
-    {
-     "bool": false
-    }
-   ],
-   "out": {
-    "str": "I don't understand this\n\\la=ngle%\n~~~~~~~~^"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\la=ngle%"
+     "str": "x|_{y}^"
     },
     {
      "bool": true
     }
    ],
    "out": {
-    "str": "I don't understand this\n\\la=ngle%\n~~~~~~~~^"
+    "str": "Invalid LaTeX"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\alpha_\\betaa"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "Symbol('alpha_{betaa}')"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int_"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I expected something else here\n\\int_\n~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x_{\\siné y}"
+    },
+    {
+     "bool": false
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\nx_{\\siné y}\n~~~~~~~^"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x_{\\siné y}"
+    },
+    {
+     "bool": true
+    }
+   ],
+   "out": {
+    "str": "I don't understand this\nx_{\\siné y}\n~~~~~~~^"
    }
   }
  ]

@@ -21,8 +21,8 @@ pub(super) struct Contexts {
     merged: HashMap<(CtxId, CtxId, bool), CtxId>,
 }
 
-impl Contexts {
-    pub fn new() -> Contexts {
+impl Default for Contexts {
+    fn default() -> Contexts {
         let mut c = Contexts {
             all: Vec::new(),
             ids: HashMap::new(),
@@ -30,6 +30,13 @@ impl Contexts {
         };
         c.id(vec![(EMPTY_RETURN, None)]);
         c
+    }
+}
+
+impl Contexts {
+    /// How many there are.
+    pub fn count(&self) -> usize {
+        self.all.len()
     }
 
     fn id(&mut self, paths: Paths) -> CtxId {

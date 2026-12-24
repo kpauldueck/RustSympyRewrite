@@ -259,18 +259,27 @@ impl Source {
 
     /// `do_subs(expr, at)`
     fn substitute(&self, expr: &V, at: &Ctx) -> V {
+        let subs = |old: &V, new: &V| {
+            if is_list(expr) {
+                raise(
+                    ErrorKind::AttributeError,
+                    "'list' object has no attribute 'subs'",
+                );
+            }
+            expr.m("subs", args![old, new])
+        };
         if let Some(e) = at.ctx("expr", 0) {
             let at_expr = self.expr(e);
             return match &symbols(&at_expr)[..] {
                 [] => expr.clone(),
-                [sym] => expr.m("subs", args![sym, at_expr]),
+                [sym] => subs(sym, &at_expr),
                 _ => not_ported("parse_latex: the first of a set of symbols, in hash order"),
             };
         }
         let equality = get(at, "equality");
         let lh = self.expr(nth(equality, "expr", 0));
         let rh = self.expr(nth(equality, "expr", 1));
-        expr.m("subs", args![lh, rh])
+        subs(&lh, &rh)
     }
 
     /// `convert_postfix(postfix)`, also of a `postfix_nofunc`. The operator

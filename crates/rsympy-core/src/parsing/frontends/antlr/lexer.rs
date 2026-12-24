@@ -54,6 +54,17 @@ struct Reached {
     edges: HashMap<i32, Option<usize>>,
 }
 
+/// What the lexer has worked out so far, apart from any input
+/// (`decisionToDFA`).
+#[derive(Default)]
+pub(super) struct LexerMemo {
+    contexts: Contexts,
+    reached: Vec<Reached>,
+    ids: HashMap<Rc<Vec<Config>>, usize>,
+    /// By mode.
+    starts: HashMap<usize, usize>,
+}
+
 pub(super) struct Lexer {
     atn: &'static Atn,
     chars: Vec<char>,
@@ -63,14 +74,11 @@ pub(super) struct Lexer {
     mode: usize,
     mode_stack: Vec<usize>,
     hit_eof: bool,
-    contexts: Contexts,
-    reached: Vec<Reached>,
-    ids: HashMap<Rc<Vec<Config>>, usize>,
-    starts: HashMap<usize, usize>,
+    pub memo: LexerMemo,
 }
 
 impl Lexer {
-    fn new(atn: &'static Atn, input: &str) -> Lexer {
+    fn new(atn: &'static Atn, memo: LexerMemo, input: &str) -> Lexer {
         Lexer {
             atn,
             chars: input.chars().collect(),
@@ -80,10 +88,7 @@ impl Lexer {
             mode: 0,
             mode_stack: Vec::new(),
             hit_eof: false,
-            contexts: Contexts::new(),
-            reached: Vec::new(),
-            ids: HashMap::new(),
-            starts: HashMap::new(),
+            memo,
         }
     }
 
@@ -190,18 +195,18 @@ impl Lexer {
     /// actions, or `None` if there is none.
     fn match_token(&mut self) -> Option<(i32, Rc<Vec<usize>>)> {
         let start = self.index;
-        let mut state = match self.starts.get(&self.mode) {
+        let mut state = match self.memo.starts.get(&self.mode) {
             Some(&s) => s,
             None => {
                 let configs = self.start_configs();
                 let s = self.add_state(configs);
-                self.starts.insert(self.mode, s);
+                self.memo.starts.insert(self.mode, s);
                 s
             }
         };
         let mut accepted = None;
         let mut capture = |lexer: &Lexer, state: usize| {
-            if let Some(a) = &lexer.reached[state].accept {
+            if let Some(a) = &lexer.memo.reached[state].accept {
                 accepted = Some((a.clone(), lexer.index, lexer.line, lexer.column));
                 return true;
             }
@@ -210,12 +215,12 @@ impl Lexer {
         capture(self, state);
         let mut c = self.la();
         loop {
-            let target = match self.reached[state].edges.get(&c) {
+            let target = match self.memo.reached[state].edges.get(&c) {
                 Some(&t) => t,
                 None => {
                     let reach = self.reach(state, c);
                     let t = (!reach.is_empty()).then(|| self.add_state(reach));
-                    self.reached[state].edges.insert(c, t);
+                    self.memo.reached[state].edges.insert(c, t);
                     t
                 }
             };
@@ -241,7 +246,7 @@ impl Lexer {
 
     fn add_state(&mut self, configs: Vec<Config>) -> usize {
         let configs = Rc::new(configs);
-        if let Some(&i) = self.ids.get(&configs) {
+        if let Some(&i) = self.memo.ids.get(&configs) {
             return i;
         }
         let accept = configs
@@ -251,13 +256,13 @@ impl Lexer {
                 let rule = self.atn.states[c.state].rule as usize;
                 (self.atn.rule_token[rule], c.actions.clone())
             });
-        self.reached.push(Reached {
+        self.memo.reached.push(Reached {
             configs: configs.clone(),
             accept,
             edges: HashMap::new(),
         });
-        self.ids.insert(configs, self.reached.len() - 1);
-        self.reached.len() - 1
+        self.memo.ids.insert(configs, self.memo.reached.len() - 1);
+        self.memo.reached.len() - 1
     }
 
     /// `computeStartState`
@@ -286,7 +291,7 @@ impl Lexer {
         let atn = self.atn;
         let mut reach = Vec::new();
         let mut skip_alt = 0;
-        for c in self.reached[from].configs.clone().iter() {
+        for c in self.memo.reached[from].configs.clone().iter() {
             let reached_accept = c.alt == skip_alt;
             if reached_accept && c.non_greedy {
                 continue;
@@ -331,14 +336,14 @@ impl Lexer {
                 add(configs, c);
                 return true;
             }
-            if self.contexts.has_empty_path(c.context) {
+            if self.memo.contexts.has_empty_path(c.context) {
                 let mut c = self.moved(&c, c.state);
                 c.context = EMPTY;
                 add(configs, c);
                 reached_accept = true;
             }
-            for i in 0..self.contexts.len(c.context) {
-                if let Some((state, below)) = self.contexts.path(c.context, i) {
+            for i in 0..self.memo.contexts.len(c.context) {
+                if let Some((state, below)) = self.memo.contexts.path(c.context, i) {
                     let mut next = self.moved(&c, state);
                     next.context = below.expect("a stack that ends in EMPTY");
                     reached_accept = self.closure(next, configs, reached_accept, eof_is_epsilon);
@@ -353,9 +358,9 @@ impl Lexer {
             let mut next = self.moved(&c, t.target);
             match t.edge {
                 Edge::Rule { follow, .. } => {
-                    next.context = self.contexts.push(Some(c.context), follow)
+                    next.context = self.memo.contexts.push(Some(c.context), follow)
                 }
-                Edge::Action(a) if self.contexts.has_empty_path(c.context) => {
+                Edge::Action(a) if self.memo.contexts.has_empty_path(c.context) => {
                     let mut actions = (*c.actions).clone();
                     actions.push(a);
                     next.actions = Rc::new(actions);
@@ -379,7 +384,7 @@ pub(super) fn escape(s: &str) -> String {
 
 /// `CommonTokenStream`
 pub(super) struct Stream {
-    lexer: Lexer,
+    pub lexer: Lexer,
     pub tokens: Vec<Tok>,
     index: usize,
     fetched_eof: bool,
@@ -389,9 +394,9 @@ pub(super) struct Stream {
 }
 
 impl Stream {
-    pub fn new(atn: &'static Atn, input: &str, raise: bool) -> Stream {
+    pub fn new(atn: &'static Atn, memo: LexerMemo, input: &str, raise: bool) -> Stream {
         Stream {
-            lexer: Lexer::new(atn, input),
+            lexer: Lexer::new(atn, memo, input),
             tokens: Vec::new(),
             index: 0,
             fetched_eof: false,

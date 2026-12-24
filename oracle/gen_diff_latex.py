@@ -74,6 +74,10 @@ x^2|_{x=1}^{x=2}
 \frac{d x y}{d y}
 \frac{dx^2}{dx}
 \frac{d 0}{dx}
+\frac{d}{dx}|_{1}
+\frac{d}{dx}|_{1} x
+\frac{d}{dx}|_{1}^{2} x
+\frac{d}{dx}|_{x}^{2} x
 \frac{\partial x^2}{\partial x}
 \frac{\partial \sin(x y)}{\partial \theta}
 \frac{\partial}{\partial \theta} \frac{\partial}{\partial x} f(x, \theta)
