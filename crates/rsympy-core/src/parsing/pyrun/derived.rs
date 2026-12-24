@@ -664,11 +664,20 @@ fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         }
         parts.sort_by_key(|o| !matches!(o, Obj::Expr(_)));
     }
-    let commutes = made.is_commutative() == Some(true);
+    let commutes = if cls == C::Pow {
+        // (b.is_commutative and e.is_commutative)
+        let of = |o: &Obj| dispatch::attribute(o, "is_commutative");
+        match of(&parts[0]) {
+            Obj::Bool(true) => of(&parts[1]),
+            no => no,
+        }
+    } else {
+        Obj::Bool(made.is_commutative() == Some(true))
+    };
     Some(Obj::Inst(Instance::of(
         class.clone(),
         Obj::tuple(parts),
-        vec![("is_commutative", Obj::Bool(commutes))],
+        vec![("is_commutative", commutes)],
     )))
 }
 

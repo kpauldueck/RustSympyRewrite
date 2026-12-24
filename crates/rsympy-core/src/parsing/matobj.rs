@@ -1605,6 +1605,7 @@ fn is_missing(cls: MatClass, name: &str) -> bool {
     IN_PLACE.contains(&name) && !cls.is_mutable()
         || SPARSE.contains(&name) && !cls.is_sparse()
         || name == "_mat" && cls.is_sparse()
+        || name == "rewrite" && cls.is_mutable()
 }
 
 /// The dotted name of the class.

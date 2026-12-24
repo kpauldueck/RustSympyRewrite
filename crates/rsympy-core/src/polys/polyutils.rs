@@ -227,6 +227,8 @@ pub fn expand(e: &Expr) -> Expr {
         e.expand(true, &Hints::default())
     } else if e.is_a(Tag::Relational) {
         e.func(e.args().iter().map(expand).collect())
+    } else if matches!(e.cls(), C::BooleanTrue | C::BooleanFalse) {
+        e.clone()
     } else {
         raise(
             ErrorKind::AttributeError,

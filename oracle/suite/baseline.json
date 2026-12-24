@@ -177,7 +177,7 @@
   ],
   "combinatorics/tests/test_permutations.py": [
     13,
-    873
+    874
   ],
   "combinatorics/tests/test_polyhedron.py": [
     2,
@@ -337,7 +337,7 @@
   ],
   "core/tests/test_power.py": [
     42,
-    1629
+    1632
   ],
   "core/tests/test_priority.py": [
     7,
