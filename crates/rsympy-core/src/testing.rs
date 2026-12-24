@@ -32,6 +32,7 @@ use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::eval::PyLambda;
 use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::{Obj, dispatch, matobj, namespace, objects};
 use crate::plotting::{array, numeric};
@@ -580,6 +581,30 @@ impl Parser<'_> {
                                 ));
                             }
                             self.pos = save;
+                        }
+                        "Lambda_" => {
+                            let args = self.objects();
+                            let [Obj::Str(source), Obj::Dict(names)] = args.as_slice() else {
+                                self.fail("Lambda_(source, {name: value})")
+                            };
+                            let names = names.borrow();
+                            let names = names.iter().map(|(k, v)| match k {
+                                Obj::Str(k) => (k.to_string(), v.clone()),
+                                _ => self.fail("a name"),
+                            });
+                            return Val::Obj(PyLambda::compile(source, names.collect()));
+                        }
+                        "Module_" => match self.objects().as_slice() {
+                            [Obj::Str(name)] => return Val::Obj(objects::module(name)),
+                            _ => self.fail("Module_(name)"),
+                        },
+                        // (it may hold Python objects)
+                        "Tuple" if self.peek() == Some(b'(') => {
+                            let args = self.objects();
+                            return match objects::tuple_of(args) {
+                                Obj::Expr(e) => Val::Expr(e),
+                                o => Val::Obj(o),
+                            };
                         }
                         name if name.starts_with("prop_") => {
                             return Val::Property(

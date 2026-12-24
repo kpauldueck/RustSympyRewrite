@@ -431,6 +431,7 @@ pub fn is_instance(text: &str) -> bool {
     text.contains("New_(")
         || text.contains("Ref_(")
         || text.starts_with("Class_(")
+        || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
         || text
             .split_once('(')
@@ -607,6 +608,19 @@ fn write(out: &mut String, o: &Obj) {
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
         Obj::Inst(i) => write_instance(out, i),
         Obj::MadeClass(c) => write_made_class(out, c),
+        Obj::Lambda(f) if f.source.is_some() => {
+            let source = f.source.as_deref().expect("just tested");
+            out.push_str(&format!("Lambda_({}, {{", super::pyrepr::str_repr(source)));
+            separated(out, &f.globals(), |out, (k, v)| {
+                out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
+                match v {
+                    // (also those that `from sympy import *` has)
+                    Obj::Entry(e) => out.push_str(e.target),
+                    v => write(out, v),
+                }
+            });
+            out.push_str("})");
+        }
         Obj::Method(m) => {
             out.push_str("Method_(");
             write(out, &m.0);
@@ -654,6 +668,12 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         out.push(')');
         return;
     }
+    if path == super::objects::MODULE {
+        out.push_str("Module_(");
+        write(out, &i.base());
+        out.push(')');
+        return;
+    }
     if path == super::objects::NDARRAY {
         let args = i.args();
         out.push_str("ImmutableDenseNDimArray(");
@@ -667,7 +687,8 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         return;
     }
     if i.plain {
-        out.push_str(path);
+        // (`from sympy import *` has Tuple)
+        out.push_str(if path == super::objects::TUPLE { "Tuple" } else { path });
         out.push('(');
         separated(out, &i.args(), write);
         out.push(')');

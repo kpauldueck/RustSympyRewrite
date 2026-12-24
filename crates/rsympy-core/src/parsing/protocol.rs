@@ -79,6 +79,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &crate::plotting::experimental_lambdify::OBJECTS,
     &crate::plotting::intervalmath::OBJECTS,
     &crate::plotting::textplot::OBJECTS,
     &crate::plotting::utils::OBJECTS,

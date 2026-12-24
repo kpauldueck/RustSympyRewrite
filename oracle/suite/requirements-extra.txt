@@ -3,3 +3,5 @@
 # other tests. Recorded in an environment with this file: parsing, plotting.
 -r requirements.txt
 antlr4-python3-runtime==4.11.1
+# (codec.py names the CPU features of this version)
+numpy==2.5.5
