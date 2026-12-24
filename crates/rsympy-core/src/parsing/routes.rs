@@ -706,13 +706,14 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         // -------------------------------------------- sympy.core.function
-        "sympy.core.function.WildFunction" => {
+        "sympy.core.function.WildFunction"
+            // (rebuilt from its args, it is a class like the others)
+            if matches!(args.pos.first(), Some(Obj::Str(_))) =>
+        {
             let nargs = args.take("nargs").map(|n| eval::nargs_of(&n));
             let [name] = args.bind(["name"], 1);
-            match name.expect("required") {
-                Obj::Str(n) => expr(functions::application::wild_function(&n, nargs)),
-                _ => not_ported("a WildFunction of this name"),
-            }
+            let name = string(&name.expect("required"), "WildFunction");
+            expr(functions::application::wild_function(&name, nargs))
         }
         "sympy.core.function.diff" => {
             if let Some(o) = args.pos.first()
