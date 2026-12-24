@@ -235,7 +235,7 @@ fn eq_int(e: &Expr, i: i64) -> bool {
 
 /// Attaches `^{exp}` when there is an exponent: what most function methods
 /// do with `exp`.
-fn with_exp(tex: String, exp: Option<&str>) -> String {
+pub(super) fn with_exp(tex: String, exp: Option<&str>) -> String {
     match exp {
         Some(exp) => format!("{tex}^{{{exp}}}"),
         None => tex,
@@ -438,7 +438,7 @@ impl LatexPrinter {
         !e.args().iter().any(Expr::is_Function)
     }
 
-    fn print_all(&self, v: &[Expr]) -> Vec<String> {
+    pub(super) fn print_all(&self, v: &[Expr]) -> Vec<String> {
         v.iter().map(|x| self.print(x)).collect()
     }
 
@@ -904,7 +904,8 @@ impl LatexPrinter {
             "_print_InverseCosineTransform" => self.print_UnifiedTransform(e, "COS", true),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             m => self
-                .print_matrix_expr(m, e)
+                .special_method(m, e, exp)
+                .or_else(|| self.print_matrix_expr(m, e))
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
     }
