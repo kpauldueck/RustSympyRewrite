@@ -9,20 +9,22 @@ use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::Inst;
 use crate::parsing::protocol::{getattr, setattr};
 use crate::parsing::pyobj::Obj;
+use crate::physics::mechanics::body_base;
 use crate::physics::mechanics::inertia::{DYADIC, INERTIA};
 use crate::physics::mechanics::joint::given;
 use crate::physics::mechanics::loads::{FRAME, POINT, VECTOR};
 use crate::physics::mechanics::particle::{self, PARTICLE};
 use crate::physics::mechanics::rigidbody::{self, RIGID_BODY};
-use crate::physics::mechanics::body_base;
 use crate::physics::pyval::{V, args, call, tup, v};
 
 pub(crate) const BODY_CLASS: &str = "sympy.physics.mechanics.body.Body";
 
 /// `Body.__init__`.
 fn init(obj: &Rc<Inst>, args: &mut Args) {
-    let [name, masscenter, mass, frame, central_inertia] =
-        args.bind(["name", "masscenter", "mass", "frame", "central_inertia"], 1);
+    let [name, masscenter, mass, frame, central_inertia] = args.bind(
+        ["name", "masscenter", "mass", "frame", "central_inertia"],
+        1,
+    );
     let name = name.expect("required");
     crate::ctx::warn_deprecated();
     obj.set("_loads", Obj::list(vec![]));
@@ -30,10 +32,11 @@ fn init(obj: &Rc<Inst>, args: &mut Args) {
         Obj::Str(s) => s.to_string(),
         _ => type_error("unsupported operand type(s) for +"),
     };
-    let frame = given(frame)
-        .map_or_else(|| call(FRAME, args![format!("{text}_frame")], vec![]), V);
-    let masscenter = given(masscenter)
-        .map_or_else(|| call(POINT, args![format!("{text}_masscenter")], vec![]), V);
+    let frame = given(frame).map_or_else(|| call(FRAME, args![format!("{text}_frame")], vec![]), V);
+    let masscenter = given(masscenter).map_or_else(
+        || call(POINT, args![format!("{text}_masscenter")], vec![]),
+        V,
+    );
     let (mass, central_inertia) = (given(mass), given(central_inertia));
     let inertia = if central_inertia.is_none() && mass.is_none() {
         let mut args = args![masscenter, frame];
@@ -42,7 +45,10 @@ fn init(obj: &Rc<Inst>, args: &mut Args) {
         let class = dispatch::object(INERTIA, true);
         V(class).m("from_inertia_scalars", args)
     } else {
-        tup(args![central_inertia.clone().unwrap_or(Obj::None), masscenter])
+        tup(args![
+            central_inertia.clone().unwrap_or(Obj::None),
+            masscenter
+        ])
     };
     masscenter.m("set_vel", args![frame, 0]);
     // If user passes masscenter and mass then a particle is created
@@ -137,10 +143,8 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
             return Some(body.m("kinetic_energy", args![frame]).0);
         }
         "apply_force" => {
-            let [force, point, reaction_body, reaction_point] = args.bind(
-                ["force", "point", "reaction_body", "reaction_point"],
-                1,
-            );
+            let [force, point, reaction_body, reaction_point] =
+                args.bind(["force", "point", "reaction_body", "reaction_point"], 1);
             let point = given(point).map_or_else(|| get("masscenter"), V);
             if !point.is_a(POINT) {
                 type_error("Force must be applied to a point on the body.");
@@ -169,11 +173,14 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
         "clear_loads" => obj.set("_loads", Obj::list(vec![])),
         "remove_load" => {
             let [about] = args.bind(["about"], 0);
-            let about = given(about).map_or_else(|| (get("frame"), true), |a| {
-                let a = V(a);
-                let valid = a.is_a(POINT);
-                (a, valid)
-            });
+            let about = given(about).map_or_else(
+                || (get("frame"), true),
+                |a| {
+                    let a = V(a);
+                    let valid = a.is_a(POINT);
+                    (a, valid)
+                },
+            );
             if !about.1 {
                 type_error("Load is applied about Point or ReferenceFrame.");
             }

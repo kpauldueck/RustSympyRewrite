@@ -23,6 +23,9 @@ pub(crate) static AREA: Area = Area {
         Obj::Expr(e) if name == "frame" => {
             frame::coordinate_id(e).map(|(frame, _)| obj_by_id(frame))
         }
+        Obj::Entry(e) if name == "_t" && e.target == functions::DYNAMICSYMBOLS => {
+            Some(functions::time())
+        }
         _ => None,
     },
     eq: |a, b| {

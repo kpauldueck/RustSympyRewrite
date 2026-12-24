@@ -7,7 +7,11 @@ pub(crate) mod functions;
 pub(crate) mod inertia;
 pub(crate) mod joint;
 pub(crate) mod jointsmethod;
+pub(crate) mod kane;
+pub(crate) mod lagrange;
+pub(crate) mod linearize;
 pub(crate) mod loads;
+pub(crate) mod method;
 pub(crate) mod models;
 pub(crate) mod particle;
 pub(crate) mod pathway;
@@ -37,7 +41,10 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         "joint" => joint::method(owner, name, obj, args),
         "jointsmethod" => jointsmethod::method(owner, name, obj, args),
         "system" => system::method(owner, name, obj, args),
-        "method" => jointsmethod::base_method(name),
+        "kane" => kane::method(owner, name, obj, args),
+        "lagrange" => lagrange::method(owner, name, obj, args),
+        "linearize" => linearize::method(owner, name, obj, args),
+        "method" => method::method(owner, name, obj, args),
         _ => None,
     },
     property: |owner, name, obj| match module(owner) {
@@ -52,6 +59,8 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         "joint" => joint::property(owner, name, obj),
         "jointsmethod" => jointsmethod::property(owner, name, obj),
         "system" => system::property(owner, name, obj),
+        "kane" => kane::property(owner, name, obj),
+        "lagrange" => lagrange::property(owner, name, obj),
         _ => None,
     },
     set_property: |owner, name, obj, value| match module(owner) {
@@ -79,6 +88,7 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         "loads" => loads::function(path, args),
         "inertia" => inertia::function(path, args),
         "models" => models::function(path, args),
+        "linearize" => linearize::function(path, args),
         _ => None,
     },
     ..ObjectArea::NONE

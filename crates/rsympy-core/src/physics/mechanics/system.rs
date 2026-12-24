@@ -123,10 +123,7 @@ fn parse_expressions(new: Vec<Obj>, old: Vec<Obj>, name: &str, check_negatives: 
     let basic = |o: &Obj| matches!(o, Obj::Expr(_));
     check_objects(&new, &check, basic, name, "expressions");
     if new.iter().any(|e| v(e) == 0) {
-        raise(
-            ErrorKind::ValueError,
-            format!("Parsed {name} are zero."),
-        );
+        raise(ErrorKind::ValueError, format!("Parsed {name} are zero."));
     }
     column([old, new].concat())
 }
@@ -182,14 +179,13 @@ impl System<'_> {
 
     /// `System.__init__`.
     fn init(&self, frame: Option<Obj>, fixed_point: Option<Obj>) {
-        let frame = given(frame)
-            .map_or_else(|| call(FRAME, args!["inertial_frame"], vec![]), V);
+        let frame = given(frame).map_or_else(|| call(FRAME, args!["inertial_frame"], vec![]), V);
         if !frame.is_a(FRAME) {
             type_error("Frame must be an instance of ReferenceFrame.");
         }
         self.set("_frame", frame.clone());
-        let fixed_point = given(fixed_point)
-            .map_or_else(|| call(POINT, args!["inertial_point"], vec![]), V);
+        let fixed_point =
+            given(fixed_point).map_or_else(|| call(POINT, args!["inertial_point"], vec![]), V);
         if !fixed_point.is_a(POINT) {
             type_error("Fixed point must be an instance of Point.");
         }
@@ -302,13 +298,8 @@ impl System<'_> {
     fn add_joints(&self, joints: Vec<Obj>) {
         check_instances(&joints, &self.list("joints"), JOINT, "Joints", "joints");
         self.extend("_joints", joints.clone());
-        let all_of = |name: &str| {
-            distinct(
-                joints
-                    .iter()
-                    .flat_map(|j| objects(v(j).attr(name).items())),
-            )
-        };
+        let all_of =
+            |name: &str| distinct(joints.iter().flat_map(|j| objects(v(j).attr(name).items())));
         let coordinates = all_of("coordinates");
         let speeds = all_of("speeds");
         let kdes = all_of("kdes");
@@ -670,9 +661,7 @@ pub(crate) fn property(owner: &str, name: &str, obj: &Rc<Inst>) -> Option<Obj> {
             if !matches!(given, Obj::None) {
                 return Some(given);
             }
-            let rates = system
-                .get("holonomic_constraints")
-                .m("diff", args![time()]);
+            let rates = system.get("holonomic_constraints").m("diff", args![time()]);
             let rest = system.get("nonholonomic_constraints");
             return Some(rates.m("col_join", args![rest]).0);
         }
@@ -954,8 +943,9 @@ fn symbolic_method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj> {
                     "comb_explicit_rhs is already formed.",
                 );
             }
-            let kinematic =
-                catch_kind(ErrorKind::AttributeError, || getattr(obj, "kin_explicit_rhs"));
+            let kinematic = catch_kind(ErrorKind::AttributeError, || {
+                getattr(obj, "kin_explicit_rhs")
+            });
             let solve = |mat: &str, rhs: &str| slot(mat).m("LUsolve", args![slot(rhs)]);
             let out = match given(kinematic) {
                 Some(kinematic) => {

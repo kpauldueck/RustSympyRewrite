@@ -46,11 +46,7 @@ fn new_frame(name: &str) -> V {
 
 /// `cross(a, b)`.
 fn cross(a: &V, b: &V) -> V {
-    call(
-        "sympy.physics.vector.functions.cross",
-        args![a, b],
-        vec![],
-    )
+    call("sympy.physics.vector.functions.cross", args![a, b], vec![])
 }
 
 /// `Matrix(1, 0, []).T`.
@@ -134,7 +130,11 @@ impl Joint<'_> {
             let frame = match interframe {
                 _ if has_frame => body.attr("frame"),
                 Some(i) if isinstance(i, FRAME) => v(i),
-                _ => new_frame(&format!("{}_{}_frame", self.name(), body.attr("name").str())),
+                _ => new_frame(&format!(
+                    "{}_{}_frame",
+                    self.name(),
+                    body.attr("name").str()
+                )),
             };
             obj.set(slot, frame.0);
         }
@@ -152,7 +152,10 @@ impl Joint<'_> {
             axis(child_axis, std::slice::from_ref(&child_frame)).0,
         );
 
-        let (parent_pos, child_pos) = (given(given_.parent_joint_pos), given(given_.child_joint_pos));
+        let (parent_pos, child_pos) = (
+            given(given_.parent_joint_pos),
+            given(given_.child_joint_pos),
+        );
         if parent_pos.is_some() || child_pos.is_some() {
             warn_deprecated();
         }
@@ -181,10 +184,7 @@ impl Joint<'_> {
 
     /// `Joint._generate_kdes`.
     fn generate_kdes(&self) -> V {
-        let (q, u) = (
-            self.get("coordinates").items(),
-            self.get("speeds").items(),
-        );
+        let (q, u) = (self.get("coordinates").items(), self.get("speeds").items());
         let kdes = q
             .iter()
             .enumerate()
@@ -310,8 +310,10 @@ impl Joint<'_> {
 
     /// `self.child_interframe.orient_axis(self.parent_interframe, axis, angle)`.
     fn orient_axis(&self, axis: V, angle: V) {
-        self.get("child_interframe")
-            .m("orient_axis", args![self.get("parent_interframe"), axis, angle]);
+        self.get("child_interframe").m(
+            "orient_axis",
+            args![self.get("parent_interframe"), axis, angle],
+        );
     }
 
     /// `self.child_interframe.set_ang_vel(self.parent_interframe, value)`.
@@ -473,8 +475,7 @@ impl Joint<'_> {
             "SphericalJoint" => fill(self.get("coordinates").len()),
             "PlanarJoint" => {
                 let items = v(&items);
-                let rotation =
-                    self.fill_coordinate_list(Some(items.at(0).0), 1, label, 0, true);
+                let rotation = self.fill_coordinate_list(Some(items.at(0).0), 1, label, 0, true);
                 let planar = self.fill_coordinate_list(Some(items.at(1).0), 2, label, 1, false);
                 rotation.m("col_join", args![planar])
             }
@@ -861,7 +862,13 @@ pub(crate) fn method(owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -
         }
         ("Joint", "_fill_coordinate_list") => {
             let [coordinates, n, label, offset, single] = args.bind(
-                ["coordinates", "n_coords", "label", "offset", "number_single"],
+                [
+                    "coordinates",
+                    "n_coords",
+                    "label",
+                    "offset",
+                    "number_single",
+                ],
                 2,
             );
             let size = |o: Obj| {

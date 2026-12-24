@@ -39,7 +39,10 @@ fn generate_loadlist(obj: &Rc<Inst>) -> V {
     let loads = V(Obj::list(vec![]));
     for body in V(getattr(obj, "bodies")).items() {
         if body.is_a(BODY_CLASS) {
-            body.attr("loads").items().iter().for_each(|l| loads.push(l));
+            body.attr("loads")
+                .items()
+                .iter()
+                .for_each(|l| loads.push(l));
         }
     }
     loads
@@ -159,10 +162,7 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
         "_convert_bodies" => convert_bodies(obj).0,
         "form_eoms" => {
             let [method] = args.bind(["method"], 0);
-            form_eoms(
-                obj,
-                method.unwrap_or_else(|| dispatch::object(KANE, true)),
-            )
+            form_eoms(obj, method.unwrap_or_else(|| dispatch::object(KANE, true)))
         }
         "rhs" => {
             let [inv] = args.bind(["inv_method"], 0);
@@ -180,15 +180,5 @@ pub(crate) fn property(_owner: &str, name: &str, obj: &Rc<Inst>) -> Option<Obj> 
             v(getattr(obj, "method")).attr(name).0
         }
         _ => return None,
-    })
-}
-
-/// `_Methods._form_eoms`, which its subclasses have to define.
-pub(crate) fn base_method(name: &str) -> Option<Obj> {
-    (name == "_form_eoms").then(|| {
-        raise(
-            ErrorKind::NotImplementedError,
-            "Subclasses must implement this.",
-        )
     })
 }

@@ -18,6 +18,8 @@ use super::vector::{self, is_vector};
 
 const COORDINATE: &str = "sympy.physics.vector.frame.CoordinateSym";
 
+pub(crate) const DYNAMICSYMBOLS: &str = "sympy.physics.vector.functions.dynamicsymbols";
+
 /// `dynamicsymbols._t`.
 pub(crate) fn time() -> Obj {
     Obj::Expr(symbol("t"))
