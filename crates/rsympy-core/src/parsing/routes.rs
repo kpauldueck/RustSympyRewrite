@@ -1575,6 +1575,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
             }
+            if name == "repr"
+                && matches!(
+                    o,
+                    Obj::Tuple(_)
+                        | Obj::List(_)
+                        | Obj::Dict(_)
+                        | Obj::Int(_)
+                        | Obj::Str(_)
+                        | Obj::Bool(_)
+                        | Obj::None
+                )
+            {
+                return Ok(Obj::str(&super::objects::py_str(&o, true)));
+            }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
