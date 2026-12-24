@@ -24,7 +24,6 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::{Expr, WildProperty};
-use crate::facts::Kb;
 use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
@@ -819,7 +818,7 @@ enum Hc {
 /// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
 /// `tuple(sorted(assumptions0.items()))`.
-fn fact_items(kb: Kb) -> impl Iterator<Item = Hc> {
+fn fact_items(kb: crate::facts::Kb) -> impl Iterator<Item = Hc> {
     let mut items: Vec<(&str, bool)> = kb
         .items(false)
         .into_iter()
@@ -863,12 +862,11 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             out.extend(symbol_hashable_content(e).into_iter().skip(1));
             out
         }
+        // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
         "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
-            let args = e.args().iter().cloned().map(Hc::Basic);
-            let facts = crate::tensor::sorted_assumptions(e)
-                .into_iter()
-                .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]));
-            args.chain(facts).collect()
+            let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
+            out.extend(fact_items(e.assumptions_kb()));
+            out
         }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);

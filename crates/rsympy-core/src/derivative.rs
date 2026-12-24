@@ -78,13 +78,18 @@ pub(crate) fn is_derivative(e: &Expr) -> bool {
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
-        C::AppliedUndef | C::Indexed | C::Idx | C::MatrixSymbol | C::MatrixElement => true,
+        C::AppliedUndef
+        | C::Indexed
+        | C::Idx
+        | C::MatrixSymbol
+        | C::MatrixElement
+        | C::ArrayElement => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative | C::ArrayDerivative => {
             diff_wrt(e.arg(0)) && is_derivative(&doit(e, &Hints::default()))
         }
-        _ if e.is_Symbol() || e.as_mat().is_some() || e.is_a(Tag::NDimArray) => true,
+        _ if e.is_Symbol() || e.is_a(Tag::NDimArray) || e.as_mat().is_some() => true,
         _ if e.is_a(Tag::Expr) => false,
         _ => attribute_error(e, "_diff_wrt"),
     }
@@ -97,7 +102,7 @@ pub(crate) fn has_diff_wrt(e: &Expr) -> bool {
 
 /// `e.is_scalar`.
 pub(crate) fn is_scalar(e: &Expr) -> bool {
-    e.is_a(Tag::Expr) && !e.is_cls(C::ArrayDerivative)
+    e.is_a(Tag::Expr) && !e.is_cls(C::ArrayDerivative) && !e.is_a(Tag::MatrixExpr)
 }
 
 /// `hasattr(e, '_eval_derivative')`.
@@ -114,9 +119,6 @@ pub fn diff(e: &Expr, variables: &[Expr]) -> Expr {
 
 /// `e.diff(*variables, **options)`.
 pub fn diff_with(e: &Expr, variables: &[Expr], options: Options) -> Expr {
-    if e.is_cls(C::Quaternion) {
-        return crate::algebras::quaternion::diff(e, &|a| diff_with(a, variables, options));
-    }
     if e.is_a(Tag::Expr) {
         return dispatch(e, variables, options);
     }
@@ -148,13 +150,17 @@ impl Expr {
 
 /// `_derivative_dispatch(expr, *variables, **options)`.
 pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Expr {
-    let array = |i: &Expr| i.is_cls(C::Tuple) || i.is_a(Tag::NDimArray);
-    let matrix = |i: &Expr| i.is_a(Tag::MatrixExpr);
-    if matrix(expr) && options.evaluate {
+    // (list, tuple, Tuple, MatrixBase, MatrixExpr, NDimArray)
+    let array = |i: &Expr| {
+        i.is_cls(C::Tuple) || i.is_a(Tag::NDimArray) || crate::matrices::expressions::is_matrix(i)
+    };
+    if let [v] = variables
+        && expr.is_a(Tag::MatrixExpr)
+        && options.evaluate
+        && v.is_Symbol()
+        && !v.is_a(Tag::MatrixExpr)
+    {
         return crate::matrices::expressions::derivatives::diff_by(expr, variables);
-    }
-    if matrix(expr) || variables.iter().any(matrix) {
-        not_ported("ArrayDerivative");
     }
     let by_array = variables.iter().any(|i| {
         if i.is_cls(C::Tuple) {
@@ -335,12 +341,6 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
                 *v = canonical(v);
             }
         }
-        let matrix = |e: &Expr| e.is_a(Tag::MatrixExpr);
-        if cls == C::ArrayDerivative
-            && (matrix(&expr) || variable_count.iter().any(|(v, _)| matrix(v)))
-        {
-            not_ported("an ArrayDerivative with a matrix");
-        }
         // Look for a quick exit if there are symbols that don't appear in
         // expression at all.
         let free = expr.free_symbols();
@@ -354,6 +354,8 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
                 // x.diff(f(x)) == g(x).diff(f(x)) == 0
                 // and are not created by differentiation
                 !contains_node(&expr, v)
+            } else if v.is_a(Tag::MatrixExpr) {
+                break;
             } else if v.is_Symbol() {
                 !free.contains(v)
             } else {
@@ -408,8 +410,10 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
         let mut old_v = None;
         let mut v = v.clone();
 
-        let is_array =
-            v.is_cls(C::Tuple) || v.is_a(Tag::NDimArray) || crate::tensor::is_iterable(&v);
+        let is_array = v.is_cls(C::Tuple)
+            || v.is_a(Tag::NDimArray)
+            || v.as_mat().is_some()
+            || crate::tensor::is_iterable(&v);
         if !v.is_symbol() && !is_array {
             let xi = dummy(Some("xi"), &[]);
             expr = xreplace(&expr, &rule(&v, &xi));
@@ -791,39 +795,10 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Sum" => crate::concrete::sum_eval_derivative(e, v),
         "Product" => crate::concrete::product_eval_derivative(e, v),
         "Order" => Some(crate::order::eval_derivative(e, v)),
-        "Indexed" => Some(indexed_eval_derivative(e, v)),
+        "Indexed" => Some(crate::tensor::indexed::eval_derivative(e, v)),
+        "ArrayElement" => Some(crate::tensor::array::expressions::element_derivative(e, v)),
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
-    }
-}
-
-/// `Indexed._eval_derivative(wrt)`.
-fn indexed_eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
-    let indices = &e.args()[1..];
-    if wrt.is_cls(C::Indexed) && wrt.arg(0) == e.arg(0) {
-        let other = &wrt.args()[1..];
-        if indices.len() != other.len() {
-            raise(
-                ErrorKind::IndexException,
-                format!("Different # of indices: d({e})/d({wrt})"),
-            );
-        }
-        return indices.iter().zip(other).fold(s::one(), |acc, (i, j)| {
-            ops::mul(&acc, &call(C::KroneckerDelta, vec![i.clone(), j.clone()]))
-        });
-    }
-    if crate::tensor::is_array(e.arg(0)) {
-        // Indexed(derive_by_array(self.base, wrt), *self.args[1:])
-        let base = crate::tensor::array::derive_by_array(e.arg(0), wrt);
-        return crate::tensor::indexed(&base, indices.to_vec());
-    }
-    if indices
-        .iter()
-        .any(|i| has(i, &[Pattern::Expr(wrt.clone())]))
-    {
-        s::nan()
-    } else {
-        s::zero()
     }
 }
 

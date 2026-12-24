@@ -1898,14 +1898,6 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
-    // TensorProduct
-    PrintInfo {
-        repr_print: "emptyPrinter",
-        latex_print: "_print_TensorProduct",
-        latex_exp: false,
-        precedence: Precedence::Default,
-        traditional: Some(50),
-    },
     // AssumptionsWrapper
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -3038,6 +3030,102 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Derivative",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorProduct",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(50),
+    },
+    // ArraySymbol
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ArraySymbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayElement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ArrayElement",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ZeroArray
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OneArray
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayTensorProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayAdd
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PermuteDims
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayDiagonal
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayContraction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayElementwiseApplyFunc
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Reshape
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,
@@ -4462,6 +4550,110 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorIndexType
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorIndex
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorIndex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensorIndex
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorIndex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorSymmetry
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorHead
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensorHead
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Tensor
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Tensor",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensor
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Tensor",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensMul
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensMul",
+        latex_exp: false,
+        precedence: Precedence::Value(50),
+        traditional: None,
+    },
+    // TensAdd
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensAdd",
+        latex_exp: false,
+        precedence: Precedence::Value(40),
+        traditional: None,
+    },
+    // TensorElement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorElement",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensExpr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PartialDerivative
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_PartialDerivative",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,

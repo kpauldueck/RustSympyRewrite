@@ -98,7 +98,7 @@ pub(super) fn items(o: &Obj, what: &str) -> Vec<Obj> {
 }
 
 /// Keyword hints, as `doit`, `rewrite` and `expand` pass them on.
-pub(crate) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
+pub(super) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
     let mut hints = Hints::default();
     for (k, v) in kw {
         let v = match v {
@@ -111,19 +111,6 @@ pub(crate) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
         hints.set(&k, v);
     }
     hints
-}
-
-/// The variables of a derivative, a list as a Tuple: `Derivative` takes
-/// either in the same way.
-pub(crate) fn variables(v: &[Obj]) -> Vec<Expr> {
-    let items = |v: &[Obj]| crate::containers::tuple(variables(v));
-    v.iter()
-        .map(|o| match o {
-            Obj::List(l) => items(&l.borrow()),
-            Obj::Tuple(t) => items(t),
-            o => sympify_expr(o),
-        })
-        .collect()
 }
 
 fn diff_options(args: &mut Args) -> derivative::Options {
@@ -265,7 +252,11 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "diff" => {
             let options = diff_options(&mut args);
-            expr(derivative::diff_with(e, &variables(&args.pos), options))
+            expr(derivative::diff_with(
+                e,
+                &super::routes_array::variables(&args.pos),
+                options,
+            ))
         }
         "as_dummy" => {
             none(&mut args);
@@ -895,7 +886,11 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
                 Obj::Int(_) | Obj::Float(_) => sympify_expr(f),
                 _ => return Err(args),
             };
-            expr(derivative::diff_function(&f, &variables(v), options))
+            expr(derivative::diff_function(
+                &f,
+                &super::routes_array::variables(v),
+                options,
+            ))
         }
         "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
         "sympy.functions.elementary.piecewise.piecewise_fold" => {

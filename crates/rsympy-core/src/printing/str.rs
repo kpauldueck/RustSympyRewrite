@@ -364,8 +364,17 @@ impl StrPrinter {
                 .expect("an array")
                 .text(&|o| self.print_obj(&super::obj_from_py(o))),
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
+            "_print_TensorIndex" | "_print_TensorHead" | "_print_Tensor" | "_print_TensAdd" => {
+                crate::tensor::printing::own_str(e)
+            }
+            "_print_TensMul" => {
+                let (minus, args) = crate::tensor::tensor::args_for_printer(e);
+                let sign = if minus { "-" } else { "" };
+                format!("{sign}{}", self.stringify(&args, "*", PREC_MUL))
+            }
             m => self
                 .print_matrix_expr(m, e)
+                .or_else(|| self.print_array_expr(m, e))
                 .unwrap_or_else(|| not_ported(format!("StrPrinter.{m}"))),
         }
     }

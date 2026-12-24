@@ -33,6 +33,9 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
         }
         return crate::algebras::quaternion::binary(op, a, b);
     }
+    if let r @ Some(_) = crate::tensor::tensor::binary(op, a, b) {
+        return r;
+    }
     if a.is_a(Tag::MatrixExpr) || b.is_a(Tag::MatrixExpr) {
         return Some(crate::matrices::operators::binary(op, a, b));
     }
@@ -210,6 +213,9 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a`.
 pub fn neg(a: &Expr) -> Expr {
+    if let Some(r) = crate::tensor::tensor::unary_minus(a) {
+        return r;
+    }
     check_unary(a, "neg");
     match a.cls() {
         C::Integer
@@ -238,6 +244,10 @@ pub fn neg(a: &Expr) -> Expr {
 /// `abs(a)`.
 pub fn abs(a: &Expr) -> Expr {
     check_unary(a, "abs");
+    if crate::tensor::tensor::is_tens_expr(a) {
+        // TensExpr.__abs__
+        raise(ErrorKind::NotImplementedError, "");
+    }
     if a.is_cls(C::AccumulationBounds) {
         return crate::accumbounds::abs(a);
     }

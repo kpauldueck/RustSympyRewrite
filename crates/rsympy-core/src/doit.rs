@@ -34,6 +34,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
     if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
         return crate::matrices::expressions::doit_with(e, hints);
     }
+    if crate::tensor::array::expressions::is_codegen(e) {
+        return crate::tensor::array::expressions::doit(e, hints);
+    }
     let deep = crate::derivative::is_deep(hints);
     match FUNCTION_INFO[e.cls() as usize].hooks[Hook::Doit as usize] {
         "Atom" => e.clone(),
@@ -86,6 +89,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Sum" => crate::concrete_doit::sum_doit(e, hints),
         "Product" => crate::concrete_doit::product_doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
+        "Tensor" | "TensMul" | "TensAdd" | "PartialDerivative" => {
+            crate::tensor::tensor::doit(e, hints)
+        }
         "UnevaluatedExpr" => {
             if deep {
                 e.arg(0).doit(hints)

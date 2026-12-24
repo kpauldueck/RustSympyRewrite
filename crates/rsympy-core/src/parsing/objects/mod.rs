@@ -5,6 +5,7 @@
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
+mod arrays;
 mod codegen;
 mod fp;
 mod free;
@@ -83,6 +84,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 pub(super) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || path.starts_with(crate::diffgeom::DEPRECATED)
+        || arrays::OURS.contains(&path)
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
 }
@@ -258,6 +260,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         return Err(args);
     }
+    if target.starts_with("sympy.tensor.array.") {
+        return arrays::call(target, args);
+    }
     logic::call(target, args).or_else(|args| unify::call(target, args))
 }
 
@@ -309,6 +314,7 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if small::ours(i) => small::method(i, name, args),
         Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
         Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
+        Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
         Obj::Inst(i) if lie::ours(i) => {
             let mut args = args;
             let v = lie::method(i, name, &mut args);
@@ -361,6 +367,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         && let Some(v) = match () {
             () if free::ours(i) => free::attribute(i, name),
             () if fp::ours(i) => fp::attribute(i, name),
+            () if arrays::ours(i) => arrays::attribute(i, name),
             () => None,
         }
     {
@@ -576,6 +583,12 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
     {
         return free::iterate(i);
     }
+    if let Obj::Inst(i) = o
+        && arrays::ours(i)
+        && let Some(v) = arrays::iterate(i)
+    {
+        return v;
+    }
     if global(o) == Some("Sieve") {
         // (it never ends)
         return ints(rsympy_ntheory::primerange(
@@ -631,7 +644,10 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return free::len(i) != 0;
     }
-    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
+    if groups::is_group(o)
+        || matches!(o, Obj::MadeClass(_))
+        || matches!(o, Obj::Inst(i) if arrays::ours(i))
+    {
         return true;
     }
     if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {
@@ -672,6 +688,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
+        }
+        Obj::Inst(i) if arrays::ours(i) && arrays::py_str(i).is_some() => {
+            return arrays::py_str(i).unwrap_or_default();
         }
         Obj::Inst(i) if small::py_str(i).is_some() && !repr => {
             return small::py_str(i).unwrap_or_default();

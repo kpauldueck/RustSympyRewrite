@@ -40,10 +40,12 @@
 //! | [`arrayop`] | `arrayop`: products, contractions, derivatives by arrays |
 //! | [`comprehension`] | `array_comprehension` |
 //! | [`derivatives`] | `array_derivatives`: `ArrayDerivative` |
+//! | [`expressions`] | `expressions`: arrays that are not written out |
 
 pub mod arrayop;
 pub mod comprehension;
 pub mod derivatives;
+pub mod expressions;
 pub(crate) mod routes;
 
 use std::cell::RefCell;
@@ -62,7 +64,6 @@ use crate::parsing::dispatch::iterate;
 use crate::parsing::eval::{
     self, index, py_eq, sympify_expr, sympify_strict, type_error, type_name,
 };
-use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::relational;
 
@@ -225,7 +226,6 @@ pub(crate) fn choices(lists: &[Vec<i64>]) -> Vec<Vec<i64>> {
 /// `isinstance(o, (Iterable, MatrixBase, NDimArray))`.
 pub(crate) fn is_iterable(o: &Obj) -> bool {
     match o {
-        o if matobj::matrix(o).is_some() => true,
         Obj::Tuple(_)
         | Obj::List(_)
         | Obj::Dict(_)
@@ -240,17 +240,13 @@ pub(crate) fn is_iterable(o: &Obj) -> bool {
     }
 }
 
-/// `o.shape` of a `MatrixBase`.
-fn matrix_shape(o: &Obj) -> Option<Vec<Obj>> {
-    let (rows, cols) = matobj::matrix(o)?.shape();
-    Some(vec![int(rows as i64), int(cols as i64)])
-}
-
 /// `is_sequence(o, set)`, what `flatten` looks into.
 fn is_nested(o: &Obj) -> bool {
     match o {
-        o if matobj::matrix(o).is_some() => true,
         Obj::Tuple(_) | Obj::List(_) | Obj::Set(_) | Obj::PyRange(..) | Obj::Array(_) => true,
+        Obj::Matrix(_) => true,
+        // (`_iterable = False`, but for the explicit ones)
+        Obj::Expr(e) if e.is_a(Tag::MatrixExpr) => e.as_mat().is_some(),
         Obj::Expr(e) if crate::parsing::has_attribute(e, "__getitem__") => {
             if e.is_a(Tag::NDimArray) || super::is_iterable(e) {
                 return true;
@@ -274,7 +270,6 @@ fn flatten(items: Vec<Obj>) -> Vec<Obj> {
         }
         out.extend(match (&el, NDimArray::of(&el)) {
             (_, Some(a)) => flatten(a.rows()),
-            _ if matobj::matrix(&el).is_some() => flatten(iterate(&el)),
             // el = el.args
             (Obj::Expr(e), _) => flatten(e.args().iter().cloned().map(Obj::Expr).collect()),
             (Obj::Set(s), _) => flatten(s.to_vec()),
@@ -373,6 +368,23 @@ impl NDimArray {
     pub fn new(class: Class, iterable: Option<&Obj>, shape: Option<&Obj>) -> NDimArray {
         let iterable = iterable.filter(|o| !matches!(o, Obj::None));
         let shape = shape.filter(|o| !matches!(o, Obj::None));
+        let entries;
+        let iterable = match iterable.and_then(crate::parsing::matobj::matrix) {
+            Some(m) => {
+                let items: Vec<Obj> = m.flat().into_iter().map(Obj::Expr).collect();
+                if shape.is_none() {
+                    let shape = [m.rows(), m.cols()].map(|n| int(n as i64)).to_vec();
+                    return NDimArray::build(
+                        class,
+                        Flat::Items(Some(m.len() as i64), items),
+                        shape,
+                    );
+                }
+                entries = Obj::list(items);
+                Some(&entries)
+            }
+            None => iterable,
+        };
         // _handle_ndarray_creation_inputs
         let source = iterable.and_then(NDimArray::of);
         let shape: Vec<Obj> = match shape {
@@ -387,8 +399,6 @@ impl NDimArray {
                     }
                     a.shape.clone()
                 }
-                // Construct N-dim array from a Matrix
-                (Some(o), None) if matrix_shape(o).is_some() => matrix_shape(o).expect("a matrix"),
                 (Some(o), None) if is_iterable(o) => {
                     let (items, shape) = scan(o);
                     let n = items.len() as i64;
@@ -450,7 +460,7 @@ impl NDimArray {
             }
             (Some(o), None) => {
                 check();
-                if !is_iterable(o) && matrix_shape(o).is_none() {
+                if !is_iterable(o) {
                     type_error(format!("'{}' object is not iterable", type_name(o)));
                 }
                 let items = iterate(o);
@@ -801,7 +811,7 @@ impl NDimArray {
             }
         }
         let idx: Vec<Expr> = idx.iter().map(sympify_expr).collect();
-        Some(super::indexed(&self.to_expr(), idx))
+        Some(super::indexed::indexed(&self.to_expr(), &idx))
     }
 
     /// The positions an index with slices takes on each axis, and the shape

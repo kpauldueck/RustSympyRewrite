@@ -25,6 +25,7 @@ use super::eval::{
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_array;
 use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
@@ -46,6 +47,7 @@ const METHODS: [&str; 11] = [
 pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
         || routes::METHODS.contains(&name)
+        || routes_array::METHODS.contains(&name)
         || routes::AREAS.iter().any(|a| a.0.contains(&name))
         || super::routes_special::METHODS.contains(&name)
 }
@@ -362,11 +364,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         }
         "diff" => {
             let options = derivative_options(&mut args);
-            Obj::Expr(crate::derivative::diff_with(
-                e,
-                &super::routes_gaps::variables(&args.pos),
-                options,
-            ))
+            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
         }
         "expand" => {
             if !args.pos.is_empty() {

@@ -202,6 +202,7 @@ impl Obj {
             Obj::Dict(d) => !d.borrow().is_empty(),
             Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
             Obj::Slice(_) => true,
+            Obj::Array(a) => !a.borrow().is_empty(),
             Obj::Expr(e) => match Poly::of(e) {
                 Some(p) => !p.rep.is_zero(),
                 None => e.truthy(),
@@ -218,7 +219,6 @@ impl Obj {
             Obj::Elem(e) => !e.0.is_zero(&e.1),
             Obj::Dmp(p) => !p.is_zero(),
             Obj::Matrix(m) => !m.borrow().is_empty(),
-            Obj::Array(a) => !a.borrow().is_empty(),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

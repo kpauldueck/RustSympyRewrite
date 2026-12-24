@@ -608,6 +608,7 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "ExprWithLimits" => Some(crate::concrete::eval_subs(e, old, new)),
         "Order" => crate::order::eval_subs(e, old, new),
         "Quaternion" => Some(crate::algebras::quaternion::eval_subs(e, old, new)),
+        "TensMul" => crate::tensor::tensor::eval_subs(e, old, new),
         "Poly" => {
             let p = crate::polys::poly::Poly::of(e).expect("a Poly");
             Some(crate::polys::poly::eval_subs(p, old, new))

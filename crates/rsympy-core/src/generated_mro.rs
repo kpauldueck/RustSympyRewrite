@@ -236,7 +236,6 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["UnitaryPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UnitaryPredicate
     &["UpperTriangularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UpperTriangularPredicate
     &["ZeroPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ZeroPredicate
-    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorProduct
     &["AssumptionsWrapper", "Basic", "Printable", "object"], // AssumptionsWrapper
     &["TypeCast", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TypeCast
     &["float_floor", "floor", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FloatFloor
@@ -379,6 +378,18 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["ArrayComprehension", "Basic", "Printable", "object"], // ArrayComprehension
     &["ArrayComprehensionMap", "ArrayComprehension", "Basic", "Printable", "object"], // ArrayComprehensionMap
     &["ArrayDerivative", "Derivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayDerivative
+    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorProduct
+    &["ArraySymbol", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArraySymbol
+    &["ArrayElement", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayElement
+    &["ZeroArray", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ZeroArray
+    &["OneArray", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OneArray
+    &["ArrayTensorProduct", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayTensorProduct
+    &["ArrayAdd", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayAdd
+    &["PermuteDims", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // PermuteDims
+    &["ArrayDiagonal", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayDiagonal
+    &["ArrayContraction", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayContraction
+    &["ArrayElementwiseApplyFunc", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayElementwiseApplyFunc
+    &["Reshape", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // Reshape
     &["Manifold", "Basic", "Printable", "object"], // Manifold
     &["Patch", "Basic", "Printable", "object"], // Patch
     &["CoordSystem", "Basic", "Printable", "object"], // CoordSystem
@@ -557,6 +568,19 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Covariance", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Covariance
     &["Moment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Moment
     &["CentralMoment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CentralMoment
+    &["TensorIndexType", "Basic", "Printable", "object"], // TensorIndexType
+    &["TensorIndex", "Basic", "Printable", "object"], // TensorIndex
+    &["WildTensorIndex", "TensorIndex", "Basic", "Printable", "object"], // WildTensorIndex
+    &["TensorSymmetry", "Basic", "Printable", "object"], // TensorSymmetry
+    &["TensorHead", "Basic", "Printable", "object"], // TensorHead
+    &["WildTensorHead", "TensorHead", "Basic", "Printable", "object"], // WildTensorHead
+    &["Tensor", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // Tensor
+    &["WildTensor", "Tensor", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // WildTensor
+    &["TensMul", "TensExpr", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensMul
+    &["TensAdd", "TensExpr", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensAdd
+    &["TensorElement", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensorElement
+    &["_WildTensExpr", "Basic", "Printable", "object"], // WildTensExpr
+    &["PartialDerivative", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // PartialDerivative
     &["CoordSys3D", "Basic", "Printable", "object"], // CoordSys3D
     &["Del", "Basic", "Printable", "object"], // Del
     &["BaseDyadic", "Dyadic", "BasisDependent", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseDyadic

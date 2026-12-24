@@ -133,6 +133,9 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
             // can't add 0 to Matrix so make sure coeff is not 0
             extra.push(o);
             continue;
+        } else if crate::tensor::tensor::is_tens_expr(&o) {
+            coeff = crate::tensor::tensor::add_of(vec![o, coeff]);
+            continue;
         } else if o.is_cls(C::ComplexInfinity) {
             if coeff.is_finite() == Some(false) && extra.is_empty() {
                 // we know for sure the result will be nan

@@ -13,7 +13,6 @@ use crate::matrices::Mat;
 use crate::matrices::expressions as mex;
 use crate::numbers::s;
 use crate::ops;
-use crate::tensor::array::NDimArray;
 
 /// `str(M)`: `MatrixBase.__str__`.
 pub fn matrix_str(m: &Mat) -> String {
@@ -227,58 +226,6 @@ impl LatexPrinter {
             _ => raise(ErrorKind::KeyError, left.to_string()),
         };
         format!(r"\left{left}{out}\right{right}")
-    }
-
-    /// `_print_NDimArray`: matrices within matrices, the last axis along
-    /// the rows.
-    pub(crate) fn print_ndim_array(&self, a: &NDimArray) -> String {
-        let rank = a.rank();
-        if rank == 0 {
-            return self.print_obj(&super::obj_from_py(&a.values()[0]));
-        }
-        let dims = a.dims();
-        let env = match &self.settings.mat_str {
-            Some(t) => t.as_str(),
-            None if self.settings.mode == "inline" => "smallmatrix",
-            None if dims[rank - 1] <= 10 => "matrix",
-            None => "array",
-        };
-        let columns = if env == "array" {
-            format!("{{{}}}", "c".repeat(dims[0].max(0) as usize))
-        } else {
-            String::new()
-        };
-        let block =
-            |rows: &str| self.delimited(format!(r"\begin{{{env}}}{columns}{rows}\end{{{env}}}"));
-        let mut levels: Vec<Vec<String>> = vec![Vec::new(); rank + 1];
-        for item in a.values() {
-            levels[rank].push(self.print_obj(&super::obj_from_py(&item)));
-            let mut even = true;
-            for i in (0..rank).rev() {
-                if (levels[i + 1].len() as i64) < dims[i] {
-                    break;
-                }
-                let inner = std::mem::take(&mut levels[i + 1]);
-                let mut s = if even {
-                    inner.join(" & ")
-                } else {
-                    block(&inner.join(r"\\"))
-                };
-                if !even && inner.len() == 1 {
-                    s = format!(r"\left[{s}\right]");
-                }
-                levels[i].push(s);
-                even = !even;
-            }
-        }
-        let Some(out) = levels[0].first() else {
-            raise(ErrorKind::IndexError, "list index out of range");
-        };
-        if rank % 2 == 1 {
-            block(out)
-        } else {
-            out.clone()
-        }
     }
 
     /// A postfix `^{...}` on the argument (`_print_Transpose`,

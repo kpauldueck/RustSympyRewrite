@@ -335,7 +335,7 @@ impl LatexPrinter {
         match o {
             Obj::Domain(k) => self.latex_domain(k),
             Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
-            Obj::Array(a) => self.print_ndim_array(&a.borrow()),
+            Obj::Array(a) => self.print(&a.borrow().to_expr()),
             // _print_Cycle
             o => match cycle_array(o) {
                 Some(a) => perm::cycles_latex(&a),
@@ -453,7 +453,7 @@ impl PrettyPrinter {
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
             }
-            Obj::Array(a) => self.print_ndim_array(&a.borrow()),
+            Obj::Array(a) => self.print(&a.borrow().to_expr()),
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),
                 None => not_ported("PrettyPrinter for this object of sympy.polys"),

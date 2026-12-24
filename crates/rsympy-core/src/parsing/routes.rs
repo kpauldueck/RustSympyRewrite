@@ -462,7 +462,7 @@ pub(super) fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> O
 
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
-pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return match routes_gaps::function(target, args) {
             Ok(v) => Ok(v),
@@ -477,7 +477,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             .or_else(|args| super::routes_matrices::call_function(target, args))
             .or_else(|args| super::matrix_tools::call_function(target, args));
     }
-    args = match super::matrix_tools::call_function(target, args) {
+    let args = match super::routes_array::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
+    let mut args = match super::matrix_tools::call_function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
@@ -583,15 +587,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 return Ok(super::matobj::method(&o, "diff", args.pos, args.kw));
             }
             let options = super::calls::derivative_options(&mut args);
-            let Some((f, symbols)) = args.pos.split_first() else {
+            let a = args.sympify();
+            let Some((f, symbols)) = a.split_first() else {
                 type_error("diff() missing 1 required positional argument: 'f'");
             };
-            let symbols = super::routes_gaps::variables(symbols);
-            expr(crate::derivative::diff_function(
-                &sympify_expr(f),
-                &symbols,
-                options,
-            ))
+            expr(crate::derivative::diff_function(f, symbols, options))
         }
         "sympy.core.function.expand" => {
             let e = match args.pos.as_slice() {
@@ -1337,12 +1337,33 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::List(l) => l.borrow().clone(),
                 Obj::Tuple(t) => t.to_vec(),
                 Obj::Expr(e) if e.is_cls(C::Tuple) => exprs(e.args().to_vec()),
+                o @ (Obj::Inst(_) | Obj::PyRange(..)) => super::dispatch::iterate(o),
                 o => not_ported(format!("{name}() of a {}", type_name(o))),
             };
             if name == "list" {
                 Obj::list(items)
             } else {
                 Obj::tuple(items)
+            }
+        }
+        "range" if args.kw.is_empty() && (1..=3).contains(&args.pos.len()) => {
+            let v: Vec<i64> = args
+                .pos
+                .iter()
+                .map(|o| match super::eval::index(o).map(|i| i.as_i64()) {
+                    Some(Some(i)) => i,
+                    Some(None) => not_ported("range() of numbers of this size"),
+                    None => type_error(format!(
+                        "'{}' object cannot be interpreted as an integer",
+                        type_name(o)
+                    )),
+                })
+                .collect();
+            match v[..] {
+                [stop] => Obj::PyRange(0, stop, 1),
+                [start, stop] => Obj::PyRange(start, stop, 1),
+                [start, stop, step] if step != 0 => Obj::PyRange(start, stop, step),
+                _ => raise(ErrorKind::ValueError, "range() arg 3 must not be zero"),
             }
         }
         "isinstance" => match args.pos.as_slice() {
@@ -1397,30 +1418,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
-        "range" => {
-            args.no_more_keywords();
-            let part = |o: &Obj| {
-                let Some(i) = index(o) else {
-                    type_error(format!(
-                        "'{}' object cannot be interpreted as an integer",
-                        type_name(o)
-                    ))
-                };
-                i.as_i64()
-                    .unwrap_or_else(|| not_ported("a range of huge numbers"))
-            };
-            let parts: Vec<i64> = args.pos.iter().map(part).collect();
-            let (start, stop, step) = match parts.as_slice() {
-                [stop] => (0, *stop, 1),
-                [start, stop] => (*start, *stop, 1),
-                [start, stop, step] => (*start, *stop, *step),
-                _ => type_error("range expected 1 to 3 arguments"),
-            };
-            if step == 0 {
-                raise(ErrorKind::ValueError, "range() arg 3 must not be zero");
-            }
-            Obj::PyRange(start, stop, step)
-        }
         "list" | "tuple" => {
             let v = match args.pos.as_slice() {
                 [] => vec![],
@@ -1821,6 +1818,7 @@ const OF_BASIC: [&str; 11] = [
 pub(crate) fn is_method_of(e: &Expr, name: &str) -> bool {
     (METHODS.contains(&name) || AREAS.iter().any(|a| a.0.contains(&name)))
         && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+        || super::routes_array::is_method_of(e, name)
         || super::routes_special::is_method_of(e, name)
 }
 
@@ -1871,6 +1869,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     };
     let int = |i: i64| Obj::Int(Int::from(i));
     let coeffs = |(c, v): (Expr, Vec<Expr>)| Obj::tuple(vec![expr(c), Obj::tuple(exprs(v))]);
+    if super::routes_array::METHODS.contains(&name) {
+        return super::routes_array::call_method(e, name, args);
+    }
     match name {
         "cancel" | "factor" | "together" | "ratsimp" | "apart" | "as_poly" => {
             super::routes_polys::expr_method(e, name, args)
@@ -2188,6 +2189,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if name == "func" || name == "__class__" {
         return Some(class_of(e));
+    }
+    if let Some(v) = super::routes_array::attribute(e, name) {
+        return Some(v);
     }
     if let Some(f) = name.strip_prefix("is_").and_then(class_flag) {
         return Some(Obj::Bool(e.flag(f)));

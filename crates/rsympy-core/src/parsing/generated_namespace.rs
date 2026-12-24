@@ -8337,5 +8337,12 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "PoissonProcess",
     "WienerProcess",
     "GammaProcess",
+    "TensorHead",
+    "WildTensorHead",
+    "Tensor",
+    "WildTensor",
+    "TensMul",
+    "TensAdd",
+    "WildTensExpr",
     "Del",
 ];

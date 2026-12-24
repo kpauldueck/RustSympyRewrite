@@ -2587,17 +2587,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_Predicate",
     },
-    // TensorProduct
-    CompareInfo {
-        class_key: (5, 0, "TensorProduct"),
-        sort_key: "Expr.sort_key",
-        hashable_content: "Expr._hashable_content",
-        compare: "Basic.compare",
-        sorted_args: "Basic._sorted_args",
-        as_ordered_factors: "Expr.as_ordered_factors",
-        as_ordered_terms: "Expr.as_ordered_terms",
-        str_print: "_print_Basic",
-    },
     // AssumptionsWrapper
     CompareInfo {
         class_key: (5, 0, "AssumptionsWrapper"),
@@ -4159,6 +4148,138 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_factors: "Expr.as_ordered_factors",
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Derivative",
+    },
+    // TensorProduct
+    CompareInfo {
+        class_key: (5, 0, "TensorProduct"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // ArraySymbol
+    CompareInfo {
+        class_key: (5, 0, "ArraySymbol"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_ArraySymbol",
+    },
+    // ArrayElement
+    CompareInfo {
+        class_key: (5, 0, "ArrayElement"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_ArrayElement",
+    },
+    // ZeroArray
+    CompareInfo {
+        class_key: (5, 0, "ZeroArray"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // OneArray
+    CompareInfo {
+        class_key: (5, 0, "OneArray"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // ArrayTensorProduct
+    CompareInfo {
+        class_key: (5, 0, "ArrayTensorProduct"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayAdd
+    CompareInfo {
+        class_key: (5, 0, "ArrayAdd"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // PermuteDims
+    CompareInfo {
+        class_key: (5, 0, "PermuteDims"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayDiagonal
+    CompareInfo {
+        class_key: (5, 0, "ArrayDiagonal"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayContraction
+    CompareInfo {
+        class_key: (5, 0, "ArrayContraction"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayElementwiseApplyFunc
+    CompareInfo {
+        class_key: (5, 0, "ArrayElementwiseApplyFunc"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // Reshape
+    CompareInfo {
+        class_key: (5, 0, "Reshape"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
     },
     // Manifold
     CompareInfo {
@@ -6110,6 +6231,149 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // CentralMoment
     CompareInfo {
         class_key: (5, 0, "CentralMoment"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // TensorIndexType
+    CompareInfo {
+        class_key: (5, 0, "TensorIndexType"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // TensorIndex
+    CompareInfo {
+        class_key: (5, 0, "TensorIndex"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_TensorIndex",
+    },
+    // WildTensorIndex
+    CompareInfo {
+        class_key: (5, 0, "WildTensorIndex"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_TensorIndex",
+    },
+    // TensorSymmetry
+    CompareInfo {
+        class_key: (5, 0, "TensorSymmetry"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // TensorHead
+    CompareInfo {
+        class_key: (5, 0, "TensorHead"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_TensorHead",
+    },
+    // WildTensorHead
+    CompareInfo {
+        class_key: (5, 0, "WildTensorHead"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_TensorHead",
+    },
+    // Tensor
+    CompareInfo {
+        class_key: (5, 0, "Tensor"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Tensor",
+    },
+    // WildTensor
+    CompareInfo {
+        class_key: (5, 0, "WildTensor"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Tensor",
+    },
+    // TensMul
+    CompareInfo {
+        class_key: (5, 0, "TensMul"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_TensMul",
+    },
+    // TensAdd
+    CompareInfo {
+        class_key: (5, 0, "TensAdd"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_TensAdd",
+    },
+    // TensorElement
+    CompareInfo {
+        class_key: (5, 0, "TensorElement"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // WildTensExpr
+    CompareInfo {
+        class_key: (5, 0, "_WildTensExpr"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // PartialDerivative
+    CompareInfo {
+        class_key: (5, 0, "PartialDerivative"),
         sort_key: "Expr.sort_key",
         hashable_content: "Expr._hashable_content",
         compare: "Basic.compare",

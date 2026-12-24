@@ -381,12 +381,13 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
         }
         // Tuple(*tup), which sympifies its items (not strictly)
         Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
-        // Dict(*d.items())
-        Obj::Dict(d) => {
-            let items = d.borrow();
-            let pair = |(k, v): &(Obj, Obj)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]);
-            crate::containers::dict(items.iter().map(pair).collect())
-        }
+        // Dict(*a.items())
+        Obj::Dict(d) => crate::containers::dict(
+            d.borrow()
+                .iter()
+                .map(|(k, v)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]))
+                .collect(),
+        ),
         // self.as_immutable()
         Obj::Array(a) => a.borrow().to_expr(),
         // lambda x: FiniteSet(*x)
@@ -1598,8 +1599,8 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
         }
-        Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
-            Obj::Expr(super::routes_tensor::getitem(e, idx))
+        Obj::Expr(e) if super::routes_array::has_subscript(e) => {
+            super::routes_array::subscript(e, idx)
         }
         Obj::Expr(e) if !is_plain(e) => routes_gaps::subscript(e, idx)
             .unwrap_or_else(|| not_ported(format!("indexing a {}", e.class_name()))),
@@ -1765,11 +1766,12 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
             super::routes_printing::printer_method(&m.0, &m.1, args)
         }
-        Obj::Method(m)
-            if matches!(m.0, Obj::Entry(_)) && calls::interval_method(&m.1).is_some() =>
-        {
+        Obj::Method(m) if m.0.as_expr().is_none() => {
+            let mut args = match areas::method(&m.0, &m.1, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            };
             // cls(a, b, left_open, right_open)
-            let mut args = args;
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             let (left, right) = calls::interval_method(&m.1).expect("getattr");
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
@@ -2007,7 +2009,7 @@ fn optional_evaluate(v: Option<Obj>) -> bool {
 /// Relationals, the Boolean functions and the `Function`s.
 fn new_node(cls: C, args: Args) -> Expr {
     if matches!(cls, C::IndexedBase | C::Indexed | C::Idx) {
-        return super::routes_tensor::construct(cls, args);
+        return super::routes_array::construct(cls, args);
     }
     let mut args = match routes_gaps::construct(cls, args) {
         Ok(e) => return e,
