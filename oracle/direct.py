@@ -110,6 +110,12 @@ class Rewrite(ast.NodeTransformer):
             return ast.Return(ast.Constant(NEEDS_PACKAGE))
         return node
 
+    def visit_With(self, node):
+        # (a warning of a module that is imported)
+        only_imports = all(isinstance(n, (ast.Import, ast.ImportFrom)) for n in node.body)
+        self.generic_visit(node)
+        return ast.If(ast.Constant(True), node.body, []) if only_imports else node
+
 
 def pytest_import(node):
     """`from pytest import ...` as SymPy's own, without what HELPERS has."""

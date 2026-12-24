@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId as C;
+use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::parsing::ast::{self, Kind, N};
 use crate::parsing::calls;
 use crate::parsing::dispatch;
@@ -209,7 +209,27 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         SINGLETONS.with_borrow_mut(|s| s.push((made.clone(), None)));
     }
     *scope.class.borrow_mut() = Some(made.clone());
-    mro(&made); // (which can fail)
+    let line = mro(&made); // (which can fail)
+    // FunctionClass.__init__
+    let of_function = |b: &Obj| match b {
+        Obj::Entry(e) => {
+            e.target == "sympy.core.function.Function"
+                || eval::basic_class(e)
+                    .is_some_and(|c| CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1)
+        }
+        _ => false,
+    };
+    if line.iter().any(of_function)
+        && let Some(f) = made.own("eval")
+        && !matches!(&f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)))
+    {
+        type_error(
+            "eval on Function subclasses should be a class method (defined with @classmethod)",
+        );
+    }
+    if matrices::is_mixin(&made) {
+        crate::ctx::warn_deprecated();
+    }
     Obj::Run(Rc::new(PyObj::Class(made)))
 }
 
