@@ -345,6 +345,7 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "_print_Function",
     "_print_Function",
     "_print_Function",
+    "_print_Function",
     "_print_elliptic_k",
     "_print_elliptic_f",
     "_print_elliptic_e",

@@ -4,7 +4,7 @@ use crate::add::add;
 use crate::functions::factorials::{factorial, rf};
 use crate::functions::special::series::order_of;
 use crate::mul::mul;
-use crate::series::function::{eval_nseries as function_nseries, range_stop};
+use crate::series::function::range_stop;
 use crate::series::hooks::prelude::*;
 use crate::series::protocol::function_eval_as_leading_term;
 use crate::simplify::stages::hyperexpand;
@@ -36,7 +36,7 @@ pub(super) fn hyper_nseries(
         // It would be better to do something with arg.nseries here, rather
         // than falling back on Function._eval_nseries. The code below
         // though is not sufficient if arg is something like x/(x+1).
-        return hyperexpand(&function_nseries(e, x, n, logx, &s::zero()));
+        return hyperexpand(&function_eval_nseries(e, x, n, logx, &s::zero()));
     }
     let product =
         |parameters: &Expr, i: &Expr| mul(parameters.args().iter().map(|a| rf(a, i)).collect());

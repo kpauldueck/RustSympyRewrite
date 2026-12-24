@@ -220,6 +220,20 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::KroneckerDelta, "delta_range") => {
             return Some(e.args().get(2).cloned().map_or(Obj::None, expr));
         }
+        (C::KroneckerDelta, "indices") => {
+            return Some(Obj::tuple(exprs(e.args()[..2].to_vec())));
+        }
+        // (no symbol here has the assumptions `below_fermi` and
+        // `above_fermi`: see `tensor.rs`)
+        (
+            C::KroneckerDelta,
+            "is_above_fermi" | "is_below_fermi" | "indices_contain_equal_information",
+        ) => return Some(Obj::Bool(true)),
+        (C::KroneckerDelta, "is_only_above_fermi" | "is_only_below_fermi") => {
+            return Some(Obj::Bool(false));
+        }
+        (C::KroneckerDelta, "preferred_index") => return Some(expr(e.arg(0).clone())),
+        (C::KroneckerDelta, "killable_index") => return Some(expr(e.arg(1).clone())),
         _ => {}
     }
     if matches!(e.cls(), C::Lambda | C::IdentityFunction) {

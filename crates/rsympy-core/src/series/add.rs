@@ -17,11 +17,11 @@ use crate::symbol::dummy;
 
 use super::expr::{as_leading_term, except_not_implemented, get_o, getn, remove_o};
 use super::outside::trigsimp;
-use super::protocol::{eval_nseries_to, nseries_to};
+use super::protocol::{eval_nseries as own_nseries, nseries};
 
 /// `Add._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-    let terms = e.args().iter().map(|t| nseries_to(t, x, n, logx, cdir));
+    let terms = e.args().iter().map(|t| nseries(t, x, n, logx, cdir));
     add(terms.collect())
 }
 
@@ -116,7 +116,7 @@ pub(super) fn eval_as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir
         let two = Expr::integer(2);
         loop {
             let n = ops::add(&n0, &incr);
-            let res = cancel(&eval_nseries_to(&old, x, &n, logx, cdir));
+            let res = cancel(&own_nseries(&old, x, &n, logx, cdir));
             let res = trigsimp(&powsimp(&res, Combine::All));
             if !res.is_Order() {
                 return as_leading_term(&res, x, logx, cdir);

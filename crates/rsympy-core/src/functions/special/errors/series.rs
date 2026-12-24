@@ -8,15 +8,13 @@ use crate::functions::factorials::{factorial, minus_one_to, rf};
 use crate::functions::special::series::{at_infinities, leading_exponent};
 use crate::functions::{Hints, call, ceiling, cos, exp, head_of, log, re, sin};
 use crate::matching::replace_filter;
-use crate::series::function::{eval_nseries as function_nseries, range_stop};
+use crate::series::function::range_stop;
 use crate::series::hooks::prelude::*;
-use crate::series::protocol::{
-    eval_nseries_to, function_eval_as_leading_term, function_eval_aseries,
-};
+use crate::series::protocol::{eval_nseries, function_eval_as_leading_term, function_eval_aseries};
 
 /// `f._eval_nseries(x, n, logx)` for the result `f` of a rewrite.
 fn rewritten_nseries(f: Option<Expr>, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
-    eval_nseries_to(&f.expect("it always rewrites"), x, n, logx, &s::zero())
+    eval_nseries(&f.expect("it always rewrites"), x, n, logx, &s::zero())
 }
 
 /// `factorial2(n)`.
@@ -192,7 +190,7 @@ pub(super) fn ei_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, _cdi
         let f = super::ei_rewrite_si(e, e.args(), &Hints::default());
         return rewritten_nseries(f, x, n, logx);
     }
-    function_nseries(e, x, n, logx, &s::zero())
+    function_eval_nseries(e, x, n, logx, &s::zero())
 }
 
 /// `Ei._eval_aseries(n, args0, x, logx)`.
@@ -222,7 +220,7 @@ pub(super) fn expint_nseries(
             return rewritten_nseries(super::expint_rewrite_ei(e, e.args(), &h), x, n, logx);
         }
     }
-    function_nseries(e, x, n, logx, &s::zero())
+    function_eval_nseries(e, x, n, logx, &s::zero())
 }
 
 /// `expint._eval_aseries(n, args0, x, logx)`.
@@ -282,10 +280,10 @@ pub(super) fn trigonometric_nseries(
     let zero = s::zero();
     // NOTE this is fairly inefficient
     if at_zero(e.arg(0), x) != zero {
-        return function_nseries(e, x, n, logx, &zero);
+        return function_eval_nseries(e, x, n, logx, &zero);
     }
     let even = trigfunc(e.cls(), &zero) != zero;
-    let mut base = eval_nseries_to(&trigfunc(e.cls(), x), x, n, logx, &zero);
+    let mut base = eval_nseries(&trigfunc(e.cls(), x), x, n, logx, &zero);
     if even {
         base = base - 1;
     }
@@ -294,7 +292,7 @@ pub(super) fn trigonometric_nseries(
     if even {
         base = base + (s::euler_gamma() + log(x));
     }
-    eval_nseries_to(&base.subs(x, e.arg(0)), x, n, logx, &zero)
+    eval_nseries(&base.subs(x, e.arg(0)), x, n, logx, &zero)
 }
 
 /// `_eval_as_leading_term` of `Si`, `Ci`, `Shi` and `Chi`.
@@ -497,7 +495,7 @@ pub(super) fn eis_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &E
 /// `_eis._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn eis_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, _cdir: &Expr) -> Expr {
     match eis_at_zero(e, x) {
-        Some(f) => eval_nseries_to(&f, x, n, logx, &s::zero()),
-        None => function_nseries(e, x, n, logx, &s::zero()),
+        Some(f) => eval_nseries(&f, x, n, logx, &s::zero()),
+        None => function_eval_nseries(e, x, n, logx, &s::zero()),
     }
 }

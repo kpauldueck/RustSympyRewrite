@@ -158,7 +158,7 @@ impl Head for HyperHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::hyper_nseries;
+        nseries = series::hyper_nseries;
         leading_term = series::hyper_leading_term;
     }
 

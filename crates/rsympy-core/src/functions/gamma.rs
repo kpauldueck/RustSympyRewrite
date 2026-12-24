@@ -1,7 +1,6 @@
 //! `sympy.functions.special.gamma_functions`: `gamma`, `loggamma`,
-//! `polygamma`, `digamma`, `trigamma`, `lowergamma` and `uppergamma`.
-//!
-//! Not ported: the series methods, `_eval_is_meromorphic`, `multigamma`.
+//! `polygamma`, `digamma`, `trigamma`, `lowergamma`, `uppergamma` and
+//! `multigamma`.
 
 mod series;
 
@@ -891,4 +890,67 @@ pub(crate) fn loggamma_expand_func(e: &Expr, _h: &Hints) -> Expr {
 /// `loggamma._eval_rewrite_as_intractable(z)`: `log(gamma(z))`.
 pub(crate) fn loggamma_rewrite_intractable(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     Some(log(&gamma(&args[0])))
+}
+
+// ---------------------------------------------------------------------------
+// multigamma
+
+/// The head of `multigamma`.
+pub struct MultigammaHead;
+
+impl Head for MultigammaHead {
+    fn class_id(&self) -> C {
+        C::Multigamma
+    }
+
+    fn eval(&self, args: &[Expr]) -> Option<Expr> {
+        let (x, p) = (&args[0], &args[1]);
+        if no(p.is_positive()) || no(p.is_integer()) {
+            raise(
+                ErrorKind::ValueError,
+                "Order parameter p must be positive integer.",
+            );
+        }
+        let k = dummy(Some("k"), &[]);
+        let factor = gamma(&(x + (s::one() - &k) / 2));
+        let limits = crate::containers::tuple(vec![k, s::one(), p.clone()]);
+        let product = crate::concrete::with_limits(C::Product, &factor, &[limits]);
+        let power = ops::pow(&s::pi(), &(p * (p - 1) / 4));
+        Some((power * product).doit(&Hints::default()))
+    }
+
+    fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
+        if argindex != 2 {
+            argument_index_error(e, argindex);
+        }
+        let (x, p) = (e.arg(0), e.arg(1));
+        let k = dummy(Some("k"), &[]);
+        let term = digamma_of(&(x + (s::one() - &k) / 2));
+        call(C::Multigamma, vec![x.clone(), p.clone()]) * sum_over(&term, &k, &s::one(), p)
+    }
+
+    fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
+        if e.handler_owner(fact) != Some("multigamma._eval_is_real") {
+            return default_eval_is(e, fact);
+        }
+        let (x, p) = (e.arg(0), e.arg(1));
+        let y = int(2) * x;
+        // (`(y <= (p - 1)) is True` never holds for a SymPy object, but the
+        // relation is made)
+        let below = || ops::le(&y, &(p - 1));
+        if yes(y.is_integer()) {
+            below();
+        }
+        if intlike(&y) && below().truthy() {
+            return Some(false);
+        }
+        (ops::gt(&y, &(p - 1)).truthy() || yes(y.is_noninteger())).then_some(true)
+    }
+
+    fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
+        Some(call(
+            C::Multigamma,
+            vec![conjugate(e.arg(0)), e.arg(1).clone()],
+        ))
+    }
 }

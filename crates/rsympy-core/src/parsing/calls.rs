@@ -49,6 +49,7 @@ pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
             ("deep", v) => deep = v.truthy(),
             ("modulus", _) => not_ported("expand with a modulus"),
             (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+            (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
             _ => not_ported("expand with this hint"),
         }
     }
@@ -382,6 +383,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ("modulus", Obj::None) => {}
                     ("modulus", v) => modulus = Some(super::eval::sympify_expr(v)),
                     (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+                    (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
                     _ => not_ported("expand with this hint"),
                 }
             }

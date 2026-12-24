@@ -86,14 +86,14 @@ pub(super) fn exp_taylor_term_after(n: i64, x: &Expr, previous: &[Expr]) -> Expr
 }
 
 /// `exp._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn exp_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
+pub(super) fn exp_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     let arg = e.arg(0);
     let arg_series = plain_nseries(arg, x, n, logx);
     if arg_series.is_Order() {
         return s::one() + arg_series;
     }
     let arg0 = limit_at_zero(&remove_o(&arg_series), x);
-    let x_n = ops::pow(x, &int(n));
+    let x_n = ops::pow(x, n);
     if is(&arg0, C::NegativeInfinity) {
         return big_o(&x_n, x);
     }
@@ -108,7 +108,7 @@ pub(super) fn exp_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Ex
         return e.clone();
     }
     let t = dummy(Some("t"), &[]);
-    let mut nterms = n;
+    let mut nterms = n.clone();
     let cf = attempt(
         &[ErrorKind::NotImplementedError, ErrorKind::PoleError],
         || getn(&big_o(&as_leading_term(arg, x, logx, &s::zero()), x)),
@@ -116,9 +116,9 @@ pub(super) fn exp_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Ex
     .flatten()
     .unwrap_or_else(s::zero);
     if cf.truthy() && py_gt(&cf, &s::zero()) {
-        nterms = count(&ceiling(&(int(n) / &cf)));
+        nterms = ceiling(&(n / &cf));
     }
-    let exp_series = exp_taylor(&t, nterms);
+    let exp_series = exp_taylor(&t, count(&nterms));
     let shifted = &arg_series - &arg0;
     let mut r = exp(&arg0) * exp_series.subs(&t, &shifted);
     let back = match logx {
@@ -128,7 +128,7 @@ pub(super) fn exp_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Ex
     if back == *e {
         return r;
     }
-    let mut o = big_o(&ops::pow(&shifted, &int(n)), x);
+    let mut o = big_o(&ops::pow(&shifted, n), x);
     if cf.truthy() && py_gt(&cf, &s::one()) {
         o = o / ops::pow(x, &((&cf - 1) * n));
     }
@@ -242,7 +242,7 @@ fn log_flags() -> Hints {
 }
 
 /// `log._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn log_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+pub(super) fn log_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let arg = e.arg(0);
     if arg == x {
         return logx.cloned().unwrap_or_else(|| log(x));
@@ -268,7 +268,7 @@ pub(super) fn log_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir:
 
     // TODO new and probably slow
     let one = s::one();
-    let mut n = n;
+    let mut n = n.clone();
     let (a, b) = attempt(
         &[
             ErrorKind::ValueError,
@@ -278,10 +278,10 @@ pub(super) fn log_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir:
         || leadterm(&z, &t, logx, &one),
     )
     .unwrap_or_else(|| {
-        let mut s_ = eval_nseries(&z, &t, n, logx, &one);
+        let mut s_ = eval_nseries(&z, &t, &n, logx, &one);
         while s_.is_Order() {
-            n += 1;
-            s_ = eval_nseries(&z, &t, n, logx, &one);
+            n = &n + 1;
+            s_ = eval_nseries(&z, &t, &n, logx, &one);
         }
         let s_ = remove_o(&s_);
         attempt(&[ErrorKind::ValueError], || leadterm(&s_, &t, None, &one))
@@ -289,11 +289,10 @@ pub(super) fn log_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir:
     });
 
     let p = cancel(&(&z / (&a * ops::pow(&t, &b)) - 1));
-    let mut p = eval_nseries(&p, &t, n, logx, &one);
+    let mut p = eval_nseries(&p, &t, &n, logx, &one);
     if has(&p, &[Pattern::Class(C::Exp)]) {
         p = logcombine(&p, false);
     }
-    let mut n = int(n);
     if p.is_Order() {
         n = getn(&p).expect("an Order has an order");
     }
@@ -417,7 +416,7 @@ pub(super) fn lambertw_leading_term(e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `LambertW._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn lambertw_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
+pub(super) fn lambertw_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     let [arg] = e.args() else {
         return function_eval_nseries(e, x, n, logx, &s::zero());
     };
@@ -428,7 +427,7 @@ pub(super) fn lambertw_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) 
     } else {
         s::one()
     };
-    let terms = ceiling(&(int(n) / lte));
+    let terms = ceiling(&(n / lte));
     let sum = if ops::ge(&terms, &s::one()).truthy() {
         let terms = (1..count(&terms))
             .map(|k| {
@@ -441,5 +440,5 @@ pub(super) fn lambertw_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) 
     } else {
         s::zero()
     };
-    sum + big_o(&ops::pow(x, &int(n)), x)
+    sum + big_o(&ops::pow(x, n), x)
 }

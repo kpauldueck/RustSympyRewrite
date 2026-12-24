@@ -1,11 +1,17 @@
-//! Calls of the series code into parts of SymPy that other modules do not
-//! have yet, one function each, and small spellings of Python calls.
+//! Small spellings of the Python calls the series code makes into other
+//! parts of SymPy.
 
 use crate::expr::Expr;
+use crate::generated::ClassId as C;
 use crate::numbers::s;
 
 /// `e.limit(x, x0, dir)`.
 pub(crate) fn limit(e: &Expr, x: &Expr, x0: &Expr, dir: &str) -> Expr {
+    if e.is_cls(C::TupleArg) {
+        // `TupleArg.limit(x, xlim, dir)`
+        let args = e.args().iter();
+        return e.func(args.map(|f| limit(f, x, x0, dir)).collect());
+    }
     crate::limit::compute_limit(e, x, x0, dir)
 }
 
