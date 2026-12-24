@@ -21,6 +21,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
+use crate::simplify::signsimp;
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -145,22 +146,27 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 // the hooks
 
 /// `cancel(e)`.
-pub fn cancel(original: &Expr) -> Expr {
-    let e = &crate::simplify::signsimp(original, None);
+pub fn cancel(e: &Expr) -> Expr {
+    known_cancel(e).unwrap_or_else(|| hook("cancel", std::slice::from_ref(e)))
+}
+
+/// `cancel(e)` where it takes no gcd.
+fn known_cancel(original: &Expr) -> Option<Expr> {
+    let e = &signsimp(original, None);
     // built with evaluate=False: 1 + I*I
     if e.is_Add() && e.args().iter().all(is_gaussian) {
         let terms = e.args().iter().map(|t| match t.is_Mul() {
             true => crate::mul::mul(t.args().to_vec()),
             false => t.clone(),
         });
-        return crate::add::add(terms.collect());
+        return Some(crate::add::add(terms.collect()));
     }
     if e.is_Number()
         || e.is_Relational()
         || !e.is_a(Tag::Expr)
         || !e.has_cls(C::Piecewise) && is_cancelled(e)
     {
-        return e.clone();
+        return Some(e.clone());
     }
     // SymPy factors, then the Poly expands: also inside of the generators
     if e.is_commutative() == Some(true) && !e.has_cls(C::Piecewise) {
@@ -170,10 +176,154 @@ pub fn cancel(original: &Expr) -> Expr {
                 && !(f.is_Add() && t.mul_args().iter().any(|f| f.is_cls(C::ImaginaryUnit)))
         };
         if f.add_args().iter().all(is_polynomial) && f.expand(true, &Hints::default()) == f {
-            return f;
+            return Some(f);
         }
     }
-    hook("cancel", std::slice::from_ref(original))
+    if e.has_cls(C::Piecewise) {
+        return None;
+    }
+    let made = !e.mul_args().iter().any(Expr::is_Add);
+    let e = expand_generators(e);
+    if is_quotient(&e, made) {
+        return Some(e);
+    }
+    linear_quotient(&e)
+}
+
+/// `e` with the functions among its factors as `cancel` has them in a Poly:
+/// after `signsimp`, `factor_terms` and `expand`. `log(4)/x` is
+/// `2*log(2)/x` there.
+fn expand_generators(e: &Expr) -> Expr {
+    let expands = |f: &Expr| f.is_Function() && !f.is_a(Tag::ExpBase);
+    let expand = |f: &Expr| {
+        if expands(f) {
+            f.expand(true, &Hints::default())
+        } else if f.is_Pow() && expands(f.arg(0)) {
+            crate::power::pow(&f.arg(0).expand(true, &Hints::default()), f.arg(1))
+        } else {
+            f.clone()
+        }
+    };
+    let term = |t: &Expr| {
+        let has_function = |f: &Expr| expands(f) || f.is_Pow() && expands(f.arg(0));
+        if !t.mul_args().iter().any(has_function) {
+            return t.clone();
+        }
+        let t = factor_terms(&signsimp(t, None), true, false, false, true);
+        let old = t.mul_args().to_vec();
+        let factors: Vec<Expr> = old.iter().map(expand).collect();
+        match factors == old {
+            true => t,
+            false => crate::mul::mul(factors),
+        }
+    };
+    if !e.is_Add() {
+        return term(e);
+    }
+    let terms: Vec<Expr> = e.args().iter().map(term).collect();
+    match terms == e.args() {
+        true => e.clone(),
+        false => crate::add::add(terms),
+    }
+}
+
+/// Whether `e` is `S/(g*h**2*..)` for a sum `S` with integer coefficients
+/// and generators `g`, `h` that are not in `S`: that has no common factor.
+/// `made` says that the sum comes from `expand`, after the denominators of
+/// `e` were taken apart: `1/log(5)` is a generator like another in it.
+fn is_quotient(e: &Expr, made: bool) -> bool {
+    let factors = e.mul_args().to_vec();
+    let (sums, others): (Vec<&Expr>, Vec<&Expr>) = factors.iter().partition(|f| f.is_Add());
+    let [sum] = sums[..] else {
+        return false;
+    };
+    let term = |t: &Expr| {
+        t.mul_args().iter().all(|f| {
+            let base =
+                if f.is_Pow() && f.arg(1).is_Integer() && (made || f.arg(1).p().is_positive()) {
+                    f.arg(0)
+                } else {
+                    f
+                };
+            f.is_Integer() || is_generator(base)
+        })
+    };
+    let denominator = |f: &&Expr| {
+        f.is_Pow()
+            && f.arg(1).is_Integer()
+            && f.arg(1).p().is_negative()
+            && is_generator(f.arg(0))
+            && !sum.has(f.arg(0))
+    };
+    !others.is_empty() && others.iter().all(denominator) && sum.args().iter().all(term)
+}
+
+/// `cancel(p/q)` for sums `p` and `q` of functions with integer
+/// coefficients, not all the same functions: linear polynomials, so without
+/// a common factor. The leading coefficient of `q` becomes positive; its
+/// leading generator is the first by name, as `_sort_gens` has them.
+fn linear_quotient(e: &Expr) -> Option<Expr> {
+    if e.is_Add() {
+        // a/q + b/q
+        let below = |f: &&Expr| f.is_Pow() && f.arg(0).is_Add() && *f.arg(1) == s::negative_one();
+        let q = e.arg(0).mul_args().iter().find(below)?.clone();
+        let above = |t: &Expr| {
+            let (q, rest): (Vec<Expr>, Vec<Expr>) =
+                t.mul_args().iter().cloned().partition(|f| *f == q);
+            (q.len() == 1).then(|| crate::mul::mul(rest))
+        };
+        let p: Option<Vec<Expr>> = e.args().iter().map(above).collect();
+        return linear_quotient(&ops::mul(&crate::add::add(p?), &q));
+    }
+    let factors = e.mul_args().to_vec();
+    let is_denominator = |f: &&Expr| f.is_Pow() && *f.arg(1) == s::negative_one();
+    let (below, above): (Vec<&Expr>, Vec<&Expr>) = factors.iter().partition(is_denominator);
+    let ([p], [q]) = (&above[..], &below[..]) else {
+        return None;
+    };
+    let linear = |p: &Expr| -> Option<Vec<(Expr, Expr)>> {
+        let term = |t: &Expr| {
+            let (c, g) = t.as_coeff_Mul(false);
+            let name = g.to_string();
+            let known = c.is_Integer()
+                && (g == s::one() || g.is_Function() && is_generator(&g) && name.ends_with(')'));
+            known.then_some((g, c))
+        };
+        p.is_Add().then(|| p.args().iter().map(term).collect())?
+    };
+    let (ps, qs) = (linear(p)?, linear(q.arg(0))?);
+    let has = |terms: &[(Expr, Expr)], g: &Expr| terms.iter().any(|(h, _)| h == g);
+    let same = ps.len() == qs.len() && ps.iter().all(|(g, _)| has(&qs, g));
+    let unit = |(_, c): &(Expr, Expr)| *c == s::one() || *c == s::negative_one();
+    if same || !ps.iter().chain(&qs).any(unit) {
+        return None;
+    }
+    let generators = qs.iter().filter(|(g, _)| *g != s::one());
+    let (_, leading) = generators.min_by_key(|(g, _)| g.to_string())?;
+    if leading.p().is_positive() {
+        return Some(e.clone());
+    }
+    let negated = |terms: &[(Expr, Expr)]| {
+        crate::add::add(
+            terms
+                .iter()
+                .map(|(g, c)| ops::mul(&ops::neg(c), g))
+                .collect(),
+        )
+    };
+    Some(ops::div(&negated(&ps), &negated(&qs)))
+}
+
+/// What a Poly has as a generator, if it has no `expand` hint left to follow.
+fn is_generator(g: &Expr) -> bool {
+    g.is_commutative() == Some(true)
+        && !g.is_Number()
+        && !g.is_cls(C::ImaginaryUnit)
+        && (g.is_Atom()
+            || g.is_Function()
+                && !g.is_a(Tag::ExpBase)
+                && !g.is_Piecewise()
+                && g.expand(true, &Hints::default()) == *g)
 }
 
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
@@ -627,29 +777,28 @@ pub fn compogen(g_s: &[Expr], symbol: &Expr) -> Expr {
     hook_of("sympy.solvers", "compogen", &args)
 }
 
-/// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
-/// takes (`Order._eval_subs`). Of `c + x` or `c - x` with a finite `c`, and
+/// The solution of `e` for `x` where `solveset(e, x)` has one and it is
+/// plain to see. Of `c + x` or `c - x` with a finite `c`, and
 /// of `c + a/x` with a Symbol `c` and a Rational or imaginary `a`, there is
 /// just one.
-pub fn solveset_first(e: &Expr, x: &Expr) -> Expr {
-    let unknown = || -> ! { not_ported("solveset") };
+pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
     let (with_x, rest): (Vec<Expr>, Vec<Expr>) = e
         .add_args()
         .into_iter()
         .partition(|t| t.free_symbols().contains(x));
     let [term] = with_x.as_slice() else {
-        unknown();
+        return None;
     };
     let (rest, one) = (add(rest), s::one());
     let (a, power) = term.as_coeff_Mul(false);
     if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
-        return ops::mul(&ops::neg(&a), &rest);
+        return Some(ops::mul(&ops::neg(&a), &rest));
     }
     let a = ops::mul(term, x);
     if is_gaussian(&a) && rest.is_Symbol() {
-        return ops::div(&ops::neg(&a), &rest);
+        return Some(ops::div(&ops::neg(&a), &rest));
     }
-    unknown()
+    None
 }
 
 #[cfg(test)]
