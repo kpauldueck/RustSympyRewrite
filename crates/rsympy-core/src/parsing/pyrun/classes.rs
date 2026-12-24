@@ -62,7 +62,7 @@ impl PyClass {
         self.attributes.borrow().clone()
     }
 
-    fn own(&self, name: &str) -> Option<Obj> {
+    pub(super) fn own(&self, name: &str) -> Option<Obj> {
         let attributes = self.attributes.borrow();
         attributes
             .iter()
@@ -384,6 +384,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     }
     match o {
         Obj::Py(p) => Some(match &**p {
+            PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),

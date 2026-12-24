@@ -105,32 +105,84 @@ fn printer_target(name: &str) -> Option<String> {
     Some(format!("sympy.printing.{module}.{name}"))
 }
 
+/// `cls._nargs` of a class derived from Function: what
+/// `FunctionClass.__init__` found (its own `nargs`, the signature of `eval`,
+/// or what the class it derives from has).
+fn nargs(c: &Rc<PyClass>) -> Option<Vec<i64>> {
+    if classes::own_attribute(c, "_nargs").is_some() {
+        not_ported("a function class with _nargs of its own");
+    }
+    let int = |o: &Obj| match o {
+        Obj::Int(n) => n.as_i64(),
+        _ => None,
+    };
+    let of_base = function_class(base(c)?);
+    let eval = classes::own_attribute(c, "eval");
+    if let Some(v) = classes::own_attribute(c, "nargs") {
+        if c.own("nargs").is_none() && (eval.is_some() || of_base.is_some()) {
+            // (its objects have another `nargs` then)
+            not_ported("a function class with an inherited nargs and an eval");
+        }
+        let read = match &v {
+            Obj::None => return None,
+            Obj::Tuple(t) if !t.is_empty() => t.iter().map(int).collect(),
+            v => int(v).map(|n| vec![n]),
+        };
+        let Some(mut v): Option<Vec<i64>> = read else {
+            not_ported("a function class with this nargs");
+        };
+        v.sort_unstable();
+        v.dedup();
+        return Some(v);
+    }
+    let Some(eval) = eval else {
+        return of_base.and_then(|t| functions::head(t).class_nargs());
+    };
+    let Some(f) = function_of(&eval) else {
+        not_ported("an eval that is no function");
+    };
+    if f.takes_any() && of_base.is_none() {
+        return None;
+    }
+    let Some(n) = f.arity() else {
+        not_ported("the nargs of this eval");
+    };
+    Some(vec![n as i64])
+}
+
+/// `FunctionClass.nargs`.
+fn nargs_set(nargs: Option<Vec<i64>>) -> Obj {
+    match nargs {
+        Some(v) => {
+            let v = v.iter().map(|n| Obj::Int(Int::from(*n))).collect();
+            eval::call_global("FiniteSet", v, vec![])
+        }
+        None => dispatch::attribute(&eval::call_global("S", vec![], vec![]), "Naturals0"),
+    }
+}
+
+/// `cls.name` where the metaclass of the classes derived from Function
+/// defines it.
+pub(super) fn class_property(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+    let is_function = || base(c).is_some_and(|t| t == FUNCTION || function_class(t).is_some());
+    (name == "nargs" && is_function()).then(|| nargs_set(nargs(c)))
+}
+
 /// `Function.__new__` and `Application.__new__`.
 fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
     let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
     if !args.kw.is_empty() {
         not_ported("a function with other keywords");
     }
-    if ["nargs", "_nargs", "_should_evalf", "_eval_evalf"]
+    if ["_should_evalf", "_eval_evalf"]
         .iter()
         .any(|n| classes::own_attribute(c, n).is_some())
     {
-        not_ported("a function class with nargs or evalf of its own");
+        not_ported("a function class with evalf of its own");
     }
     let own_eval = classes::own_attribute(c, "eval");
     let head = function_class(target).map(functions::head);
-    let nargs = match (&own_eval, head) {
-        // (`nargs` comes from the signature of `eval`)
-        (Some(f), _) => match function_of(f) {
-            Some(f) => match f.arity() {
-                Some(n) => Some(vec![n as i64]),
-                None => not_ported("the nargs of this eval"),
-            },
-            None => not_ported("an eval that is no function"),
-        },
-        (None, Some(h)) => h.class_nargs(),
-        (None, None) => None,
-    };
+    let nargs = nargs(c);
     let n = args.pos.len();
     if let Some(v) = &nargs
         && !v.contains(&(n as i64))
@@ -161,13 +213,7 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
             return v;
         }
     }
-    let nargs = match nargs {
-        Some(v) => {
-            let v = v.iter().map(|n| Obj::Int(Int::from(*n))).collect();
-            eval::call_global("FiniteSet", v, vec![])
-        }
-        None => dispatch::attribute(&eval::call_global("S", vec![], vec![]), "Naturals0"),
-    };
+    let nargs = nargs_set(nargs);
     Obj::Inst(Instance::of(
         class.clone(),
         Obj::tuple(args),

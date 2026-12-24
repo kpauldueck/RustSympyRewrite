@@ -166,6 +166,11 @@ impl Function {
         (fixed && self.defaults.borrow().is_empty()).then(|| p.names.len().saturating_sub(1))
     }
 
+    /// Whether it has a `*args`.
+    fn takes_any(&self) -> bool {
+        self.params.vararg.is_some()
+    }
+
     /// `inspect.signature(f).parameters`.
     pub fn parameters(&self) -> Vec<String> {
         let p = &self.params;

@@ -555,24 +555,8 @@ fn same(got: &Json, want: &Json) -> bool {
         want.as_object().and_then(|o| o.iter().next()),
     ) {
         (Some((a, x)), Some((b, y))) if a == b && a == "obj" => {
-            let read = |v: &Json| {
-                let text = v[1].as_str().expect("text");
-                catch(|| {
-                    let o = testing::parse_obj(text)?;
-                    testing::with_sorted_terms(|| testing::encode_obj(&o))
-                })
-            };
-            if let (Ok(Some(p)), Ok(Some(q))) = (read(x), read(y)) {
-                return x[0] == y[0] && p == q;
-            }
-            if instance::is_instance(x[1].as_str().expect("a text")) {
-                let read = |v: &Json| {
-                    instance::forget();
-                    instance::parse(v[1].as_str().expect("a text"))
-                };
-                return x[0] == y[0] && catch(|| alike(&read(x), &read(y))).unwrap_or(false);
-            }
-            false
+            let text = |v: &Json| v[1].as_str().expect("a text").to_string();
+            x[0] == y[0] && same_text(&text(x), &text(y))
         }
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
             // (sorted by their text, and a class has more than one spelling)
@@ -595,7 +579,8 @@ fn same(got: &Json, want: &Json) -> bool {
                                 testing::encode(&x) == testing::encode(&y)
                             })
                     }
-                    _ => false,
+                    // (an object, or a function: no expression by itself)
+                    _ => same_text(x, y),
                 }
             }
             _ => false,
@@ -607,6 +592,24 @@ fn same(got: &Json, want: &Json) -> bool {
         },
         _ => false,
     }
+}
+
+/// [`same`] for the texts of two objects.
+fn same_text(x: &str, y: &str) -> bool {
+    let read = |text: &str| {
+        catch(|| {
+            let o = testing::parse_obj(text)?;
+            testing::with_sorted_terms(|| testing::encode_obj(&o))
+        })
+    };
+    if let (Ok(Some(p)), Ok(Some(q))) = (read(x), read(y)) {
+        return p == q;
+    }
+    let read = |text: &str| {
+        instance::forget();
+        instance::parse(text)
+    };
+    instance::is_instance(x) && catch(|| alike(&read(x), &read(y))).unwrap_or(false)
 }
 
 /// An event's keyword arguments in the order they were given, which
