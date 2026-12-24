@@ -403,7 +403,7 @@ pub fn lame_coefficients(this: &Expr) -> [Expr; 3] {
 }
 
 /// `equations(x1, x2, x3)[0]`, `[1]` and `[2]`.
-fn equations_at(l: &Expr, x: &[Expr; 3]) -> [Expr; 3] {
+pub(super) fn equations_at(l: &Expr, x: &[Expr; 3]) -> [Expr; 3] {
     let v = lambda::call(l, x);
     match v.args() {
         [a, b, c, ..] if v.is_cls(C::Tuple) => [a.clone(), b.clone(), c.clone()],

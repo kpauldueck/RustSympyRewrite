@@ -1628,8 +1628,8 @@
     491
   ],
   "polys/tests/test_polyclasses.py": [
-    19,
-    489
+    20,
+    490
   ],
   "polys/tests/test_polyfuncs.py": [
     5,
@@ -1700,8 +1700,8 @@
     250
   ],
   "printing/pretty/tests/test_pretty.py": [
-    131,
-    2802
+    134,
+    2813
   ],
   "printing/tests/test_c.py": [
     43,
@@ -1756,8 +1756,8 @@
     106
   ],
   "printing/tests/test_latex.py": [
-    156,
-    3534
+    157,
+    3536
   ],
   "printing/tests/test_maple.py": [
     34,
@@ -2305,7 +2305,7 @@
   ],
   "vector/tests/test_coordsysrect.py": [
     11,
-    737
+    743
   ],
   "vector/tests/test_dyadic.py": [
     2,
