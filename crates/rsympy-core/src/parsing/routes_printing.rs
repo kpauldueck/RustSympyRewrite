@@ -124,10 +124,16 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
 /// `p.doprint(expr, assign_to)`.
 pub(super) fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
     if matches!(expr, Obj::List(_) | Obj::Tuple(_))
-        && matches!(assign_to, Obj::None)
+        && !matches!(assign_to, Obj::List(_) | Obj::Tuple(_))
         && let list @ (P::List(_) | P::Tuple(_)) = code_list(expr)
     {
-        return py_from_obj(&p.doprint_list(&list));
+        return py_from_obj(&match assign_to {
+            Obj::None => p.doprint_list(&list),
+            // (what is assigned, a Basic, decides nothing)
+            to => {
+                p.doprint_assigned_list(&list, &target(&Obj::Expr(crate::numbers::s::zero()), to))
+            }
+        });
     }
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),

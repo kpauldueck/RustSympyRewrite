@@ -9,6 +9,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::printing::codeprinter::CodePrinter;
+use crate::printing::obj_from_py;
 
 use super::dispatch;
 use super::eval::{Args, type_error, type_name};
@@ -231,6 +232,23 @@ pub(super) fn call(p: &CodePrinter, name: &str, mut args: Args) -> Result<Obj, A
         }
     };
     Ok(match name {
+        "_print"
+            if matches!(
+                args.pos.as_slice(),
+                [Obj::Int(_)
+                    | Obj::Float(_)
+                    | Obj::Str(_)
+                    | Obj::Bool(_)
+                    | Obj::None
+                    | Obj::List(_)
+                    | Obj::Tuple(_)]
+            ) && args.kw.is_empty() =>
+        {
+            Obj::str(&p.print_any(&obj_from_py(&args.pos[0])))
+        }
+        "_print_int" if matches!(args.pos.as_slice(), [Obj::Int(_)]) && args.kw.is_empty() => {
+            Obj::str(&p.print_any(&obj_from_py(&args.pos[0])))
+        }
         "_print_math_func" => {
             let [e, nest, known] = args.bind(["expr", "nest", "known"], 1);
             let known = match known {

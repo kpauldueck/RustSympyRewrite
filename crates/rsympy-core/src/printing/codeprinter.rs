@@ -1102,7 +1102,12 @@ impl CodePrinter {
                         return self.doprint_loops(rhs, lhs);
                     }
                 }
-                "RCodePrinter._print_Assignment" | "RustCodePrinter._print_Assignment" => {
+                "RustCodePrinter._print_Assignment" => {
+                    if looped() {
+                        return self.doprint_loops(rhs, lhs);
+                    }
+                }
+                "RCodePrinter._print_Assignment" => {
                     if lhs.is_cls(C::MatrixSymbol) {
                         return self.print_matrix_assignment(lhs, rhs);
                     }

@@ -82,7 +82,6 @@ impl CodePrinter {
         let by_rows = |r: usize, c: usize| (0..r).flat_map(move |i| (0..c).map(move |j| (i, j)));
         let indices: Vec<(usize, usize)> = match self.language() {
             "C" | "C++" | "JavaScript" | "R" => by_rows(r, c).collect(),
-            "Rust" => not_ported("RustCodePrinter._traverse_matrix_indices"),
             "Fortran" => by_rows(c, r).map(|(j, i)| (i, j)).collect(),
             "GLSL" if self.flag("mat_transpose") => by_rows(c, r).collect(),
             "GLSL" => by_rows(r, c).collect(),

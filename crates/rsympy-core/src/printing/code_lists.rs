@@ -6,7 +6,16 @@ use super::Obj;
 use super::codeprinter::CodePrinter;
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::generated::ClassId as C;
 use crate::matrices::{Mat, MatClass};
+
+fn has_indexed(o: &Obj) -> bool {
+    match o {
+        Obj::Expr(e) => e.has_cls(C::IndexedBase),
+        Obj::List(v) | Obj::Tuple(v) => v.iter().any(has_indexed),
+        _ => false,
+    }
+}
 
 impl CodePrinter {
     /// `self.doprint(v)` for a `List` or a `Tuple` with one in it, given as
@@ -15,9 +24,30 @@ impl CodePrinter {
         self.finish(|| self.print_list_item(v))
     }
 
+    /// `self.doprint(v, assign_to)` for such a `List`, which is no Matrix.
+    pub fn doprint_assigned_list(&self, v: &Obj, assign_to: &Expr) -> Obj {
+        super::codeprinter::check_assignable(assign_to, &crate::numbers::s::zero());
+        let known = matches!(
+            self.find_method("Assignment"),
+            Some(
+                "CodePrinter._print_Assignment"
+                    | "RCodePrinter._print_Assignment"
+                    | "RustCodePrinter._print_Assignment"
+            )
+        );
+        if !known || assign_to.has_cls(C::IndexedBase) || has_indexed(v) {
+            not_ported("assigning this list");
+        }
+        self.finish(|| {
+            let sides = || (self.print(assign_to), self.print_list_item(v));
+            let (lhs, rhs) = self.base.nested(sides);
+            self.statement(format!("{lhs} = {rhs}"))
+        })
+    }
+
     fn print_list_item(&self, o: &Obj) -> String {
         let (name, items) = match o {
-            Obj::Expr(e) => return self.print(e),
+            Obj::Expr(e) => return self.print(&super::codeprinter::handle_unevaluated_expr(e)),
             Obj::List(v) => ("List", v),
             Obj::Tuple(v) => ("Tuple", v),
             o => not_ported(format!("a list with {o:?} as code")),
