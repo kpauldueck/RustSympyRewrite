@@ -1,7 +1,7 @@
 //! `matrices/inverse.py`.
 
-use super::domains::inv_dm;
 use super::determinant::IsZero;
+use super::domains::inv_dm;
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, simp, special};
 use crate::error::{ErrorKind, catch_any, raise};

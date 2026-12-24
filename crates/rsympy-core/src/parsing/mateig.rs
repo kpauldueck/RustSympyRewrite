@@ -80,11 +80,6 @@ fn function(f: Obj) -> impl Fn(&Expr) -> Expr {
     move |e| sympify_expr(&super::eval::call(&f, vec![Obj::Expr(e.clone())], vec![]))
 }
 
-/// `_simplify`, which SymPy compares by identity.
-fn is_sympy_simplify(o: &Obj) -> bool {
-    matches!(o, Obj::Entry(e) if e.target == "sympy.simplify.simplify.simplify")
-}
-
 /// Takes the options of `eigenvals` out of the keyword arguments and hands
 /// them on.
 fn with_options<T>(args: &mut Args, f: impl FnOnce(&mut Args, &mut EigenOptions) -> T) -> T {
@@ -157,7 +152,9 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
                 Some(Obj::Str(t)) => crate::symbol::symbol(&t),
                 Some(o) => sympify_expr(&o),
             };
-            let f = simplify.filter(|o| !is_sympy_simplify(o)).map(function);
+            let f = simplify
+                .filter(|o| !super::matobj_more::is_entry(o, "sympy.matrices.utilities._simplify"))
+                .map(function);
             let f = f.as_ref().map(|f| f as &dyn Fn(&Expr) -> Expr);
             Obj::Expr(m.charpoly(&x, f).expr())
         }

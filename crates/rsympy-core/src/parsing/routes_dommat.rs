@@ -174,6 +174,21 @@ fn mixed(o: &DomObj) -> bool {
     }
 }
 
+/// The matrix over QQ with the entries of a matrix over ZZ which are all of
+/// the type of QQ's.
+fn all_rational(m: &SDM) -> Option<SDM> {
+    let rational = |e: &El| matches!(e, El::Rat(_));
+    if !m.domain.is_zz() || m.map.values().next().is_none() {
+        return None;
+    }
+    if !m.map.values().all(|r| r.values().all(rational)) {
+        return None;
+    }
+    let mut m = m.clone();
+    m.domain = Dom::QQ;
+    Some(m)
+}
+
 /// [`ours`], where Python would compute with the entries.
 fn computed(o: &Obj) -> Option<DomObj> {
     let o = ours(o)?;
@@ -510,6 +525,18 @@ pub(super) fn of_matrix(m: &Mat) -> Obj {
 
 fn to_matrix(m: &DomainMatrix) -> Obj {
     matobj::wrap(Mat::from_rep(MatClass::Dense, crate::matrices::Sdm::new(m)))
+}
+
+/// `cls._fromrep(rep)`, for the matrices that `cls` itself makes.
+pub(super) fn from_rep(cls: MatClass, rep: &Obj) -> Obj {
+    let m = matrix_of(rep);
+    let k = m.domain();
+    if !(k.is_zz() || *k == Dom::QQ || k.is_exraw())
+        || !matches!(m.rep, crate::polys::matrices::Rep::Sparse(_))
+    {
+        not_ported("_fromrep of a dense matrix, or one over another domain");
+    }
+    matobj::wrap(Mat::from_rep(cls, crate::matrices::Sdm::new(&m)))
 }
 
 /// `DomainMatrix.from_Matrix(M, fmt, **kwargs)`.
@@ -1267,8 +1294,19 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     }
     // (`matmul` looks at the domains first)
     let other = args.pos.first().and_then(ours);
-    let refused = || name == "matmul" && other.as_ref().is_some_and(|b| b.domain() != o.domain());
-    if (mixed(&o) || other.as_ref().is_some_and(mixed)) && !refused() {
+    if name == "matmul" && other.as_ref().is_some_and(|b| b.domain() != o.domain()) {
+        raise(ErrorKind::DMDomainError, "Domain mismatch");
+    }
+    if let (Sparse(m), "rref") = (&o, name)
+        && let Some(m) = all_rational(m)
+    {
+        // (which does not ask the domain for anything)
+        none(&mut args);
+        let (mut r, pivots) = m.rref();
+        r.domain = Dom::ZZ;
+        return Ok(Obj::tuple(vec![sparse(r), numbers(pivots)]));
+    }
+    if mixed(&o) || other.as_ref().is_some_and(mixed) {
         computed(obj);
         computed(&args.pos[0]);
     }

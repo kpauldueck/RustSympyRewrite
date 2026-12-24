@@ -1541,7 +1541,7 @@ impl Dom {
 
 impl FiniteExtension {
     /// `FiniteExtension(Poly(modulus, symbol, domain=domain))` as a domain.
-    pub fn as_domain(modulus: &[El], symbol: Obj, domain: &Dom) -> Dom {
+    pub fn domain_of(modulus: &[El], symbol: Obj, domain: &Dom) -> Dom {
         Dom::Ext(Arc::new(FiniteExtension {
             domain: domain.clone(),
             modulus: crate::densetools::dup_monic(modulus, domain),

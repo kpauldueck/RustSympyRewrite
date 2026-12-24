@@ -796,6 +796,7 @@ pub(super) fn is_class_method(name: &str) -> bool {
         "vstack",
         "irregular",
         "companion",
+        "_fromrep",
     ]
     .contains(&name)
 }
@@ -895,6 +896,10 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         "companion" => {
             let [p] = args.bind(["poly"], 1);
             more::companion(cls, &required(p))
+        }
+        "_fromrep" => {
+            let [rep] = args.bind(["rep"], 1);
+            super::routes_dommat::from_rep(cls, &required(rep))
         }
         "from_dok" => {
             let [rows, cols, dok] = args.bind(["rows", "cols", "dok"], 3);
@@ -1716,7 +1721,12 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         }
         return Obj::None;
     }
-    if name == "replace" && args.kw.iter().any(|(k, _)| k == "map") || args.pos.len() > 2 {
+    if name == "replace" {
+        let mut given = args.kw.iter().filter(|(k, _)| k == "map").map(|(_, v)| v);
+        if given.next().or(args.pos.get(2)).is_some_and(Obj::truthy) {
+            return replace_with_map(m, &args);
+        }
+    } else if args.pos.len() > 2 {
         not_ported(format!(
             "the method {name} of a matrix with these arguments"
         ));
@@ -1751,6 +1761,33 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
             o => sympify_expr(&o),
         }
     }))
+}
+
+/// `M.replace(F, G, map=True)`: the matrix and all replacements.
+fn replace_with_map(m: &Mat, args: &Args) -> Obj {
+    let mut all: Vec<(Obj, Obj)> = Vec::new();
+    let new = m.applyfunc(&mut |e| {
+        let args = Args {
+            name: "replace".to_string(),
+            pos: args.pos.clone(),
+            kw: args.kw.clone(),
+        };
+        let v = calls::call_method(&Obj::Expr(e.clone()), "replace", args);
+        let Obj::Tuple(t) = &v else {
+            unreachable!("replace(map=True) gives a pair")
+        };
+        let Obj::Dict(d) = &t[1] else {
+            unreachable!("replace(map=True) gives a dict")
+        };
+        for (k, v) in d.borrow().iter() {
+            match all.iter_mut().find(|(old, _)| py_eq(old, k)) {
+                Some((_, old)) => *old = v.clone(),
+                None => all.push((k.clone(), v.clone())),
+            }
+        }
+        sympify_expr(&t[0])
+    });
+    Obj::tuple(vec![wrap(new), Obj::Dict(Rc::new(RefCell::new(all)))])
 }
 
 /// `_normalize_op_args` and the operation.

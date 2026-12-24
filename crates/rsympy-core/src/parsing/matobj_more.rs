@@ -26,8 +26,14 @@ pub(super) type ZeroFn = Box<dyn Fn(&Expr) -> Option<bool>>;
 /// A `simpfunc`.
 pub(super) type SimpFn = Box<dyn Fn(&Expr) -> Expr>;
 
-fn is_entry(o: &Obj, target: &str) -> bool {
+pub(super) fn is_entry(o: &Obj, target: &str) -> bool {
     matches!(o, Obj::Entry(e) if e.target == target)
+}
+
+/// `simplify`, or the `_simplify` of the matrices, which calls it.
+fn is_simplify(f: &Obj) -> bool {
+    is_entry(f, "sympy.simplify.simplify.simplify")
+        || is_entry(f, "sympy.matrices.utilities._simplify")
 }
 
 /// The function `iszerofunc=` names, or `None` for the default.
@@ -74,7 +80,7 @@ pub(super) fn optional_function(o: Option<Obj>) -> Option<SimpFn> {
 }
 
 fn call_simplify(f: Obj) -> SimpFn {
-    if is_entry(&f, "sympy.simplify.simplify.simplify") {
+    if is_simplify(&f) {
         return Box::new(simp::simplify);
     }
     Box::new(move |e| sympify_expr(&eval::call(&f, vec![Obj::Expr(e.clone())], vec![])))
@@ -254,6 +260,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     }
     let known = match target {
         "sympy.matrices.dense.randMatrix" => return Ok(rand_matrix(args)),
+        "sympy.matrices.utilities._simplify" => {
+            let [e] = args.bind(["expr"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            return Ok(Obj::Expr(simp::simplify(&e)));
+        }
         "sympy.matrices.matrixbase.DeferredVector" => {
             let Some(Obj::Str(name)) = args.pos.first() else {
                 return Err(args);
@@ -302,10 +313,6 @@ fn rand_matrix(mut args: Args) -> Obj {
     if given(prng).is_some_and(|p| p.truthy()) {
         not_ported("randMatrix with prng");
     }
-    let Some(seed) = given(seed) else {
-        not_ported("randMatrix without a seed");
-    };
-    let mut rng = PyRandom::new(&int(seed));
     let rows = size(r.expect("required"));
     let cols = given(c).map_or(rows, size);
     let symmetric = symmetric.is_some_and(|s| s.truthy());
@@ -315,6 +322,10 @@ fn rand_matrix(mut args: Args) -> Obj {
             format!("For symmetric matrices, r must equal c, but {rows} != {cols}"),
         );
     }
+    let Some(seed) = given(seed) else {
+        not_ported("randMatrix without a seed");
+    };
+    let mut rng = PyRandom::new(&int(seed));
     let (min, max) = (min.map_or(0.into(), int), max.map_or(99.into(), int));
     let mut places: Vec<usize> = (0..rows * cols).collect();
     let percent = percent.map_or(100.into(), int);
