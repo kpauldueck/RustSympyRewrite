@@ -241,7 +241,7 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     }
     if !matches!(
         name,
-        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "split"
+        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "realpath" | "split"
     ) {
         return None;
     }
@@ -250,6 +250,14 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     let file = Path::new(&path);
     Some(match name {
         "abspath" => Obj::str(&abspath(&path)),
+        "realpath" => {
+            let path = abspath(&path);
+            match Path::new(&path).canonicalize() {
+                Ok(real) => Obj::str(&real.to_string_lossy()),
+                // (a path that is not there may still have links in it)
+                Err(_) => not_ported("os.path.realpath of what is not there"),
+            }
+        }
         "basename" => Obj::str(split(&path).1),
         "dirname" => Obj::str(split(&path).0),
         "exists" => Obj::Bool(file.exists()),
@@ -267,7 +275,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "pathlib.Path" | "pathlib._local.Path" => {
             let [path] = args.bind(["path"], 1);
             let path = text(path);
-            if path.is_empty() || path.contains("//") || path.contains("/.") {
+            if path.is_empty() || path.contains("//") || path.split('/').any(|p| p == ".") {
                 not_ported("a Path that is written in another way");
             }
             Obj::Py(Rc::new(FilePath(path)))

@@ -58,6 +58,7 @@ thread_local! {
 }
 
 pub(super) fn reset() {
+    IMPORTED.take();
     let old = CONSTANTS.take();
     drop(old);
 }
@@ -213,6 +214,79 @@ fn kind_of(kind: crate::kind::Kind) -> Obj {
     Obj::Kind(std::rc::Rc::new(kind))
 }
 
+/// The modules that warn as they are imported: the message, the version and
+/// the page.
+const DEPRECATED: [(&str, &str, &str, &str); 7] = [
+    (
+        "sympy.core.compatibility",
+        "The sympy.core.compatibility submodule is deprecated.\n\nThis module was only ever intended for internal use. Some of the functions\nthat were in this module are available from the top-level SymPy namespace,\ni.e.,\n\n    from sympy import ordered, default_sort_key\n\nThe remaining were only intended for internal SymPy use and should not be used\nby user code.",
+        "1.10",
+        "deprecated-sympy-core-compatibility",
+    ),
+    (
+        "sympy.core.trace",
+        "sympy.core.trace is deprecated. Use sympy.physics.quantum.trace\ninstead.",
+        "1.10",
+        "sympy-core-trace-deprecated",
+    ),
+    (
+        "sympy.testing.randtest",
+        "The sympy.testing.randtest submodule is deprecated. Use sympy.core.random instead.",
+        "1.10",
+        "deprecated-sympy-testing-randtest",
+    ),
+    (
+        "sympy.utilities.pytest",
+        "The sympy.utilities.pytest submodule is deprecated. Use sympy.testing.pytest instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+    (
+        "sympy.utilities.randtest",
+        "The sympy.utilities.randtest submodule is deprecated. Use sympy.core.random instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+    (
+        "sympy.utilities.runtests",
+        "The sympy.utilities.runtests submodule is deprecated. Use sympy.testing.runtests instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+    (
+        "sympy.utilities.tmpfiles",
+        "The sympy.utilities.tmpfiles submodule is deprecated. Use sympy.testing.tmpfiles instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+];
+
+thread_local! {
+    /// Those of [`DEPRECATED`] that were imported before.
+    static IMPORTED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The warning of a module that is imported for the first time.
+fn warn_import(path: &str) {
+    let Some((path, message, version, page)) = DEPRECATED.iter().find(|d| d.0 == path) else {
+        return;
+    };
+    if IMPORTED.with_borrow(|i| i.contains(path)) {
+        return;
+    }
+    IMPORTED.with_borrow_mut(|i| i.push(path));
+    let warn = dispatch::object(
+        "sympy.utilities.exceptions.sympy_deprecation_warning",
+        false,
+    );
+    let kw = [
+        ("deprecated_since_version", *version),
+        ("active_deprecations_target", *page),
+    ];
+    let kw = kw.map(|(k, v)| (k.to_string(), Obj::str(v))).to_vec();
+    dispatch::call(&warn, vec![Obj::str(message)], kw);
+}
+
 /// `import path`: the module.
 pub(super) fn module(path: &str) -> Obj {
     if path == "pytest" {
@@ -231,6 +305,7 @@ pub(super) fn module(path: &str) -> Obj {
         }
         not_ported(format!("importing {path}"));
     }
+    warn_import(path);
     objects::module(path)
 }
 
@@ -243,6 +318,7 @@ pub(super) fn import_from(module: &str, name: &str) -> Obj {
     if !is_module(module) {
         return dispatch::attribute(&self::module(module), name);
     }
+    warn_import(module);
     member(module, name).unwrap_or_else(|| {
         raise(
             ErrorKind::ImportError,
@@ -257,6 +333,7 @@ pub(super) fn star(module: &str) -> Vec<&'static str> {
         self::module(module);
         unreachable!("no such module");
     };
+    warn_import(module);
     match &m.all {
         Some(all) => all.clone(),
         None => {

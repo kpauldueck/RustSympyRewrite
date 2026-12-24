@@ -1044,7 +1044,8 @@ fn dumps(o: &Obj, protocol: i64) -> Vec<u8> {
         raise(ErrorKind::ValueError, "pickle protocol must be <= 5");
     }
     if protocol < 2 {
-        if matches!(o, Obj::Expr(_)) {
+        let basic = matches!(o, Obj::Inst(i) if members::inherits(i.path(), "sympy.core.basic.Basic"));
+        if basic || matches!(o, Obj::Expr(_)) {
             raise(
                 ErrorKind::NotImplementedError,
                 "Only pickle protocol 2 or higher is supported by SymPy",
