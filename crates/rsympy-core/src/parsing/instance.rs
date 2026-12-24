@@ -296,6 +296,10 @@ impl Instance {
 
     /// `isinstance(self, cls)`, for the class's dotted path.
     pub fn is_instance(&self, path: &str) -> bool {
+        if let ObjClass::Python(c) = &self.class {
+            let class = super::dispatch::object(path, true);
+            return pyrun::issubclass(&pyrun::classes::object(c), &class);
+        }
         self.class.mro().any(|p| p == path)
     }
 

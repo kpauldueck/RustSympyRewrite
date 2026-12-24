@@ -372,6 +372,63 @@ pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
     obj.set(name, value);
 }
 
+// ---------------------------------------------------------------------------
+// what a class of Python code inherits from a class of the table
+
+/// The class of the table as the base of a class of Python code.
+pub(super) fn base_class(o: &Obj) -> Option<super::instance::ObjClass> {
+    let row = class_row(handled_class(o)?)?;
+    Some(super::instance::ObjClass::Known(row))
+}
+
+/// `super().name` for a member `name` of `base` and what is no method.
+pub(super) fn inherited(base: &super::instance::ObjClass, obj: &Rc<Inst>, name: &str) -> Obj {
+    let Some((owner, member)) = base.lookup(name) else {
+        not_ported(format!("the attribute {name} of a {}", base.name()))
+    };
+    match member {
+        Member::Property => owner_area(owner)
+            .and_then(|a| (a.property)(owner, name, obj))
+            .unwrap_or_else(|| missing(owner, name)),
+        Member::Slot => obj.attr(name),
+        Member::Field(_) => not_ported("a class derived from a named tuple"),
+        m => value(owner, name, m),
+    }
+}
+
+/// `super().name(*args)`.
+pub(super) fn call_inherited(
+    base: &super::instance::ObjClass,
+    obj: &Rc<Inst>,
+    name: &str,
+    mut args: Args,
+) -> Obj {
+    args.name = name.to_string();
+    match base.lookup(name) {
+        Some((owner, Member::Method)) => owner_area(owner)
+            .and_then(|a| (a.method)(owner, name, obj, &mut args))
+            .unwrap_or_else(|| missing(owner, name)),
+        Some((owner, _)) => missing(owner, name),
+        None => missing(base.name(), name),
+    }
+}
+
+/// `obj.name = value`, if `name` is a property of `base`.
+pub(super) fn set_inherited(
+    base: &super::instance::ObjClass,
+    obj: &Rc<Inst>,
+    name: &str,
+    value: &Obj,
+) -> bool {
+    let Some((owner, Member::Property)) = base.lookup(name) else {
+        return false;
+    };
+    owner_area(owner)
+        .and_then(|a| (a.set_property)(owner, name, obj, value))
+        .unwrap_or_else(|| missing(owner, &format!("{name} = ...")));
+    true
+}
+
 /// `type(obj)`.
 pub(super) fn class_of(obj: &Rc<Inst>) -> Obj {
     obj.class()

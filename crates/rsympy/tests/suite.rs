@@ -533,6 +533,11 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        // (inside another value: what it gives first)
+        Obj::Iter(it) => {
+            let first: Vec<Json> = (0..50).map_while(|_| it.next()).map(|x| encode(&x)).collect();
+            json!({"iter": first, "done": first.len() < 50})
+        }
         o => match testing::encode_obj(o) {
             Some((kind, text)) => json!({"obj": [kind, text]}),
             None => unported(format!("the answer {o:?}")),
@@ -691,11 +696,11 @@ fn same(got: &Json, want: &Json) -> bool {
             && want.get("error").is_none()
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
-    // (a view of a dict is a list of its items here)
+    // (a view of a dict is a list of its items here, a generator its items)
     if let Some(y) = want.get("obj")
-        && y[0]
-            .as_str()
-            .is_some_and(|c| c.starts_with("builtins.dict_"))
+        && y[0].as_str().is_some_and(|c| {
+            c.starts_with("builtins.dict_") || c == "builtins.generator" && got.get("iter").is_some()
+        })
     {
         let view = || encode(&testing::parse_object(y[1].as_str().expect("a text")));
         return catch(view).is_ok_and(|y| same(got, &y));

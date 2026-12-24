@@ -307,6 +307,11 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
         _ => None,
     };
     match (path, get("name")) {
+        ("sympy.physics.quantum.grover.OracleGateFunction", _) => {
+            let f = get("function").unwrap_or_else(|| unknown());
+            let id = crate::parsing::pyrun::nodes::keep(f);
+            Expr::make(C::OracleGateFunction, Data::Function(id), args)
+        }
         ("sympy.polys.rootoftools.RootSum", _) => {
             let (Some(p), Some(Obj::Expr(fun)), Some(Obj::Bool(auto))) =
                 (get("poly").and_then(poly), get("fun"), get("auto"))
