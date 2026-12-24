@@ -30,12 +30,13 @@ import sys
 import types
 
 import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
-import docs_examples
-import fuzz
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "suite"))
+import codec  # noqa: E402  (before docs_examples loads numpy)
+import docs_examples  # noqa: E402
+import fuzz  # noqa: E402
 
 del sys.modules["pytest"]  # (docs_examples hides it)
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "suite"))
-import codec  # noqa: E402
 
 BASELINE = pathlib.Path(__file__).with_name("direct_baseline.json")
 LEFT_OUT = {"XFAIL", "SKIP", "slow", "tooslow", "nocache_fail"}
