@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::parsing::ast::{self, Kind, N};
 use crate::parsing::calls;
 use crate::parsing::dispatch;
@@ -25,7 +25,7 @@ use crate::relational::CmpOp;
 
 use super::predicates;
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
-use super::{class_nodes, derived, matrices, multidispatch, values};
+use super::{class_nodes, derived, library, matrices, multidispatch, values};
 use crate::parsing::printers;
 
 /// A class made by a `class` statement.
@@ -62,6 +62,22 @@ pub(crate) fn singleton(name: &str) -> Option<Obj> {
 }
 
 impl PyClass {
+    /// `cls.__name__`.
+    pub(super) fn shown_name(&self) -> Rc<str> {
+        match self.own("__name__") {
+            Some(Obj::Str(s)) => s,
+            _ => Rc::from(self.name.as_str()),
+        }
+    }
+
+    /// Its dotted path if it is a class of SymPy that runs from its source.
+    pub(crate) fn path_in_sympy(&self) -> Option<String> {
+        match self.outer.own("__name__") {
+            Some(Obj::Str(m)) if m.starts_with("sympy.") => Some(format!("{m}.{}", self.name)),
+            _ => None,
+        }
+    }
+
     /// What the bodies of the methods look up outside of the class.
     pub fn later(&self) -> Vec<(String, Obj)> {
         let first = self.source.as_ref().map_or(&[][..], |s| &s.1);
@@ -185,12 +201,64 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         outer: code.0.clone(),
         singleton,
     });
+    // FunctionClass.__init__
+    let method = |f: &Obj| matches!(f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)));
+    if made.own("eval").is_some_and(|f| !method(&f))
+        && (mro(&made).iter()).any(|b| {
+            matches!(b, Obj::Entry(e)
+                if e.target == "sympy.core.function.Function" || eval::application_class(b).is_some())
+        })
+    {
+        type_error(
+            "eval on Function subclasses should be a class method (defined with @classmethod)",
+        );
+    }
     if singleton {
         SINGLETONS.with_borrow_mut(|s| s.push((made.clone(), None)));
     }
     *scope.class.borrow_mut() = Some(made.clone());
     mro(&made); // (which can fail)
+    if made
+        .bases
+        .iter()
+        .any(|b| matches!(b, Obj::Entry(e) if e.target == "enum.Enum"))
+    {
+        make_members(&made);
+    }
     Obj::Run(Rc::new(PyObj::Class(made)))
+}
+
+/// Makes the values in the body of an `Enum` its members.
+fn make_members(c: &Rc<PyClass>) {
+    let class = object(c);
+    let value = |v: &Obj| !matches!(v, Obj::Lambda(_) | Obj::Run(_) | Obj::Method(_));
+    let members: Vec<(String, Obj)> = c
+        .attributes
+        .borrow()
+        .iter()
+        .filter(|(n, v)| !n.starts_with('_') && value(v))
+        .map(|(n, v)| {
+            let attributes = vec![
+                ("name", Obj::str(n)),
+                ("value", v.clone()),
+                ("_name_", Obj::str(n)),
+                ("_value_", v.clone()),
+            ];
+            let member = Instance::of(class.clone(), Obj::None, attributes);
+            (n.clone(), Obj::Inst(member))
+        })
+        .collect();
+    let mut attributes = c.attributes.borrow_mut();
+    for name in ["__repr__", "__str__"] {
+        if attributes.iter().all(|(n, _)| n != name) {
+            attributes.push((name.to_string(), library::enum_method(name)));
+        }
+    }
+    for (name, member) in members {
+        if let Some(slot) = attributes.iter_mut().find(|(n, _)| *n == name) {
+            slot.1 = member;
+        }
+    }
 }
 
 /// The class object of a [`PyClass`].
@@ -345,7 +413,8 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if OBJECT.contains(&name) {
         return true;
     }
-    if e.target == "builtins.object" || values::EMPTY.contains(&e.target) {
+    // (`name` and `value` are kept with each member)
+    if matches!(e.target, "builtins.object" | "enum.Enum") || values::EMPTY.contains(&e.target) {
         return false;
     }
     if let Some(has) = values::plain_has(e.target, name) {
@@ -579,6 +648,13 @@ fn no_attribute(o: &Obj, name: &str) -> ! {
 
 /// `obj.name` for the interpreter's objects.
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    if let Obj::Inst(i) = o
+        && matches!(name, "args" | "__class__")
+        && class_of(o).is_none()
+        && super::is_exception(&i.class())
+    {
+        return Some(if name == "args" { i.base() } else { i.class() });
+    }
     if let Some(c) = class_of(o) {
         let set_on_object = || match o {
             Obj::Inst(i) => i.find(name),
@@ -708,11 +784,12 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             _ => not_ported(format!("the attribute {name} of a {}", p.type_name())),
         }),
         Obj::Lambda(f) => Some(match name {
-            "__name__" | "__qualname__" => (f.attribute(name)).unwrap_or_else(|| Obj::str(&f.name)),
+            "__name__" | "__qualname__" => f.attribute(name).unwrap_or_else(|| Obj::str(&f.name)),
             _ => {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
+                    None if name == "__doc__" => f.doc(),
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))
                     }
@@ -728,6 +805,12 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 }
                 _ => None,
             }
+        }
+        Obj::Entry(e)
+            if name == "_constructor_postprocessor_mapping"
+                && e.target == "sympy.core.basic.Basic" =>
+        {
+            Some(super::nodes::postprocessors())
         }
         // a function of SymPy's
         Obj::Entry(e)
@@ -811,17 +894,43 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        o if let Some(module) = crate::parsing::objects::module_name(o) => {
+            not_ported(format!("setting {module}.{name}"));
+        }
         o if crate::parsing::core::mpctx::set_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             predicates::set_q_attribute(name, v);
         }
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
+        Obj::Entry(e)
+            if name == "print_cyclic"
+                && e.target == "sympy.combinatorics.permutations.Permutation" =>
+        {
+            let v = (!matches!(v, Obj::None)).then(|| v.truthy());
+            crate::ctx::permutation_print_cyclic().set(v);
+        }
+        Obj::Entry(e) if e.target.ends_with(".global_parameters") && name == "evaluate" => {
+            crate::ctx::set_evaluate(v.truthy());
+        }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
         }
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_str" => {
             functions::set_prime(v);
         }
+        // (it has slots)
+        Obj::Expr(e) if e.is_cls(C::Basic) => raise(
+            ErrorKind::AttributeError,
+            format!("'Basic' object has no attribute '{name}'"),
+        ),
+        // (a property without a setter)
+        Obj::Expr(_) if name.starts_with("is_") => raise(
+            ErrorKind::AttributeError,
+            format!(
+                "property '{name}' of '{}' object has no setter",
+                type_name(o)
+            ),
+        ),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)
@@ -907,6 +1016,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
         "builtins.object" => Obj::None,
+        _ if super::is_exception(base) => Obj::tuple(std::mem::take(&mut args.pos)),
         NOT_ITERABLE if args.pos.is_empty() && args.kw.is_empty() => Obj::None,
         // (object.__new__, as `find` finds no other in the table)
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
@@ -958,7 +1068,9 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
             // object.__init__ and the like
             Obj::Method(m) => match (&m.0, m.1.as_str()) {
                 (Obj::Entry(e), "__init__")
-                    if e.target == "builtins.object" || eval::basic_class(e).is_some() =>
+                    if e.target == "builtins.object"
+                        || super::is_exception(&m.0)
+                        || eval::basic_class(e).is_some() =>
                 {
                     Obj::None
                 }
@@ -1074,7 +1186,9 @@ fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
             };
             protocol::call_inherited(&base, i, "__init__", args);
         }
-        _ => {}
+        // (`list` and `dict`: the others are made by `__new__`)
+        Found::Outside(_) => drop(values::method(&made, "__init__", args.pos, args.kw)),
+        Found::Nothing => {}
     }
     made
 }
@@ -1199,7 +1313,7 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
 
 /// Calls the special method `name` of `o`, if its class has it: `None` if
 /// not, or if it returns `NotImplemented`.
-fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
+pub(in crate::parsing) fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
     let c = class_of(o)?;
     let v = match find(&c, name, None) {
         Found::Own(Obj::None) => return None,
@@ -1207,7 +1321,9 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
             let f = bound(f, o, &object(&c));
             eval::call(&f, args, vec![])
         }
-        Found::Outside(Obj::Entry(e)) if e.target == "builtins.object" => return None,
+        Found::Outside(Obj::Entry(e)) if matches!(e.target, "builtins.object" | "enum.Enum") => {
+            return None;
+        }
         Found::Outside(b) if matrices::is_part(&b) => {
             matrices::call(name, o, super::arguments(name, args))
         }
@@ -1313,6 +1429,15 @@ pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
     if has("_sympy_") {
         return special(o, "_sympy_", vec![]);
     }
+    if let Some(v) = crate::parsing::modules::converter_for(&mro(&c)) {
+        return Some(eval::call(&v, vec![o.clone()], vec![]));
+    }
+    // (the converters of `dict`, `tuple`, `set` and `frozenset`)
+    if let Obj::Inst(i) = o
+        && let base @ (Obj::Dict(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::FrozenSet(_)) = i.base()
+    {
+        return Some(base);
+    }
     ["__float__", "__index__", "__int__"]
         .into_iter()
         .find(|n| has(n))
@@ -1349,6 +1474,9 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
     if let Some(v) = values::value(other)
         && !matches!(o, Obj::Expr(e) if eval::is_plain(e))
         && (c.is_basic() || !matches!(o, Obj::Expr(_)))
+        // (a number has no operator for these, so the reflected one is asked)
+        && !(matches!(o, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Complex(..))
+            && matches!(v, Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_)))
     {
         return Some(v);
     }
@@ -1364,7 +1492,16 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
             if !matches!(find(&c, "_op_priority", None), Found::Nothing) {
                 not_ported(format!("an operator of a {} on a {}", type_name(o), c.name));
             }
-            return converted(other);
+            // (the operators of an Expr take only another)
+            let not_expr = |v: &Obj| {
+                e.is_a(Tag::Expr)
+                    && match v {
+                        Obj::Expr(v) => !v.is_a(Tag::Expr),
+                        Obj::Dict(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::FrozenSet(_) => true,
+                        _ => false,
+                    }
+            };
+            return converted(other).filter(|v| !not_expr(v));
         }
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Complex(..) | Obj::None => true,
         Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) => {
@@ -1625,7 +1762,18 @@ pub(super) fn plain_format(o: &Obj) -> bool {
 /// `str(o)` and `repr(o)`, `len(o)`, `int(o)`, ...
 pub(crate) fn builtin(name: &str, o: &Obj) -> Option<Obj> {
     let c = class_of(o)?;
+    // (the containers' `__str__` is that of `object`: `repr(self)`)
+    let own_repr = || matches!(find(&c, "__repr__", None), Found::Own(_));
+    let containers = ["list", "tuple", "dict", "set", "frozenset"];
     let methods: &[&str] = match name {
+        "str"
+            if let Found::Outside(Obj::Entry(e)) = find(&c, "__str__", None)
+                && let Some(b) = e.target.strip_prefix("builtins.")
+                && containers.contains(&b)
+                && own_repr() =>
+        {
+            &["__repr__"]
+        }
         "str" => &["__str__", "__repr__"],
         "repr" => &["__repr__"],
         "len" => &["__len__"],

@@ -9,6 +9,7 @@ use crate::generated::ClassId as C;
 use crate::integrals::laplace;
 use crate::integrals::transforms::{self, Answer, TransformHints, gammas, is_transform};
 use crate::matrices::Mat;
+use crate::numbers::s;
 use crate::parsing::eval::{Args, sympify_expr, type_name};
 use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
@@ -17,7 +18,37 @@ use crate::parsing::routes::{basic, expr, expr_items, exprs, flag, given, pair, 
 
 use super::Method;
 
-pub(super) const METHODS: &[Method] = &[("doit", is_transform), ("rewrite", is_transform)];
+pub(super) const METHODS: &[Method] = &[
+    ("doit", is_transform),
+    ("rewrite", is_transform),
+    ("a", has_factors),
+    ("b", has_factors),
+];
+
+/// Whether it has the methods `a` and `b`: the factors of the kernel
+/// `a*K(b*x*k)`.
+fn has_factors(e: &Expr) -> bool {
+    factors(e.cls()).is_some()
+}
+
+fn factors(cls: C) -> Option<[fn() -> Obj; 2]> {
+    let of_sine: [fn() -> Obj; 2] = [
+        || {
+            let sqrt = |e: &Expr| functions::misc::sqrt(e, None);
+            expr(sqrt(&Expr::integer(2)) / sqrt(&s::pi()))
+        },
+        || expr(s::one()),
+    ];
+    Some(match cls {
+        C::FourierTransform => [|| Obj::Int(1.into()), || expr(Expr::integer(-2) * s::pi())],
+        C::InverseFourierTransform => [|| Obj::Int(1.into()), || expr(Expr::integer(2) * s::pi())],
+        C::SineTransform
+        | C::InverseSineTransform
+        | C::CosineTransform
+        | C::InverseCosineTransform => of_sine,
+        _ => return None,
+    })
+}
 
 fn answer(a: Answer) -> Obj {
     match a {
@@ -311,6 +342,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             [Obj::Str(rule)] if args.kw.is_empty() => expr(e.rewrite(rule)),
             _ => not_ported("the method rewrite with these arguments"),
         };
+    }
+    if let ("a" | "b", Some([a, b])) = (name, factors(e.cls())) {
+        let [] = args.bind([], 0);
+        return if name == "a" { a() } else { b() };
     }
     let h = hints(&mut args);
     if !matches!(e.cls(), C::LaplaceTransform | C::InverseLaplaceTransform) && !args.kw.is_empty() {

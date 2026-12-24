@@ -208,6 +208,31 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     if let Obj::SubsSet(s) = o {
         let pair = |(k, v): (&Expr, &Expr)| (expr(k.clone()), expr(v.clone()));
         let items = s.vars.iter().map(pair);
+        let set = |s| Obj::SubsSet(std::rc::Rc::new(s));
+        match name {
+            "do_subs" => {
+                let [e] = args.bind(["e"], 1);
+                return Ok(expr(s.do_subs(&eval::sympify_expr(&required(e)))));
+            }
+            "meets" | "union" => {
+                let [s2, exps] = args.bind(["s2", "exps"], 1);
+                let Some(Obj::SubsSet(s2)) = s2 else {
+                    not_ported(format!("SubsSet.{name} with what is no SubsSet"))
+                };
+                if name == "meets" {
+                    return Ok(Obj::Bool(s.meets(&s2)));
+                }
+                let exps = exps.filter(|e| !matches!(e, Obj::None));
+                let exps = exps.map(|e| eval::sympify_expr(&e));
+                let (both, exps) = s.union(&s2, exps.as_ref());
+                return Ok(Obj::tuple(vec![set(both), exps.map_or(Obj::None, expr)]));
+            }
+            "copy" => {
+                let [] = args.bind([], 0);
+                return Ok(set((**s).clone()));
+            }
+            _ => {}
+        }
         return Ok(Obj::list(match name {
             "keys" => items.map(|p| p.0).collect(),
             "values" => items.map(|p| p.1).collect(),

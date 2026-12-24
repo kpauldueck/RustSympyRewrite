@@ -625,7 +625,7 @@ impl LatexPrinter {
             }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                if self.settings.perm_cyclic {
+                if crate::ctx::print_cyclic(self.settings.perm_cyclic) {
                     return perm::cycles_latex(a);
                 }
                 perm::array_latex(a)

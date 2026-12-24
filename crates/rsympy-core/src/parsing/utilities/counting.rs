@@ -521,7 +521,7 @@ fn function(path: &str, args: &mut Args) -> Option<Obj> {
             let n = required(args.bind(["n"], 1)[0].take());
             let v = histogram(&n);
             if !matches!(n, Obj::Dict(_)) && v.iter().any(|&i| i != v[0]) {
-                not_ported("the order of a set");
+                crate::error::needs_set_order("the order of a set");
             }
             let last = [v.len() as i64, v.iter().sum()];
             let v = v.into_iter().chain(last).map(|i| Obj::Int(Int::from(i)));

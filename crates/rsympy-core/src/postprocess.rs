@@ -46,6 +46,7 @@ fn unported(e: &Expr) -> Option<Expr> {
 
 /// `cls._exec_constructor_postprocessors(obj)`.
 pub(crate) fn exec(obj: Expr) -> Expr {
+    let obj = crate::parsing::pyrun::postprocess(obj);
     if !obj.args().iter().any(|a| a.info().area) {
         return obj;
     }

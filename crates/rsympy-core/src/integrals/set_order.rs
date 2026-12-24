@@ -8,7 +8,7 @@
 
 use std::cell::Cell;
 
-use crate::error::{SympyError, catch, not_ported, reraise};
+use crate::error::{SympyError, catch, needs_set_order, not_ported, reraise};
 
 thread_local! {
     /// Inside [`in_both_orders`]: which order to take, and whether one was
@@ -28,7 +28,8 @@ impl Drop for Restore {
 /// whether to take the one of the reversed order.
 pub(crate) fn take_reversed(what: &str) -> bool {
     let Some((reversed, _)) = ORDER.get() else {
-        not_ported(format!("{what}: the answer depends on the order of a set"))
+        needs_set_order(format!("{what}: the answer depends on the order of a set"));
+        return false;
     };
     ORDER.set(Some((reversed, true)));
     reversed

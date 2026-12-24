@@ -344,6 +344,12 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "is_iterable" => return Some(fuzzy(sets::is_iterable(e))),
         _ => {}
     }
+    let singleton = |c: C| Some(expr(sets::singleton(c).expect("a singleton")));
+    match (name, e.cls()) {
+        ("identity", C::Union) | ("zero", C::Intersection) => return singleton(C::EmptySet),
+        ("zero", C::Union) | ("identity", C::Intersection) => return singleton(C::UniversalSet),
+        _ => {}
+    }
     if is(&[C::Interval, C::Reals]) {
         return match name {
             "start" | "left" | "_inf" => Some(expr(sets::start(e))),
@@ -487,12 +493,16 @@ pub(super) fn gives_items(e: &Expr) -> bool {
 
 /// `list(e)`, for a set that ends.
 pub(super) fn items(e: &Expr) -> Vec<Obj> {
-    let ends = |e: &Expr| sets::is_finite_set(e) == Some(true);
-    let ends = match e.cls() {
-        C::ImageSet => e.args()[1..].iter().all(ends),
-        C::PowerSet => ends(e.arg(0)),
-        _ => ends(e),
-    };
+    fn ends(e: &Expr) -> bool {
+        match e.cls() {
+            _ if sets::is_finite_set(e) == Some(true) => true,
+            C::ImageSet => e.args()[1..].iter().all(ends),
+            C::PowerSet | C::Complement => ends(e.arg(0)),
+            C::SymmetricDifference => e.args().iter().all(ends),
+            _ => false,
+        }
+    }
+    let ends = ends(e);
     // (`is_iterable` is false for a Range without end, which has an `iter`)
     let endless = e.is_cls(C::Range)
         && range::size(e).is_cls(C::Infinity)

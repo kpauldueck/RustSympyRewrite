@@ -5,7 +5,7 @@ use crate::basic::Pattern;
 use crate::error::catch_kind;
 
 /// `validate_matmul_integer(*args)`.
-fn validate(args: &[Expr]) {
+pub(crate) fn validate(args: &[Expr]) {
     for w in args.windows(2) {
         let (i, j) = (cols(&w[0]), rows(&w[1]));
         if i.is_Integer() && j.is_Integer() && i != j {
@@ -62,14 +62,14 @@ pub fn as_coeff_mmul(e: &Expr) -> (Expr, Expr) {
 }
 
 /// `newmul(*args)`.
-fn newmul(factor: Expr, mut args: Vec<Expr>) -> Expr {
+pub fn newmul(factor: Expr, mut args: Vec<Expr>) -> Expr {
     if factor != s::one() {
         args.insert(0, factor);
     }
     raw(C::MatMul, args)
 }
 
-fn distribute_monom(e: &Expr) -> Expr {
+pub fn distribute_monom(e: &Expr) -> Expr {
     let [a, b] = e.args() else {
         return e.clone();
     };
@@ -106,7 +106,7 @@ pub fn remove_ids(e: &Expr) -> Expr {
     newmul(factor, r.args().to_vec())
 }
 
-fn combine_one_matrices(e: &Expr) -> Expr {
+pub fn combine_one_matrices(e: &Expr) -> Expr {
     let (mut factor, args) = as_coeff_matrices(e);
     let mut out = vec![args[0].clone()];
     for b in &args[1..] {
@@ -208,7 +208,7 @@ pub fn factor_in_front(e: &Expr) -> Expr {
     newmul(factor, m)
 }
 
-fn combine_permutations(e: &Expr) -> Expr {
+pub fn combine_permutations(e: &Expr) -> Expr {
     match e.args().len() {
         0 | 1 => e.clone(),
         _ => mat_mul(super::permutation::combine(e.args())),

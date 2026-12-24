@@ -1,7 +1,7 @@
 //! `linear_coeffs`, `linear_eq_to_matrix` and `linsolve`.
 
 use rsympy_core::basic::{SubsArgs, subs};
-use rsympy_core::error::{ErrorKind, catch_any, not_ported, raise};
+use rsympy_core::error::{ErrorKind, catch_any, needs_set_order, not_ported, raise};
 use rsympy_core::expr::Expr;
 use rsympy_core::linear::lin_eq2dict;
 use rsympy_core::numbers::s;
@@ -213,7 +213,7 @@ pub fn linsolve_dict(eqs: &[Expr], syms: &[Expr]) -> Option<PyDict<Expr, Expr>> 
     let sol = need::linsolve_sparse(&eqs.iter().map(split).collect::<Vec<_>>(), syms)?;
     if sol.values().filter(|v| **v == s::zero()).count() > 1 {
         // (it adds the symbols that are 0 as a set gives them)
-        not_ported("_linsolve: the order of a set of symbols");
+        needs_set_order("_linsolve: the order of a set of symbols");
     }
     Some(sol)
 }

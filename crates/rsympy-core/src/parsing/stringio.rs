@@ -140,6 +140,10 @@ impl PyObject for StringIO {
                 args.bind([], 0);
                 Obj::Int((self.at.get() as i64).into())
             }
+            "flush" => {
+                args.bind([], 0);
+                Obj::None
+            }
             _ => not_ported(format!("StringIO.{name}")),
         }
     }

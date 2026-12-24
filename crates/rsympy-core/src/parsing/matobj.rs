@@ -13,7 +13,7 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, catch, not_ported, raise};
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::matrices::operators::{self, Operand};
 use crate::matrices::properties::Ord;
 use crate::matrices::{Mat, MatClass, expressions as mex, reductions, sdm, simp, special};
@@ -884,7 +884,18 @@ fn full(m: &Mat) -> Smat {
         .collect()
 }
 
-/// The class methods; `None` for a name that is none.
+/// Whether `target.name(*matrices)` of a base class of matrices is one of
+/// [`class_method`].
+pub(super) fn is_base_method(target: &str, name: &str) -> bool {
+    matches!(
+        target,
+        "sympy.matrices.matrixbase.MatrixBase"
+            | "sympy.matrices.repmatrix.RepMatrix"
+            | "sympy.matrices.dense.DenseMatrix"
+            | "sympy.matrices.sparse.SparseRepMatrix"
+    ) && matches!(name, "hstack" | "vstack" | "orthogonalize")
+}
+
 /// Whether [`class_method`] knows `name`.
 pub(super) fn is_class_method(name: &str) -> bool {
     [
@@ -903,6 +914,7 @@ pub(super) fn is_class_method(name: &str) -> bool {
     .contains(&name)
 }
 
+/// The class methods; the arguments again for a name that is none.
 fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> {
     let target = |args: &mut Args| match given(args.take("cls")) {
         Some(Obj::Entry(e)) if matrix_class(e.target).is_some() => {
@@ -1063,6 +1075,24 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(cls) = matrix_class(target) {
         return Ok(new(cls, args));
+    }
+    match target {
+        "sympy.matrices.matrixbase.a2idx" | "sympy.matrices.common.a2idx" => {
+            let [j, n] = args.bind(["j", "n"], 1);
+            let j = j.expect("required");
+            return Ok(match given(n) {
+                Some(n) => int(a2idx(&j, whole(&n).max(0) as usize)),
+                None => match index(&j) {
+                    Some(i) => Obj::Int(i),
+                    None => raise(ErrorKind::IndexError, format!("Invalid index a[{j:?}]")),
+                },
+            });
+        }
+        "sympy.matrices.immutable.sympify_matrix" => {
+            let [m] = args.bind(["arg"], 1);
+            return Ok(wrap(mat_arg(&required(m), "sympify_matrix").as_immutable()));
+        }
+        _ => {}
     }
     let Some(name) = target.strip_prefix("sympy.matrices.dense.") else {
         return Err(args);
@@ -1679,7 +1709,7 @@ const ELEMENTWISE: [&str; 14] = [
     "together",
 ];
 
-const METHODS: [&str; 120] = [
+const METHODS: [&str; 121] = [
     "LDLdecomposition",
     "LDLsolve",
     "LUdecomposition",
@@ -1751,6 +1781,7 @@ const METHODS: [&str; 120] = [
     "inverse_LU",
     "inverse_QR",
     "irregular",
+    "key2ij",
     "is_anti_symmetric",
     "is_diagonal",
     "is_symbolic",
@@ -1839,7 +1870,10 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
         kw: kwargs,
     };
     if let Obj::Entry(e) = o {
-        let cls = matrix_class(e.target).expect("a matrix class");
+        // (a base class: what the arguments are says the rest)
+        let cls = matrix_class(e.target)
+            .or_else(|| args.pos.first().and_then(matrix).map(|m| m.cls))
+            .unwrap_or(MatClass::Dense);
         return class_method(cls, name, args).unwrap_or_else(|mut args| {
             // `Matrix.solve(A, b)` is `A.solve(b)`
             if !args.pos.first().is_some_and(is_matrix) {
@@ -2207,6 +2241,31 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "copy" => {
             none(&mut args);
             wrap(m.clone())
+        }
+        "key2ij" => {
+            let [key] = args.bind(["key"], 1);
+            let key = required(key);
+            let (rows, cols) = m.shape();
+            match (sequence(&key), &key) {
+                (Some(k), _) => {
+                    let Ok([i, j]) = <[Obj; 2]>::try_from(k) else {
+                        type_error("key must be a sequence of length 2");
+                    };
+                    let at = |o: Obj, n: usize| match o {
+                        Obj::Slice(_) => o,
+                        o => int(a2idx(&o, n)),
+                    };
+                    Obj::list(vec![at(i, rows), at(j, cols)])
+                }
+                (None, Obj::Slice(sl)) => {
+                    let (a, b, _) = slice_indices(sl, rows * cols);
+                    Obj::tuple([a, b].map(|i| Obj::Int(Int::from(i))).to_vec())
+                }
+                _ => {
+                    let n = a2idx(&key, rows * cols);
+                    Obj::tuple(vec![int(n / cols), int(n % cols)])
+                }
+            }
         }
         "as_immutable" => {
             none(&mut args);
@@ -2654,6 +2713,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "multiply" | "rmultiply" => {
             let [b, dps] = args.bind(["other", "dotprodsimp"], 1);
             let b = required(b);
+            // (a scalar that no entry can be multiplied by)
+            if matches!(&b, Obj::Expr(e) if e.is_a(Tag::Boolean)) {
+                return super::protocol::not_implemented();
+            }
             let r = if name == "multiply" {
                 multiply(m, &b)
             } else if let Some(b) = matrix(&b) {
@@ -2977,7 +3040,12 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "inverse_ADJ" | "inverse_BLOCK" | "inverse_CH" | "inverse_GE" | "inverse_LDL"
         | "inverse_LU" | "inverse_QR" => {
             let [z] = args.bind(["iszerofunc"], 0);
-            wrap(m.inv_with(Some(&name[8..]), false, &more::iszero(z)))
+            let inverse = m.inv_with(Some(&name[8..]), false, &more::iszero(z));
+            wrap(match name {
+                // (what `QRsolve` gives, which `inv` converts)
+                "inverse_QR" => inverse.as_immutable(),
+                _ => inverse,
+            })
         }
         "pinv" => {
             let [method] = args.bind(["method"], 0);

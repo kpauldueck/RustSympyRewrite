@@ -166,6 +166,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let gens = Obj::tuple(field_gens(&r));
             Obj::tuple(vec![Obj::Field(r), gens])
         }
+        "sympy.polys.fields.vfield" => {
+            let field = Obj::Field(ring_args(args));
+            super::pyrun::inject_gens(&field);
+            field
+        }
         "sympy.polys.fields.FracField" => Obj::Field(ring_args(args)),
         "sympy.polys.domains.finitefield.FiniteField"
         | "sympy.polys.domains.pythonfinitefield.PythonFiniteField" => {
@@ -866,6 +871,9 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Obj {
             Obj::List(_) => poly_elem(polyobj::from_list(r, one(pos))),
             _ => not_ported("PolyRing.from_list of this object"),
         },
+        // (`IPolys` of sympy.polys.compatibility)
+        "to_dense" => super::poly_dense::dense_list(r, one(pos)),
+        "from_dense" => poly_elem(r.from_dense(&super::poly_dense::ring_poly(r, one(pos)))),
         "from_expr" => poly_elem(domains::ring_from_expr(r, &sympify_expr(one(pos)))),
         "domain_new" => elem(&r.domain, convert(&r.domain, one(pos))),
         "ground_new" => poly_elem(r.ground_new(convert(&r.domain, one(pos)))),
@@ -1264,6 +1272,7 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
             )
         }
         "const" => c(p.constant()),
+        "to_dense" => super::poly_dense::dense_list(r, o),
         "listcoeffs" | "itercoeffs" => Obj::list(p.d.iter().map(|(_, a)| c(a.clone())).collect()),
         "listmonoms" | "itermonoms" | "keys" => {
             Obj::list(p.d.iter().map(|(m, _)| monom_obj(m)).collect())

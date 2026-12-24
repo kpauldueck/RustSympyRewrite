@@ -35,7 +35,7 @@ fn lookup(class: Row, name: &str) -> Option<Found> {
         r.3.split(' ').find_map(|n| {
             let rest = n.strip_prefix(name)?;
             match rest {
-                "" => Some(Found::Plain),
+                "" | "=" => Some(Found::Plain),
                 "*" => Some(Found::Code),
                 "+" => Some(Found::Slot),
                 _ => None,
@@ -56,10 +56,17 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
     (mro.filter(|r| {
         r.3.split(' ')
-            .any(|n| n.trim_end_matches(['*', '+']) == name)
+            .any(|n| n.trim_end_matches(['*', '+', '=']) == name)
     }))
     .map(|r| r.0)
     .next()
+}
+
+/// Whether `name` is a function in the class of this path, or in the first of
+/// its MRO that has the name.
+pub(super) fn is_function(path: &str, name: &str) -> bool {
+    let owner = owner(path, name).and_then(row);
+    owner.is_some_and(|r| r.3.split(' ').any(|n| n == name))
 }
 
 /// Whether the class `a` derives from `b`, for classes of the table. (Others

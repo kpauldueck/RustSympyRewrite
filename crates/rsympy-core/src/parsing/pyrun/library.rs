@@ -1,0 +1,601 @@
+//! What SymPy's code and its tests take from Python's `functools`, `math`, `textwrap`,
+//! `typing` and `io`.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::parsing::dispatch;
+use crate::parsing::eval::{self, Args, type_error};
+use crate::parsing::pyobj::Obj;
+use crate::parsing::stringio::StringIO;
+
+use super::glue;
+use super::items;
+use super::methods::int;
+
+const FUNCTOOLS: &str = "
+from functools import update_wrapper
+def partial(func, *args, **keywords):
+    def newfunc(*fargs, **fkeywords):
+        return func(*args, *fargs, **{**keywords, **fkeywords})
+    return newfunc
+
+def lru_cache(maxsize=128, typed=False):
+    def decorating_function(user_function):
+        known = {}
+        def wrapper(*args, **kwds):
+            key = (args, tuple(kwds.items()))
+            if key not in known:
+                known[key] = user_function(*args, **kwds)
+            return known[key]
+        return wrapper
+    if callable(maxsize):
+        return decorating_function(maxsize)
+    return decorating_function
+
+def cache(user_function):
+    return lru_cache(maxsize=None)(user_function)
+
+def wraps(wrapped):
+    def decorator(wrapper):
+        return update_wrapper(wrapper, wrapped)
+    return decorator
+
+def cacheit(func):
+    cfunc = lru_cache(1000, typed=True)(func)
+
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        try:
+            retval = cfunc(*args, **kwargs)
+        except TypeError as e:
+            if not e.args or not e.args[0].startswith('unhashable type:'):
+                raise
+            retval = func(*args, **kwargs)
+        return retval
+    return wrapper
+";
+
+/// `cmp_to_key`: the object of its own class, as in Python's own version.
+const COMPARE: &str = "
+def cmp_to_key(mycmp):
+    class K:
+        def __init__(self, obj):
+            self.obj = obj
+
+        def __lt__(self, other):
+            return mycmp(self.obj, other.obj) < 0
+
+        def __gt__(self, other):
+            return mycmp(self.obj, other.obj) > 0
+
+        def __eq__(self, other):
+            return mycmp(self.obj, other.obj) == 0
+
+        def __le__(self, other):
+            return mycmp(self.obj, other.obj) <= 0
+
+        def __ge__(self, other):
+            return mycmp(self.obj, other.obj) >= 0
+    return K
+";
+
+/// The classes of `collections`, as its Python code has them.
+const COLLECTIONS: &str = "
+class defaultdict(dict):
+    def __init__(self, default_factory=None, *args, **kwds):
+        self.default_factory = default_factory
+        dict.__init__(self, *args, **kwds)
+
+    def __missing__(self, key):
+        if self.default_factory is None:
+            raise KeyError(key)
+        value = self.default_factory()
+        self[key] = value
+        return value
+
+    def __repr__(self):
+        return 'defaultdict(%r, %r)' % (self.default_factory, dict(self))
+
+    def copy(self):
+        return defaultdict(self.default_factory, self)
+
+class OrderedDict(dict):
+    def __repr__(self):
+        if not self:
+            return 'OrderedDict()'
+        return 'OrderedDict(%r)' % (dict(self),)
+
+    def copy(self):
+        return OrderedDict(self)
+
+    def move_to_end(self, key, last=True):
+        value = self.pop(key)
+        rest = [] if last else list(self.items())
+        for k, v in rest:
+            del self[k]
+        self[key] = value
+        for k, v in rest:
+            self[k] = v
+
+    def popitem(self, last=True):
+        key = list(self)[-1 if last else 0]
+        return key, self.pop(key)
+
+class Counter(dict):
+    def __init__(self, iterable=None, **kwds):
+        dict.__init__(self)
+        self.update(iterable, **kwds)
+
+    def __missing__(self, key):
+        return 0
+
+    def update(self, iterable=None, **kwds):
+        if iterable is not None:
+            if isinstance(iterable, dict):
+                for elem, count in iterable.items():
+                    self[elem] = count + self.get(elem, 0)
+            else:
+                for elem in iterable:
+                    self[elem] = self.get(elem, 0) + 1
+        if kwds:
+            self.update(kwds)
+
+    def subtract(self, iterable=None, **kwds):
+        for elem, count in Counter(iterable, **kwds).items():
+            self[elem] = self.get(elem, 0) - count
+
+    def most_common(self, n=None):
+        ordered = sorted(self.items(), key=lambda item: item[1], reverse=True)
+        return ordered if n is None else ordered[:n]
+
+    def elements(self):
+        for elem, count in self.items():
+            for i in range(count):
+                yield elem
+
+    def total(self):
+        return sum(self.values())
+
+    def copy(self):
+        return Counter(self)
+
+    def __repr__(self):
+        if not self:
+            return 'Counter()'
+        return 'Counter(%r)' % (dict(self.most_common()),)
+
+    def __add__(self, other):
+        result = Counter()
+        for elem in list(self) + [e for e in other if e not in self]:
+            count = self[elem] + other[elem]
+            if count > 0:
+                result[elem] = count
+        return result
+
+    def __sub__(self, other):
+        result = Counter()
+        for elem in list(self) + [e for e in other if e not in self]:
+            count = self[elem] - other[elem]
+            if count > 0:
+                result[elem] = count
+        return result
+
+class deque(list):
+    def __init__(self, iterable=(), maxlen=None):
+        self.maxlen = maxlen
+        list.__init__(self)
+        self.extend(iterable)
+
+    def append(self, x):
+        list.append(self, x)
+        if self.maxlen is not None and len(self) > self.maxlen:
+            list.pop(self, 0)
+
+    def appendleft(self, x):
+        list.insert(self, 0, x)
+        if self.maxlen is not None and len(self) > self.maxlen:
+            list.pop(self)
+
+    def extend(self, iterable):
+        for x in iterable:
+            self.append(x)
+
+    def extendleft(self, iterable):
+        for x in iterable:
+            self.appendleft(x)
+
+    def pop(self):
+        return list.pop(self)
+
+    def popleft(self):
+        return list.pop(self, 0)
+
+    def rotate(self, n=1):
+        for i in range(n % len(self) if self else 0):
+            self.appendleft(self.pop())
+
+    def __repr__(self):
+        if self.maxlen is None:
+            return 'deque(%r)' % (list(self),)
+        return 'deque(%r, maxlen=%r)' % (list(self), self.maxlen)
+
+def namedtuple(typename, field_names, *, rename=False, defaults=None, module=None):
+    if isinstance(field_names, str):
+        field_names = field_names.replace(',', ' ').split()
+    names = tuple(map(str, field_names))
+    given = dict(zip(names[len(names) - len(defaults or ()):], defaults or ()))
+
+    class Named(tuple):
+        _fields = names
+        _field_defaults = given
+
+        def __new__(cls, *args, **kwds):
+            values = list(args)
+            if len(values) > len(names):
+                raise TypeError('too many arguments')
+            for name in names[len(values):]:
+                if name in kwds:
+                    values.append(kwds.pop(name))
+                elif name in given:
+                    values.append(given[name])
+                else:
+                    raise TypeError('missing argument: ' + name)
+            if kwds:
+                raise TypeError('unexpected keyword argument')
+            return tuple.__new__(cls, values)
+
+        def __getattr__(self, name):
+            if name in names:
+                return self[names.index(name)]
+            raise AttributeError(name)
+
+        def __repr__(self):
+            text = ', '.join('%s=%r' % (n, x) for n, x in zip(names, self))
+            return typename + '(' + text + ')'
+
+        def _asdict(self):
+            return dict(zip(names, self))
+
+        def _replace(self, **kwds):
+            return Named(*[kwds.pop(n, x) for n, x in zip(names, self)])
+
+        @classmethod
+        def _make(cls, iterable):
+            return cls(*iterable)
+    Named.__name__ = typename
+    return Named
+";
+
+/// The class or function `path` of these modules, if it is written in
+/// Python.
+pub(crate) fn python_object(path: &str) -> Option<Obj> {
+    let (module, name) = path.rsplit_once('.')?;
+    let source = match module {
+        "collections" if name == "ChainMap" => STANDARD,
+        "collections" => COLLECTIONS,
+        "re" => super::regex::SOURCE,
+        "functools" | "_functools" if name == "cmp_to_key" => COMPARE,
+        "fractions" | "decimal" => STANDARD,
+        "random" if name == "Random" => STANDARD,
+        "io" | "_io" if name == "BytesIO" => STANDARD,
+        "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
+        "textwrap" if matches!(name, "wrap" | "fill" | "indent") => STANDARD,
+        _ => return None,
+    };
+    let there = |kind| {
+        let start = format!("\n{kind} {name}");
+        source.contains(&format!("{start}(")) || source.contains(&format!("{start}:"))
+    };
+    (there("class") || there("def")).then(|| glue::defined(source, name))
+}
+
+const STANDARD: &str = include_str!("standard.py");
+
+/// A number of the classes in [`STANDARD`].
+pub(crate) enum StandardNumber {
+    Fraction(Expr),
+    /// The value, `None` for an infinity or a NaN, and `str(self)`.
+    Decimal(Option<Expr>, String),
+}
+
+pub(crate) fn standard_number(o: &Obj) -> Option<StandardNumber> {
+    let c = super::classes::class_of(o)?;
+    let name = &*c.name;
+    if !matches!(name, "Fraction" | "Decimal") {
+        return None;
+    }
+    let Obj::Run(p) = glue::defined(STANDARD, name) else {
+        return None;
+    };
+    if !p.class().is_some_and(|p| Rc::ptr_eq(p, &c)) {
+        return None;
+    }
+    let get = |method: &str| dispatch::method(o, method, vec![], vec![]);
+    let value = || {
+        let [Obj::Int(p), Obj::Int(q)] = &*dispatch::iterate(&get("as_integer_ratio")) else {
+            unreachable!("two ints");
+        };
+        Expr::rational(p.clone(), q.clone())
+    };
+    Some(match name {
+        "Fraction" => StandardNumber::Fraction(value()),
+        _ => StandardNumber::Decimal(
+            get("is_finite").truthy().then(value),
+            super::methods::text(o, "str"),
+        ),
+    })
+}
+
+const CONTEXTLIB: &str = "
+class _GeneratorContextManager:
+    def __init__(self, func, args, kwds):
+        self.gen = func(*args, **kwds)
+
+    def __enter__(self):
+        return next(self.gen)
+
+    def __exit__(self, typ, value, traceback):
+        if typ is not None:
+            try:
+                self.gen.throw(value)
+            except StopIteration as exc:
+                return exc is not value
+            raise RuntimeError('generator didn\\'t stop after throw()')
+        try:
+            next(self.gen)
+        except StopIteration:
+            return False
+        raise RuntimeError('generator didn\\'t stop')
+
+def contextmanager(func):
+    def helper(*args, **kwds):
+        return _GeneratorContextManager(func, args, kwds)
+    return helper
+";
+
+/// Functions of SymPy that have only Python's own in them.
+const SYMPY: &str = "
+from functools import wraps
+from contextlib import contextmanager
+from sympy.core import sympify
+from sympy.core.parameters import global_parameters
+from sympy.matrices import MatrixBase
+from sympy.polys.polyconfig import setup
+from sympy.utilities.iterables import iterable
+
+class evaluate:
+    def __init__(self, x):
+        self.x = x
+        self.old = []
+
+    def __enter__(self):
+        self.old.append(global_parameters.evaluate)
+        global_parameters.evaluate = self.x
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        global_parameters.evaluate = self.old.pop()
+
+def allclose(A, B, rtol=1e-05, atol=1e-08):
+    if len(A) != len(B):
+        return False
+
+    for x, y in zip(A, B):
+        if abs(x-y) > atol + rtol * max(abs(x), abs(y)):
+            return False
+    return True
+
+@contextmanager
+def using(**kwargs):
+    for k, v in kwargs.items():
+        setup(k, v)
+
+    yield
+
+    for k in kwargs.keys():
+        setup(k)
+
+def threaded_factory(func, use_add):
+    @wraps(func)
+    def threaded_func(expr, *args, **kwargs):
+        if isinstance(expr, MatrixBase):
+            return expr.applyfunc(lambda f: func(f, *args, **kwargs))
+        elif iterable(expr):
+            try:
+                return expr.__class__([func(f, *args, **kwargs) for f in expr])
+            except TypeError:
+                return expr
+        else:
+            expr = sympify(expr)
+
+            if use_add and expr.is_Add:
+                return expr.__class__(*[func(f, *args, **kwargs) for f in expr.args])
+            elif expr.is_Relational:
+                return expr.__class__(func(expr.lhs, *args, **kwargs),
+                                      func(expr.rhs, *args, **kwargs))
+            else:
+                return func(expr, *args, **kwargs)
+
+    return threaded_func
+
+def threaded(func):
+    return threaded_factory(func, True)
+
+def xthreaded(func):
+    return threaded_factory(func, False)
+";
+
+/// `copy.copy(o)` or `copy.deepcopy(o)`.
+fn copy(o: &Obj, deep: bool) -> Obj {
+    let part = |o: &Obj| if deep { copy(o, deep) } else { o.clone() };
+    match o {
+        Obj::List(l) => Obj::list(l.borrow().iter().map(part).collect()),
+        Obj::Tuple(t) => Obj::tuple(t.iter().map(part).collect()),
+        Obj::Dict(d) => {
+            let pairs = d.borrow();
+            eval::new_dict(pairs.iter().map(|(k, v)| (part(k), part(v))).collect())
+        }
+        Obj::Set(v) => Obj::Set(Rc::new(v.to_vec())),
+        Obj::Array(a) => Obj::Array(Rc::new(RefCell::new(a.borrow().clone()))),
+        // (it cannot change)
+        Obj::Expr(_)
+        | Obj::Int(_)
+        | Obj::Float(_)
+        | Obj::Bool(_)
+        | Obj::Str(_)
+        | Obj::None
+        | Obj::FrozenSet(_)
+        | Obj::Entry(_)
+        | Obj::Lambda(_) => o.clone(),
+        o if crate::parsing::matobj::is_matrix(o) => dispatch::method(o, "copy", vec![], vec![]),
+        o => not_ported(format!("a copy of a {}", eval::type_name(o))),
+    }
+}
+
+const TYPING: &str = "
+class TypeVar:
+    def __init__(self, name, *constraints, bound=None):
+        self.__name__ = name
+
+    def __repr__(self):
+        return '~' + self.__name__
+";
+
+/// `textwrap.dedent(text)`.
+fn dedent(text: &str) -> String {
+    let blank = |l: &str| l.trim_matches([' ', '\t']).is_empty();
+    let lines: Vec<&str> = text.split('\n').collect();
+    let indent = |l: &&str| l.len() - l.trim_start_matches([' ', '\t']).len();
+    let mut margin: Option<&str> = None;
+    for l in lines.iter().filter(|l| !blank(l)) {
+        let own = &l[..indent(l)];
+        margin = Some(match margin {
+            None => own,
+            Some(m) => {
+                let same = m.bytes().zip(own.bytes()).take_while(|(a, b)| a == b);
+                &m[..same.count()]
+            }
+        });
+    }
+    let n = margin.map_or(0, str::len);
+    let lines = lines.iter().map(|l| if blank(l) { "" } else { &l[n..] });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// `Enum.name`.
+pub(super) fn enum_method(name: &str) -> Obj {
+    glue::defined(STANDARD, &format!("_enum{name}"))
+}
+
+/// `functools.partial(f, *args)`.
+pub(crate) fn partial(f: Obj, args: Vec<Obj>) -> Obj {
+    let all = [vec![f], args].concat();
+    eval::call(&glue::defined(FUNCTOOLS, "partial"), all, vec![])
+}
+
+/// `sympy.core.cache.cacheit(f)`.
+pub(in crate::parsing) fn cacheit(f: &Obj) -> Obj {
+    let decorator = glue::defined(FUNCTOOLS, "cacheit");
+    eval::call(&decorator, vec![f.clone()], vec![])
+}
+
+/// Calls of these functions.
+pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(f) = python_object(target) {
+        return Ok(eval::call(&f, args.pos, args.kw));
+    }
+    Ok(match target {
+        "functools.partial" | "functools.lru_cache" | "functools.cache" | "functools.wraps" => {
+            let f = glue::defined(FUNCTOOLS, &target["functools.".len()..]);
+            eval::call(&f, args.pos, args.kw)
+        }
+        "functools.update_wrapper" => {
+            let [wrapper, wrapped] = args.bind(["wrapper", "wrapped"], 2);
+            let wrapper = wrapper.expect("required");
+            let Obj::Lambda(f) = &wrapper else {
+                not_ported("functools.update_wrapper of this");
+            };
+            f.wrap(&wrapped.expect("required"));
+            wrapper
+        }
+        "functools.reduce" | "_functools.reduce" => {
+            args.no_more_keywords();
+            let (f, over, first) = match args.pos.as_slice() {
+                [f, over] => (f, over, None),
+                [f, over, first] => (f, over, Some(first.clone())),
+                _ => type_error("reduce expected 2 or 3 arguments"),
+            };
+            let mut over = items(over);
+            let first = first
+                .or_else(|| over.next())
+                .unwrap_or_else(|| type_error("reduce() of empty iterable with no initial value"));
+            over.fold(first, |a, b| eval::call(f, vec![a, b], vec![]))
+        }
+        "contextlib.contextmanager" => eval::call(
+            &glue::defined(CONTEXTLIB, "contextmanager"),
+            args.pos,
+            args.kw,
+        ),
+        // (what is computed is not kept)
+        "sympy.core.cache.clear_cache" => Obj::None,
+        "sympy.polys.polyconfig.using"
+        | "sympy.testing.matrices.allclose"
+        | "sympy.core.parameters.evaluate"
+        | "sympy.utilities.decorator.threaded"
+        | "sympy.utilities.decorator.xthreaded" => {
+            let (module, name) = target.rsplit_once('.').expect("one of them");
+            let f = glue::defined_in(module, SYMPY, name);
+            eval::call(&f, args.pos, args.kw)
+        }
+        "sympy.utilities._compilation.availability.has_c"
+        | "sympy.utilities._compilation.availability.has_cxx"
+        | "sympy.utilities._compilation.availability.has_fortran" => Obj::Bool(false),
+        "copy.copy" | "copy.deepcopy" => {
+            let [o, _] = args.bind(["x", "memo"], 1);
+            copy(&o.expect("required"), target == "copy.deepcopy")
+        }
+        "typing.TypeVar" => eval::call(&glue::defined(TYPING, "TypeVar"), args.pos, args.kw),
+        "math.prod" => {
+            let start = args.take("start").unwrap_or_else(|| int(1));
+            let [over] = args.bind(["iterable"], 1);
+            items(&over.expect("required")).fold(start, |a, b| dispatch::binary("*", &a, &b))
+        }
+        "math.isqrt" | "math.lcm" | "math.comb" | "math.perm" => {
+            args.no_more_keywords();
+            let name = target.strip_prefix("math.").expect("one of them");
+            return crate::parsing::lambdify::math::call(name, args);
+        }
+        "textwrap.dedent" => {
+            let [text] = args.bind(["text"], 1);
+            match text {
+                Some(Obj::Str(t)) => Obj::str(&dedent(&t)),
+                _ => type_error("expected string or bytes-like object"),
+            }
+        }
+        "_io.StringIO" => match args.bind(["initial_value", "newline"], 0) {
+            [None, None] => StringIO::object("", 0),
+            [Some(Obj::Str(t)), None] => StringIO::object(&t, 0),
+            _ => not_ported("this io.StringIO"),
+        },
+        "sympy.polys.specialpolys.f_polys" | "sympy.polys.specialpolys.w_polys" => {
+            let name = target.rsplit('.').next().expect("a name");
+            let f = glue::defined(include_str!("special_polys.py"), name);
+            eval::call(&f, args.pos, args.kw)
+        }
+        "re._flag" | "re._names" | "re._spans" | "re._expand" => {
+            match super::regex::call(&target[3..], &args.pos) {
+                Some(v) => v,
+                None => type_error("expected string or bytes-like object"),
+            }
+        }
+        _ if target.starts_with("re.")
+            && let Some(f) = python_object(target) =>
+        {
+            eval::call(&f, args.pos, args.kw)
+        }
+        "sympy.plotting.backends.base_backend.unset_show" => Obj::None,
+        _ => return Err(args),
+    })
+}

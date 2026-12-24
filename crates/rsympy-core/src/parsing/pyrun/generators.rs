@@ -117,6 +117,10 @@ pub(super) fn result(f: &Obj, v: Obj) -> Obj {
             let items = l.borrow().clone();
             Obj::Iter(Rc::new(PyIter::new(items.into_iter())))
         }
+        (Obj::Method(m), Obj::List(l)) if m.1 == "__iter__" => {
+            let items = l.borrow().clone();
+            Obj::Iter(Rc::new(PyIter::new(items.into_iter())))
+        }
         (_, v) => v,
     }
 }

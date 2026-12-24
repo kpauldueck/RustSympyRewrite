@@ -44,6 +44,9 @@ import urllib.request
 import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "suite"))
+import codec  # noqa: E402
+
 fuzz.Numpy.load()
 # (`sympy.testing.pytest` does other things where it is installed)
 sys.modules["pytest"] = None
@@ -76,7 +79,7 @@ def importable(module, name):
 
 
 # modules of Python's own whose functions rsympy may know
-MODULES = {"math", "cmath", "itertools", "functools", "operator"}
+MODULES = {"math", "cmath", "itertools", "functools", "operator", "string", "textwrap"}
 
 
 def described(o):
@@ -90,6 +93,16 @@ def described(o):
             return f"sympy {name}"
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
     return importable(module, name) if module and name and "." not in name else None
+
+
+def recorded(o):
+    """How `suite/codec.py` writes this object, or None."""
+    if isinstance(o, types.ModuleType):
+        return None
+    try:
+        return codec.Codec().encode(o)
+    except codec.Unencodable:
+        return None
 
 
 class Modules(ast.NodeTransformer):
@@ -108,13 +121,17 @@ class Modules(ast.NodeTransformer):
         o, name = self.modules[at.id], at.id
         while path and isinstance(o, types.ModuleType):
             name += "_" + path[-1]
-            o = getattr(o, path.pop(), None)
+            origin = o.__name__, path.pop()
+            o = getattr(o, origin[1], None)
         made = value_of(o)
         if made is None:
-            if not (what := described(o)):
+            if what := described(o):
+                self.imports[name] = ["import", f"{what} as {name}"]
+            elif o is not None and (what := recorded(o)):
+                self.imports[name] = ["value", name, what, origin]
+            else:
                 self.unknown = True
                 return node
-            self.imports[name] = what
             made = ast.Name(name)
         for a in reversed(path):
             made = ast.Attribute(made, a)
@@ -125,40 +142,66 @@ class Modules(ast.NodeTransformer):
         return node
 
 
+class Inner(ast.NodeTransformer):
+    """Takes the imports out of functions and blocks: `found` has them."""
+
+    def __init__(self):
+        self.found = []
+
+    def visit_ImportFrom(self, node):
+        try:
+            module = importlib.import_module(node.module)
+        except ImportError:
+            module = None
+        names = [a for a in node.names if a.name != "*"]
+        if module and len(names) == len(node.names) and not all(hasattr(module, a.name) for a in names):
+            for a in names:
+                with contextlib.suppress(ImportError):
+                    importlib.import_module(f"{node.module}.{a.name}")
+            if not all(hasattr(module, a.name) for a in names):
+                return ast.Raise(ast.Name("ImportError"))
+        self.found.append(node)
+        return ast.Pass()
+
+    def visit_Import(self, node):
+        self.found.append(node)
+        return ast.Pass()
+
+
 def value_of(o):
     """The code for a number or a symbol of `sympy.abc`."""
     import sympy
 
-    if type(o) in (int, float):
+    if type(o) in (int, float, str):
         return ast.Constant(o)
     if type(o) is sympy.Symbol and o == sympy.Symbol(o.name):
         return ast.Call(ast.Name("Symbol_"), [ast.Constant(o.name)], [])
     return None
 
 
-def session(examples, left_out=None, encode=None):
+def session(examples, left_out=None):
     """The steps of these examples for `ask.rs`. What needs a module that
-    rsympy has no part of is left out; `left_out` collects its names.
-    `encode` may write other objects that are imported, or gives None."""
-    steps, modules, unknown = [], {}, set()
+    rsympy has no part of is left out; `left_out` collects its names."""
+    # (unknown: the names of what rsympy has not, and where that is)
+    steps, modules, unknown = [], {}, {}
 
-    def bind(name, o):
-        unknown.discard(name)
+    def bind(name, o, *origin):
+        unknown.pop(name, None)
         modules.pop(name, None)
         if isinstance(o, types.ModuleType):
             if o.__name__.split(".")[0] in MODULES | {"sympy"}:
                 modules[name] = o
             else:
-                unknown.add(name)
+                unknown[name] = origin or (o.__name__, None)
         elif (value := value_of(o)) is not None:
             add_symbol(value)
             steps.append(["run", f"{name} = {ast.unparse(value)}"])
         elif what := described(o):
             steps.append(["import", f"{what} as {name}"])
-        elif encode and (written := encode(o)):
-            steps.append(["value", name, written])
+        elif origin and (what := recorded(o)):
+            steps.append(["value", name, what, origin])
         else:
-            unknown.add(name)
+            unknown[name] = origin
 
     def add_symbol(tree):
         if any(isinstance(n, ast.Name) and n.id == "Symbol_" for n in ast.walk(tree)):
@@ -171,7 +214,9 @@ def session(examples, left_out=None, encode=None):
             body = ast.parse(e.source).body
         except SyntaxError:
             continue
-        for node in body:
+        todo = body[:]
+        while todo:
+            node = todo.pop(0)
             if isinstance(node, ast.Import):
                 for a in node.names:
                     try:
@@ -192,31 +237,44 @@ def session(examples, left_out=None, encode=None):
                     elif a.name == "*":
                         names = getattr(module, "__all__", [n for n in vars(module or sys) if n[0] != "_"])
                         for n in names if module else ():
-                            bind(n, getattr(module, n))
+                            bind(n, getattr(module, n), module.__name__, n)
                     else:
                         if module and not hasattr(module, a.name):
                             try:
                                 importlib.import_module(f"{node.module}.{a.name}")
                             except ImportError:
                                 pass
-                        bind(a.asname or a.name, getattr(module, a.name, sys))
+                        bind(a.asname or a.name, getattr(module, a.name, sys), node.module, a.name)
+                continue
+            inner = Inner()
+            node = inner.visit(node)
+            if inner.found:
+                todo[:0] = [*inner.found, node]
                 continue
             code = ast.unparse(node)
             stored = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
             stored |= {node.name} if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else set()
-            used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} - stored
+            inside = stored
+            if isinstance(node, (ast.Assign, ast.AugAssign)):  # (`a = a.f()` uses an older `a`)
+                inside = {n.id for n in ast.walk(node.value) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+            used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)
+                    and (isinstance(n.ctx, ast.Load) or isinstance(node, ast.AugAssign))} - inside
             inline = Modules(modules)
             node = inline.visit(node)
-            if used & unknown or inline.unknown or any(n in code for n in PROMPT):
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                # (it may not get to what is unknown)
+                for n in sorted(used & set(unknown)):
+                    if unknown[n]:
+                        steps.append(["missing", n, unknown.pop(n)])
+            if used & set(unknown) or inline.unknown or any(n in code for n in PROMPT):
                 if left_out is not None:
-                    left_out.update(used & unknown or {"a module"})
-                unknown |= stored
+                    left_out.update(used & set(unknown) or {"a module"})
+                unknown.update(dict.fromkeys(stored))
                 continue
-            unknown -= stored
             for n in stored:
+                unknown.pop(n, None)
                 modules.pop(n, None)
-            for name, what in inline.imports.items():
-                steps.append(["import", f"{what} as {name}"])
+            steps += inline.imports.values()
             add_symbol(node)
             steps.append(["run", ast.unparse(ast.fix_missing_locations(node))])
     return steps
@@ -279,7 +337,7 @@ def report_sessions(made, show=True):
     found, count, bad = [], 0, collections.Counter()
     for part, got in zip(parts, answers):
         for (name, steps, want), g in zip(part, got):
-            runs = [c for k, c in steps if k == "run"]
+            runs = [c for k, c, *_ in steps if k == "run"]
             left_out = without_compiler(runs, want)
             count += len(want) - len(left_out)
             g = [g] * len(want) if isinstance(g, str) else g

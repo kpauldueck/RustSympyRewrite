@@ -280,7 +280,7 @@ pub fn schur(e: &Expr, mat: usize, generalized: bool) -> Expr {
     ops::sub(&d, &mul3(&c, &inv, &b))
 }
 
-fn bc_unpack(e: &Expr) -> Expr {
+pub fn bc_unpack(e: &Expr) -> Expr {
     if is_block(e) && block_shape(e) == (1, 1) {
         blocks(e).get(0, 0)
     } else {
@@ -425,7 +425,7 @@ pub fn reblock_2x2(e: &Expr) -> Expr {
     ])
 }
 
-fn blockinverse_2x2(e: &Expr) -> Expr {
+pub fn blockinverse_2x2(e: &Expr) -> Expr {
     let arg = e.arg(0);
     let Some(v) = is_block(arg).then(|| four(arg)).flatten() else {
         return e.clone();
@@ -482,17 +482,24 @@ fn blockinverse_2x2(e: &Expr) -> Expr {
     from_rows(rows)
 }
 
+/// `blockinverse_1x1(expr)`.
+pub fn blockinverse_1x1(e: &Expr) -> Expr {
+    let arg = e.arg(0);
+    if is_block(arg) && block_shape(arg) == (1, 1) {
+        return single(&inverse(&blocks(arg).get(0, 0)));
+    }
+    e.clone()
+}
+
 pub fn bc_inverse(e: &Expr) -> Expr {
     let arg = e.arg(0);
     if arg.is_cls(C::BlockDiagMatrix) {
         // expr.inverse() is Inverse._eval_inverse
         return inverse(e);
     }
-    if is_block(arg) && block_shape(arg) == (1, 1) {
-        let one = single(&inverse(&blocks(arg).get(0, 0)));
-        if one != *e {
-            return one;
-        }
+    let one = blockinverse_1x1(e);
+    if one != *e {
+        return one;
     }
     blockinverse_2x2(&inverse_node(&reblock_2x2(arg)))
 }

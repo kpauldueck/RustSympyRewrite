@@ -1,5 +1,5 @@
 //! Classes that Python code derives from classes whose objects are values
-//! here: `tuple`, `float`, `Tuple`, `Permutation`, `ImmutableDenseMatrix`.
+//! here: `tuple`, `list`, `dict`, `float`, `Tuple`, `Permutation`, `ImmutableDenseMatrix`.
 //!
 //! The object is an [`Instance`]; what it inherits is asked of the plain
 //! value it stands for. SymPy makes a new `Permutation` or matrix with the
@@ -15,19 +15,25 @@ use crate::generated::ClassId as C;
 use crate::parsing::ast::Kind;
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PyIter};
-use crate::parsing::{dispatch, eval, matobj};
+use crate::parsing::{dispatch, eval, matobj, members};
 use crate::relational::CmpOp;
 use crate::{Expr, ops, s};
 
 use super::PyObj;
 use super::classes::{self, PyClass};
 use super::derived::{self, HYPER_REP};
+use super::methods;
 
 const TUPLE: &str = "builtins.tuple";
+const LIST: &str = "builtins.list";
+const DICT: &str = "builtins.dict";
 const FLOAT: &str = "builtins.float";
 const SYMPY_TUPLE: &str = "sympy.core.containers.Tuple";
 const PERMUTATION: &str = "sympy.combinatorics.permutations.Permutation";
 const MATRIX: &str = "sympy.matrices.immutable.ImmutableDenseMatrix";
+
+/// The classes that objects here can derive from.
+const TARGETS: [&str; 7] = [TUPLE, LIST, DICT, FLOAT, SYMPY_TUPLE, PERMUTATION, MATRIX];
 
 /// The classes that have nothing but what `object` has.
 pub(super) const EMPTY: [&str; 2] = [
@@ -35,7 +41,7 @@ pub(super) const EMPTY: [&str; 2] = [
     "sympy.core.sympify.CantSympify",
 ];
 
-/// Whether `tuple` or `float` has the attribute `name`, other than what
+/// Whether `tuple`, `list`, `dict` or `float` has the attribute `name`, other than what
 /// `object` has.
 pub(super) fn plain_has(target: &str, name: &str) -> Option<bool> {
     let shared = ["__eq__", "__ge__", "__gt__", "__le__", "__lt__", "__ne__"];
@@ -88,6 +94,15 @@ pub(super) fn plain_has(target: &str, name: &str) -> Option<bool> {
             "is_integer",
             "real",
         ],
+        LIST | DICT => {
+            let not_here = [
+                "__class_getitem__",
+                "__getattribute__",
+                "__new__",
+                "__sizeof__",
+            ];
+            return Some(members::is_function(target, name) && !not_here.contains(&name));
+        }
         _ => return None,
     };
     Some(own.contains(&name) || shared.contains(&name))
@@ -95,18 +110,18 @@ pub(super) fn plain_has(target: &str, name: &str) -> Option<bool> {
 
 /// The class here that `c` derives from first.
 fn target(c: &Rc<PyClass>) -> Option<&'static str> {
-    derived::base(c).filter(|t| [TUPLE, FLOAT, SYMPY_TUPLE, PERMUTATION, MATRIX].contains(t))
+    derived::base(c).filter(|t| TARGETS.contains(t))
 }
 
 /// The value that an object of such a class stands for.
-pub(super) fn value(o: &Obj) -> Option<Obj> {
+pub fn value(o: &Obj) -> Option<Obj> {
     let target = target(&classes::class_of(o)?)?;
     let Obj::Inst(i) = o else {
         return None;
     };
     let call = |args: Vec<Obj>| eval::call(&dispatch::object(target, true), args, vec![]);
     Some(match target {
-        TUPLE | FLOAT => i.base(),
+        TUPLE | LIST | DICT | FLOAT => i.base(),
         PERMUTATION => call(vec![i.get("_array_form")]),
         MATRIX => {
             let args = i.args();
@@ -183,10 +198,18 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut eval::Args) -> Option<Ob
     if EMPTY.contains(&target) {
         return Some(Obj::Inst(Instance::of(class.clone(), Obj::None, vec![])));
     }
-    if ![TUPLE, FLOAT, SYMPY_TUPLE, PERMUTATION, MATRIX].contains(&target) {
+    if !TARGETS.contains(&target) {
         return None;
     }
-    let pos = args.pos.iter().map(plain).collect();
+    let pos = match target {
+        // (filled by `__init__`)
+        LIST | DICT => {
+            args.pos.clear();
+            args.kw.clear();
+            vec![]
+        }
+        _ => args.pos.iter().map(plain).collect(),
+    };
     let v = eval::call(
         &dispatch::object(target, true),
         pos,
@@ -211,6 +234,59 @@ fn operator(name: &str) -> Option<Kind> {
     })
 }
 
+/// The methods of `list` and `dict` that change `me`, the value of `o`, and
+/// keep the arguments as they are.
+fn change(o: &Obj, me: &Obj, name: &str, args: &[Obj], kw: &[(String, Obj)]) -> Option<Obj> {
+    let items = |class: &str| {
+        let class = dispatch::object(class, true);
+        eval::call(&class, args.iter().map(plain).collect(), kw.to_vec())
+    };
+    match (name, me, args) {
+        ("__init__", Obj::Dict(d), _)
+        | ("update", Obj::Dict(d), _)
+        | ("__ior__", Obj::Dict(d), [_]) => {
+            let Obj::Dict(new) = items(DICT) else {
+                unreachable!("dict() gives a dict")
+            };
+            for (k, v) in new.take() {
+                methods::put(d, &k, v);
+            }
+        }
+        ("__init__", Obj::List(l), _) => {
+            let Obj::List(new) = items(LIST) else {
+                unreachable!("list() gives a list")
+            };
+            let new = new.take();
+            *l.borrow_mut() = new;
+        }
+        ("__setitem__", _, [k, v]) => methods::set_item(me, k, v.clone()),
+        ("__delitem__", _, [k]) => methods::delete_item(me, k),
+        ("__getitem__", Obj::Dict(d), [k]) => {
+            let found = d.borrow().iter().find(|(l, _)| eval::py_eq(l, k)).cloned();
+            return match found {
+                Some((_, v)) => Some(v),
+                None => {
+                    let c = classes::class_of(o)?;
+                    classes::own_attribute(&c, "__missing__")?;
+                    Some(dispatch::method(o, "__missing__", vec![k.clone()], vec![]))
+                }
+            };
+        }
+        (_, Obj::List(_), _) if !name.starts_with("__") => {
+            return Some(dispatch::method(me, name, args.to_vec(), kw.to_vec()));
+        }
+        (_, Obj::Dict(_), _) if !name.starts_with("__") => {
+            return Some(dispatch::method(me, name, args.to_vec(), kw.to_vec()));
+        }
+        _ => return None,
+    }
+    Some(if name == "__ior__" {
+        o.clone()
+    } else {
+        Obj::None
+    })
+}
+
 /// `Base.name(o, *args)` for an object of such a class.
 pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kw: Vec<(String, Obj)>) -> Option<Obj> {
     let c = classes::class_of(o)?;
@@ -220,6 +296,11 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kw: Vec<(String, Obj)>
     let target = target(&c)?;
     let me = value(o)?;
     let class = classes::object(&c);
+    if matches!(target, LIST | DICT)
+        && let Some(v) = change(o, &me, name, &args, &kw)
+    {
+        return Some(v);
+    }
     let of = args.first().cloned();
     let pos: Vec<Obj> = args.iter().map(plain).collect();
     let builtin = |f: &str| {

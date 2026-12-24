@@ -595,6 +595,16 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
     })
 }
 
+/// What `global_assumptions` holds now is what `ask` uses.
+pub(super) fn share(i: &Rc<Instance>) {
+    let global = || crate::parsing::modules::global_assumptions();
+    if i.is(CONTEXT) && global().is_some_and(|g| Rc::ptr_eq(&g, i)) {
+        let facts = items(&i.base());
+        let facts = facts.iter().map(crate::parsing::eval::sympify_expr);
+        crate::assumptions::set_global_assumptions(facts.collect());
+    }
+}
+
 fn cnf_of(i: &Instance) -> Cnf {
     Cnf::from_clauses(
         items(&i.get("clauses"))

@@ -379,19 +379,22 @@ arguments it is seldom called with, and how unusual objects print.
 
 `./ci.sh suite` replays recordings: each call of a test from a fresh state,
 with the arguments that SymPy had. `./ci.sh direct` gives rsympy the source of
-the test instead. rsympy reads it as Python and runs it, imports and helpers
-included, and the test's own `assert`s decide. So it also finds what a
-recording cannot show (identity, state, what one call does to the next), and
-it needs no recording. `./ci.sh direct sympy.sets --show` lists all tests of a
-package that do not pass, with the reason; `./ci.sh direct --explain
-sympy.sets.tests.test_sets.test_Union` runs one test statement by statement
-and prints the first that fails. The reasons:
+the test file instead: its imports, its helper functions and then the test,
+statement by statement, in one session. rsympy runs it as Python would, and the
+test's own `assert`s decide. So it also finds what a recording cannot show
+(identity, state, what one call does to the next), and it needs no recording.
+SymPy's slow tests run too. Give it modules or tests to run less:
+`./ci.sh direct sympy.sets.tests.test_sets.test_union --show`. `--show` prints
+the statement at which each test ends. How a test can end:
 
-- `not ported`, `error`, `panic`, `timeout` (20 s for a test): rsympy. An
+- `unported`, `error`, `panic`, `timeout` (20 s for a statement): rsympy. An
   `AssertionError` is a difference from SymPy.
-- `cannot be given`: the test needs a module of Python (`pickle`, `os`, ...)
-  or an object that `oracle/suite/codec.py` cannot write.
-- `needs a package`: SymPy skips the test here too.
+- `skipped`: the test itself says that it cannot run here, as in SymPy.
+
+An import that fails counts only for the tests that use the name. SymPy's
+tests pass in any order of a Python set, so this step lets rsympy take the
+order in which the items were added (`ctx::allow_any_set_order`); where answers
+are compared, `error::needs_set_order` still says "not ported".
 
 `oracle/direct_baseline.json` holds how many tests of each package pass; these
 numbers only go up (`./ci.sh direct --update`).

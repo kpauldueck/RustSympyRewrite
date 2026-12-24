@@ -1085,7 +1085,8 @@ pub(crate) fn intersection(a: &Obj, b: &Obj, kind: &str) -> Obj {
     let p = match kind {
         "segment2D" => segments_meet(a, b),
         "plane2D" => planes_meet(&Plane::of(a), &Plane::of(b)),
-        kind => not_ported(format!("intersection of the type {kind}")),
+        "segment3D" => not_ported("intersection of segments in space"),
+        _ => None,
     };
     p.map_or(Obj::None, Obj::tuple)
 }

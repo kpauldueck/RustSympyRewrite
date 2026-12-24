@@ -1196,6 +1196,11 @@ pub(crate) fn text(
             let v: Vec<String> = v.into_iter().map(print).collect();
             format!("{}({})", c.name, v.join(", "))
         }
+        Some("_print_dict" | "_print_list" | "_print_tuple")
+            if let Some(v) = super::pyrun::values::value(o) =>
+        {
+            print(&obj_from_py(&v))
+        }
         // (its name, as the class is an attribute of no module)
         Some("_print_Function") if p.class == REPR && own_name => {
             format!("{}({})", c.name, comma())
@@ -1210,11 +1215,19 @@ pub(crate) fn text(
             format!("{}({})", c.name, comma())
         }
         // `emptyPrinter`
-        None if (is_str || p.class == LATEX) && !c.is_basic() => match classes::builtin("str", o) {
-            Some(Obj::Str(s)) if is_str => s.to_string(),
-            Some(Obj::Str(s)) => crate::printing::latex::monospace(&s),
-            _ => unreachable!("str() gives a string"),
-        },
+        None if (is_str || p.class == LATEX || p.class == REPR)
+            && !c.is_basic()
+            && (p.class != REPR
+                || ["args", "__srepr__"]
+                    .iter()
+                    .all(|n| classes::own_attribute(&c, n).is_none())) =>
+        {
+            match classes::builtin("str", o) {
+                Some(Obj::Str(s)) if p.class != LATEX => s.to_string(),
+                Some(Obj::Str(s)) => crate::printing::latex::monospace(&s),
+                _ => unreachable!("str() gives a string"),
+            }
+        }
         m => not_ported(format!(
             "{}{} for a {}",
             p.name(),
