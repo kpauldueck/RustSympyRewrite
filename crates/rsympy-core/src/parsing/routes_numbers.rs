@@ -10,7 +10,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{self, combnumbers};
 use crate::generated::{ClassId as C, Tag};
-use crate::number_methods::{self as nm, Comp};
+use crate::number_methods as nm;
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
@@ -23,13 +23,12 @@ use super::routes_gaps::{dict, expr, exprs, flag, fuzzy, given, int, items, pair
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     match name {
+        // (of two Rationals: routes_core has the others)
         "gcd" | "lcm" | "cofactors" | "factors" | "limit_denominator" => e.is_Rational(),
         "invert" | "floor" | "ceiling" | "__rmod__" => e.is_Number(),
         "epsilon_eq" => e.is_Float(),
         "approximation_interval" | "_as_mpf_val" => e.is_a(Tag::NumberSymbol),
-        "_evalf" | "is_algebraic_expr" | "is_constant" | "as_terms" | "_random" => {
-            e.is_a(Tag::Expr)
-        }
+        "_evalf" | "is_algebraic_expr" | "as_terms" | "_random" => e.is_a(Tag::Expr),
         "period" => e.is_a(Tag::TrigonometricFunction),
         "inverse" => e.is_a(Tag::Function),
         "_eval_is_extended_negative" | "_eval_is_extended_positive" => {
@@ -79,9 +78,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     Ok(match name {
         "gcd" | "lcm" | "cofactors" => {
             let o = one(&mut args);
-            if !o.is_Rational() {
-                not_ported(format!("{}.{name} of a {}", e.class_name(), o.class_name()));
-            }
             match name {
                 "gcd" => expr(nm::rational_gcd(e, &o)),
                 "lcm" => expr(nm::rational_lcm(e, &o)),
@@ -96,6 +92,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             }
         }
         "factors" => {
+            let visual = flag(args.take("visual"), false);
+            if visual && e.is_cls(C::One) {
+                return Ok(expr(e.clone()));
+            }
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported("Rational.factors with options");
             }
@@ -183,12 +183,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 syms.iter().flat_map(Expr::free_symbols).collect()
             };
             fuzzy(is_algebraic_expr(e, &syms))
-        }
-        "is_constant" => {
-            let simplify = flag(args.take("simplify"), true);
-            args.no_more_keywords();
-            let wrt = args.sympify();
-            fuzzy(is_constant(e, &wrt, simplify))
         }
         "as_terms" => {
             bare(&mut args);
@@ -332,27 +326,6 @@ fn is_algebraic_expr(e: &Expr, syms: &[Expr]) -> Option<bool> {
         _ if e.is_a(Tag::AtomicExpr) => Some(true),
         _ => (syms.contains(e) || !has(e)).then_some(true),
     }
-}
-
-/// `self.is_constant(*wrt, simplify=simplify)`, where it is decided before
-/// anything is simplified.
-fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
-    if e.is_Number() {
-        return Some(true);
-    }
-    if e.is_a(Tag::Symbol) {
-        return Some(!wrt.is_empty() && !wrt.contains(e));
-    }
-    if e.is_Pow() {
-        not_ported("Pow.is_constant (needs simplify)");
-    }
-    let free = e.free_symbols();
-    if e.is_number() || free.is_empty() || !wrt.is_empty() && !wrt.iter().any(|x| free.contains(x))
-    {
-        return Some(true);
-    }
-    let _ = simplify;
-    not_ported("Expr.is_constant (needs simplify)")
 }
 
 /// A Python argument as `fuzzy_bool` reads it.
@@ -553,40 +526,6 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             .collect()
     };
     Ok(match target {
-        "sympy.core.numbers.comp" => {
-            let [a, b, tol] = args.bind(["z1", "z2", "tol"], 2);
-            let (a, b) = (required(a), required(b));
-            if let Obj::Str(z2) = &b {
-                let a = sympify_expr(&a);
-                if crate::evalf::pure_complex(&a, true).is_none() {
-                    raise(
-                        ErrorKind::ValueError,
-                        "when z2 is a str z1 must be a Number",
-                    );
-                }
-                return Ok(Obj::Bool(a.to_string() == **z2));
-            }
-            let (a, b, z1, z2) = (sympify_expr(&a), sympify_expr(&b), a, b);
-            match given(tol) {
-                None => Obj::Bool(nm::comp(&a, &b)),
-                Some(Obj::Str(t)) if t.is_empty() => {
-                    let text = |o: &Obj| {
-                        super::dispatch::call(
-                            &super::dispatch::object("builtins.str", true),
-                            vec![o.clone()],
-                            vec![],
-                        )
-                    };
-                    Obj::Bool(
-                        !(z1.truthy() || z2.truthy()) || super::eval::py_eq(&text(&z1), &text(&z2)),
-                    )
-                }
-                Some(t) => match nm::comp_tol(&a, &b, &sympify_expr(&t)) {
-                    Comp::Bool(v) => Obj::Bool(v),
-                    Comp::Expr(e) => expr(e),
-                },
-            }
-        }
         "sympy.core.numbers.all_close" => {
             let [a, b, rtol, atol] = args.bind(["expr1", "expr2", "rtol", "atol"], 2);
             let default = |o: Option<Obj>, d: f64| sympify_expr(&o.unwrap_or(Obj::Float(d)));
@@ -652,14 +591,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.intfunc.isqrt" => {
             let [n] = args.bind(["n"], 1);
-            let n = match required(n) {
-                Obj::Int(n) => n,
-                _ => not_ported("isqrt of this object"),
-            };
-            Obj::Int(
-                n.isqrt()
-                    .unwrap_or_else(|| raise(ErrorKind::ValueError, "n must be nonnegative")),
-            )
+            super::routes_core::isqrt(&required(n))
         }
         "sympy.core.intfunc.igcd_lehmer" => {
             let [a, b] = args

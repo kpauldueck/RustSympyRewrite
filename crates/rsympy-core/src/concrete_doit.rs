@@ -2,8 +2,7 @@
 //! `products.py`), and the methods of `ExprWithIntLimits`.
 //!
 //! Summing term by term, polynomials (Faulhaber's formula) and geometric
-//! terms work; `gosper_sum`, hypergeometric sums and residues need polys,
-//! and `apart` is only what leaves a polynomial or `1/(i + k)**n` alone.
+//! terms work; `gosper_sum`, hypergeometric sums and residues need polys.
 
 use rsympy_num::Int;
 
@@ -12,7 +11,7 @@ use crate::basic::Pattern;
 use crate::concrete::{self, Limit};
 use crate::delta::{self, Range};
 use crate::derivative::is_deep;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::py_gt;
 use crate::facts::Fact;
@@ -21,9 +20,10 @@ use crate::generated::ClassId as C;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::Poly;
 use crate::powsimp::{Combine, powsimp};
 use crate::py::PyDict;
-use crate::univariate::{coeffs, rational_roots, symbolic_coeffs};
+use crate::univariate::symbolic_coeffs;
 
 fn yes(b: Option<bool>) -> bool {
     b == Some(true)
@@ -53,10 +53,10 @@ fn doit_shallow(e: &Expr) -> Expr {
     e.doit(&Hints::flags(&[("deep", false)]))
 }
 
-/// `_dummy_with_inherited_properties_concrete(limits)`: a Dummy that
+/// `_dummy_with_inherited_properties_concrete((x, a, b))`: a Dummy that
 /// inherits as many assumptions as possible from the symbol and the limits,
 /// if the symbol does not have them all.
-fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
+pub(crate) fn dummy_with_inherited_properties(x: &Expr, a: &Expr, b: &Expr) -> Option<Expr> {
     use Fact as F;
     let facts = [
         F::ExtendedNonnegative,
@@ -74,7 +74,6 @@ fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
         F::Real,
         F::ExtendedReal,
     ];
-    let (x, a, b) = (limit.arg(0), limit.arg(1), limit.arg(2));
     let known = x.assumptions_kb().items(false);
     let (mut keep, mut new) = (Vec::new(), Vec::new());
     for f in facts {
@@ -96,7 +95,7 @@ fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
 fn doit_with_dummies(e: &Expr, hints: &Hints) -> Option<Expr> {
     let (mut reps, mut undo) = (PyDict::new(), PyDict::new());
     for limit in concrete::limits(e) {
-        if let Some(d) = dummy_with_inherited_properties(limit) {
+        if let Some(d) = dummy_with_inherited_properties(limit.arg(0), limit.arg(1), limit.arg(2)) {
             undo.insert(d.clone(), limit.arg(0).clone());
             reps.insert(limit.arg(0).clone(), d);
         }
@@ -329,65 +328,9 @@ fn eval_sum_direct(e: &Expr, r: &Range, dif: i64) -> Expr {
 
 /// `apart(f, i)`, or `None` for a `PolynomialError`.
 fn apart(f: &Expr, i: &Expr) -> Option<Expr> {
-    if f.is_Atom() {
-        return Some(f.clone());
-    }
-    let (n, d) = f.as_numer_denom();
-    let no_poly = |e: &Expr| {
-        // a factor with `i` that is no power of it
-        let factors = |t: &Expr| t.mul_args();
-        let foreign = |x: &Expr| {
-            let (b, p) = x.as_base_exp();
-            let plain = b == *i && p.is_Integer();
-            has(x, i) && !plain
-        };
-        let e = e.expand(true, &Hints::default());
-        e.add_args().iter().flat_map(factors).any(|x| foreign(&x))
-    };
-    if no_poly(&n) || no_poly(&d) {
-        if !yes(f.is_commutative()) {
-            // non-commutative
-            if f.is_Mul() {
-                let (c, nc) = f.args_cnc(false);
-                let nc = mul(nc);
-                if c.is_empty() {
-                    return Some(nc);
-                }
-                let c = apart(&crate::mul::from_args(c, None), i)?;
-                return Some(ops::mul(&c, &nc));
-            }
-            not_ported("apart of a noncommutative sum");
-        }
-        return None;
-    }
-    let numbers = |e: &Expr| {
-        let atoms = crate::basic::atoms(e, &[]);
-        atoms.iter().all(|a| !a.is_number() || a.is_Rational())
-    };
-    if !yes(f.is_commutative()) || !numbers(f) {
-        not_ported("apart: coefficients that are not rational");
-    }
-    if d.is_Integer() {
-        let coeffs = symbolic_coeffs(f, i)?;
-        // coefficients in a polynomial ring come back expanded
-        let plain = |x: &Expr| {
-            x.is_Rational() || !x.is_Pow() || (x.arg(1).is_Integer() && yes(x.arg(1).is_positive()))
-        };
-        let factors = coeffs.iter().flat_map(Expr::add_args);
-        if !factors.flat_map(|t| t.mul_args()).all(|x| plain(&x)) {
-            not_ported("apart: coefficients in a field of fractions");
-        }
-        let term =
-            |(n, c): (usize, &Expr)| mul(vec![c.clone(), ops::pow(i, &Expr::integer(n as i64))]);
-        return Some(add(coeffs.iter().enumerate().map(term).collect()));
-    }
-    // 1/(i + k)**n has nothing to take apart
-    let (b, p) = d.as_base_exp();
-    let simple = b == *i || (b.is_Add() && independent(&b, i).1 == *i);
-    if n == s::one() && p.is_Integer() && simple {
-        return Some(f.clone());
-    }
-    not_ported("apart (needs polys)")
+    catch_kind(ErrorKind::PolynomialError, || {
+        crate::polyhooks::apart(f, Some(i))
+    })
 }
 
 /// `eval_sum_symbolic(f, limits)`.
@@ -584,30 +527,18 @@ fn eval_product(term: &Expr, r: &Range) -> Option<Expr> {
 /// The product of a polynomial's values, from its roots.
 fn polynomial_product(term: &Expr, r: &Range) -> Expr {
     let (k, a) = (&r.k, &r.a);
-    let Some(c) = symbolic_coeffs(term, k) else {
-        not_ported("Product: as_poly of a term that is_polynomial");
-    };
-    let rational = coeffs(&term.expand(true, &Hints::default()), k);
-    let roots: Vec<(Expr, i64)> = if let Some(p) = rational {
-        let Some(roots) = rational_roots(&p) else {
-            not_ported("Product: roots of a polynomial (needs polys)");
-        };
-        let expr = |r: &rsympy_num::Rational| Expr::rational(r.numer().clone(), r.denom().clone());
-        roots.iter().map(|(r, m)| (expr(r), *m as i64)).collect()
-    } else if let [c0, c1] = &c[..]
-        && c1 == &s::one()
-        && !c0.is_Add()
-    {
-        vec![(ops::neg(c0), 1)]
-    } else {
-        not_ported("Product: roots of a polynomial (needs polys)")
-    };
-    let mut out = s::one();
-    for (root, m) in roots {
-        let rf = call(C::RisingFactorial, vec![ops::sub(a, &root), count(r)]);
-        out = ops::mul(&out, &ops::pow(&rf, &Expr::integer(m)));
+    let p = Poly::with_gens(term, std::slice::from_ref(k));
+    let roots = crate::polyhooks::roots(&p.expr(), k);
+    let found = add(roots.values().cloned().collect());
+    if Some(found) != p.degree(0).map(Expr::integer) {
+        not_ported("Product: a polynomial with roots that are not found");
     }
-    ops::mul(&ops::pow(c.last().expect("not 0"), &count(r)), &out)
+    let mut out = s::one();
+    for (root, m) in roots.iter() {
+        let rf = call(C::RisingFactorial, vec![ops::sub(a, root), count(r)]);
+        out = ops::mul(&out, &ops::pow(&rf, m));
+    }
+    ops::mul(&ops::pow(&p.lc(), &count(r)), &out)
 }
 
 // ---------------------------------------------------------------------------

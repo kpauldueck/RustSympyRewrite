@@ -1,18 +1,17 @@
 //! `sympy.functions.special.delta_functions`: `DiracDelta` and `Heaviside`.
-//!
-//! Not ported: `DiracDelta._eval_expand_diracdelta` (polys roots),
-//! `is_simple`, and the rewrites to `SingularityFunction`.
 
 use crate::assume::fuzzy_not;
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::factorials::yes;
 use crate::functions::piecewise::piecewise;
-use crate::functions::{Head, Hints, application, call, call_with, im, sign};
+use crate::functions::special::singularity::singularity_function;
+use crate::functions::{Head, HintValue, Hints, application, call, call_with, im, sign};
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::polyhooks::{poly_all_coeffs, roots, solve};
 use crate::relational::{equality, unequality};
 
 /// `DiracDelta(x)`.
@@ -86,6 +85,85 @@ pub(crate) fn dirac_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> O
             (zero.clone(), s::true_()),
         ])
     })
+}
+
+/// `DiracDelta._eval_expand_diracdelta(wrt=None)`.
+pub(crate) fn dirac_expand_diracdelta(e: &Expr, h: &Hints) -> Expr {
+    let wrt = match h.get("wrt") {
+        Some(HintValue::Expr(wrt)) => wrt.clone(),
+        None | Some(HintValue::None) => match &e.free_symbols()[..] {
+            [x] => x.clone(),
+            _ => raise(
+                ErrorKind::TypeError,
+                "When there is more than 1 free symbol or variable in the expression, the 'wrt' \
+                 keyword is required as a hint to expand when using the DiracDelta hint.",
+            ),
+        },
+        Some(_) => not_ported("the hint wrt of this type"),
+    };
+    let arg = e.arg(0);
+    if !arg.has(&wrt) || e.args().get(1).is_some_and(|k| *k != s::zero()) {
+        return e.clone();
+    }
+    let expanded = catch_kind(ErrorKind::PolynomialError, || {
+        let mut result = s::zero();
+        let darg = ops::abs(&arg.diff(&wrt));
+        for (r, m) in roots(arg, &wrt).iter() {
+            if r.is_real() == Some(false) || *m != s::one() {
+                // don't handle non-real and if m != 1 then
+                // a polynomial will have a zero in the derivative (darg)
+                // at r
+                return None;
+            }
+            result = result + dirac_delta(&(&wrt - r)) / darg.subs(&wrt, r);
+        }
+        Some(result)
+    });
+    expanded.flatten().unwrap_or_else(|| e.clone())
+}
+
+/// `DiracDelta.is_simple(x)`: whether the argument is linear in `x`.
+pub(crate) fn is_simple(e: &Expr, x: &Expr) -> bool {
+    poly_all_coeffs(e.arg(0), x).is_some_and(|c| c.len() == 2)
+}
+
+/// The one free symbol of `e` and the first solution of `arg == 0` for it,
+/// as the rewrites to `SingularityFunction` use them.
+fn jump(e: &Expr, arg: &Expr) -> (Expr, Expr) {
+    let [x] = &e.free_symbols()[..] else {
+        raise(
+            ErrorKind::TypeError,
+            "rewrite(SingularityFunction) does not support arguments with more that one variable.",
+        );
+    };
+    match solve(arg, x).into_iter().next() {
+        Some(at) => (x.clone(), at),
+        None => raise(ErrorKind::IndexError, "list index out of range"),
+    }
+}
+
+/// `DiracDelta._eval_rewrite_as_SingularityFunction(*args)`.
+pub(crate) fn dirac_rewrite_singularity(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (zero, one) = (s::zero(), s::one());
+    if *e == dirac_delta(&zero) {
+        return Some(singularity_function(&zero, &zero, &-one));
+    }
+    if *e == call(C::DiracDelta, vec![zero.clone(), one.clone()]) {
+        return Some(singularity_function(&zero, &zero, &Expr::integer(-2)));
+    }
+    let (x, at) = jump(e, &args[0]);
+    let order = args.get(1).map_or_else(|| -&one, |k| -k - 1);
+    Some(singularity_function(&x, &at, &order))
+}
+
+/// `Heaviside._eval_rewrite_as_SingularityFunction(args, H0=S.Half)`.
+pub(crate) fn heaviside_rewrite_singularity(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let zero = s::zero();
+    if *e == call(C::Heaviside, vec![zero.clone()]) {
+        return Some(singularity_function(&zero, &zero, &zero));
+    }
+    let (x, at) = jump(e, &args[0]);
+    Some(singularity_function(&x, &at, &zero))
 }
 
 /// The head of `Heaviside`.

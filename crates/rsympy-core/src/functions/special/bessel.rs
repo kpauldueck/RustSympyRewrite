@@ -352,7 +352,7 @@ impl Head for BesseljHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::nseries;
+        nseries = series::nseries;
         leading_term = series::leading_term;
     }
 
@@ -463,7 +463,7 @@ impl Head for BesselyHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::bessely_nseries;
+        nseries = series::bessely_nseries;
         leading_term = series::leading_term;
     }
 
@@ -556,7 +556,7 @@ impl Head for BesseliHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::nseries;
+        nseries = series::nseries;
         leading_term = series::leading_term;
         aseries = series::aseries;
     }
@@ -675,7 +675,7 @@ impl Head for BesselkHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::besselk_nseries;
+        nseries = series::besselk_nseries;
         leading_term = series::besselk_leading_term;
         aseries = series::aseries;
     }
@@ -1590,7 +1590,7 @@ impl Head for BesseliScaledHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::scaled_nseries;
+        nseries = series::scaled_nseries;
         aseries = series::aseries;
     }
 }
@@ -1614,7 +1614,7 @@ impl Head for BesselkScaledHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::scaled_nseries;
+        nseries = series::scaled_nseries;
         aseries = series::aseries;
     }
 }

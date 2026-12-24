@@ -9,9 +9,8 @@ use rsympy_core::functions::Hints;
 use rsympy_core::series::protocol as sp;
 use rsympy_core::{ops, power};
 
-/// How many vectors may wait for code of another area (`cancel` and `degree`
-/// of `sympy.polys`, mostly).
-const WAITING: usize = 80;
+/// How many vectors may wait for code of another area.
+const WAITING: usize = 7;
 
 fn opt(v: &Vector, i: usize) -> Option<Expr> {
     (v.args[i] != Value::None).then(|| v.expr(i))
@@ -31,7 +30,7 @@ fn pair((a, b): (Expr, Expr)) -> Value {
 
 #[test]
 fn series() {
-    common::run_waiting("series", WAITING, |v| {
+    common::run_partial("series", WAITING, |v| {
         let e = v.expr(0);
         let zero = Expr::integer(0);
         Value::Expr(match v.op.as_str() {
@@ -49,7 +48,7 @@ fn series() {
             "as_leading_term_cdir" => sp::as_leading_term(&e, &v.expr(1), None, &v.expr(2)),
             "leadterm" => return pair(sp::leadterm(&e, &v.expr(1), None, &zero)),
             "nseries" => sp::nseries(&e, &v.expr(1), small(v, 2), opt(v, 3).as_ref(), &zero),
-            "nseries_to" => sp::nseries_to(&e, &v.expr(1), &v.expr(2), None, &zero),
+            "nseries_to" => sp::nseries(&e, &v.expr(1), &v.expr(2), None, &zero),
             "dir" => sp::dir(&e, &v.expr(1), &v.expr(2)),
             "taylor_term" => sp::taylor_term(&e, small(v, 1), &v.expr(2), &[]),
             "series" => {

@@ -15,7 +15,7 @@ use rsympy_core::printing::str::{StrSettings, sstr_obj};
 
 #[test]
 fn matrices_match_sympy() {
-    run_partial("matrices", 203, |v| {
+    run_partial("matrices", 169, |v| {
         let o = eval(v, &[]);
         let printed = || obj_from_py(&o);
         match v.op.as_str() {

@@ -77,6 +77,10 @@ pub(super) fn items(o: &Obj) -> Option<Vec<Obj>> {
         Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => {
             Some(e.args().iter().cloned().map(Obj::Expr).collect())
         }
+        Obj::Expr(e) => {
+            let g = crate::polys::groebner::GroebnerBasis::of(e)?;
+            Some(g.items().into_iter().map(Obj::Expr).collect())
+        }
         _ => None,
     }
 }

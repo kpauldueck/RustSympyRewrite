@@ -578,10 +578,12 @@ pub fn gf_irred_p_rabin(f: &[Int], p: &Int) -> bool {
 }
 
 pub fn gf_irreducible_p(f: &[Int], p: &Int) -> bool {
-    if query(|c| c.gf_irred_method == "ben-or") {
-        gf_irred_p_ben_or(f, p)
-    } else {
-        gf_irred_p_rabin(f, p)
+    let method = query(|c| c.gf_irred_method.to_string());
+    match method.as_str() {
+        "ben-or" => gf_irred_p_ben_or(f, p),
+        "rabin" => gf_irred_p_rabin(f, p),
+        // _irred_methods[method]
+        other => raise(Kind::KeyError, format!("'{other}'")),
     }
 }
 

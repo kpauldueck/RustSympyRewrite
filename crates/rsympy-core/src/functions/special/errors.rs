@@ -1089,7 +1089,7 @@ impl Head for EiHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::ei_nseries;
+        nseries = series::ei_nseries;
         leading_term = series::ei_leading_term;
         aseries = series::ei_aseries;
     }
@@ -1187,7 +1187,7 @@ impl Head for ExpintHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::expint_nseries;
+        nseries = series::expint_nseries;
         aseries = series::expint_aseries;
     }
 
@@ -1314,7 +1314,7 @@ impl Head for LiHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::li_nseries;
+        nseries = series::li_nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -1433,7 +1433,7 @@ impl Head for LiOffsetHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::li_offset_nseries;
+        nseries = series::li_offset_nseries;
     }
 
     /// `Li._eval_evalf(prec)`: `self.rewrite(li).evalf(prec)`.
@@ -1479,7 +1479,7 @@ impl Head for SiHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::trigonometric_nseries;
+        nseries = series::trigonometric_nseries;
         leading_term = series::trigonometric_leading_term;
         aseries = series::trigonometric_aseries;
     }
@@ -1558,7 +1558,7 @@ impl Head for CiHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::trigonometric_nseries;
+        nseries = series::trigonometric_nseries;
         leading_term = series::trigonometric_leading_term;
         aseries = series::trigonometric_aseries;
     }
@@ -1624,7 +1624,7 @@ impl Head for ShiHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::trigonometric_nseries;
+        nseries = series::trigonometric_nseries;
         leading_term = series::trigonometric_leading_term;
     }
 
@@ -1695,7 +1695,7 @@ impl Head for ChiHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::trigonometric_nseries;
+        nseries = series::trigonometric_nseries;
         leading_term = series::trigonometric_leading_term;
     }
 
@@ -1960,7 +1960,7 @@ impl Head for EisHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::eis_nseries;
+        nseries = series::eis_nseries;
         leading_term = series::eis_leading_term;
         aseries = series::eis_aseries;
     }

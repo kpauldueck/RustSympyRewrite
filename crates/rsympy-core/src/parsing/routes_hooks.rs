@@ -10,11 +10,12 @@ use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::numbers::s;
 use crate::{ops, polyhooks, relational};
 
-use super::calls::{expand_hints, new_float};
+use super::calls::new_float;
 use super::eval::{Args, basic_class};
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 use super::routes::{basic, dict, expr, exprs, flag, given, pair, pattern, sympified};
+use super::routes_gaps::hints;
 
 /// `evaluate=...` where None means the default.
 fn evaluate(o: Option<Obj>) -> Option<bool> {
@@ -175,7 +176,8 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 
 /// `Basic.rewrite(self, *args, deep=True, **hints)`.
 fn rewrite(e: &Expr, mut args: Args) -> Obj {
-    let (deep, hints) = expand_hints(std::mem::take(&mut args.kw));
+    let deep = flag(args.take("deep"), true);
+    let hints = hints(std::mem::take(&mut args.kw), "rewrite");
     let Some((rule, patterns)) = args.pos.split_last() else {
         return expr(e.clone());
     };
@@ -218,12 +220,27 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::KroneckerDelta, "delta_range") => {
             return Some(e.args().get(2).cloned().map_or(Obj::None, expr));
         }
+        (C::KroneckerDelta, "indices") => {
+            return Some(Obj::tuple(exprs(e.args()[..2].to_vec())));
+        }
+        // (no symbol here has the assumptions `below_fermi` and
+        // `above_fermi`: see `tensor.rs`)
+        (
+            C::KroneckerDelta,
+            "is_above_fermi" | "is_below_fermi" | "indices_contain_equal_information",
+        ) => return Some(Obj::Bool(true)),
+        (C::KroneckerDelta, "is_only_above_fermi" | "is_only_below_fermi") => {
+            return Some(Obj::Bool(false));
+        }
+        (C::KroneckerDelta, "preferred_index") => return Some(expr(e.arg(0).clone())),
+        (C::KroneckerDelta, "killable_index") => return Some(expr(e.arg(1).clone())),
         _ => {}
     }
     if matches!(e.cls(), C::Lambda | C::IdentityFunction) {
         return Some(match name {
             "expr" => expr(lambda::expr(e)),
-            "signature" => expr(e.arg(0).clone()),
+            "signature" => expr(lambda::signature(e)),
+            "is_identity" => Obj::Bool(lambda::is_identity(e)),
             "variables" | "bound_symbols" => Obj::tuple(exprs(lambda::variables(e))),
             _ => return None,
         });

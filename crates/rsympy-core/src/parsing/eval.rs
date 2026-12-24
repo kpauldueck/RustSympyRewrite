@@ -35,6 +35,7 @@ use super::routes;
 use super::routes_classes;
 use super::routes_gaps;
 use super::routes_matrices;
+use super::routes_trig;
 use crate::matrices::operators;
 
 /// A Python `lambda` object. The evaluator makes none yet: SymPy's
@@ -382,6 +383,10 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
         // Tuple(*tup), which sympifies its items (not strictly)
         Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
         // Dict(*d.items())
+        // (a defaultdict: a dict too)
+        Obj::Inst(_) if objects::facts::pairs_of(o).is_some() => {
+            return convert(&routes_gaps::dict(objects::facts::pairs_of(o)?));
+        }
         Obj::Dict(d) => {
             let items = d.borrow();
             let pair = |(k, v): &(Obj, Obj)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]);
@@ -636,7 +641,7 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// An ordinary expression or Boolean: not a container, a set or another
 /// object with operators and methods of its own.
 pub(crate) fn is_plain(e: &Expr) -> bool {
-    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
+    e.is_a(Tag::Expr) || e.is_a(Tag::Boolean)
 }
 
 /// Whether the Python object `o` takes part in the operators of `e`, a
@@ -1356,6 +1361,13 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             if num(o).is_some() && e.is_cls(C::AccumulationBounds) {
                 return symbolic_order(e, op, relational::richcmp(e, &sympify_strict(o), op));
             }
+            // (the operators of a Set take sets alone; an ordinal compares
+            // with an int, but not with a float)
+            if e.is_a(Tag::Set) && num(o).is_some()
+                || e.is_cls(C::OmegaPower) && matches!(o, Obj::Float(_))
+            {
+                fail()
+            }
             if !is_plain(e)
                 || matches!(o, Obj::Dict(_) | Obj::Set(_))
                 || matches!(o, Obj::Entry(en) if !is_opaque(en))
@@ -1481,7 +1493,7 @@ pub(crate) fn getattr(obj: &Obj, name: &str) -> Obj {
             super::routes_hooks::global_parameter(name)
                 .unwrap_or_else(|| not_ported(format!("global_parameters.{name}")))
         }
-        Obj::Entry(e) if name == "inverse" && super::routes_trig::has_inverse(e) => {
+        Obj::Entry(e) if name == "inverse" && routes_trig::has_inverse(e) => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
@@ -1769,6 +1781,13 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Ok(v) => return v,
         Err(args) => args,
     };
+    let args = match func {
+        Obj::Method(m) => match areas::method(&m.0, &m.1, args) {
+            Ok(v) => return v,
+            Err(args) => args,
+        },
+        _ => args,
+    };
     match func {
         f if polyobj::is_ours(f) => super::routes_polys::call_object(f, args),
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
@@ -1810,19 +1829,14 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
-        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "inverse" => {
-            super::routes_trig::class_inverse(&m.0, args)
+        Obj::Method(m)
+            if m.1 == "inverse" && matches!(&m.0, Obj::Entry(e) if routes_trig::has_inverse(e)) =>
+        {
+            routes_trig::class_inverse(&m.0, args)
         }
-        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "make_args" => {
-            // AssocOp.make_args(expr)
-            let mut args = args;
-            let [e] = args.bind(["expr"], 1);
-            let Some(Obj::Expr(e)) = e else {
-                not_ported("make_args of what is no SymPy object")
-            };
-            let is_add = matches!(&m.0, Obj::Entry(c) if c.target == "sympy.core.add.Add");
-            let args = if is_add { e.add_args() } else { e.mul_args() };
-            Obj::tuple(args.into_iter().map(Obj::Expr).collect())
+        Obj::Method(m) if m.1 == "make_args" && matches!(m.0, Obj::Entry(_)) => {
+            routes_gaps::class_method(&m.0, &m.1, args)
+                .unwrap_or_else(|_| not_ported(format!("{}.make_args", type_name(&m.0))))
         }
         Obj::Method(m)
             if matobj::is_matrix(&m.0)
@@ -2084,6 +2098,13 @@ fn new_node(cls: C, args: Args) -> Expr {
         Err(args) => args,
     };
     let evaluate = args.take("evaluate");
+    // Heaviside.__new__(cls, arg, H0=S.Half, **options)
+    if cls == C::Heaviside
+        && args.pos.len() == 1
+        && let Some(h0) = args.take("H0")
+    {
+        args.pos.push(h0);
+    }
     if matches!(
         cls,
         C::Equality
@@ -2102,7 +2123,7 @@ fn new_node(cls: C, args: Args) -> Expr {
         let a = args.sympify_strict();
         return relational::new_rel_args(cls, &a, evaluate.map(|v| v.truthy()));
     }
-    let unknown = !args.kw.is_empty();
+    let mut unknown = !args.kw.is_empty();
     match cls {
         // (LatticeOp ignores its options)
         C::And | C::Or => return boolalg::new_boolfunc(cls, args.sympify_strict(), None),
@@ -2181,6 +2202,14 @@ fn new_node(cls: C, args: Args) -> Expr {
     let row = crate::generated_function::FUNCTION_INFO[cls as usize].supers;
     if !row.contains(&cls) || crate::generated::ClassId::Not == cls {
         not_ported(format!("calling the class {}", args.name));
+    }
+    // Heaviside.__new__(cls, arg, H0=S.Half, **options)
+    if cls == C::Heaviside
+        && args.pos.len() == 1
+        && let Some(at_zero) = args.take("H0")
+    {
+        args.pos.push(at_zero);
+        unknown = !args.kw.is_empty();
     }
     // Function._new_ counts the arguments before sympifying them.
     if !head(cls).valid_nargs(args.pos.len()) {
@@ -2511,7 +2540,21 @@ fn new_number(args: &Args) -> Expr {
 /// `pow(base, exp, mod)`.
 fn pow_mod(base: &Obj, exp: &Obj, m: &Obj) -> Obj {
     let (Some(b), Some(e), Some(md)) = (index(base), index(exp), index(m)) else {
-        not_ported("pow(base, exp, mod) of these objects");
+        if !matches!(base, Obj::Expr(b) if b.is_a(Tag::Expr)) {
+            not_ported("pow(base, exp, mod) of these objects");
+        }
+        // Expr.__pow__: as_int raises ValueError
+        let unsupported = || -> ! { type_error("unsupported operand type(s) for ** or pow()") };
+        if [exp, m].iter().any(|o| matches!(o, Obj::Str(_))) {
+            unsupported();
+        }
+        if [exp, m]
+            .iter()
+            .any(|o| convert(o).is_none_or(|e| !e.is_a(Tag::Expr)))
+        {
+            not_ported("pow(base, exp, mod) of these objects");
+        }
+        return binop(Kind::Mod, &binop(Kind::Pow, base, exp), m);
     };
     // Expr.__pow__ (or __rpow__) gives a SymPy Integer.
     let sympy = match base {

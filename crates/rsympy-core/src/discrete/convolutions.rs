@@ -53,7 +53,7 @@ pub fn convolution(a: &[Number], b: &[Number], options: &Options) -> Vec<Number>
         let ls = ls.into_iter().map(Number::Int).collect();
         let modulo = |x: Number| match x {
             Number::Int(i) => Number::Int(i.py_mod(p).expect("p is a prime")),
-            Number::Expr(_) => unreachable!("a sum of ints"),
+            _ => unreachable!("a sum of ints"),
         };
         return if c.is_zero() {
             ls
@@ -119,7 +119,7 @@ fn clear_denominators(a: &[Number]) -> Option<(Vec<Int>, Int)> {
         match i {
             Number::Int(_) => {}
             Number::Expr(e) if e.is_Rational() && !e.is_Integer() => l = l.lcm(&e.q()),
-            Number::Expr(_) => return None,
+            _ => return None,
         }
     }
     let items = a
@@ -127,6 +127,7 @@ fn clear_denominators(a: &[Number]) -> Option<(Vec<Int>, Int)> {
         .map(|i| match i {
             Number::Int(i) => i * &l,
             Number::Expr(e) => &e.p() * &l.div_exact(&e.q()),
+            Number::Float(_) => unreachable!("not a rational"),
         })
         .collect();
     Some((items, l))

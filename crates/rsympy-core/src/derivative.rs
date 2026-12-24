@@ -20,6 +20,7 @@ use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::py::PyDict;
 use crate::symbol::{dummy, dummy_with_index};
+use crate::traversal::{Keys, PreorderTraversal, preorder_traversal};
 
 /// The keyword arguments of `Derivative(expr, *variables, **kwargs)`.
 #[derive(Clone, Copy, Debug)]
@@ -695,6 +696,10 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     let one_zero = |b: bool| Some(if b { s::one() } else { s::zero() });
     match e.method_owner(Method::EvalDerivative) {
         "AtomicExpr" => one_zero(e == v),
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            Some(r.eval_derivative(v))
+        }
         // self.func(*[a.diff(s) for a in self.args])
         "Add" => Some(e.func(e.args().iter().map(|a| a.diff(v)).collect())),
         "Mul" => {
@@ -869,7 +874,12 @@ pub fn function_fdiff(e: &Expr, argindex: usize) -> Expr {
 
 /// `hints.get('deep', True)`.
 pub(crate) fn is_deep(hints: &Hints) -> bool {
-    match hints.get("deep") {
+    is_on(hints, "deep")
+}
+
+/// `hints.get(name, True)`.
+pub(crate) fn is_on(hints: &Hints, name: &str) -> bool {
+    match hints.get(name) {
         None => true,
         Some(HintValue::Bool(b)) => *b,
         Some(HintValue::None) => false,
@@ -901,19 +911,29 @@ pub fn doit(d: &Expr, hints: &Hints) -> Expr {
     rv
 }
 
-/// `_atomic(e, recursive=True)`: the free Symbols, Derivatives and
-/// Functions in `e`.
-fn atomic_recursive(e: &Expr) -> Vec<Expr> {
+/// `_atomic(e, recursive=recursive)`: the free Symbols, Derivatives and
+/// Functions in `e`; those inside another only when `recursive`.
+pub(crate) fn atomic(e: &Expr, recursive: bool) -> Vec<Expr> {
     let free = e.free_symbols();
-    let mut out: Vec<Expr> = Vec::new();
-    for p in crate::traversal::preorder_traversal(e, crate::traversal::Keys::None) {
-        if (p.is_Symbol() && free.contains(&p) || p.is_cls(C::Derivative) || p.is_a(Tag::Function))
-            && !out.contains(&p)
-        {
-            out.push(p);
+    let mut seen: Vec<Expr> = Vec::new();
+    let mut atoms: Vec<Expr> = Vec::new();
+    let mut pot = preorder_traversal(e, Keys::None);
+    while let Some(p) = Iterator::next(&mut pot) {
+        if seen.contains(&p) {
+            PreorderTraversal::skip(&mut pot);
+            continue;
+        }
+        seen.push(p.clone());
+        if p.is_Symbol() && free.contains(&p) {
+            atoms.push(p);
+        } else if p.is_cls(C::Derivative) || p.is_a(Tag::Function) {
+            if !recursive {
+                PreorderTraversal::skip(&mut pot);
+            }
+            atoms.push(p);
         }
     }
-    out
+    atoms
 }
 
 /// `_atomic(e) == {e}`.
@@ -1062,7 +1082,7 @@ pub(crate) fn subs_args(
         // that is contained in expr, e.g.
         // for Derivative(f(z, g(h(x), y)), y), y cannot be changed to
         // x, h(x), or g(h(x), y)
-        for a in atomic_recursive(&args[0]) {
+        for a in atomic(&args[0], true) {
             if new_vc
                 .iter()
                 .zip(&vc)

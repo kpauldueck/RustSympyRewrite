@@ -16,9 +16,7 @@ use std::rc::Rc;
 use crate::add::add;
 use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
 use crate::expr::Expr;
-use crate::exprtools::{factor_terms, gcd_terms_seq};
-use crate::functions::Hints;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
@@ -236,12 +234,24 @@ pub fn poly_eject_terms(e: &Expr, eject: &[Expr], keep: &[Expr]) -> Vec<(Vec<i64
     terms.into_iter().map(|(m, c)| (m.to_vec(), c)).collect()
 }
 
+/// `gens=gens, order=order, domain=ZZ`.
+fn hook_options(gens: &[Expr], order: &str) -> Options {
+    Options {
+        order: Some(rsympy_poly::Order::from_name(order)),
+        domain: Some(rsympy_poly::Dom::ZZ),
+        ..Options::with_gens(gens)
+    }
+}
+
 /// `list(groebner(ideal, order=order, gens=gens, domain=ZZ))`.
 pub fn groebner_zz(ideal: &[Expr], gens: &[Expr], order: &str) -> Vec<Expr> {
     let args: Vec<Expr> = ideal.iter().chain(gens).cloned().collect();
     match recorded("groebner_zz", &args, &[&gens.len().to_string(), order]) {
         Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
-        None => not_ported("groebner (sympy.polys)"),
+        None => {
+            let opt = hook_options(gens, order);
+            crate::polys::groebner::groebner(ideal, &opt).exprs()
+        }
     }
 }
 
@@ -264,7 +274,10 @@ pub fn ratsimpmodprime_zz(
     match recorded("ratsimpmodprime_zz", &args, &[&flags]).as_deref() {
         Some([one]) => testing::parse(one),
         Some(_) => panic!("the recorded answer of ratsimpmodprime is no expression"),
-        None => not_ported("ratsimpmodprime (sympy.simplify.ratsimp)"),
+        None => {
+            let opt = hook_options(gens, order);
+            crate::simplify::ratsimp::ratsimpmodprime(e, basis, &opt, quick, polynomial)
+        }
     }
 }
 
@@ -469,6 +482,14 @@ pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
         return None;
     };
     let (rest, one) = (add(rest), s::one());
+    // (`solveset` starts with `together(e)`, which rewrites a constant with a
+    // sum in a denominator)
+    if crate::exprtools::fraction(&together(&rest), false)
+        .1
+        .has_cls(C::Add)
+    {
+        return None;
+    }
     let (a, power) = term.as_coeff_Mul(false);
     if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
         return Some(ops::mul(&ops::neg(&a), &rest));

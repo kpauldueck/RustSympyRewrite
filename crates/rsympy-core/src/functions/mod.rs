@@ -159,7 +159,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, torf};
-use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
 use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};
@@ -390,30 +390,10 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_nseries(x, n, logx, cdir)`; the default is `Function`'s.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+    fn eval_nseries(&self, e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
         match hook_owner(self, Hook::EvalNseries) {
             "Function" => crate::series::protocol::function_eval_nseries(e, x, n, logx, cdir),
             o => not_ported(format!("{o}._eval_nseries")),
-        }
-    }
-
-    /// [`Head::eval_nseries`] for an `n` that SymPy worked out from the
-    /// order of a term, which need not be an int (`3/2`). A class whose
-    /// method can use such an `n` implements this one too.
-    fn eval_nseries_to(
-        &self,
-        e: &Expr,
-        x: &Expr,
-        n: &Expr,
-        logx: Option<&Expr>,
-        cdir: &Expr,
-    ) -> Expr {
-        if let Some(n) = n.as_int().and_then(Int::as_i64) {
-            return self.eval_nseries(e, x, n, logx, cdir);
-        }
-        match hook_owner(self, Hook::EvalNseries) {
-            "Function" => crate::series::function::eval_nseries(e, x, n, logx, cdir),
-            o => not_ported(format!("{o}._eval_nseries with an n that is no int")),
         }
     }
 
@@ -431,7 +411,7 @@ pub trait Head: Send + Sync {
     fn eval_aseries(
         &self,
         e: &Expr,
-        n: i64,
+        n: &Expr,
         args0: &[Expr],
         x: &Expr,
         logx: Option<&Expr>,
@@ -594,6 +574,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Trigamma => &gamma::GammaOrderHead(ClassId::Trigamma),
         ClassId::Lowergamma => &gamma::LowergammaHead,
         ClassId::Uppergamma => &gamma::UppergammaHead,
+        ClassId::Multigamma => &gamma::MultigammaHead,
         ClassId::Zeta => &zeta::ZetaHead,
         ClassId::DiracDelta => &delta::DiracDeltaHead,
         ClassId::Heaviside => &delta::HeavisideHead,
@@ -1155,7 +1136,10 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("arg", "atan2", complexes::arg_rewrite_atan2),
     // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
     ("atan2", "log", trigonometric::atan2_rewrite_log),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
+    ("Equality", "Add", crate::relational::eq_rewrite_add),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
     ("floor", "frac", integers::frac::floor_as_frac),
@@ -1257,6 +1241,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ),
     ("zeta", "bernoulli", zeta::zeta_rewrite_bernoulli),
     ("DiracDelta", "Piecewise", delta::dirac_rewrite_piecewise),
+    (
+        "DiracDelta",
+        "SingularityFunction",
+        delta::dirac_rewrite_singularity,
+    ),
+    (
+        "Heaviside",
+        "SingularityFunction",
+        delta::heaviside_rewrite_singularity,
+    ),
     ("Heaviside", "Piecewise", delta::heaviside_rewrite_piecewise),
     ("Heaviside", "sign", delta::heaviside_rewrite_sign),
     (
@@ -1304,6 +1298,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::catalan_rewrite_factorial,
     ),
     ("catalan", "gamma", combnumbers::catalan_rewrite_gamma),
+    ("catalan", "hyper", combnumbers::catalan_rewrite_hyper),
     (
         "harmonic",
         "polygamma",
@@ -1373,6 +1368,7 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("digamma", "func", gamma::digamma_expand_func),
     ("trigamma", "func", gamma::digamma_expand_func),
     ("loggamma", "func", gamma::loggamma_expand_func),
+    ("DiracDelta", "diracdelta", delta::dirac_expand_diracdelta),
     ("zeta", "func", zeta::zeta_expand_func),
     ("harmonic", "func", combnumbers::harmonic_expand_func),
 ];

@@ -35,6 +35,7 @@ pub mod ctx_gamma;
 pub mod ctx_hyper;
 pub mod ctx_orthogonal;
 pub mod ctx_quad;
+pub mod ctx_roots;
 pub mod ctx_zeta;
 mod elefun;
 mod gammazeta;

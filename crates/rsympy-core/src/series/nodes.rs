@@ -11,7 +11,7 @@ use crate::ops;
 use super::expr::{as_leading_term, get_o, remove_o};
 use super::lseries::{Terms, series_terms};
 use super::outside::integrate;
-use super::protocol::nseries_to;
+use super::protocol::nseries;
 
 /// `d.variables`.
 fn variables(d: &Expr) -> Vec<Expr> {
@@ -25,7 +25,7 @@ fn derive(f: &Expr, variables: &[Expr]) -> Expr {
 
 /// `Derivative._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn derivative_eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
-    let arg = nseries_to(e.arg(0), x, n, logx, &s::zero());
+    let arg = nseries(e.arg(0), x, n, logx, &s::zero());
     let dx = variables(e);
     let mut rv: Vec<Expr> = remove_o(&arg)
         .add_args()
@@ -67,7 +67,7 @@ pub(super) fn subs_eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr
     let (vars, point) = subs_parts(e);
     // x may be the variable being substituted into
     let other = point.iter().position(|p| p == x).map_or(x, |i| &vars[i]);
-    let arg = nseries_to(e.arg(0), other, n, logx, &s::zero());
+    let arg = nseries(e.arg(0), other, n, logx, &s::zero());
     let terms = remove_o(&arg).add_args();
     let rv = terms.iter().map(|a| {
         let mut args = vec![a.clone()];
@@ -109,7 +109,7 @@ pub(super) fn integral_variable(e: &Expr, x: &Expr) -> Expr {
 /// `Integral._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn integral_eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     let symb = integral_variable(e, x);
-    let (terms, order) = nseries_to(e.arg(0), &symb, n, logx, &s::zero())
+    let (terms, order) = nseries(e.arg(0), &symb, n, logx, &s::zero())
         .as_coeff_add_deps(&[Pattern::Class(C::Order)]);
     let order = add(order.iter().map(|o| o.subs(&symb, x)).collect());
     ops::add(

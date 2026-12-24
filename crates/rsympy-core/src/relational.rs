@@ -1116,6 +1116,9 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     .map(|(s, o)| is_eq_exact(s, o).fuzzy_bool()),
             ))
         }
+        "rootoftools(ComplexRootOf, ComplexRootOf)" | "rootoftools(ComplexRootOf, Basic)" => {
+            Fuzzy::Py(crate::polys::rootoftools::eval_is_eq(lhs, rhs))
+        }
         "integers(floor, Expr)" | "integers(ceiling, Basic)" | "integers(frac, Basic)" => {
             crate::functions::integers::frac::eval_is_eq(lhs, rhs)
         }
@@ -1425,6 +1428,27 @@ pub fn n2(a: &Expr, b: &Expr) -> Option<Expr> {
         }
     }
     None
+}
+
+/// `Equality._eval_rewrite_as_Add(L, R)` (deprecated): `L - R`.
+pub(crate) fn eq_rewrite_add(
+    _e: &Expr,
+    args: &[Expr],
+    hints: &crate::functions::Hints,
+) -> Option<Expr> {
+    use crate::functions::HintValue;
+    crate::ctx::warn_deprecated();
+    let (l, r) = (&args[0], &args[1]);
+    if *l == s::zero() {
+        return Some(r.clone());
+    }
+    if *r == s::zero() {
+        return Some(l.clone());
+    }
+    match hints.get("evaluate") {
+        None | Some(HintValue::Bool(true)) => Some(ops::sub(l, r)),
+        _ => not_ported("Equality._eval_rewrite_as_Add without evaluation"),
+    }
 }
 
 #[cfg(test)]

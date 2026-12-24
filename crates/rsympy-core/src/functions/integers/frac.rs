@@ -191,15 +191,15 @@ fn leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
 }
 
 /// `frac._eval_nseries(x, n, logx, cdir)`.
-fn nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+fn nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let arg = e.arg(0);
     let arg0 = at_zero(arg, x);
     let r = at_zero(e, x);
     if arg0.is_infinite() == Some(true) {
-        return if n <= 0 {
+        return if ops::le(n, &s::zero()).truthy() {
             big_o(&s::one(), x)
         } else {
-            let power = ops::pow(x, &Expr::integer(n));
+            let power = ops::pow(x, n);
             ops::add(&bounds(), &big_o(&power, x))
         };
     }

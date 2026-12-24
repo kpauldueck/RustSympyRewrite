@@ -28,12 +28,10 @@ use super::routes;
 use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 11] = [
+const METHODS: [&str; 9] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
-    "diff",
-    "doit",
     "evalf",
     "expand",
     "has",
@@ -51,6 +49,7 @@ pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
             ("deep", v) => deep = v.truthy(),
             ("modulus", _) => not_ported("expand with a modulus"),
             (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+            (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
             _ => not_ported("expand with this hint"),
         }
     }
@@ -95,17 +94,12 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
-        return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
+        return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     if let Some(v) = super::routes_matrices::attribute(e, name) {
         return v;
     }
     check_attribute(e, name);
-    if e.is_cls(C::ExprCondPair)
-        && let Some(o) = super::routes_hooks::attribute(e, name)
-    {
-        return o;
-    }
     if let Some(o) = super::routes_sequences::own_attribute(e, name) {
         return o;
     }
@@ -218,18 +212,6 @@ pub(crate) fn missing_singleton(name: &str) -> ! {
     not_ported(format!("S.{name}"))
 }
 
-/// The keywords as the hints of `method`.
-fn hints(args: &Args, method: &str) -> Hints {
-    let mut hints = Hints::default();
-    for (k, v) in &args.kw {
-        match v {
-            Obj::Bool(b) if k != "modulus" => hints.set(k, HintValue::Bool(*b)),
-            _ => not_ported(format!("{method} with the hint {k}")),
-        }
-    }
-    hints
-}
-
 /// The options of `diff`, taken from the keywords.
 pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options {
     let mut flag = |k: &str| args.take(k).is_none_or(|v| v.truthy());
@@ -281,6 +263,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
                 not_ported("subs called with other than (old, new) or (pairs)");
             }
+            if let Some(v) = super::routes_core::subs_with_class(e, &args.pos, simultaneous) {
+                return v;
+            }
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {
                     raise(ErrorKind::SympifyError, "a list");
@@ -306,6 +291,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             };
             let pairs = match args.pos.as_slice() {
                 [o, n] => SubsArgs::Pair(old(o), new(n)),
+                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Dict(d)] => {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
@@ -385,16 +371,6 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 evalf_with(e, n, &options)
             })
         }
-        "doit" => {
-            if !args.pos.is_empty() {
-                type_error("doit() takes 1 positional argument");
-            }
-            Obj::Expr(e.doit(&hints(&args, "doit")))
-        }
-        "diff" => {
-            let options = derivative_options(&mut args);
-            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
-        }
         "expand" => {
             if !args.pos.is_empty() {
                 not_ported("expand with positional arguments");
@@ -408,6 +384,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ("modulus", Obj::None) => {}
                     ("modulus", v) => modulus = Some(super::eval::sympify_expr(v)),
                     (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+                    (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
                     _ => not_ported("expand with this hint"),
                 }
             }

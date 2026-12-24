@@ -6,7 +6,6 @@ use crate::calculus::{euler, singularities, util};
 use crate::derivative::{self, Points, as_finite_difference};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::{HintValue, Hints};
 use crate::generated::ClassId as C;
 use crate::numbers::{int_valued, s};
 use crate::sets;
@@ -101,48 +100,9 @@ fn monotonicity(f: fn(&Expr, &Expr, Option<&Expr>) -> Option<bool>, mut args: Ar
     fuzzy(f(&sympified(e), &interval, optional(symbol).as_ref()))
 }
 
-/// The keywords of `diff`.
-fn derivative_options(args: &mut Args) -> derivative::Options {
-    let [evaluate, simplify] = ["evaluate", "simplify"].map(|k| flag(args.take(k), true));
-    if let Some((k, _)) = args.kw.first() {
-        not_ported(format!("diff with {k}"));
-    }
-    derivative::Options { evaluate, simplify }
-}
-
-/// The hints of `doit(**hints)`.
-fn hints(args: &mut Args) -> Hints {
-    let mut hints = Hints::default();
-    for (k, v) in std::mem::take(&mut args.kw) {
-        match v {
-            Obj::Bool(b) => hints.set(&k, HintValue::Bool(b)),
-            _ => not_ported("doit with this hint"),
-        }
-    }
-    args.bind::<0>([], 0);
-    hints
-}
-
 /// The functions of this area by module path.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
-        "sympy.calculus.accumulationbounds.AccumulationBounds" => {
-            let [min, max] = args.bind(["min", "max"], 2);
-            let end = |o: Option<Obj>| sympify_strict(&o.expect("required"));
-            expr(accumbounds::new(&end(min), &end(max)))
-        }
-        "sympy.core.function.diff" => {
-            let options = derivative_options(&mut args);
-            let [f, symbols @ ..] = args.pos.as_slice() else {
-                return Err(args);
-            };
-            let symbols: Vec<Expr> = symbols.iter().map(sympify_expr).collect();
-            expr(derivative::diff_function(
-                &sympify_expr(f),
-                &symbols,
-                options,
-            ))
-        }
         "sympy.calculus.euler.euler_equations" => {
             let [l, funcs, vars] = args.bind(["L", "funcs", "vars"], 1);
             let l = basic(l, "euler_equations");
@@ -247,42 +207,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 flag(evaluate, false),
             ))
         }
-        "sympy.sets.fancysets.ImageSet" => {
-            args.no_more_keywords();
-            let [flambda, rest @ ..] = args.pos.as_slice() else {
-                return Err(args);
-            };
-            let flambda = basic(Some(flambda.clone()), "ImageSet");
-            let rest = rest.iter().map(sympify_strict).collect();
-            expr(sets::image_set(&flambda, rest))
-        }
-        "sympy.sets.conditionset.ConditionSet" => {
-            let [sym, condition, base_set] = args.bind(["sym", "condition", "base_set"], 2);
-            let [sym, condition] = [sym, condition].map(sympified);
-            let base_set = base_set.map_or_else(sets::universal_set, |b| sympify_strict(&b));
-            expr(sets::conditionset::new(&sym, &condition, &base_set))
-        }
         _ => return Err(args),
     })
 }
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &[
-    "as_finite_difference",
-    "diff",
-    "doit",
-    "intersection",
-    "union",
-];
+pub(super) const METHODS: &[&str] = &["as_finite_difference", "intersection", "union"];
 
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
-    if name == "diff" {
-        let options = derivative_options(&mut args);
-        return expr(derivative::diff_with(e, &args.sympify(), options));
-    }
-    if name == "doit" {
-        return expr(e.doit(&hints(&mut args)));
-    }
     if name == "as_finite_difference" {
         let [at, x0, wrt] = args.bind(["points", "x0", "wrt"], 0);
         let (x0, wrt) = (optional(x0), optional(wrt));
@@ -313,6 +245,10 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         return Some(match name {
             "expr" => expr(e.arg(0).clone()),
             "variables" => Obj::tuple(exprs(derivative::variables(e))),
+            "_wrt_variables" => {
+                let variables = e.args()[1..].iter().map(|t| t.arg(0).clone());
+                Obj::list(exprs(variables.collect()))
+            }
             "variable_count" => Obj::tuple(exprs(e.args()[1..].to_vec())),
             "derivative_count" => expr(derivative::derivative_count(e)),
             "canonical" => expr(derivative::canonical(e)),

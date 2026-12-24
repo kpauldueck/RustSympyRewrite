@@ -27,7 +27,7 @@ fn matsimp_matches_sympy() {
         let name = path.rsplit('.').next().expect("a name");
         (name, dispatch::object(path, false))
     };
-    run_partial("matsimp", 18, |v| {
+    run_partial("matsimp", 13, |v| {
         let mut names: Vec<(&str, Obj)> = FUNCTIONS.into_iter().map(function).collect();
         let f = "Function('f')";
         names.push(("f", rsympy_core::parsing::parse_expr_with(f, None, &[], None, true)));

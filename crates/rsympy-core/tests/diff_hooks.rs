@@ -23,7 +23,7 @@ fn optional(v: &Vector, i: usize) -> Option<Expr> {
 #[test]
 fn hooks() {
     let x = symbol::symbol("x");
-    run_partial("hooks", 105, |v| {
+    run_partial("hooks", 0, |v| {
         Value::Expr(match v.op.as_str() {
             "taylor_term" => {
                 let previous: Vec<Expr> = (2..v.args.len()).map(|i| v.expr(i)).collect();

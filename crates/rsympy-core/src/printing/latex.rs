@@ -635,13 +635,6 @@ impl LatexPrinter {
                 }
                 format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
             }
-            "_print_frac" => with_exp(
-                format!(
-                    r"\operatorname{{frac}}{{\left({}\right)}}",
-                    self.print(arg(e, 0))
-                ),
-                exp,
-            ),
             "_print_udivisor_sigma" => {
                 let mut tex = with_exp(r"\sigma^*".to_string(), exp);
                 if let Some(k) = e.args().get(1) {
@@ -702,6 +695,18 @@ impl LatexPrinter {
 
             "_print_Piecewise" => self.print_Piecewise(e),
             "_print_Tuple" => self.print_tuple(self.print_all(e.args())),
+            "_print_ComplexRootOf" | "_print_RootSum" => {
+                let root = e.is_cls(C::ComplexRootOf);
+                let mut args = vec![self.print(arg(e, 0))];
+                if root || !crate::functions::lambda::is_identity(arg(e, 1)) {
+                    args.push(self.print(arg(e, 1)));
+                }
+                let name = if root { "CRootOf" } else { "RootSum" };
+                format!(
+                    r"\operatorname{{{name}}} {{\left({}\right)}}",
+                    args.join(", ")
+                )
+            }
             "_print_Lambda" => {
                 let [symbols, body] = unpack(e);
                 let v = items(symbols, 0);

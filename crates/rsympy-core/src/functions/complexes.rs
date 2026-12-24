@@ -1212,7 +1212,18 @@ fn polarify_node(eq: &Expr, lift: bool, pause: bool) -> Expr {
                 .collect(),
         );
     } else if eq.is_cls(C::Integral) {
-        not_ported("_polarify of an Integral");
+        // Don't lift the integration variable
+        let func = polarify_node(eq.arg(0), lift, pause);
+        let limits: Vec<Expr> = eq.args()[1..]
+            .iter()
+            .map(|limit| {
+                let (var, rest) = limit.args().split_first().expect("a variable");
+                let mut parts = vec![polarify_node(var, false, pause)];
+                parts.extend(rest.iter().map(|a| polarify_node(a, lift, pause)));
+                crate::containers::tuple(parts)
+            })
+            .collect();
+        return crate::concrete::with_limits(C::Integral, &func, &limits);
     }
     eq.func(
         eq.args()

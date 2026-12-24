@@ -194,6 +194,15 @@ impl ExOps for CoreOps {
         }
     }
 
+    fn below_zero(&self, k: &Dom, a: &El) -> Option<bool> {
+        let Dom::Alg(field) = k else { return None };
+        if !unwrap(&field.ext).is_comparable() {
+            return None;
+        }
+        let a = to_sympy(k, a);
+        Some(a != s::zero() && ops::lt(&a, &s::zero()).truthy())
+    }
+
     fn numer_denom(&self, a: &Obj) -> (Obj, Obj) {
         let (n, d) = unwrap(a).as_numer_denom();
         (wrap(&n), wrap(&d))

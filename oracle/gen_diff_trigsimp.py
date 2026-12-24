@@ -8,7 +8,8 @@ method, `exptrigsimp`, `futrig`, `trigsimp_old` and `trigsimp_groebner`, over
 the expressions of sympy/simplify/tests/test_trigsimp.py, one or more for each
 pattern of `_trigpats`, and random products and sums.
 
-The calls into sympy.polys are recorded with their answers (see polyrec.py).
+The calls of `groebner` and `ratsimpmodprime` are recorded with their answers
+(see polyrec.py).
 `trigsimp_groebner` runs with sets that keep the order of insertion: its own
 order depends on the addresses of classes (see the docs of trigsimp.rs).
 """
@@ -24,7 +25,7 @@ from sympy import (Abs, Add, Derivative, E, Eq, Function, I, Integral, Lt,
                    sin, sinh, sqrt, symbols, tan, tanh)
 from sympy.simplify.trigsimp import exptrigsimp, futrig, trigsimp, trigsimp_old
 
-from exprenc import enc, value, vector, write
+from exprenc import value, vector, write
 from polyrec import nested, record, recording, to_json
 
 # (sympy.simplify.trigsimp as an attribute is the function)
@@ -43,7 +44,7 @@ ANSWERS = {}
 
 
 # ---------------------------------------------------------------------------
-# trigsimp_groebner with ordered sets, and its polys calls recorded
+# trigsimp_groebner with ordered sets, and its calls recorded
 
 class OrderedSet(dict):
     def __init__(self, items=()):
@@ -66,30 +67,8 @@ class OrderedSet(dict):
             self.add(i)
 
 
-Poly = mod.Poly
-real_parallel = mod.parallel_poly_from_expr
 real_groebner = mod.groebner
 real_ratsimp = ratsimp.ratsimpmodprime
-
-
-def record_occurring(e, gens, poly):
-    occurring = [g for i, g in enumerate(gens)
-                 if any(monom[i] for monom in poly.monoms())]
-    record(ANSWERS, "poly_occurring_gens", [e, *gens], [], occurring)
-
-
-def parallel(exprs, *gens, **args):
-    with nested():
-        try:
-            polys, opt = real_parallel(exprs, *gens, **args)
-        except mod.PolificationFailed:
-            record(ANSWERS, "parallel_poly_gens", exprs, [],
-                   ["!PolificationFailed"])
-            raise
-        record(ANSWERS, "parallel_poly_gens", exprs, [], opt.gens)
-        for e, poly in zip(exprs, polys):
-            record_occurring(e, opt.gens, poly)
-    return polys, opt
 
 
 def groebner(ideal, *, order, gens, domain):
@@ -97,31 +76,7 @@ def groebner(ideal, *, order, gens, domain):
         G = real_groebner(ideal, order=order, gens=gens, domain=domain)
         record(ANSWERS, "groebner_zz", [*ideal, *gens],
                [str(len(gens)), order], list(G))
-        for g, poly in zip(G, G.polys):
-            record_occurring(g, gens, poly)
-        for e in ideal:
-            parallel([e])
     return G
-
-
-class Ejecting:
-    """`Poly(e, gens=gens)`, of which only `eject` is used."""
-
-    def __init__(self, e, gens):
-        self.e, self.gens = e, gens
-
-    def eject(self, *eject):
-        with nested():
-            out = Poly(self.e, gens=self.gens).eject(*eject)
-            answer = [",".join(map(str, monom)) + ";" + enc(coeff)
-                      for monom, coeff in out.terms()]
-            record(ANSWERS, "poly_eject_terms", [self.e, *self.gens],
-                   [str(len(eject))], answer)
-        return out
-
-
-def poly(e, gens=None):
-    return Poly(e) if gens is None else Ejecting(e, gens)
 
 
 def ratsimpmodprime(e, G, *, order, gens, quick, domain, polynomial):
@@ -142,10 +97,9 @@ def ordered_groebner():
     source = source.replace(
         old, "newgens.extend(set([fn(v*x) for fn, v in terms]))")
     namespace = dict(vars(mod))
-    namespace.update(set=OrderedSet, parallel_poly_from_expr=parallel,
-                     groebner=groebner, Poly=poly)
+    namespace.update(set=OrderedSet, groebner=groebner)
     exec(source, namespace)
-    return namespace["trigsimp_groebner"], namespace
+    return namespace["trigsimp_groebner"]
 
 
 # ---------------------------------------------------------------------------
@@ -392,14 +346,12 @@ def main():
             params["hints"] = json_hints(opts["hints"])
         vectors.append(vector(op, [e], lambda e: fn(e, **kwargs), opts=params))
 
-    groebner_simp, namespace = ordered_groebner()
+    groebner_simp = ordered_groebner()
     real = mod.trigsimp_groebner
     mod.trigsimp_groebner = groebner_simp
     ratsimp.ratsimpmodprime = ratsimpmodprime
     try:
         with recording(ANSWERS):
-            # (the copy has its own globals)
-            namespace["cancel"] = mod.cancel
             rng = random.Random(1)
             exprs = CIRCULAR + HYPERBOLIC + TESTS
             generated = random_exprs(rng, 60)
