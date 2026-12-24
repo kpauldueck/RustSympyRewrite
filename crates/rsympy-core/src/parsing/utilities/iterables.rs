@@ -1,5 +1,6 @@
 //! `sympy.utilities.iterables`.
 
+use super::super::instance::{self, Instance};
 use super::*;
 
 // ---------------------------------------------------------------------------
@@ -185,6 +186,8 @@ fn flatten(v: Vec<Obj>, levels: Option<i64>, cls: Option<&Obj>) -> Vec<Obj> {
             let inner = match &el {
                 Obj::Expr(e) => e.args().iter().cloned().map(Obj::Expr).collect(),
                 Obj::Set(_) => not_ported("flatten of a set"),
+                // (`el.args`, of a Basic whose class is Python code's)
+                o @ Obj::Inst(i) if instance::is_basic(i) => items(&eval::getattr(o, "args")),
                 el => items(el),
             };
             out.extend(flatten(inner, levels, cls));
@@ -1593,7 +1596,11 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                         None => m.push((k, vec![o])),
                     }
                 }
-                dict(m.into_iter().map(|(k, l)| (k, Obj::list(l))).collect())
+                Obj::Inst(Instance::new(
+                    "collections.defaultdict",
+                    dict(m.into_iter().map(|(k, l)| (k, Obj::list(l))).collect()),
+                    vec![("default_factory", dispatch::object("builtins.list", true))],
+                ))
             }
         }
         "take" => {

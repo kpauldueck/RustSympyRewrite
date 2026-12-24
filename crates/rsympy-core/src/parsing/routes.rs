@@ -277,8 +277,13 @@ pub(super) fn class_named(cls: C) -> Obj {
 
 /// `isinstance(o, class)`.
 pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
+    if let Obj::Tuple(classes) = class {
+        return classes.iter().any(|c| isinstance(o, c));
+    }
+    if let Some(v) = super::pyrun::isinstance(o, class) {
+        return v;
+    }
     let e = match class {
-        Obj::Tuple(classes) => return classes.iter().any(|c| isinstance(o, c)),
         Obj::UndefFunction(f) => {
             return matches!(o, Obj::Expr(e) if Pattern::Undef(f.clone()).isinstance(e));
         }

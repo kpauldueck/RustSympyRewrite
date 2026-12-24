@@ -218,6 +218,7 @@ fn algebraic(k: &Dom, ext: &[Obj]) -> Obj {
     match k {
         Dom::ZZ | Dom::QQ => Obj::Domain(domains::algebraic_field(&ext)),
         Dom::QQI => not_ported("QQ_I.algebraic_field"),
+        Dom::Alg(_) => not_ported("algebraic_field of an algebraic field"),
         k => raise(
             ErrorKind::DomainError,
             format!("Cannot create algebraic field over {}", domains::name(k)),

@@ -516,11 +516,13 @@ impl Parser<'_> {
                             let cycle = Inst::with_base(objects::CYCLE, self.object(v));
                             return Val::Obj(Obj::Inst(cycle));
                         }
-                        "ImmutableDenseNDimArray" => {
+                        "ImmutableDenseNDimArray" if self.peek() == Some(b'(') => {
                             let args = self.objects();
                             return Val::Obj(Obj::Inst(Inst::plain(objects::NDARRAY, args)));
                         }
-                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix") => {
+                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix")
+                            if self.peek() == Some(b'(') =>
+                        {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
                         }
@@ -863,6 +865,8 @@ impl Parser<'_> {
                 .unwrap_or_else(|| self.fail("a number without an object"));
         }
         self.expect(b',');
+        // (what is read now can refer to an object that needs it to be made)
+        self.unmade.push((n, usize::MAX));
         let out = match name {
             "Shared_" => {
                 let o = match self.peek() {
@@ -873,6 +877,7 @@ impl Parser<'_> {
                         let o = self.object(v);
                         self.expect(b')');
                         instance::set_decoded(n, o.clone());
+                        self.unmade.pop();
                         return known.unwrap_or(o);
                     }
                 };
@@ -914,6 +919,7 @@ impl Parser<'_> {
             "Closure_" => self.closure(n, known.is_none()),
             _ => self.new_object(n, known.is_none()),
         };
+        self.unmade.pop();
         self.expect(b')');
         known.unwrap_or(out)
     }
@@ -1017,10 +1023,13 @@ impl Parser<'_> {
                             .collect();
                         self.expect(b',');
                         let coordinate = path == "sympy.physics.vector.frame.CoordinateSym";
-                        let start = if coordinate { self.pos } else { usize::MAX };
-                        self.unmade.push((n, start));
+                        if coordinate {
+                            self.unmade.push((n, self.pos));
+                        }
                         let attrs = self.attributes();
-                        self.unmade.pop();
+                        if coordinate {
+                            self.unmade.pop();
+                        }
                         if let Some(e) = instance::decoded(n).filter(|_| first) {
                             return e; // made early
                         }
@@ -1085,7 +1094,7 @@ impl Parser<'_> {
     /// Makes an object that its own class refers to, from the base that its
     /// text gives after the class.
     fn make_early(&mut self, n: u64) -> Option<Obj> {
-        let (_, start) = *self.unmade.iter().find(|(m, _)| *m == n)?;
+        let (_, start) = *self.unmade.iter().rfind(|(m, _)| *m == n)?;
         if start == usize::MAX {
             not_ported("an object that its own attributes refer to");
         }

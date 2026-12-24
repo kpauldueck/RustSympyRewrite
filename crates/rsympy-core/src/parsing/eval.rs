@@ -882,6 +882,11 @@ pub(crate) fn index(o: &Obj) -> Option<Int> {
         Obj::Int(i) => Some(i.clone()),
         Obj::Bool(b) => Some(Int::from(i64::from(*b))),
         Obj::Expr(e) => e.as_int().cloned(),
+        o @ Obj::Inst(_) => match super::pyrun::index(o)? {
+            Obj::Int(i) => Some(i),
+            Obj::Bool(b) => Some(Int::from(i64::from(b))),
+            o => type_error(format!("__index__ returned non-int (type {})", type_name(&o))),
+        },
         _ => None,
     }
 }
@@ -1919,7 +1924,8 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
 
 /// `<name>(*args, **kwargs)` for a class or function of SymPy's namespace.
 pub fn call_global(name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
-    let f = namespace::default_global_obj(name).unwrap_or_else(|| {
+    let found = namespace::default_global(name).or_else(|| namespace::builtin(name));
+    let f = found.map(Obj::from_entry).unwrap_or_else(|| {
         raise(
             ErrorKind::NameError,
             format!("name '{name}' is not defined"),

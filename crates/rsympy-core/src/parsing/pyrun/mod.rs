@@ -50,6 +50,22 @@ pub(crate) static AREA: Area = Area {
     ..Area::NONE
 };
 
+/// `isinstance(o, class)` where one of the two is Python code's: `None` if
+/// neither is.
+pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
+    classes::known_instance(o, class)
+}
+
+/// `iterable(o)`; `None` for objects of other classes.
+pub(in crate::parsing) fn iterable(o: &Obj) -> Option<bool> {
+    classes::iterable(o)
+}
+
+/// `o.__index__()`; `None` for objects of other classes and those without.
+pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
+    classes::index(o)
+}
+
 /// Objects that only running code makes.
 pub enum PyObj {
     Class(Rc<PyClass>),

@@ -294,6 +294,12 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
             return Obj::str(&text);
         }
         "as_mutable" | "as_immutable" => return me.clone(),
+        "row_del" | "col_del" => {
+            // (a matrix that is mutable loses the line itself)
+            let left = dense(me);
+            dispatch::method(&left, name, args.pos, args.kw);
+            return ours(&class, left);
+        }
         "diff" => not_ported("diff of a matrix of another class"),
         "applyfunc" | "replace" => {
             if let Some(v) = by_entry(name, me, &class, &args) {
@@ -515,9 +521,12 @@ fn subscript(class: &Obj, me: &Obj, key: &Obj) -> Obj {
 
 /// `_MinimalMatrix.__eq__`.
 fn eq(me: &Obj, other: &Obj) -> bool {
-    let theirs = if is_matrix(other) {
-        dense(other)
-    } else if matobj::matrix(other).is_some() {
+    if is_matrix(other) {
+        let same = |n| size(me, n) == size(other, n);
+        let (a, b) = (entries(me), entries(other));
+        return same("rows") && same("cols") && eval::py_eq(&Obj::list(a), &Obj::list(b));
+    }
+    let theirs = if matobj::matrix(other).is_some() {
         other.clone()
     } else {
         match other {

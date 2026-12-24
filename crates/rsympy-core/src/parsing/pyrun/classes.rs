@@ -137,6 +137,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         outer: code.0.clone(),
     });
     *scope.class.borrow_mut() = Some(made.clone());
+    mro(&made); // (which can fail)
     Obj::Py(Rc::new(PyObj::Class(made)))
 }
 
@@ -169,7 +170,7 @@ pub(super) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
     loop {
         lines.retain(|l| !l.is_empty());
         if lines.is_empty() {
-            return out;
+            break;
         }
         let head = lines.iter().map(|l| l[0].clone()).find(|h| {
             lines
@@ -186,6 +187,22 @@ pub(super) fn mro(c: &Rc<PyClass>) -> Vec<Obj> {
         }
         out.push(head);
     }
+    // (a class that another one derives from comes after that one, which
+    // stands for it)
+    let info = |o: &Obj| match o {
+        Obj::Entry(e) => eval::basic_class(e).map(|c| &crate::generated::CLASSES[c as usize]),
+        _ => None,
+    };
+    let covered = |i: usize| {
+        let Obj::Entry(e) = &out[i] else { return false };
+        out[i + 1..]
+            .iter()
+            .any(|later| info(later).is_some_and(|c| c.mro.contains(&e.target)))
+    };
+    let keep: Vec<bool> = (0..out.len()).map(|i| !covered(i)).collect();
+    let mut keep = keep.into_iter();
+    out.retain(|_| keep.next().expect("one for each"));
+    out
 }
 
 /// What a lookup finds.
@@ -653,13 +670,6 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
 pub(super) fn known_instance(o: &Obj, class: &Obj) -> Option<bool> {
-    if let Obj::Tuple(t) = class {
-        let mut any = false;
-        for c in t.iter() {
-            any |= known_instance(o, c)?;
-        }
-        return Some(any);
-    }
     let ours = matches!(class, Obj::Py(p) if p.class().is_some());
     (ours || class_of(o).is_some()).then(|| is_instance(o, class))
 }
@@ -881,6 +891,37 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
     None
 }
 
+/// `divmod(a, b)` where one is an object of Python code's class.
+pub(super) fn divmod(a: &Obj, b: &Obj) -> Option<Obj> {
+    if class_of(a).is_none() && class_of(b).is_none() {
+        return None;
+    }
+    if class_of(a).is_some() {
+        if let Some(v) = special(a, "__divmod__", vec![b.clone()]) {
+            return Some(v);
+        }
+    } else if foreign_operand(a, b).is_some() {
+        not_ported(format!("divmod of a {} and a {}", type_name(a), type_name(b)));
+    }
+    if class_of(b).is_some() {
+        if let Some(v) = special(b, "__rdivmod__", vec![a.clone()]) {
+            return Some(v);
+        }
+    } else if foreign_operand(b, a).is_some() {
+        not_ported(format!("divmod of a {} and a {}", type_name(a), type_name(b)));
+    }
+    type_error(format!(
+        "unsupported operand type(s) for divmod(): '{}' and '{}'",
+        type_name(a),
+        type_name(b)
+    ))
+}
+
+/// `o.__index__()`, for the objects of Python code's classes.
+pub(super) fn index(o: &Obj) -> Option<Obj> {
+    special(o, "__index__", vec![])
+}
+
 pub(super) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
     class_of(a)?;
     let name = match op {
@@ -1033,6 +1074,26 @@ pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {
         out.push(item);
     }
     Some(out)
+}
+
+/// `iterable(o)`: what its `_iterable` says, or whether `iter(o)` works and
+/// it is no `str`, `dict` or `NotIterable`.
+pub(super) fn iterable(o: &Obj) -> Option<bool> {
+    let c = class_of(o)?;
+    let has = |n: &str| !matches!(find(&c, n, None), Found::Nothing);
+    if has("_iterable") {
+        return Some(match eval::getattr(o, "_iterable") {
+            Obj::Bool(b) => b,
+            _ => not_ported("iterable() of an object whose _iterable is no bool"),
+        });
+    }
+    let excluded = [
+        "builtins.str",
+        "builtins.dict",
+        "sympy.utilities.iterables.NotIterable",
+    ];
+    let is = |p: &&str| is_subclass(&c, &dispatch::object(p, true));
+    Some((has("__iter__") || has("__getitem__")) && !excluded.iter().any(is))
 }
 
 /// `bool(o)`.

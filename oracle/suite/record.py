@@ -296,26 +296,30 @@ class Recorder:
         ev.update(o=op, n=name, x=[status, reason])
 
     def generator(self, ev, gen, c):
-        """Records what the test takes from a generator, as it takes it."""
+        """Records what the test takes from a generator, as it takes it: the
+        first 2000 items, and how it ends if it does so before."""
         items = []
         ev["r"] = {"iter": items, "done": False}
+        full = False
 
         def pull():
+            nonlocal full
             while True:
                 self.depth += 1
                 try:
                     v = next(gen)
                 except StopIteration:
-                    if "r" in ev:
+                    if "r" in ev and not full:
                         ev["r"]["done"] = True
                     return
                 except Exception as exc:
-                    if "r" in ev:
+                    if "r" in ev and not full:
                         ev["r"]["error"] = type(exc).__name__
                     raise
                 finally:
                     self.depth -= 1
-                if "r" in ev and len(items) < 2000:
+                full = full or len(items) == 2000
+                if "r" in ev and not full:
                     try:
                         items.append(c.encode(v))
                     except codec.Unencodable as exc:

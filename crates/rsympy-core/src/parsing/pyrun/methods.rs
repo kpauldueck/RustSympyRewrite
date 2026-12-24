@@ -103,8 +103,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     let plain = args.kw.is_empty();
     Ok(match (name, args.pos.as_slice()) {
-        ("isinstance", [o, class]) if plain => match classes::known_instance(o, class) {
-            Some(v) => Obj::Bool(v),
+        ("divmod", [a, b]) if plain => match classes::divmod(a, b) {
+            Some(v) => v,
             None => return Err(args),
         },
         ("staticmethod", [f]) if plain => Obj::Py(Rc::new(PyObj::Static(f.clone()))),

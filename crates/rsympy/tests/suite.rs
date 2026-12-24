@@ -632,7 +632,7 @@ fn same_text(x: &str, y: &str) -> bool {
         testing::parse_object(text)
     };
     same_but_floats(x, y)
-        || instance::is_instance(x) && catch(|| alike(&read(x), &read(y))).unwrap_or(false)
+        || (instance::is_instance(x) || x.starts_with("Function(")) && catch(|| alike(&read(x), &read(y))).unwrap_or(false)
 }
 
 /// Whether two texts with objects in them are the same but for how the digits
