@@ -994,6 +994,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
         Obj::Int(i) => i.to_string(),
         Obj::None => "None".to_string(),
+        Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
+            Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
+            _ => not_ported("an EPath of no string"),
+        },
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }
