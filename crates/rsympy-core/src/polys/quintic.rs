@@ -15,9 +15,9 @@ use crate::functions::misc::sqrt as sqrt_with;
 use crate::generated::ClassId as C;
 use crate::generated_quintic as tables;
 use crate::numbers::s;
-use crate::numerically::{Tol, comp};
 use crate::ops;
 use crate::powsimp::{Combine, powsimp};
+use crate::random::comp;
 
 fn sqrt(e: &Expr) -> Expr {
     sqrt_with(e, None)
@@ -137,8 +137,8 @@ pub fn roots_quintic(f: &Poly) -> Vec<Expr> {
         quintic.at(tables::B3, &theta) / (n(2) * &big),
         quintic.at(tables::B4, &theta) / (n(2) * &d * &big),
     ];
-    let tol = Tol::Number(crate::numbers::float_from_f64(1e-10));
-    let is_zero = |e: &Expr| comp(e, &s::zero(), &tol).truthy();
+    let tol = crate::numbers::float_from_f64(1e-10);
+    let is_zero = |e: &Expr| comp(e, &s::zero(), Some(&tol)).truthy();
     let (alpha, alpha_bar) = (&t[0] + &t[1] * &delta, &t[0] - &t[1] * &delta);
     let (beta, beta_bar) = (&t[2] + &t[3] * &delta, &t[2] - &t[3] * &delta);
     let disc = ops::pow(&alpha, &n(2)) - n(4) * &beta;
