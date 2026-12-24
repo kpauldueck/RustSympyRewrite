@@ -285,7 +285,7 @@ def fixed_cases():
                  "DomainMatrix.zeros((0, 0), QQ).inv()", "Matrix(0, 0, []).det()", "Matrix(0, 0, []).eigenvals()",
                  "Matrix(0, 0, []).inv()", "Matrix(0, 0, []).jordan_form()", "Matrix(0, 0, []).exp()",
                  # NameError: SymPy forgets to bind the function
-                 *(f"Matrix({m}).{f}(simplify=lambda e: e)" for m in ("[[1, 2], [3, 4]]", "[[1, x], [1, 1]]", "0, 0, []")
+                 *(f"Matrix({m}).{f}(simplify=cancel)" for m in ("[[1, 2], [3, 4]]", "[[1, x], [1, 1]]", "0, 0, []")
                    for f in ("eigenvects", "left_eigenvects", "eigenvals"))):
         case(code, [])
 
