@@ -478,6 +478,12 @@ pub(super) fn iterate(e: &Expr) -> impl Iterator<Item = Obj> + use<> {
     iter::iter(e).map(move |x| item(&set, x))
 }
 
+/// Whether [`iterate`] can take `e` item by item. (`Range(0, oo).is_iterable`
+/// is false, but it has an `__iter__`.)
+pub(super) fn gives_items(e: &Expr) -> bool {
+    e.is_cls(C::Range) || e.is_a(crate::generated::Tag::Set) && sets::is_iterable(e) == Some(true)
+}
+
 /// `list(e)`, for a set that ends.
 pub(super) fn items(e: &Expr) -> Vec<Obj> {
     let ends = |e: &Expr| sets::is_finite_set(e) == Some(true);

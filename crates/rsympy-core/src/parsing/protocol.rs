@@ -188,6 +188,11 @@ pub(super) fn call_class(path: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(row) = class_row(path).filter(|_| area(path).is_some()) else {
         return Err(args);
     };
+    // (its class is written in Python)
+    if path.ends_with(".multidimensional.vectorize") {
+        let v = (super::pyrun::glue::VECTORIZE.function)(path, &mut args);
+        return Ok(v.expect("it has that function"));
+    }
     let class = super::instance::ObjClass::Known(row);
     if row.is_abstract {
         type_error(format!("Can't instantiate abstract class {}", short(path)));

@@ -32,7 +32,7 @@ use std::rc::Rc;
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
-use crate::generated::{ClassId, Tag};
+use crate::generated::ClassId;
 use crate::plotting::numeric;
 
 use super::areas::Area;
@@ -1995,7 +1995,7 @@ fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
         Obj::PyRange(a, b, c) => {
             Box::new(super::pyobj::py_range(*a, *b, *c).map(|i| Obj::Int(Int::from(i))))
         }
-        Obj::Expr(e) if e.is_a(Tag::Set) && crate::sets::is_iterable(e) == Some(true) => {
+        Obj::Expr(e) if super::routes_sets::gives_items(e) => {
             Box::new(super::routes_sets::iterate(e))
         }
         Obj::Expr(e) if e.is_cls(ClassId::RecursiveSeq) => {

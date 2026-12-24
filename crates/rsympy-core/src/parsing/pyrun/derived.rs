@@ -649,7 +649,7 @@ pub(super) fn print(printer: &str, method: &str, o: &Obj) -> Option<String> {
     let args = i.args();
     let known = match base(&c)? {
         LATTICE => true,
-        "sympy.core.basic.Basic" => true,
+        "sympy.core.basic.Basic" | "sympy.core.expr.Expr" => true,
         t => matches!(t, FUNCTION | DEFINED) || function_class(t).is_some(),
     };
     if !known || classes::own_attribute(&c, "func").is_some() {

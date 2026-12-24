@@ -9,7 +9,6 @@ use rsympy_num::Int;
 
 use crate::compare;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
-use crate::generated::Tag;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::pyobj::{Obj, PyIter};
@@ -209,9 +208,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         ("iter", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))]) if plain => {
             iterator(items(o))
         }
-        ("iter", [Obj::Expr(e)])
-            if plain && e.is_a(Tag::Set) && crate::sets::is_iterable(e) == Some(true) =>
-        {
+        ("iter", [Obj::Expr(e)]) if plain && routes_sets::gives_items(e) => {
             iterator(routes_sets::iterate(e))
         }
         ("next", [Obj::Iter(it)]) if plain => match it.next() {

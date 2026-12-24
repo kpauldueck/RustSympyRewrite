@@ -367,7 +367,6 @@ impl<T: Names> Evaluator<'_, T> {
         {
             return v;
         }
-        let mut func = func;
         let mut of = of;
         if let Some((Obj::Set(items), name)) = &mut of
             && kwargs.is_empty()
@@ -377,7 +376,7 @@ impl<T: Names> Evaluator<'_, T> {
             let place = place.borrow();
             if place.kind == Kind::Name {
                 // (it holds the set too)
-                func = Ok(Obj::None);
+                drop(func);
                 // the variable and `of`: nothing else sees the change
                 if std::rc::Rc::strong_count(items) != 2 {
                     not_ported(format!("set.{name}() of a set with two names"));
