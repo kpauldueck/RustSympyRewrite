@@ -164,7 +164,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             Obj::tuple(vec![
                 int(i64::from(m.sign)),
                 Obj::Int(m.man.clone()),
-                int(m.exp),
+                int(m.exp.clone()),
                 int(m.bc),
             ])
         }

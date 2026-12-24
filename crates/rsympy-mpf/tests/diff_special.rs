@@ -18,7 +18,7 @@ fn m(v: &J) -> Mpf {
     Mpf {
         sign: v[0].as_u64().unwrap() as u8,
         man: v[1].as_str().unwrap().parse().unwrap(),
-        exp: v[2].as_i64().unwrap(),
+        exp: v[2].as_i64().unwrap().into(),
         bc: v[3].as_i64().unwrap(),
     }
 }
@@ -34,7 +34,7 @@ fn num(v: &J) -> N {
 }
 
 fn jm(x: &Mpf) -> J {
-    json!([x.sign, x.man.to_string(), x.exp, x.bc])
+    json!([x.sign, x.man.to_string(), x.e(), x.bc])
 }
 
 #[test]

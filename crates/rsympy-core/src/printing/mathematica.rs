@@ -104,6 +104,21 @@ impl CodePrinter {
                 }));
                 format!("Hold[D[{}]]", self.doprint_all(&args))
             }
+            "_print_ImmutableDenseNDimArray" => {
+                let list = crate::tensor::array::nested_list(e);
+                self.text_of(self.finish(|| self.print_list_item(&list)))
+            }
+            "_print_ImmutableSparseNDimArray" => {
+                let numbers = |v: &[i64], by: i64| {
+                    let v: Vec<String> = v.iter().map(|i| (i + by).to_string()).collect();
+                    format!("{{{}}}", v.join(", "))
+                };
+                let rules: Vec<String> = (crate::tensor::array::sparse_items(e).iter())
+                    .map(|(at, x)| format!("{} -> {}", numbers(at, 1), self.doprint_text(x)))
+                    .collect();
+                let shape = numbers(&crate::tensor::array::shape(e), 0);
+                format!("SparseArray[{{{}}}, {shape}]", rules.join(", "))
+            }
             _ => not_ported(format!("MCodePrinter.{name}")),
         }
     }

@@ -1,4 +1,4 @@
-//! `sympy.plotting`: what plots are computed from, and as text.
+//! `sympy.plotting`: what plots are computed from, without the drawing.
 
 pub(crate) mod array;
 mod cmath;

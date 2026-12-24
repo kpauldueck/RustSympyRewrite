@@ -319,6 +319,7 @@ fn finite_product(e: &Expr) -> bool {
     match e.cls() {
         C::FiniteSet | C::EmptySet => true,
         C::ProductSet => !e.args().is_empty() && e.args().iter().all(finite_product),
+        C::CartesianComplexRegion | C::PolarComplexRegion => finite_product(e.arg(0)),
         _ => false,
     }
 }

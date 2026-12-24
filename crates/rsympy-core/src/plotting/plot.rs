@@ -1,573 +1,310 @@
-//! `sympy.plotting.plot`, `plot_implicit`, `plotgrid` and `pygletplot`, with
-//! the objects they give (`sympy.plotting.backends`).
-//!
-//! As in a Python without matplotlib and pyglet: the plots are made, the text
-//! backend draws the one kind it can, and what needs one of the two fails as
-//! it does there.
+//! `sympy.plotting.plot`, `plot_implicit` and `plotgrid`: the functions that
+//! make a plot, and the plot itself. A plot shows itself as text, as SymPy's
+//! does where matplotlib is not installed.
 
 use std::rc::Rc;
 
-use super::series::Kwargs;
-use super::utils::{callable, check_arguments, is_tuple, plot_sympify};
+use super::series::{callable, to_float};
+use super::textplot;
+use crate::compare::sorted_default;
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
 use crate::parsing::dispatch;
 use crate::parsing::eval::Args;
 use crate::parsing::instance::Inst;
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
-use crate::physics::pyval::{V, args, call, f, sym, tup, v};
+use crate::physics::pyval::{V, args, call, class, f, tup, v};
 
-const PLOT: &str = "sympy.plotting.backends.base_backend.Plot";
+pub(crate) static OBJECTS: ObjectArea = ObjectArea {
+    prefix: "sympy.plotting.",
+    method: |owner, name, obj, args| {
+        let s = V(Obj::Inst(obj.clone()));
+        match owner {
+            "sympy.plotting.plotgrid.PlotGrid" => grid_method(name, &s, args),
+            _ => method(owner, name, &s, args),
+        }
+    },
+    property,
+    function: |path, args| function(path.strip_prefix("sympy.plotting.")?, args),
+    ..ObjectArea::NONE
+};
+
 const TEXT: &str = "sympy.plotting.backends.textbackend.text.TextBackend";
-const MATPLOTLIB: &str = "sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend";
-const GRID: &str = "sympy.plotting.plotgrid.PlotGrid";
-const BASE_SERIES: &str = "sympy.plotting.series.BaseSeries";
+const PLOT: &str = "sympy.plotting.backends.base_backend.Plot";
+const SERIES: &str = "sympy.plotting.series.BaseSeries";
 const LINE: &str = "sympy.plotting.series.LineOver1DRangeSeries";
-const SURFACE: &str = "sympy.plotting.series.SurfaceOver2DRangeSeries";
-const CONTOUR: &str = "sympy.plotting.series.ContourSeries";
+const EXPR: &str = "sympy.core.expr.Expr";
+const TUPLE: &str = "sympy.core.containers.Tuple";
 
-pub(crate) static BACKENDS: ObjectArea = ObjectArea {
-    prefix: "sympy.plotting.backends.",
-    method: |owner, name, obj, args| method(owner, name, &this(obj), args),
-    property: |owner, name, obj| property(owner, name, &this(obj)),
-    set_property: |owner, name, obj, value| {
-        (owner == PLOT).then_some(())?;
-        set_generic(&this(obj), name, &v(value))
-    },
-    ..ObjectArea::NONE
-};
-
-pub(crate) static PLOTS: ObjectArea = ObjectArea {
-    prefix: "sympy.plotting.plot.",
-    function: |path, args| function(path.strip_prefix("sympy.plotting.plot.")?, args),
-    ..ObjectArea::NONE
-};
-
-pub(crate) static IMPLICIT: ObjectArea = ObjectArea {
-    prefix: "sympy.plotting.plot_implicit.",
-    function: |path, args| {
-        path.ends_with(".plot_implicit")
-            .then(|| plot_implicit(args).0)
-    },
-    ..ObjectArea::NONE
-};
-
-pub(crate) static GRIDS: ObjectArea = ObjectArea {
-    prefix: "sympy.plotting.plotgrid.",
-    method: |_, name, obj, args| grid_method(name, &this(obj), args),
-    property: |_, name, obj| {
-        Some(match name {
-            "_backend" => Obj::Inst(obj.clone()),
-            "fig" => no_matplotlib("gridspec"),
-            _ => return None,
-        })
-    },
-    ..ObjectArea::NONE
-};
-
-pub(crate) static PYGLET: ObjectArea = ObjectArea {
-    prefix: "sympy.plotting.pygletplot.",
-    function: |path, _| {
-        path.ends_with(".PygletPlot").then(|| {
-            raise(
-                ErrorKind::ImportError,
-                "pyglet is required for plotting.\n visit https://pyglet.org/",
-            )
-        })
-    },
-    ..ObjectArea::NONE
-};
-
-fn this(obj: &Rc<Inst>) -> V {
-    V(Obj::Inst(obj.clone()))
-}
-
-fn none() -> V {
-    V(Obj::None)
-}
-
-fn value_error(msg: &str) -> ! {
-    raise(ErrorKind::ValueError, msg)
-}
-
-/// An attribute of `import_module('matplotlib')`, which is None.
-fn no_matplotlib(name: &str) -> ! {
-    raise(
-        ErrorKind::AttributeError,
-        format!("'NoneType' object has no attribute '{name}'"),
-    )
-}
-
-// ---------------------------------------------------------------------------
-// the objects
-
-/// The figure's options, with their defaults, by the attribute's name.
-fn options() -> [(&'static str, &'static str, V); 16] {
-    [
-        ("title", "title", none()),
-        ("xlabel", "xlabel", none()),
-        ("ylabel", "ylabel", none()),
-        ("zlabel", "zlabel", none()),
-        ("aspect_ratio", "aspect_ratio", v("auto")),
-        ("axis_center", "axis_center", v("auto")),
-        ("axis", "axis", v(true)),
-        ("xscale", "xscale", v("linear")),
-        ("yscale", "yscale", v("linear")),
-        ("legend", "legend", v(false)),
-        ("autoscale", "autoscale", v(true)),
-        ("margin", "margin", v(0)),
-        ("annotations", "_annotations", none()),
-        ("markers", "_markers", none()),
-        ("rectangles", "_rectangles", none()),
-        ("fill", "_fill", none()),
-    ]
-}
-
-/// `Plot.__init__(self, *args, title=None, ...)`.
-fn init(s: &V, args: &mut Args) {
-    let series = std::mem::take(&mut args.pos);
-    let kw = Kwargs::of(args);
-    for (key, attribute, default) in options() {
-        s.set(attribute, kw.get(key, default));
-    }
-    let all = v(series);
-    for key in ["annotations", "markers", "rectangles", "fill"] {
-        generic_series(&all, key, &kw.get(key, none()));
-    }
-    s.set("_series", all);
-    for name in ["xlim", "ylim", "size"] {
-        s.set(name, none());
-        let t = kw.get(name, none());
-        if !t.truthy() {
-            continue;
-        }
-        let all = |fact: &str| {
-            let has = |x: &V| match &x.0 {
-                Obj::Expr(_) => x.attr(fact).truthy(),
-                _ => true,
-            };
-            t.items().iter().all(has)
-        };
-        for (fact, word) in [("is_real", "real"), ("is_finite", "finite")] {
-            if !all(fact) {
-                value_error(&format!(
-                    "All numbers from {name}={} must be {word}",
-                    t.str()
-                ));
-            }
-        }
-        let end = |i: i64| super::series::to_float(&t.at(i));
-        s.set(name, tup(args![end(0), end(1)]));
-    }
-}
-
-/// `_create_generic_data_series(key=value)`, put at the end of `series`.
-fn generic_series(series: &V, key: &str, value: &V) {
-    let dictionaries = match &value.0 {
-        Obj::None => return,
-        Obj::Dict(_) => vec![value.clone()],
-        _ => value.items(),
-    };
-    for d in dictionaries {
-        let mut all = args![key];
-        if d.has("args") {
-            all.extend(d.pop("args").items().into_iter().map(|x| x.0));
-        }
-        let kw = d.pairs().into_iter().map(|(k, x)| (k.str(), x.0));
-        let class = dispatch::object("sympy.plotting.series.GenericDataSeries", true);
-        series.push(dispatch::call(&class, all, kw.collect()));
-    }
-}
-
-/// The setters of `markers`, `annotations`, `rectangles` and `fill`.
-fn set_generic(s: &V, name: &str, value: &V) -> Option<()> {
-    if !matches!(name, "markers" | "annotations" | "rectangles" | "fill") {
-        return None;
-    }
-    crate::ctx::warn_deprecated();
-    generic_series(&s.attr("_series"), name, value);
-    s.set(&format!("_{name}"), value);
-    Some(())
-}
-
-fn property(owner: &str, name: &str, s: &V) -> Option<Obj> {
-    (owner == PLOT).then_some(())?;
-    Some(match name {
-        "_backend" => s.0.clone(),
-        "backend" => match &s.0 {
-            Obj::Inst(i) if i.path() == TEXT || i.path() == PLOT => {
-                dispatch::object(i.path(), true)
-            }
-            _ => not_ported("the backend of a plot of Python code's class"),
-        },
-        "markers" | "annotations" | "rectangles" | "fill" => {
-            crate::ctx::warn_deprecated();
-            s.attr(&format!("_{name}")).0
-        }
-        _ => return None,
-    })
-}
-
-fn method(owner: &str, name: &str, s: &V, args: &mut Args) -> Option<Obj> {
-    let index = |args: &mut Args| args.pos.first().cloned();
-    let series = || s.attr("_series");
-    match (owner, name) {
-        (PLOT | TEXT, "__init__") => init(s, args),
-        (MATPLOTLIB, "__init__") => {
-            init(s, args);
-            no_matplotlib("pyplot");
-        }
-        (PLOT, "__str__") => {
-            let line = |(i, x): (usize, V)| format!("[{i}]: {}", x.str());
-            let lines: Vec<String> = series().items().into_iter().enumerate().map(line).collect();
-            return Some(Obj::str(&format!(
-                "Plot object containing:\n{}",
-                lines.join("\n")
-            )));
-        }
-        (PLOT, "__getitem__") => return Some(series().at(index(args)?).0),
-        (PLOT, "__setitem__") => {
-            // `self._series[index] = args`: a tuple of the one series
-            let [i, x] = &args.pos[..] else { return None };
-            if v(x).is_a(BASE_SERIES) {
-                series().put(i, tup(args![x]));
-            }
-        }
-        (PLOT, "append") => {
-            let [x] = args.bind(["arg"], 1);
-            let x = V(x?);
-            if !x.is_a(BASE_SERIES) {
-                raise(
-                    ErrorKind::TypeError,
-                    "Must specify element of plot to append.",
-                );
-            }
-            series().push(x);
-        }
-        (PLOT, "extend") => {
-            let [x] = args.bind(["arg"], 1);
-            let x = V(x?);
-            let more = match &x.0 {
-                Obj::List(_) | Obj::Tuple(_) => x.items(),
-                _ if x.is_a(PLOT) => x.attr("_series").items(),
-                _ if is_tuple(&x) => x.items(),
-                _ => raise(
-                    ErrorKind::TypeError,
-                    "Expecting Plot or sequence of BaseSeries",
-                ),
-            };
-            let series = series();
-            more.iter().for_each(|x| series.push(x));
-        }
-        (PLOT, "show" | "save" | "close") => raise(ErrorKind::NotImplementedError, ""),
-        (TEXT, "show") => {
-            let series = series().items();
-            let [x] = &series[..] else {
-                value_error("The TextBackend supports only one graph per Plot.");
-            };
-            if !x.is_a(LINE) {
-                value_error("The TextBackend supports only expressions over a 1D range");
-            }
-            let ends = args![x.attr("expr"), x.attr("start"), x.attr("end")];
-            call("sympy.plotting.textplot.textplot", ends, vec![]);
-        }
-        (TEXT, "close") => {}
-        _ => return None,
-    }
-    Some(Obj::None)
-}
-
-fn grid_method(name: &str, s: &V, args: &mut Args) -> Option<Obj> {
-    match name {
-        "__init__" => {
-            let mut show_and_size = ["show", "size"].map(|k| args.take(k));
-            args.no_more_keywords();
-            if args.pos.len() < 2 {
-                raise(
-                    ErrorKind::TypeError,
-                    "PlotGrid.__init__() missing required positional arguments",
-                );
-            }
-            let plots = args.pos.split_off(2);
-            s.set("matplotlib", none());
-            s.set("nrows", args.pos[0].clone());
-            s.set("ncolumns", args.pos[1].clone());
-            let series: Vec<V> = plots.iter().map(|p| v(p).attr("_series")).collect();
-            s.set("_series", series);
-            s.set("_fig", none());
-            s.set("args", tup(plots));
-            s.set("size", show_and_size[1].take().unwrap_or(Obj::None));
-        }
-        "__str__" => {
-            let line = |(i, x): (usize, V)| format!("Plot[{i}]:{}", x.str());
-            let plots = s.attr("args").items().into_iter().enumerate();
-            let lines: Vec<String> = plots.map(line).collect();
-            return Some(Obj::str(&format!(
-                "PlotGrid object containing:\n{}",
-                lines.join("\n")
-            )));
-        }
-        "close" => no_matplotlib("pyplot"),
-        "show" | "save" | "_create_figure" => no_matplotlib("gridspec"),
-        _ => return None,
-    }
-    Some(Obj::None)
-}
-
-// ---------------------------------------------------------------------------
-// the functions
+/// `**kwargs`, in order.
+type Keywords = Vec<(String, Obj)>;
 
 fn function(name: &str, args: &mut Args) -> Option<Obj> {
     Some(match name {
-        "plot" => plot(args).0,
-        "plot_parametric" => {
-            let class = "sympy.plotting.series.Parametric2DLineSeries";
-            curves(args, class, (2, 1), &[]).0
+        "plot.plot" => plot(args),
+        "plot.plot_parametric" => curves(args, "Parametric2DLineSeries", 2, 1),
+        "plot.plot3d_parametric_line" => {
+            axes(args, ["x", "y", "z"].map(Obj::str));
+            curves(args, "Parametric3DLineSeries", 3, 1)
         }
-        "plot3d_parametric_line" => {
-            let class = "sympy.plotting.series.Parametric3DLineSeries";
-            curves(args, class, (3, 1), &["x", "y", "z"]).0
+        "plot.plot3d_parametric_surface" => {
+            axes(args, ["x", "y", "z"].map(Obj::str));
+            curves(args, "ParametricSurfaceSeries", 3, 2)
         }
-        "plot3d_parametric_surface" => {
-            let class = "sympy.plotting.series.ParametricSurfaceSeries";
-            curves(args, class, (3, 2), &["x", "y", "z"]).0
+        "plot.plot3d" => surface(args, "SurfaceOver2DRangeSeries"),
+        "plot.plot_contour" => surface(args, "ContourSeries"),
+        "plot.plot_factory" => {
+            let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
+            plot_factory(pos, kw)
         }
-        "plot3d" => surfaces(args, SURFACE).0,
-        "plot_contour" => surfaces(args, CONTOUR).0,
-        "plot_factory" => {
-            let series = std::mem::take(&mut args.pos);
-            factory(series, &Kwargs::of(args)).0
-        }
-        "_process_summations" => {
-            let mut rest = std::mem::take(&mut args.pos).into_iter();
-            let bound = V(rest.next()?);
-            let mut rest: Vec<V> = rest.map(V).collect();
-            rest[0] = process_summations(&bound, &rest[0]);
-            v(rest).0
-        }
-        "check_arguments" => {
-            let [a, expr_len, symbols] = args.bind(["args", "expr_len", "nb_of_free_symbols"], 3);
+        "plot.check_arguments" => {
+            let [a, n, m] = args.bind(["args", "expr_len", "nb_of_free_symbols"], 3);
             let count = |n: Option<Obj>| match n {
-                Some(Obj::Int(n)) => n.as_usize(),
-                _ => None,
+                Some(Obj::Int(n)) if n.as_usize().is_some() => n.as_usize().expect("just tested"),
+                _ => not_ported("check_arguments with this number"),
             };
-            old_check_arguments(&V(a?), count(expr_len)?, count(symbols)?)
+            check_arguments(&V(a?), count(n), count(m))
         }
+        "plot_implicit.plot_implicit" => plot_implicit(args),
+        "pygletplot.PygletPlot" => raise(
+            ErrorKind::ImportError,
+            "pyglet is required for plotting.\n visit https://pyglet.org/",
+        ),
         _ => return None,
     })
 }
 
-/// The arguments of a plot function: `show`, the other keywords and the
-/// expressions with their ranges.
-fn read(args: &mut Args, (exprs, ranges): (usize, usize)) -> (bool, Kwargs, Vec<V>) {
-    let show = args.take("show").is_none_or(|s| V(s).truthy());
-    let pos = plot_sympify(&tup(std::mem::take(&mut args.pos)));
-    let kw = Kwargs::of(args);
-    let found = check_arguments(&pos, exprs, ranges, &kw.get("params", none()));
-    (show, kw, V(found).items())
-}
-
-/// The end of a plot function: the series get their labels, and the plot is
-/// made and shown.
-fn finish(class: &str, plots: &[V], show: bool, kw: Kwargs) -> V {
-    let label = kw.pop("label", v(Vec::<Obj>::new()));
-    let rendering_kw = kw.pop("rendering_kw", none());
-    let series: Vec<V> = plots.iter().map(|p| one_series(class, p, &kw)).collect();
-    set_labels(&series, &label, &rendering_kw);
-    let plot = factory(series.into_iter().map(|s| s.0).collect(), &kw);
-    if show {
-        plot.m("show", vec![]);
+fn is_tuple(x: &V) -> bool {
+    match &x.0 {
+        Obj::Inst(i) => i.is(TUPLE),
+        _ => x.is_a(TUPLE),
     }
-    plot
 }
 
-/// One turn of `_build_line_series` or `_create_series`.
-fn one_series(class: &str, plot: &V, kw: &Kwargs) -> V {
-    let mut parts = plot.items();
-    let rendering_kw = parts.pop().expect("four parts or more");
-    let kw = kw.copy();
+/// `kwargs.setdefault(name, value)`
+fn default(args: &mut Args, name: &str, value: impl FnOnce() -> Obj) {
+    if !args.kw.iter().any(|(k, _)| k == name) {
+        args.kw.push((name.to_string(), value()));
+    }
+}
+
+fn axes(args: &mut Args, labels: [Obj; 3]) {
+    for (name, label) in ["xlabel", "ylabel", "zlabel"].into_iter().zip(labels) {
+        default(args, name, || label);
+    }
+}
+
+/// `_check_arguments(_plot_sympify(args), nexpr, npar, **kwargs)`: rows of
+/// the expressions, the ranges, a label and the rendering keywords.
+fn plotted(args: &mut Args, nexpr: usize, npar: usize) -> Vec<Vec<V>> {
+    let all = Obj::tuple(std::mem::take(&mut args.pos));
+    let all = call("sympy.plotting.utils._plot_sympify", vec![all], vec![]);
+    let params = args.kw.iter().find(|(k, _)| k == "params");
+    let params = params.map_or(Obj::None, |(_, x)| x.clone());
+    let rows = call(
+        "sympy.plotting.utils._check_arguments",
+        args![all, nexpr as i64, npar as i64],
+        vec![("params", params)],
+    );
+    rows.items().iter().map(V::items).collect()
+}
+
+/// `show`, which is true if it is not given.
+fn shown(args: &mut Args) -> bool {
+    args.take("show").is_none_or(|x| x.truthy())
+}
+
+/// `_create_series(series_type, plot_expr, **kwargs)`
+fn series(kind: &str, row: &[V], kw: &Keywords) -> V {
+    let (rendering_kw, row) = row.split_last().expect("four items");
+    let mut kw = kw.clone();
     if !rendering_kw.is_none() {
-        kw.put("rendering_kw", rendering_kw);
+        kw.retain(|(k, _)| k != "rendering_kw");
+        kw.push(("rendering_kw".to_string(), rendering_kw.0.clone()));
     }
-    if class == LINE && !callable(&parts[0]) {
-        let bound = kw.get("sum_bound", 1000);
-        parts[0] = process_summations(&bound, &parts[0]);
-    }
-    let parts = parts.into_iter().map(|x| x.0).collect();
+    let class = dispatch::object(&format!("sympy.plotting.series.{kind}"), true);
     V(dispatch::call(
-        &dispatch::object(class, true),
-        parts,
-        kw.list(),
+        &class,
+        row.iter().map(|x| x.0.clone()).collect(),
+        kw,
     ))
 }
 
-/// The expression of `_process_summations(sum_bound, expr, ...)`: an infinite
-/// bound of a sum becomes `sum_bound`.
-fn process_summations(bound: &V, expr: &V) -> V {
-    const SUM: &str = "sympy.concrete.summations.Sum";
-    let finite = |t: &V| !t.attr("is_number").truthy() || t.attr("is_finite").truthy();
-    let new_bound = |t: &V| match (finite(t), f("sign", args![t]).cmp(">=", 0)) {
-        (true, _) => t.clone(),
-        (false, true) => bound.clone(),
-        (false, false) => bound.neg(),
-    };
-    let mut expr = expr.clone();
-    if !matches!(expr.0, Obj::Expr(_)) {
-        return expr;
-    }
-    let sums = expr.m("find", args![dispatch::object(SUM, true)]).items();
-    for t in sums {
-        let parts = t.attr("args").items();
-        let infinite =
-            |a: &V| !a.at(1).attr("is_finite").truthy() || !a.at(2).attr("is_finite").truthy();
-        if !parts[1..].iter().any(infinite) {
-            continue;
-        }
-        let mut sum = args![parts[0]];
-        for a in &parts[1..] {
-            let ends = [a.at(1), a.at(2)].map(|t| if finite(&t) { t } else { new_bound(&t) });
-            sum.push(tup(args![a.at(0), ends[0], ends[1]]).0);
-        }
-        expr = expr.m("subs", args![t, call(SUM, sum, vec![])]);
-    }
-    expr
-}
-
-/// `_set_labels(series, labels, rendering_kw)`.
+/// `_set_labels(series, labels, rendering_kw)`
 fn set_labels(series: &[V], labels: &V, rendering_kw: &V) {
-    let mut labels = match &labels.0 {
-        Obj::List(_) | Obj::Tuple(_) => labels.items(),
-        _ => vec![labels.clone()],
+    let one_each = |given: &V, what: &str| {
+        let mut given = match given.0 {
+            Obj::List(_) | Obj::Tuple(_) => given.items(),
+            _ => vec![given.clone()],
+        };
+        if given.len() == 1 && series.len() > 1 {
+            given = vec![given.remove(0); series.len()];
+        }
+        if !given.is_empty() && given.len() != series.len() {
+            raise(
+                ErrorKind::ValueError,
+                format!(
+                    "The number of {what} must be equal to the number of expressions being \
+                     plotted.\nReceived {} expressions and {} labels",
+                    series.len(),
+                    given.len()
+                ),
+            );
+        }
+        given
     };
-    if !labels.is_empty() {
-        if labels.len() == 1 && series.len() > 1 {
-            labels = vec![labels[0].clone(); series.len()];
-        }
-        if series.len() != labels.len() {
-            value_error(&format!(
-                "The number of labels must be equal to the number of expressions being plotted.\n\
-                 Received {} expressions and {} labels",
-                series.len(),
-                labels.len()
-            ));
-        }
-        for (s, l) in series.iter().zip(&labels) {
-            s.set("label", l);
-        }
+    for (s, label) in series.iter().zip(one_each(labels, "labels")) {
+        s.set("label", label);
     }
     if rendering_kw.truthy() {
-        let mut all = match &rendering_kw.0 {
-            Obj::Dict(_) => vec![rendering_kw.clone()],
-            _ => rendering_kw.items(),
-        };
-        if all.len() == 1 {
-            all = vec![all[0].clone(); series.len()];
-        } else if all.len() != series.len() {
-            value_error(&format!(
-                "The number of rendering dictionaries must be equal to the number of expressions \
-                 being plotted.\nReceived {} expressions and {} labels",
-                series.len(),
-                labels.len()
-            ));
-        }
-        for (s, r) in series.iter().zip(&all) {
+        let all = one_each(rendering_kw, "rendering dictionaries");
+        for (s, r) in series.iter().zip(all) {
             s.set("rendering_kw", r);
         }
     }
 }
 
-/// `plot_factory(*series, **kwargs)`.
-fn factory(series: Vec<Obj>, kw: &Kwargs) -> V {
-    let kw = kw.copy();
-    let backend = kw.pop("backend", v("default"));
-    let class = match &backend.0 {
-        Obj::Str(name) => match &**name {
-            "default" | "text" => dispatch::object(TEXT, true),
-            "matplotlib" => dispatch::object(MATPLOTLIB, true),
-            _ => raise(ErrorKind::KeyError, backend.repr()),
-        },
-        class
-            if call(
-                "builtins.issubclass",
-                args![class, dispatch::object(PLOT, true)],
-                vec![],
-            )
-            .truthy() =>
-        {
-            class.clone()
+/// The end of every plot function: the series with their labels, in a plot.
+fn finish(args: &mut Args, show: bool, make: impl FnOnce(&Keywords) -> Vec<V>) -> Obj {
+    let labels = args.take("label").map_or_else(|| v(Vec::<V>::new()), V);
+    let rendering_kw = V(args.take("rendering_kw").unwrap_or(Obj::None));
+    let kw = std::mem::take(&mut args.kw);
+    let series = make(&kw);
+    set_labels(&series, &labels, &rendering_kw);
+    let plots = plot_factory(series.into_iter().map(|s| s.0).collect(), kw);
+    if show {
+        v(&plots).m("show", vec![]);
+    }
+    plots
+}
+
+/// `plot_factory(*args, **kwargs)`
+fn plot_factory(series: Vec<Obj>, mut kw: Keywords) -> Obj {
+    let at = kw.iter().position(|(k, _)| k == "backend");
+    let backend = at.map_or(Obj::str("default"), |i| kw.remove(i).1);
+    match &backend {
+        Obj::Str(s) if matches!(&**s, "default" | "text") => {
+            dispatch::call(&dispatch::object(TEXT, true), series, kw)
         }
-        _ => raise(
-            ErrorKind::TypeError,
-            "backend must be either a string or a subclass of ``Plot``.",
-        ),
-    };
-    V(dispatch::call(&class, series, kw.list()))
+        Obj::Str(s) if &**s != "matplotlib" => raise(ErrorKind::KeyError, format!("'{s}'")),
+        Obj::Entry(e) if e.target == TEXT || e.target == PLOT => {
+            dispatch::call(&backend, series, kw)
+        }
+        _ => not_ported("plots with matplotlib"),
+    }
 }
 
-/// `plot(*args, show=True, **kwargs)`.
-fn plot(args: &mut Args) -> V {
-    let (show, kw, plots) = read(args, (1, 1));
-    let params = kw.get("params", none());
-    let free = plots.iter().map(|p| symbol(&p.at(1).at(0)));
-    let mut free = free.filter(|x| !params.truthy() || !params.has(x));
-    let x = free.next().unwrap_or_else(|| sym("x"));
-    kw.set_default("xlabel", &x);
-    kw.set_default("ylabel", of_x_y(&[x]));
-    finish(LINE, &plots, show, kw)
-}
-
-/// `Function('f')(*symbols)`.
-fn of_x_y(symbols: &[V]) -> V {
-    let f = f("Function", args!["f"]);
-    let symbols = symbols.iter().map(|x| x.0.clone()).collect();
-    V(dispatch::call(&f.0, symbols, vec![]))
-}
-
-/// The variable of a range, which may be text.
-fn symbol(x: &V) -> V {
+/// `_plot_sympify` leaves a `str` as it is, so the variable of a range can be
+/// one.
+fn variable(x: &V) -> V {
     match &x.0 {
         Obj::Str(_) => f("Symbol", args![x]),
         _ => x.clone(),
     }
 }
 
-/// The plots of curves and surfaces given by parameters.
-fn curves(args: &mut Args, class: &str, sizes: (usize, usize), labels: &[&str]) -> V {
-    let (show, kw, plots) = read(args, sizes);
-    for (key, label) in ["xlabel", "ylabel", "zlabel"].iter().zip(labels) {
-        kw.set_default(key, *label);
-    }
-    finish(class, &plots, show, kw)
+/// `Function('f')(*variables)`
+fn applied(variables: Vec<Obj>) -> Obj {
+    let f = f("Function", args!["f"]);
+    dispatch::call(&f.0, variables, vec![])
 }
 
-/// `_plot3d_plot_contour_helper(Series, *args, **kwargs)`.
-fn surfaces(args: &mut Args, class: &str) -> V {
-    let (show, kw, plots) = read(args, (1, 2));
-    // (the series get it too)
-    kw.set_default("show", show);
-    let variable = |i: i64, name: &str| match plots.first() {
-        Some(p) => symbol(&p.at(i).at(0)),
-        None => sym(name),
+/// `plot(*args, show=True, **kwargs)`
+fn plot(args: &mut Args) -> Obj {
+    let show = shown(args);
+    let rows = plotted(args, 1, 1);
+    let params = args.kw.iter().find(|(k, _)| k == "params");
+    let params: Vec<V> = match params {
+        Some((_, x)) if x.truthy() => v(x).items(),
+        _ => vec![],
     };
-    let (x, y) = (variable(1, "x"), variable(2, "y"));
-    kw.set_default("xlabel", &x);
-    kw.set_default("ylabel", &y);
-    kw.set_default("zlabel", of_x_y(&[x, y]));
-    if kw.get("is_polar", false).truthy() {
-        for key in ["xlabel", "ylabel"] {
+    // (any of them in SymPy)
+    let mut free = rows.iter().map(|r| variable(&r[1].at(0)));
+    let x = free.find(|x| !params.contains(x));
+    let x = x.unwrap_or_else(|| f("Symbol", args!["x"])).0;
+    default(args, "xlabel", || x.clone());
+    default(args, "ylabel", || applied(vec![x.clone()]));
+    finish(args, show, |kw| {
+        let bound = kw.iter().find(|(k, _)| k == "sum_bound");
+        let bound = bound.map_or(v(1000), |(_, x)| call("builtins.int", args![x], vec![]));
+        let line = |mut row: Vec<V>| {
+            if !callable(&row[0]) {
+                row[0] = bounded(&bound, &row[0]);
+            }
+            series("LineOver1DRangeSeries", &row, kw)
+        };
+        rows.into_iter().map(line).collect()
+    })
+}
+
+/// `_process_summations(sum_bound, expr)`: sums up to infinity end at
+/// `sum_bound`.
+fn bounded(bound: &V, expr: &V) -> V {
+    let new_bound = |t: V| {
+        if !t.attr("is_number").truthy() || t.attr("is_finite").truthy() {
+            t
+        } else if f("sign", args![t]).cmp(">=", 0) {
+            bound.clone()
+        } else {
+            bound.neg()
+        }
+    };
+    let sums = expr.m("find", args![class("sympy.concrete.summations.Sum")]);
+    let mut expr = expr.clone();
+    for t in sums.members() {
+        let mut parts = t.attr("args").items();
+        let finite =
+            |a: &V| a.at(1).attr("is_finite").truthy() && a.at(2).attr("is_finite").truthy();
+        if parts[1..].iter().all(finite) {
+            continue;
+        }
+        for a in &mut parts[1..] {
+            *a = tup(args![a.at(0), new_bound(a.at(1)), new_bound(a.at(2))]);
+        }
+        let s = f("Sum", parts.into_iter().map(|x| x.0).collect());
+        expr = expr.m("subs", args![t, s]);
+    }
+    expr
+}
+
+/// `plot_parametric`, `plot3d_parametric_line` and `plot3d_parametric_surface`
+fn curves(args: &mut Args, kind: &str, nexpr: usize, npar: usize) -> Obj {
+    let show = shown(args);
+    let rows = plotted(args, nexpr, npar);
+    finish(args, show, |kw| {
+        rows.iter().map(|row| series(kind, row, kw)).collect()
+    })
+}
+
+/// `_plot3d_plot_contour_helper(Series, *args, **kwargs)`
+fn surface(args: &mut Args, kind: &str) -> Obj {
+    let show = args.take("show").unwrap_or(Obj::Bool(true));
+    args.kw.push(("show".to_string(), show.clone()));
+    let rows = plotted(args, 1, 2);
+    let name = |i: usize, name: &str| {
+        let first = rows.first().map(|r| variable(&r[i].at(0)));
+        first.unwrap_or_else(|| f("Symbol", args![name])).0
+    };
+    let (x, y) = (name(1, "x"), name(2, "y"));
+    axes(args, [x.clone(), y.clone(), applied(vec![x, y])]);
+    if args.kw.iter().any(|(k, x)| k == "is_polar" && x.truthy()) {
+        for (k, label) in &mut args.kw {
             // (a Symbol is callable)
-            let label = kw.get(key, none());
-            if callable(&label) || label.is_a("sympy.core.symbol.Symbol") {
-                kw.put(key, "");
+            if matches!(&**k, "xlabel" | "ylabel") && callable(&v(&*label)) {
+                *label = Obj::str("");
             }
         }
     }
-    finish(class, &plots, show, kw)
+    finish(args, show.truthy(), |kw| {
+        rows.iter().map(|row| series(kind, row, kw)).collect()
+    })
 }
 
-/// `plot_implicit(expr, x_var=None, y_var=None, ...)`.
-fn plot_implicit(args: &mut Args) -> V {
-    let names = [
+/// `plot_implicit(expr, x_var, y_var, adaptive, depth, n, line_color, show,
+/// **kwargs)`
+fn plot_implicit(args: &mut Args) -> Obj {
+    const NAMES: [&str; 8] = [
         "expr",
         "x_var",
         "y_var",
@@ -577,36 +314,23 @@ fn plot_implicit(args: &mut Args) -> V {
         "line_color",
         "show",
     ];
-    let mut given: Vec<Option<Obj>> = names.iter().map(|n| args.take(n)).collect();
-    for (i, x) in std::mem::take(&mut args.pos).into_iter().enumerate() {
-        match given.get_mut(i) {
-            Some(slot @ None) => *slot = Some(x),
-            _ => raise(
-                ErrorKind::TypeError,
-                "plot_implicit() got too many arguments",
-            ),
-        }
-    }
-    let mut given = given.into_iter().map(|x| x.map(V));
-    let mut next = |default: V| given.next().flatten().unwrap_or(default);
-    let expr = next(none());
-    let variables = [next(none()), next(none())];
-    let [adaptive, depth] = [next(v(true)), next(v(0))];
-    let [n, line_color, show] = [next(v(300)), next(v("blue")), next(v(true))];
+    let mut kw = std::mem::take(&mut args.kw);
+    args.kw = kw.extract_if(.., |(k, _)| NAMES.contains(&&**k)).collect();
+    let [expr, x_var, y_var, adaptive, depth, n, line_color, show] = args.bind(NAMES, 1);
+    let expr = V(expr.expect("required"));
+    let given = |x: Option<Obj>| x.filter(|x| !matches!(x, Obj::None)).map(V);
+    let mut variables: Vec<V> = [given(x_var), given(y_var)].into_iter().flatten().collect();
 
-    let mut xyvar: Vec<V> = variables.into_iter().filter(|x| !x.is_none()).collect();
-    let symbols = |x: &V| x.attr("free_symbols").members();
-    let free = symbols(&expr);
+    let free = expr.attr("free_symbols").members();
     let flat = call(
         "sympy.utilities.iterables.flatten",
-        args![xyvar.clone()],
+        args![v(variables.clone())],
         vec![],
     );
     let flat = f("Tuple", flat.items().into_iter().map(|x| x.0).collect());
-    let ranged = symbols(&flat);
-    let (declared, undeclared): (Vec<V>, Vec<V>) =
-        free.iter().cloned().partition(|x| ranged.contains(x));
-    if declared.len() > 2 {
+    let ranges = flat.attr("free_symbols").members();
+    let undeclared: Vec<&V> = free.iter().filter(|x| !ranges.contains(x)).collect();
+    if free.len() - undeclared.len() > 2 {
         raise(
             ErrorKind::NotImplementedError,
             "Implicit plotting is not implemented for more than 2 variables",
@@ -614,146 +338,370 @@ fn plot_implicit(args: &mut Args) -> V {
     }
     let range = |s: &V| {
         if s.is_a("sympy.core.symbol.Symbol") {
-            return f("Tuple", args![s, -5, 5]);
-        }
-        if s.len() == 3 {
-            return f("Tuple", s.items().into_iter().map(|x| x.0).collect());
-        }
-        value_error(&format!(
-            "symbol or `(symbol, min, max)` expected but got {}",
-            s.str()
-        ))
-    };
-    if xyvar.is_empty() {
-        let free = Obj::list(free.into_iter().map(|x| x.0).collect());
-        xyvar = call("sympy.polys.polyutils._sort_gens", vec![free], vec![]).items();
-    }
-    if xyvar.is_empty() {
-        raise(ErrorKind::IndexError, "list index out of range");
-    }
-    let x = range(&xyvar[0]);
-    if xyvar.len() != 2 {
-        let first = x.at(0);
-        if undeclared.contains(&first) || undeclared.is_empty() {
-            let name = format!("f({})", first.attr("name").str());
-            xyvar.push(f("Dummy", args![name]));
+            f("Tuple", args![s, -5, 5])
+        } else if s.len() == 3 {
+            f("Tuple", s.items().into_iter().map(|x| x.0).collect())
         } else {
-            if undeclared.len() > 1 {
-                not_ported("plot_implicit: a symbol by Python's set order");
-            }
-            xyvar.push(undeclared[0].clone());
+            raise(
+                ErrorKind::ValueError,
+                format!(
+                    "symbol or `(symbol, min, max)` expected but got {}",
+                    s.str()
+                ),
+            )
+        }
+    };
+    if variables.is_empty() {
+        let sorted = call(
+            "sympy.polys.polyutils._sort_gens",
+            args![v(free.clone())],
+            vec![],
+        );
+        variables = sorted.items();
+    }
+    let x_range = match variables.first() {
+        Some(x) => range(x),
+        None => raise(ErrorKind::IndexError, "list index out of range"),
+    };
+    let x = x_range.at(0);
+    if variables.len() != 2 {
+        let other = match undeclared.first() {
+            Some(y) if !undeclared.contains(&&x) => (*y).clone(),
+            _ => f("Dummy", args![format!("f({})", x.attr("name").str())]),
+        };
+        variables.push(other);
+    }
+    let y_range = range(&variables[1]);
+
+    let keywords = vec![
+        ("adaptive", adaptive.unwrap_or(Obj::Bool(true))),
+        ("depth", depth.unwrap_or(v(0).0)),
+        ("n", n.unwrap_or(v(300).0)),
+        ("line_color", line_color.unwrap_or(Obj::str("blue"))),
+    ];
+    let s = call(
+        "sympy.plotting.series.ImplicitSeries",
+        args![expr, x_range, y_range],
+        keywords,
+    );
+    let limits = |r: &V| tup(args![to_float(&r.at(1)), to_float(&r.at(2))]).0;
+    kw.retain(|(k, _)| k != "xlim" && k != "ylim");
+    kw.push(("xlim".to_string(), limits(&x_range)));
+    kw.push(("ylim".to_string(), limits(&y_range)));
+    for (name, r) in [("xlabel", &x_range), ("ylabel", &y_range)] {
+        if !kw.iter().any(|(k, _)| k == name) {
+            kw.push((name.to_string(), r.at(0).0));
         }
     }
-    let y = range(&xyvar[1]);
-    let kw = Kwargs::of(args);
-    kw.discretization_points("sympy.plotting.series.ImplicitSeries");
-    let series = call(
-        "sympy.plotting.series.ImplicitSeries",
-        args![expr, x, y],
-        vec![
-            ("adaptive", adaptive.0),
-            ("depth", depth.0),
-            ("n", n.0),
-            ("line_color", line_color.0),
-        ],
-    );
-    let end = |r: &V, i: i64| super::series::to_float(&r.at(i));
-    kw.put("xlim", tup(args![end(&x, 1), end(&x, 2)]));
-    kw.put("ylim", tup(args![end(&y, 1), end(&y, 2)]));
-    kw.set_default("xlabel", x.at(0));
-    kw.set_default("ylabel", y.at(0));
-    let plot = factory(vec![series.0], &kw);
-    if show.truthy() {
-        plot.m("show", vec![]);
+    let p = plot_factory(vec![s.0], kw);
+    if show.is_none_or(|x| x.truthy()) {
+        v(&p).m("show", vec![]);
     }
-    plot
+    p
 }
 
 /// `check_arguments(args, expr_len, nb_of_free_symbols)`, which the plot
-/// functions used before.
-fn old_check_arguments(all: &V, expr_len: usize, symbols: usize) -> Obj {
-    let is_expr = |x: &V| x.is_a("sympy.core.expr.Expr");
-    let mut items = all.items();
-    let Some(first) = items.first().cloned() else {
+/// functions used before `_check_arguments`.
+fn check_arguments(all: &V, expr_len: usize, nb_of_free_symbols: usize) -> Obj {
+    let mut args = all.items();
+    let Some(first) = args.first().cloned() else {
         return Obj::list(vec![]);
     };
-    let tuple = |parts: &[V]| f("Tuple", parts.iter().map(|x| x.0.clone()).collect());
-    let free = |exprs: &[V]| {
-        let mut out: Vec<V> = vec![];
-        for x in exprs.iter().flat_map(|e| e.attr("free_symbols").members()) {
-            if !out.contains(&x) {
-                out.push(x);
+    let is_expr = |x: &V| x.is_a(EXPR);
+    let tuple = |items: &[V]| f("Tuple", items.iter().map(|x| x.0.clone()).collect());
+    // (a set in SymPy, so the order of several is any)
+    let free_symbols = |exprs: &[V]| -> Vec<V> {
+        let mut out: Vec<Expr> = vec![];
+        for s in exprs.iter().flat_map(|e| e.attr("free_symbols").members()) {
+            let s = s.expr();
+            if !out.contains(&s) {
+                out.push(s);
             }
         }
-        if out.len() > 1 {
-            not_ported("check_arguments: Python's set order");
+        sorted_default(&mut out);
+        out.iter().map(v).collect()
+    };
+    let default_range = |s: &V| f("Tuple", args![s, -10, 10]);
+    let ranges = |free: &[V]| {
+        let mut out: Vec<V> = free.iter().map(default_range).collect();
+        for _ in free.len()..nb_of_free_symbols {
+            out.push(default_range(&f("Dummy", vec![])));
         }
         out
     };
-    let default_ranges = |free: &[V], more: usize| -> Vec<V> {
-        let dummies = (0..more).map(|_| f("Dummy", vec![]));
-        let symbols = free.iter().cloned().chain(dummies);
-        symbols.map(|x| f("Tuple", args![x, -10, 10])).collect()
-    };
-    let plus = |a: &[V], b: &[V]| tuple(&[a, b].concat()).0;
-    let len = items.len();
     if expr_len > 1 && is_expr(&first) {
-        if len < expr_len {
-            value_error("len(args) should not be less than expr_len");
+        // multiple expressions, a common range for all of them
+        if args.len() < expr_len {
+            raise(
+                ErrorKind::ValueError,
+                "len(args) should not be less than expr_len",
+            );
         }
-        let i = items.iter().position(is_tuple).unwrap_or(len);
-        let exprs = items[..i].to_vec();
-        let free = free(&exprs);
-        if len == expr_len + symbols {
-            return Obj::list(vec![plus(&exprs, &items[expr_len..])]);
-        }
-        let ranges = default_ranges(&free, free.len().saturating_sub(symbols));
-        return Obj::list(vec![plus(&exprs, &ranges)]);
+        let i = args.iter().position(is_tuple).unwrap_or(args.len());
+        let exprs = tuple(&args[..i]);
+        let ranges = if args.len() == expr_len + nb_of_free_symbols {
+            args[expr_len..].to_vec()
+        } else {
+            let free = free_symbols(&exprs.items());
+            let mut out: Vec<V> = free.iter().map(default_range).collect();
+            for _ in nb_of_free_symbols..free.len() {
+                out.push(default_range(&f("Dummy", vec![])));
+            }
+            out
+        };
+        return Obj::list(vec![exprs.op("+", tuple(&ranges)).0]);
     }
-    if is_expr(&first) || (is_tuple(&first) && first.len() == expr_len && expr_len != 3) {
-        let mut i = len + 1;
-        for (k, x) in items.iter_mut().enumerate() {
-            if is_tuple(x) && x.len() != expr_len {
+    if is_expr(&first) || is_tuple(&first) && first.len() == expr_len && expr_len != 3 {
+        // [(expr1, expr2), ..., range] or [expr1, ..., range]
+        let mut i = args.len();
+        for (k, a) in args.iter_mut().enumerate() {
+            if !is_tuple(a) {
+                *a = f("Tuple", args![&*a]);
+            } else if a.len() != expr_len {
                 i = k;
                 break;
             }
-            if !is_tuple(x) {
-                *x = tuple(&[x.clone()]);
-            }
         }
-        let exprs: Vec<Vec<V>> = items[..i.min(len)].iter().map(V::items).collect();
-        let free = free(&exprs.concat());
-        if free.len() > symbols {
-            value_error(&format!(
-                "The number of free_symbols in the expression is greater than {symbols}"
-            ));
+        let exprs = &args[..i];
+        let parts: Vec<V> = exprs.iter().flat_map(V::items).collect();
+        if !parts.iter().all(is_expr) {
+            raise(ErrorKind::AssertionError, "");
         }
-        let ranges = if len == i + symbols && items.get(i).is_some_and(is_tuple) {
-            items[i..].to_vec()
+        let free = free_symbols(&parts);
+        if free.len() > nb_of_free_symbols {
+            raise(
+                ErrorKind::ValueError,
+                format!(
+                    "The number of free_symbols in the expression is greater than \
+                     {nb_of_free_symbols}"
+                ),
+            );
+        }
+        let given = i < args.len() && args.len() == i + nb_of_free_symbols;
+        let ranges = tuple(&if given {
+            args[i..].to_vec()
         } else {
-            default_ranges(&free, symbols - free.len())
-        };
-        return Obj::list(exprs.iter().map(|e| plus(e, &ranges)).collect());
+            ranges(&free)
+        });
+        let plots = exprs.iter().map(|e| e.op("+", &ranges).0);
+        return Obj::list(plots.collect());
     }
-    if is_tuple(&first) && first.len() == expr_len + symbols {
-        for arg in &items {
-            for i in 0..expr_len {
-                let x = arg.at(i as i64);
-                if !is_expr(&x) {
-                    value_error(&format!("Expected an expression, given {}", x.str()));
-                }
+    if is_tuple(&first) && first.len() == expr_len + nb_of_free_symbols {
+        // [(expr, range), ...]
+        for arg in &args {
+            let parts = arg.items();
+            if let Some(x) = parts[..expr_len].iter().find(|x| !is_expr(x)) {
+                raise(
+                    ErrorKind::ValueError,
+                    format!("Expected an expression, given {}", x.str()),
+                );
             }
-            for i in 0..symbols {
-                let r = arg.at((i + expr_len) as i64);
-                if r.len() != 3 {
-                    value_error(&format!(
-                        "The ranges should be a tuple of length 3, got {}",
-                        r.str()
-                    ));
-                }
+            if let Some(x) = parts[expr_len..].iter().find(|x| x.len() != 3) {
+                raise(
+                    ErrorKind::ValueError,
+                    format!("The ranges should be a tuple of length 3, got {}", x.str()),
+                );
             }
         }
         return all.0.clone();
     }
     Obj::None
+}
+
+// ---------------------------------------------------------------------------
+// the plot
+
+fn method(owner: &str, name: &str, s: &V, args: &mut Args) -> Option<Obj> {
+    let short = owner.rsplit('.').next()?;
+    match (short, name) {
+        ("TextBackend" | "Plot", "__init__") => init(s, args),
+        ("Plot", "__str__") => {
+            let line = |(i, s): (usize, &V)| format!("[{i}]: {}", s.str());
+            let lines: Vec<String> = s
+                .attr("_series")
+                .items()
+                .iter()
+                .enumerate()
+                .map(line)
+                .collect();
+            return Some(Obj::str(&format!(
+                "Plot object containing:\n{}",
+                lines.join("\n")
+            )));
+        }
+        ("Plot", "__getitem__") => {
+            let [index] = args.bind(["index"], 1);
+            return Some(s.attr("_series").at(V(index?)).0);
+        }
+        ("Plot", "append") => {
+            let [arg] = args.bind(["arg"], 1);
+            let arg = V(arg?);
+            if !arg.is_a(SERIES) {
+                raise(
+                    ErrorKind::TypeError,
+                    "Must specify element of plot to append.",
+                );
+            }
+            s.attr("_series").push(arg);
+        }
+        ("Plot", "extend") => {
+            let [arg] = args.bind(["arg"], 1);
+            let arg = V(arg?);
+            let more = match &arg.0 {
+                _ if arg.is_a(PLOT) => arg.attr("_series").items(),
+                Obj::List(_) | Obj::Tuple(_) => arg.items(),
+                _ => raise(
+                    ErrorKind::TypeError,
+                    "Expecting Plot or sequence of BaseSeries",
+                ),
+            };
+            for x in more {
+                s.attr("_series").push(x);
+            }
+        }
+        ("TextBackend", "show") => show(s),
+        ("TextBackend", "close") => {}
+        ("Plot", "show" | "save" | "close") => raise(ErrorKind::NotImplementedError, ""),
+        _ => return None,
+    }
+    Some(Obj::None)
+}
+
+/// `TextBackend.show`
+fn show(s: &V) {
+    let series = s.attr("_series").items();
+    let [line] = &series[..] else {
+        raise(
+            ErrorKind::ValueError,
+            "The TextBackend supports only one graph per Plot.",
+        );
+    };
+    if !line.is_a(LINE) {
+        raise(
+            ErrorKind::ValueError,
+            "The TextBackend supports only expressions over a 1D range",
+        );
+    }
+    let [expr, start, end] = ["expr", "start", "end"].map(|name| line.attr(name));
+    textplot::print(&expr, &start, &end, 55, 21);
+}
+
+/// `Plot.__init__`
+fn init(s: &V, args: &mut Args) {
+    let series = std::mem::take(&mut args.pos);
+    let mut get = |name: &str, default: Obj| args.take(name).unwrap_or(default);
+    for name in ["title", "xlabel", "ylabel", "zlabel"] {
+        s.set(name, get(name, Obj::None));
+    }
+    s.set("aspect_ratio", get("aspect_ratio", Obj::str("auto")));
+    s.set("axis_center", get("axis_center", Obj::str("auto")));
+    s.set("axis", get("axis", Obj::Bool(true)));
+    s.set("xscale", get("xscale", Obj::str("linear")));
+    s.set("yscale", get("yscale", Obj::str("linear")));
+    s.set("legend", get("legend", Obj::Bool(false)));
+    s.set("autoscale", get("autoscale", Obj::Bool(true)));
+    s.set("margin", get("margin", v(0).0));
+    let generic = ["annotations", "markers", "rectangles", "fill"].map(|name| {
+        let x = get(name, Obj::None);
+        s.set(&format!("_{name}"), &x);
+        (name, x)
+    });
+    s.set("_series", Obj::list(series));
+    for name in ["annotations", "markers", "fill", "rectangles"] {
+        let (_, x) = generic
+            .iter()
+            .find(|(n, _)| *n == name)
+            .expect("one of them");
+        let dicts = match x {
+            Obj::None => vec![],
+            Obj::Dict(_) => vec![v(x)],
+            _ => v(x).items(),
+        };
+        for d in dicts {
+            // (d.pop, so SymPy's dict loses its args)
+            let mut pos = args![name];
+            if d.has("args") {
+                pos.extend(d.pop("args").items().into_iter().map(|x| x.0));
+            }
+            let kw = d.pairs().into_iter().map(|(k, x)| (k.str(), x.0)).collect();
+            let class = dispatch::object("sympy.plotting.series.GenericDataSeries", true);
+            s.attr("_series").push(dispatch::call(&class, pos, kw));
+        }
+    }
+    for name in ["xlim", "ylim", "size"] {
+        let t = v(get(name, Obj::None));
+        s.set(name, Obj::None);
+        if !t.truthy() {
+            continue;
+        }
+        for (property, what) in [("is_real", "real"), ("is_finite", "finite")] {
+            // (Python's numbers have neither)
+            let holds = |x: &V| !matches!(x.0, Obj::Expr(_)) || x.attr(property).truthy();
+            if !t.items().iter().all(holds) {
+                raise(
+                    ErrorKind::ValueError,
+                    format!("All numbers from {name}={} must be {what}", t.str()),
+                );
+            }
+        }
+        s.set(name, tup(args![to_float(&t.at(0)), to_float(&t.at(1))]));
+    }
+    // (any other keyword is taken: **kwargs)
+    args.kw.clear();
+}
+
+fn property(owner: &str, name: &str, obj: &Rc<Inst>) -> Option<Obj> {
+    let s = V(Obj::Inst(obj.clone()));
+    let short = owner.rsplit('.').next()?;
+    Some(match (short, name) {
+        ("Plot" | "PlotGrid", "_backend") => s.0,
+        ("Plot", "backend") => dispatch::object(obj.path(), true),
+        ("Plot", "annotations" | "markers" | "rectangles" | "fill") => {
+            s.attr(&format!("_{name}")).0
+        }
+        _ => return None,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// several plots
+
+/// The members of `PlotGrid`. Without matplotlib it has only its text.
+fn grid_method(name: &str, s: &V, args: &mut Args) -> Option<Obj> {
+    match name {
+        "__init__" => {
+            let mut pos = std::mem::take(&mut args.pos).into_iter();
+            s.set("matplotlib", Obj::None);
+            for name in ["nrows", "ncolumns"] {
+                let Some(x) = pos.next().or_else(|| args.take(name)) else {
+                    raise(
+                        ErrorKind::TypeError,
+                        format!("missing a required argument: '{name}'"),
+                    );
+                };
+                s.set(name, x);
+            }
+            let plots: Vec<Obj> = pos.collect();
+            let series = plots.iter().map(|p| v(p).attr("_series").0).collect();
+            s.set("_series", Obj::list(series));
+            s.set("_fig", Obj::None);
+            s.set("args", Obj::tuple(plots));
+            s.set("size", args.take("size").unwrap_or(Obj::None));
+            args.kw.clear();
+            Some(Obj::None)
+        }
+        "__str__" => {
+            let line = |(i, p): (usize, &V)| format!("Plot[{i}]:{}", p.str());
+            let lines: Vec<String> = s
+                .attr("args")
+                .items()
+                .iter()
+                .enumerate()
+                .map(line)
+                .collect();
+            let text = format!("PlotGrid object containing:\n{}", lines.join("\n"));
+            Some(Obj::str(&text))
+        }
+        _ => None,
+    }
 }

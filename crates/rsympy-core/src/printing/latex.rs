@@ -30,6 +30,12 @@ use crate::ops;
 use crate::parsing::printers::{self, Custom};
 use crate::py::PyDict;
 
+/// `LatexPrinter.emptyPrinter` of an object whose `str` is `s`: printed as
+/// monospace, like would normally be shown.
+pub(crate) fn monospace(s: &str) -> String {
+    format!(r"\mathtt{{\text{{{}}}}}", latex_escape(s))
+}
+
 /// `latex_escape(s)`: escapes a string so that LaTeX reads it as plain text.
 pub fn latex_escape(s: &str) -> String {
     let mut s = s.replace('\\', r"\textbackslash");
@@ -66,7 +72,7 @@ pub fn translate(s: &str) -> String {
 
 /// `LatexPrinter._default_settings`, with values as given to
 /// `latex(expr, **settings)`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LatexSettings {
     /// `full_prec`: any true value (`"auto"` too) prints every digit.
     pub full_prec: FullPrec,
@@ -583,7 +589,7 @@ impl LatexPrinter {
                 if let Some(name) = self.settings.symbol_names.get(e) {
                     return name.clone();
                 }
-                if e.arg(0).is_cls(C::Indexed) {
+                if e.is_cls(C::RandomIndexedSymbol) || e.arg(0).is_cls(C::Indexed) {
                     // (its name is a text)
                     return self.deal_with_super_sub(&super::str_of(e.arg(0)), false);
                 }
@@ -1113,15 +1119,17 @@ impl LatexPrinter {
             return text;
         }
         match o {
-            Obj::Other(x) if printers::python_class(x).is_some() => match &self.custom {
-                Some(c) => printers::text(&c.0, x, None, &|o| self.print_obj(o))
-                    .expect("an object of Python code's class"),
-                None if printers::is_unknown(printers::LATEX, "_latex", x) => self.print_other(x),
-                None => match crate::parsing::pyrun::nodes::node(x) {
-                    Some(e) => self.print(&e),
-                    None => not_ported("LatexPrinter for an object of Python code's class"),
-                },
-            },
+            Obj::Other(x)
+                if printers::python_class(x).is_some()
+                    && self.custom.is_none()
+                    && printers::is_unknown(printers::LATEX, "_latex", x) =>
+            {
+                self.print_other(x)
+            }
+            Obj::Other(x) if printers::python_class(x).is_some() => {
+                printers::text(&self.object(), x, None, &|o| self.print_obj(o))
+                    .expect("an object of Python code's class")
+            }
             // _print_FunctionClass
             Obj::Other(crate::parsing::Obj::Run(c)) => {
                 let c = c
@@ -1180,7 +1188,7 @@ impl LatexPrinter {
             Obj::Class(C::Chi) => r"\operatorname{Chi}".to_string(),
             Obj::Class(_) => self.hprint_Function(&o.py_str()),
             // emptyPrinter: printed as monospace
-            Obj::Str(_) => format!(r"\mathtt{{\text{{{}}}}}", latex_escape(&o.py_str())),
+            Obj::Str(_) => monospace(&o.py_str()),
         }
     }
 
@@ -1269,6 +1277,17 @@ impl LatexPrinter {
             field.arg(0),
             field.arg(1),
         )))
+    }
+
+    /// `self` as Python code gets it.
+    fn object(&self) -> std::rc::Rc<printers::PrinterObj> {
+        if let Some(c) = &self.custom {
+            return c.0.clone();
+        }
+        if self.vector || self.settings != LatexSettings::default() {
+            not_ported("a LatexPrinter with settings for an object of Python code's class");
+        }
+        printers::PrinterObj::with_settings("sympy.printing.latex.LatexPrinter", vec![])
     }
 
     /// `_print_MatrixSymbol`.

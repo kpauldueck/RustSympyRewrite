@@ -230,6 +230,10 @@ fn cycle_method(i: &Rc<Instance>, name: &str, args: &mut Args) -> Option<Obj> {
         }
         "copy" => Cycle::read(i).object(),
         "keys" => points(&Cycle::read(i).0.iter().map(|p| p.0).collect::<Vec<_>>()),
+        "items" => {
+            let pair = |p: &(usize, usize)| Obj::tuple(vec![point_obj(p.0), point_obj(p.1)]);
+            Obj::list(Cycle::read(i).0.iter().map(pair).collect())
+        }
         "values" => points(&Cycle::read(i).0.iter().map(|p| p.1).collect::<Vec<_>>()),
         _ => return None,
     })

@@ -11,7 +11,7 @@ use crate::expr::Expr;
 use crate::functions::lambda;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::areas::Area;
-use crate::parsing::eval::{Args, sympify_expr, sympify_strict, type_error, type_name};
+use crate::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_error, type_name};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, expr, flag, given};
 use crate::symbol::symbol;
@@ -184,7 +184,7 @@ pub(crate) fn handmade_rv(space: C, cls: C, default_set: Expr, mut args: Args) -
         .retain(|(k, _)| matches!(k.as_str(), "symbol" | "density" | "set"));
     let [symbol_, density, set] = args.bind(["symbol", "density", "set"], 2);
     let symbol_ = basic(symbol_, "a random variable");
-    let set = set.map_or(default_set, |s| basic(Some(s), "the set"));
+    let set = set.map_or(default_set, |s| basic(Some(sympify(&s)), "the set"));
     if !set.is_a(Tag::Set) {
         raise(ErrorKind::AttributeError, "no attribute 'as_relational'");
     }

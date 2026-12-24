@@ -46,7 +46,7 @@ impl CodePrinter {
         })
     }
 
-    fn print_list_item(&self, o: &Obj) -> String {
+    pub(super) fn print_list_item(&self, o: &Obj) -> String {
         let (name, items) = match o {
             Obj::Expr(e) => return self.print(&super::codeprinter::handle_unevaluated_expr(e)),
             Obj::List(v) => ("List", v),

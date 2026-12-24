@@ -480,6 +480,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let captured = captured.map(|(k, v)| (k.to_string(), v));
             Closure::object(REWRITE.0, REWRITE.1, 0, captured.collect())
         }
+        "core.index" => {
+            let [it, ind] = args.bind(["it", "ind"], 2).map(required);
+            let at = |i: &Obj| crate::parsing::dispatch::subscript(&it, i);
+            let found: Vec<Obj> = items(&ind).iter().map(at).collect();
+            match &it {
+                Obj::Tuple(_) => Obj::tuple(found),
+                Obj::List(_) => Obj::list(found),
+                o => not_ported(format!("index of a {}", crate::parsing::eval::type_name(o))),
+            }
+        }
         "core.unify" => {
             let names = ["x", "y", "s", "is_associative", "is_commutative"];
             let [x, y, s, associative, commutative] = args.bind(names, 2);

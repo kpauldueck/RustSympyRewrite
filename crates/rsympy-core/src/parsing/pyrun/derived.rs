@@ -29,7 +29,9 @@ const DEFINED: &str = "sympy.core.function.DefinedFunction";
 const EXPR: &str = "sympy.core.expr.Expr";
 const TOKEN: &str = "sympy.codegen.ast.Token";
 const STRING: &str = "sympy.codegen.ast.String";
+const ELEMENT: &str = "sympy.codegen.ast.Element";
 const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
+const BOOLEAN: &str = "sympy.logic.boolalg.Boolean";
 pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
@@ -77,6 +79,8 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         }
         return Some(if crate::physics::quantum::derivable(cls) {
             crate::physics::quantum::construct_derived(cls, &c, args)
+        } else if cls == C::Lowergamma {
+            new_same(target, &c, args)
         } else {
             new_curve(&c, class, args)
         });
@@ -107,8 +111,9 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
     }
     match target {
         TOKEN | STRING => Some(new_token(target, &c, class, args)),
+        ELEMENT => Some(new_element(&c, class, args)),
         // (what Boolean's class gives: Basic.__new__)
-        PREDICATE => Some(Obj::Inst(Instance::of(
+        PREDICATE | BOOLEAN => Some(Obj::Inst(Instance::of(
             class.clone(),
             Obj::tuple(std::mem::take(&mut args.pos)),
             vec![],
@@ -171,6 +176,39 @@ fn new_token(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj
     Obj::Inst(Instance::of(class.clone(), Obj::tuple(vec![]), attributes))
 }
 
+/// Whether `c` is `class C(Element, Expr)`, the only use of `Element` as a
+/// base whose objects can be in an expression.
+pub(super) fn is_element_expr(c: &Rc<PyClass>) -> bool {
+    let entries = |b: &Obj| match b {
+        Obj::Entry(e) => Some(e.target),
+        _ => None,
+    };
+    let mro = classes::mro(c);
+    let bases: Vec<_> = mro.iter().filter_map(entries).collect();
+    bases.contains(&ELEMENT) && bases.contains(&EXPR)
+}
+
+/// `Element.__new__(cls, symbol, indices, strides, offset)`, for a class that
+/// adds nothing.
+fn new_element(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
+    if c.attributes().iter().any(|(n, _)| !n.starts_with("__")) {
+        not_ported(format!("a {}, derived from Element", c.name));
+    }
+    let same = |o: &Obj| classes::known_instance(o, class) == Some(true);
+    if args.kw.is_empty() && matches!(args.pos.as_slice(), [o] if same(o)) {
+        return args.pos[0].clone();
+    }
+    let element = dispatch::object(ELEMENT, true);
+    let pos = std::mem::take(&mut args.pos);
+    let Obj::Expr(e) = eval::call(&element, pos, std::mem::take(&mut args.kw)) else {
+        unreachable!("a Token")
+    };
+    let items: Vec<_> = e.args().iter().cloned().map(Obj::Expr).collect();
+    let names = ["symbol", "indices", "strides", "offset"];
+    let fields = names.into_iter().zip(items.iter().cloned()).collect();
+    Obj::Inst(Instance::of(class.clone(), Obj::tuple(items), fields))
+}
+
 /// The attribute `name` of an object, for the bases that keep some with the
 /// class.
 pub(super) fn attribute(c: &Rc<PyClass>, base_class: &Obj, name: &str) -> Option<Obj> {
@@ -218,6 +256,23 @@ fn new_symbol(class: &Obj, args: &mut Args) -> Obj {
     };
     let attributes = crate::testing::symbol_state(made.symbol_data().expect("a Symbol"));
     Obj::Inst(Instance::of(class.clone(), Obj::tuple(vec![]), attributes))
+}
+
+/// `Function.__new__` of a class that adds nothing to the function `target`,
+/// whose `eval` names SymPy's own class and not `cls`.
+fn new_same(target: &str, c: &Rc<PyClass>, args: &mut Args) -> Obj {
+    if !args.kw.is_empty() {
+        not_ported(format!("a {} with keyword arguments", c.name));
+    }
+    let given: Vec<_> = args.pos.iter().map(eval::sympify_expr).collect();
+    let plain = given.iter().cloned().map(Obj::Expr).collect();
+    let made = eval::call(&dispatch::object(target, true), plain, vec![]);
+    let Obj::Expr(e) = &made else { return made };
+    // (`eval` gave None)
+    if e.is_cls(C::Lowergamma) && e.args() == given {
+        return Obj::Expr(class_nodes::node(c, given));
+    }
+    made
 }
 
 /// `CharacteristicCurveFunction.__new__`, which is `Function.__new__`.

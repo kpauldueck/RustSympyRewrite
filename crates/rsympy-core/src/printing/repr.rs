@@ -315,6 +315,8 @@ impl ReprPrinter {
                     let rep = self.print_dmp(v, &k.domain);
                     format!("ExtElem({rep}, {})", self.print_domain(&e.0))
                 }
+                // emptyPrinter: str(expr)
+                El::Ff(n) if let Dom::FF(k) = &e.0 => format!("{n} mod {}", k.modulus),
                 _ => return None,
             },
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
@@ -385,20 +387,9 @@ impl ReprPrinter {
     fn print_elements(&self, k: &Dom, v: &[El]) -> String {
         let v = v.iter().map(|c| match c {
             El::List(v) => self.print_elements(k, v),
-            c => self.print_element(k, c),
+            c => self.print_coeff(c, k),
         });
         format!("[{}]", v.collect::<Vec<_>>().join(", "))
-    }
-
-    fn print_element(&self, k: &Dom, c: &El) -> String {
-        match c {
-            El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
-            El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
-            c => {
-                let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c.clone())));
-                self.print_obj(&Obj::Other(c))
-            }
-        }
     }
 
     fn print_terms(&self, p: &PolyElem) -> String {
@@ -406,7 +397,7 @@ impl ReprPrinter {
             let m: Vec<String> = m.iter().map(ToString::to_string).collect();
             let comma = if m.len() == 1 { "," } else { "" };
             let k = &p.ring.domain;
-            let c = self.print_element(k, &c);
+            let c = self.print_coeff(&c, k);
             format!("(({}{comma}), {c})", m.join(", "))
         });
         format!("[{}]", terms.collect::<Vec<_>>().join(", "))

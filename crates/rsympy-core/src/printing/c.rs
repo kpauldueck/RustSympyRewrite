@@ -12,6 +12,7 @@ use crate::generated::ClassId;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj as Py;
+use crate::tensor::indexed::{self, Strides};
 
 /// `C99CodePrinter._prec_funcs`: functions with versions with 'f' and 'l'
 /// suffixes.
@@ -84,7 +85,7 @@ pub(super) fn macros_of(o: &Obj) -> Vec<(Expr, String)> {
 
 /// `get_math_macros()`: a dictionary with math-related macros from
 /// math.h/cmath.
-pub(super) fn math_macros() -> Vec<(Expr, String)> {
+pub(crate) fn math_macros() -> Vec<(Expr, String)> {
     let n = |i: i64| Expr::integer(i);
     let log = |i: i64| crate::functions::log(&n(i));
     let sqrt = |x: &Expr| crate::power::pow(x, &Expr::rational(1, 2));
@@ -159,6 +160,37 @@ pub(super) fn flat_index(e: &Expr) -> Expr {
     elem
 }
 
+/// The flat index of `C89CodePrinter._print_Indexed`, which knows the
+/// `offset` and `strides` of the base.
+fn strided_index(e: &Expr) -> Expr {
+    let base = e.arg(0);
+    let sum = |v: Vec<Expr>| ops::add(&crate::add::add(v), &indexed::offset(base));
+    let indices = &e.args()[1..];
+    match indexed::strides(base) {
+        Strides::None => ops::add(&flat_index(e), &indexed::offset(base)),
+        Strides::Str(t) if t == "C" => ops::add(&flat_index(e), &indexed::offset(base)),
+        Strides::Str(t) if t == "F" => {
+            let dims = indexed_shape(e);
+            let mut shift = s::one();
+            let mut terms = Vec::new();
+            for (i, index) in indices.iter().enumerate() {
+                terms.push(ops::mul(index, &shift));
+                let Some(dim) = dims.get(i) else {
+                    raise(ErrorKind::IndexError, "tuple index out of range")
+                };
+                shift = ops::mul(&shift, dim);
+            }
+            sum(terms)
+        }
+        Strides::Str(_) => not_ported("strides that are another str"),
+        Strides::Tuple(v) => sum(indices
+            .iter()
+            .zip(&v)
+            .map(|(i, s)| ops::mul(i, s))
+            .collect()),
+    }
+}
+
 /// `expr.rewrite(Piecewise, deep=False)`.
 pub(super) fn ite_as_piecewise(e: &Expr) -> Expr {
     crate::functions::rewrite(e, "Piecewise", false, &crate::functions::Hints::default())
@@ -189,7 +221,7 @@ impl CodePrinter {
                 format!("{}.0{suffix}/{}.0{suffix}", e.p(), e.q())
             }
             (_, "_print_Indexed") => {
-                let index = flat_index(e);
+                let index = strided_index(e);
                 let base = self.print(e.arg(0).arg(0));
                 format!("{base}[{}]", self.print(&index))
             }
@@ -226,7 +258,7 @@ impl CodePrinter {
                 }
                 let name = if name == "_print_Max" { "max" } else { "min" };
                 let rest = self.print(&e.func(e.args()[1..].to_vec()));
-                format!("{}{name}({first}, {rest})", self.info.ns)
+                format!("{}{name}({first}, {rest})", self.namespace())
             }
             (_, "_print_Float") => self.print_c_Float(e),
             (_, "_print_BooleanTrue" | "_print_BooleanFalse") => {
@@ -270,10 +302,14 @@ impl CodePrinter {
         if self.known_function("Pow").is_some() {
             return self.method("Function", e);
         }
-        let (base, exp, ns) = (e.arg(0), e.arg(1), self.info.ns);
+        let (base, exp, ns) = (e.arg(0), e.arg(1), self.namespace());
         let suffix = self.real_suffix("type_func_suffixes");
         if is_valued(exp, -1, 1) {
-            let one = self.print_c_Float(&crate::numbers::float_from_f64(1.0));
+            let one = crate::numbers::float_from_f64(1.0);
+            let one = match self.has_own("_print_Float") {
+                true => self.print(&one),
+                false => self.print_c_Float(&one),
+            };
             format!("{one}/{}", self.paren(base, e))
         } else if is_valued(exp, 1, 2) {
             format!("{ns}sqrt{suffix}({})", self.print(base))
@@ -410,7 +446,7 @@ impl CodePrinter {
                 }
             }
         };
-        let ns = self.info.ns;
+        let ns = self.namespace();
         let suffix = match PREC_FUNCS.contains(&&*format!("{ns}{name}")) {
             true => self.real_suffix("type_func_suffixes"),
             false => String::new(),

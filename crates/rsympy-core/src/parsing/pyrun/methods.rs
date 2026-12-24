@@ -109,11 +109,20 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             "sympy.printing.str.sstrrepr",
             "sympy.srepr",
             "sympy.printing.repr.srepr",
+            "sympy.printing.smtlib.smtlib_code",
+            "sympy.smtlib_code",
             "sympy.pretty",
             "sympy.printing.pretty.pretty.pretty",
         ];
         if PRINTERS.contains(&target) {
             return Err(args);
+        }
+        // (is_sympy: the object itself)
+        if matches!(target, "sympy.sympify" | "sympy.core.sympify.sympify")
+            && let [o, ..] = &*args.pos
+            && classes::is_basic_object(o)
+        {
+            return Ok(o.clone());
         }
         let mut given = args.pos.iter().chain(args.kw.iter().map(|(_, v)| v));
         if let Some(o) = given.find(|o| classes::is_basic_object(o)) {

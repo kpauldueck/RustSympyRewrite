@@ -445,6 +445,9 @@ impl PrettyPrinter {
                 let names = names.join(sym.xsym(".")) + ":";
                 Pict::from(row![names, self.print_Morphism(e)].text())
             }
+            "_print_Manifold" | "_print_Patch" | "_print_CoordSystem" => {
+                self.symbol_named(e.arg(0).name().expect("a Str"))
+            }
             "_print_Category" => self.symbol_named(e.arg(0).name().expect("a Str")),
             "_print_Diagram" => {
                 let (premises, conclusions) = (categories::premises(e), categories::conclusions(e));
@@ -738,6 +741,11 @@ impl PrettyPrinter {
                 let op = format!(" {} ", sym.xsym(crate::relational::rel_op(e)));
                 row![self.print(arg(e, 0)), op, self.print(arg(e, 1))].bind(OPEN)
             }
+            "_print_AssignmentBase" => {
+                let op = crate::codegen::ast::op(e);
+                let op = format!(" {} ", sym.xsym(&op));
+                row![self.print(arg(e, 0)), op, self.print(arg(e, 1))]
+            }
             "_print_Not" => self.print_Not(e),
             "_print_And" => self.print_LogOp(e, "And"),
             "_print_Or" => self.print_LogOp(e, "Or"),
@@ -881,6 +889,24 @@ impl PrettyPrinter {
             | "_print_TensMul"
             | "_print_TensAdd"
             | "_print_PartialDerivative" => crate::tensor::printing::pretty(self, sym, e),
+            "_print_BaseScalarField" => {
+                let name = crate::diffgeom::symbol_name(e.arg(0), e.arg(1));
+                Pict::from(sym.pretty_symbol(name, false))
+            }
+            "_print_BaseVectorField" => {
+                let name = crate::diffgeom::symbol_name(e.arg(0), e.arg(1));
+                Pict::from(sym.pretty_symbol(&format!("\u{2202}_{name}"), false))
+            }
+            "_print_Differential" => {
+                let d = if self.unicode() { "\u{2146}" } else { "d" };
+                let field = e.arg(0);
+                if crate::diffgeom::has_coord_sys(field) {
+                    let name = crate::diffgeom::symbol_name(field.arg(0), field.arg(1));
+                    Pict::from(format!("{d} {}", sym.pretty_symbol(name, false)))
+                } else {
+                    self.print(field).parens(sym).left(d)
+                }
+            }
             m => self
                 .matrix_method(m, e)
                 .or_else(|| (m == "_print_NDimArray").then(|| self.print_array(e)))

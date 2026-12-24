@@ -41,6 +41,7 @@ import tempfile
 import types
 import urllib.request
 
+import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 
 # (these set how everything prints from then on, or start a prompt)

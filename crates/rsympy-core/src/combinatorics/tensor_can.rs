@@ -54,13 +54,13 @@ pub fn dummy_sgs(dummies: &[usize], sym: Sym, n: usize) -> Vec<Af> {
     res
 }
 
-/// `_min_dummies(dummies, sym, indices)` for the indices `0..n`.
-fn min_dummies(dummies: &[Vec<usize>], n: usize) -> Vec<usize> {
-    (0..n)
+/// `_min_dummies(dummies, sym, indices)`.
+pub fn min_dummies(dummies: &[Vec<usize>], indices: &[usize]) -> Vec<usize> {
+    (indices.iter())
         .map(|i| {
-            (dummies.iter().find(|d| d.contains(&i)))
+            (dummies.iter().find(|d| d.contains(i)))
                 .and_then(|d| d.iter().min().copied())
-                .unwrap_or(i)
+                .unwrap_or(*i)
         })
         .collect()
 }
@@ -138,7 +138,7 @@ pub fn double_coset_can_rep(
             [b].into_iter().collect()
         };
         let md = if all_sym {
-            min_dummies(&dumx, n)
+            min_dummies(&dumx, &(0..n).collect::<Vec<_>>())
         } else {
             (0..n)
                 .map(|i| *gr::orbit_list(size, &dsgs, i).iter().min().expect("itself"))

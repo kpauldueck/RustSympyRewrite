@@ -114,7 +114,7 @@ fn call(v: &Vector) -> Value {
             GroupOrder::Mpf(x) => Value::List(vec![
                 int(i64::from(x.sign)),
                 Value::Int(x.man.clone()),
-                int(x.exp),
+                int(x.e()),
                 int(x.bc),
             ]),
         },

@@ -401,6 +401,12 @@ fn extend_mobius(list: &mut Vec<i64>, n: i64, b: i64) {
 }
 
 pub(super) fn subscript(o: &Obj, i: &Obj) -> Option<Obj> {
+    if let Obj::Inst(a) = o
+        && a.is(ARRAY)
+        && !matches!(i, Obj::Slice(_))
+    {
+        return Some(super::super::dispatch::subscript(&a.base(), i));
+    }
     of(o).map(|sieve| item(sieve, i))
 }
 

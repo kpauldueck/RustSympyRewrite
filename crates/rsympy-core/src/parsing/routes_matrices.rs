@@ -539,12 +539,12 @@ pub(super) fn contained(set: &Expr, other: &Obj) -> bool {
     all.unwrap_or_else(|| unknown())
 }
 
-/// `MatAdd.identity` and `MatMul.identity`.
+/// `MatAdd.identity`, `MatMul.identity` and `Mul._kind_dispatcher`.
 pub(super) fn class_attribute(target: &str, name: &str) -> Option<Obj> {
     let cls = match (target, name) {
         ("sympy.matrices.expressions.matadd.MatAdd", "identity") => C::GenericZeroMatrix,
         ("sympy.matrices.expressions.matmul.MatMul", "identity") => C::GenericIdentity,
-        _ => return None,
+        _ => return super::objects::kind_dispatcher(target, name),
     };
     mex::try_construct(cls, vec![]).map(expr)
 }

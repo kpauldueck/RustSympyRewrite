@@ -138,42 +138,9 @@ fn unwrap(y: &V, half: &V) -> V {
     V(NdArray::floats(y).obj())
 }
 
-/// `<plot>_plot(system, ...)`: the numbers, and then the failure for want of
-/// matplotlib, whose name the module never binds.
-fn draw(plot: &str, mut a: Args) -> Result<Obj, Args> {
-    let numbers = match plot {
-        "bode" => false,
-        "pole_zero" | "step_response" | "impulse_response" | "ramp_response" => true,
-        "bode_magnitude" | "bode_phase" => true,
-        _ => return Err(a),
-    };
-    if numbers {
-        if a.pos.len() > 1 {
-            not_ported("the arguments of a plot by position");
-        }
-        let looks = ["color", "grid", "show", "show_axes"];
-        let poles = [
-            "pole_color",
-            "pole_markersize",
-            "zero_color",
-            "zero_markersize",
-        ];
-        a.kw.retain(|(k, _)| !looks.contains(&&**k) && !poles.contains(&&**k));
-        if plot == "pole_zero" {
-            // (its other keywords do nothing)
-            a.kw.retain(|(k, _)| k == "system");
-        }
-        function(&format!("{plot}_numerical_data"), a)?;
-    }
-    raise(ErrorKind::NameError, "name 'plt' is not defined")
-}
-
 /// The module's functions.
 pub(super) fn function(name: &str, mut a: Args) -> Result<Obj, Args> {
     let need = |o: Option<Obj>| V(o.expect("required"));
-    if let Some(plot) = name.strip_suffix("_plot") {
-        return draw(plot, a);
-    }
     Ok(match name {
         "pole_zero_numerical_data" => {
             let [system] = a.bind(["system"], 1).map(need);

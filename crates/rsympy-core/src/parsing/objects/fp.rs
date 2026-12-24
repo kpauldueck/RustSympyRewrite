@@ -246,6 +246,56 @@ fn new_table(group: &Inst, subgroup: Option<Obj>, c: &CosetTable) -> Inst {
     i
 }
 
+/// `C.<name>` that `define_schreier_generators` or `reidemeister_relators`
+/// sets.
+fn schreier_state(i: &Inst, name: &str) -> Obj {
+    i.find(name).unwrap_or_else(|| {
+        let e = format!("'CosetTable' object has no attribute '{name}'");
+        raise(ErrorKind::AttributeError, e)
+    })
+}
+
+fn schreier_group(i: &Inst) -> Inst {
+    let g = schreier_state(i, "_schreier_free_group");
+    inst(&g, super::free::GROUP).clone()
+}
+
+/// `define_schreier_generators(C, homomorphism)`.
+fn define_schreier(i: &Inst, homomorphism: bool) {
+    let c = read_table(i);
+    let s = fp::define_schreier_generators(&c, homomorphism);
+    let g = group_for(&s.free);
+    let gens = generators_of(&s.free);
+    bind_generators(&g, &gens);
+    let row = |r: &Vec<Option<W>>| {
+        let words = r.iter().map(|w| optional(w, |w| word_obj(&g, w)));
+        Obj::list(words.collect())
+    };
+    i.set("P", Obj::list(s.p.iter().map(row).collect()));
+    i.set("_schreier_generators", words_obj(&g, &gens));
+    if homomorphism {
+        let (free, _) = parts(inst(&i.get("fp_group"), FP_GROUP));
+        let of = s.names.iter().zip(&s.elements);
+        let of = of.map(|(name, w)| (Obj::str(name), word_obj(&free, w)));
+        i.set("_schreier_gen_elem", dict(of.collect()));
+    }
+    i.set("_schreier_free_group", Obj::Inst(g));
+}
+
+/// What [`define_schreier`] wrote.
+fn read_schreier(i: &Inst) -> (Inst, fp::Schreier) {
+    let g = schreier_group(i);
+    let s = fp::Schreier {
+        free: space(&g).free.clone(),
+        p: (items(&i.get("P")).iter())
+            .map(|r| items(r).iter().map(|w| word_in(&g, w)).collect())
+            .collect(),
+        names: vec![],
+        elements: vec![],
+    };
+    (g, s)
+}
+
 // ---------------------------------------------------------------------------
 // rewriting systems
 
@@ -1307,13 +1357,26 @@ fn collector_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         )
     };
     let word = |o: Option<Obj>| the_word(&free, &required(o));
+    // a word of a group that shares symbols with the collector's
+    let foreign = |o: Option<Obj>| {
+        let o = required(o);
+        let Some((g, w)) = super::free::word(&o) else {
+            not_ported("a word of this shape");
+        };
+        let from = &space(&g).free.symbols;
+        let place = |k: usize| {
+            let found = c.free.symbols.iter().position(|x| *x == from[k]);
+            found.unwrap_or_else(|| raise(ErrorKind::KeyError, from[k].to_string()))
+        };
+        free::word(w.0.iter().map(|&(k, e)| (place(k), e)).collect())
+    };
     Some(match name {
         "exponent_vector" => int_list(c.exponent_vector(&element(args))),
         "depth" => point_obj(c.depth(&element(args))),
         "leading_exponent" => c.leading_exponent(&element(args)).map_or(Obj::None, int),
         "minimal_uncollected_subword" => {
             let [w] = args.bind(["word"], 1);
-            c.uncollected(&word(w)).map_or(Obj::None, |v| sylls(&v))
+            c.uncollected(&foreign(w)).map_or(Obj::None, |v| sylls(&v))
         }
         "collected_word" => {
             let [w] = args.bind(["word"], 1);
@@ -1322,7 +1385,7 @@ fn collector_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         "subword_index" => {
             let [a, b] = args.bind(["word", "w"], 2);
             let (a, b) = c
-                .subword_index(&word(a), &word(b))
+                .subword_index(&foreign(a), &foreign(b))
                 .map_or((-1, -1), |(a, b)| (a as i64, b as i64));
             Obj::tuple(vec![int(a), int(b)])
         }
@@ -1517,6 +1580,20 @@ pub(super) fn group_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj>
             let [q] = args.bind(["p"], 1);
             groups::obj(&homs::p_elements_group(&g, point(&required(q))))
         }
+        "_verify" => {
+            let [k, phi, y, alpha] = args.bind(["K", "phi", "z", "alpha"], 4).map(required);
+            let (k, phi) = (groups::group(&k), z.hom(inst(&phi, HOM)));
+            match homs::verify(&g, &k, &phi, &p(&y), point(&alpha)) {
+                Ok(rels) => {
+                    let Gp::Free(free, _) = &phi.domain else {
+                        not_ported("PermutationGroup._verify for words of a presentation");
+                    };
+                    let rels = words_obj(&group_for(free), &rels);
+                    Obj::tuple(vec![Obj::Bool(true), rels])
+                }
+                Err(perm) => Obj::tuple(vec![Obj::Bool(false), groups::p_obj(&perm)]),
+            }
+        }
         "polycyclic_group" => {
             let (pcgs, series, relative) = pc::polycyclic(&g);
             let series = Obj::list(series.iter().map(groups::obj).collect());
@@ -1635,6 +1712,63 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             let (new, rels) =
                 fp::elimination_technique_1(&words(&g, &gens), &words(&g, &required(rels)));
             Obj::tuple(vec![words_obj(&g, &new), words_obj(&g, &rels)])
+        }
+        ("fp_groups", "_simplify_relators") => {
+            let [rels] = a.bind(["rels"], 1);
+            let rels = required(rels);
+            match items(&rels).first().and_then(super::free::word) {
+                Some((g, _)) => words_obj(&g, &fp::simplify_relators(&words(&g, &rels))),
+                None if items(&rels).is_empty() => Obj::list(vec![]),
+                None => not_ported("relators that are no words"),
+            }
+        }
+        ("fp_groups", "define_schreier_generators") => {
+            let [c, homomorphism] = a.bind(["C", "homomorphism"], 1);
+            let c = required(c);
+            define_schreier(inst(&c, TABLE), flag(homomorphism, false));
+            Obj::None
+        }
+        ("fp_groups", "reidemeister_relators") => {
+            let [c] = a.bind(["C"], 1);
+            let c = required(c);
+            let i = inst(&c, TABLE);
+            let (g, s) = read_schreier(i);
+            let (gens, rels) = fp::reidemeister_relators(&read_table(i), &s);
+            i.set("_schreier_generators", words_obj(&g, &gens));
+            i.set("_reidemeister_relators", words_obj(&g, &rels));
+            Obj::None
+        }
+        ("fp_groups", "elimination_technique_2") => {
+            let [c] = a.bind(["C"], 1);
+            let c = required(c);
+            let i = inst(&c, TABLE);
+            let g = schreier_group(i);
+            let read = |name: &str| words(&g, &schreier_state(i, name));
+            let (rels, gens) = (read("_reidemeister_relators"), read("_schreier_generators"));
+            let (gens, rels) = fp::elimination_technique_2(&gens, &rels);
+            let (gens, rels) = (words_obj(&g, &gens), words_obj(&g, &rels));
+            i.set("_schreier_generators", gens.clone());
+            i.set("_reidemeister_relators", rels.clone());
+            Obj::tuple(vec![gens, rels])
+        }
+        ("fp_groups", "rewrite") => {
+            let [c, alpha, w] = a.bind(["C", "alpha", "w"], 3);
+            let c = required(c);
+            let i = inst(&c, TABLE);
+            let (g, s) = read_schreier(i);
+            let (free, _) = parts(inst(&i.get("fp_group"), FP_GROUP));
+            let w = the_word(&free, &required(w));
+            let alpha = point(&required(alpha));
+            word_obj(&g, &fp::rewrite(&read_table(i), &s.p, alpha, &w))
+        }
+        ("fp_groups", "first_in_class") => {
+            let [c, y] = a.bind(["C", "Y"], 1);
+            let c = required(c);
+            let i = inst(&c, TABLE);
+            let (free, _) = parts(inst(&i.get("fp_group"), FP_GROUP));
+            let y = y.map(|y| words(&free, &y)).unwrap_or_default();
+            let y: Vec<_> = y.iter().map(|w| w.letters()).collect();
+            Obj::Bool(coset::first_in_class(&read_table(i), &y))
         }
         ("fp_groups", "reidemeister_presentation") => {
             let [g, h, c, hom] = a.bind(["fp_grp", "H", "C", "homomorphism"], 2);

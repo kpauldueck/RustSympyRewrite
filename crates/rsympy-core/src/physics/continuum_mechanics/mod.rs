@@ -9,7 +9,6 @@ mod arch;
 mod beam;
 mod beam3d;
 mod cable;
-mod plots;
 mod truss;
 
 use crate::parsing::areas::Area;
