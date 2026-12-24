@@ -122,7 +122,7 @@ fn namespace(local: Option<Obj>, global: Option<Obj>) -> Namespace {
 }
 
 /// The functions of a tuple of transformations.
-fn named(transformations: &[Transformation]) -> Obj {
+pub(super) fn named(transformations: &[Transformation]) -> Obj {
     let entry = |t: &Transformation| {
         let name = super::TRANSFORMATION_NAMES
             .iter()
