@@ -11,7 +11,6 @@ use rsympy_core::logic::boolalg::{and, or};
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::dispatch::iterate;
 use rsympy_core::parsing::eval::{Args, py_eq as obj_eq, sympify_expr, type_name};
-use rsympy_core::parsing::ext;
 use rsympy_core::polys::options::Options;
 use rsympy_core::relational::equality;
 use rsympy_core::symbol::dummy;
@@ -654,32 +653,10 @@ fn systems(v: Vec<Vec<Expr>>) -> Obj {
 
 /// `opt.gens`
 fn option_gens(opt: &Obj) -> Vec<Expr> {
-    match opt {
-        Obj::Options(o) => o.gens.clone(),
-        o => not_ported(format!("a {} as Options", type_name(o))),
+    match Options::of(opt) {
+        Some(o) => o.gens,
+        None => not_ported(format!("a {} as Options", type_name(opt))),
     }
-}
-
-/// Reads an `Options` object as `oracle/suite/codec.py` writes it: a dict
-/// of what was given and what followed from it.
-pub(crate) fn read(class: &str, text: &str) -> Option<Obj> {
-    if class != "sympy.polys.polyoptions.Options" {
-        return None;
-    }
-    // (the names of these domains are no expressions)
-    let text = ["ZZ", "QQ"].iter().fold(text.to_string(), |t, d| {
-        t.replace(&format!("'domain': {d}"), &format!("'domain': '{d}'"))
-    });
-    let (_, Obj::Dict(d), _) = ext::parse_new(&text)? else {
-        return None;
-    };
-    let d = d.borrow();
-    let kw = d.iter().map(|(k, v)| match k {
-        Obj::Str(k) => Some((k.to_string(), v.clone())),
-        _ => None,
-    });
-    let kw = kw.collect::<Option<Vec<_>>>()?;
-    Some(Obj::Options(Rc::new(Options::build(&[], &kw))))
 }
 
 /// The functions of this module, by the name after `sympy.solvers.polysys.`.

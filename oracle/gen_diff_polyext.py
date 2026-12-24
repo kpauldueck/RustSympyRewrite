@@ -27,9 +27,12 @@ sys.path.insert(0, str(HERE / "suite"))
 
 import codec  # noqa: E402
 import exprenc  # noqa: E402
-from sympy import FF, GF, QQ, QQ_I, ZZ, Integer, symbols  # noqa: E402
+from sympy import (  # noqa: E402
+    EX, FF, GF, QQ, QQ_I, ZZ, Float, I, Integer, Poly, Rational, S, Tuple, sqrt, symbols,
+)
 from sympy.polys import distributedmodules as dm  # noqa: E402
 from sympy.polys import orderings as od  # noqa: E402
+from sympy.polys import polyoptions as po  # noqa: E402
 
 SIGNS = {"==": operator.eq}
 R = random.Random()
@@ -125,7 +128,7 @@ def orders(o):
 # ---------------------------------------------------------------------------
 # distributedmodules
 
-S = "sympy.polys.distributedmodules."
+SDM = "sympy.polys.distributedmodules."
 
 
 def number(k):
@@ -149,34 +152,34 @@ def modules(o):
     order = an_order(n + 1)
     f, g = element(k, rank, n, order, 4), element(k, rank, n, order, 4)
     m1, m2 = (tuple(R.randint(0, 3) for _ in range(n + 1)) for _ in range(2))
-    o.add(S + "sdm_monomial_mul", m1, m2[1:])
-    o.add(S + "sdm_monomial_deg", m1)
-    o.add(S + "sdm_monomial_lcm", m1, m2)
-    o.add(S + "sdm_monomial_divides", m1, R.choice([m2, tuple(2*e if i else e for i, e in enumerate(m1))]))
-    o.add(S + "sdm_add", f, g, order, k)
-    o.add(S + "sdm_add", f, [(m, -c) for m, c in f[1:]], order, k)
-    o.add(S + "sdm_LC", f, k)
+    o.add(SDM + "sdm_monomial_mul", m1, m2[1:])
+    o.add(SDM + "sdm_monomial_deg", m1)
+    o.add(SDM + "sdm_monomial_lcm", m1, m2)
+    o.add(SDM + "sdm_monomial_divides", m1, R.choice([m2, tuple(2*e if i else e for i, e in enumerate(m1))]))
+    o.add(SDM + "sdm_add", f, g, order, k)
+    o.add(SDM + "sdm_add", f, [(m, -c) for m, c in f[1:]], order, k)
+    o.add(SDM + "sdm_LC", f, k)
     for name in ("sdm_LM", "sdm_LT", "sdm_deg", "sdm_ecart", "sdm_to_dict"):
-        o.add(S + name, f)
+        o.add(SDM + name, f)
     term = (m2[1:], R.choice([number(k), k.one, k.zero]))
-    o.add(S + "sdm_mul_term", f, term, order, k)
+    o.add(SDM + "sdm_mul_term", f, term, order, k)
     loose = [(m, number(k)) for m in {m1: 1, m2: 1, (0,)*(n + 1): 1}]
-    o.add(S + "sdm_from_dict", dict(loose), order)
-    o.add(S + "sdm_sort", loose, order)
-    o.add(S + "sdm_strip", loose)
+    o.add(SDM + "sdm_from_dict", dict(loose), order)
+    o.add(SDM + "sdm_sort", loose, order)
+    o.add(SDM + "sdm_strip", loose)
     if not k.is_FiniteField:
         gens = [x, y, z][:n]
-        o.add(S + "sdm_to_vector", f, gens, k)
-        o.add(S + "sdm_to_vector", f, gens, k, R.randint(0, 4))
+        o.add(SDM + "sdm_to_vector", f, gens, k)
+        o.add(SDM + "sdm_to_vector", f, gens, k, R.randint(0, 4))
         vec = [e.as_expr() if hasattr(e, "as_expr") else e for e in dm.sdm_to_vector(g, gens, k, rank)]
         vec = R.choice([vec, tuple(vec)])
-        o.add(S + "sdm_from_vector", vec, order, k)
-        o.add(S + "sdm_from_vector", vec, order, k, gens=R.choice([gens, tuple(gens), gens[::-1]]))
+        o.add(SDM + "sdm_from_vector", vec, order, k)
+        o.add(SDM + "sdm_from_vector", vec, order, k, gens=R.choice([gens, tuple(gens), gens[::-1]]))
     if k == ZZ:
         return
-    o.add(S + "sdm_spoly", f, g, order, k)
+    o.add(SDM + "sdm_spoly", f, g, order, k)
     if f and g and f[0][0][0] == g[0][0][0]:
-        o.add(S + "sdm_spoly", f, g, order, k, phantom=(g, f))
+        o.add(SDM + "sdm_spoly", f, g, order, k, phantom=(g, f))
 
 
 def bases(o):
@@ -192,20 +195,110 @@ def bases(o):
     ph = (ones[0], ones[1:])
     local = order.is_global is not True
     if all(gs):
-        o.add(S + "sdm_nf_mora", f, gs, order, k)
-        o.add(S + "sdm_nf_mora", f, gs, order, k, phantom=ph)
+        o.add(SDM + "sdm_nf_mora", f, gs, order, k)
+        o.add(SDM + "sdm_nf_mora", f, gs, order, k, phantom=ph)
         if not local:
-            o.add(S + "sdm_nf_buchberger", f, gs, order, k)
-            o.add(S + "sdm_nf_buchberger", f, gs, order, k, phantom=ph)
-            o.add(S + "sdm_nf_buchberger_reduced", f, gs, order, k)
-    o.add(S + "sdm_groebner", gs, dm.sdm_nf_mora, order, k)
-    o.add(S + "sdm_groebner", gs, dm.sdm_nf_mora, order, k, extended=True)
+            o.add(SDM + "sdm_nf_buchberger", f, gs, order, k)
+            o.add(SDM + "sdm_nf_buchberger", f, gs, order, k, phantom=ph)
+            o.add(SDM + "sdm_nf_buchberger_reduced", f, gs, order, k)
+    o.add(SDM + "sdm_groebner", gs, dm.sdm_nf_mora, order, k)
+    o.add(SDM + "sdm_groebner", gs, dm.sdm_nf_mora, order, k, extended=True)
     if not local:
-        o.add(S + "sdm_groebner", gs, dm.sdm_nf_buchberger, order, k, True)
-        o.add(S + "sdm_groebner", gs, dm.sdm_nf_buchberger_reduced, order, k)
+        o.add(SDM + "sdm_groebner", gs, dm.sdm_nf_buchberger, order, k, True)
+        o.add(SDM + "sdm_groebner", gs, dm.sdm_nf_buchberger_reduced, order, k)
 
 
-AREAS = [(orders, 16), (modules, 16), (bases, 24)]
+# ---------------------------------------------------------------------------
+# polyoptions
+
+P = "sympy.polys.polyoptions."
+BOOLEAN = ["Expand", "Field", "Greedy", "Composite", "Split", "Gaussian", "Symmetric", "Strict", "Auto", "Frac",
+           "Formal", "Polys", "Include", "All", "Series"]
+nc = symbols("nc", commutative=False)
+DOMAINS = ["ZZ", "Z", "QQ", "Q", "ZZ_I", "QQ_I", "EX", "RR", "R", "CC", "RR_20", "C_100", "RR_", "FF(5)", "GF(12)",
+           "GF(0)", "ZZ[z]", "QQ[y,z]", "RR[z]", "CC[z]", "C[z]", "ZZ_I[z]", "QQ_I[t]", "ZZ(z)", "QQ(y, z)", "RR(z)",
+           "QQ<sqrt(2)>", "QQ<sqrt(2),I>", "ZZ<I>", "ZZ[]", "EXRAW", "foo", "", None, 5, z, ZZ, QQ, QQ_I, FF(3), EX,
+           ZZ[z], QQ.frac_field(x), QQ[x, z]]
+ANY = [True, False, 0, 1, 2, 1.0, 2.5, "x", "", "sqrt(2)", None, (), [], [1], {x: 1}, {x, y}, S.true, S.false,
+       Integer(1), Integer(0), Integer(5), Rational(1, 2), sqrt(2), x, nc, Tuple(x, y), Tuple(), [x, y], (x, y),
+       [sqrt(3)], {sqrt(2)}, "x, y", "x > y", " x  y ,z", "x,", Float(1.0)]
+VALUES = {
+    "gens": [(x, y), [x], x, (), (None,), ((x, z),), (x, x), (x, nc), nc, [[x, y]], (1,), (x, "y"), Tuple(x, y),
+             (Tuple(x, y),), [None]],
+    "wrt": ["x", "y,x", " x y ", "x,", "", x, [x, y], (y,), Tuple(x, y), 3, {x: 1}, {x}],
+    "sort": ["x > y", "y>x", "", [y, x], (x,), Tuple(x, y), 0, x, {x}, {x: 2}],
+    "order": ["lex", "grlex", "ilex", "bad", od.grevlex, od.ilex, None, 1, od.InverseOrder(od.lex), symbols("grlex")],
+    "domain": DOMAINS,
+    "extension": [True, False, 1, 0, sqrt(2), I, [sqrt(2)], [], (I,), {sqrt(3)}, 1.0, "ab", Tuple(I), x],
+    "modulus": [2, 5, 7, 0, -3, Integer(3), 1.5, "7", "x", x, None, [5], 12],
+    "gen": [x, 1, 0, "x", None, True, x + y, 1.5],
+    "symbols": [x, 1, None],
+    "method": ["F5B", "groebner", 10, None, x],
+}
+
+
+def an_option(name=None):
+    name = name or R.choice([*VALUES, *map(str.lower, BOOLEAN)])
+    if name in VALUES:
+        return name, R.choice(VALUES[name] if R.random() < 0.9 else ANY)
+    return name, R.choice([True, True, False, 1, 0, None]) if R.random() < 0.85 else R.choice(ANY)
+
+
+def options(o):
+    for _ in range(3):
+        name, v = an_option()
+        o.add(".preprocess", codec.resolve(P + name.capitalize()), v)
+    cls = codec.resolve(P + an_option()[0].capitalize())
+    for name in ("option", "is_Flag", "excludes", "requires"):
+        o.add("@" + name, cls)
+    o.add(".default", cls)
+
+    given = dict(an_option(R.choice([None, "domain", "field", "gens", "modulus", "extension"]))
+                 for _ in range(R.choice([0, 1, 1, 2, 2, 3])))
+    if "modulus" in given and R.random() < 0.5:
+        given["symmetric"] = R.choice([True, False])
+    if R.random() < 0.05:
+        given["nothing"] = 1
+    if R.random() < 0.2:
+        given["defaults"] = dict([an_option(R.choice(["extension", "domain", "auto"]))])
+    given = {k: (v.copy() if isinstance(v, (dict, list)) else v) for k, v in given.items()}
+    gens = R.choice([(), (), (x,), (x, y), ((x, y),), (x, x), x, [y, x]])
+    o.add(P + "build_options", gens, given)
+    o.add(P + "build_options", given)
+    flags = R.sample(["auto", "frac", "formal", "polys", "include", "all", "method", "gen"], 2)
+    o.add(P + "Options", gens, given, flags, R.random() < 0.7)
+    o.add(P + "allowed_flags", given, flags)
+    o.add(P + "set_defaults", given, extension=True)
+    try:
+        opt = po.Options(gens, dict(given))
+    except Exception:  # noqa: BLE001
+        return
+    for name in ("args", "options", R.choice(list(po.Options.__options__))):
+        o.add("@" + name, opt)
+    o.add(".clone", opt, dict([an_option()]))
+    o.add(".clone", opt)
+    o.add(".get", opt, R.choice(["gens", "domain", "auto", "sort"]))
+    o.add("==", opt, R.choice([opt, dict(opt), po.Options((x,), {}), 1]))
+    o.add(P + "build_options", (), {"opt": opt})
+
+
+def polified(o):
+    """Options as an answer, after poly_from_expr."""
+    def expr():
+        gens = [x, y, sqrt(2), I]
+        e = sum(R.randint(-3, 3)*R.choice(gens)**R.randint(0, 2)*R.choice(gens) for _ in range(R.randint(1, 3)))
+        e = R.choice([e, e, e/2, Integer(3), 1, (x + 1)**2])
+        if R.random() < 0.3 and getattr(e, "free_symbols", ()):
+            return Poly(e, *R.choice([(x,), (x, y), (y,)]))
+        return e
+    kw = dict([an_option(R.choice(["domain", "field", "expand", "extension", "greedy", "composite", "polys",
+                                   "order", "auto"]))]) if R.random() < 0.6 else {}
+    gens = R.choice([(), (x,), (x, y), (y, x)])
+    o.add("sympy.polys.polytools.poly_from_expr", expr(), *gens, **kw)
+    o.add("sympy.polys.polytools.parallel_poly_from_expr", [expr() for _ in range(R.randint(1, 3))], *gens, **kw)
+
+
+AREAS = [(orders, 16), (modules, 16), (bases, 24), (options, 40), (polified, 40)]
 
 
 def main():

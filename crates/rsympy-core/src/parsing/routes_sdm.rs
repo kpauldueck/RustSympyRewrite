@@ -18,7 +18,7 @@ use super::routes_poly::{int, small};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::polys::distributedmodules::{self as dm, NormalForm, Sdm, Term};
-use crate::polys::options::Options;
+use crate::polys::options::{Options, formatted};
 
 const MODULE: &str = "sympy.polys.orderings.";
 const LEX: &str = "sympy.polys.orderings.LexOrder";
@@ -208,7 +208,7 @@ pub(super) fn order_text(o: &Obj, repr: bool) -> Option<String> {
 }
 
 /// `monomial_key(order, gens)`.
-fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
+pub(super) fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
     let o = match &order {
         Obj::Expr(e) if e.is_Symbol() => Obj::str(&e.to_string()),
         _ => order,
@@ -226,7 +226,10 @@ fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
         }
         raise(
             ErrorKind::ValueError,
-            "monomial ordering specification must be a string or a callable",
+            formatted(
+                "monomial ordering specification must be a string or a callable, got",
+                &o,
+            ),
         );
     }
     if gens.is_some() {

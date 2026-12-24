@@ -44,6 +44,7 @@ mod routes_misc;
 mod routes_monomials;
 mod routes_numbers;
 mod routes_poly;
+mod routes_polyoptions;
 mod routes_polys;
 mod routes_powrad;
 mod routes_printing;
@@ -81,6 +82,7 @@ pub(crate) use calls::class_has_attribute as has_attribute;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
+pub(crate) use routes_polyoptions::options_items;
 pub use routes_printing::doprint;
 pub(crate) use routes_sdm::order_option;
 

@@ -737,6 +737,9 @@ pub fn algebraic_field(ext: &[Expr]) -> Dom {
     let (g, root) = numberfields::to_number_field(ext);
     let mut g = g.rep;
     if !g.dom.is_qq() {
+        if !g.dom.is_zz() {
+            not_ported("an algebraic field by an element that is no algebraic number");
+        }
         g = g.convert(&Dom::QQ);
     }
     field_with(ext, &root, g.rep)

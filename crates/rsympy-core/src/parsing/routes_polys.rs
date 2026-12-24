@@ -29,6 +29,7 @@ use super::pyobj::Obj;
 use super::routes::{flag, given};
 use super::routes_domains::{self as rd, items};
 use super::routes_poly::{self as rp, either, int, node, small};
+use super::routes_polyoptions::updated;
 
 /// The class of an entry that has class methods here.
 fn poly_class(o: &Obj) -> Option<bool> {
@@ -594,7 +595,7 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
             let opt = Options::build(gens, &args.kw);
             if name == "poly_from_expr" {
                 match pt::poly_from_expr(&sympify_expr(f), &opt) {
-                    Ok((p, opt)) => Obj::tuple(vec![node(p), Obj::Options(opt.into())]),
+                    Ok((p, opt)) => Obj::tuple(vec![node(p), updated(gens, &args.kw, &opt)]),
                     Err(e) => e.raise(),
                 }
             } else {
@@ -606,7 +607,7 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
                 match pt::parallel_poly_from_expr(&v, &opt) {
                     Ok((v, opt)) => {
                         let v = v.into_iter().map(node).collect();
-                        Obj::tuple(vec![Obj::list(v), Obj::Options(opt.into())])
+                        Obj::tuple(vec![Obj::list(v), updated(gens, &args.kw, &opt)])
                     }
                     Err(e) => e.raise(),
                 }
