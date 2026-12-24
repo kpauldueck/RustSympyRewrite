@@ -1453,7 +1453,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     47,
-    7935
+    7937
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -2309,7 +2309,7 @@
   ],
   "vector/tests/test_coordsysrect.py": [
     12,
-    847
+    850
   ],
   "vector/tests/test_dyadic.py": [
     2,

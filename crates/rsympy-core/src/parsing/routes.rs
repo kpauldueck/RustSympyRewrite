@@ -1561,6 +1561,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
     if let ("hasattr", [Obj::Inst(i), Obj::Str(attribute)]) = (name, args.pos.as_slice())
         && protocol::handles(&args.pos[0]).is_some()
     {
+        // (what every object has, such as `__reduce__`)
+        if attribute.starts_with("__")
+            && super::members::hasattr(&args.pos[0], attribute) == Some(true)
+        {
+            return Ok(Obj::Bool(true));
+        }
         return Ok(Obj::Bool(
             match crate::error::catch(|| protocol::getattr(i, attribute)) {
                 Ok(_) => true,
