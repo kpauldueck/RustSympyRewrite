@@ -32,6 +32,7 @@ use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::objects;
 use super::parser::parse_eval;
 use super::polyobj;
+use super::pydict::{Keys, PyDict};
 use super::pyobj::Obj;
 use super::pyrun::PyObj;
 use super::pyrun::library::{StandardNumber, standard_number};
@@ -430,7 +431,7 @@ impl<T: Names> Evaluator<'_, T> {
 /// The items of the operand of `**`.
 fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
     match o {
-        Obj::Dict(d) => d.borrow().clone(),
+        Obj::Dict(d) => d.borrow().to_vec(),
         Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Int(_) | Obj::Str(_) | Obj::None => {
             type_error("argument after ** must be a mapping")
         }
@@ -451,105 +452,19 @@ pub fn check_hashable(o: &Obj) {
     }
 }
 
-/// An `int`, a `str` or a tuple of such, as a key to look it up by.
-#[derive(PartialEq, Eq, Hash)]
-enum Plain<'a> {
-    Int(&'a rsympy_num::Int),
-    Str(&'a str),
-    Tuple(Vec<Plain<'a>>),
-}
-
-impl<'a> Plain<'a> {
-    /// `None` for any other object: it may be equal to one of another kind.
-    fn new(o: &'a Obj) -> Option<Plain<'a>> {
-        Some(match o {
-            Obj::Int(i) => Plain::Int(i),
-            Obj::Str(s) => Plain::Str(s),
-            Obj::Tuple(v) => Plain::Tuple(v.iter().map(Plain::new).collect::<Option<_>>()?),
-            _ => return None,
-        })
-    }
-}
-
-/// Which of the items are the first of their kind, if all are plain.
-fn firsts(items: &[Obj]) -> Option<Vec<bool>> {
-    let keys: Vec<Plain> = items.iter().map(Plain::new).collect::<Option<_>>()?;
-    let mut seen = std::collections::HashSet::new();
-    Some(keys.into_iter().map(|k| seen.insert(k)).collect())
-}
-
 /// `{a, b, ...}`.
-pub fn new_set(mut items: Vec<Obj>) -> Obj {
-    if let Some(first) = firsts(&items) {
-        let mut first = first.into_iter();
-        items.retain(|_| first.next().expect("one for each"));
-        return Obj::Set(std::rc::Rc::new(items));
-    }
-    let mut set: Vec<Obj> = Vec::new();
-    if let Some(plain) = plain_keys(items.iter()) {
-        let mut seen = std::collections::HashSet::new();
-        let first = items.into_iter().zip(plain);
-        set.extend(first.filter_map(|(o, k)| seen.insert(k).then_some(o)));
-        return Obj::Set(std::rc::Rc::new(set));
-    }
-    for o in items {
-        check_hashable(&o);
-        if !set.iter().any(|x| py_eq(x, &o)) {
-            set.push(o);
-        }
-    }
-    Obj::Set(std::rc::Rc::new(set))
-}
-
-/// An `int`, a `str` or a tuple of them, which are equal if their parts are.
-#[derive(PartialEq, Eq, Hash)]
-enum PlainKey {
-    Int(Int),
-    Str(std::rc::Rc<str>),
-    Tuple(Vec<PlainKey>),
-}
-
-impl PlainKey {
-    fn of(o: &Obj) -> Option<PlainKey> {
-        Some(match o {
-            Obj::Int(i) => PlainKey::Int(i.clone()),
-            Obj::Bool(b) => PlainKey::Int(Int::from(i64::from(*b))),
-            Obj::Str(s) => PlainKey::Str(s.clone()),
-            Obj::Tuple(v) => PlainKey::Tuple(v.iter().map(PlainKey::of).collect::<Option<_>>()?),
-            _ => return None,
-        })
-    }
-}
-
-/// The keys to find equal ones by, if there are many objects and all have one.
-fn plain_keys<'a>(items: impl ExactSizeIterator<Item = &'a Obj>) -> Option<Vec<PlainKey>> {
-    if items.len() < 16 {
-        return None;
-    }
-    items.map(PlainKey::of).collect()
+pub fn new_set(items: Vec<Obj>) -> Obj {
+    items.iter().for_each(check_hashable);
+    Obj::Set(std::rc::Rc::new(super::pydict::distinct(items)))
 }
 
 /// `{key: value, ...}`: an equal key given again keeps the first key and
 /// takes the new value.
 pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
-    let mut dict: Vec<(Obj, Obj)> = Vec::new();
-    if let Some(plain) = plain_keys(items.iter().map(|(k, _)| k)) {
-        let mut at = std::collections::HashMap::new();
-        for ((k, v), plain) in items.into_iter().zip(plain) {
-            let next = dict.len();
-            match *at.entry(plain).or_insert(next) {
-                i if i < next => dict[i].1 = v,
-                _ => dict.push((k, v)),
-            }
-        }
-        return Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(dict)));
-    }
+    let mut dict = PyDict::default();
     for (k, v) in items {
         check_hashable(&k);
-        match dict.iter_mut().find(|(k2, _)| py_eq(k2, &k)) {
-            Some(slot) => slot.1 = v,
-            None => dict.push((k, v)),
-        }
+        dict.put(k, v);
     }
     Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(dict)))
 }
@@ -921,12 +836,12 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     {
         if let (Obj::Set(x), Obj::Set(y)) = (a, b) {
             let only = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let missing = |o: &&Obj| !w.iter().any(|q| py_eq(o, q));
-                v.iter().filter(missing).cloned().collect()
+                let w = Keys::new(w);
+                v.iter().filter(|o| !w.has(o)).cloned().collect()
             };
             let both = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let found = |o: &&Obj| w.iter().any(|q| py_eq(o, q));
-                v.iter().filter(found).cloned().collect()
+                let w = Keys::new(w);
+                v.iter().filter(|o| w.has(o)).cloned().collect()
             };
             let v = match op {
                 Kind::Sub => only(x, y),
@@ -1612,13 +1527,17 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     **x == **y
                 }
                 (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-                    x.len() == y.len() && x.iter().all(|a| y.iter().any(|b| py_eq(a, b)))
+                    let all = || {
+                        let y = Keys::new(y);
+                        x.iter().all(|a| y.has(a))
+                    };
+                    x.len() == y.len() && all()
                 }
                 (Obj::Dict(x), Obj::Dict(y)) => {
                     let (x, y) = (x.borrow(), y.borrow());
                     x.len() == y.len()
                         && x.iter()
-                            .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
+                            .all(|(k, v)| y.get_key(k).is_some_and(|w| py_eq(v, w)))
                 }
                 (Obj::Dict(_), o) | (o, Obj::Dict(_))
                     if num(o).is_some()
@@ -1770,7 +1689,7 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     match container {
         Obj::Dict(d) => {
             check_hashable(item);
-            d.borrow().iter().any(|(k, _)| py_eq(k, item))
+            d.borrow().position(item).is_some()
         }
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
@@ -1779,14 +1698,7 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
                 not_ported("whether a set holds a set");
             }
             check_hashable(item);
-            if let Obj::Int(i) = item {
-                // (sets of thousands of numbers are asked thousands of times)
-                return v.iter().any(|x| match x {
-                    Obj::Int(j) => i == j,
-                    x => py_eq(x, item),
-                });
-            }
-            v.iter().any(|x| py_eq(x, item))
+            super::pydict::set_has(v, item)
         }
         Obj::Str(s) => match item {
             Obj::Str(i) => s.contains(&**i),
@@ -2000,7 +1912,10 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             fail()
         }
         (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-            let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
+            let within = |x: &[Obj], y: &[Obj]| {
+                let y = Keys::new(y);
+                x.iter().all(|p| y.has(p))
+            };
             Obj::Bool(match op {
                 CmpOp::Lt => x.len() < y.len() && within(x, y),
                 CmpOp::Le => within(x, y),
@@ -2462,8 +2377,8 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             .unwrap_or_else(|| not_ported(format!("indexing a {}", e.class_name()))),
         Obj::Dict(d) => {
             check_hashable(idx);
-            match d.borrow().iter().find(|(k, _)| py_eq(k, idx)) {
-                Some((_, v)) => v.clone(),
+            match d.borrow().get_key(idx) {
+                Some(v) => v.clone(),
                 None => raise(ErrorKind::KeyError, format!("{idx:?}")),
             }
         }

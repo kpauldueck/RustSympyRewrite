@@ -17,6 +17,7 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::instance::Instance;
 use crate::parsing::members;
+use crate::parsing::pydict::Keys;
 use crate::parsing::pyobj::{Obj, PyIter, Resume};
 use crate::parsing::routes_sets;
 use crate::printing::repr::{ReprSettings, srepr_obj};
@@ -396,9 +397,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("dict", [o]) => {
             let mut pairs = match o {
-                Obj::Dict(d) => d.borrow().clone(),
+                Obj::Dict(d) => d.borrow().to_vec(),
                 Obj::Inst(i) if i.is("collections.defaultdict") => {
-                    i.base().as_dict().borrow().clone()
+                    i.base().as_dict().borrow().to_vec()
                 }
                 Obj::List(_) | Obj::Tuple(_) | Obj::Iter(_) => items(o)
                     .map(|p| match <[Obj; 2]>::try_from(dispatch::iterate(&p)) {
@@ -409,16 +410,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                         ),
                     })
                     .collect(),
-                Obj::Inst(i)
-                    if i.is("collections.defaultdict") && matches!(i.base(), Obj::Dict(_)) =>
-                {
-                    items(&dispatch::method(&i.base(), "items", vec![], vec![]))
-                        .map(|p| match dispatch::iterate(&p).as_slice() {
-                            [k, v] => (k.clone(), v.clone()),
-                            _ => unreachable!("pairs"),
-                        })
-                        .collect()
-                }
                 o if matches!(&*type_name(o), "PolyElement" | "SDM") => {
                     let pairs = dispatch::method(o, "items", vec![], vec![]);
                     dispatch::iterate(&pairs)
@@ -435,7 +426,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                         _ => unreachable!("pairs"),
                     })
                     .collect(),
-                o if let Some(Obj::Dict(d)) = super::values::value(o) => d.borrow().clone(),
+                o if let Some(Obj::Dict(d)) = super::values::value(o) => d.borrow().to_vec(),
                 o => not_ported(format!("dict() of a {}", type_name(o))),
             };
             let kw = std::mem::take(&mut args.kw);
@@ -888,11 +879,10 @@ fn list_method(l: &Rc<RefCell<Vec<Obj>>>, name: &str, mut args: Args) -> Obj {
     Obj::None
 }
 
-fn dict_method(d: &Rc<RefCell<Vec<(Obj, Obj)>>>, name: &str, mut args: Args) -> Obj {
+fn dict_method(d: &Rc<RefCell<crate::parsing::pydict::PyDict>>, name: &str, mut args: Args) -> Obj {
     let find = |k: &Obj| {
         eval::check_hashable(k);
-        let d = d.borrow();
-        d.iter().position(|(q, _)| py_eq(q, k))
+        d.borrow().position(k)
     };
     match (name, args.pos.as_slice()) {
         ("get", [k]) => find(k).map_or(Obj::None, |i| d.borrow()[i].1.clone()),
@@ -906,7 +896,7 @@ fn dict_method(d: &Rc<RefCell<Vec<(Obj, Obj)>>>, name: &str, mut args: Args) -> 
             let pair = |(k, v): &(Obj, Obj)| Obj::tuple(vec![k.clone(), v.clone()]);
             Obj::list(d.iter().map(pair).collect())
         }
-        ("popitem", []) => match d.borrow_mut().pop() {
+        ("popitem", []) => match d.borrow_mut().pop_last() {
             Some((k, v)) => Obj::tuple(vec![k, v]),
             None => raise(ErrorKind::KeyError, "popitem(): dictionary is empty"),
         },
@@ -914,14 +904,14 @@ fn dict_method(d: &Rc<RefCell<Vec<(Obj, Obj)>>>, name: &str, mut args: Args) -> 
             Some(i) => d.borrow()[i].1.clone(),
             None => {
                 let v = rest.first().cloned().unwrap_or(Obj::None);
-                d.borrow_mut().push((k.clone(), v.clone()));
+                d.borrow_mut().push_new(k.clone(), v.clone());
                 v
             }
         },
         ("update", rest @ ([] | [_])) => {
             let mut more = match rest {
                 [Obj::Dict(o)] => o.borrow().clone(),
-                [] => vec![],
+                [] => vec![].into(),
                 _ => not_ported("dict.update with this argument"),
             };
             let kw = std::mem::take(&mut args.kw);
@@ -947,12 +937,12 @@ fn dict_method(d: &Rc<RefCell<Vec<(Obj, Obj)>>>, name: &str, mut args: Args) -> 
     }
 }
 
-pub(super) fn put(d: &RefCell<Vec<(Obj, Obj)>>, k: &Obj, v: Obj) {
+pub(super) fn put(d: &RefCell<crate::parsing::pydict::PyDict>, k: &Obj, v: Obj) {
     eval::check_hashable(k);
-    let at = d.borrow().iter().position(|(q, _)| py_eq(q, k));
+    let at = d.borrow().position(k);
     match at {
-        Some(i) => d.borrow_mut()[i].1 = v,
-        None => d.borrow_mut().push((k.clone(), v)),
+        Some(i) => d.borrow_mut().set_value(i, v),
+        None => d.borrow_mut().push_new(k.clone(), v),
     }
 }
 
@@ -985,7 +975,7 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
             l.borrow_mut().remove(at);
         }
         Obj::Dict(d) => {
-            let at = d.borrow().iter().position(|(k, _)| py_eq(k, index));
+            let at = d.borrow().position(index);
             match at {
                 Some(i) => drop(d.borrow_mut().remove(i)),
                 None => raise(ErrorKind::KeyError, format!("{index:?}")),
@@ -1004,7 +994,6 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
 /// [`Obj::Set`] cannot be changed.)
 fn set_method(v: &Rc<Vec<Obj>>, name: &str, args: Args) -> Obj {
     args.no_more_keywords();
-    let has = |v: &[Obj], x: &Obj| v.iter().any(|y| py_eq(x, y));
     let others: Vec<Vec<Obj>> = match name {
         "union" | "intersection" | "difference" | "issubset" | "issuperset" | "isdisjoint" => {
             args.pos.iter().map(set_items).collect()
@@ -1012,16 +1001,20 @@ fn set_method(v: &Rc<Vec<Obj>>, name: &str, args: Args) -> Obj {
         "copy" | "pop" if args.pos.is_empty() => vec![],
         _ => not_ported(format!("set.{name}()")),
     };
+    let tables: Vec<Keys> = others.iter().map(|w| Keys::new(w)).collect();
     let keep =
         |f: &dyn Fn(&Obj) -> bool| Obj::Set(Rc::new(v.iter().filter(|x| f(x)).cloned().collect()));
     match (name, others.as_slice()) {
         ("copy", _) => Obj::Set(Rc::new(v.to_vec())),
         ("union", o) => eval::new_set(v.iter().chain(o.iter().flatten()).cloned().collect()),
-        ("intersection", o) => keep(&|x| o.iter().all(|w| has(w, x))),
-        ("difference", o) => keep(&|x| !o.iter().any(|w| has(w, x))),
-        ("issubset", [w]) => Obj::Bool(v.iter().all(|x| has(w, x))),
-        ("issuperset", [w]) => Obj::Bool(w.iter().all(|x| has(v, x))),
-        ("isdisjoint", [w]) => Obj::Bool(!v.iter().any(|x| has(w, x))),
+        ("intersection", _) => keep(&|x| tables.iter().all(|w| w.has(x))),
+        ("difference", _) => keep(&|x| !tables.iter().any(|w| w.has(x))),
+        ("issubset", [_]) => Obj::Bool(v.iter().all(|x| tables[0].has(x))),
+        ("issuperset", [w]) => {
+            let all = Keys::new(v);
+            Obj::Bool(w.iter().all(|x| all.has(x)))
+        }
+        ("isdisjoint", [_]) => Obj::Bool(!v.iter().any(|x| tables[0].has(x))),
         ("pop", []) => match v.as_slice() {
             [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
             [x] => x.clone(),
@@ -1043,12 +1036,7 @@ fn set_items(o: &Obj) -> Vec<Obj> {
 fn in_table(table: &Obj, c: char) -> Option<Obj> {
     let key = int(c as usize);
     match table {
-        Obj::Dict(d) => {
-            let d = d.borrow();
-            d.iter()
-                .find(|(k, _)| eval::py_eq(k, &key))
-                .map(|(_, v)| v.clone())
-        }
+        Obj::Dict(d) => d.borrow().get_key(&key).cloned(),
         o => not_ported(format!("str.translate with a {}", type_name(o))),
     }
 }

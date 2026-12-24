@@ -363,7 +363,7 @@ fn int_list<T: Into<Int>>(v: impl IntoIterator<Item = T>) -> Obj {
 }
 
 fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(std::cell::RefCell::new(pairs)))
+    Obj::Dict(Rc::new(std::cell::RefCell::new(pairs.into())))
 }
 
 /// The items of a list, tuple, set or other container.

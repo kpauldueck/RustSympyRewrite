@@ -51,13 +51,13 @@ fn triple(t: &(V, V, V)) -> Obj {
 /// A `dict` or `defaultdict` of coefficients.
 fn coefficients(o: &Obj) -> DefaultDict {
     match o {
-        Obj::Dict(d) => DefaultDict::new(d.borrow().clone()),
+        Obj::Dict(d) => DefaultDict::new(d.borrow().to_vec()),
         Obj::Py(p) => match p.as_any().downcast_ref::<DefaultDict>() {
-            Some(d) => DefaultDict::new(d.0.borrow().clone()),
+            Some(d) => DefaultDict::new(d.0.borrow().to_vec()),
             None => not_ported("coefficients from this object"),
         },
         Obj::Inst(i) if i.is("collections.defaultdict") => coefficients(&i.base()),
-        o if let Some(Obj::Dict(d)) = python_value(o) => DefaultDict::new(d.borrow().clone()),
+        o if let Some(Obj::Dict(d)) = python_value(o) => DefaultDict::new(d.borrow().to_vec()),
         o => not_ported(format!("coefficients from a {}", type_name(o))),
     }
 }

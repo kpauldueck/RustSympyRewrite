@@ -577,7 +577,7 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
         _ if class.is_none()
             && let Some(Obj::Dict(d)) = instance_dict(o) =>
         {
-            for (k, _) in &*d.borrow() {
+            for (k, _) in d.borrow().iter() {
                 if let Obj::Str(k) = k {
                     names.insert(k.to_string());
                 }

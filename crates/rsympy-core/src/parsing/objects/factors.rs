@@ -162,7 +162,7 @@ fn new_keeping(d: &Obj) -> Obj {
     for (k, v) in &units {
         i1 = dispatch::binary("*", &i1, &dispatch::binary("**", k, v));
     }
-    let factors = Rc::new(RefCell::new(rest));
+    let factors = Rc::new(RefCell::new(rest.into()));
     let i1 = sympify_expr(&i1);
     if i1 != s::one() {
         let set = |k: Expr| dict_set(&factors, &Obj::Expr(k), Obj::Expr(s::one()));
