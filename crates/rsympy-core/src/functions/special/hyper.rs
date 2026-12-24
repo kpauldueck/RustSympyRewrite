@@ -60,7 +60,7 @@ fn listed(v: &Expr) -> Vec<Expr> {
 }
 
 /// `_prep_tuple(v)`.
-fn prep_tuple(v: &[Expr]) -> Expr {
+pub fn prep_tuple(v: &[Expr]) -> Expr {
     tuple_arg(v.iter().map(unpol).collect())
 }
 

@@ -141,7 +141,7 @@ pub struct LraSolver {
 }
 
 /// `_sep_const_coeff(expr)`: the part with symbols and the constant factor.
-fn sep_const_coeff(e: &Expr) -> (Expr, Expr) {
+pub fn sep_const_coeff(e: &Expr) -> (Expr, Expr) {
     if e.is_Add() {
         return (e.clone(), s::one());
     }
@@ -166,7 +166,7 @@ fn list_terms(e: &Expr) -> Vec<Expr> {
 }
 
 /// `_sep_const_terms(expr)`.
-fn sep_const_terms(e: &Expr) -> (Expr, Expr) {
+pub fn sep_const_terms(e: &Expr) -> (Expr, Expr) {
     let (konst, var): (Vec<Expr>, Vec<Expr>) = list_terms(e)
         .into_iter()
         .partition(|t| t.free_symbols().is_empty());

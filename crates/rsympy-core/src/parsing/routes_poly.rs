@@ -518,7 +518,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "diff" => {
             if !flag(args.take("evaluate"), true) {
-                not_ported("Derivative of a Poly");
+                let derivative = super::dispatch::object("sympy.core.function.Derivative", true);
+                args.pos.insert(0, Obj::Expr(p.expr()));
+                args.kw.push(("evaluate".into(), Obj::Bool(false)));
+                return super::eval::call(&derivative, args.pos, args.kw);
             }
             args.no_more_keywords();
             return node(p.diff(&specs(p, &args.pos)));

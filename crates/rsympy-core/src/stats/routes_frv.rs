@@ -126,7 +126,7 @@ fn set(e: &Expr) -> Obj {
     }
 }
 
-fn int_keys(d: &Expr) -> bool {
+pub(super) fn int_keys(d: &Expr) -> bool {
     // (IdealSolitonDistribution.dict has int keys, but its set has Integers)
     frv_types::python_int_keys(d) || d.is_cls(C::IdealSolitonDistribution)
 }

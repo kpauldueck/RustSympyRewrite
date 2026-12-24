@@ -33,6 +33,7 @@ mod mathml_objects;
 pub(crate) use mathml_objects::{OBJECTS as MATHML_OBJECTS, PRINTER as PRINTER_OBJECTS};
 mod matrices;
 mod modules;
+mod others;
 pub mod precedence;
 pub mod pretty;
 mod pretty_matrices;
@@ -114,19 +115,19 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         Py::UndefFunction(u) => Obj::UndefFunction(u.clone()),
         Py::Entry(_) => match crate::parsing::eval::application_class(o) {
             Some(c) => Obj::Class(c),
-            None => not_ported(format!("printing {o:?}")),
+            None => Obj::Other(o.clone()),
         },
-        Py::Array(_)
-        | Py::Domain(_)
+        Py::Domain(_)
         | Py::Ring(_)
         | Py::Field(_)
         | Py::Order(_)
         | Py::Elem(_)
-        | Py::Dmp(_) => Obj::Other(o.clone()),
-        Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
-        Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
-        _ if cycle_text(o).is_some() || modules::is_ours(o) => Obj::Other(o.clone()),
-        _ => not_ported(format!("printing {o:?}")),
+        | Py::Dmp(_)
+        | Py::Kind(_) => Obj::Other(o.clone()),
+        o => match others::as_builtin(o) {
+            Some(o) => obj_from_py(&o),
+            None => Obj::Other(o.clone()),
+        },
     }
 }
 
@@ -210,6 +211,9 @@ impl Obj {
             Obj::Str(s) => crate::py::repr_str(s),
             Obj::Other(o) if handles(o).is_some() => crate::physics::py::repr(o),
             Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            Obj::Other(o @ (crate::parsing::Obj::Inst(_) | crate::parsing::Obj::Py(_))) => {
+                crate::physics::py::repr(o)
+            }
             o => o.py_str(),
         }
     }

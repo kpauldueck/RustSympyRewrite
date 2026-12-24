@@ -29,7 +29,7 @@ fn names() -> Vec<(String, Obj)> {
     ];
     for name in
         "Symbol Function Expr Basic Integer Abs Add sin cos Matrix S sympify refine sstr srepr \
-         QQ ZZ Poly roots"
+         QQ ZZ RR CC QQ_I ZZ_I I sqrt Poly roots"
             .split(' ')
     {
         let o = namespace::default_global_obj(name).expect("a name of SymPy");
@@ -45,6 +45,7 @@ fn names() -> Vec<(String, Obj)> {
         ("sympy.polys.puiseux", "puiseux_ring", false),
         ("sympy.polys.orderings", "monomial_key", false),
         ("sympy.polys.orderings", "ProductOrder", true),
+        ("sympy.polys.densetools", "dmp_lift", false),
         (
             "sympy.polys.densebasic",
             "dup_apply_pairs dmp_apply_pairs",

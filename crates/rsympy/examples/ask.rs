@@ -1,7 +1,8 @@
 //! Answers lines of SymPy code, for the comparison on random problems
 //! (`oracle/fuzz.py`).
 //!
-//! Each line on stdin is a JSON string of code, read as `sympify` reads it.
+//! Each line on stdin is a JSON string of code, read as `sympify` reads it,
+//! behind lines that import what it names.
 //! For each, one line on stdout: the object `{"repr", "str", "latex",
 //! "pretty"}` of the answer, where a text that could not be made is an
 //! `{"error": class}`, `{"unported": message}` or `{"panic": message}`, or
@@ -12,7 +13,7 @@ use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use rsympy::core::parsing::{Obj, instance};
+use rsympy::core::parsing::{Obj, dispatch, instance};
 use rsympy::core::printing::latex::latex_obj;
 use rsympy::core::printing::pretty::{PrettySettings, pretty};
 use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
@@ -49,7 +50,24 @@ fn answer(code: &str) -> Json {
     ctx::reset();
     instance::forget();
     polys::rootoftools::clear_cache();
-    let o: Obj = match attempt(|| sympify_str_with(code, SympifyOptions::default())) {
+    // lines `class sympy.core.mul.Mul as Mul` (or `function ...`) and
+    // `int 3 as int_3` (or `float ...`) come first
+    let mut lines: Vec<&str> = code.split('\n').collect();
+    let code = lines.pop().expect("one line");
+    let mut options = SympifyOptions::default();
+    for line in lines {
+        let [kind, path, _, name] = line.split(' ').collect::<Vec<_>>()[..] else {
+            panic!("`{line}` imports nothing");
+        };
+        let locals = options.locals.get_or_insert_default();
+        let object = match kind {
+            "int" => Obj::Int(path.parse().expect("an int")),
+            "float" => Obj::Float(path.parse().expect("a float")),
+            kind => dispatch::object(path, kind == "class"),
+        };
+        locals.insert(name.to_string(), object);
+    }
+    let o: Obj = match attempt(|| sympify_str_with(code, options)) {
         Ok(o) => o,
         Err(e) => return e,
     };
