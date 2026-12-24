@@ -14,6 +14,7 @@ mod iters;
 mod misc;
 pub(crate) mod mpnum;
 mod ntheory;
+mod odd;
 mod pyhash;
 mod rules;
 mod sieve;
@@ -42,8 +43,8 @@ pub(crate) const AREA: Area = Area {
     },
     unary: |op, a| mpnum::unary(Some(op), a),
     eq,
-    iterate: misc::iterate,
-    subscript: |o, i| sieve::subscript(o, i).or_else(|| rules::subscript(o, i)),
+    iterate: odd::iterate,
+    subscript: |o, i| sieve::subscript(o, i).or_else(|| rules::subscript(o, i)).or_else(|| odd::subscript(o, i)),
     contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
     ..Area::NONE
 };
@@ -52,7 +53,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 14] = [
+    let parts: [Call; 15] = [
         args::call,
         assume::call,
         basics::call,
@@ -63,6 +64,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         iters::call,
         misc::call,
         ntheory::call,
+        odd::call,
         rules::call,
         sieve::call,
         small::call,
@@ -79,7 +81,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 10] = [
+    let parts: [Method; 11] = [
         assume::method,
         basics::method,
         counting::method,
@@ -87,6 +89,7 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         extras::method,
         funcs::method,
         misc::method,
+        odd::method,
         rules::method,
         sieve::method,
         small::method,
@@ -109,6 +112,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         .or_else(|| basics::attribute(o, name))
         .or_else(|| extras::attribute(o, name))
         .or_else(|| misc::attribute(o, name))
+        .or_else(|| odd::attribute(o, name))
 }
 
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
@@ -117,6 +121,7 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         .or_else(|| small::eq(a, b))
         .or_else(|| misc::eq(a, b))
         .or_else(|| extras::eq(a, b))
+        .or_else(|| odd::eq(a, b))
 }
 
 /// `a < b` and the others, before [`super::eval::order`]'s own rules.
@@ -133,6 +138,7 @@ pub(super) fn known(path: &str) -> bool {
         args::CLASSES,
         extras::CLASSES,
         iters::CLASSES,
+        odd::CLASSES,
         rules::CLASSES,
         sieve::CLASSES,
         small::CLASSES,

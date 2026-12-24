@@ -264,6 +264,8 @@ fn decode_value(j: &Json) -> Obj {
         }
         "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
         "obj" => ext::read_object(v[0].as_str().expect("a type"), v[1].as_str().expect("text"))
+            // (its value at 53 bits is what tells here)
+            .or_else(|| (v[1] == "mpmath_('pi')").then(|| testing::parse_object(MPMATH_PI)))
             .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
@@ -287,6 +289,9 @@ fn decode_value(j: &Json) -> Obj {
         _ => panic!("unknown value tag {tag}"),
     }
 }
+
+/// `mpmath.pi + 0`.
+const MPMATH_PI: &str = "mpf_((0, 884279719003555, -48, 50))";
 
 /// The dict that the attribute `name` of an object is, in the object's text.
 fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {

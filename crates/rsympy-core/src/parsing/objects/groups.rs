@@ -132,7 +132,7 @@ fn read_bsgs(degree: usize, state: [&Obj; 6]) -> gr::Bsgs {
     }
 }
 
-pub(super) fn is_group(o: &Obj) -> bool {
+pub(in crate::parsing) fn is_group(o: &Obj) -> bool {
     matches!(o, Obj::Inst(i) if i.is(GROUP))
 }
 
