@@ -8,6 +8,7 @@ pub mod enumerative;
 mod iterables;
 pub(crate) use iterables::kbins;
 mod misc;
+pub mod textwrap;
 
 use std::cell::RefCell;
 use std::rc::Rc;

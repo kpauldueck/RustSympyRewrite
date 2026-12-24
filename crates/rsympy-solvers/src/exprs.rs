@@ -12,7 +12,7 @@ use rsympy_core::{Expr, Fact};
 pub(crate) fn check_assumptions_of(expr: &Expr, symb: &Expr) -> Option<bool> {
     // (Basic.assumptions0 is {}, only a Symbol's says more)
     match symb.symbol_data() {
-        Some(d) => check_assumptions(expr, &d.assumptions0.items(false)),
+        Some(d) => check_assumptions(expr, &d.assumptions0().items(false)),
         None => Some(true),
     }
 }

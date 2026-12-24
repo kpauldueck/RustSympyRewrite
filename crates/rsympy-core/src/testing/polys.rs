@@ -15,6 +15,7 @@ use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::parsing::Obj;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
+use crate::polys::options::Value;
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
@@ -545,6 +546,28 @@ pub(super) fn write_poly(out: &mut String, e: &Expr) {
     out.push(')');
 }
 
+/// A value of an `Options`.
+fn write_option(out: &mut String, v: Value) {
+    match v {
+        Value::Flag(b) => out.push_str(if b { "True" } else { "False" }),
+        Value::Gens([]) => out.push_str("()"),
+        Value::Gens(v) => {
+            out.push('(');
+            for g in v {
+                out.push_str(&super::encode(g));
+                out.push_str(", ");
+            }
+            out.push(')');
+        }
+        Value::Domain(k) => write_domain(out, k),
+        Value::Names(v) => {
+            let v: Vec<String> = v.iter().map(|n| crate::py::repr_str(n)).collect();
+            let _ = write!(out, "[{}]", v.join(", "));
+        }
+        Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
+    }
+}
+
 /// The type and the text of an object that is no `Basic`; `None` for the
 /// objects with an encoding of their own.
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
@@ -573,6 +596,18 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             write_domain(&mut out, &p.dom);
             let _ = write!(out, ", {})", p.lev);
             "sympy.polys.polyclasses.DMP_Python"
+        }
+        Obj::Options(o) => {
+            out.push_str("New_(1, 'sympy.polys.polyoptions.Options', {");
+            for (i, (k, v)) in o.items().into_iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                let _ = write!(out, "'{k}': ");
+                write_option(&mut out, v);
+            }
+            out.push_str("}, {})");
+            "sympy.polys.polyoptions.Options"
         }
         _ => return None,
     };

@@ -146,10 +146,15 @@ pub fn ratint_ratpart(f: &Expr, g: &Expr, x: &Expr) -> (Expr, Expr) {
         .add(&a.mul(&u.diff(&[]).mul(&v).quo(&u, true)))
         .sub(&b.mul(&u));
 
-    let result = solve_linear_system(&h.coeffs(None), &c_coeffs)
-        .filter(|r| r.len() == c_coeffs.len())
-        .unwrap_or_else(|| not_ported("ratint_ratpart: a system without one solution"));
-    let pairs: Vec<(Expr, Expr)> = result.into_iter().collect();
+    let eqs = h.coeffs(None);
+    let result = is_simple(&eqs, &c_coeffs)
+        .then(|| solve_linear_system(&eqs, &c_coeffs))
+        .flatten()
+        .filter(|r| r.len() == c_coeffs.len());
+    let pairs: Vec<(Expr, Expr)> = match result {
+        Some(r) => r.into_iter().collect(),
+        None => crate::solver_calls::solve_pairs(&eqs, &c_coeffs),
+    };
     let known = |p: &Poly| subs(&p.as_expr(), SubsArgs::Unordered(pairs.clone()), false);
     let opt = Options::with_gens(std::slice::from_ref(x));
     let over = |a: Expr, u: &Poly| cancel_with(&ops::div(&a, &u.as_expr()), &opt, true);
@@ -202,6 +207,16 @@ fn inverted(eq: &Expr, symbols: &[Expr]) -> Expr {
             return ops::sub(&lhs, &rhs);
         }
     }
+}
+
+/// Whether [`solve_linear_system`] is what `solve(eqs, symbols)` comes to.
+fn is_simple(eqs: &[Expr], symbols: &[Expr]) -> bool {
+    eqs.iter().all(|eq| {
+        ![C::Float, C::Arg, C::Piecewise]
+            .iter()
+            .any(|c| eq.has_cls(*c))
+            && has_xfree(eq, symbols)
+    })
 }
 
 /// `solve(eqs, symbols)` for equations that are linear in the Symbols
@@ -263,7 +278,7 @@ pub(super) fn solve_linear_system(eqs: &[Expr], symbols: &[Expr]) -> Option<PyDi
     for k in ordered(found.keys().cloned().collect()) {
         let v = found.get(&k).expect("a key").clone();
         // check_assumptions(v, **k.assumptions0)
-        let wanted = &k.symbol_data().expect("a Symbol").assumptions0;
+        let wanted = k.symbol_data().expect("a Symbol").assumptions0();
         let conflict = wanted
             .items(false)
             .into_iter()

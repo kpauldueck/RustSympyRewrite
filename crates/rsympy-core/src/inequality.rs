@@ -1,7 +1,7 @@
 //! `sympy.solvers.inequalities._solve_inequality` for what is linear in the
-//! symbol. (The rest needs `reduce_rational_inequalities`.)
+//! symbol. The rest is left to the solvers' crate.
 
-use crate::error::{ErrorKind, catch_kind, not_ported};
+use crate::error::{ErrorKind, catch_kind};
 use crate::expr::Expr;
 use crate::exprtools::factor_terms;
 use crate::generated::ClassId as C;
@@ -56,8 +56,7 @@ pub fn solve_inequality(ie: &Expr, x: &Expr, linear: bool) -> Expr {
     let e = match as_polynomial(&expr, x).map(|p| (p.degree(0), p)) {
         Some((Some(0), p)) => return and(vec![new_rel(ie.cls(), &p.as_expr(), &s::zero())]),
         Some((degree, p)) if linear || degree.is_none_or(|d| d <= 1) => p.as_expr(),
-        None if linear => not_ported("_solve_inequality: Poly without generators"),
-        _ => not_ported("reduce_rational_inequalities (sympy.solvers)"),
+        _ => return crate::solver_calls::solve_inequality(&ie, x, linear),
     };
 
     // Do a safe inversion of e, moving non-s terms

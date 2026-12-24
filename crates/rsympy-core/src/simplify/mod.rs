@@ -254,7 +254,7 @@ pub fn posify(eq: &Expr) -> (Expr, PyDict<Expr, Expr>) {
         let Some(data) = symbol.symbol_data() else {
             crate::error::not_ported(format!("posify with a {}", symbol.class_name()));
         };
-        let known = data.assumptions0.items(false).into_iter();
+        let known = data.assumptions0().items(false).into_iter();
         let mut facts = vec![(Fact::Positive, true)];
         facts.extend(known.filter_map(|(fact, v)| Some((fact, v?))));
         let positive = crate::symbol::dummy(Some(&data.name), &facts);

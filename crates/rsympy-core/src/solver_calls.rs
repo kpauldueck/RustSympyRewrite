@@ -4,8 +4,8 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::eval::sympify_expr;
-use crate::parsing::{Obj, dispatch};
+use crate::parsing::eval::{Args, sympify_expr};
+use crate::parsing::{Obj, dispatch, ext};
 
 fn call(target: &str, args: Vec<Obj>, kwargs: &[(&str, bool)]) -> Obj {
     let kwargs = kwargs.iter();
@@ -75,6 +75,41 @@ pub(crate) fn solve_tuples(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<Expr>> {
 pub(crate) fn solve_one(eq: &Expr, symbol: &Expr) -> Vec<Expr> {
     let symbols = std::slice::from_ref(symbol);
     exprs(&solve(Obj::Expr(eq.clone()), symbols, &[]))
+}
+
+/// `solve(eqs, symbols)` where the caller only substitutes the result: the
+/// `(symbol, value)`s of a dict, or none for an empty list.
+pub(crate) fn solve_pairs(eqs: &[Expr], symbols: &[Expr]) -> Vec<(Expr, Expr)> {
+    let args = vec![list(eqs), list(symbols)];
+    match call("sympy.solvers.solvers.solve", args, &[]) {
+        Obj::Dict(d) => {
+            let d = d.borrow();
+            let pairs = d.iter().map(|(k, v)| (sympify_expr(k), sympify_expr(v)));
+            pairs.collect()
+        }
+        o if !o.truthy() => vec![],
+        _ => not_ported("solve that gives several solutions of a linear system"),
+    }
+}
+
+/// `_solve_inequality(ie, s, linear)` in full. (`inequality` and
+/// `integrals::needs` have the cases that need no other solver; this skips
+/// the name's route to them.)
+pub(crate) fn solve_inequality(ie: &Expr, s: &Expr, linear: bool) -> Expr {
+    let args = vec![Obj::Expr(ie.clone()), Obj::Expr(s.clone())];
+    let args = Args::new(args, vec![("linear".into(), Obj::Bool(linear))]);
+    let target = "sympy.solvers.inequalities._solve_inequality";
+    match ext::call(target, args) {
+        Ok(v) => sympify_expr(&v),
+        Err(_) => not_ported(format!("calling {target}")),
+    }
+}
+
+/// `reduce_inequalities(inequalities, symbols)`.
+pub(crate) fn reduce_inequalities(rels: &[Expr], symbol: &Expr) -> Expr {
+    let args = vec![list(rels), Obj::Expr(symbol.clone())];
+    let target = "sympy.solvers.inequalities.reduce_inequalities";
+    sympify_expr(&call(target, args, &[]))
 }
 
 /// `solveset(f, symbol, domain)`, where the last two may be left out.

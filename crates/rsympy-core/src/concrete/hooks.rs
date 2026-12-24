@@ -74,7 +74,7 @@ fn check_assumptions(e: &Expr, like: &Expr) -> Option<bool> {
     let Some(data) = like.symbol_data() else {
         return known;
     };
-    let wanted = &data.assumptions0;
+    let wanted = data.assumptions0();
     for (fact, v) in wanted.items(false) {
         let Some(v) = v else { continue };
         match e.is(fact) {

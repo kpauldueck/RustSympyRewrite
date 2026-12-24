@@ -905,6 +905,21 @@ impl Parser<'_> {
     }
 
     fn symbol(&self, cls: &str, args: &[Arg]) -> Expr {
+        // assumptions whose names are no facts
+        if let Some(Val::Str(name)) = args.first().map(|a| &a.val) {
+            let given = args[1..].iter().filter_map(|a| match (&a.key, &a.val) {
+                (Some(k), Val::Bool(b)) => Some((k.as_str(), *b)),
+                _ => None,
+            });
+            let given: Vec<(&str, bool)> = given.collect();
+            if given.iter().any(|(k, _)| Fact::from_name(k).is_none()) {
+                let index = args.iter().find_map(|a| match (&a.key, &a.val) {
+                    (Some(k), Val::Int(i)) if k == "dummy_index" => i.as_i64(),
+                    _ => None,
+                });
+                return symbol::symbol_named(name, index.map(|i| i as u64), &given);
+            }
+        }
         let (name, facts, ints) = self.name_and_assumptions(args, &["dummy_index"]);
         match cls {
             "Symbol" => symbol::symbol_with(&name, &facts),
@@ -958,8 +973,8 @@ fn write_expr(out: &mut String, e: &Expr) {
             if let Some(w) = &d.wild {
                 write_wild_data(out, w);
             }
-            for &(f, v) in &d.assumptions_orig {
-                out.push_str(&format!(", {}={}", f.name(), py_bool(v)));
+            for (k, v) in d.assumptions_given() {
+                out.push_str(&format!(", {k}={}", py_bool(v)));
             }
             if let Some(i) = d.dummy_index {
                 out.push_str(&format!(", dummy_index={i}"));

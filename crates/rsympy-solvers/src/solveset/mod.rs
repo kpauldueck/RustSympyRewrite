@@ -170,7 +170,7 @@ fn domain_check_(f: &Expr, symbol: &Expr, p: &Expr) -> Option<bool> {
 pub fn is_finite_with_finite_vars(f: &Expr, domain: &Expr) -> Option<bool> {
     let real = in_reals(domain);
     let assumptions = |x: &Expr| -> Vec<(Fact, bool)> {
-        let kb = x.symbol_data().expect("a Symbol").assumptions0;
+        let kb = x.symbol_data().expect("a Symbol").assumptions0();
         let mut a: Vec<(Fact, bool)> = kb
             .items(false)
             .into_iter()
@@ -1043,14 +1043,14 @@ pub fn solveset(f: &Expr, symbol: Option<&Expr>, domain: &Expr) -> Expr {
     };
 
     // solveset should ignore assumptions on symbols
-    let orig = &symbol.symbol_data().expect("a Symbol").assumptions_orig;
+    let orig = symbol.symbol_data().expect("a Symbol").assumptions_given();
     let mut newsym = None;
     if in_reals(domain) {
-        if orig.as_slice() != [(Fact::Real, true)] {
+        if orig.as_slice() != [("real", true)] {
             newsym = Some(dummy(Some("R"), &[(Fact::Real, true)]));
         }
     } else if sets::is_subset(domain, &complexes()) == Some(true)
-        && orig.as_slice() != [(Fact::Complex, true)]
+        && orig.as_slice() != [("complex", true)]
     {
         newsym = Some(dummy(Some("C"), &[(Fact::Complex, true)]));
     }

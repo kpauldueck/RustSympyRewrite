@@ -124,7 +124,7 @@ fn subs_zip(eq: &Expr, old: &[V], new: &[V]) -> Expr {
 /// `check_assumptions(val, **symb.assumptions0) is False`
 fn contradicts(val: &V, symb: &Expr) -> bool {
     let val = val.s();
-    let facts = symb.symbol_data().expect("a Symbol").assumptions0;
+    let facts = symb.symbol_data().expect("a Symbol").assumptions0();
     // (every fact is looked at until one is wrong)
     facts
         .items(false)

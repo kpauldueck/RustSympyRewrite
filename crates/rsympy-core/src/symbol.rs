@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::basic::Pattern;
 use crate::ctx;
 use crate::error::{ErrorKind, raise};
-use crate::expr::{Data, Expr, SymbolData, WildData, WildProperty};
+use crate::expr::{Data, Expr, OtherAssumption, SymbolData, WildData, WildProperty};
 use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
 
@@ -39,8 +39,9 @@ fn make_symbol(
     let (kb, orig) = canonical(assumptions);
     let data = SymbolData {
         name: Arc::from(name),
-        assumptions0: kb,
+        known_assumptions0: kb,
         assumptions_orig: orig,
+        other_assumptions: vec![],
         dummy_index,
         wild,
     };
@@ -56,6 +57,34 @@ pub fn symbol(name: &str) -> Expr {
 /// contradictory assumptions, as SymPy does.
 pub fn symbol_with(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Symbol, name, assumptions, None)
+}
+
+/// `Symbol(name, **assumptions)`, or `Dummy(name, dummy_index=index,
+/// **assumptions)`, where the names need not be facts.
+pub fn symbol_named(name: &str, index: Option<u64>, assumptions: &[(&str, bool)]) -> Expr {
+    let mut known = Vec::new();
+    let mut other = Vec::new();
+    for (at, &(k, value)) in assumptions.iter().enumerate() {
+        match Fact::from_name(k) {
+            Some(f) => known.push((f, value)),
+            None => other.push(OtherAssumption {
+                name: Arc::from(k),
+                value,
+                at,
+            }),
+        }
+    }
+    let cls = if index.is_some() { C::Dummy } else { C::Symbol };
+    let (kb, assumptions_orig) = canonical(&known);
+    let data = SymbolData {
+        name: Arc::from(name),
+        known_assumptions0: kb,
+        assumptions_orig,
+        other_assumptions: other,
+        dummy_index: index,
+        wild: None,
+    };
+    Expr::make_with_kb(cls, Data::Sym(Arc::new(data)), vec![], kb)
 }
 
 /// `Str(name)`.

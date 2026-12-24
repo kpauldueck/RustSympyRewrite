@@ -478,7 +478,7 @@ fn nfloat_obj(o: &Obj, n: i64, exponent: bool, dkeys: bool) -> Obj {
 fn disambiguate(new: &Expr) -> Expr {
     use crate::symbol::symbol_with;
     let known = |x: &Expr| -> Vec<(Fact, bool)> {
-        let all = x.assumptions_kb().items(false);
+        let all = x.assumptions0().items(false);
         all.into_iter().filter_map(|(f, v)| Some((f, v?))).collect()
     };
     let mut free = new.free_symbols();
