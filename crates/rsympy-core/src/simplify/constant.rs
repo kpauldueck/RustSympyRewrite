@@ -165,6 +165,15 @@ pub fn is_constant(e: &Expr, wrt: &[Expr]) -> Option<bool> {
 /// `self.is_constant(*wrt, **flags)`.
 pub fn is_constant_with(e: &Expr, wrt: &[Expr], flags: ConstantFlags) -> Constancy {
     let known = |b: bool| Constancy::Known(Some(b));
+    if e.is_Number() {
+        return known(true);
+    }
+    if e.is_Symbol() {
+        return known(!wrt.is_empty() && !wrt.contains(e));
+    }
+    if e.is_Pow() {
+        return Constancy::Known(pow_is_constant(e, wrt, flags.simplify));
+    }
     if e.is_number() {
         return known(true);
     }
@@ -225,6 +234,28 @@ pub fn is_constant_with(e: &Expr, wrt: &[Expr], flags: ConstantFlags) -> Constan
     }
     let zero = fuzzy_or(denoms(e).iter().map(|den| den.is_zero()));
     Constancy::Known(fuzzy_not(zero))
+}
+
+/// `Pow.is_constant(self, *wrt, simplify=...)`.
+fn pow_is_constant(e: &Expr, wrt: &[Expr], simplified: bool) -> Option<bool> {
+    let expr = if simplified { simplify(e) } else { e.clone() };
+    let (b, x) = expr.as_base_exp();
+    let is_zero = |v: &Expr| equals(v, &s::zero());
+    if is_zero(&b) == Some(true) {
+        // recalculate with assumptions in case it's unevaluated
+        let new = ops::pow(&b, &x);
+        if new != expr {
+            return is_constant(&new, &[]);
+        }
+    }
+    let exponent = is_constant(&x, wrt);
+    match is_constant(&b, wrt) {
+        Some(true) if exponent == Some(true) => return Some(true),
+        Some(true) if is_zero(&b) == Some(false) => return Some(false),
+        None => return None,
+        _ => {}
+    }
+    is_zero(&x)
 }
 
 /// `expr` has two different values.
