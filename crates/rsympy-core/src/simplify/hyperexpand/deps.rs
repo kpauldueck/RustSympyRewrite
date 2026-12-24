@@ -10,7 +10,6 @@ use crate::containers::tuple;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions;
-use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::matching::{ReplaceQuery, ReplaceValue};
 use crate::polys::options::Options;
 use crate::polys::poly;
@@ -93,13 +92,7 @@ pub(super) fn residue(_e: &Expr, _x: &Expr, _x0: &Expr) -> Expr {
 }
 
 /// `powdenest(eq, polar=True)`.
-pub(super) fn powdenest_polar(eq: &Expr) -> Expr {
-    let (eq, rep) = polarify(eq, true, false);
-    unpolarify_subs(
-        &crate::powsimp::powdenest(&unpolarify(&eq, true)),
-        rep.unwrap_or_default(),
-    )
-}
+pub(super) use crate::powsimp::powdenest_polar;
 
 /// `make_simp(z)(expr)`: simplifies a rational function in `z`.
 pub(super) fn simp_rational(expr: &Expr, z: &Expr) -> Expr {

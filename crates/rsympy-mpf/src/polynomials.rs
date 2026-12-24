@@ -13,7 +13,7 @@ pub fn polyval(coeffs: &[N], x: &N) -> N {
     rest.iter().fold(first.conv(), |p, c| c + x * &p)
 }
 
-/// CPython's `(0.4+0.9j)**n` for `n >= 0` (`c_powu`).
+/// `ctx.mpc((0.4+0.9j)**n)`, the power as CPython's `c_powu` has it.
 fn start(n: usize) -> N {
     let times = |a: (f64, f64), b: (f64, f64)| (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0);
     if n > 100 {
@@ -28,7 +28,8 @@ fn start(n: usize) -> N {
         mask <<= 1;
         p = times(p, p);
     }
-    N::C(r.0, r.1).conv()
+    // (the constructor rounds, `convert` does not)
+    N::C(r.0, r.1).conv().pos()
 }
 
 /// Sorts by `lt`, stably.

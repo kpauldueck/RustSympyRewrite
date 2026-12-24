@@ -33,7 +33,7 @@ fn numbered(text: &str) -> String {
 #[test]
 fn matches_and_solutions() {
     let not_ported =
-        std::env::var("RSYMPY_ODE_UNPORTED").map_or(8, |n| n.parse().expect("a count"));
+        std::env::var("RSYMPY_ODE_UNPORTED").map_or(7, |n| n.parse().expect("a count"));
     rsympy_solvers::install();
     common::run_partial("ode_single", not_ported, |v| {
         if v.op == "besselsimp" {
