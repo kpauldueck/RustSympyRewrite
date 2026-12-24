@@ -457,6 +457,7 @@ pub fn is_instance(text: &str) -> bool {
     ["New_(", "Ref_(", "PyFunc_(", "PyClass_(", "Closure_("]
         .iter()
         .any(|m| text.contains(m))
+        || text.starts_with("Xml_(")
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Random_(")
@@ -726,6 +727,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
+        Obj::Py(p) if super::minidom::find(o).is_some() => out.push_str(&p.text()),
         Obj::MadeClass(c) => write_made_class(out, c),
         Obj::Lambda(f) if f.origin == Origin::Compiled => {
             let source = f.source.as_deref().expect("it was compiled from it");
@@ -759,6 +761,15 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             let new = super::strategies::shared("sympy.core.basic", "Basic.__new__", 0);
             write(out, &new.expect("known"));
         }
+        Obj::Entry(e) if super::lambdify::is_module(e.target) => {
+            out.push_str(&format!("Module_('{}')", e.target));
+        }
+        Obj::Entry(e) if e.target.starts_with("mpmath.") => {
+            out.push_str(&format!("mpmath_('{}')", &e.target[7..]));
+        }
+        Obj::Entry(e) if e.target.starts_with("math.") || e.target.starts_with("cmath.") => {
+            out.push_str(e.target);
+        }
         Obj::Entry(e)
             if ["sympy.", "builtins.", "numpy."]
                 .iter()
@@ -778,6 +789,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             separated(out, &state, write);
             out.push(')');
         }
+        Obj::Py(p) if !p.text().starts_with("New_(") => out.push_str(&p.text()),
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),
@@ -983,9 +995,12 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
     let Some(source) = &f.source else {
         not_ported("writing a function made as Python code ran")
     };
-    if let Origin::SymPy(module, name) = f.origin {
-        if write_code(out, "Closure_", Rc::as_ptr(f) as usize, name) {
-            out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+    if let Origin::SymPy(at) = f.origin {
+        if write_code(out, "Closure_", Rc::as_ptr(f) as usize, at.name) {
+            let (module, name, index) = (at.module, at.name, at.index);
+            out.push_str(&format!("'{module}', '{name}', {index}, "));
+            write_names(out, &f.captured());
+            out.push(')');
         }
         return;
     }
@@ -994,15 +1009,25 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
         return;
     }
     out.push_str(&format!("{source}, "));
-    write_names(out, &f.captured());
+    // (`lambdify` always puts the module `builtins` there)
+    let builtins = |o: &Obj| matches!(o, Obj::Entry(e) if e.target == "builtins");
+    let mut names = f.captured();
+    names.retain(|(_, v)| !builtins(v));
+    write_names(out, &names);
     let (defaults, keyword) = (f.defaults.borrow(), f.keyword_defaults.borrow());
-    if !defaults.is_empty() || !keyword.is_empty() {
+    // (only `lambdify` sets one)
+    let doc = f.attribute("__doc__");
+    if !defaults.is_empty() || !keyword.is_empty() || doc.is_some() {
         out.push_str(", ");
         write(out, &Obj::tuple(defaults.clone()));
     }
-    if !keyword.is_empty() {
+    if !keyword.is_empty() || doc.is_some() {
         out.push_str(", ");
         write_names(out, &keyword);
+    }
+    if let Some(doc) = doc {
+        out.push_str(", ");
+        write(out, &doc);
     }
     out.push(')');
 }
@@ -1025,7 +1050,9 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
         not_ported(format!("writing what {} returned", n.target));
     }
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
-        out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+        // (`Native::lambda`)
+        let (name, index) = name.split_once('#').unwrap_or((name, "0"));
+        out.push_str(&format!("'{module}', '{name}', {index}, {{}})"));
     }
 }
 

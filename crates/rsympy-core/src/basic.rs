@@ -507,6 +507,40 @@ pub fn _subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 /// `subs`) reaches the fallback of every node below, but not the `_subs`
 /// calls an `_eval_subs` makes itself.
 pub fn subs_hint(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
+    // `_subs` is cached. That shows only where what it makes has a Dummy of
+    // its own: the `xi` of `Derivative._eval_subs`. The same substitution
+    // gives the same Dummy again, also in a Subs that is equal but has
+    // another `xi`, and a later `subs` finds what it gave.
+    if !e.is_cls(C::Subs) && !e.is_cls(C::Derivative) {
+        return subs_uncached(e, old, new, hack2);
+    }
+    let key = (e.clone(), old.clone(), new.clone(), hack2);
+    if let Some(known) = SUBS_CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return known;
+    }
+    let rv = subs_uncached(e, old, new, hack2);
+    SUBS_CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= 1000 {
+            *c = PyDict::new();
+        }
+        c.insert(key, rv.clone());
+    });
+    rv
+}
+
+thread_local! {
+    /// What [`subs_hint`] gave for a Subs or a Derivative.
+    static SUBS_CACHE: std::cell::RefCell<PyDict<(Expr, Expr, Expr, bool), Expr>> =
+        std::cell::RefCell::new(PyDict::new());
+}
+
+/// Forgets what [`subs_hint`] gave, as `clear_cache()` does.
+pub(crate) fn clear_subs_cache() {
+    SUBS_CACHE.with(|c| *c.borrow_mut() = PyDict::new());
+}
+
+fn subs_uncached(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
     if is_same(e, old) {
         return new.clone();
     }
@@ -580,6 +614,8 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "Subs" => Some(crate::subs_node::eval_subs(e, old, new)),
         "ExprWithLimits" => Some(crate::concrete::eval_subs(e, old, new)),
         "Order" => crate::order::eval_subs(e, old, new),
+        "Quaternion" => Some(crate::algebras::quaternion::eval_subs(e, old, new)),
+        "TensMul" => crate::tensor::tensor::eval_subs(e, old, new),
         // if old.has(self.x): return self
         "FourierSeries" => has(old, &[Pattern::Expr(e.arg(1).arg(0).clone())]).then(|| e.clone()),
         "FormalPowerSeries" => has(old, &[Pattern::Expr(e.arg(1).clone())]).then(|| e.clone()),

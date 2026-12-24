@@ -2,13 +2,13 @@
 //!
 //! A `Dict` node's args are its items, `Tuple(key, value)`, in `ordered`
 //! order (`Dict.args`). SymPy also keeps the dict it was made from, whose
-//! order `keys()`, `values()` and `items()` follow; that order is not kept
-//! here, so they follow the args.
+//! order `keys()`, `values()` and `items()` follow: the attribute `_dict`,
+//! which a node has only if that order is another.
 
 use crate::compare::ordered;
 use crate::construct::raw;
 use crate::error::{ErrorKind, raise};
-use crate::expr::Expr;
+use crate::expr::{AttrValue, Expr};
 use crate::generated::ClassId as C;
 use crate::numbers::py_eq;
 use crate::sets::range::slice_indices;
@@ -122,7 +122,8 @@ pub fn dict(args: Vec<Expr>) -> Expr {
     let items: Vec<Expr> = if let [d] = args.as_slice()
         && d.is_cls(C::Dict)
     {
-        d.args().to_vec()
+        let pairs = dict_items(d);
+        pairs.into_iter().map(|(k, v)| tuple(vec![k, v])).collect()
     } else {
         let has_len = |a: &Expr| match a.cls() {
             C::Tuple | C::FiniteSet | C::ProductSet => a.args().len(),
@@ -140,16 +141,42 @@ pub fn dict(args: Vec<Expr>) -> Expr {
         }
         args.iter().map(|a| tuple(a.args().to_vec())).collect()
     };
-    raw(C::Dict, ordered(items))
+    let sorted = ordered(items.clone());
+    let insertion = pairs(&items);
+    if pairs(&sorted) == insertion {
+        return raw(C::Dict, sorted);
+    }
+    with_dict(sorted, insertion)
+}
+
+/// `{k: v for k, v in items}`.
+fn pairs(items: &[Expr]) -> Vec<(Expr, Expr)> {
+    let mut out: crate::py::PyDict<Expr, Expr> = crate::py::PyDict::new();
+    for i in items {
+        out.insert(i.arg(0).clone(), i.arg(1).clone());
+    }
+    out.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+}
+
+/// The `Dict` with these args and this `_dict`.
+pub(crate) fn with_dict(args: Vec<Expr>, dict: Vec<(Expr, Expr)>) -> Expr {
+    let dict = dict
+        .into_iter()
+        .map(|(k, v)| (AttrValue::Expr(k), AttrValue::Expr(v)))
+        .collect();
+    Expr::make_with_attrs(C::Dict, args, vec![("_dict", AttrValue::Dict(dict))])
 }
 
 /// `self.items()`: the items, the last one for a repeated key.
 pub fn dict_items(d: &Expr) -> Vec<(Expr, Expr)> {
-    let mut out: crate::py::PyDict<Expr, Expr> = crate::py::PyDict::new();
-    for i in d.args() {
-        out.insert(i.arg(0).clone(), i.arg(1).clone());
+    if let Some(AttrValue::Dict(v)) = d.attr("_dict") {
+        let expr = |x: &AttrValue| match x {
+            AttrValue::Expr(e) => e.clone(),
+            _ => unreachable!("a Dict holds expressions"),
+        };
+        return v.iter().map(|(k, v)| (expr(k), expr(v))).collect();
     }
-    out.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+    pairs(d.args())
 }
 
 /// `self.keys()` (and `iter(self)`).

@@ -5,13 +5,13 @@
 mod common;
 
 use common::{Value, Vector, run_partial};
-use rsympy_core::discrete::{Number, convolutions, recurrences, transforms};
+use rsympy_core::discrete::{convolutions, recurrences, transforms};
+use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::series::formal::{self, compute, product};
 use rsympy_core::series::fourier;
 use rsympy_core::series::sequences::{self, Limits};
 use rsympy_core::series::series_class;
 use rsympy_core::{ClassId as C, Expr, construct, ops, s, symbol, testing};
-use rsympy_num::Int;
 
 /// The generator's `canon`: the Dummies of `text` renumbered by first
 /// appearance.
@@ -58,10 +58,6 @@ fn joined(items: impl IntoIterator<Item = String>) -> String {
     format!("[{}]", items.into_iter().collect::<Vec<_>>().join("; "))
 }
 
-fn ints(items: &[Int]) -> String {
-    joined(items.iter().map(Int::to_string))
-}
-
 fn int(n: i64) -> Expr {
     Expr::integer(n)
 }
@@ -71,11 +67,6 @@ fn items(v: &Vector, i: usize) -> Vec<Expr> {
     v.expr(i).args().to_vec()
 }
 
-fn int_items(v: &Vector, i: usize) -> Vec<Int> {
-    let as_int = |e: &Expr| e.as_int().expect("an Integer").clone();
-    v.expr(i).args().iter().map(as_int).collect()
-}
-
 fn flag(v: &Vector, key: &str) -> bool {
     v.params[key].as_bool().unwrap_or(false)
 }
@@ -83,6 +74,21 @@ fn flag(v: &Vector, key: &str) -> bool {
 /// `sequence(*args[i:i + 2])`.
 fn sequence(v: &Vector, i: usize) -> Expr {
     sequences::sequence(&v.expr(i), Limits::from_items(v.expr(i + 1).args()))
+}
+
+fn list_of(v: Vec<Expr>) -> Obj {
+    Obj::list(v.into_iter().map(Obj::Expr).collect())
+}
+
+/// `render` of what the function of `sympy.discrete` gives.
+fn by_name(name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> String {
+    let f = dispatch::object(&format!("sympy.discrete.{name}"), false);
+    let out = dispatch::iterate(&dispatch::call(&f, args, kwargs));
+    joined(out.iter().map(|o| match o {
+        Obj::Int(i) => i.to_string(),
+        Obj::Expr(e) => text(e),
+        _ => unreachable!("numbers only"),
+    }))
 }
 
 fn discrete(v: &Vector) -> String {
@@ -95,8 +101,14 @@ fn discrete(v: &Vector) -> String {
         "ifft" => list(transforms::ifft(&a(), dps)),
         "fwht" => list(transforms::fwht(&a())),
         "ifwht" => list(transforms::ifwht(&a())),
-        "ntt" => ints(&transforms::ntt(&int_items(v, 0), &v.int(1))),
-        "intt" => ints(&transforms::intt(&int_items(v, 0), &v.int(1))),
+        name @ ("ntt" | "intt") => {
+            let prime = Obj::Int(v.int(1));
+            by_name(
+                &format!("transforms.{name}"),
+                vec![list_of(a()), prime],
+                vec![],
+            )
+        }
         "mobius_transform" => list(transforms::mobius_transform(&a(), subset)),
         "inverse_mobius_transform" => list(transforms::inverse_mobius_transform(&a(), subset)),
         "convolution_fft" => list(convolutions::convolution_fft(&a(), &b(), None)),
@@ -104,31 +116,32 @@ fn discrete(v: &Vector) -> String {
         "convolution_subset" => list(convolutions::convolution_subset(&a(), &b())),
         "covering_product" => list(convolutions::covering_product(&a(), &b())),
         "intersecting_product" => list(convolutions::intersecting_product(&a(), &b())),
-        "convolution_ntt" => ints(&convolutions::convolution_ntt(
-            &int_items(v, 0),
-            &int_items(v, 1),
-            &v.int(2),
-        )),
+        "convolution_ntt" => {
+            let args = vec![list_of(a()), list_of(b()), Obj::Int(v.int(2))];
+            by_name("convolutions.convolution_ntt", args, vec![])
+        }
         "convolution" => {
-            let numbers = |v: Vec<Expr>| v.into_iter().map(Number::Expr).collect::<Vec<_>>();
-            let options = convolutions::Options {
-                cycle: Int::from(v.params["cycle"].as_i64().unwrap_or(0)),
-                dps,
-                prime: None,
-                dyadic: flag(v, "dyadic"),
-                subset,
-            };
-            let out = convolutions::convolution(&numbers(a()), &numbers(b()), &options);
-            joined(out.iter().map(|n| match n {
-                Number::Int(i) => i.to_string(),
-                Number::Expr(e) => text(e),
-                Number::Float(_) => unreachable!("no case has a float"),
-            }))
+            let given = |o: Option<Obj>| o.unwrap_or(Obj::None);
+            let cycle = v.params["cycle"].as_i64().unwrap_or(0);
+            let options = vec![
+                ("cycle".to_string(), Obj::Int(cycle.into())),
+                ("dps".to_string(), given(dps.map(|n| Obj::Int(n.into())))),
+                (
+                    "dyadic".to_string(),
+                    given(flag(v, "dyadic").then_some(Obj::Bool(true))),
+                ),
+                (
+                    "subset".to_string(),
+                    given(subset.then_some(Obj::Bool(true))),
+                ),
+            ];
+            by_name(
+                "convolutions.convolution",
+                vec![list_of(a()), list_of(b())],
+                options,
+            )
         }
-        "linrec" => {
-            let at = v.int(2).as_u64().expect("a small index");
-            text(&recurrences::linrec(&a(), &b(), at))
-        }
+        "linrec" => text(&recurrences::linrec(&a(), &b(), &v.int(2))),
         _ => unreachable!("not an op of sympy.discrete"),
     }
 }

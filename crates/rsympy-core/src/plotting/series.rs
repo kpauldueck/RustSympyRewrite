@@ -865,7 +865,7 @@ fn init_surface_base(s: &V, kw: &Kwargs) {
 /// The default `color_func` of a class.
 fn color_by_height(class: &str) -> V {
     let name = format!("{class}.__init__.<locals>.<lambda>");
-    V(pyrun::inner("sympy.plotting.series", &name).expect("in the list"))
+    V(pyrun::inner("sympy.plotting.series", &name, 0, vec![]).expect("in the list"))
 }
 
 /// `SurfaceBaseSeries._set_surface_label`.

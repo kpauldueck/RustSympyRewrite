@@ -822,25 +822,32 @@ enum Hc {
     Rep(crate::polys::dmp::DMP),
 }
 
+/// `tuple(sorted(assumptions0.items()))` of the sorted items.
+fn fact_items<'a>(items: Vec<(&'a str, bool)>) -> impl Iterator<Item = Hc> + use<'a> {
+    items
+        .into_iter()
+        .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]))
+}
+
 /// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
 fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
     let d = e.symbol_data().expect("a Symbol");
     let mut out = vec![Hc::Str(d.name.to_string())];
-    out.extend(
-        d.assumptions0_items()
-            .into_iter()
-            .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)])),
-    );
+    out.extend(fact_items(d.assumptions0_items()));
     out
 }
 
 /// `self._hashable_content()`.
 fn hashable_content(e: &Expr) -> Vec<Hc> {
     match info(e).hashable_content {
-        "Basic._hashable_content" | "Expr._hashable_content" => {
-            e.args().iter().cloned().map(Hc::Basic).collect()
+        "Token._hashable_content" if crate::codegen::ast::is_string(e) => {
+            vec![Hc::Str(crate::codegen::ast::text(e).to_string())]
         }
+        "Basic._hashable_content"
+        | "Expr._hashable_content"
+        | "Token._hashable_content"
+        | "NoneToken._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
         // (its args are no args of Basic's)
         "Hyper_Function._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
         "Pauli._hashable_content" => {
@@ -859,12 +866,22 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
+        // (self.coord_sys, self.index) + tuple(sorted(self.assumptions0.items()))
+        "CoordinateSymbol._hashable_content" => {
+            let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+            let mut out = vec![Hc::Basic(sys), Hc::Int(Int::from(index))];
+            out.extend(symbol_hashable_content(e).into_iter().skip(1));
+            out
+        }
+        // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
         "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
-            let args = e.args().iter().cloned().map(Hc::Basic);
-            let facts = crate::tensor::sorted_assumptions(e)
-                .into_iter()
-                .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]));
-            args.chain(facts).collect()
+            let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
+            let mut items: Vec<(&str, bool)> = (e.assumptions_kb().items(false).into_iter())
+                .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
+                .collect();
+            items.sort();
+            out.extend(fact_items(items));
+            out
         }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
@@ -1430,23 +1447,27 @@ pub fn key_eq(a: &SortKey, b: &SortKey) -> bool {
 
 /// Python's `a < b` on sort keys (`TypeError` on mismatched types).
 pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
+    key_unequal_lt(a, b).unwrap_or(false)
+}
+
+/// `None` if `a == b`, else `a < b`: both in one pass, as the first items
+/// that differ decide.
+fn key_unequal_lt(a: &SortKey, b: &SortKey) -> Option<bool> {
     use SortKey as K;
-    match (a, b) {
-        (K::Tuple(x), K::Tuple(y)) => {
-            // The first index where the items differ decides; if there is
-            // none, the shorter tuple is smaller.
-            for (p, q) in x.iter().zip(y.iter()) {
-                if !key_eq(p, q) {
-                    return key_lt(p, q);
-                }
-            }
-            x.len() < y.len()
-        }
+    if let (K::Tuple(x), K::Tuple(y)) = (a, b) {
+        // If no item differs, the shorter tuple is smaller.
+        let first = x
+            .iter()
+            .zip(y.iter())
+            .find_map(|(p, q)| key_unequal_lt(p, q));
+        return first.or_else(|| (x.len() != y.len()).then_some(x.len() < y.len()));
+    }
+    if key_eq(a, b) {
+        return None;
+    }
+    Some(match (a, b) {
         (K::Str(x), K::Str(y)) => x < y,
         (K::Num(x), K::Num(y)) => numbers::number_lt(x, y),
-        (K::Num(_), _) | (_, K::Num(_)) => {
-            not_ported("sort key: a SymPy Number compared with a Python value")
-        }
         _ => match (py_num(a), py_num(b)) {
             (Some(x), Some(y)) => py_num_cmp(&x, &y) == Some(Ordering::Less),
             _ => raise(
@@ -1454,7 +1475,7 @@ pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
                 "'<' not supported between instances of different types",
             ),
         },
-    }
+    })
 }
 
 /// `args.sort(key=_args_sortkey)`: sort by `Basic.compare`

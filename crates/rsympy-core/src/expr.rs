@@ -61,9 +61,17 @@ pub(crate) enum Data {
     /// Python attributes of the object that are neither in its `args` nor in
     /// its `_hashable_content`: how a BaseVector prints, ...
     Attrs(Arc<Attrs>),
+    /// What `sympy.tensor.tensor` keeps on an object besides its args
+    /// (never part of a comparison).
+    Tens(Arc<crate::tensor::tensor::TensState>),
+    /// Python's `None` among the args of an object, on a `Str` node (see
+    /// [`Expr::py_none`]).
+    PyNone,
     /// A `Subs` whose `_hashable_content()` needs unported code: comparing
     /// it with a `Subs` of other args raises `NotPortedYet`.
     SubsUnknown,
+    /// What an `IndexedBase` has beside its args.
+    IndexedBase(Arc<crate::tensor::indexed::IndexedBaseData>),
     /// A `Poly` or `PurePoly`.
     Poly(Arc<crate::polys::Poly>),
     /// A `GroebnerBasis`.
@@ -179,6 +187,8 @@ pub enum SymbolExtra {
     Coordinate { frame: u64, index: i64 },
     /// `Pauli.i` and `Pauli.label`.
     Pauli { i: i64, label: Arc<str> },
+    /// The `coord_sys` and `index` a `CoordinateSymbol` was made for.
+    System { system: Expr, index: i64 },
     /// An object of a class that Python code derives from `Symbol`.
     Python(PythonObject),
 }
@@ -188,7 +198,7 @@ impl SymbolData {
     pub(crate) fn coordinate(&self) -> Option<(u64, i64)> {
         match self.extra.as_deref()? {
             SymbolExtra::Coordinate { frame, index } => Some((*frame, *index)),
-            SymbolExtra::Pauli { .. } | SymbolExtra::Python(_) => None,
+            SymbolExtra::Pauli { .. } | SymbolExtra::System { .. } | SymbolExtra::Python(_) => None,
         }
     }
 }
@@ -203,7 +213,14 @@ impl PartialEq for SymbolData {
             && self.other_assumptions == other.other_assumptions
             && self.dummy_index == other.dummy_index
             && self.wild == other.wild
-            && self.extra == other.extra
+            && match (self.extra.as_deref(), other.extra.as_deref()) {
+                // Symbol.__new__ caches: symbols made with the same
+                // assumptions are one object, whatever their systems
+                (Some(SymbolExtra::System { .. }), Some(SymbolExtra::System { .. })) => {
+                    self.extra == other.extra || self.assumptions_orig == other.assumptions_orig
+                }
+                (a, b) => a == b,
+            }
     }
 }
 
@@ -219,7 +236,11 @@ impl Hash for SymbolData {
         self.other_assumptions.hash(state);
         self.dummy_index.hash(state);
         self.wild.hash(state);
-        self.extra.hash(state);
+        match self.extra.as_deref() {
+            // (equal symbols can have different systems)
+            Some(SymbolExtra::System { .. }) => {}
+            extra => extra.hash(state),
+        }
     }
 }
 
@@ -299,8 +320,8 @@ pub struct UndefData {
     /// The other keywords given to `Function(name, ...)`, sorted by name:
     /// attributes of the class, and part of `_kwargs`.
     pub attributes: Vec<(Arc<str>, bool)>,
-    /// The keyword `_imp_`, a staticmethod, also part of `_kwargs`.
-    pub implementation: Option<crate::functions::implementation::Implementation>,
+    /// `_imp_`, which `implemented_function` gives: part of `_kwargs` too.
+    pub imp: Option<crate::functions::imp::Imp>,
     /// The keyword `args`, which hides the args that an application is
     /// given.
     pub args: Option<Vec<Expr>>,
@@ -707,6 +728,18 @@ impl Expr {
         }
     }
 
+    /// Python's `None` where it stands among the `args` of an object
+    /// (`TensorHead(..., comm=None)`). It prints as `None` and equals only
+    /// itself.
+    pub fn py_none() -> Expr {
+        Expr::make(ClassId::Str, Data::PyNone, vec![])
+    }
+
+    /// Whether this is [`Expr::py_none`].
+    pub fn is_py_none(&self) -> bool {
+        matches!(self.0.data, Data::PyNone)
+    }
+
     /// `self.assumptions0.get(name)` for a `name` that is no fact
     /// (`below_fermi`).
     pub fn other_assumption(&self, name: &str) -> Option<bool> {
@@ -732,6 +765,7 @@ impl Expr {
             Data::Sym(s) => Some(&s.name),
             Data::Undef(u) => Some(&u.name),
             Data::Str(s) => Some(s),
+            Data::PyNone => Some("None"),
             Data::WildFunction(w) => match &w.name {
                 WildFunctionName::Str(s) => Some(s),
                 _ => None,

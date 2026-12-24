@@ -45,6 +45,11 @@ const FACTORS: [(C, C); 11] = [
     (C::VofSVD, C::OrthogonalPredicate),
 ];
 
+/// `isinstance(e, Factorization)`.
+pub(crate) fn is_factorization(cls: C) -> bool {
+    cls == C::Factorization || factor_predicate(cls).is_some()
+}
+
 /// The one predicate in `e.predicates`, of a `Factorization`.
 pub(crate) fn factor_predicate(cls: C) -> Option<C> {
     let found = FACTORS.iter().find(|(c, _)| *c == cls);

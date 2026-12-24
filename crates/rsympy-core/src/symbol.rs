@@ -126,6 +126,11 @@ pub fn str(name: &str) -> Expr {
     Expr::make(C::Str, Data::Str(Arc::from(name)), vec![])
 }
 
+/// An object of a subclass of Symbol that adds nothing to it.
+pub(crate) fn of_class(cls: C, name: &str, assumptions: &[(Fact, bool)]) -> Expr {
+    make(cls, name, assumptions, None)
+}
+
 /// `Dummy(name, **assumptions)`.
 pub fn dummy(name: Option<&str>, assumptions: &[(Fact, bool)]) -> Expr {
     dummy_keys(name, None, &keys(assumptions))
@@ -176,6 +181,19 @@ pub fn wild_keys(
         })
     });
     make_symbol(C::Wild, name, assumptions.to_vec(), None, data, None)
+}
+
+/// The node of a `CoordinateSymbol` (see
+/// [`crate::diffgeom::coordinate_symbol`]) for a system and an index in it.
+pub(crate) fn coordinate_symbol(
+    name: &str,
+    assumptions: &[(AssumptionKey, bool)],
+    (system, index): (Expr, i64),
+) -> Expr {
+    let extra = SymbolExtra::System { system, index };
+    let assumptions = assumptions.to_vec();
+    let extra = Some(Arc::new(extra));
+    make_symbol(C::CoordinateSymbol, name, assumptions, None, None, extra)
 }
 
 /// An object of a class that derives from `Symbol`.

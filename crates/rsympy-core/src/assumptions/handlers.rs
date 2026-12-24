@@ -473,6 +473,15 @@ impl Ctx<'_> {
             (UpperTriangular, "Transpose") => self.is(LowerTriangular, &args[0]),
             (LowerTriangular, "Transpose") => self.is(UpperTriangular, &args[0]),
             (Diagonal, "DiagonalMatrix" | "DiagMatrix") => YES,
+            (Unitary | ComplexElements, "DFT") => YES,
+            (RealElements | ComplexElements, "Factorization") => return self.closed_group(pred),
+            // _Factorization: `predicate in expr.predicates`
+            (_, "Factorization") => {
+                if e.is_cls(C::Factorization) {
+                    raise(ErrorKind::AttributeError, "predicates");
+                }
+                truth(mex::named::factor_predicate(e.cls()) == Some(pred))
+            }
 
             (IntegerElements, "MatPow") => {
                 if self.t(Integer, &args[1]) && args[1].is_negative() == NO {
@@ -517,17 +526,7 @@ impl Ctx<'_> {
                 IntegerElements | RealElements | ComplexElements,
                 "Determinant" | "HadamardProduct" | "MatAdd" | "Trace" | "Transpose" | "Inverse",
             ) => return self.closed_group(pred),
-            (RealElements | ComplexElements, "Factorization") => return self.closed_group(pred),
             (IntegerElements, "Identity" | "OneMatrix" | "ZeroMatrix") => YES,
-
-            (Unitary | ComplexElements, "DFT") => YES,
-            (
-                Orthogonal | Unitary | UpperTriangular | LowerTriangular | Diagonal,
-                "Factorization",
-            ) => {
-                // _Factorization: if predicate in expr.predicates
-                truth(mex::named::factor_predicate(e.cls()) == Some(pred))
-            }
 
             // what most of them have in common
             (Invertible, "Inverse") => YES,

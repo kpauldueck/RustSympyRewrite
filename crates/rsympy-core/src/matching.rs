@@ -94,6 +94,9 @@ pub fn matches(pattern: &Expr, expr: &Expr, repl_dict: Option<&Repl>, old: bool)
         C::Add => matches_commutative(pattern, expr, repl_dict, old),
         C::Mul => mul_matches(pattern, expr, repl_dict, old),
         C::Pow => pow_matches(pattern, expr, repl_dict),
+        C::Tensor | C::WildTensor | C::WildTensorIndex | C::TensMul | C::TensAdd => {
+            crate::tensor::wild::matches(pattern, expr, repl_dict, old)
+        }
         C::MatAdd | C::MatMul => {
             // (Add.matches and Mul.matches take the parts of a matrix
             // expression for those of a scalar one)

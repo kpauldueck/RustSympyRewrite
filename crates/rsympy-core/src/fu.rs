@@ -37,7 +37,7 @@ use crate::power::pow;
 use crate::py::PyDict;
 use crate::simplify::signsimp;
 use crate::simptools::count_ops;
-use crate::strategies::{Rule, Tree, greedy, identity, min_by_key};
+use crate::strategies::fixed::{Rule, Tree, greedy, identity, min_by_key};
 use crate::traversal;
 
 fn int(i: i64) -> Expr {

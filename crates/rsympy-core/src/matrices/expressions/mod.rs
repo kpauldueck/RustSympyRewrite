@@ -119,7 +119,10 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
     {
         return s;
     }
-    e.check_own("shape");
+    // (MatrixSolve, of an area, has its own `shape` below)
+    if !e.is_cls(C::MatrixSolve) {
+        e.check_own("shape");
+    }
     if let Some(m) = e.as_mat() {
         return (number(m.rows()), number(m.cols()));
     }
@@ -138,6 +141,7 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
         | C::MatInverse
         | C::DiagonalMatrix
         | C::MatrixPermute
+        | C::Factorization
         | C::LofLU
         | C::UofLU
         | C::LofCholesky
@@ -149,7 +153,7 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
         | C::UofSVD
         | C::SofSVD
         | C::VofSVD => shape(e.arg(0)),
-        C::ElementwiseApplyFunction => shape(e.arg(1)),
+        C::ElementwiseApplyFunction | C::MatrixSolve => shape(e.arg(1)),
         C::HadamardPower => {
             if e.arg(0).is_Matrix() {
                 shape(e.arg(0))
@@ -229,7 +233,7 @@ pub fn int_shape(e: &Expr) -> (bool, bool) {
         C::MatPow | C::MatInverse | C::HadamardPower | C::MatAdd | C::HadamardProduct => {
             int_shape(e.arg(0))
         }
-        C::ElementwiseApplyFunction => int_shape(e.arg(1)),
+        C::ElementwiseApplyFunction | C::MatrixSolve => int_shape(e.arg(1)),
         C::MatMul => {
             let mut m = e.args().iter().filter(|a| is_matrix(a));
             let first = m.next().expect("a matrix");
@@ -250,7 +254,7 @@ pub fn int_shape(e: &Expr) -> (bool, bool) {
             )
         }
         C::PermutationMatrix | C::CompanionMatrix => (true, true),
-        _ if named::factor_predicate(e.cls()).is_some() => int_shape(e.arg(0)),
+        c if named::is_factorization(c) => int_shape(e.arg(0)),
         C::MatrixPermute => int_shape(e.arg(0)),
         _ => {
             let int = e.as_mat().is_some_and(|m| !m.integer_size);
@@ -386,6 +390,11 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
                 e.clone()
             }
         }
+        // Basic.doit
+        C::MatrixSolve => match deep {
+            true => crate::codegen::ast::rebuild(e, doit_args(e, hints)),
+            false => e.clone(),
+        },
         C::MatAdd => matadd::canonicalize(&mat_add(doit_args(e, hints))),
         C::MatMul => matmul::canonicalize(&mat_mul(doit_args(e, hints))),
         C::MatPow => matpow::doit(e, hints),
@@ -436,7 +445,7 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
         C::HadamardPower => e.clone(),
         C::PermutationMatrix => permutation::doit(e),
         C::MatrixPermute => permutation::permute_doit(e, deep, hints),
-        _ if named::factor_predicate(e.cls()).is_some() => {
+        c if named::is_factorization(c) => {
             if deep {
                 raw(e.cls(), doit_args(e, hints))
             } else {
@@ -543,11 +552,12 @@ pub(crate) fn try_construct(cls: C, args: Vec<Expr>) -> Option<Expr> {
         C::PermutationMatrix => permutation::matrix(one()),
         C::CompanionMatrix => named::companion(one()),
         C::DFT | C::IDFT => named::fourier(cls, one()),
-        _ if named::factor_predicate(cls).is_some() => raw(cls, args),
         C::MatrixPermute => {
             count(2, 3);
             permutation::permute(&args[0], &args[1], args.get(2).unwrap_or(&s::zero()))
         }
+        // MatrixExpr.__new__ takes any args
+        c if named::is_factorization(c) => raw(cls, args),
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
             return explicit_from_args(cls, &args);
         }
@@ -1116,6 +1126,10 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
         C::ElementwiseApplyFunction => {
             crate::functions::lambda::call(e.arg(0), &[entry(e.arg(1), i, j, o)])
         }
+        c if c == C::MatrixSolve || named::is_factorization(c) => raise(
+            ErrorKind::NotImplementedError,
+            format!("Indexing not implemented for {}", e.class_name()),
+        ),
         _ => not_ported(format!("{}._entry", e.class_name())),
     }
 }
@@ -1179,8 +1193,17 @@ pub(crate) fn postprocess(e: Expr) -> Expr {
         C::Add => false,
         _ => return e,
     };
+    // (only Mul has a postprocessor for tensors)
+    let tensor = is_mul && e.args().iter().any(crate::tensor::tensor::is_tens_expr);
     if !e.args().iter().any(is_matrix) {
-        return e;
+        return if tensor {
+            crate::tensor::tensor::tens_mul(e.args().to_vec(), false)
+        } else {
+            e
+        };
+    }
+    if tensor {
+        not_ported("a Mul of a matrix and a tensor");
     }
     let (mut matrices, mut rest): (Vec<Expr>, Vec<Expr>) =
         e.args().iter().cloned().partition(is_matrix);

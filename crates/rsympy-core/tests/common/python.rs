@@ -1,8 +1,8 @@
 //! Vectors that are a piece of Python (op `eval` of
 //! `oracle/pycode.py`), run through the Python evaluator.
 
-use rsympy_core::parsing::dispatch;
 use rsympy_core::parsing::{Obj, parse_expr_with};
+use rsympy_core::parsing::{dispatch, namespace, pyrun};
 use rsympy_core::py::PyDict;
 
 use crate::common::{Value, Vector};
@@ -42,6 +42,24 @@ fn value(o: &Obj, expected: &Value) -> Value {
     }
 }
 
+/// The same for code with functions or comprehensions, which the
+/// interpreter runs.
+fn with_functions(code: &str, names: &PyDict<String, Obj>) -> Obj {
+    let mut captured: Vec<(String, Obj)> =
+        names.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    // (`from sympy import *`)
+    let words = code.split(|c: char| !c.is_alphanumeric() && c != '_');
+    for word in words.filter(|w| w.starts_with(char::is_alphabetic)) {
+        if !captured.iter().any(|(k, _)| k == word)
+            && let Some(e) = namespace::default_global(word)
+        {
+            captured.push((word.to_string(), Obj::from_entry(e)));
+        }
+    }
+    let f = pyrun::function(&format!("lambda: {code}"), captured);
+    pyrun::call(&f, vec![], vec![])
+}
+
 /// What the vector's code gives, with the names of its parameters `use` and
 /// `let`.
 pub fn eval(v: &Vector) -> Value {
@@ -59,6 +77,9 @@ pub fn eval(v: &Vector) -> Value {
         names.insert(name.clone(), dispatch::object(path, class));
     }
     let run = |code: &str, names: &PyDict<String, Obj>| {
+        if code.contains("lambda") || code.contains(" for ") {
+            return with_functions(code, names);
+        }
         parse_expr_with(code, Some(names.clone()), &[], None, true)
     };
     for pair in v.params["let"].as_array().into_iter().flatten() {
