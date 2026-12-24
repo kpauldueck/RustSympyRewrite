@@ -256,7 +256,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.no_more_keywords();
             polyobj::mpq(&args.pos)
         }
-        _ => return Err(args),
+        _ => match super::routes_domain_methods::construct(target, &args) {
+            Some(o) => o,
+            None => return Err(args),
+        },
     })
 }
 
@@ -280,6 +283,28 @@ pub(super) fn own(k: &Dom, o: &Obj) -> El {
             domains::name(k)
         )),
     }
+}
+
+/// `ctx.almosteq(a, b)` of mpmath with its own tolerance, `2**(4 - prec)`.
+fn almost_equal(k: &Dom, a: &Obj, b: &Obj) -> Obj {
+    let (Dom::RR(prec) | Dom::CC(prec)) = k else {
+        unreachable!("a field of floats")
+    };
+    let number = |o: &Obj| elem(k, convert(k, o));
+    let (a, b) = (number(a), number(b));
+    let size = |o: &Obj| polyobj::abs(o);
+    let less = |a: &Obj, b: &Obj| eval::compare_op(Kind::LtE, a, b).truthy();
+    let eps = {
+        let two = elem(k, k.from_int(&Int::from(2)));
+        size(&eval::binop(Kind::Pow, &two, &int(4 - prec)))
+    };
+    let diff = size(&eval::binop(Kind::Sub, &a, &b));
+    if less(&diff, &eps) {
+        return Obj::Bool(true);
+    }
+    let (x, y) = (size(&a), size(&b));
+    let larger = if less(&x, &y) { y } else { x };
+    Obj::Bool(less(&eval::binop(Kind::Div, &diff, &larger), &eps))
 }
 
 fn symbol_args(pos: &[Obj]) -> Vec<Expr> {
@@ -403,7 +428,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 ("alias", _) => Obj::None,
                 ("rep", Dom::Poly(_) | Dom::Frac(_) | Dom::Alg(_)) => Obj::None,
                 ("rep", _) => Obj::str(&domains::name(k)),
-                _ => return None,
+                _ => return super::routes_domain_methods::attribute_of(k, name),
             }
         }
         Obj::Ring(r) | Obj::Field(r) => {
@@ -543,14 +568,14 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
     }
 }
 
-fn two(pos: &[Obj]) -> (&Obj, &Obj) {
+pub(super) fn two(pos: &[Obj]) -> (&Obj, &Obj) {
     match pos {
         [a, b] => (a, b),
         _ => type_error("expected two arguments"),
     }
 }
 
-fn one(pos: &[Obj]) -> &Obj {
+pub(super) fn one(pos: &[Obj]) -> &Obj {
     match pos {
         [a] => a,
         _ => type_error("expected one argument"),
@@ -640,7 +665,13 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 not_ported("almosteq with a tolerance");
             }
             if k.is_rr() || k.is_cc() {
-                not_ported("almosteq of two different numbers");
+                if ![&a, &b]
+                    .iter()
+                    .all(|o| own_domain(o).is_some_and(|(k0, _)| k0 == *k || k0.is_zz()))
+                {
+                    not_ported("almosteq of other objects");
+                }
+                return almost_equal(k, &a, &b);
             }
             return Obj::Bool(super::eval::py_eq(&a, &b));
         }
@@ -651,6 +682,9 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
     }
     args.no_more_keywords();
     let pos = &args.pos;
+    if let Some(r) = super::routes_domain_methods::method(k, name, pos) {
+        return r;
+    }
     let a = || own(k, one(pos));
     let ab = || {
         let (a, b) = two(pos);

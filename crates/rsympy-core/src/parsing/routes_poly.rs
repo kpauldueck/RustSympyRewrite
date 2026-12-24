@@ -1057,7 +1057,7 @@ pub(super) fn dmp_list(p: &DMP) -> Obj {
     walk(&p.dom, &El::List(p.rep.clone()))
 }
 
-fn dmp_obj(p: DMP) -> Obj {
+pub(super) fn dmp_obj(p: DMP) -> Obj {
     Obj::Dmp(Rc::new(p))
 }
 

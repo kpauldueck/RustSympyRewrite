@@ -323,6 +323,16 @@ fn interval_attribute(o: &Obj, name: &str) -> Option<Obj> {
         (Interval::Real(r), "b") => mpq(&r.b()),
         (Interval::Real(r), "dx") => mpq(&r.dx()),
         (Interval::Real(r), "center") => mpq(&r.center()),
+        (_, "max_denom") => {
+            let ends = match &i {
+                Interval::Real(r) => vec![r.a(), r.b()],
+                Interval::Complex(c) => {
+                    let ((ax, ay), (bx, by)) = c.as_tuple();
+                    vec![ax, bx, ay, by]
+                }
+            };
+            Obj::Int(ends.iter().map(|q| q.denom().clone()).max()?)
+        }
         (Interval::Real(_), "is_real") => Obj::Bool(true),
         (Interval::Complex(_), "is_real") => Obj::Bool(false),
         (Interval::Complex(c), "dx") => mpq(&c.dx()),
@@ -370,7 +380,18 @@ fn interval_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                     let (a, b) = a.refine_disjoint(b);
                     two(complex_obj(&a), complex_obj(&b))
                 }
-                _ => unknown(),
+                (_, Interval::Real(a), Interval::Complex(b))
+                | (_, Interval::Complex(b), Interval::Real(a)) => {
+                    let (mut a, mut b) = (a.clone(), b.clone());
+                    while !a.is_disjoint_complex(&b) {
+                        (a, b) = (a.refine(), b.refine());
+                    }
+                    let (a, b) = (real_obj(&a), complex_obj(&b));
+                    match i {
+                        Interval::Real(_) => two(a, b),
+                        Interval::Complex(_) => two(b, a),
+                    }
+                }
             }
         }
         "as_tuple" => {

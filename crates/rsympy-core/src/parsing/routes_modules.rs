@@ -969,6 +969,32 @@ fn quotient_ring_method(q: &Rc<QuotientRing>, name: &str, mut args: Args) -> Obj
         }
         "is_zero" => Obj::Bool(q.is_zero(&own(one()))),
         "of_type" => Obj::Bool(matches!(agca(one()), Some(Agca::RingEl(_)))),
+        "from_QuotientRing" => {
+            let [a, k0] = &pos[..] else {
+                type_error("expected two arguments")
+            };
+            match agca(k0) {
+                Some(Agca::Ring(_)) if super::eval::py_eq(k0, &obj(Agca::Ring(q.clone()))) => {
+                    a.clone()
+                }
+                _ => Obj::None,
+            }
+        }
+        // K1(K1.ring.convert(a, K0))
+        "from_ZZ"
+        | "from_ZZ_python"
+        | "from_ZZ_gmpy"
+        | "from_QQ_python"
+        | "from_QQ_gmpy"
+        | "from_RealField"
+        | "from_GlobalPolynomialRing"
+        | "from_FractionField" => {
+            let [a, k0] = &pos[..] else {
+                type_error("expected two arguments")
+            };
+            let a = routes_agca::ring_convert(&q.ring, a, Some(k0));
+            ring_el_obj(&ring.make(a))
+        }
         _ => not_ported(format!("the method QuotientRing.{name}")),
     }
 }
