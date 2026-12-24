@@ -626,6 +626,10 @@ fn hash(o: &Obj) -> Obj {
         Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Matrix(_) => {
             type_error(format!("unhashable type: '{}'", type_name(o)))
         }
+        // (a class with its own `__eq__` and no `__hash__`)
+        o if !crate::parsing::members::hashable(o) => {
+            type_error(format!("unhashable type: '{}'", type_name(o)))
+        }
         o => {
             let mut hasher = std::hash::DefaultHasher::new();
             let settings = ReprSettings {

@@ -79,6 +79,13 @@ fn is_method(o: &Obj, name: &str) -> bool {
     (class.as_deref().and_then(row)).and_then(|c| lookup(c, name)) == Some(Found::Method)
 }
 
+/// Whether the class of the object, if it is known, has a `__hash__`.
+pub(super) fn hashable(o: &Obj) -> bool {
+    let class = path_of(o);
+    let class = class.as_deref().filter(|c| is_known(c));
+    class.is_none_or(|c| is_function(c, "__hash__"))
+}
+
 /// Whether the table has the class.
 pub(super) fn is_known(path: &str) -> bool {
     row(path).is_some()
