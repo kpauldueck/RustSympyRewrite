@@ -913,6 +913,8 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
                 kw,
             });
         }
+        "sympy.parsing.autolev.parse_autolev" => super::frontends::autolev::route(args),
+        "sympy.parsing.latex.parse_latex" => super::frontends::latex::route(args),
         "sympy.functions.elementary.piecewise.piecewise_fold" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = match evaluate {

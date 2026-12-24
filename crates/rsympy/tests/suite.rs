@@ -212,6 +212,7 @@ fn decode_value(j: &Json) -> Obj {
             float(v[1].as_str().expect("text")),
         ),
         "str" => Obj::str(text()),
+        "file" => Obj::TextFile(Rc::new(std::cell::RefCell::new(text().to_string()))),
         "tuple" => Obj::tuple(items()),
         "list" => Obj::list(items()),
         "set" => Obj::Set(Rc::new(items())),

@@ -42,6 +42,8 @@ pub enum Obj {
     Complex(f64, f64),
     Str(Rc<str>),
     Bytes(Rc<[u8]>),
+    /// A text file open for reading: what is left to read.
+    TextFile(Rc<RefCell<String>>),
     /// `range(start, stop, step)`.
     PyRange(i64, i64, i64),
     Ellipsis,
@@ -122,6 +124,7 @@ impl fmt::Debug for Obj {
             Obj::Complex(r, i) => write!(f, "complex({r}, {i})"),
             Obj::Str(s) => write!(f, "{}", super::pyrepr::str_repr(s)),
             Obj::Bytes(b) => write!(f, "bytes({b:?})"),
+            Obj::TextFile(_) => f.write_str("<_io.TextIOWrapper>"),
             Obj::PyRange(a, b, 1) => write!(f, "range({a}, {b})"),
             Obj::PyRange(a, b, c) => write!(f, "range({a}, {b}, {c})"),
             Obj::Ellipsis => f.write_str("Ellipsis"),
@@ -208,7 +211,7 @@ impl Obj {
             Obj::Str(s) => !s.is_empty(),
             Obj::Bytes(b) => !b.is_empty(),
             Obj::PyRange(a, b, c) => py_range(*a, *b, *c).next().is_some(),
-            Obj::Ellipsis => true,
+            Obj::Ellipsis | Obj::TextFile(_) => true,
             Obj::Tuple(t) => !t.is_empty(),
             Obj::List(l) => !l.borrow().is_empty(),
             Obj::Dict(d) => !d.borrow().is_empty(),
