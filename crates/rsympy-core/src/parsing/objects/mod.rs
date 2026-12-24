@@ -517,6 +517,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return perm::attribute(e, name);
     }
     if let Obj::Entry(e) = o
+        && e.target == "sympy.combinatorics.permutations.Permutation"
+        && name == "print_cyclic"
+    {
+        return Some(Obj::None);
+    }
+    if let Obj::Entry(e) = o
         && is_galois(o)
         && let Some(class) = e.target.split('.').nth(3)
         && crate::combinatorics::named::galois(class, name).is_some()

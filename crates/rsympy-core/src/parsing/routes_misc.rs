@@ -158,14 +158,6 @@ fn parts(c: Vec<Expr>, nc: Vec<Expr>, order: Option<Vec<(Expr, Expr)>>) -> Obj {
     Obj::tuple(vec![Obj::list(exprs(c)), Obj::list(exprs(nc)), order])
 }
 
-/// `cls.name` for a class.
-pub(super) fn class_attribute(cls: C, name: &str) -> Option<Obj> {
-    if cls == C::Permutation && name == "print_cyclic" {
-        return Some(Obj::None);
-    }
-    None
-}
-
 /// Calls the SymPy function called `target`.
 pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {

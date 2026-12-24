@@ -652,7 +652,7 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if name == "__name__" && entry.kind == NsKind::Type {
         return entry.target.rsplit('.').next().map(Obj::str);
     }
-    routes_misc::class_attribute(eval::basic_class(entry)?, name)
+    None
 }
 
 /// `nargs` as the set SymPy keeps it as.
