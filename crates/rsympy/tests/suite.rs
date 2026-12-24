@@ -541,6 +541,7 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        Obj::Slice(s) => json!({"slice": [encode(&s.0), encode(&s.1), encode(&s.2)]}),
         o => match testing::encode_obj(o) {
             Some((kind, text)) => json!({"obj": [kind, text]}),
             None => unported(format!("the answer {o:?}")),

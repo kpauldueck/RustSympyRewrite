@@ -680,6 +680,29 @@ impl MatrixObj {
             return Ok(v);
         }
         Ok(match name {
+            "applyfunc" => {
+                let [f, to] = args.bind(["func", "domain"], 2);
+                let (f, to) = (f.expect("required"), domain_of(&to.expect("required")));
+                let entries: Vec<(_, El)> = match &m.rep {
+                    Rep::Dense(d) => (d.rows.iter().enumerate())
+                        .flat_map(|(i, row)| {
+                            let row = row.iter().enumerate();
+                            row.map(move |(j, e)| ((i, j), e.clone()))
+                        })
+                        .collect(),
+                    Rep::Sparse(_) => m.to_sdm().items(),
+                };
+                let (places, old): (Vec<_>, Vec<El>) = entries.into_iter().unzip();
+                let new = old
+                    .into_iter()
+                    .map(|e| eval::call(&f, vec![elem(&k, e)], vec![]));
+                let new = elements(&to, &Obj::list(new.collect()));
+                if m.fmt() == Fmt::Sparse && new.contains(&to.zero()) {
+                    not_ported("SDM.applyfunc that gives a zero");
+                }
+                let dok = places.into_iter().zip(new);
+                wrap_rep(DomainMatrix::from_dok(dok, m.shape(), &to).to_fmt(m.fmt()))
+            }
             "setitem" => {
                 let [i, j, v] = args.bind(["i", "j", "value"], 3);
                 let (i, j) = (small(&i.expect("required")), small(&j.expect("required")));
