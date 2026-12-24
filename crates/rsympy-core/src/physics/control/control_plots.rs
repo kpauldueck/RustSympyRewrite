@@ -1,5 +1,6 @@
 //! `sympy.physics.control.control_plots`: the numbers and the expressions
-//! that the plots of a system show. The plots need matplotlib.
+//! that the plots of a system show, and the plots as they are without
+//! matplotlib: most stop at its name.
 
 use super::lti::{is_siso_class, to_expr, var};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -7,9 +8,9 @@ use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
-use crate::physics::pyval::{V, args, call, f, fk, or, v};
+use crate::physics::pyval::{V, args, call, f, fk, or, tup, v};
 use crate::plotting::array::NdArray;
-use crate::plotting::series::to_float;
+use crate::plotting::series::{latex, to_float};
 
 pub(super) const PATH: &str = "sympy.physics.control.control_plots.";
 
@@ -87,6 +88,128 @@ fn response(expr: V, system: &V, prec: Obj, ends: [Obj; 2], a: Args) -> V {
     let y = call(inverse, args![expr, var(system), x], vec![]).m("evalf", args![prec]);
     let [start, end] = ends.map(V);
     points(y, [x, start, end], a.kw)
+}
+
+/// `plt`, where matplotlib is not installed.
+fn no_pyplot() -> ! {
+    raise(ErrorKind::NameError, "name 'plt' is not defined")
+}
+
+/// The plot functions that draw with matplotlib: they work out what they
+/// would show, with the function and the parameters named here, and fail.
+fn pyplot(name: &str, mut a: Args) -> Result<Obj, Args> {
+    const RESPONSE: [&str; 8] = [
+        "system",
+        "color",
+        "prec",
+        "lower_limit",
+        "upper_limit",
+        "show_axes",
+        "grid",
+        "show",
+    ];
+    const BODE: [&str; 8] = [
+        "system",
+        "initial_exp",
+        "final_exp",
+        "color",
+        "show_axes",
+        "grid",
+        "show",
+        "freq_unit",
+    ];
+    const LIMITS: [&str; 4] = ["system", "prec", "lower_limit", "upper_limit"];
+    let (names, used, rest): (Vec<&str>, Vec<&str>, bool) = match name {
+        "bode_plot" => {
+            first(&mut a, ["system"]);
+            no_pyplot();
+        }
+        "pole_zero_plot" => (vec!["system"], vec!["system"], false),
+        "step_response_plot" | "impulse_response_plot" => {
+            (RESPONSE.to_vec(), LIMITS.to_vec(), true)
+        }
+        "ramp_response_plot" => {
+            let mut names = RESPONSE.to_vec();
+            names.insert(1, "slope");
+            (names, [&["slope"], &LIMITS[..]].concat(), true)
+        }
+        "bode_magnitude_plot" => {
+            let used = ["system", "initial_exp", "final_exp", "freq_unit"];
+            (BODE.to_vec(), used.to_vec(), false)
+        }
+        "bode_phase_plot" => {
+            let phase = ["phase_unit", "phase_unwrap"];
+            let used = ["system", "initial_exp", "final_exp", "freq_unit"];
+            (
+                [&BODE[..], &phase].concat(),
+                [&used[..], &phase].concat(),
+                false,
+            )
+        }
+        _ => return Err(a),
+    };
+    for (i, x) in std::mem::take(&mut a.pos).into_iter().enumerate() {
+        match names.get(i) {
+            Some(n) => a.kw.push((n.to_string(), x)),
+            None if name == "pole_zero_plot" => {}
+            None => crate::parsing::eval::type_error("too many positional arguments"),
+        }
+    }
+    let known = |k: &str| names.contains(&k);
+    a.kw.retain(|(k, _)| used.contains(&&**k) || rest && !known(k));
+    let data = name.replace("_plot", "_numerical_data");
+    if function(&data, a).is_err() {
+        unreachable!("the data of each plot");
+    }
+    no_pyplot()
+}
+
+/// `nyquist_plot` and `nichols_plot`.
+fn parametric(name: &str, mut a: Args) -> V {
+    let names = ["system", "initial_omega", "final_omega", "show", "color"];
+    let [system, start, end, show, color] = first(&mut a, names);
+    let system = V(system.expect("required"));
+    check_system(&system);
+    let nyquist = name == "nyquist_plot";
+    let expr = if nyquist {
+        "nyquist_plot_expr"
+    } else {
+        "nichols_plot_expr"
+    };
+    let parts = call(&format!("{PATH}{expr}"), args![system], vec![]);
+    let (x, y, w) = (parts.at(0), parts.at(1), parts.at(2));
+    let range = tup(args![w, or(start, 0.01), or(end, 100)]);
+    let kwargs = a.kw.into_iter().map(|(k, x)| (Obj::str(&k), x)).collect();
+    let latex = latex(&system).str();
+    let title = if nyquist { "Nyquist" } else { "Nichols" };
+    let title = Obj::str(&format!("{title} Plot of ${latex}$"));
+    let mut options = vec![
+        ("show", Obj::Bool(false)),
+        ("line_color", or(color, "b")),
+        ("title", title),
+        ("size", tup(args![6, 5]).0),
+        ("kwargs", Obj::dict(kwargs)),
+    ];
+    let curves = if nyquist {
+        options.extend([
+            ("adaptive", Obj::Bool(true)),
+            ("xlabel", Obj::str("Real Axis")),
+            ("ylabel", Obj::str("Imaginary Axis")),
+        ]);
+        args![tup(args![x, y]), tup(args![x, -&y]), range]
+    } else {
+        options.extend([
+            ("xlabel", Obj::str("Phase [deg]")),
+            ("ylabel", Obj::str("Magnitude [dB]")),
+        ]);
+        args![tup(args![y, x]), range]
+    };
+    let p = call("sympy.plotting.plot.plot_parametric", curves, options);
+    if V(or(show, true)).truthy() {
+        p.m("show", vec![]);
+        return V(Obj::None);
+    }
+    p
 }
 
 /// `system.to_expr()` at `I*w`, or at `2*pi*I*w` for a frequency in Hz.
@@ -240,7 +363,8 @@ pub(super) fn function(name: &str, mut a: Args) -> Result<Obj, Args> {
             let phase = f("arg", args![h]) / s::pi() * 180;
             V(Obj::tuple(vec![mag.0, phase.0, w.0]))
         }
-        _ => return Err(a),
+        "nyquist_plot" | "nichols_plot" => parametric(name, a),
+        _ => return pyplot(name, a),
     }
     .0)
 }

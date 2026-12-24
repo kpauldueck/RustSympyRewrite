@@ -12,7 +12,7 @@ use crate::parsing::eval::{Args, py_eq};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::sympified;
-use crate::parsing::{dispatch, matobj, printers, utilities};
+use crate::parsing::{dispatch, matobj, utilities};
 use crate::random;
 
 use super::{expr, int, mpnum, required};
@@ -79,12 +79,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// `M.table(printer, rowstart='[', rowend=']', rowsep='\n', colsep=', ',
 /// align='right')`.
 fn table(m: &Obj, mut args: Args) -> Result<Obj, Args> {
-    let (Some(matrix), Some(Obj::Printer(p))) = (matobj::matrix(m), args.pos.first()) else {
+    let (Some(matrix), Some(printer @ Obj::Printer(_))) = (matobj::matrix(m), args.pos.first())
+    else {
         return Err(args);
     };
-    if !printers::is_usual_str(p) {
-        return Err(args);
-    }
+    let printer = printer.clone();
     let names = ["printer", "rowstart", "rowend", "rowsep", "colsep", "align"];
     let [_, start, end, rowsep, colsep, align] = args.bind(names, 1);
     let text = |o: Option<Obj>, default: &str| match o {
@@ -99,8 +98,15 @@ fn table(m: &Obj, mut args: Args) -> Result<Obj, Args> {
     if rows == 0 || cols == 0 {
         return Ok(Obj::str("[]"));
     }
+    let cell = |i, j| {
+        let x = expr(matrix.get(i, j).clone());
+        match dispatch::method(&printer, "_print", vec![x], vec![]) {
+            Obj::Str(s) => s.to_string(),
+            _ => not_ported("a table of a matrix with this printer"),
+        }
+    };
     let cells: Vec<Vec<String>> = (0..rows)
-        .map(|i| (0..cols).map(|j| matrix.get(i, j).to_string()).collect())
+        .map(|i| (0..cols).map(|j| cell(i, j)).collect())
         .collect();
     let len = |s: &str| s.chars().count();
     let pad = |s: &String, j: usize| {

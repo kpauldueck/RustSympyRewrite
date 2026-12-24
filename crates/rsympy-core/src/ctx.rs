@@ -120,13 +120,6 @@ pub fn write_out(text: &str) -> bool {
     PRINTED.with_borrow_mut(|p| p.last_mut().map(|all| all.push_str(text)).is_some())
 }
 
-/// `print(text)`: to the screen, unless [`capture_output`] asked for it.
-pub fn print_out(text: &str) {
-    if !write_out(&format!("{text}\n")) {
-        println!("{text}");
-    }
-}
-
 /// Runs `f`, and gives what it printed too.
 pub fn capture_output<T>(f: impl FnOnce() -> T) -> (T, String) {
     /// Closes it, also when `f` raises.
