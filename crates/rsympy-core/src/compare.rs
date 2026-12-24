@@ -19,6 +19,7 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 use rsympy_num::Int;
@@ -1128,15 +1129,23 @@ pub enum SortKey {
     Str(String),
     /// A SymPy Number (the coefficient slot), compared with SymPy's `<`.
     Num(Expr),
-    Tuple(Vec<SortKey>),
+    /// (Shared, so that a key with this one in it copies nothing.)
+    Tuple(Rc<Vec<SortKey>>),
     /// A Python bool (`as_ordered_terms`' term keys).
     Bool(bool),
     /// A Python float (`as_ordered_terms`' term keys).
     Float(f64),
 }
 
+impl SortKey {
+    /// `tuple(v)`.
+    pub fn tuple(v: Vec<SortKey>) -> SortKey {
+        SortKey::Tuple(Rc::new(v))
+    }
+}
+
 fn tup(v: Vec<SortKey>) -> SortKey {
-    SortKey::Tuple(v)
+    SortKey::tuple(v)
 }
 
 fn py_int(i: &Int) -> i64 {
@@ -1173,8 +1182,40 @@ fn one_sort_key() -> SortKey {
     sort_key(&s::one(), None)
 }
 
-/// `expr.sort_key(order)`.
+thread_local! {
+    /// The keys made so far, by the address of the expression, which is kept
+    /// so that the address stays its own.
+    static KEYS: RefCell<HashMap<usize, (Expr, SortKey)>> = RefCell::default();
+}
+
+/// Forgets the keys of [`sort_key`].
+pub(crate) fn clear_sort_keys() {
+    KEYS.with(|k| k.borrow_mut().clear());
+}
+
+/// `expr.sort_key(order)`. SymPy's has `@cacheit`; without it a deep
+/// expression is walked again for each expression around it.
 pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
+    const MOST: usize = 20_000;
+    if order.is_some() || e.args().is_empty() || !crate::ctx::evaluate() {
+        return new_sort_key(e, order);
+    }
+    let at = e.address();
+    if let Some(key) = KEYS.with(|k| k.borrow().get(&at).map(|x| x.1.clone())) {
+        return key;
+    }
+    let key = new_sort_key(e, order);
+    KEYS.with(|k| {
+        let mut k = k.borrow_mut();
+        if k.len() >= MOST {
+            k.clear();
+        }
+        k.insert(at, (e.clone(), key.clone()));
+    });
+    key
+}
+
+fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
     match info(e).sort_key {
         // Number.sort_key: self.class_key(), (0, ()), (), self
         "Number.sort_key" => tup(vec![
@@ -1388,7 +1429,8 @@ pub fn key_eq(a: &SortKey, b: &SortKey) -> bool {
         // tuple_richcompare: different lengths are unequal at once, then
         // items are compared with == until one differs.
         (K::Tuple(x), K::Tuple(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| key_eq(p, q))
+            Rc::ptr_eq(x, y)
+                || x.len() == y.len() && x.iter().zip(y.iter()).all(|(p, q)| key_eq(p, q))
         }
         (K::Str(x), K::Str(y)) => x == y,
         (K::Num(x), K::Num(y)) => x.ptr_eq(y) || numbers::number_eq(x, y),
@@ -1410,7 +1452,7 @@ pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
         (K::Tuple(x), K::Tuple(y)) => {
             // The first index where the items differ decides; if there is
             // none, the shorter tuple is smaller.
-            for (p, q) in x.iter().zip(y) {
+            for (p, q) in x.iter().zip(y.iter()) {
                 if !key_eq(p, q) {
                     return key_lt(p, q);
                 }

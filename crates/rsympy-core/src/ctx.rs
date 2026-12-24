@@ -149,6 +149,7 @@ pub fn reset() {
     crate::compare::clear_sort_keys();
     crate::functions::complexes::clear_parts();
     crate::functions::application::clear_eval_memo();
+    crate::compare::clear_sort_keys();
     crate::series::gruntz::clear_cache();
     crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());

@@ -196,13 +196,13 @@ pub(crate) fn str_of(e: &Expr) -> String {
 fn obj_sort_key(o: &Obj) -> SortKey {
     // (cls_index, 0, item.__class__.__name__), args, S.One.sort_key(), S.One
     let key = |index: i64, class: &str, args: Vec<SortKey>| {
-        SortKey::Tuple(vec![
-            SortKey::Tuple(vec![
+        SortKey::tuple(vec![
+            SortKey::tuple(vec![
                 SortKey::Int(index),
                 SortKey::Int(0),
                 SortKey::Str(class.to_string()),
             ]),
-            SortKey::Tuple(vec![SortKey::Int(args.len() as i64), SortKey::Tuple(args)]),
+            SortKey::tuple(vec![SortKey::Int(args.len() as i64), SortKey::tuple(args)]),
             compare::default_sort_key(&S::one(), None),
             SortKey::Num(S::one()),
         ])

@@ -5,6 +5,7 @@
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::nsimplify::{NsimplifyOptions, nsimplify};
+use crate::parsing::Obj;
 use crate::polyhooks;
 
 /// Whether a class with one of these names is in `e`. (For classes that
