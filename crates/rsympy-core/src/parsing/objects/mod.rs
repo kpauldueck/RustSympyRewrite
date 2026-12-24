@@ -154,6 +154,8 @@ const STATEFUL: &[&str] = &[
     logic::CONTEXT,
     logic::ENCODED_CNF,
     logic::LITERAL,
+    logic::OR,
+    logic::AND,
     logic::PROP_KB,
     unify::COMPOUND,
     unify::VARIABLE,
@@ -414,6 +416,8 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     logic::call(target, args).or_else(|args| unify::call(target, args))
 }
 
+pub(super) use small::kind_dispatcher;
+
 /// `f(*args)` for an object that is called.
 pub(super) fn call(f: &Obj, args: Args) -> Obj {
     if let Some(i) = protocol::handles(f) {
@@ -427,6 +431,11 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
         Obj::MadeClass(_) => return free::make(f, args),
         Obj::Inst(i) if lie::ours(i) => {
             if let Some(v) = lie::call_inst(i, &args) {
+                return v;
+            }
+        }
+        Obj::Inst(i) => {
+            if let Some(v) = small::call_dispatcher(i, &args) {
                 return v;
             }
         }
@@ -938,6 +947,10 @@ pub(super) fn len(o: &Obj) -> Obj {
             Obj::Inst(i) => int(free::len(i) as i64),
             _ => unreachable!(),
         },
+        _ if matches!(o, Obj::Inst(i) if i.is(small::PARTITION)) => match o {
+            Obj::Inst(i) => int(i.args().len() as i64),
+            _ => unreachable!(),
+        },
         _ if matches!(o, Obj::Inst(i) if i.is(CYCLE)) => match o {
             Obj::Inst(i) => int(items(&i.base()).len() as i64),
             _ => unreachable!(),
@@ -1108,6 +1121,11 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
             _ => not_ported("an EPath of no string"),
         },
+        Obj::Inst(i) if i.is(small::GRAY) || i.is(small::SCHUR) => {
+            let args: Vec<String> = i.args().iter().map(|a| py_str(a, false)).collect();
+            format!("{}({})", i.class_name(), args.join(", "))
+        }
+        Obj::Expr(e) => e.to_string(),
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }

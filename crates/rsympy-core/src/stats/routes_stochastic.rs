@@ -1,5 +1,8 @@
 //! What the evaluator sees of `stats::stochastic` (see `parsing::areas`).
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use super::stochastic as st;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -87,6 +90,16 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "StochasticStateSpaceOf" => {
             let [p, states] = args.bind(["process", "state_space"], 2);
             st::state_space_of(&p.expect("required"), &states.expect("required"))
+        }
+        "get_timerv_swaps" => {
+            let [e, condition] = args.bind(["expr", "condition"], 2);
+            let [e, condition] = [e, condition].map(|o| sympify_expr(&o.expect("required")));
+            let (intervals, swaps) = st::timerv_swaps(&e, &condition);
+            let swaps = swaps.into_iter().map(|(a, b)| (expr(a), expr(b)));
+            return Ok(Obj::tuple(vec![
+                Obj::list(exprs(intervals)),
+                Obj::Dict(Rc::new(RefCell::new(swaps.collect()))),
+            ]));
         }
         "StochasticPSpace" => {
             let [sym, process, dist] = args.bind(["sym", "process", "distribution"], 2);

@@ -1681,6 +1681,15 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
                 tc::canonicalize_naive(&g, &d, &v)
             })
         }
+        "_min_dummies" => {
+            let [d, m, indices] = a.bind(["dummies", "sym", "indices"], 3).map(required);
+            let d: Vec<Vec<usize>> = items(&d).iter().map(usizes).collect();
+            let types = items(&m).len();
+            if types > d.len() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
+            points(&tc::min_dummies(&d[..types], &usizes(&indices)))
+        }
         "graph_certificate" => {
             let [g] = a.bind(["gr"], 1);
             let Some(Obj::Dict(d)) = g else {
@@ -2132,4 +2141,47 @@ pub(super) fn py_str(i: &Rc<Instance>) -> Option<String> {
         return Some(format!("Partition({})", blocks.join(", ")));
     }
     i.is(INTEGER_PARTITION).then(|| format!("{:?}", parts(i)))
+}
+
+// ---------------------------------------------------------------------------
+// KindDispatcher
+
+const KIND_DISPATCHER: &str = "sympy.core.kind.KindDispatcher";
+
+/// `Mul._kind_dispatcher` once `sympy.vector` is imported.
+const MUL_KINDS: &str = "New_(1, 'sympy.core.kind.KindDispatcher', None, {'name': 'Mul_kind_dispatcher', 'doc': None, 'commutative': True, \
+    '_dispatcher': New_(2, 'sympy.multipledispatch.dispatcher.Dispatcher', None, {'__name__': 'Mul_kind_dispatcher', 'name': 'Mul_kind_dispatcher', \
+    'funcs': {(sympy.core.kind._NumberKind, sympy.matrices.kind.MatrixKind, ): Closure_(3, 'sympy.matrices.kind', 'num_mat_mul', 0, {}), \
+    (sympy.matrices.kind.MatrixKind, sympy.core.kind._NumberKind, ): Ref_(3), \
+    (sympy.matrices.kind.MatrixKind, sympy.matrices.kind.MatrixKind, ): Closure_(4, 'sympy.matrices.kind', 'mat_mat_mul', 0, {}), \
+    (sympy.core.kind._NumberKind, sympy.vector.kind.VectorKind, ): Closure_(5, 'sympy.vector.kind', 'num_vec_mul', 0, {}), \
+    (sympy.vector.kind.VectorKind, sympy.core.kind._NumberKind, ): Ref_(5)}, \
+    'ordering': [(sympy.vector.kind.VectorKind, sympy.core.kind._NumberKind, ), \
+    (sympy.core.kind._NumberKind, sympy.vector.kind.VectorKind, ), \
+    (sympy.matrices.kind.MatrixKind, sympy.matrices.kind.MatrixKind, ), \
+    (sympy.matrices.kind.MatrixKind, sympy.core.kind._NumberKind, ), \
+    (sympy.core.kind._NumberKind, sympy.matrices.kind.MatrixKind, )], \
+    '_cache': {}, 'doc': None})})";
+
+/// `Mul._kind_dispatcher`.
+pub fn kind_dispatcher(target: &str, name: &str) -> Option<Obj> {
+    ((target, name) == ("sympy.core.mul.Mul", "_kind_dispatcher"))
+        .then(|| crate::testing::parse_object(MUL_KINDS))
+}
+
+/// `dispatcher(*kinds)` of a `KindDispatcher`: that of `Mul`, the only one.
+pub fn call_dispatcher(i: &Instance, args: &Args) -> Option<Obj> {
+    if !i.is(KIND_DISPATCHER) {
+        return None;
+    }
+    args.no_more_keywords();
+    let kinds: Vec<_> = (args.pos.iter())
+        .map(|k| {
+            crate::kind::Kind::from_obj(k).unwrap_or_else(|| {
+                let k = crate::parsing::objects::py_str(k, false);
+                raise(ErrorKind::RuntimeError, format!("{k} is not a kind."))
+            })
+        })
+        .collect();
+    Some(crate::kind::product(kinds).to_obj())
 }

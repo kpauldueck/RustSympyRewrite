@@ -166,7 +166,7 @@ fn pred_to_binrel(pred: &Expr) -> Expr {
 }
 
 /// `extract_pred_from_old_assum(all_exprs)`.
-fn old_assumptions(all_exprs: &[Expr]) -> Vec<Expr> {
+pub fn old_assumptions(all_exprs: &[Expr]) -> Vec<Expr> {
     let yes = Some(true);
     let no = Some(false);
     let mut ret = Vec::new();

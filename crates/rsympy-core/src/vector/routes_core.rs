@@ -519,6 +519,18 @@ fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             expr3(v)
         }
+        "transformation_from_parent_function" => {
+            none(&mut args);
+            let t = coordsys::transformation(this);
+            let index = match (t.cls(), t.name()) {
+                (C::Str, Some("cartesian")) => 0,
+                (C::Str, Some("spherical")) => 1,
+                (C::Str, Some("cylindrical")) => 2,
+                (C::Lambda | C::IdentityFunction, _) => return Ok(Obj::None),
+                _ => not_ported("the function that a rotation and a translation give"),
+            };
+            Closure::object(SYSTEM, INVERSE, index, vec![])
+        }
         "transformation_from_parent" => {
             none(&mut args);
             expr3(coordsys::transformation_from_parent(this))
@@ -838,6 +850,24 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         _ => return None,
     };
     Some(expr(v))
+}
+
+/// The functions `lambda x, y, z: ...` that take a point of the parent to the
+/// predefined systems.
+const SYSTEM: &str = "sympy.vector.coordsysrect";
+const INVERSE: &str = "CoordSys3D._set_inv_trans_equations.<locals>.<lambda>";
+
+/// `f(x, y, z)` of one of them.
+pub(crate) fn call_inverse(f: &Closure, args: &Args) -> Option<Obj> {
+    if (f.module.as_str(), f.name.as_str()) != (SYSTEM, INVERSE) || !args.kw.is_empty() {
+        return None;
+    }
+    let xyz: [Obj; 3] = args.pos.clone().try_into().ok()?;
+    let system = ["cartesian", "spherical", "cylindrical"][usize::try_from(f.index).ok()?];
+    Some(expr3(coordsys::predefined_inverse(
+        system,
+        &xyz.map(|x| sympify_expr(&x)),
+    )))
 }
 
 /// The function that `v.dot(Del())` is, and its answer for `field`.

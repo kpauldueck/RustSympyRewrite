@@ -126,7 +126,6 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         | Py::Kind(_)
         | Py::Array(_) => Obj::Other(o.clone()),
         Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
-        Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
         o => match others::as_builtin(o) {
             Some(o) => obj_from_py(&o),
             None => Obj::Other(o.clone()),
@@ -285,6 +284,9 @@ fn obj_sort_key(o: &Obj) -> SortKey {
 }
 
 fn sort_by_key<T>(v: &[T], key: impl Fn(&T) -> SortKey) -> Vec<&T> {
+    if let [one] = v {
+        return vec![one];
+    }
     let mut keyed: Vec<(SortKey, &T)> = v.iter().map(|x| (key(x), x)).collect();
     compare::py_sort_by(&mut keyed, |a, b| compare::key_lt(&a.0, &b.0));
     keyed.into_iter().map(|(_, x)| x).collect()

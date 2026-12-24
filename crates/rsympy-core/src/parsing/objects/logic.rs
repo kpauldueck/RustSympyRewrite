@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use super::{dict, int, items, required};
-use crate::assumptions::cnf::{Clause, Cnf, EncodedCnf, Literal};
+use crate::assumptions::cnf::{Clause, Cnf, EncodedCnf, Literal, Nnf};
 use crate::assumptions::satask;
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -17,6 +17,8 @@ use crate::relational::CmpOp;
 
 pub(super) const PROP_KB: &str = "sympy.logic.inference.PropKB";
 pub(super) const LITERAL: &str = "sympy.assumptions.cnf.Literal";
+pub(super) const OR: &str = "sympy.assumptions.cnf.OR";
+pub(super) const AND: &str = "sympy.assumptions.cnf.AND";
 pub(super) const CNF: &str = "sympy.assumptions.cnf.CNF";
 pub(super) const ENCODED_CNF: &str = "sympy.assumptions.cnf.EncodedCNF";
 pub(super) const CLASS_FACT_REGISTRY: &str = "sympy.assumptions.sathandlers.ClassFactRegistry";
@@ -61,6 +63,42 @@ fn from_literal(l: &Literal) -> Obj {
         ("is_Not", Obj::Bool(l.is_not)),
     ];
     Obj::Inst(Instance::new(LITERAL, Obj::None, attributes))
+}
+
+/// The `Literal`, `OR` or `AND` of what `to_NNF` gives.
+pub(in crate::parsing) fn from_nnf(n: &Nnf) -> Obj {
+    match n {
+        Nnf::Lit(l) => from_literal(l),
+        Nnf::Or(v) => connective(OR, v.iter().map(from_nnf).collect()),
+        Nnf::And(v) => connective(AND, v.iter().map(from_nnf).collect()),
+    }
+}
+
+/// `OR(*args)` and `AND(*args)`.
+fn connective(class: &str, args: Vec<Obj>) -> Obj {
+    Obj::Inst(Instance::new(
+        class,
+        Obj::None,
+        vec![("_args", Obj::tuple(args))],
+    ))
+}
+
+/// `~o` of a `Literal`, an `OR` or an `AND`.
+fn invert(o: &Obj) -> Obj {
+    match o {
+        Obj::Inst(i) if i.is(OR) || i.is(AND) => {
+            let class = if i.is(OR) { AND } else { OR };
+            connective(class, items(&i.get("_args")).iter().map(invert).collect())
+        }
+        o => from_literal(&literal(o).invert()),
+    }
+}
+
+/// `sorted(o._args, key=str)`.
+fn sorted_args(i: &Instance) -> Vec<Obj> {
+    let mut args = items(&i.get("_args"));
+    args.sort_by_cached_key(str_of);
+    args
 }
 
 pub(in crate::parsing) fn cnf(o: &Obj) -> Cnf {
@@ -142,7 +180,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     is_not: true,
                 }),
                 o @ Obj::Inst(_) => match is_not.truthy() {
-                    true => from_literal(&literal(&o).invert()),
+                    true => invert(&o),
                     false => o,
                 },
                 lit => {
@@ -150,6 +188,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     Obj::Inst(Instance::new(LITERAL, Obj::None, attributes))
                 }
             }
+        }
+        OR | AND => {
+            args.no_more_keywords();
+            connective(target, args.pos)
         }
         CNF => {
             let [clauses] = args.bind(["clauses"], 0);
@@ -249,6 +291,10 @@ pub(super) fn static_method(name: &str, mut args: Args) -> Obj {
 pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj> {
     Some(match (i.path(), name) {
         (path, _) if has_static(path, name) => static_method(name, args),
+        (LITERAL | OR | AND, "__invert__") => {
+            args.bind([], 0);
+            invert(&Obj::Inst(i.clone()))
+        }
         (PROP_KB, "tell") => {
             let [s] = args.bind(["sentence"], 1).map(required);
             tell(i, &s);
@@ -359,6 +405,7 @@ fn clauses_of(c: &Cnf) -> Obj {
 pub(super) fn property(i: &Instance, name: &str) -> Option<Obj> {
     Some(match (i.path(), name) {
         (LITERAL, "arg") => i.get("lit"),
+        (OR | AND, "args") => Obj::list(sorted_args(i)),
         (ENCODED_CNF, "symbols") => i.get("_symbols"),
         (PROP_KB, "clauses") => {
             // list(ordered(self.clauses_))
@@ -370,21 +417,28 @@ pub(super) fn property(i: &Instance, name: &str) -> Option<Obj> {
     })
 }
 
+/// `str(o)`.
+fn str_of(o: &Obj) -> String {
+    let f = crate::parsing::dispatch::object("builtins.str", true);
+    match crate::parsing::dispatch::call(&f, vec![o.clone()], vec![]) {
+        Obj::Str(s) => s.to_string(),
+        _ => type_error("__str__ returned non-string"),
+    }
+}
+
 /// `str(i)`.
 pub(super) fn text(i: &Instance) -> Option<String> {
-    let str_of = |o: &Obj| {
-        let f = crate::parsing::dispatch::object("builtins.str", true);
-        match crate::parsing::dispatch::call(&f, vec![o.clone()], vec![]) {
-            Obj::Str(s) => s.to_string(),
-            _ => type_error("__str__ returned non-string"),
-        }
-    };
     match i.path() {
         LITERAL => Some(format!(
             "Literal({}, {})",
             str_of(&i.get("lit")),
             str_of(&i.get("is_Not"))
         )),
+        OR | AND => {
+            let args: Vec<String> = sorted_args(i).iter().map(str_of).collect();
+            let sign = if i.is(OR) { " | " } else { " & " };
+            Some(format!("({})", args.join(sign)))
+        }
         _ => None,
     }
 }
@@ -394,6 +448,10 @@ pub(super) fn eq(a: &Instance, b: &Instance) -> Option<bool> {
     match a.path() {
         LITERAL => {
             Some(py_eq(&a.get("lit"), &b.get("lit")) && py_eq(&a.get("is_Not"), &b.get("is_Not")))
+        }
+        OR | AND => {
+            let args = |i: &Instance| Obj::list(sorted_args(i));
+            Some(py_eq(&args(a), &args(b)))
         }
         CONTEXT => Some(py_eq(&a.base(), &b.base())),
         _ => None,

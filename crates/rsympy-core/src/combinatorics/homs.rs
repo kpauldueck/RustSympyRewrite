@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 
 use super::coset::{CosetTable, Options};
 use super::fp::{self, FpGroup, FpSubgroup, Order};
@@ -901,7 +901,7 @@ pub fn strong_presentation(g: &Group) -> Gp {
                 }
                 new_rels = Some(vec![rel]);
             } else if orbit_k.len() == 1 {
-                new_rels = Some(verify(&k_s, &k, &phi, &z, alpha));
+                new_rels = Some(relators(verify(&k_s, &k, &phi, &z, alpha)));
             } else if let Some(block) = block_verify(&k_s, &k, alpha) {
                 let t = block_homomorphism(&k_s, &block);
                 let Gp::Perm(codomain) = &t.codomain else {
@@ -931,7 +931,7 @@ pub fn strong_presentation(g: &Group) -> Gp {
                 let image = |g: &P| f.apply(&El::P(g.clone())).p();
                 let k_act = Group::new(k.gens.iter().map(image).collect());
                 let z = image(&z);
-                new_rels = Some(verify(&act, &k_act, &f.compose(&phi), &z, d));
+                new_rels = Some(relators(verify(&act, &k_act, &f.compose(&phi), &z, d)));
             }
             let Some(new) = &new_rels else {
                 raise(
@@ -1003,8 +1003,13 @@ fn block_verify(h: &Group, l: &Group, alpha: usize) -> Option<Vec<usize>> {
     Some(blocks)
 }
 
-/// `H._verify(K, phi, z, alpha)`: the relators.
-fn verify(h: &Group, k: &Group, phi: &Hom, z: &P, alpha: usize) -> Vec<W> {
+fn relators(verified: Result<Vec<W>, P>) -> Vec<W> {
+    verified.unwrap_or_else(|_| not_ported("a presentation whose verification fails"))
+}
+
+/// `H._verify(K, phi, z, alpha)`: the relators, or a permutation that shows
+/// that `K` is not the stabilizer.
+pub fn verify(h: &Group, k: &Group, phi: &Hom, z: &P, alpha: usize) -> Result<Vec<W>, P> {
     let back = |p: &P| phi.invert(&El::P(p.clone())).w();
     let orbit = h.orbit(alpha);
     let zi = gr::inv(z);
@@ -1055,15 +1060,17 @@ fn verify(h: &Group, k: &Group, phi: &Hom, z: &P, alpha: usize) -> Vec<W> {
     }
     let mut rels: Vec<W> = Vec::new();
     // closes the path with what it is in K
-    let close = |rel: W, rels: &mut Vec<W>| {
+    let close = |rel: W, rels: &mut Vec<W>| -> Result<(), P> {
         let perm = phi.apply(&El::W(rel.clone())).p();
         let mut rel = rel;
-        for g in k.generator_product(&perm, true) {
+        let gens = catch_kind(ErrorKind::ValueError, || k.generator_product(&perm, true));
+        for g in gens.ok_or(perm)? {
             rel = free::mul(&rel, &free::inv(&back(&g)));
         }
         if !rels.contains(&rel) {
             rels.push(rel);
         }
+        Ok(())
     };
     for &b in &betas {
         for y in &k.stabilizer(b).gens {
@@ -1072,7 +1079,7 @@ fn verify(h: &Group, k: &Group, phi: &Hom, z: &P, alpha: usize) -> Vec<W> {
                 rel = free::mul(&rel, &back(g));
             }
             rel = free::mul(&rel, &free::inv(&at(&transversal, b)));
-            close(rel, &mut rels);
+            close(rel, &mut rels)?;
         }
     }
     for &gamma in &gammas {
@@ -1080,9 +1087,9 @@ fn verify(h: &Group, k: &Group, phi: &Hom, z: &P, alpha: usize) -> Vec<W> {
         close(
             free::product(&[&at(&transversal, gamma), &back(z), &end]),
             &mut rels,
-        );
+        )?;
     }
-    rels
+    Ok(rels)
 }
 
 // ---------------------------------------------------------------------------

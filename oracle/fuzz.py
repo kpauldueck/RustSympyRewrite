@@ -480,12 +480,27 @@ def imported(line):
     return name, getattr(importlib.import_module(module), member)
 
 
+def ordered(a):
+    """`a` with a list, ordered by the text of the items, for every set in it:
+    the order of a set means nothing."""
+    import sympy
+
+    if type(a) in (set, frozenset):
+        items = sorted(map(ordered, a), key=lambda a: sympy.srepr(a, order="none"))
+        return [type(a).__name__, *items]
+    if type(a) in (list, tuple):
+        return type(a)(map(ordered, a))
+    if type(a) is dict:
+        return {k: ordered(v) for k, v in a.items()}
+    return a
+
+
 def answer(code):
     import sympy
     from exprenc import fresh_state
 
     texts = {
-        "repr": lambda a: sympy.srepr(a, order="none"), "str": sympy.sstr,
+        "repr": lambda a: sympy.srepr(ordered(a), order="none"), "str": sympy.sstr,
         "latex": sympy.latex, "pretty": lambda a: sympy.pretty(a, use_unicode=True),
     }
     signal.signal(signal.SIGALRM, stop)

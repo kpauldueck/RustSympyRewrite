@@ -211,22 +211,15 @@ impl StrPrinter {
                 )
             }
             Obj::Array(a) => a.borrow().text(&|o| self.print_obj(&super::obj_from_py(o))),
-            // _print_DiagramGrid
+            // `DiagramGrid.__str__`: the lists of its objects
             Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
-                let columns = "c".repeat(rows.first().map_or(0, Vec::len));
+                let cell = |c: &Option<Expr>| c.as_ref().map_or("None".into(), |c| self.print(c));
                 let row = |r: &Vec<Option<Expr>>| {
-                    let cell = |c: &Option<Expr>| c.as_ref().map(super::latex::latex);
-                    let cells: Vec<String> = r
-                        .iter()
-                        .map(|c| cell(c).unwrap_or_default() + " ")
-                        .collect();
-                    cells.join("& ")
+                    let cells: Vec<String> = r.iter().map(cell).collect();
+                    format!("[{}]", cells.join(", "))
                 };
                 let rows: Vec<String> = rows.iter().map(row).collect();
-                format!(
-                    "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
-                    rows.join("\\\\\n")
-                )
+                format!("[{}]", rows.join(", "))
             }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
@@ -390,6 +383,23 @@ impl LatexPrinter {
             Obj::Domain(k) => self.latex_domain(k),
             Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
+            // _print_DiagramGrid
+            Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
+                let columns = "c".repeat(rows.first().map_or(0, Vec::len));
+                let row = |r: &Vec<Option<Expr>>| {
+                    let cell = |c: &Option<Expr>| c.as_ref().map(|c| self.print(c));
+                    let cells: Vec<String> = r
+                        .iter()
+                        .map(|c| cell(c).unwrap_or_default() + " ")
+                        .collect();
+                    cells.join("& ")
+                };
+                let rows: Vec<String> = rows.iter().map(row).collect();
+                format!(
+                    "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
+                    rows.join("\\\\\n")
+                )
+            }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_latex", &print)

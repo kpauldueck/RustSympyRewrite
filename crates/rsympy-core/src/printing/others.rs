@@ -263,8 +263,27 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
             let items: Vec<String> = word_items(i).iter().map(print).collect();
             return format!("({})", items.join(", "));
         }
+        // (its argument is a list of ints, or of edges, made an array)
         Obj::Inst(i) if i.class_name() == "Prufer" => {
-            not_ported("ReprPrinter of the arrays of a Prufer")
+            let mut items = i
+                .args()
+                .iter()
+                .flat_map(dispatch::iterate)
+                .collect::<Vec<_>>();
+            let mut shape = vec![Obj::Int(items.len().into())];
+            if matches!(items.first(), Some(Obj::List(_) | Obj::Tuple(_))) {
+                items = items.iter().flat_map(dispatch::iterate).collect();
+                shape.push(Obj::Int(2.into()));
+            }
+            let ints = |v: &[Obj]| {
+                let v: Vec<String> = v
+                    .iter()
+                    .map(|x| format!("Integer({})", sympify_expr(x)))
+                    .collect();
+                format!("Tuple({})", v.join(", "))
+            };
+            let (items, shape) = (ints(&items), ints(&shape));
+            return format!("Prufer(ImmutableDenseNDimArray({items}, {shape}))");
         }
         // (those of these classes with `args`)
         Obj::Inst(i)
