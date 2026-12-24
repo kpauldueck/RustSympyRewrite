@@ -118,7 +118,6 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             None => Obj::Other(o.clone()),
         },
         Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
-        Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
         Py::Array(_)
         | Py::Domain(_)
         | Py::Ring(_)
