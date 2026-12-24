@@ -344,10 +344,15 @@ fn places_obj(v: &[(usize, usize)], shape: Shape) -> Obj {
     Obj::tuple(vec![Obj::tuple(pairs(v)), shape_obj(shape)])
 }
 
+/// Whether SymPy's matrices store elements of this domain.
+pub(super) fn is_plain(m: &DomainMatrix) -> bool {
+    let k = m.domain();
+    k.is_zz() || k.is_qq() || k.is_exraw()
+}
+
 /// `cls._fromrep(rep)`, for a matrix over ZZ, QQ or EXRAW.
 pub(crate) fn from_rep(cls: MatClass, m: &DomainMatrix) -> Mat {
-    let k = m.domain();
-    if !(k.is_zz() || k.is_qq() || k.is_exraw()) {
+    if !is_plain(m) {
         not_ported("a Matrix that stores elements of another domain");
     }
     Mat::from_rep(cls, storage::Sdm::new(m))

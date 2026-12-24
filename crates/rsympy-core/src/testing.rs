@@ -120,7 +120,7 @@ fn node_or_tuple(o: &Obj) -> Option<Expr> {
         });
         return args.collect::<Option<_>>().map(crate::containers::tuple);
     }
-    pyrun::nodes::node(o)
+    pyrun::nodes::node(o).or_else(|| pyrun::nodes::number_node(o))
 }
 
 const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";

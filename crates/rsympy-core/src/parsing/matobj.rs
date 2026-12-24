@@ -19,11 +19,13 @@ use crate::matrices::properties::Ord;
 use crate::matrices::{Mat, MatClass, expressions as mex, reductions, sdm, simp, special};
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::matrices::DomainMatrix;
 
 use super::ast::Kind;
 use super::calls;
 use super::domainmatrix;
 use super::eval::{self, Args, index, py_eq, sympify_expr, sympify_strict, type_error, type_name};
+use super::instance::Instance;
 use super::matobj_more as more;
 use super::namespace::{NsEntry, NsKind};
 use super::protocol::{self, ObjectArea};
@@ -67,6 +69,23 @@ pub fn wrap(m: Mat) -> Obj {
     }
 }
 
+/// An immutable matrix whose `_rep` is over another domain than ZZ, QQ and
+/// EXRAW: only its attributes can be asked for.
+fn other_domain(cls: MatClass, rep: &DomainMatrix) -> Obj {
+    let m = domainmatrix::from_rep(cls, &rep.to_sympy()).to_expr();
+    let size = |n: usize| Obj::Int(n.into());
+    let (rows, cols) = rep.shape();
+    Obj::Inst(Instance::new(
+        class_path(cls),
+        Obj::tuple(m.args().iter().cloned().map(Obj::Expr).collect()),
+        vec![
+            ("_rows", size(rows)),
+            ("_cols", size(cols)),
+            ("_rep", domainmatrix::wrap(rep.clone())),
+        ],
+    ))
+}
+
 /// The matrix, if `o` is an explicit one.
 pub fn matrix(o: &Obj) -> Option<Mat> {
     match o {
@@ -106,15 +125,7 @@ pub(super) fn op_priority(cls: MatClass) -> f64 {
 
 /// The object of a matrix class.
 pub(super) fn class_obj(cls: MatClass) -> Obj {
-    super::dispatch::object(
-        match cls {
-            MatClass::Dense => "sympy.matrices.dense.MutableDenseMatrix",
-            MatClass::ImmutableDense => "sympy.matrices.immutable.ImmutableDenseMatrix",
-            MatClass::Sparse => "sympy.matrices.sparse.MutableSparseMatrix",
-            MatClass::ImmutableSparse => "sympy.matrices.immutable.ImmutableSparseMatrix",
-        },
-        true,
-    )
+    super::dispatch::object(class_path(cls), true)
 }
 
 /// `isinstance(o, class)` where one of the two is about matrices; `None`
@@ -874,6 +885,9 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         "_fromrep" => {
             let [rep] = args.bind(["rep"], 1);
             match domainmatrix::domain_matrix(&required(rep)) {
+                Some(rep) if !cls.is_mutable() && !domainmatrix::is_plain(&rep) => {
+                    other_domain(cls, &rep)
+                }
                 Some(rep) => wrap(domainmatrix::from_rep(cls, &rep)),
                 None => not_ported("_fromrep of another object"),
             }
@@ -1448,11 +1462,13 @@ fn is_missing(cls: MatClass, name: &str) -> bool {
         || name == "_mat" && cls.is_sparse()
 }
 
-/// The dotted name of a mutable class.
+/// The dotted name of the class.
 fn class_path(cls: MatClass) -> &'static str {
     match cls {
         MatClass::Dense => "sympy.matrices.dense.MutableDenseMatrix",
-        _ => "sympy.matrices.sparse.MutableSparseMatrix",
+        MatClass::ImmutableDense => "sympy.matrices.immutable.ImmutableDenseMatrix",
+        MatClass::Sparse => "sympy.matrices.sparse.MutableSparseMatrix",
+        MatClass::ImmutableSparse => "sympy.matrices.immutable.ImmutableSparseMatrix",
     }
 }
 

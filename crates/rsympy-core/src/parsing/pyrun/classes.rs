@@ -988,6 +988,11 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return None;
     }
+    if op == Kind::Pow
+        && let Some(v) = derived::power_operand(a, b)
+    {
+        return Some(v);
+    }
     let name = operator_name(op);
     let (left, right) = (format!("__{name}__"), format!("__r{name}__"));
     if values::goes_first(a, b, &right)

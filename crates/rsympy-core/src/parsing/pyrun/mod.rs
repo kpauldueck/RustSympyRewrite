@@ -46,7 +46,7 @@ pub(crate) static AREA: Area = Area {
     attribute: nodes::attribute,
     sympystr: nodes::sympystr,
     latex: nodes::latex,
-    unary: classes::unary,
+    unary: |op, a| nodes::unary(op, a).or_else(|| classes::unary(op, a)),
     eq: nodes::eq,
     subscript: classes::subscript,
     contains: classes::contains,

@@ -21,7 +21,7 @@ use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PrinterObj};
 
 use super::classes::{self, PyClass};
-use super::{Native, PyObj, multidispatch};
+use super::{Native, PyObj, multidispatch, nodes};
 
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
@@ -643,6 +643,22 @@ fn kept_in_sum(op: Kind, number_is_left: bool, other: &Obj) -> bool {
     }
 }
 
+/// The value of an object of a class derived from `Integer` that leaves
+/// `==` to it.
+pub(super) fn integer_value(o: &Obj) -> Option<Int> {
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    let c = classes::class_of(o)?;
+    if base(&c) != Some(INTEGER) || classes::own_attribute(&c, "__eq__").is_some() {
+        return None;
+    }
+    match i.find("p") {
+        Some(Obj::Int(p)) => Some(p),
+        _ => None,
+    }
+}
+
 /// What the operator `op` of a plain expression makes of an object of a
 /// class derived from `Integer`: `None` if its reflected operator is asked.
 /// (`Err`: not known.)
@@ -658,6 +674,16 @@ pub(super) fn operand(op: Kind, o: &Obj, other: &Obj) -> Result<Option<Obj>, ()>
         return Err(());
     }
     integer(op, o).map(Some).ok_or(())
+}
+
+/// `x**number` with an object of a class derived from `Integer` that does
+/// not come first by its priority.
+pub(super) fn power_operand(a: &Obj, b: &Obj) -> Option<Obj> {
+    let c = classes::class_of(b)?;
+    let first = classes::class_of(a).is_some() || base(&c) != Some(INTEGER) || priority(&c) > 10.0;
+    (!first)
+        .then(|| nodes::held_binop(Kind::Pow, a, b))
+        .flatten()
 }
 
 /// The number: the arithmetic of `Integer` makes a plain one of it, except
@@ -709,6 +735,13 @@ fn by_priority(name: &str, f: &Obj, me: &Obj, other: &Obj) -> Obj {
                         .iter()
                         .find(|(n, _)| *n == name)
                         .unwrap_or_else(|| not_ported(format!("{name} by priority")));
+                    let (left, right) = match name.starts_with("__r") {
+                        true => (me, other),
+                        false => (other, me),
+                    };
+                    if let Some(v) = nodes::held_binop(*op, left, right) {
+                        return v;
+                    }
                     if kept_in_sum(*op, name.starts_with("__r"), other) {
                         not_ported("a sum that holds a number of Python code's class");
                     }
