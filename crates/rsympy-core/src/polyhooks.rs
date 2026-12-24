@@ -27,7 +27,6 @@ use crate::polys::polyroots::{self, RootsOptions};
 use crate::polys::{PolyOr, numberfields, polytools, rationaltools};
 use crate::py::PyDict;
 use crate::testing;
-use crate::traversal::{Keys, preorder_traversal};
 
 // ---------------------------------------------------------------------------
 // recorded answers
