@@ -104,7 +104,7 @@ impl Ctx {
         self.contexts(rule).collect()
     }
 
-    fn contexts<'a, 'b>(&'a self, rule: &'b str) -> impl Iterator<Item = &'a Ctx> {
+    fn contexts<'a>(&'a self, rule: &str) -> impl Iterator<Item = &'a Ctx> {
         self.children.iter().filter_map(move |c| match c {
             Node::Ctx(c) if c.rule == rule => Some(c),
             _ => None,
