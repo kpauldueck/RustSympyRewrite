@@ -23,7 +23,10 @@ use crate::symbol::symbol;
 
 /// `dynamicsymbols._t`.
 fn time() -> Expr {
-    symbol("t")
+    match super::functions::time() {
+        Obj::Expr(t) => t,
+        _ => not_ported("printing with this dynamicsymbols._t"),
+    }
 }
 
 /// `isinstance(type(e), UndefinedFunction)`.
@@ -149,6 +152,19 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
             let text = StrPrinter::vector(settings, false).print_obj(&printed(args));
             if text != "None" {
                 crate::ctx::print_out(&text);
+            }
+            return Some(Obj::None);
+        }
+        "init_vprinting" => {
+            // (`sys.displayhook` is all that changes)
+            let pretty = args
+                .take("pretty_print")
+                .or_else(|| args.pos.first().cloned());
+            if !args.kw.is_empty()
+                || args.pos.len() > 1
+                || !matches!(pretty, Some(Obj::Bool(false)))
+            {
+                not_ported("init_vprinting with these arguments");
             }
             return Some(Obj::None);
         }

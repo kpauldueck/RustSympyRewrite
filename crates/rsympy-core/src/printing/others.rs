@@ -156,7 +156,10 @@ fn python_text(o: &Obj) -> String {
     }
     match o {
         Obj::Kind(k) => k.to_string(),
-        Obj::Entry(e) if e.kind == NsKind::Type => format!("<class '{}'>", e.target),
+        Obj::Entry(e) if e.kind == NsKind::Type => {
+            let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
+            format!("<class '{name}'>")
+        }
         Obj::Entry(_) => not_ported("printing a function"),
         o => crate::physics::py::str(o),
     }

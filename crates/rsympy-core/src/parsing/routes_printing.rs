@@ -553,8 +553,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.print_mathml" | "sympy.printing.mathml.print_mathml" => {
             let (expr, presentation) = mathml_arguments(&mut args);
             let settings = settings_of(args.kw);
-            // (what it writes to `sys.stdout` goes nowhere here)
-            pretty_mathml(&sympify(&expr), presentation, &settings);
+            crate::ctx::print_out(&pretty_mathml(&sympify(&expr), presentation, &settings));
             Obj::None
         }
         "sympy.printing.mathml.MathMLPrinter" => {

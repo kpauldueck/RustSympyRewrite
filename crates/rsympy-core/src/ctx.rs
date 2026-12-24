@@ -212,6 +212,7 @@ pub fn reset() {
     crate::parsing::instance::reset();
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
+    crate::physics::vector::functions::reset();
     crate::integrals::manual::reset();
 }
 

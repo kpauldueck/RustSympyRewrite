@@ -1208,6 +1208,23 @@ pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
     Code(Scope::of_eval(names)).eval(n)
 }
 
+thread_local! {
+    /// What `var` bound since a [`Session`] looked.
+    static INJECTED: RefCell<Vec<(String, Obj)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `sympy.var`: binds these in the module that calls it.
+pub(in crate::parsing) fn inject(symbols: &Obj) {
+    let name = match symbols {
+        Obj::Expr(e) => e.name().map(str::to_string),
+        Obj::UndefFunction(f) => Some(f.name.to_string()),
+        many => return items(many).for_each(|o| inject(&o)),
+    };
+    if let Some(name) = name {
+        INJECTED.with_borrow_mut(|v| v.push((name, symbols.clone())));
+    }
+}
+
 /// Statements that run one after the other, as at Python's prompt.
 pub struct Session {
     code: Code,
@@ -1258,6 +1275,9 @@ impl Session {
                     None
                 }
             });
+            for (name, o) in INJECTED.take() {
+                self.bind(&name, o);
+            }
             let mut found = Found::default();
             body.iter().for_each(|s| found.node(s));
             body.iter().for_each(|s| changed(s, &mut found.assigned));
@@ -1574,6 +1594,7 @@ impl Code {
             }
             Kind::Raise => self.raise(&node),
             Kind::Try => return self.try_(&node),
+            Kind::With => return self.with(&node.children("items"), &node.children("body")),
             Kind::Assert => {
                 if !self.eval(&node.child("test")).truthy() {
                     raise(ErrorKind::AssertionError, "");
@@ -1770,6 +1791,49 @@ impl Code {
                 None if v.is_type() => not_ported("raising an exception of this class"),
                 None => type_error("exceptions must derive from BaseException"),
             },
+        }
+    }
+
+    /// `with`, for the context managers of SymPy.
+    fn with(&mut self, managers: &[N], body: &[N]) -> Flow {
+        let [first, rest @ ..] = managers else {
+            return self.block(body);
+        };
+        let first = first.borrow();
+        let call = first.child("context_expr");
+        let call = call.borrow();
+        if first.get("optional_vars").node().is_some() || call.kind != Kind::Call {
+            not_ported("this with statement");
+        }
+        let manager = self.eval(&call.child("func"));
+        let Obj::Entry(manager) = &manager else {
+            not_ported("this with statement");
+        };
+        let mut args = vec![];
+        for a in call.children("args") {
+            match ast::kind(&a) {
+                Kind::Starred => args.extend(items(&self.eval(&a.borrow().child("value")))),
+                _ => args.push(self.eval(&a)),
+            }
+        }
+        let flag = || args.first().is_none_or(Obj::truthy);
+        let mut run = || self.with(rest, body);
+        match manager.target {
+            "sympy.assumptions.assume.assuming" => {
+                let facts = args.iter().map(eval::sympify_expr).collect();
+                crate::assumptions::assuming(facts, run)
+            }
+            "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
+            "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
+            "sympy.core.parameters._exp_is_pow" => crate::ctx::with_exp_is_pow(flag(), run),
+            // (rsympy has no warnings)
+            "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
+            "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
+                Ok(_) => not_ported("sympy.testing.pytest.Failed"),
+                Err(e) if is_caught(&e, &args[0]) => Flow::Next,
+                Err(e) => reraise(e),
+            },
+            name => not_ported(format!("with {name}")),
         }
     }
 

@@ -1117,7 +1117,10 @@ impl LatexPrinter {
                 Some(c) => printers::text(&c.0, x, None, &|o| self.print_obj(o))
                     .expect("an object of Python code's class"),
                 None if printers::is_unknown(printers::LATEX, "_latex", x) => self.print_other(x),
-                None => not_ported("LatexPrinter for an object of Python code's class"),
+                None => match crate::parsing::pyrun::nodes::node(x) {
+                    Some(e) => self.print(&e),
+                    None => not_ported("LatexPrinter for an object of Python code's class"),
+                },
             },
             // _print_FunctionClass
             Obj::Other(crate::parsing::Obj::Run(c)) => {

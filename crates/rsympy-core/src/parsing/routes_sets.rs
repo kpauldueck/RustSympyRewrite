@@ -473,7 +473,7 @@ fn has_tuples(e: &Expr) -> bool {
 }
 
 /// `iter(e)`.
-pub(super) fn iterate(e: &Expr) -> impl Iterator<Item = Obj> {
+pub(super) fn iterate(e: &Expr) -> impl Iterator<Item = Obj> + use<> {
     let set = e.clone();
     iter::iter(e).map(move |x| item(&set, x))
 }

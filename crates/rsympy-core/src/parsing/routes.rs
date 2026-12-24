@@ -624,6 +624,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.numbers.all_close" => crate::comp::all_close(args),
         // ---------------------------------------------- sympy.core.symbol
         "sympy.core.symbol.symbols" => symbols(args),
+        "sympy.core.symbol.var" => {
+            let o = symbols(args);
+            super::pyrun::inject(&o);
+            o
+        }
         "sympy.core.function.WildFunction"
             if matches!(
                 (args.pos.as_slice(), args.kw.is_empty()),

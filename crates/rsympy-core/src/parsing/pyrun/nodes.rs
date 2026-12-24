@@ -14,7 +14,7 @@ use std::sync::Arc;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, PythonObject, SymbolExtra, WildProperty};
 use crate::facts::{Fact, Kb};
-use crate::functions::{self, FunctionClass, Head, Nargs};
+use crate::functions::{self, FunctionClass, Head, Hints, Nargs};
 use crate::generated::{ALL_FACTS, ClassId as C};
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, Args};
@@ -429,6 +429,23 @@ impl Head for PythonObject {
                 format!("'{}' object has no attribute 'inverse'", self.name),
             ),
             None => functions::head(self.base).inverse(e, argindex),
+        }
+    }
+
+    fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> Option<(Expr, Expr)> {
+        if !has_own(e, "as_real_imag") {
+            return match self.is_plain_function() {
+                true => crate::complexparts::expr_as_real_imag(e, hints),
+                false => functions::head(self.base).as_real_imag(e, deep, hints),
+            };
+        }
+        let args = vec![Obj::Bool(deep)];
+        let v = crate::parsing::areas::overridden(e, "as_real_imag", args, hints)?;
+        match v {
+            Obj::Tuple(t) if t.len() == 2 => {
+                Some((eval::sympify_expr(&t[0]), eval::sympify_expr(&t[1])))
+            }
+            _ => not_ported("an as_real_imag that gives no pair"),
         }
     }
 

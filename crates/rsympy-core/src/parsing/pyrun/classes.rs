@@ -20,6 +20,7 @@ use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::protocol;
 use crate::parsing::pyobj::Obj;
+use crate::physics::vector::functions;
 use crate::relational::CmpOp;
 
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
@@ -427,6 +428,9 @@ fn defines(class: &Obj, name: &str) -> bool {
     let Obj::Entry(e) = class else {
         return true;
     };
+    if e.target == "abc.ABC" {
+        return false;
+    }
     match crate::parsing::members::is_known(e.target) {
         true => {
             crate::parsing::members::owner(e.target, name).is_some_and(|c| c != "builtins.object")
@@ -723,6 +727,9 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
+        Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
+            functions::set_time(v);
+        }
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)
