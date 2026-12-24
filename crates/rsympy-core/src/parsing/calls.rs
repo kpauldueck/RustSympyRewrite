@@ -27,6 +27,7 @@ use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIB
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_gaps;
+use super::routes_hooks;
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -98,6 +99,11 @@ pub(crate) fn check_attribute(e: &Expr, name: &str) {
 pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if name == "name" && e.is_a(Tag::AppliedUndef) {
         return Obj::str(e.class_name()); // set on each undefined function
+    }
+    if name == "nargs"
+        && let Some(v) = routes_hooks::attribute(e, name)
+    {
+        return v; // (Application.__new__ sets it)
     }
     if e.is_a(Tag::AppliedUndef)
         && let Some(u) = e.undef_data()

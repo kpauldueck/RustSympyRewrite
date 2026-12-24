@@ -708,6 +708,10 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => out.push_str("sympy.S"),
+        Obj::Entry(e) if e.target == "sympy.core.basic.Basic.__new__" => {
+            let new = super::strategies::shared("sympy.core.basic", "Basic.__new__", 0);
+            write(out, &new.expect("known"));
+        }
         Obj::Entry(e)
             if ["sympy.", "builtins.", "numpy."]
                 .iter()

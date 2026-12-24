@@ -1555,7 +1555,9 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
 /// `evalf(x, prec, options)`: evaluates `x` to a binary precision of
 /// `prec`.
 pub fn evalf_(x: &Expr, prec: i64, options: &mut Options) -> Res {
-    let mut r = match table(x, prec, options) {
+    // (`evalf_table` has the types themselves, not what derives from them)
+    let known = (x.python().is_none()).then(|| table(x, prec, options));
+    let mut r = match known.flatten() {
         Some(r) => r,
         None => fallback(x, prec, options),
     };

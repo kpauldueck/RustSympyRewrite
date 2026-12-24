@@ -214,8 +214,15 @@ pub(in crate::parsing) fn own_call(e: &Expr, name: &str, args: Vec<Obj>) -> Opti
     })
 }
 
+/// `e.name(*args, **kwargs)`, which Python code defines and gives an
+/// expression.
+pub(crate) fn own_method(e: &Expr, name: &str, args: Vec<Obj>, kw: Vec<(String, Obj)>) -> Expr {
+    let f = object(e).and_then(|o| classes::attribute(&o, name));
+    eval::sympify_expr(&eval::call(&f.expect("asked before"), args, kw))
+}
+
 /// The same for a method that gives an expression or `None`.
-fn own_expr(e: &Expr, name: &str, args: Vec<Obj>) -> Option<Option<Expr>> {
+pub(crate) fn own_expr(e: &Expr, name: &str, args: Vec<Obj>) -> Option<Option<Expr>> {
     own_call(e, name, args).map(|v| match v {
         Obj::None => None,
         v => Some(eval::sympify_expr(&v)),
@@ -247,6 +254,10 @@ impl Head for PythonObject {
 
     fn instance_nargs(&self) -> Nargs {
         self.nargs()
+    }
+
+    fn class_key(&self) -> (i32, i32, String) {
+        functions::application::function_class_key(&self.name, &self.nargs())
     }
 
     fn new(&self, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {

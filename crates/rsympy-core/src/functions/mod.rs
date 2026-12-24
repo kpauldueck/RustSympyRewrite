@@ -894,6 +894,12 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
 /// `e._eval_evalf(prec)` for any expression: the head's for applied
 /// functions and `Lambda`, `core.evalf`'s otherwise.
 pub fn eval_evalf_of(e: &Expr, prec: i64) -> Option<Expr> {
+    if e.python().is_some() {
+        let prec = crate::parsing::Obj::Int(prec.into());
+        if let Some(v) = crate::parsing::pyrun::nodes::own_expr(e, "_eval_evalf", vec![prec]) {
+            return v;
+        }
+    }
     if e.is_a(Tag::Application) {
         return head_of(e).eval_evalf(e, prec);
     }

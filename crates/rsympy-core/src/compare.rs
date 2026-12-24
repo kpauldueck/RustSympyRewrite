@@ -1100,8 +1100,10 @@ fn class_rank(n: &str) -> Option<usize> {
 
 /// `_cmp_name(a.__class__, b.__class__)`.
 fn cmp_class(a: &Expr, b: &Expr) -> Ordering {
-    // (an applied undefined function has the name the user gave it)
-    if a.is_cls(C::AppliedUndef) || b.is_cls(C::AppliedUndef) {
+    // (an applied undefined function has the name the user gave it, and a class
+    // of Python code its own)
+    let named = |e: &Expr| e.is_cls(C::AppliedUndef) || e.python().is_some();
+    if named(a) || named(b) {
         return cmp_name(a.class_name(), b.class_name());
     } else if a.cls() == b.cls() {
         return Ordering::Equal;
@@ -1170,7 +1172,10 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         return crate::functions::head_of(e).class_key();
     }
     let (a, b, n) = info(e).class_key;
-    let n = if e.is_cls(C::Adjoint) {
+    if e.python().is_some() && e.is_a(Tag::Function) {
+        return crate::functions::head_of(e).class_key();
+    }
+    let n = if e.is_cls(C::Adjoint) || e.python().is_some() {
         e.class_name()
     } else {
         n
