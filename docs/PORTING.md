@@ -109,7 +109,7 @@ the recordings (`sympy.vector.point.Point(...)`) and found by that path.
 Python attributes that are neither args nor part of the hash are `Data::Attrs`
 (`Expr::make_with_attrs`, `Expr::attr`).
 
-The printers ask the hooks `sympystr`, `sympyrepr` and `latex` first;
+The printers ask the hooks `sympystr`, `sympyrepr`, `latex` and `pretty` first;
 `text` answers `str()`/`repr()` for a class with its own `__str__`. What SymPy
 registers in `Basic._constructor_postprocessor_mapping` goes in `MAPPING` of
 `postprocess.rs`.

@@ -1473,7 +1473,7 @@ const ELEMENTWISE: [&str; 14] = [
     "together",
 ];
 
-const METHODS: [&str; 120] = [
+const METHODS: [&str; 122] = [
     "LDLdecomposition",
     "LDLsolve",
     "LUdecomposition",
@@ -1522,6 +1522,8 @@ const METHODS: [&str; 120] = [
     "diff",
     "dot",
     "echelon_form",
+    "eigenvals",
+    "eigenvects",
     "elementary_col_op",
     "elementary_row_op",
     "equals",
@@ -2569,6 +2571,33 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             } else {
                 m.columnspace()
             })
+        }
+        "eigenvals" => {
+            let [incomplete, simplify, list, rational] = args.bind(
+                ["error_when_incomplete", "simplify", "multiple", "rational"],
+                0,
+            );
+            let set = |o: &Option<Obj>| o.as_ref().is_some_and(Obj::truthy);
+            if set(&simplify) || incomplete.is_some() || rational.is_some() {
+                not_ported("eigenvals with these arguments");
+            }
+            if set(&list) {
+                return Obj::list(m.eigenvals_list().into_iter().map(Obj::Expr).collect());
+            }
+            let items = m.eigenvals();
+            let items = items
+                .iter()
+                .map(|(k, n)| (Obj::Expr(k.clone()), Obj::Int((*n).into())));
+            Obj::dict(items.collect())
+        }
+        "eigenvects" => {
+            if !args.pos.is_empty() || !args.kw.is_empty() {
+                not_ported("eigenvects with arguments");
+            }
+            let triple = |(val, n, v): (Expr, i64, Vec<Mat>)| {
+                Obj::tuple(vec![Obj::Expr(val), Obj::Int(n.into()), mats(v)])
+            };
+            Obj::list(m.eigenvects().into_iter().map(triple).collect())
         }
         "nullspace" => {
             let [simplify, z] = args.bind(["simplify", "iszerofunc"], 0);

@@ -131,8 +131,8 @@ fn entropy(density: &Obj) -> Obj {
     let m = represented(density);
     if super::is_matrix(&m) {
         // expand(-sum(e*log(e) for e in eigvals)), in the order of the dict
-        let eigenvals = crate::parsing::eval::getattr(&m, "eigenvals");
-        let Obj::Dict(d) = crate::parsing::eval::call(&eigenvals, vec![], vec![]) else {
+        let eigenvals = crate::parsing::dispatch::method(&m, "eigenvals", vec![], vec![]);
+        let Obj::Dict(d) = eigenvals else {
             not_ported("eigenvals of this matrix");
         };
         let sum = d

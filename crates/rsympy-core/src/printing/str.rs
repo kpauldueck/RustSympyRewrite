@@ -312,6 +312,7 @@ impl StrPrinter {
             "_print_Wild" => self.print_Wild(e),
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
             "_print_BooleanFalse" => self.print_BooleanFalse(e),
+            "_print_Tr" => format!("Tr({})", self.print(e.arg(0))),
             "_print_Str" => self.print_Str(e),
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");

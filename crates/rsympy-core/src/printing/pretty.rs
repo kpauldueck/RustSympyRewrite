@@ -308,6 +308,7 @@ impl PrettyPrinter {
             "_print_GoldenRatio" => self.print_constant("phi", "GoldenRatio"),
             "_print_EulerGamma" => self.print_constant("gamma", "EulerGamma"),
             "_print_Catalan" => Pict::from("G"),
+            "_print_Tr" => row!["Tr(", self.print(e.arg(0)), ")"],
             "_print_Str" => Pict::from(e.name().expect("a Str")),
             "_print_Rational" => self.print_Rational(e),
             "_print_Exp1" => Pict::from(sym.atom_or("Exp1", "e")),
