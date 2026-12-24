@@ -270,6 +270,17 @@ impl StrPrinter {
             "_print_GoldenRatio" => self.print_GoldenRatio(e),
             "_print_TribonacciConstant" => self.print_TribonacciConstant(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_Object" => format!("Object(\"{}\")", e.name().expect("an Object")),
+            "_print_IdentityMorphism" => format!("IdentityMorphism({})", e.arg(0)),
+            "_print_NamedMorphism" => format!(
+                "NamedMorphism({}, {}, \"{}\")",
+                e.arg(0),
+                e.arg(1),
+                e.arg(2).name().expect("a Str")
+            ),
+            "_print_Category" => {
+                format!("Category(\"{}\")", e.arg(0).name().expect("a Str"))
+            }
             "_print_Dummy" => self.print_Dummy(e),
             "_print_Wild" => self.print_Wild(e),
             "_print_BooleanTrue" => self.print_BooleanTrue(e),

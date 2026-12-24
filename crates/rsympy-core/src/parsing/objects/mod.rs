@@ -47,6 +47,9 @@ pub(super) const PLAIN: &[&str] = &[
     small::SCHUR,
 ];
 
+/// A number of mpmath, with its `_mpf_`.
+pub(super) const MPF: &str = "mpmath.ctx_mp_python.mpf";
+
 /// Arrays, which only `Prufer` holds here: their items and shape.
 pub(super) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
 
@@ -86,6 +89,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
+        || crate::categories::grids::CLASSES.contains(&path)
         || arrays::OURS.contains(&path)
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
@@ -414,6 +418,9 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
 
 /// `o[i] = v`, if the object can do it.
 pub(super) fn set_subscript(o: &Obj, i: &Obj, v: &Obj) -> bool {
+    if super::areas::set_subscript(o, i, v) {
+        return true;
+    }
     if global(o) == Some("FactorCache") {
         nt::cache_set(i, v);
         return true;
@@ -496,6 +503,15 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         }
         if is_basic(&x.path()) && PLAIN.contains(&x.path().as_str()) {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
+        }
+    }
+    // Compound.__eq__, Variable.__eq__: `type(self) is type(other) and ...`
+    for (x, y) in [(a, b), (b, a)] {
+        if let Obj::Inst(x) = x
+            && unify::ours(x)
+            && !matches!(y, Obj::Inst(_))
+        {
+            return false;
         }
     }
     // Basic.__eq__ and PermutationGroup.__eq__ of a number, string or None

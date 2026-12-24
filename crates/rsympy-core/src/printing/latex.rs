@@ -16,6 +16,7 @@ use super::precedence::{
 };
 use super::str::FullPrec;
 use super::{Obj, items, neg, py_int_str, sorted_keys, sorted_objs, str_of};
+use crate::categories::baseclasses as categories;
 use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -481,6 +482,32 @@ impl LatexPrinter {
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_Object" => self.symbol_named(e.name().expect("an Object")),
+            "_print_NamedMorphism" => self.print_NamedMorphism(e, categories::name(e)),
+            "_print_IdentityMorphism" => self.print_NamedMorphism(e, "id"),
+            "_print_CompositeMorphism" => {
+                let components = categories::components(e).iter().rev();
+                let names: Vec<String> = components
+                    .map(|m| self.symbol_named(categories::name(m)))
+                    .collect();
+                format!("{}:{}", names.join("\\circ "), self.print_Morphism(e))
+            }
+            "_print_Category" => {
+                let name = e.arg(0).name().expect("a Str");
+                format!(r"\mathbf{{{}}}", self.symbol_named(name))
+            }
+            "_print_Diagram" => {
+                let (premises, conclusions) = (categories::premises(e), categories::conclusions(e));
+                if premises.args().is_empty() {
+                    return self.print(&s::empty_set());
+                }
+                let mut tex = self.print(premises);
+                if !conclusions.args().is_empty() {
+                    tex += r"\Longrightarrow ";
+                    tex += &self.print(conclusions);
+                }
+                tex
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 if self.settings.perm_cyclic {
@@ -960,6 +987,26 @@ impl LatexPrinter {
         } else {
             comma(&str_real)
         }
+    }
+
+    /// `self._print(Symbol(name))`.
+    fn symbol_named(&self, name: &str) -> String {
+        self.print(&crate::symbol::symbol(name))
+    }
+
+    /// `_print_Morphism`.
+    fn print_Morphism(&self, m: &Expr) -> String {
+        let (domain, codomain) = (categories::domain(m), categories::codomain(m));
+        format!(
+            r"{}\rightarrow {}",
+            self.print(&domain),
+            self.print(&codomain)
+        )
+    }
+
+    /// `_print_NamedMorphism`.
+    fn print_NamedMorphism(&self, m: &Expr, name: &str) -> String {
+        format!("{}:{}", self.symbol_named(name), self.print_Morphism(m))
     }
 
     /// `_print_Symbol`.

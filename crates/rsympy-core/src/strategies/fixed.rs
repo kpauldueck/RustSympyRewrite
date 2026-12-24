@@ -1,5 +1,6 @@
-//! The part of `sympy.strategies` that `fu` uses: a tree of rules run
-//! greedily (`strategies.tree.greedy`, `strategies.core.identity`).
+//! Trees of rules that are plain functions, run greedily with an objective
+//! that is only borrowed: what `simplify.fu` needs of `strategies.tree` and
+//! `strategies.core`.
 //!
 //! `debug` is not here: SymPy wraps rules in it only under `SYMPY_DEBUG`,
 //! to log them, and it never changes a result.

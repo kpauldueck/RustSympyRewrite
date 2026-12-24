@@ -3122,6 +3122,62 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // CategoryClass
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CategoryObject
+    PrintInfo {
+        repr_print: "_print_Symbol",
+        latex_print: "_print_Object",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // NamedMorphism
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_NamedMorphism",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IdentityMorphism
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_IdentityMorphism",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CompositeMorphism
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_CompositeMorphism",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Category
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Category",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Diagram
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Diagram",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // Expm1
     PrintInfo {
         repr_print: "_print_Function",
