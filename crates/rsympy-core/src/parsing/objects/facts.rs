@@ -652,6 +652,214 @@ fn fact_rules(rules: &Obj) -> Obj {
     Obj::Inst(Instance::new(RULES, Obj::None, attributes))
 }
 
+/// The rules of `_generate_assumption_rules()`.
+const ASSUMPTIONS: &str = "\
+integer        ->  rational
+rational       ->  real
+rational       ->  algebraic
+algebraic      ->  complex
+transcendental ==  complex & !algebraic
+real           ->  hermitian
+imaginary      ->  complex
+imaginary      ->  antihermitian
+extended_real  ->  commutative
+complex        ->  commutative
+complex        ->  finite
+odd            ==  integer & !even
+even           ==  integer & !odd
+real           ->  complex
+extended_real  ->  real | infinite
+real           ==  extended_real & finite
+extended_real        ==  extended_negative | zero | extended_positive
+extended_negative    ==  extended_nonpositive & extended_nonzero
+extended_positive    ==  extended_nonnegative & extended_nonzero
+extended_nonpositive ==  extended_real & !extended_positive
+extended_nonnegative ==  extended_real & !extended_negative
+real           ==  negative | zero | positive
+negative       ==  nonpositive & nonzero
+positive       ==  nonnegative & nonzero
+nonpositive    ==  real & !positive
+nonnegative    ==  real & !negative
+positive       ==  extended_positive & finite
+negative       ==  extended_negative & finite
+nonpositive    ==  extended_nonpositive & finite
+nonnegative    ==  extended_nonnegative & finite
+nonzero        ==  extended_nonzero & finite
+zero           ->  even & finite
+zero           ==  extended_nonnegative & extended_nonpositive
+zero           ==  nonnegative & nonpositive
+nonzero        ->  real
+prime          ->  integer & positive
+composite      ->  integer & positive & !prime
+!composite     ->  !positive | !even | prime
+irrational     ==  real & !rational
+imaginary      ->  !extended_real
+infinite       ==  !finite
+noninteger     ==  extended_real & !integer
+extended_nonzero == extended_real & !zero";
+
+/// `(name, value)`.
+type Literal = (String, bool);
+
+fn literal(o: &Obj) -> Literal {
+    match pair(o) {
+        (Obj::Str(k), Obj::Bool(v)) => (k.to_string(), v),
+        _ => not_ported("a fact that is no name and bool"),
+    }
+}
+
+fn literal_obj((k, v): &Literal) -> Obj {
+    Obj::tuple(vec![Obj::str(k), Obj::Bool(*v)])
+}
+
+fn literal_repr((k, v): &Literal) -> String {
+    format!("('{k}', {})", if *v { "True" } else { "False" })
+}
+
+fn sorted_literals(o: &Obj) -> Vec<Literal> {
+    let mut v: Vec<Literal> = items(o).iter().map(literal).collect();
+    v.sort();
+    v
+}
+
+fn sorted_names(v: impl Iterator<Item = Obj>) -> Vec<String> {
+    let mut v: Vec<String> = v
+        .map(|o| match o {
+            Obj::Str(s) => s.to_string(),
+            _ => not_ported("a fact that is no name"),
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// The beta rules in the order of `_beta_rules_lines`, by the literal that
+/// they imply, each with its place in `self.beta_rules`.
+fn grouped_beta_rules(rules: &Instance) -> Vec<(Literal, Vec<Literal>, usize)> {
+    let rules = items(&rules.get("beta_rules"));
+    let mut v: Vec<_> = (rules.iter().map(pair).enumerate())
+        .map(|(n, (cond, implied))| (literal(&implied), sorted_literals(&cond), n))
+        .collect();
+    v.sort_by(|a, b| a.0.cmp(&b.0));
+    v
+}
+
+/// The pairs of `self.beta_triggers`, sorted, with the places that the rules
+/// have in [`grouped_beta_rules`].
+fn grouped_triggers(rules: &Instance) -> Vec<(Literal, Vec<usize>)> {
+    let grouped = grouped_beta_rules(rules);
+    let place = |n: &Obj| {
+        (grouped.iter())
+            .position(|(_, _, m)| matches!(n, Obj::Int(n) if n.as_usize() == Some(*m)))
+            .unwrap_or_else(|| raise(ErrorKind::KeyError, format!("{n:?}")))
+    };
+    let triggers = pairs_of(&rules.get("beta_triggers")).expect("a defaultdict");
+    let mut v: Vec<_> = (triggers.iter())
+        .map(|(k, v)| (literal(k), items(v).iter().map(place).collect()))
+        .collect();
+    v.sort();
+    v
+}
+
+/// `self._to_python()`.
+fn to_python(rules: &Instance) -> String {
+    let mut out: Vec<String> = Vec::new();
+    let facts = sorted_names(items(&rules.get("defined_facts")).into_iter());
+    out.push("defined_facts = [".into());
+    out.extend(facts.iter().map(|f| format!("    '{f}',")));
+    out.extend(["] # defined_facts", "", "", "full_implications = dict( ["].map(String::from));
+    let Obj::Inst(full) = rules.get("full_implications") else {
+        not_ported("full_implications that are no defaultdict");
+    };
+    for f in &facts {
+        for value in [true, false] {
+            let key = (f.clone(), value);
+            let shown = if value { "True" } else { "False" };
+            out.push(format!("    # Implications of {f} = {shown}:"));
+            out.push(format!("    ({}, set( (", literal_repr(&key)));
+            let implied = sorted_literals(&item(&full, &literal_obj(&key)));
+            out.extend(
+                implied
+                    .iter()
+                    .map(|l| format!("        {},", literal_repr(l))),
+            );
+            out.extend(["       ) ),", "     ),"].map(String::from));
+        }
+    }
+    out.extend([" ] ) # full_implications", "", "", "prereq = {", ""].map(String::from));
+    let prereq = pairs_of(&rules.get("prereq")).expect("a defaultdict");
+    for f in sorted_names(prereq.iter().map(|(k, _)| k.clone())) {
+        let (_, from) = &prereq[position(&prereq, &Obj::str(&f)).expect("a key")];
+        out.push(format!("    # facts that could determine the value of {f}"));
+        out.push(format!("    '{f}': {{"));
+        let from = sorted_names(items(from).into_iter());
+        out.extend(from.iter().map(|p| format!("        '{p}',")));
+        out.extend(["    },", ""].map(String::from));
+    }
+    out.extend(["} # prereq", "", ""].map(String::from));
+    out.push("# Note: the order of the beta rules is used in the beta_triggers".into());
+    out.extend(["beta_rules = [", ""].map(String::from));
+    let mut last = None;
+    for (implied, cond, _) in grouped_beta_rules(rules) {
+        if last.as_ref() != Some(&implied) {
+            if last.is_some() {
+                out.push(String::new());
+            }
+            let value = if implied.1 { "True" } else { "False" };
+            out.push(format!("    # Rules implying {} = {value}", implied.0));
+        }
+        let cond: Vec<String> = cond.iter().map(literal_repr).collect();
+        out.push(format!("    ({{{}}},", cond.join(", ")));
+        out.push(format!("        {}),", literal_repr(&implied)));
+        last = Some(implied);
+    }
+    if last.is_some() {
+        out.push(String::new());
+    }
+    out.extend(["] # beta_rules", "beta_triggers = {"].map(String::from));
+    for (k, v) in grouped_triggers(rules) {
+        out.push(format!("    {}: {v:?},", literal_repr(&k)));
+    }
+    out.extend(["} # beta_triggers", "", ""].map(String::from));
+    out.push(
+        "generated_assumptions = {'defined_facts': defined_facts, 'full_implications': \
+         full_implications,"
+            .into(),
+    );
+    out.push(
+        "               'prereq': prereq, 'beta_rules': beta_rules, 'beta_triggers': \
+         beta_triggers}"
+            .into(),
+    );
+    out.join("\n")
+}
+
+/// `_load_pre_generated_assumption_rules()`: SymPy reads them from the file
+/// that `_to_python` wrote, which holds the beta rules in its own order.
+fn load_rules() -> Obj {
+    let made = fact_rules(&Obj::str(ASSUMPTIONS));
+    let Obj::Inst(rules) = &made else {
+        unreachable!("a FactRules is an object")
+    };
+    to_python(rules); // (gives full_implications the keys that imply nothing)
+    let literals = |v: &[Literal]| set(v.iter().map(literal_obj).collect());
+    let beta = (grouped_beta_rules(rules).iter())
+        .map(|(implied, cond, _)| Obj::tuple(vec![literals(cond), literal_obj(implied)]))
+        .collect();
+    let places = |v: &[usize]| Obj::list(v.iter().map(|i| int(*i as i64)).collect());
+    let triggers = (grouped_triggers(rules).iter())
+        .map(|(k, v)| (literal_obj(k), places(v)))
+        .collect();
+    let attributes = vec![
+        ("beta_rules", Obj::list(beta)),
+        ("defined_facts", rules.get("defined_facts")),
+        ("full_implications", rules.get("full_implications")),
+        ("beta_triggers", default_dict("set", triggers)),
+        ("prereq", rules.get("prereq")),
+    ];
+    Obj::Inst(Instance::new(RULES, Obj::None, attributes))
+}
+
 /// `d.get(k)` of a dict, as an index.
 fn position(d: &[(Obj, Obj)], k: &Obj) -> Option<usize> {
     d.iter().position(|(x, _)| py_eq(x, k))
@@ -794,6 +1002,14 @@ pub(super) fn call(name: &str, args: &mut Args) -> Option<Obj> {
             let [r] = args.bind(["rules"], 1);
             fact_rules(&required(r))
         }
+        "assumptions._generate_assumption_rules" => {
+            args.bind::<0>([], 0);
+            fact_rules(&Obj::str(ASSUMPTIONS))
+        }
+        "assumptions._load_pre_generated_assumption_rules" => {
+            args.bind::<0>([], 0);
+            load_rules()
+        }
         "facts.FactKB" => {
             let [r] = args.bind(["rules"], 1);
             let attributes = vec![("rules", required(r))];
@@ -813,6 +1029,10 @@ pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
                 vec![("args", i.get("args"))],
             )));
             a.expand().write()
+        }
+        (RULES, "_to_python") => {
+            args.bind::<0>([], 0);
+            Obj::str(&to_python(i))
         }
         (KB, "deduce_all_facts") => {
             let [facts] = args.bind(["facts"], 1);

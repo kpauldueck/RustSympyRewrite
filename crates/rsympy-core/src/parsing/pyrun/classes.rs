@@ -726,6 +726,12 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
                 (_, name) if derived::class_method(me, name, &args).is_some() => {
                     derived::class_method(me, name, &args).expect("checked")
                 }
+                (_, name)
+                    if let Some(v) =
+                        values::method(me, name, args.pos.clone(), args.kw.clone()) =>
+                {
+                    v
+                }
                 _ => not_ported(format!("{:?}.{} of a derived class", m.0, m.1)),
             },
             g => with_self(g, me, args),

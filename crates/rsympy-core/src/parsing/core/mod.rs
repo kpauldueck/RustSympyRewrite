@@ -9,6 +9,7 @@ pub(crate) mod basics;
 mod evalfs;
 mod extras;
 mod funcs;
+pub(crate) mod held;
 pub(crate) mod lra;
 mod misc;
 pub(crate) mod mpnum;
@@ -61,13 +62,14 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 15] = [
+    let parts: [Call; 16] = [
         args::call,
         assume::call,
         basics::call,
         evalfs::call,
         extras::call,
         funcs::call,
+        held::call,
         misc::call,
         ntheory::call,
         odd::call,
@@ -89,12 +91,13 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 14] = [
+    let parts: [Method; 15] = [
         assume::method,
         basics::method,
         evalfs::method,
         extras::method,
         funcs::method,
+        held::method,
         lra::method,
         misc::method,
         odd::method,
@@ -132,6 +135,7 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         .or_else(|| small::eq(a, b))
         .or_else(|| misc::eq(a, b))
         .or_else(|| extras::eq(a, b))
+        .or_else(|| held::eq(a, b))
         .or_else(|| odd::eq(a, b))
         .or_else(|| views::eq(a, b))
         .or_else(|| lra::eq(a, b))
@@ -165,7 +169,9 @@ pub(super) fn known(path: &str) -> bool {
 
 /// The classes of the instances known here that derive from `Basic`.
 pub(super) fn is_basic(path: &str) -> bool {
-    args::CLASSES.contains(&path) || sandbox::CLASSES.contains(&path)
+    [args::CLASSES, held::CLASSES, sandbox::CLASSES]
+        .iter()
+        .any(|c| c.contains(&path))
 }
 
 /// `bool(i)`, for the objects of [`known`] classes.

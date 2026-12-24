@@ -195,48 +195,52 @@ pub fn doit(slf: &Expr, hints: &Hints) -> Expr {
                 undone.push((vi, pi));
             }
         }
-        // differentiate wrt variables that are present
-        let mut wrt = Vec::new();
-        let d = dummy(None, &[]);
-        let mut expr = e.arg(0).clone();
-        let free = expr.free_symbols();
-        let at = |e: &Expr, vc: &Expr| crate::derivative::diff(e, std::slice::from_ref(vc));
-        let vcs: Vec<Expr> = if e.is_cls(C::Derivative) {
-            variable_count(&e);
-            e.args()[1..].to_vec()
-        } else {
-            // `e.variable_count` of what is no Derivative any more
-            raise(
-                ErrorKind::AttributeError,
-                format!(
-                    "'{}' object has no attribute 'variable_count'",
-                    e.class_name()
-                ),
-            )
-        };
-        for vc in vcs {
-            let (vi, _) = unpack2(&vc);
-            if vi.is_Symbol() && free.contains(&vi)
-                || expr.subs(&vi, &d).free_symbols().contains(&d)
-            {
-                expr = at(&expr, &vc);
-            } else {
-                wrt.push(vc);
-            }
-        }
-        // inject remaining subs
-        let mut rv = subs(&expr, undone);
-        // do remaining differentiation *in order given*
-        for vc in wrt {
-            rv = at(&rv, &vc);
-        }
-        rv
+        derivative_doit(e, undone)
     } else {
         subs(&e.doit(hints), pairs)
     };
 
     if is_deep(hints) && rv != *slf {
         rv = rv.doit(hints);
+    }
+    rv
+}
+
+/// The rest of `Subs.doit` for a `Derivative` `e` and the pairs that are left
+/// to replace.
+pub(crate) fn derivative_doit(e: Expr, undone: Vec<(Expr, Expr)>) -> Expr {
+    // differentiate wrt variables that are present
+    let mut wrt = Vec::new();
+    let d = dummy(None, &[]);
+    let mut expr = e.arg(0).clone();
+    let free = expr.free_symbols();
+    let at = |e: &Expr, vc: &Expr| crate::derivative::diff(e, std::slice::from_ref(vc));
+    let vcs: Vec<Expr> = if e.is_cls(C::Derivative) {
+        variable_count(&e);
+        e.args()[1..].to_vec()
+    } else {
+        // `e.variable_count` of what is no Derivative any more
+        raise(
+            ErrorKind::AttributeError,
+            format!(
+                "'{}' object has no attribute 'variable_count'",
+                e.class_name()
+            ),
+        )
+    };
+    for vc in vcs {
+        let (vi, _) = unpack2(&vc);
+        if vi.is_Symbol() && free.contains(&vi) || expr.subs(&vi, &d).free_symbols().contains(&d) {
+            expr = at(&expr, &vc);
+        } else {
+            wrt.push(vc);
+        }
+    }
+    // inject remaining subs
+    let mut rv = basic::subs(&expr, SubsArgs::Sequence(undone), false);
+    // do remaining differentiation *in order given*
+    for vc in wrt {
+        rv = at(&rv, &vc);
     }
     rv
 }

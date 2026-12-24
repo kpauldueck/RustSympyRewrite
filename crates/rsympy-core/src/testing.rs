@@ -30,7 +30,7 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
-use crate::functions::implementation::Implementation;
+use crate::functions::implementation::{ClassFunction, Implementation};
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::parsing::core::mpnum;
@@ -255,15 +255,19 @@ pub fn class_by_path(path: &str) -> Option<C> {
 /// A name, its `assumption=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
-/// A `Function`'s name, its `fact=bool` keywords, its `nargs=`,
-/// its `_imp_=` and its `args=`.
-type FunctionArgs = (
-    String,
-    Vec<(AssumptionKey, bool)>,
-    Option<crate::functions::NargsArg>,
-    Option<Implementation>,
-    Option<Vec<Expr>>,
-);
+/// What `Function(name, ...)` is written with.
+struct FunctionArgs {
+    name: String,
+    /// The `fact=bool` keywords.
+    facts: Vec<(AssumptionKey, bool)>,
+    nargs: Option<crate::functions::NargsArg>,
+    /// `_imp_=staticmethod(...)`.
+    implementation: Option<Implementation>,
+    /// `args=(...)`.
+    own_args: Option<Vec<Expr>>,
+    /// The keywords that are functions or classmethods.
+    methods: Vec<(Arc<str>, ClassFunction)>,
+}
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
 /// the object, not the class.
@@ -663,12 +667,15 @@ impl Parser<'_> {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
                         }
-                        "Static_" => {
+                        name @ ("Static_" | "ClassMethod_") => {
                             self.expect(b'(');
                             let v = self.value();
                             let f = self.object(v);
                             self.expect(b')');
-                            return Val::Obj(Obj::Run(Rc::new(pyrun::PyObj::Static(f))));
+                            return Val::Obj(Obj::Run(Rc::new(match name {
+                                "Static_" => pyrun::PyObj::Static(f),
+                                _ => pyrun::PyObj::ClassMethod(f),
+                            })));
                         }
                         numeric::LAMBDIFIED => {
                             let args = self.objects();
@@ -820,6 +827,19 @@ impl Parser<'_> {
                             return match objects::tuple_of(args) {
                                 Obj::Expr(e) => Val::Expr(e),
                                 o => Val::Obj(o),
+                            };
+                        }
+                        name @ ("Basic" | "Subs") if self.peek() == Some(b'(') => {
+                            let args = self.objects();
+                            let exprs: Option<Vec<Expr>> = (args.iter())
+                                .map(|o| match o {
+                                    Obj::Expr(e) => Some(e.clone()),
+                                    o => node_or_tuple(o),
+                                })
+                                .collect();
+                            return match exprs {
+                                Some(v) => Val::Expr(crate::construct::raw(CLASS_BY_NAME[name], v)),
+                                None => Val::Obj(crate::parsing::core::held::decoded(name, args)),
                             };
                         }
                         name if name.starts_with("prop_") => {
@@ -1673,6 +1693,7 @@ impl Parser<'_> {
         let mut nargs = None;
         let mut implementation = None;
         let mut own_args = None;
+        let mut methods = Vec::new();
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1700,23 +1721,37 @@ impl Parser<'_> {
                     };
                     own_args = Some(items.iter().map(one).collect());
                 }
+                (Some(k), Val::Obj(o)) if let Some(f) = ClassFunction::new(o) => {
+                    methods.push((Arc::from(k), f));
+                }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, implementation, own_args)
+        FunctionArgs {
+            name: name.clone(),
+            facts,
+            nargs,
+            implementation,
+            own_args,
+            methods,
+        }
     }
 
     /// `Function('name', ...)`, the function itself.
     fn function(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
         use crate::functions::application;
-        let (name, facts, nargs, implementation, own_args) = self.function_args(args);
-        let f = application::undefined_function_with(&name, &facts, nargs);
-        let f = match own_args {
+        let a = self.function_args(args);
+        let f = application::undefined_function_with(&a.name, &a.facts, a.nargs);
+        let f = match a.own_args {
             Some(args) => application::with_args(&f, args),
             None => f,
         };
-        match implementation {
+        let f = match a.methods.is_empty() {
+            true => f,
+            false => application::with_methods(&f, a.methods),
+        };
+        match a.implementation {
             Some(i) => application::implemented(&f, i),
             None => f,
         }
@@ -2164,8 +2199,17 @@ fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
         }
         out.push(')');
     }
-    for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
-        out.push_str(&format!(", {k}={v}"));
+    let plain = crate::functions::application::undefined_kwargs_repr(u);
+    let mut keywords: Vec<(&str, Option<&ClassFunction>, &str)> = (plain.iter())
+        .map(|(k, v)| (k.as_str(), None, v.as_str()))
+        .collect();
+    keywords.extend(u.methods.iter().map(|(k, f)| (&**k, Some(f), "")));
+    keywords.sort_by_key(|(k, ..)| *k);
+    for (k, f, text) in keywords {
+        out.push_str(&format!(", {k}={text}"));
+        if let Some(f) = f {
+            instance::write(out, &f.object());
+        }
     }
     out.push(')');
 }

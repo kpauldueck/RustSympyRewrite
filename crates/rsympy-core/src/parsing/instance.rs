@@ -747,6 +747,11 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             PyObj::Class(c) => write_python_class(out, c),
             PyObj::Native(n) => write_native(out, p, n),
             PyObj::Closure(f) => write_closure(out, p, f),
+            PyObj::ClassMethod(f) => {
+                out.push_str("ClassMethod_(");
+                write(out, f);
+                out.push(')');
+            }
             _ => not_ported(format!("writing a {}", type_name(o))),
         },
         Obj::Method(m) => {
@@ -843,10 +848,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
     }
     if i.plain {
         // (`from sympy import *` has Tuple)
-        out.push_str(if path == super::objects::TUPLE {
-            "Tuple"
-        } else {
-            path
+        let name = path.rsplit('.').next().and_then(default_global);
+        out.push_str(match name {
+            Some(g) if g.kind == NsKind::Type && g.target == path => g.name,
+            _ => path,
         });
         out.push('(');
         separated(out, &i.args(), write);

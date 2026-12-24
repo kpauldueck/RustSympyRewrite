@@ -2892,6 +2892,20 @@ fn new_function(args: Args) -> Obj {
         .iter()
         .position(|(k, v)| k == "args" && matches!(v, Obj::Tuple(_))))
     .map(|i| super::dispatch::iterate(&kw.remove(i).1));
+    let mut methods = vec![];
+    kw.retain(
+        |(k, v)| match functions::implementation::ClassFunction::new(v) {
+            Some(f) => {
+                // (the engine asks the class for no others)
+                if !matches!(k.as_str(), "eval" | "fdiff" | "_imp_") {
+                    not_ported(format!("a Function with its own {k}"));
+                }
+                methods.push((std::sync::Arc::from(k.as_str()), f));
+                false
+            }
+            None => true,
+        },
+    );
     let imp = (kw.iter().position(|(k, _)| k == "_imp_")).map(|i| match kw.remove(i).1 {
         Obj::Run(p) => match &*p {
             PyObj::Static(f) => f.clone(),
@@ -2919,6 +2933,10 @@ fn new_function(args: Args) -> Obj {
     let f = match own_args {
         Some(v) => functions::application::with_args(&f, v.iter().map(sympify_expr).collect()),
         None => f,
+    };
+    let f = match methods.is_empty() {
+        true => f,
+        false => functions::application::with_methods(&f, methods),
     };
     Obj::UndefFunction(match imp {
         Some(imp) => functions::application::implemented(

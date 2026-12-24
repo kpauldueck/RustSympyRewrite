@@ -301,6 +301,9 @@ pub struct UndefData {
     pub attributes: Vec<(Arc<str>, bool)>,
     /// The keyword `_imp_`, a staticmethod, also part of `_kwargs`.
     pub implementation: Option<crate::functions::implementation::Implementation>,
+    /// The keywords that are functions or classmethods, sorted by name:
+    /// `eval`, `fdiff`, ..., which the class then has.
+    pub methods: Vec<(Arc<str>, crate::functions::implementation::ClassFunction)>,
     /// The keyword `args`, which hides the args that an application is
     /// given.
     pub args: Option<Vec<Expr>>,

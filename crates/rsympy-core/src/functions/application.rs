@@ -16,13 +16,14 @@ use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, Data, Expr, UndefData, WildFunctionData, WildFunctionName};
 use crate::facts::{Fact, Kb};
-use crate::functions::implementation::Implementation;
+use crate::functions::implementation::{ClassFunction, Implementation};
 use crate::functions::{Head, hook_owner};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_compare::{
     FUNCTION_CLASS_KEY_FUNCS, FUNCTION_CLASS_KEY_NATURALS0, FUNCTION_CLASS_KEY_OTHER,
 };
 use crate::generated_function::{FUNCTION_INFO, Hook};
+use crate::parsing::Obj;
 use crate::py::PyDict;
 
 // ---------------------------------------------------------------------------
@@ -546,6 +547,7 @@ fn make_undefined(
         nargs,
         attributes,
         implementation: None,
+        methods: vec![],
         args: None,
     })
 }
@@ -556,6 +558,31 @@ pub fn implemented(f: &Arc<UndefData>, implementation: Implementation) -> Arc<Un
     let mut f = (**f).clone();
     f.implementation = Some(implementation);
     Arc::new(f)
+}
+
+/// The function with these keywords besides, which are functions.
+pub fn with_methods(
+    f: &Arc<UndefData>,
+    mut methods: Vec<(Arc<str>, ClassFunction)>,
+) -> Arc<UndefData> {
+    let mut f = (**f).clone();
+    methods.sort_by(|a, b| a.0.cmp(&b.0));
+    f.methods = methods;
+    Arc::new(f)
+}
+
+/// `cls.name(*args)` of a function that a keyword gave the class.
+fn own_method(
+    f: &Arc<UndefData>,
+    name: &str,
+    me: Option<&Expr>,
+    args: Vec<Obj>,
+) -> Option<Option<Expr>> {
+    let (_, m) = f.methods.iter().find(|(k, _)| **k == *name)?;
+    Some(match m.call(f, me, args) {
+        Obj::None => None,
+        v => Some(crate::parsing::eval::sympify_expr(&v)),
+    })
 }
 
 /// `UndefinedFunction(f.__name__, args=args, **f._kwargs)`.
@@ -596,6 +623,30 @@ impl Head for Arc<UndefData> {
     /// argument, which an `Expr` never is; then `Function.__new__`.
     fn new(&self, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
         function_new(self, self.args.clone().unwrap_or(args), evaluate)
+    }
+
+    fn eval(&self, args: &[Expr]) -> Option<Expr> {
+        let args = args.iter().cloned().map(Obj::Expr).collect();
+        own_method(self, "eval", None, args).flatten()
+    }
+
+    fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
+        let i = Obj::Int((argindex as i64).into());
+        match own_method(self, "fdiff", Some(e), vec![i]) {
+            Some(Some(v)) => v,
+            Some(None) => not_ported("an fdiff that returns None"),
+            None => super::default_fdiff(self, e, argindex),
+        }
+    }
+
+    fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
+        if self.methods.iter().any(|(k, _)| &**k == "_eval_evalf") {
+            not_ported("a Function with its own _eval_evalf");
+        }
+        if self.methods.iter().any(|(k, _)| &**k == "_imp_") {
+            not_ported("a classmethod as _imp_");
+        }
+        super::default_eval_evalf(self, e, prec)
     }
 
     fn raw(&self, args: Vec<Expr>) -> Expr {
