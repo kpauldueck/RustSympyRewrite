@@ -49,8 +49,24 @@ pub fn eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> 
             let limits: Vec<Expr> = concrete::limits(e).iter().map(of).collect();
             concrete::with_limits(e.cls(), e.arg(0), &limits)
         }
+        (C::Integral, ..) => limits_eval_interval(e, x, a, b),
         _ => expr_eval_interval(e, x, a, b),
     }
+}
+
+/// `ExprWithLimits._eval_interval(self, x, a, b)`: the bounds become the
+/// limits of `x`. (A bound that is None is dropped.)
+fn limits_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> Expr {
+    let limits = crate::concrete::limits(e).iter().map(|i| {
+        if i.arg(0) == x {
+            let bounds = [Some(x), a, b].into_iter().flatten().cloned();
+            crate::containers::tuple(bounds.collect())
+        } else {
+            i.clone()
+        }
+    });
+    let args = std::iter::once(e.arg(0).clone()).chain(limits);
+    e.func(args.collect())
 }
 
 /// `Expr._eval_interval(self, x, a, b)`.
