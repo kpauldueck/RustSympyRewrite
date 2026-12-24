@@ -1079,11 +1079,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             for (name, g) in named::transitive_subgroups_of_s6(&targets) {
                 let g = g.map_or(Obj::None, |g| obj(&g));
                 if report {
-                    let gens = dispatch::attribute(&g, "generators");
+                    let print = dispatch::object("builtins.print", false);
+                    let line = |o: Obj| dispatch::call(&print, vec![o], vec![]);
                     let text = crate::physics::py::str(&member(name));
-                    crate::ctx::print_out(&"=".repeat(40));
-                    crate::ctx::print_out(&format!("{text}:"));
-                    crate::ctx::print_out(&crate::physics::py::str(&gens));
+                    line(Obj::str(&"=".repeat(40)));
+                    line(Obj::str(&format!("{text}:")));
+                    line(dispatch::attribute(&g, "generators"));
                 }
                 found.push((member(name), g));
             }

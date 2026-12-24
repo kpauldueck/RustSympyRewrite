@@ -264,7 +264,9 @@ fn stats_class(target: &str) -> Option<C> {
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     use crate::parsing::routes::sympified;
     let module = |m: &str| target.strip_prefix(m);
-    if let Some(name) = module("sympy.stats.rv.") {
+    let inequalities =
+        module("sympy.stats.crv.").filter(|n| *n == "reduce_rational_inequalities_wrap");
+    if let Some(name) = module("sympy.stats.rv.").or(inequalities) {
         return Ok(match name {
             "is_random" => {
                 let [x] = args.bind(["x"], 1);
