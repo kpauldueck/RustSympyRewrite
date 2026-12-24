@@ -394,7 +394,7 @@ pub(crate) fn remove_trivial_dims(e: &Expr) -> (Expr, Vec<usize>) {
             let (inner, gone) = remove_trivial_dims(e.arg(0));
             let p = permutation_of(e);
             let inverse = perm::invert(p);
-            let shift = |e: usize| gone.iter().filter(|i| **i <= e).count();
+            let shift = |e: usize| (0..=e).filter(|i| gone.contains(i)).count();
             let mut removed: Vec<usize> = gone.iter().map(|i| inverse[*i]).collect();
             let kept = p.iter().filter(|e| !gone.contains(e));
             let new_p = kept.map(|e| e - shift(*e)).collect();
@@ -603,7 +603,7 @@ fn trivial_of_contraction(e: &Expr) -> (Expr, Vec<usize>) {
         return (e, combine_removed(removed1, removed2));
     }
     let (new, gone) = remove_trivial_dims(e.arg(0));
-    let shift = |j: usize| gone.iter().filter(|i| **i <= j).count();
+    let shift = |j: usize| (0..=j).filter(|i| gone.contains(i)).count();
     let groups = index_groups(&e);
     let kept = groups.iter().map(|g| {
         let kept = g.iter().filter(|j| !gone.contains(j));
@@ -620,7 +620,7 @@ fn trivial_of_diagonal(e: &Expr) -> (Expr, Vec<usize>) {
     let (mut new, mut removed) = remove_trivial_dims(e.arg(0));
     let rank = get_rank(e.arg(0));
     let gone = removed.clone();
-    let shift = |j: usize| gone.iter().filter(|i| **i < j).count();
+    let shift = |j: usize| (0..j).filter(|i| gone.contains(i)).count();
     let groups = index_groups(e);
     let mut kept_groups = Groups::new();
     for g in &groups {
@@ -977,7 +977,7 @@ pub(crate) fn remove_identity_matrices(e: &Expr) -> (Expr, Vec<usize>) {
         }
     }
     removed.sort_unstable();
-    let shift = |j: usize| removed.iter().filter(|i| **i <= j).count();
+    let shift = |j: usize| (0..=j).filter(|i| removed.contains(i)).count();
     let mut permutation_map: HashMap<usize, usize> = HashMap::new();
     for (last, ind, indices) in &pairs {
         let start = free_of[&last_id.expect("not empty")];

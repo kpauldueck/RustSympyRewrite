@@ -90,7 +90,7 @@ fn sympify_options(v: &Vector) -> SympifyOptions {
 
 #[test]
 fn evaluator_matches_sympy() {
-    run_partial("evaluator", 2, |v| {
+    run_partial("evaluator", 3, |v| {
         let force = || v.params["force"].as_bool().expect("force");
         match v.op.as_str() {
             "eval" => value(&parse_expr_with(v.str(0), Some(locals()), &[], None, true)),

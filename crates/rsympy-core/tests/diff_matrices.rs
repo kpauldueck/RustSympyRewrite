@@ -9,5 +9,5 @@ use common::run_partial;
 
 #[test]
 fn matrices_match_sympy() {
-    run_partial("matrices", 158, |v| matrices::answer(v, &[]));
+    run_partial("matrices", 162, |v| matrices::answer(v, &[]));
 }

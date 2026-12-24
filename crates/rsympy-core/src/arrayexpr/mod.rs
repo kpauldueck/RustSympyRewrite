@@ -1005,7 +1005,12 @@ impl Up {
     /// The axis of the contraction, `None` for one that is contracted.
     fn at(&self, j: usize) -> Option<usize> {
         let below = self.gone.partition_point(|g| *g < j);
-        (self.gone.get(below) != Some(&j)).then(|| j - below)
+        // An axis in two groups counts twice, so SymPy can get a negative one.
+        let up = || {
+            j.checked_sub(below)
+                .unwrap_or_else(|| not_ported("ArrayContraction._push_indices_up: a negative axis"))
+        };
+        (self.gone.get(below) != Some(&j)).then(up)
     }
 
     fn groups(&self, groups: &[Vec<usize>]) -> Groups {
