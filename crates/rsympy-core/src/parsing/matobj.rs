@@ -1468,7 +1468,7 @@ const ELEMENTWISE: [&str; 14] = [
     "together",
 ];
 
-const METHODS: [&str; 120] = [
+const METHODS: [&str; 121] = [
     "LDLdecomposition",
     "LDLsolve",
     "LUdecomposition",
@@ -1531,6 +1531,7 @@ const METHODS: [&str; 120] = [
     "hat",
     "hstack",
     "inv",
+    "inv_mod",
     "inverse",
     "inverse_ADJ",
     "inverse_BLOCK",
@@ -2436,6 +2437,14 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "det_bareis" => {
             none(&mut args);
             expr(m.det_bareiss())
+        }
+        "inv_mod" => {
+            let [modulus] = args.bind(["m"], 1);
+            // (as_int's ValueError becomes a TypeError, after the shape)
+            let modulus = crate::error::catch_kind(ErrorKind::ValueError, || {
+                super::routes::as_int(&required(modulus))
+            });
+            wrap(m.inv_mod(modulus.as_ref()))
         }
         "adjugate" | "cofactor_matrix" | "cofactorMatrix" => {
             let [method] = args.bind(["method"], 0);
