@@ -445,59 +445,52 @@ fn nodes(o: &Obj) -> f64 {
     }
 }
 
-/// `list(ordered(seq, warn=warn))`.
-pub(super) fn ordered(seq: &Obj, warn: bool) -> Obj {
-    let mut v: Vec<(f64, Obj, Obj)> = (dispatch::iterate(seq).into_iter())
-        .map(|o| (nodes(&o), super::objects::default_sort_key(&o, None), o))
-        .collect();
-    let lt = |a: &(f64, Obj, Obj), b: &(f64, Obj, Obj)| {
-        a.0 < b.0 || a.0 == b.0 && dispatch::binary("<", &a.1, &b.1).truthy()
-    };
-    crate::compare::py_sort_by(&mut v, lt);
-    let tied = |w: &[(f64, Obj, Obj)]| {
-        w[0].0 == w[1].0 && eval::py_eq(&w[0].1, &w[1].1) && !eval::py_eq(&w[0].2, &w[1].2)
-    };
-    if warn && v.windows(2).any(tied) {
-        raise(ErrorKind::ValueError, "not enough keys to break ties");
-    }
-    Obj::list(v.into_iter().map(|t| t.2).collect())
+/// `list(ordered(seq))`: groups by the number of nodes, then by the sort
+/// key; equal keys keep their order.
+pub(super) fn ordered(seq: &Obj) -> Obj {
+    let mut out = Vec::new();
+    ordered_into(&mut out, dispatch::iterate(seq), false);
+    Obj::list(out)
 }
 
-/// `list(ordered(seq, keys, default, warn))` with keys, or without the
-/// default ones.
-pub(super) fn ordered_by(items: Vec<Obj>, keys: &[Obj], default: bool, warn: bool) -> Vec<Obj> {
-    let Some((f, rest)) = keys.split_first() else {
-        raise(
-            ErrorKind::ValueError,
-            "if default=False then keys must be provided",
-        )
-    };
-    // the items with equal keys
-    let mut groups: Vec<(Obj, Vec<Obj>)> = Vec::new();
-    for o in items {
-        let k = eval::call(f, vec![o.clone()], vec![]);
-        match groups.iter_mut().find(|(g, _)| eval::py_eq(g, &k)) {
-            Some((_, v)) => v.push(o),
-            None => groups.push((k, vec![o])),
-        }
-    }
-    crate::compare::py_sort_by(&mut groups, |a, b| {
-        dispatch::binary("<", &a.0, &b.0).truthy()
-    });
-    let mut out = Vec::new();
-    for (_, mut v) in groups {
-        if v.len() > 1 {
-            if !rest.is_empty() {
-                v = ordered_by(v, rest, default, warn);
-            } else if default {
-                v = dispatch::iterate(&ordered(&Obj::list(v), warn));
-            } else if warn && v.iter().any(|o| !eval::py_eq(o, &v[0])) {
-                raise(ErrorKind::ValueError, "not enough keys to break ties");
+/// `ordered(seq, warn=warn)`, whose items before a `ValueError` are in `out`.
+pub(super) fn ordered_into(out: &mut Vec<Obj>, seq: Vec<Obj>, warn: bool) {
+    fn grouped<K>(
+        seq: Vec<Obj>,
+        key: impl Fn(&Obj) -> K,
+        eq: impl Fn(&K, &K) -> bool,
+        lt: impl Fn(&K, &K) -> bool,
+    ) -> Vec<Vec<Obj>> {
+        let mut groups: Vec<(K, Vec<Obj>)> = Vec::new();
+        for o in seq {
+            let k = key(&o);
+            match groups.iter_mut().find(|(g, _)| eq(g, &k)) {
+                Some((_, v)) => v.push(o),
+                None => groups.push((k, vec![o])),
             }
         }
-        out.extend(v);
+        // (keys that are not equal need not be in an order: 1.0 and 1)
+        crate::compare::py_sort_by(&mut groups, |a, b| lt(&a.0, &b.0));
+        groups.into_iter().map(|(_, v)| v).collect()
     }
-    out
+    if seq.len() < 2 {
+        out.extend(seq);
+        return;
+    }
+    let key = |o: &Obj| super::objects::default_sort_key(o, None);
+    let lt = |a: &Obj, b: &Obj| dispatch::binary("<", a, b).truthy();
+    for same_size in grouped(seq, nodes, |a, b| a == b, |a, b| a < b) {
+        if same_size.len() == 1 {
+            out.extend(same_size);
+            continue;
+        }
+        for tied in grouped(same_size, key, eval::py_eq, lt) {
+            if warn && tied.iter().any(|o| !eval::py_eq(o, &tied[0])) {
+                raise(ErrorKind::ValueError, "not enough keys to break ties");
+            }
+            out.extend(tied);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

@@ -43,7 +43,7 @@ use crate::ops;
 use crate::polyhooks::factor;
 use crate::py::PyDict;
 use crate::simptools::{coeff_isneg, count_ops};
-use crate::strategies::{Tree, greedy, identity};
+use crate::strategies::fixed::{Tree, greedy, identity};
 use crate::traversal::bottom_up;
 
 const TRIG: Pattern = Pattern::Tag(Tag::TrigonometricFunction);

@@ -6,7 +6,7 @@
 //! dispatch, and the `std::ops` impls at the bottom route Rust's operators
 //! through them.
 //!
-//! All `Expr`s but `AccumBounds` share `_op_priority = 10.0`, so
+//! All `Expr`s but `AccumBounds` and `Quaternion` share `_op_priority = 10.0`, so
 //! `call_highest_priority` hands the operation to the right operand only
 //! when that is one (`accumbounds::binary`).
 
@@ -28,6 +28,19 @@ use crate::parsing::pyobj::Obj;
 /// define none, so Python raises TypeError itself. Tuples and sets have their own
 /// operators, whose result is returned.
 fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    if [a, b].iter().any(|e| e.is_cls(C::Quaternion)) {
+        if !(a.is_a(Tag::Expr) && b.is_a(Tag::Expr)) {
+            crate::error::not_ported(format!(
+                "a {} and a {} as operands",
+                a.class_name(),
+                b.class_name()
+            ));
+        }
+        return crate::algebras::quaternion::binary(op, a, b);
+    }
+    if let r @ Some(_) = crate::tensor::tensor::binary(op, a, b) {
+        return r;
+    }
     if a.is_a(Tag::MatrixExpr) || b.is_a(Tag::MatrixExpr) {
         return Some(crate::matrices::operators::binary(op, a, b));
     }
@@ -276,6 +289,9 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a`.
 pub fn neg(a: &Expr) -> Expr {
+    if let Some(r) = crate::tensor::tensor::unary_minus(a) {
+        return r;
+    }
     if a.is_a(Tag::SeqBase) {
         return crate::series::sequences::neg(a);
     }
@@ -307,6 +323,7 @@ pub fn neg(a: &Expr) -> Expr {
         // Order.__neg__
         C::Order => a.clone(),
         C::AccumulationBounds => crate::accumbounds::neg(a),
+        C::Quaternion => crate::algebras::quaternion::quaternion_neg(a),
         _ if a.info().area
             && let Some(r) = crate::vector::basisdependent::neg(a) =>
         {
@@ -321,6 +338,10 @@ pub fn neg(a: &Expr) -> Expr {
 /// `abs(a)`.
 pub fn abs(a: &Expr) -> Expr {
     check_unary(a, "abs");
+    if crate::tensor::tensor::is_tens_expr(a) {
+        // TensExpr.__abs__
+        raise(ErrorKind::NotImplementedError, "");
+    }
     if a.is_cls(C::AccumulationBounds) {
         return crate::accumbounds::abs(a);
     }

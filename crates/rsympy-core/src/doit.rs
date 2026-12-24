@@ -37,8 +37,8 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
     if e.is_a(Tag::MatrixExpr) && !e.info().area || matrices.contains(&e.cls()) {
         return crate::matrices::expressions::doit_with(e, hints);
     }
-    if crate::arrayexpr::is_codegen(e) {
-        return crate::arrayexpr::doit(e, hints);
+    if crate::tensor::array::expressions::is_codegen(e) {
+        return crate::tensor::array::expressions::doit(e, hints);
     }
     let deep = crate::derivative::is_deep(hints);
     match FUNCTION_INFO[e.cls() as usize].hooks[Hook::Doit as usize] {
@@ -62,6 +62,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             }
         }
         "Derivative" => crate::derivative::doit(e, hints),
+        "ArrayComprehension" => crate::tensor::array::comprehension::doit(e),
         "Subs" => crate::subs_node::doit(e, hints),
         "LeviCivita" => crate::functions::tensor::eval_levicivita(e.args()),
         "beta" => crate::functions::special::betas::beta_doit(e, hints),
@@ -101,6 +102,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Sum" => crate::concrete::summations::doit(e, hints),
         "Product" => crate::concrete::products::doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
+        "Tensor" | "TensMul" | "TensAdd" | "PartialDerivative" => {
+            crate::tensor::tensor::doit(e, hints)
+        }
         "ImageSet" => crate::sets::arith::doit(e),
         "Probability" | "Expectation" | "Moment" | "CentralMoment" => {
             crate::stats::symbolic_probability::doit(e, hints)

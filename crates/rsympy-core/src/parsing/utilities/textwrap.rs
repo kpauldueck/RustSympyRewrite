@@ -114,6 +114,12 @@ fn split(t: &[char]) -> Vec<Vec<char>> {
 
 /// `fill(text, width=width)`.
 pub fn fill(text: &str, width: usize) -> String {
+    fill_indented(text, width, 0)
+}
+
+/// `fill(text, width=width, subsequent_indent=' '*indent)`.
+pub fn fill_indented(text: &str, width: usize, indent: usize) -> String {
+    let full = width;
     if width == 0 {
         value_error("invalid width 0 (must be > 0)");
     }
@@ -124,6 +130,8 @@ pub fn fill(text: &str, width: usize) -> String {
     while !chunks.is_empty() {
         let mut line: Vec<Vec<char>> = Vec::new();
         let mut len = 0;
+        let indent = if lines.is_empty() { 0 } else { indent };
+        let width = full - indent;
         if !lines.is_empty() && chunks.last().is_some_and(|c| blank(c)) {
             chunks.pop();
         }
@@ -148,7 +156,8 @@ pub fn fill(text: &str, width: usize) -> String {
         }
         line.pop_if(|c| blank(c));
         if !line.is_empty() {
-            lines.push(line.into_iter().flatten().collect());
+            let blank = std::iter::repeat_n(' ', indent);
+            lines.push(blank.chain(line.into_iter().flatten()).collect());
         }
     }
     lines.join("\n")

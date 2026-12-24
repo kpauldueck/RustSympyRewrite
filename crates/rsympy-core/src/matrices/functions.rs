@@ -71,7 +71,7 @@ impl Mat {
         let n = self.rows();
         let p = self.charpoly(&crate::symbol::symbol("lambda"), None).neg();
         let coeffs = p.all_coeffs().split_off(1);
-        let coeffs = crate::parsing::linrec_coeffs(&coeffs, exp);
+        let coeffs = crate::discrete::recurrences::linrec_coeffs(&coeffs, exp);
         let mut power = special::eye(self.cls, n, n);
         let mut ans = special::zeros(self.cls, n, n);
         for c in coeffs.iter().take(n) {

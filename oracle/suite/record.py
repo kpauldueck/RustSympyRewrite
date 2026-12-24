@@ -54,7 +54,6 @@ EVENT_LIMIT = int(os.environ.get("RSYMPY_EVENT_LIMIT", 15))  # CPU seconds for o
 # stops"): name prefixes, and the reason shown for them
 
 UNPORTABLE = [
-    ("sympy.utilities.lambdify.", "lambdify"),
     ("sympy.utilities.autowrap.", "autowrap"),
     ("sympy.utilities._compilation", "compiling generated code"),
     ("sympy.testing.", "SymPy's test runner"),
@@ -71,7 +70,7 @@ UNPORTABLE = [
     ("sympy.parsing.c.", "libclang"),
     ("sympy.stats.sampling", "sampling with numpy, scipy or pymc"),
     ("sympy.external.importtools", "importing Python modules"),
-    ("sympy.utilities.source", "reading Python source"),
+    ("sympy.utilities.misc.find_executable", "the files of this machine"),
     ("sympy.utilities.decorator", "Python decorators"),
     ("sympy.utilities.runtests", "SymPy's test runner"),
     ("sympy.utilities.exceptions", "Python warnings"),
@@ -107,6 +106,14 @@ BUILTINS = {
 }
 # ... or in an iterable, because they call its operators.
 AGGREGATE = {"sum", "max", "min", "sorted"}
+
+# How many calls of one function that `lambdify` made are recorded: a test
+# that integrates one numerically calls it tens of thousands of times.
+LAMBDIFIED_CALLS = 200
+
+
+# The iterators of Python's containers.
+ITERATORS = {type(iter(v)) for v in ((), [], "", {}, set(), range(0))}
 
 
 class Timeout(BaseException):
@@ -145,6 +152,7 @@ class Recorder:
         from sympy.core.parameters import global_parameters
         self.codec = codec.Codec()
         self.events = []
+        self.calls = {}
         self.depth = 0
         self.params = global_parameters
         self.assumptions = global_assumptions
@@ -161,6 +169,8 @@ class Recorder:
         if r:
             return True
         if isinstance(v, (type, types.FunctionType)):
+            if pysource.lambdified(v):
+                return True
             mod = getattr(v, "__module__", None) or ""
             return mod.startswith("sympy.") and not mod.startswith("sympy.testing") \
                 and not (codec.is_test_module(mod) and isinstance(v, types.FunctionType))
@@ -248,7 +258,8 @@ class Recorder:
                 ev["w"] = True  # it gave a SymPyDeprecationWarning
             if mark is not None and out is sys.stdout and out.tell() > mark:
                 ev["p"] = out.getvalue()[mark:]
-            if (isinstance(r, types.GeneratorType) or type(r).__module__ == "itertools") and not why:
+            if (isinstance(r, types.GeneratorType) or type(r).__module__ == "itertools"
+                    or op == "call" and type(r) in ITERATORS) and not why:
                 return self.generator(ev, r, c)
             if why is None:
                 try:
@@ -291,8 +302,8 @@ class Recorder:
                 return v
             items = list(itertools.islice(v, 5000))
             gen = (x for x in itertools.chain(items, v))
-            if len(items) < 5000:
-                self.codec.given[id(gen)] = gen, codec._Items(items)
+            more = len(items) == 5000
+            self.codec.given[id(gen)] = gen, codec._Items(items[:50] if more else items, more)
             return gen
         return tuple(map(one, args))
 
@@ -387,8 +398,14 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle:
                 return f(*args, **kwargs)
+            if name is None and pysource.lambdified(f):
+                # (the function is kept, so that its id stays its own)
+                count = self.calls.setdefault(id(f), [f, 0])
+                count[1] += 1
+                if count[1] > LAMBDIFIED_CALLS:
+                    return f(*args, **kwargs)
             args = self.iterators(args)
-            shown = name or (f"{type(f).__name__} object" if not isinstance(f, type)
+            shown = name or pysource.lambdified(f) and f.__name__ or (f"{type(f).__name__} object" if not isinstance(f, type)
                              else f.__name__)
             return self.event("call", shown, args, kwargs, lambda: f(*args, **kwargs),
                               func=f, unportable=self.unportable(shown))
@@ -439,8 +456,11 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle or not any(self.is_sympy(a) for a in args):
                 return f(*args, **kwargs)
+            why = self.unportable(name)
+            if name == "inspect.getsource" and pysource.lambdified(args[0]):
+                why = None
             return self.event("call", name, args, kwargs, lambda: f(*args, **kwargs),
-                              func=f, unportable=self.unportable(name))
+                              func=f, unportable=why)
         return call
 
     def m(self, o, name):
@@ -514,7 +534,9 @@ class Recorder:
                     isinstance(o, type) and isinstance(probe, types.FunctionType)):
             return probe  # a method that is not called here
         why = "Python introspection" if name in UNPORTABLE_ATTRIBUTES else None
-        if why is None:
+        if name == "__doc__" and pysource.lambdified(o):
+            why = None
+        elif why is None:
             why = self.unportable(codec.type_path(o if isinstance(o, type) else type(o)))
         owner = (o if isinstance(o, type) else type(o)).__name__
         return self.event("getattr", f"{owner}.{name}", (o,), {},

@@ -10,6 +10,7 @@ pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
 mod misc;
 pub(crate) mod partition_objects;
+pub(super) use partition_objects::{OBJECTS, PART, TRAVERSER};
 pub mod textwrap;
 
 use std::cell::RefCell;
@@ -33,6 +34,9 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("iterables.") {
         return iterables::call(name, args);
     }
+    if let Some(name) = target.strip_prefix("source.") {
+        return misc::source(name, args);
+    }
     if let Some(name) = target.strip_prefix("misc.") {
         return misc::call(name, args);
     }
@@ -46,6 +50,45 @@ fn int(i: i64) -> Obj {
 /// What a generator function yields.
 pub(super) fn generator(items: Vec<Obj>) -> Obj {
     Obj::Iter(Rc::new(PyIter::new(items.into_iter())))
+}
+
+/// A generator function's result: `f` runs when the first item is asked
+/// for, and an error comes after the items before it.
+fn delayed(f: impl FnOnce(&mut Vec<Obj>) + 'static) -> Obj {
+    let mut f = Some(f);
+    let mut found = Vec::new().into_iter();
+    let mut error = None;
+    Obj::iter(std::iter::from_fn(move || {
+        if let Some(f) = f.take() {
+            let mut out = Vec::new();
+            error = crate::error::catch(|| f(&mut out)).err();
+            found = out.into_iter();
+        }
+        found.next().or_else(|| match error.take() {
+            Some(e) => crate::error::reraise(e),
+            None => None,
+        })
+    }))
+}
+
+/// What a generator yields that gives a list and goes on to change it: each
+/// step is the number of the list and what it holds then; `ends` is what the
+/// lists hold when the generator has left them. So `list(g)` has one list
+/// many times, as in SymPy.
+fn changing(steps: Vec<(usize, Vec<Obj>)>, ends: Vec<Vec<Obj>>) -> Obj {
+    let lists: Vec<Obj> = ends.iter().map(|_| Obj::list(vec![])).collect();
+    let mut steps = steps.into_iter();
+    let mut ends = ends.into_iter().enumerate().peekable();
+    Obj::iter(std::iter::from_fn(move || {
+        let step = steps.next();
+        let now = step.as_ref().map_or(usize::MAX, |s| s.0);
+        while let Some((i, end)) = ends.next_if(|(i, _)| *i < now) {
+            *lists[i].as_list().borrow_mut() = end;
+        }
+        let (i, items) = step?;
+        *lists[i].as_list().borrow_mut() = items;
+        Some(lists[i].clone())
+    }))
 }
 
 /// `len(o)`.
@@ -66,6 +109,9 @@ fn len(o: &Obj) -> usize {
 
 /// The items of `for x in o`.
 pub(super) fn items(o: &Obj) -> Vec<Obj> {
+    if let Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) = o {
+        type_error(format!("'{}' object is not iterable", type_name(o)));
+    }
     dispatch::iterate(o)
 }
 
@@ -91,7 +137,8 @@ impl Seq {
             Obj::Tuple(_) => SeqKind::Tuple,
             // (only its items are read)
             Obj::PyRange(..) => SeqKind::List,
-            Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) => {
+            // (an iterator has no len() either)
+            Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) | Obj::Iter(_) => {
                 type_error(format!("'{}' object is not subscriptable", type_name(o)))
             }
             o => not_ported(format!("indexing a {}", type_name(o))),
@@ -121,6 +168,14 @@ impl Seq {
                 }
                 Obj::str(&text)
             }
+        }
+    }
+
+    /// `''.join(items)` if this is a `str`, else the list.
+    fn make_str(&self, items: Vec<Obj>) -> Obj {
+        match self.kind {
+            SeqKind::Str => self.make(items),
+            _ => Obj::list(items),
         }
     }
 
@@ -259,6 +314,52 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
     out
 }
 
+/// `ordered(seq, keys, default, warn)`.
+pub(super) fn ordered_with(seq: Obj, keys: Obj, default: bool, warn: bool) -> Obj {
+    delayed(move |out| ordered_into(out, items(&seq), &keys, default, warn))
+}
+
+fn ordered_into(out: &mut Vec<Obj>, seq: Vec<Obj>, keys: &Obj, default: bool, warn: bool) {
+    if !keys.truthy() {
+        if !default {
+            value_error("if default=False then keys must be provided");
+        }
+        return super::routes_core::ordered_into(out, seq, warn);
+    }
+    let (f, keys) = match keys {
+        Obj::List(_) | Obj::Tuple(_) => {
+            let mut keys = items(keys);
+            (keys.remove(0), keys)
+        }
+        f => (f.clone(), vec![]),
+    };
+    let mut d: Vec<(Obj, Vec<Obj>)> = Vec::new();
+    for a in seq {
+        let k = eval::call(&f, vec![a.clone()], vec![]);
+        eval::check_hashable(&k);
+        match d.iter_mut().find(|(g, _)| py_eq(g, &k)) {
+            Some((_, v)) => v.push(a),
+            None => d.push((k, vec![a])),
+        }
+    }
+    compare::py_sort_by(&mut d, |a, b| lt(&a.0, &b.0));
+    for (_, value) in d {
+        if value.len() == 1 {
+            out.extend(value);
+        } else if !keys.is_empty() || default {
+            ordered_into(out, value, &Obj::list(keys.clone()), default, warn);
+        } else {
+            if warn {
+                let u: Vec<Obj> = iterables::uniq(&Obj::list(value.clone()), None).collect();
+                if u.len() > 1 {
+                    value_error("not enough keys to break ties");
+                }
+            }
+            out.extend(value);
+        }
+    }
+}
+
 /// `iterable(o)`, with the default exclude of strings and dicts.
 pub(crate) fn iterable(o: &Obj) -> bool {
     match o {
@@ -279,7 +380,14 @@ pub(crate) fn iterable(o: &Obj) -> bool {
         Obj::Expr(e) => match e.info().name {
             // Set.__iter__ exists for these, and raises or not when called
             "Tuple" | "FiniteSet" | "Dict" | "EmptySet" => true,
-            _ if e.is_a(Tag::Set) => not_ported(format!("iterable() of a {}", e.class_name())),
+            // (iter() of these gives a generator, whatever they are)
+            "Integers" | "Naturals" | "Naturals0" | "Range" => true,
+            _ if e.is_a(Tag::Set) => {
+                match crate::parsing::members::hasattr(&Obj::Expr(e.clone()), "__iter__") {
+                    Some(false) => false,
+                    _ => not_ported(format!("iterable() of a {}", e.class_name())),
+                }
+            }
             _ if eval::is_plain(e) => false,
             "Indexed" | "Idx" | "AccumulationBounds" | "Order" | "Poly" | "PurePoly" => false,
             n => not_ported(format!("iterable() of a {n}")),

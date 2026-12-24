@@ -21,7 +21,7 @@ pub fn zero() -> Expr {
 }
 
 /// `index in range(0, 3)`, as an index.
-pub(super) fn component_index(index: &Expr) -> Option<usize> {
+pub(crate) fn component_index(index: &Expr) -> Option<usize> {
     if index.is_Float() {
         not_ported("a float as the index of a base vector");
     }

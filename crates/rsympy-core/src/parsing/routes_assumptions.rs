@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use crate::assumptions::cnf::Cnf;
-use crate::assumptions::{self as asm, lra_satask, refine, satask};
+use crate::assumptions::{self as asm, facts, lra_satask, refine, satask};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -21,6 +21,35 @@ fn fuzzy(v: Option<bool>) -> Obj {
 
 fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
+}
+
+fn expr_objs(v: Vec<Expr>) -> Vec<Obj> {
+    v.into_iter().map(Obj::Expr).collect()
+}
+
+fn set(v: Vec<Expr>) -> Obj {
+    Obj::Set(std::rc::Rc::new(expr_objs(v)))
+}
+
+fn dict(pairs: impl Iterator<Item = (Obj, Obj)>) -> Obj {
+    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(pairs.collect())))
+}
+
+/// The keys of a table to make, whose order the dict keeps.
+fn ordered_keys(o: Obj) -> Vec<Expr> {
+    if let Obj::Set(v) | Obj::FrozenSet(v) = &o
+        && v.len() > 1
+    {
+        not_ported("a dict in the order of a set");
+    }
+    context(Some(o))
+}
+
+/// `{predicate: (implied, rejected)}`.
+fn facts_dict(v: Vec<(Expr, Vec<Expr>, Vec<Expr>)>) -> Obj {
+    dict(v.into_iter().map(|(k, implied, rejected)| {
+        (Obj::Expr(k), Obj::tuple(vec![set(implied), set(rejected)]))
+    }))
 }
 
 /// The assumptions argument, `True` by default.
@@ -419,17 +448,6 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 objects::from_cnf(&facts),
             ])
         }
-        "facts.single_fact_lookup" => {
-            let [keys, cnf] = args.bind(["known_facts_keys", "known_facts_cnf"], 2);
-            let keys = super::utilities::items(&keys.expect("required"));
-            let keys: Vec<Expr> = keys.iter().map(sympify_expr).collect();
-            let row = |(k, v): (Expr, Vec<Expr>)| {
-                let v = v.into_iter().map(Obj::Expr).collect();
-                (Obj::Expr(k), Obj::Set(Rc::new(v)))
-            };
-            let rows = asm::single_fact_lookup(&keys, &sympify_expr(&cnf.expect("required")));
-            Obj::dict(rows.into_iter().map(row).collect())
-        }
         "lra_satask.lra_satask" => {
             let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);
             fuzzy(lra_satask::lra_satask_in(
@@ -493,6 +511,55 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => satask::exactlyonearg(&fact, &e),
             })
         }
+        "facts.get_known_facts" | "facts.get_number_facts" | "facts.get_matrix_facts" => {
+            let [x] = args.bind(["x"], 0);
+            let x = given(x).map_or_else(|| crate::symbol::symbol("x"), |x| sympify_expr(&x));
+            Obj::Expr(match name {
+                "facts.get_known_facts" => facts::known_facts(&x),
+                "facts.get_number_facts" => facts::number_facts(&x),
+                _ => facts::matrix_facts(&x),
+            })
+        }
+        "facts.get_known_facts_keys" => {
+            args.bind([], 0);
+            Obj::list(expr_objs(facts::known_facts_keys()))
+        }
+        "facts.single_fact_lookup" => {
+            let [keys, cnf] = args
+                .bind(["known_facts_keys", "known_facts_cnf"], 2)
+                .map(|o| o.expect("required"));
+            let v = facts::single_fact_lookup(&context(Some(keys)), &sympify_expr(&cnf));
+            dict(v.into_iter().map(|(k, v)| (Obj::Expr(k), set(v))))
+        }
+        "facts.ask_full_inference" => {
+            let [p, a, cnf] = args
+                .bind(["proposition", "assumptions", "known_facts_cnf"], 3)
+                .map(|o| sympify_expr(&o.expect("required")));
+            fuzzy(facts::ask_full_inference(&p, &a, &cnf))
+        }
+        "facts.generate_known_facts_dict" => {
+            let [keys, fact] = args.bind(["keys", "fact"], 2).map(|o| o.expect("required"));
+            let keys = ordered_keys(keys);
+            // (SymPy reads `key.function`)
+            if !keys.iter().all(asm::is_applied) {
+                not_ported("generate_known_facts_dict of keys that are not applied");
+            }
+            facts_dict(facts::generate_known_facts_dict(
+                &keys,
+                &sympify_expr(&fact),
+            ))
+        }
+        "ask_generated.get_known_facts_dict" => {
+            args.bind([], 0);
+            facts_dict(facts::known_facts_dict())
+        }
+        "ask_generated.get_all_known_facts"
+        | "ask_generated.get_all_known_number_facts"
+        | "ask_generated.get_all_known_matrix_facts" => {
+            args.bind([], 0);
+            let f = name.strip_prefix("ask_generated.").expect("matched");
+            super::objects::clauses(&facts::all_known_facts(f).expect("matched"))
+        }
         _ => {
             // a predicate class of its own
             let cls = name
@@ -522,6 +589,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         let relation = asm::is_binary_relation(e.cls());
         return match name {
             "name" if e.is_cls(C::UndefinedPredicate) => expr(e.arg(0).clone()),
+            "handler" if e.is_cls(C::UndefinedPredicate) => Some(Obj::None),
             "name" => Some(Obj::str(&asm::name(e))),
             "reversed" if relation => expr(asm::predicate(asm::reversed_predicate(e.cls()))),
             "negated" if relation => expr(asm::predicate(asm::negated_predicate(e.cls()))),

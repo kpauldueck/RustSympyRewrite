@@ -52,7 +52,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         return utilities::call(name, args);
     }
     if target.starts_with("sympy.tensor.") {
-        return super::routes_tensor::call_function(target, args);
+        return super::routes_array::call_function(target, args);
     }
     if let Some(name) = target.strip_prefix("sympy.strategies.") {
         return super::strategies::call_function(name, args);
@@ -67,5 +67,5 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
 /// `getattr(e, name)` for the classes of these modules.
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     super::routes_assumptions::attribute(e, name)
-        .or_else(|| super::routes_tensor::attribute(e, name))
+        .or_else(|| super::routes_array::attribute(e, name))
 }

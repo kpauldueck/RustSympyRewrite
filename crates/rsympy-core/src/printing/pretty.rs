@@ -16,6 +16,7 @@ use super::pretty_symbology::{Symbology, center_pad, greek_unicode, is_subscript
 use super::str::{FullPrec, StrSettings, sstr, sstr_with};
 use super::stringpict::{ADD, ATOM, FUNC, MUL, NEG, OPEN, POW, Pict, row};
 use super::{Obj, items, lt_zero, neg, py_int_str, sorted_keys, sorted_objs, str_of};
+use crate::categories::baseclasses as categories;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -200,6 +201,30 @@ impl PrettyPrinter {
         self.nested(|| self.dispatch(e))
     }
 
+    /// `self._print(pretty_symbol(name))`.
+    fn symbol_named(&self, name: &str) -> Pict {
+        Pict::from(self.sym.pretty_symbol(name, false))
+    }
+
+    /// `_print_Morphism`.
+    #[allow(non_snake_case)]
+    fn print_Morphism(&self, m: &Expr) -> Pict {
+        let (domain, codomain) = (categories::domain(m), categories::codomain(m));
+        let p = row![
+            self.print(&domain),
+            self.sym.xsym("-->"),
+            self.print(&codomain)
+        ];
+        // `prettyForm(string)`: its baseline is 0
+        Pict::from(p.text())
+    }
+
+    /// `_print_NamedMorphism`.
+    #[allow(non_snake_case)]
+    fn print_NamedMorphism(&self, m: &Expr, name: &str) -> Pict {
+        Pict::from(row![self.symbol_named(name), ":", self.print_Morphism(m)].text())
+    }
+
     fn nested(&self, f: impl FnOnce() -> Pict) -> Pict {
         self.print_level.set(self.print_level.get() + 1);
         let p = f();
@@ -268,6 +293,33 @@ impl PrettyPrinter {
         match PRETTY_PRINT[e.cls() as usize] {
             "_print_Symbol" | "_print_RandomSymbol" => {
                 Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false))
+            }
+            "_print_Object" => self.symbol_named(e.name().expect("an Object")),
+            "_print_NamedMorphism" => self.print_NamedMorphism(e, categories::name(e)),
+            "_print_IdentityMorphism" => self.print_NamedMorphism(e, "id"),
+            "_print_CompositeMorphism" => {
+                let components = categories::components(e).iter().rev();
+                let names: Vec<String> = components
+                    .map(|m| sym.pretty_symbol(categories::name(m), false))
+                    .collect();
+                let names = names.join(sym.xsym(".")) + ":";
+                Pict::from(row![names, self.print_Morphism(e)].text())
+            }
+            "_print_Category" => self.symbol_named(e.arg(0).name().expect("a Str")),
+            "_print_Diagram" => {
+                let (premises, conclusions) = (categories::premises(e), categories::conclusions(e));
+                if premises.args().is_empty() {
+                    return self.print(&s::empty_set());
+                }
+                // `[0]` of a picture is its first line
+                let first = |p: Pict| p.text().lines().next().unwrap_or("").to_string();
+                let p = self.print(premises);
+                if conclusions.args().is_empty() {
+                    return Pict::from(first(p));
+                }
+                let arrow = format!(" {} ", sym.xsym("==>"));
+                let conclusions = first(self.print(conclusions));
+                Pict::from(row![p, arrow, conclusions].text())
             }
             "_print_Float" => {
                 // we will use StrPrinter's Float printer, but we need to
@@ -621,8 +673,15 @@ impl PrettyPrinter {
                 }
                 self.pretty_cycle(a)
             }
+            "_print_TensorIndex"
+            | "_print_Tensor"
+            | "_print_TensorElement"
+            | "_print_TensMul"
+            | "_print_TensAdd"
+            | "_print_PartialDerivative" => crate::tensor::printing::pretty(self, sym, e),
             m => self
                 .matrix_method(m, e)
+                .or_else(|| (m == "_print_NDimArray").then(|| self.print_array(e)))
                 .or_else(|| crate::vector::pretty::pretty(self, m, e))
                 .unwrap_or_else(|| not_ported(format!("PrettyPrinter.{m}"))),
         }

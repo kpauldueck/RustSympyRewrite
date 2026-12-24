@@ -14,6 +14,12 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     let args = e.args();
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
+        // XXX Workaround for limitations on the content of args
+        "BaseScalarField" => {}
+        // self._coords.free_symbols
+        "Point" if e.is_cls(crate::generated::ClassId::DiffgeomPoint) => {
+            out = args[1].free_symbols();
+        }
         "Basic" => return None,
         "Quantity" => {}
         // CRootOf currently only works with univariate expressions
@@ -33,6 +39,9 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             }
         }
         // self.expr.free_symbols - set(self.variables)
+        "ArrayComprehension" => {
+            return Some(crate::tensor::array::comprehension::free_symbols(e));
+        }
         "Lambda" => out = crate::functions::lambda::free_symbols(e),
         // self.expr.free_symbols | set(self.variables)
         "Order" => {
@@ -74,6 +83,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out.retain(|x| !args[1].args().contains(x));
             out.extend(args[2].free_symbols());
         }
+        "CodeBlock" => out = crate::codegen::ast::code_block_free_symbols(e),
         "ConditionSet" => out = crate::sets::conditionset::free_symbols(e),
         // self.function.free_symbols.union({self.transform_variable})
         // - {self.function_variable}

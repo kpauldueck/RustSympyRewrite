@@ -32,6 +32,10 @@ pub fn mul_with(args: Vec<Expr>, evaluate: bool) -> Expr {
         flatten(seq, &mut order_symbols)
     });
     match order_symbols {
+        // TensExpr's entry in Basic._constructor_postprocessor_mapping
+        None if obj.is_Mul() && obj.args().iter().any(crate::tensor::tensor::is_tens_expr) => {
+            crate::tensor::tensor::tens_mul(obj.args().to_vec(), false)
+        }
         None => obj,
         Some(vp) if vp.is_empty() => crate::order::order(&obj, &[]),
         Some(vp) => crate::order::order_at(&obj, vp),

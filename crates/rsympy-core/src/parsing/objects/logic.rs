@@ -19,6 +19,7 @@ pub(super) const PROP_KB: &str = "sympy.logic.inference.PropKB";
 pub(super) const LITERAL: &str = "sympy.assumptions.cnf.Literal";
 pub(super) const CNF: &str = "sympy.assumptions.cnf.CNF";
 pub(super) const ENCODED_CNF: &str = "sympy.assumptions.cnf.EncodedCNF";
+pub(super) const CLASS_FACT_REGISTRY: &str = "sympy.assumptions.sathandlers.ClassFactRegistry";
 pub(super) const CONTEXT: &str = "sympy.assumptions.assume.AssumptionsContext";
 
 /// Whether the class functions of `path` are known here.
@@ -74,10 +75,15 @@ pub(in crate::parsing) fn cnf(o: &Obj) -> Cnf {
 }
 
 pub(in crate::parsing) fn from_cnf(c: &Cnf) -> Obj {
+    let attributes = vec![("clauses", clauses(c.clauses()))];
+    Obj::Inst(Instance::new(CNF, Obj::None, attributes))
+}
+
+/// A set of clauses, each a `frozenset` of `Literal`s.
+pub(in crate::parsing) fn clauses(v: &[Clause]) -> Obj {
     let clause =
         |c: &Clause| Obj::FrozenSet(Rc::new(c.literals().iter().map(from_literal).collect()));
-    let clauses = set(c.clauses().iter().map(clause).collect());
-    Obj::Inst(Instance::new(CNF, Obj::None, vec![("clauses", clauses)]))
+    set(v.iter().map(clause).collect())
 }
 
 /// The `EncodedCnf` of an `EncodedCNF`; `None` for another object.
@@ -178,6 +184,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 add(&mut v, f);
             }
             Obj::Inst(Instance::new(CONTEXT, set(v), vec![]))
+        }
+        // (what is registered are Python functions: see `satask::class_facts`
+        // for those of SymPy)
+        CLASS_FACT_REGISTRY => {
+            args.bind([], 0);
+            let empty = || {
+                let factory = crate::parsing::dispatch::object("builtins.frozenset", true);
+                let attributes = vec![("default_factory", factory)];
+                Obj::Inst(Instance::new(
+                    "collections.defaultdict",
+                    dict(vec![]),
+                    attributes,
+                ))
+            };
+            let attributes = vec![("singlefacts", empty()), ("multifacts", empty())];
+            Obj::Inst(Instance::new(CLASS_FACT_REGISTRY, Obj::None, attributes))
         }
         "sympy.assumptions.satask.extract_predargs" => {
             let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);
