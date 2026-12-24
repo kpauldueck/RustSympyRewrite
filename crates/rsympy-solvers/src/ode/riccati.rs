@@ -947,8 +947,11 @@ fn dict_obj(d: PyDict<Expr, Expr>) -> Obj {
 }
 
 fn int_arg(o: &Obj) -> i64 {
-    rsympy_core::parsing::eval::index(o)
-        .and_then(|i| i.as_i64())
+    let n = match o {
+        Obj::Expr(e) => e.as_int().cloned(),
+        o => rsympy_core::parsing::eval::index(o),
+    };
+    n.and_then(|i| i.as_i64())
         .unwrap_or_else(|| not_ported("riccati: an int of this type or size"))
 }
 
