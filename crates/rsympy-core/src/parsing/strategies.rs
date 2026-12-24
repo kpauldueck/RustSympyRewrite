@@ -511,10 +511,18 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         }
         _ => {}
     }
+    if (f.module.as_str(), f.name.as_str()) == ("sympy.integrals.laplace", "_laplace_deep_collect")
+    {
+        let f = dispatch::object("sympy.integrals.laplace._laplace_deep_collect", false);
+        return eval::call(&f, args.pos, args.kw);
+    }
     let x = match (args.pos.len(), args.kw.is_empty()) {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),
     };
+    if let Some(v) = super::routes_sdm::call_closure(f, &x) {
+        return v;
+    }
     if let Some(v) = super::routes_trig::call_closure(f, &x)
         .or_else(|| super::routes_integrals::hyper::objects::call_closure(f, &x))
         .or_else(|| super::core::registry::call_closure(f, &x))

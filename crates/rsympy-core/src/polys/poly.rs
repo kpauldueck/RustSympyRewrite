@@ -69,7 +69,7 @@ pub struct Unified {
     pub dom: Dom,
     pub f: DMP,
     pub g: DMP,
-    gens: Vec<Expr>,
+    pub gens: Vec<Expr>,
     pure: bool,
 }
 

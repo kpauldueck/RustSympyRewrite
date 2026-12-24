@@ -137,6 +137,21 @@ pub struct Transversal {
 }
 
 impl Transversal {
+    /// The one with these elements and words, by point.
+    pub fn of(degree: usize, items: Vec<(usize, P, Vec<usize>)>) -> Transversal {
+        let mut t = Transversal {
+            points: vec![],
+            at: vec![None; degree],
+            words: vec![vec![]; degree],
+        };
+        for (point, element, word) in items {
+            t.points.push(point);
+            t.at[point] = Some(element);
+            t.words[point] = word;
+        }
+        t
+    }
+
     /// `_orbit_transversal(degree, generators, alpha, pairs=True, slp=True)`.
     pub fn new(degree: usize, gens: &[P], alpha: usize) -> Transversal {
         let mut t = Transversal {
@@ -465,6 +480,11 @@ pub struct Prec {
 type Test<'a> = Box<dyn Fn(&[P]) -> bool + 'a>;
 
 impl Group {
+    /// Gives it the base and strong generating set that it has found.
+    pub fn set_bsgs(&self, b: Bsgs) {
+        *self.bsgs.borrow_mut() = Rc::new(b);
+    }
+
     /// `PermutationGroup(gens, dups=dups)`, `degree` as the keyword.
     pub fn with(gens: Vec<P>, dups: bool, degree: Option<usize>) -> Group {
         let mut gens = gens;
@@ -788,11 +808,6 @@ impl Group {
                 .collect();
         }
         *self.bsgs.borrow_mut() = Rc::new(out);
-    }
-
-    /// Remembers a base and strong generating set found before.
-    pub fn set_bsgs(&self, found: Bsgs) {
-        *self.bsgs.borrow_mut() = Rc::new(found);
     }
 
     /// What `schreier_sims()` finds, once.

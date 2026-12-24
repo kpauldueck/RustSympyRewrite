@@ -4,6 +4,8 @@
 use std::cmp::Ordering;
 use std::rc::Rc;
 
+use rsympy_num::Int;
+
 use crate::compare;
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
@@ -14,6 +16,7 @@ use crate::traversal::{self, Keys};
 
 use super::super::dispatch;
 use super::super::eval::{Args, basic_class, py_eq, sympify, type_error, type_name};
+use super::super::instance::Inst;
 use super::super::namespace::NsKind;
 use super::super::pyobj::Obj;
 use super::super::routes::{basic, exprs, given, string};
@@ -197,25 +200,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos[0] = Obj::tuple(items(&args.pos[0]).expect("a list"));
             dispatch::call(&dispatch::object(target, true), args.pos, args.kw)
         }
-        "sympy.core.random._randint" | "sympy.core.random._randrange"
-            if matches!(args.pos.as_slice(), [Obj::Int(_)]) && args.kw.is_empty() =>
-        {
-            // (the method of the generator that all of SymPy shares)
-            let Some(Obj::Int(seed)) = args.pos.pop() else {
-                unreachable!("just seen")
-            };
-            let state = ctx::with_nt(|nt| {
-                nt.rng.seed(&seed);
-                super::super::matobj_more::generator_state(&nt.rng)
-            });
-            let rng = Obj::Inst(super::super::instance::Instance::new(
-                super::super::objects::RANDOM,
-                state,
-                vec![],
-            ));
-            let name = target.rsplit("._").next().expect("a name");
-            Obj::Method(Rc::new((rng, name.to_string())))
-        }
         "sympy.core.random.seed" => {
             let [a, _version] = args.bind(["a", "version"], 0);
             match given(a) {
@@ -223,6 +207,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported("random.seed without a number"),
             }
             Obj::None
+        }
+        // (the methods of the generator that all of SymPy shares)
+        "sympy.core.random._randint" | "sympy.core.random._randrange"
+            if matches!(args.pos.as_slice(), [Obj::Int(_)]) && args.kw.is_empty() =>
+        {
+            let state = ctx::with_nt(|nt| {
+                if let Obj::Int(seed) = &args.pos[0] {
+                    nt.rng.seed(seed);
+                }
+                nt.rng.state()
+            });
+            let state = state.into_iter().map(|n| Obj::Int(Int::from(n)));
+            let state = vec![Obj::Int(3.into()), Obj::tuple(state.collect()), Obj::None];
+            let rng = Inst::with_base(super::super::objects::RANDOM, Obj::tuple(state));
+            let name = target.rsplit("._").next().expect("a name");
+            Obj::Method(Rc::new((Obj::Inst(rng), name.to_string())))
         }
         _ => return Err(args),
     })

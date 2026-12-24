@@ -460,6 +460,7 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Random_(")
+        || text.starts_with("PuiseuxRing_(")
         || text.starts_with("Method_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
@@ -667,6 +668,14 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             out.push_str(&crate::testing::encode(e));
         }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
+        Obj::Inst(i) if let (super::core::puiseux::RING, Obj::Ring(r)) = (i.path(), i.base()) => {
+            out.push_str(&crate::testing::encode_puiseux(&r));
+        }
+        Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
+            out.push_str("mpmatrix_(");
+            write(out, &i.base());
+            out.push(')');
+        }
         Obj::Inst(i) if i.is(super::objects::ARRAY) => {
             out.push_str("Array_(");
             write(out, &i.get("typecode"));
@@ -1010,7 +1019,16 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
 fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
         out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
-        write_names(out, &f.captured.borrow());
+        let mut captured = f.captured.borrow().clone();
+        let defaults = captured
+            .iter()
+            .position(|(k, _)| k == pyrun::Closure::DEFAULTS);
+        let defaults = defaults.map(|i| captured.remove(i).1);
+        write_names(out, &captured);
+        if let Some(v) = defaults {
+            out.push_str(", ");
+            write(out, &v);
+        }
         out.push(')');
     }
 }

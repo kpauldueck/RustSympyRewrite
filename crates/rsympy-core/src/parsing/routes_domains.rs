@@ -114,6 +114,8 @@ fn with_gens(r: Obj, gens: Vec<Obj>) -> Obj {
     Obj::tuple(std::iter::once(r).chain(gens).collect())
 }
 
+const EXPRESSION: &str = "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression";
+
 /// The functions of `rings`, `fields` and the constructors in `domains`.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
@@ -162,6 +164,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         | "sympy.polys.domains.pythonfinitefield.PythonFiniteField" => {
             let [m, symmetric] = args.bind(["mod", "symmetric"], 1);
             let m = m.expect("required");
+            if let Obj::Float(x) = m {
+                if x <= 0.0 {
+                    raise(ErrorKind::ValueError, "modulus must be a positive integer");
+                }
+                // (`index(mod)` in ModularIntegerFactory, or `ZZ.convert`)
+                raise(ErrorKind::ValueError, "modulus must be an integer");
+            }
             let Some(n) = index(&m) else {
                 not_ported("a modulus that is no integer")
             };
@@ -227,6 +236,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 (_, None) => type_error("expected symbols"),
                 (d, Some(s)) => make(new_ring(&s, &d, given(o))),
             }
+        }
+        EXPRESSION => {
+            args.no_more_keywords();
+            polyobj::call_domain(&domains::ex_domain(), &args.pos)
         }
         "sympy.external.pythonmpq.PythonMPQ" => {
             args.no_more_keywords();
@@ -349,6 +362,9 @@ fn symbols_obj(v: &[rsympy_poly::Obj]) -> Obj {
 pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     Some(match o {
         Obj::Domain(k) => {
+            if name == "Expression" && k.is_ex() && !k.is_exraw() {
+                return Some(super::dispatch::object(EXPRESSION, true));
+            }
             if let Some(b) = domain_flag(k, name) {
                 return Some(Obj::Bool(b));
             }
@@ -609,8 +625,18 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 };
                 return Obj::Bool(ops::le(&(diff / larger), &eps).truthy());
             }
-            if given(tol).is_some() || k.is_rr() || k.is_cc() {
+            if let Some(tol) = given(tol) {
+                let tol = sympify_expr(&tol);
+                if (k.is_rr() || k.is_cc()) && ops::ge(&tol, &sympify_expr(&int(0))).truthy() {
+                    let (a, b) = (own(k, &a), own(k, &b));
+                    if a == b {
+                        return Obj::Bool(true);
+                    }
+                }
                 not_ported("almosteq with a tolerance");
+            }
+            if k.is_rr() || k.is_cc() {
+                not_ported("almosteq of two different numbers");
             }
             return Obj::Bool(super::eval::py_eq(&a, &b));
         }
@@ -651,6 +677,7 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                     type_name(one(pos))
                 ),
             ),
+            Obj::List(_) if k.is_exraw() => raise(ErrorKind::CoercionFailed, "expected an Expr"),
             o => not_ported(format!("from_sympy of a {}", type_name(o))),
         },
         "to_sympy" => Obj::Expr(to_sympy(k, &a())),

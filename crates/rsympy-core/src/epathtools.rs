@@ -226,9 +226,9 @@ impl EPath {
         }
     }
 
-    /// `_epath`: the attributes, types and span of each step.
+    /// `self._epath`, one `(attributes, types, span)` for each step.
     pub fn steps(&self) -> impl Iterator<Item = (&[String], &[String], Span)> {
-        (self.selectors.iter()).map(|s| (&s.attributes[..], &s.types[..], s.span))
+        (self.selectors.iter()).map(|s| (s.attributes.as_slice(), s.types.as_slice(), s.span))
     }
 
     /// The text the path was made from.

@@ -17,6 +17,7 @@ pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
+mod values;
 
 pub(super) use multidispatch::DISPATCHER;
 
@@ -138,6 +139,9 @@ pub struct Closure {
 }
 
 impl Closure {
+    /// The name in `captured` that stands for the tuple of default values.
+    pub const DEFAULTS: &'static str = "";
+
     pub fn object(module: &str, name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
         Obj::Run(Rc::new(PyObj::Closure(Closure {
             module: module.to_string(),
@@ -325,6 +329,15 @@ impl Function {
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
         self.outer.names.borrow().clone()
+    }
+
+    /// How many positional arguments it needs and how many more it takes;
+    /// None with `*args`.
+    pub fn argument_counts(&self) -> Option<(usize, usize)> {
+        let p = &self.params;
+        let n = p.names.len() - p.positional_only;
+        let optional = self.defaults.borrow().len().min(n);
+        p.vararg.is_none().then_some((n - optional, optional))
     }
 
     /// The number of arguments, if there is just one.

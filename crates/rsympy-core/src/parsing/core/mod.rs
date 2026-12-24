@@ -15,6 +15,8 @@ pub(crate) mod lra;
 mod misc;
 pub(crate) mod mpnum;
 mod ntheory;
+mod odd;
+pub(crate) mod puiseux;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
@@ -40,17 +42,26 @@ pub(crate) const AREA: Area = Area {
     attribute,
     binop: |op, a, b| {
         mpnum::binop(op, a, b)
+            .or_else(|| puiseux::binop(op, a, b))
             .or_else(|| funcs::binop(op, a, b))
             .or_else(|| misc::binop(op, a, b))
             .or_else(|| small::binop(op, a, b))
             .or_else(|| views::binop(a, b))
     },
-    unary: |op, a| mpnum::unary(Some(op), a),
+    unary: |op, a| mpnum::unary(Some(op), a).or_else(|| puiseux::unary(op, a)),
     eq,
-    iterate: |o| misc::iterate(o).or_else(|| views::iterate(o)),
+    iterate: |o| {
+        odd::iterate(o)
+            .or_else(|| puiseux::iterate(o))
+            .or_else(|| views::iterate(o))
+    },
+    len: puiseux::len,
+    call_object: puiseux::call_object,
     subscript: |o, i| {
         sieve::subscript(o, i)
             .or_else(|| rules::subscript(o, i))
+            .or_else(|| odd::subscript(o, i))
+            .or_else(|| puiseux::subscript(o, i))
             .or_else(|| registry::subscript(o, i))
     },
     contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
@@ -61,7 +72,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 16] = [
+    let parts: [Call; 18] = [
         args::call,
         assume::call,
         basics::call,
@@ -72,6 +83,8 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         iters::call,
         misc::call,
         ntheory::call,
+        odd::call,
+        puiseux::call,
         registry::call,
         rules::call,
         sandbox::call,
@@ -90,7 +103,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 14] = [
+    let parts: [Method; 16] = [
         assume::method,
         basics::method,
         counting::method,
@@ -99,6 +112,8 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         funcs::method,
         lra::method,
         misc::method,
+        odd::method,
+        puiseux::method,
         registry::method,
         rules::method,
         sandbox::method,
@@ -124,6 +139,8 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         .or_else(|| basics::attribute(o, name))
         .or_else(|| extras::attribute(o, name))
         .or_else(|| misc::attribute(o, name))
+        .or_else(|| odd::attribute(o, name))
+        .or_else(|| puiseux::attribute(o, name))
 }
 
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
@@ -132,6 +149,8 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         .or_else(|| small::eq(a, b))
         .or_else(|| misc::eq(a, b))
         .or_else(|| extras::eq(a, b))
+        .or_else(|| odd::eq(a, b))
+        .or_else(|| puiseux::eq(a, b))
         .or_else(|| views::eq(a, b))
         .or_else(|| lra::eq(a, b))
 }
@@ -150,6 +169,8 @@ pub(super) fn known(path: &str) -> bool {
         args::CLASSES,
         lra::CLASSES,
         iters::CLASSES,
+        odd::CLASSES,
+        puiseux::CLASSES,
         registry::CLASSES,
         rules::CLASSES,
         sandbox::CLASSES,

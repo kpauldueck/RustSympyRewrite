@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use rsympy_num::Int;
 
-use crate::combinatorics::group::{self as gr, Bsgs, Group, P, Prec, Transversal};
+use crate::combinatorics::group::{self as gr, Group, P, Prec, Transversal};
 use crate::combinatorics::named;
 use crate::combinatorics::perm::{self as pm};
 use crate::expr::Expr;
@@ -60,6 +60,25 @@ pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
     const CHOSEN: [&str; 3] = ["_elements", "_random_gens", "_fp_presentation"];
     let i = Instance::plain(GROUP, args);
     let g = read(&i);
+    let get = |name: &str| {
+        let v = state.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+        v.filter(|v| v.truthy())
+    };
+    if get("_base").is_some() || get("_strong_gens").is_some() {
+        let all = [
+            "_base",
+            "_strong_gens",
+            "_strong_gens_slp",
+            "_basic_orbits",
+            "_transversals",
+            "_transversal_slp",
+        ]
+        .map(|name| match get(name) {
+            Some(v) => v,
+            None => not_ported(format!("a PermutationGroup without {name}")),
+        });
+        g.set_bsgs(read_bsgs(g.degree, all));
+    }
     for (k, v) in state {
         match (k.as_str(), v) {
             (_, Obj::None) => {}
@@ -77,50 +96,43 @@ pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
             _ => {}
         }
     }
-    if let Some(found) = found_bsgs(g.degree, state) {
-        g.set_bsgs(found);
-    }
     Obj::Inst(i)
 }
 
-/// The base and strong generating set among the attributes, `None` before
-/// `schreier_sims()`.
-fn found_bsgs(degree: usize, state: &[(String, Obj)]) -> Option<Bsgs> {
-    let get = |name: &str| (state.iter()).find_map(|(k, v)| (k == name).then_some(v));
-    let base = get("_base").filter(|v| v.truthy())?;
-    let list = |name: &str| get(name).map(items).unwrap_or_default();
-    let dict_of = |o: &Obj| match o {
+/// The attributes `_base`, `_strong_gens`, `_strong_gens_slp`,
+/// `_basic_orbits`, `_transversals` and `_transversal_slp`.
+fn read_bsgs(degree: usize, state: [&Obj; 6]) -> gr::Bsgs {
+    let [base, gens, words, orbits, transversals, slps] = state;
+    let pairs = |o: &Obj| match o {
         Obj::Dict(d) => d.borrow().clone(),
-        _ => not_ported("a PermutationGroup with a word that is no dict"),
+        o => not_ported(format!("a {} where a dict is due", type_name(o))),
     };
-    let numbers = |o: &Obj| items(o).iter().map(point).collect::<Vec<_>>();
-    let mut found = Bsgs {
-        base: numbers(base),
-        strong_gens: get("_strong_gens").map(ps).unwrap_or_default(),
-        words: get("_strong_gens_slp")
-            .map(dict_of)
-            .unwrap_or_default()
-            .iter()
-            .map(|(k, v)| (p(k), ps(v)))
+    let transversal = |(t, slp): (Obj, Obj)| {
+        let slp = pairs(&slp);
+        let at = |k: &Obj| {
+            let word = slp.iter().find(|(x, _)| py_eq(x, k));
+            word.map_or_else(
+                || not_ported("a transversal without a word"),
+                |w| usizes(&w.1),
+            )
+        };
+        let each = pairs(&t).into_iter();
+        let each = each.map(|(k, v)| (small(&k) as usize, p(&v), at(&k)));
+        gr::Transversal::of(degree, each.collect())
+    };
+    gr::Bsgs {
+        base: usizes(base),
+        strong_gens: ps(gens),
+        words: pairs(words).iter().map(|(k, v)| (p(k), ps(v))).collect(),
+        orbits: items(orbits).iter().map(usizes).collect(),
+        transversals: (items(transversals).into_iter())
+            .zip(items(slps))
+            .map(transversal)
             .collect(),
-        orbits: list("_basic_orbits").iter().map(numbers).collect(),
-        transversals: get("_transversals")
-            .map(|t| transversals(degree, t))
-            .unwrap_or_default(),
-    };
-    for (t, words) in (found.transversals.iter_mut()).zip(list("_transversal_slp")) {
-        let words = dict_of(&words);
-        t.words = (0..degree)
-            .map(|at| match words.iter().find(|(k, _)| point(k) == at) {
-                Some((_, v)) => numbers(v),
-                None => vec![],
-            })
-            .collect();
     }
-    Some(found)
 }
 
-pub(super) fn is_group(o: &Obj) -> bool {
+pub(in crate::parsing) fn is_group(o: &Obj) -> bool {
     matches!(o, Obj::Inst(i) if i.is(GROUP))
 }
 

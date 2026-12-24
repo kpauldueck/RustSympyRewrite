@@ -451,7 +451,11 @@ fn epath_object(path: &EPath) -> Obj {
 pub(super) const EPATH: &str = "sympy.simplify.epathtools.EPath";
 
 fn compile_path(path: Option<Obj>) -> EPath {
-    EPath::new(&string(&path.expect("required"), "a path"))
+    let path = match path.expect("required") {
+        Obj::Inst(i) if i.path() == EPATH => i.get("_path"),
+        path => path,
+    };
+    EPath::new(&string(&path, "a path"))
 }
 
 /// The `args` and `kwargs` that `epath` and `use` hand on to a function.

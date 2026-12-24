@@ -360,19 +360,11 @@ fn rand_matrix(mut args: Args) -> Obj {
     }
     if let Some(Obj::Inst(p)) = prng {
         // (it goes on from here the next time)
-        p.set_base(generator_state(&rng));
+        let words = rng.state().into_iter().map(|w| Obj::Int(w.into()));
+        let words = Obj::tuple(words.collect());
+        p.set_base(Obj::tuple(vec![Obj::Int(3.into()), words, Obj::None]));
     }
     wrap(m)
-}
-
-/// `rng.getstate()`.
-pub(super) fn generator_state(rng: &PyRandom) -> Obj {
-    let words = rng.state().into_iter().map(|w| Obj::Int(w.into()));
-    Obj::tuple(vec![
-        Obj::Int(3.into()),
-        Obj::tuple(words.collect()),
-        Obj::None,
-    ])
 }
 
 /// A `random.Random` in its state.

@@ -1801,7 +1801,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         "multiset_partitions" => {
             let [ms, m] = args.bind(["multiset", "m"], 1);
             let m = small_or_none(m, "a number of parts");
-            generator(multiset_partitions(&ms.expect("required"), m))
+            let ms = match ms.expect("required") {
+                // (a slice of a range would be one, the parts are lists)
+                o @ Obj::PyRange(..) if m != Some(1) => Obj::list(items(&o)),
+                o => o,
+            };
+            generator(multiset_partitions(&ms, m))
         }
         "partitions" => {
             let [n, m, k, size] = args.bind(["n", "m", "k", "size"], 1);

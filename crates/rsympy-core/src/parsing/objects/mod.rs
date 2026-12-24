@@ -16,7 +16,7 @@ mod fp;
 mod free;
 pub(crate) mod groups;
 mod lie;
-pub(super) mod logic;
+pub(in crate::parsing) mod logic;
 mod nt;
 pub(crate) mod perm;
 mod random;
@@ -108,6 +108,8 @@ pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableD
 /// Python's array: a list as the base, and its `typecode`.
 pub(crate) const ARRAY: &str = "array.array";
 
+pub(crate) const MPMATRIX: &str = "mpmath.matrices.matrices.matrix";
+
 /// Python's random numbers: the state, `(3, words, None)`, as the base.
 pub(crate) const RANDOM: &str = "random.Random";
 
@@ -136,6 +138,7 @@ const STATEFUL: &[&str] = &[
     facts::ORDERED_DICT,
     facts::CHAIN_MAP,
     ARRAY,
+    MPMATRIX,
     RANDOM,
     EXCEPTION_INFO,
     FAILED,
@@ -173,7 +176,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 pub(crate) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
-        || super::core::is_basic(path)
+        || super::core::known(path)
         || path == super::routes_monomials::MONOMIAL
         || super::routes_sdm::known(path)
         || super::routes_polyoptions::known(path)
@@ -183,9 +186,15 @@ pub(crate) fn known(path: &str) -> bool {
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
-        || fp::OURS.contains(&path)
-        || lie::OURS.contains(&path)
         || path == super::pyrun::DISPATCHER
+}
+
+/// A `Partition` as the `FiniteSet` that it is.
+pub(super) fn as_finite_set(o: &Obj) -> Option<crate::Expr> {
+    match o {
+        Obj::Inst(i) if i.is(small::PARTITION) => Some(small::partition_set(i)),
+        _ => None,
+    }
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -1023,6 +1032,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
         Obj::Int(i) => i.to_string(),
         Obj::None => "None".to_string(),
+        Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
+            Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
+            _ => not_ported("an EPath of no string"),
+        },
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }

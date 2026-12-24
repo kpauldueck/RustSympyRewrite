@@ -1427,6 +1427,15 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     Obj::Dict(_),
                     Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
                 ) => false,
+                // (the sort keys of one function, which may have been read twice)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == "__str__"
+                        && y.1 == "__str__"
+                        && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g))
+                            if f.source.is_some() && f.source == g.source) =>
+                {
+                    true
+                }
                 (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
@@ -1723,14 +1732,13 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
-        // subsets
         (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-            let within = |a: &[Obj], b: &[Obj]| a.iter().all(|x| b.iter().any(|y| py_eq(x, y)));
+            let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
             Obj::Bool(match op {
-                CmpOp::Le => within(x, y),
                 CmpOp::Lt => x.len() < y.len() && within(x, y),
+                CmpOp::Le => within(x, y),
+                CmpOp::Gt => x.len() > y.len() && within(y, x),
                 CmpOp::Ge => within(y, x),
-                CmpOp::Gt => y.len() < x.len() && within(y, x),
             })
         }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
@@ -2590,20 +2598,17 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         C::FiniteSet | C::Union | C::Intersection if !unknown => {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
-            if evaluate && cls == C::FiniteSet {
-                let all = args.pos.len();
-                args.pos.retain(|o| !matches!(o, Obj::List(_)));
-                if args.pos.len() < all {
-                    // (the others are sorted first, which may fail)
-                    crate::sets::finite_set_with(args.sympify(), true);
-                    raise(
-                        ErrorKind::AttributeError,
-                        "'list' object has no attribute 'is_Symbol'",
-                    );
-                }
-            }
-            if evaluate && matches!(args.pos.first(), Some(Obj::List(_))) {
+            if evaluate && args.pos.iter().any(|o| matches!(o, Obj::List(_))) {
                 match cls {
+                    C::FiniteSet => {
+                        // (sorting them comes first, and refuses a nan)
+                        let sorted = args.pos.iter().filter(|o| !matches!(o, Obj::List(_)));
+                        crate::sets::finite_set_with(sorted.map(sympify_expr).collect(), true);
+                        raise(
+                            ErrorKind::AttributeError,
+                            "'list' object has no attribute 'is_Symbol'",
+                        )
+                    }
                     C::Union => raise(
                         ErrorKind::AttributeError,
                         "'list' object has no attribute 'func'",

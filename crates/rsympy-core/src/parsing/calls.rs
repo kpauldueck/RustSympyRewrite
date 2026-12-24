@@ -345,7 +345,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 if matches!(o, Obj::List(_)) {
                     raise(ErrorKind::SympifyError, "a list");
                 }
-                if matches!(o, Obj::Inst(i) if i.is("sympy.physics.vector.vector.Vector")) {
+                if matches!(o, Obj::Inst(i) if i.path() == "sympy.physics.vector.vector.Vector") {
                     raise(ErrorKind::SympifyError, "a Vector");
                 }
                 convert(o).unwrap_or_else(|| not_ported(format!("subs with a {}", type_name(o))))

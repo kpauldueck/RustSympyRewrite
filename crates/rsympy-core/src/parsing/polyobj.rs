@@ -156,6 +156,12 @@ pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
         }
         return convert_expr(k, e);
     }
+    if let Obj::Float(x) = o
+        && !x.is_finite()
+        && (matches!(k, Dom::ZZ | Dom::QQ | Dom::RR(_) | Dom::CC(_)) || k.is_ex() && !k.is_exraw())
+    {
+        coercion_failed(k, o);
+    }
     if let Some((k0, a)) = own_domain(o) {
         if k0 == *k {
             return a;

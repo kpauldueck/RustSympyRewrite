@@ -213,7 +213,10 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Result<Obj, Arg
         let (f, g, h) = dense_fateman(name, r.ngens() as i64 - 1, &r.domain);
         return Ok(polys([f, g, h].map(|f| r.from_dense(&f))));
     }
-    let ours = matches!(name, "dmp_zz_wang" | "dmp_zz_wang_hensel_lifting");
+    let ours = matches!(
+        name,
+        "dmp_zz_wang" | "dmp_zz_wang_hensel_lifting" | "dmp_zz_wang_lead_coeffs"
+    );
     if !ours || r.ngens() < 2 || !r.domain.is_zz() {
         return Err(args);
     }
@@ -240,6 +243,9 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Result<Obj, Arg
             seed.as_deref(),
         )));
     }
+    if name == "dmp_zz_wang_lead_coeffs" {
+        return Ok(wang_lead_coeffs(r, args));
+    }
     let [f, h, lc, a, p] = args
         .bind(["f", "H", "LC", "A", "p"], 5)
         .map(|o| o.expect("required"));
@@ -259,6 +265,46 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Result<Obj, Arg
     };
     let v = factortools::dmp_zz_wang_hensel_lifting(&f, &h, &lc, &a, &p, u);
     Ok(of(v))
+}
+
+/// `r.dmp_zz_wang_lead_coeffs(f, T, cs, E, H, A)`.
+fn wang_lead_coeffs(r: &Arc<PolyRing>, mut args: Args) -> Obj {
+    let [f, t, cs, e, h, a] = args
+        .bind(["f", "T", "cs", "E", "H", "A"], 6)
+        .map(|o| o.expect("required"));
+    let list = |o: &Obj| items(o).unwrap_or_else(|| not_ported("this argument"));
+    let int = |o: &Obj| match o {
+        Obj::Int(n) => El::Int(n.clone()),
+        _ => not_ported("something other than an integer here"),
+    };
+    let ints = |o: &Obj| -> Vec<El> { list(o).iter().map(int).collect() };
+    let of_x = r.with_symbols(r.symbols[..1].to_vec());
+    let of_rest = r.with_symbols(r.symbols[1..].to_vec());
+    let power = |o: &Obj| match &list(o)[..] {
+        [t, k] => (poly_dense::ring_poly(&of_rest, t), small(k)),
+        _ => not_ported("this argument"),
+    };
+    let t: Vec<_> = list(&t).iter().map(power).collect();
+    let h: Vec<_> = (list(&h).iter())
+        .map(|f| poly_dense::ring_poly(&of_x, f))
+        .collect();
+    let (f, h, c) = factortools::dmp_zz_wang_lead_coeffs(
+        &poly_dense::ring_poly(r, &f),
+        &t,
+        &int(&cs),
+        &ints(&e),
+        &h,
+        &ints(&a),
+        r.ngens() - 1,
+    );
+    let of = |r: &Arc<PolyRing>, v: &[Dmp]| {
+        Obj::list(v.iter().map(|f| poly_elem(r.from_dense(f))).collect())
+    };
+    Obj::tuple(vec![
+        poly_elem(r.from_dense(&f)),
+        of(&of_x, &h),
+        of(&of_rest, &c),
+    ])
 }
 
 fn elem_method(p: &PolyElem, name: &str, mut args: Args) -> Result<Obj, Args> {

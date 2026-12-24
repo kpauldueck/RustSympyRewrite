@@ -26,7 +26,7 @@ use super::{Native, PyObj};
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
 const EXPR: &str = "sympy.core.expr.Expr";
-const TUPLE: &str = "sympy.core.containers.Tuple";
+pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
 const INTEGER: &str = "sympy.core.numbers.Integer";
@@ -85,14 +85,13 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
     if target == "sympy.core.symbol.Symbol" {
         return Some(new_symbol(class, args));
     }
-    if matches!(target, FUNCTION | DEFINED) || function_class(target).is_some() {
+    if target == HYPER_REP && args.pos.len() > 1 {
+        not_ported("a HyperRep of Python code with parameters"); // (unpolarify)
+    }
+    if matches!(target, FUNCTION | DEFINED | HYPER_REP) || function_class(target).is_some() {
         return Some(new_function(target, &c, class, args));
     }
     match target {
-        TUPLE if args.take("sympify").is_none_or(|v| v.truthy()) && args.kw.is_empty() => {
-            let v = Obj::tuple(args.pos.drain(..).map(|o| sympified(&o)).collect());
-            Some(Obj::Inst(Instance::of(class.clone(), v, vec![])))
-        }
         LATTICE => Some(new_lattice(&c, class, args)),
         ASSOC => Some(new_assoc(&c, class, args)),
         _ => None,
@@ -197,7 +196,6 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
     if !args.kw.is_empty() {
         not_ported("a function with other keywords");
     }
-    // (`_eval_evalf` is only for a function at a Float)
     if classes::own_attribute(c, "_should_evalf").is_some() {
         not_ported("a function class with evalf of its own");
     }
@@ -414,50 +412,12 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
             let same = a.len() == b.len() && a.iter().zip(&b).all(|(x, y)| eval::py_eq(x, y));
             Some(Some(Obj::Bool(same)))
         }
-        ("__add__" | "__radd__", [other]) if b.target == TUPLE => {
-            Some(tuple_add(o, other, name == "__radd__"))
-        }
         ("__str__" | "__repr__", []) => {
             let text = print("StrPrinter", vec![], o)?;
             Some(Some(Obj::str(&text)))
         }
         _ => None,
     }
-}
-
-/// Whether `Tuple.<name>` is one of the operators of [`tuple_add`].
-pub(super) fn is_tuple_operator(target: &str, name: &str) -> bool {
-    target == TUPLE && matches!(name, "__add__" | "__radd__")
-}
-
-/// `Tuple.__add__(me, other)` or `Tuple.__radd__(me, other)`: always a plain
-/// Tuple. `None` if it is `NotImplemented`.
-pub(super) fn tuple_add(me: &Obj, other: &Obj, reflected: bool) -> Option<Obj> {
-    let args = |o: &Obj| match o {
-        Obj::Inst(i) if classes::class_of(o).is_some_and(|c| base(&c) == Some(TUPLE)) => {
-            Some(i.args())
-        }
-        Obj::Expr(e) if e.is_cls(C::Tuple) => {
-            Some(e.args().iter().cloned().map(Obj::Expr).collect())
-        }
-        Obj::Tuple(v) => Some(v.to_vec()),
-        _ => None,
-    };
-    let (mut a, mut b) = (args(me)?, args(other)?);
-    if reflected {
-        std::mem::swap(&mut a, &mut b);
-    }
-    a.append(&mut b);
-    Some(dispatch::call(&dispatch::object(TUPLE, true), a, vec![]))
-}
-
-/// Whether the class overrides an operator that a plain Tuple on its left
-/// would answer: Python asks the derived class first.
-pub(super) fn answers_first(o: &Obj, operator: &str, left: &Obj) -> bool {
-    matches!(left, Obj::Expr(e) if e.is_cls(C::Tuple))
-        && classes::class_of(o).is_some_and(|c| {
-            base(&c) == Some(TUPLE) && classes::own_attribute(&c, operator).is_some()
-        })
 }
 
 /// Whether the two are certainly different classes.

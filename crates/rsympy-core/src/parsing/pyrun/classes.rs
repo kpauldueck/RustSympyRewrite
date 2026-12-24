@@ -22,7 +22,7 @@ use crate::parsing::pyobj::Obj;
 use crate::relational::CmpOp;
 
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
-use super::{derived, matrices, multidispatch};
+use super::{derived, matrices, multidispatch, values};
 
 /// A class made by a `class` statement.
 pub struct PyClass {
@@ -269,8 +269,11 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if OBJECT.contains(&name) {
         return true;
     }
-    if e.target == "builtins.object" {
+    if e.target == "builtins.object" || values::EMPTY.contains(&e.target) {
         return false;
+    }
+    if let Some(has) = values::plain_has(e.target, name) {
+        return has;
     }
     if e.target == NAMED_ARGS {
         return matches!(name, "_argnames" | "__getattr__");
@@ -324,16 +327,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
         };
         return own.contains(&name) || filter || inherited;
     }
-    // (Python's own classes know nothing of SymPy's names)
-    if matches!(
-        e.target,
-        "builtins.tuple" | "builtins.float" | "sympy.core.sympify.CantSympify"
-    ) && (name == "__sympy__" || !name.starts_with("__") && name.starts_with('_'))
-    {
-        return false;
-    }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
+        None if e.target == derived::HYPER_REP && name == "rewrite" => true,
         None => not_ported(format!(
             "the attribute {name} of a class derived from {}",
             e.name
@@ -468,6 +464,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             Found::Outside(_) if name == "__class__" => class,
             Found::Outside(_) if name == "args" && c.is_basic() => i.base(),
             Found::Outside(_) if name == "func" && c.is_basic() => class,
+            Found::Outside(b) if let Some(v) = values::attribute(o, &b, name) => v,
             Found::Outside(b) => match super::nodes::node(o) {
                 Some(e) => eval::getattr(&Obj::Expr(e), name),
                 None => not_ported(format!(
@@ -523,6 +520,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                         let method = Obj::Method(Rc::new((b, name.to_string())));
                         Obj::Run(Rc::new(PyObj::Bound(method, me.clone())))
                     }
+                    Found::Outside(b) if values::value(me).is_some() => values::bound(me, &b, name),
                     Found::Outside(b) => not_ported(format!(
                         "{}.{name} for an object of a class derived from it",
                         type_name_of_class(&b)
@@ -552,10 +550,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             e.target.strip_prefix("builtins.").map(Obj::str)
         }
         // object.__new__, Basic.__new__
-        Obj::Entry(e)
-            if e.kind == NsKind::Type
-                && (name == "__new__" || derived::is_tuple_operator(e.target, name)) =>
-        {
+        Obj::Entry(e) if e.kind == NsKind::Type && name == "__new__" => {
             Some(Obj::Method(Rc::new((o.clone(), name.to_string()))))
         }
         o => super::methods::attribute(o, name),
@@ -613,6 +608,13 @@ fn set_function_attribute(f: &Function, name: &str, v: Obj) {
 
 /// `obj.name(*args)`.
 pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    if let Obj::Run(p) = o
+        && let Some(c) = p.class()
+        && matches!(find(c, name, None), Found::Outside(_))
+        && let Some(v) = values::class_method(c, name, &args)
+    {
+        return Ok(v);
+    }
     if class_of(o).is_some() || matches!(o, Obj::Run(_)) {
         let f = attribute(o, name).expect("it is one of ours");
         return Ok(eval::call(&f, args.pos, args.kw));
@@ -624,11 +626,12 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         return new_outside(o, args);
     }
     if let Obj::Entry(e) = o
-        && derived::is_tuple_operator(e.target, name)
-        && let [me, other] = args.pos.as_slice()
+        && e.kind == NsKind::Type
+        && let Some(me) = args.pos.first()
+        && class_of(me).is_some()
+        && let Some(v) = values::method(me, name, args.pos[1..].to_vec(), args.kw.clone())
     {
-        let refused = || super::super::dispatch::object("builtins.NotImplemented", false);
-        return Ok(derived::tuple_add(me, other, name == "__radd__").unwrap_or_else(refused));
+        return Ok(v);
     }
     if let Some(v) = multidispatch::method(o, name, &args) {
         return Ok(v);
@@ -661,19 +664,15 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
     if let Some(v) = derived::new(e.target, &class, &mut args) {
         return Ok(v);
     }
+    if let Some(v) = values::new(e.target, &class, &mut args) {
+        return Ok(v);
+    }
     let base = match e.target {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
         "builtins.object" => Obj::None,
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
-        }
-        "builtins.tuple" if args.kw.is_empty() && args.pos.len() < 2 => {
-            let items = args.pos.pop().map(|o| dispatch::iterate(&o));
-            Obj::tuple(items.unwrap_or_default())
-        }
-        "builtins.float" if matches!(args.pos.as_slice(), [Obj::Float(_)]) => {
-            args.pos.pop().expect("one")
         }
         t => not_ported(format!("{t}.__new__ for a class derived from it")),
     };
@@ -685,6 +684,12 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
     if let Some(c) = class_of(f) {
         return Ok(match find(&c, "__call__", None) {
             Found::Own(g) => with_self(&g, f, args),
+            Found::Outside(_)
+                if let Some(v) =
+                    values::method(f, "__call__", args.pos.clone(), args.kw.clone()) =>
+            {
+                v
+            }
             Found::Outside(b) => not_ported(format!(
                 "{}.__call__ for an object of a class derived from it",
                 type_name_of_class(&b)
@@ -884,6 +889,7 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
         Found::Outside(b) if matrices::is_part(&b) => {
             matrices::call(name, o, super::arguments(name, args))
         }
+        Found::Outside(_) if let Some(v) = values::method(o, name, args.clone(), vec![]) => v,
         Found::Outside(b) if let Some(v) = derived::special(o, &b, name, &args) => v?,
         Found::Outside(b) => not_ported(format!(
             "{}.{name} for an object of a class derived from it",
@@ -922,7 +928,7 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     }
     let name = operator_name(op);
     let (left, right) = (format!("__{name}__"), format!("__r{name}__"));
-    if derived::answers_first(b, &right, a)
+    if values::goes_first(a, b, &right)
         && let Some(v) = special(b, &right, vec![a.clone()])
     {
         return Some(v);
@@ -949,17 +955,12 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 /// if there is neither.
 pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
     let c = class_of(o)?;
+    values::check_sympify(&c);
     if c.is_basic() {
         return match super::nodes::node(o) {
             Some(e) => Some(Obj::Expr(e)),
             None => not_ported(format!("a {} in an expression", c.name)),
         };
-    }
-    // (sympify refuses these)
-    if (mro(&c).iter())
-        .any(|b| matches!(b, Obj::Entry(e) if e.target == "sympy.core.sympify.CantSympify"))
-    {
-        return None;
     }
     let has = |n: &str| !matches!(find(&c, n, None), Found::Nothing);
     if ["__sympy__", "flat", "shape", "__array__", "dtype"]
@@ -992,6 +993,12 @@ fn binop_operand(op: Kind, o: &Obj, other: &Obj) -> Option<Obj> {
 /// `None` if they return `NotImplemented`.
 fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
     let c = class_of(other).expect("one of the two is ours");
+    if let Some(v) = values::value(other)
+        && !matches!(o, Obj::Expr(e) if eval::is_plain(e))
+        && (c.is_basic() || !matches!(o, Obj::Expr(_)))
+    {
+        return Some(v);
+    }
     let refuses = match o {
         // (its `_op_priority` is below that of a matrix, whose reflected
         // operator is asked)
@@ -1101,6 +1108,11 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     }
     if let Some(v) = eq_unaware(a, b).or_else(|| eq_unaware(b, a)) {
         return Some(v);
+    }
+    if values::goes_first(a, b, "__eq__")
+        && let Some(v) = special(b, "__eq__", vec![a.clone()])
+    {
+        return Some(v.truthy());
     }
     if class_of(a).is_some() {
         if let Some(v) = special(a, "__eq__", vec![b.clone()]) {
