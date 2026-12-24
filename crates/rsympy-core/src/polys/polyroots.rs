@@ -4,7 +4,8 @@
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El};
 
-use super::options::{Extension, Keywords, Options};
+use super::domains::algebraic_field;
+use super::options::{Keywords, Options};
 use super::poly::{Poly, PolyOr, coefficients};
 use super::polytools::{self, cancel};
 use super::quintic::roots_quintic;
@@ -476,7 +477,7 @@ pub fn roots_cyclotomic(f: &Poly, factor: bool) -> Vec<Expr> {
         });
     if factor {
         let opt = Options {
-            extension: Some(Extension::Of(vec![root(&s::negative_one(), n)])),
+            domain: Some(algebraic_field(&[root(&s::negative_one(), n)])),
             ..Options::with_gens(&f.gens)
         };
         let (_, factors) = Poly::from_poly(f, &opt).factor_list();

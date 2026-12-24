@@ -554,7 +554,7 @@ fn poly_method(p: &Poly, name: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `sympy.polys.polyroots` and `sympy.polys.polyutils._nsort`.
 fn root_formulas(name: &str, mut args: Args) -> Result<Obj, Args> {
-    let mut poly = |args: &mut Args| {
+    let poly = |args: &mut Args| {
         let [f] = args.bind(["f"], 1);
         let f = sympify_expr(&f.expect("required"));
         Poly::of(&f)
@@ -1248,6 +1248,7 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
 }
 
 fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    let bound = || Some(Obj::Method(Rc::new((o.clone(), name.to_string()))));
     let Obj::Expr(e) = o else {
         return interval_attribute(o, name);
     };
@@ -1259,6 +1260,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             "args" => Obj::tuple(exprs(e.args().to_vec())),
             "free_symbols" => set(vec![]),
             "is_number" => Obj::Bool(true),
+            "eval_rational" | "eval_approx" => return bound(),
             _ => return None,
         });
     }
@@ -1271,6 +1273,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         "args" => Obj::tuple(exprs(e.args().to_vec())),
         "free_symbols" => set(r.free_symbols()),
         "is_commutative" => Obj::Bool(true),
+        "doit" => return bound(),
         _ => return None,
     })
 }
