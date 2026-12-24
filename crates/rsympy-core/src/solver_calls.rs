@@ -13,6 +13,19 @@ fn call(target: &str, args: Vec<Obj>, kwargs: &[(&str, bool)]) -> Obj {
     dispatch::call(&dispatch::object(target, false), args, kwargs.collect())
 }
 
+/// `dict(found)`, in the order of its keys.
+fn pairs(o: &Obj) -> Vec<(Expr, Expr)> {
+    match o {
+        Obj::Dict(d) => {
+            let d = d.borrow();
+            d.iter()
+                .map(|(k, v)| (sympify_expr(k), sympify_expr(v)))
+                .collect()
+        }
+        _ => not_ported("solve(dict=True) that gives no dicts"),
+    }
+}
+
 fn list(items: &[Expr]) -> Obj {
     Obj::list(items.iter().cloned().map(Obj::Expr).collect())
 }
@@ -30,16 +43,31 @@ fn solve(eqs: Obj, symbols: &[Expr], kwargs: &[(&str, bool)]) -> Obj {
 /// `solve(eqs, *symbols, dict=True)`: each solution's `(symbol, value)`s.
 pub(crate) fn solve_dicts(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr)>> {
     let found = solve(list(eqs), symbols, &[("dict", true)]);
-    let pairs = |o: &Obj| match o {
-        Obj::Dict(d) => {
-            let d = d.borrow();
-            d.iter()
-                .map(|(k, v)| (sympify_expr(k), sympify_expr(v)))
-                .collect()
-        }
-        _ => not_ported("solve(dict=True) that gives no dicts"),
-    };
     dispatch::iterate(&found).iter().map(pairs).collect()
+}
+
+/// `solve(eqs, dict=True, exclude=(x,))`.
+pub(crate) fn solve_dicts_without(eqs: &[Expr], x: &Expr) -> Vec<Vec<(Expr, Expr)>> {
+    let found = dispatch::call(
+        &dispatch::object("sympy.solvers.solvers.solve", false),
+        vec![list(eqs)],
+        vec![
+            ("dict".into(), Obj::Bool(true)),
+            ("exclude".into(), Obj::tuple(vec![Obj::Expr(x.clone())])),
+        ],
+    );
+    dispatch::iterate(&found).iter().map(pairs).collect()
+}
+
+/// `solve(eqs, symbols)` of a linear system: the values of the symbols it
+/// finds, none for the empty list of a system without solutions.
+pub(crate) fn solve_linear(eqs: &[Expr], symbols: &[Expr]) -> Vec<(Expr, Expr)> {
+    let args = vec![list(eqs), list(symbols)];
+    match call("sympy.solvers.solvers.solve", args, &[]) {
+        o @ Obj::Dict(_) => pairs(&o),
+        o if dispatch::iterate(&o).is_empty() => vec![],
+        _ => not_ported("solve of a linear system that gives no dict"),
+    }
 }
 
 /// `solve(eqs, *symbols, set=True)[1]`, in any order; every solution must
@@ -75,6 +103,26 @@ pub(crate) fn solve_tuples(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<Expr>> {
 pub(crate) fn solve_one(eq: &Expr, symbol: &Expr) -> Vec<Expr> {
     let symbols = std::slice::from_ref(symbol);
     exprs(&solve(Obj::Expr(eq.clone()), symbols, &[]))
+}
+
+/// `solve(eq, symbol, check=False)`: the list of solutions.
+pub(crate) fn solve_unchecked(eq: &Expr, symbol: &Expr) -> Vec<Expr> {
+    let symbols = std::slice::from_ref(symbol);
+    exprs(&solve(Obj::Expr(eq.clone()), symbols, &[("check", false)]))
+}
+
+/// `_solve_inequality(ie, symbol, linear=linear)`.
+pub(crate) fn solve_inequality(ie: &Expr, symbol: &Expr, linear: bool) -> Expr {
+    let args = vec![Obj::Expr(ie.clone()), Obj::Expr(symbol.clone())];
+    let target = "sympy.solvers.inequalities._solve_inequality";
+    sympify_expr(&call(target, args, &[("linear", linear)]))
+}
+
+/// `reduce_inequalities(inequalities, symbol)`.
+pub(crate) fn reduce_inequalities(inequalities: &[Expr], symbol: &Expr) -> Expr {
+    let args = vec![list(inequalities), Obj::Expr(symbol.clone())];
+    let target = "sympy.solvers.inequalities.reduce_inequalities";
+    sympify_expr(&call(target, args, &[]))
 }
 
 /// `solveset(f, symbol, domain)`, where the last two may be left out.

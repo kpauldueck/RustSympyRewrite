@@ -3,15 +3,15 @@
 use rsympy_num::Int;
 use rsympy_poly::{Dom, PolyRing};
 
+use crate::basic::SubsArgs;
 use crate::error::{ErrorKind, catch_kind, not_ported};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
-use crate::polys::domains::{symbols, wrap_all};
+use crate::polys::domains::wrap_all;
 use crate::polys::options::{Extension, Options};
 use crate::polys::poly::{Poly, PolyOr};
 use crate::polys::polytools::parallel_poly_from_expr;
-use crate::polys::solvers::{Value, solve_lin_sys};
 use crate::symbol::dummy;
 
 use super::hooks;
@@ -71,25 +71,6 @@ pub fn gosper_normal(f: &Expr, g: &Expr, n: &Expr) -> (Expr, Expr, Expr) {
     (a.as_expr(), b.as_expr(), c.as_expr())
 }
 
-/// Whether an expression over `k` is written in one way only, so that what
-/// `simplify` does to a quotient of polynomials first does not show.
-fn is_canonical(k: &Dom) -> bool {
-    match k {
-        Dom::QQ | Dom::QQI => true,
-        Dom::Alg(a) => a.orig_ext.len() == 1,
-        Dom::Frac(r) => {
-            let gens = symbols(k);
-            let powers = gens.iter().filter(|g| !g.is_Symbol()).count();
-            let plain = |g: &Expr| {
-                g.is_Symbol()
-                    || g.is_Pow() && g.args().iter().all(|a| a.is_Symbol() || a.is_Integer())
-            };
-            is_canonical(&r.domain) && powers <= 1 && gens.iter().all(plain)
-        }
-        _ => false,
-    }
-}
-
 /// The polynomial `x` of degree at most `d` with
 /// `a(n)*x(n + 1) - b(n)*x(n) = c(n)`, as `solve` finds it: coefficients it
 /// expresses others by become 0. `None` when it is 0 or there is none.
@@ -114,37 +95,32 @@ fn solve_recurrence(a: &Poly, b: &Poly, c: &Poly, n: &Expr, d: i64) -> Option<Ex
         .filter_map(|p| p.degree(0))
         .max()?;
     let mut eqs = Vec::new();
-    for i in 0..=height {
+    for i in (0..=height).rev() {
         let row = columns.iter().enumerate().map(|(j, p)| {
             let mut monom = vec![0; count];
             monom[j] = 1;
             (monom, p.rep.nth(&[i]))
         });
-        let row: Vec<_> = row.filter(|(_, v)| v.truthy()).collect();
-        let constant = c.rep.nth(&[i]);
-        if row.is_empty() {
-            if constant.truthy() && c.nth(&[i]).is_number() {
-                return None;
-            }
-            // (solve leaves out an equation without any of the coefficients,
-            // also when it says that something that is not 0 is)
-            continue;
+        let constant = (vec![0; count], k.neg(&c.rep.nth(&[i])));
+        let eq = ring.from_terms(row.chain([constant]).filter(|(_, v)| v.truthy()));
+        // (H.coeffs() has no zeros)
+        if !eq.is_zero() {
+            eqs.push(crate::polys::domains::poly_as_expr(&eq, None));
         }
-        let constant = (vec![0; count], k.neg(&constant));
-        eqs.push(ring.from_terms(row.into_iter().chain([constant])));
     }
-    let solution = solve_lin_sys(&eqs, &ring)?;
-    let mut x = Vec::new();
-    for (i, v) in &solution {
-        let v = match v {
-            Value::Ground(v) => v.clone(),
-            // the terms with other coefficients vanish
-            Value::Poly(p) => p.constant(),
-        };
-        let v = crate::polys::domains::to_sympy(k, &v);
-        x.push(v * n.powi(d - *i as i64));
+    let solution = crate::solver_calls::solve_linear(&eqs, &coeffs);
+    let powers = coeffs.iter().enumerate();
+    let x = powers.map(|(i, c)| c * n.powi(d - i as i64)).collect();
+    let mut x = crate::basic::subs(
+        &crate::add::add(x),
+        SubsArgs::Unordered(solution.clone()),
+        false,
+    );
+    for c in &coeffs {
+        if !solution.iter().any(|(k, _)| k == c) {
+            x = x.subs(c, &s::zero());
+        }
     }
-    let x = crate::add::add(x);
     (x.is_zero() != Some(true)).then_some(x)
 }
 
@@ -154,9 +130,6 @@ pub fn gosper_term(f: &Expr, n: &Expr) -> Option<Expr> {
     // (None: 'f' is *not* a hypergeometric term)
     let (p, q) = hooks::hypersimp(f, n)?.as_numer_denom();
     let (a, b, c) = gosper_normal_polys(&p, &q, n);
-    if !is_canonical(a.dom()) {
-        not_ported("gosper_term: solve over this domain (sympy.solvers)");
-    }
     let b = b.shift(&s::negative_one());
 
     let degree = |p: &Poly| p.degree(0).expect("not 0");

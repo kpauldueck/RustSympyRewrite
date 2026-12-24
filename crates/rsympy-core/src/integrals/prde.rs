@@ -17,9 +17,8 @@ use crate::expr::Expr;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
-use crate::polys::constructor::construct_domain;
 use crate::polys::domains::convert_expr;
-use crate::polys::options::{Extension, Options};
+use crate::polys::options::Options;
 use crate::polys::poly::Poly;
 use crate::polys::polytools::{Method, cancel, generic_factor_list, lcm_expr};
 use crate::symbol::dummy;
@@ -769,32 +768,16 @@ pub fn limited_integrate(
 
 /// `s[c1]` for `s = solve([pi - c1*qi, ...], c1)`, if it is rational.
 fn solve_ratio(eqs: &[(Expr, Expr)]) -> Option<Expr> {
-    let all: Vec<Expr> = eqs
+    let c1 = dummy(Some("c1"), &[]);
+    let eqs: Vec<Expr> = eqs
         .iter()
-        .flat_map(|(p, q)| [p.clone(), q.clone()])
+        .map(|(p, q)| ops::sub(p, &ops::mul(&c1, q)))
         .collect();
-    if all.is_empty() {
+    let found = crate::solver_calls::solve_linear(&eqs, std::slice::from_ref(&c1));
+    let [(_, c)] = &found[..] else {
         return None;
-    }
-    let opt = Options {
-        field: Some(true),
-        extension: Some(Extension::True),
-        ..Options::default()
     };
-    let (k, v) = construct_domain(&all, &opt);
-    let pairs = || v.chunks(2).map(|c| (&c[0], &c[1]));
-    let (p, q) = pairs().find(|(_, q)| q.truthy())?;
-    if !k.is_exact() {
-        not_ported("solve: a linear system with floating point numbers");
-    }
-    let c = k.truediv(p, q);
-    let solved = pairs().all(|(p, q)| !k.sub(p, &k.mul(&c, q)).truthy());
-    let c = crate::polys::domains::to_sympy(&k, &c);
-    if k.is_ex() && !(solved && c.is_Rational()) {
-        // (EX does not know all of its zeros)
-        not_ported("solve: a linear system with coefficients in EX");
-    }
-    (solved && c.is_Rational()).then_some(c)
+    c.is_Rational().then(|| c.clone())
 }
 
 /// `(n, m, v)` with `n*f == Dv/v + m*Dtheta/theta`.

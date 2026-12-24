@@ -38,9 +38,10 @@ fn integrals_match_sympy() {
         }
         "doit" => Value::Expr(v.expr(0).doit(&Hints::default())),
         "piecewise_integrate" => Value::Expr(piecewise_integrate(&v.expr(0), &v.expr(1), &hints)),
-        "solve_inequality" => Value::Expr(rsympy_core::integrals::solve_inequality(
+        "solve_inequality" => Value::Expr(rsympy_solvers::inequalities::solve_inequality(
             &v.expr(0),
             &v.expr(1),
+            false,
         )),
         "transform" => Value::Expr(methods::transform(&v.expr(0), &v.expr(1), &v.expr(2), None)),
         "transform_to" => Value::Expr(methods::transform(

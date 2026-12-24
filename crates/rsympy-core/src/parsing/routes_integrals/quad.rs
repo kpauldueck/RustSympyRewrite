@@ -35,7 +35,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "gauss_hermite" => q::gauss_hermite,
         "gauss_chebyshev_t" => q::gauss_chebyshev_t,
         "gauss_chebyshev_u" => q::gauss_chebyshev_u,
-        "gauss_lobatto" => q::gauss_lobatto,
+        "gauss_lobatto" => {
+            // (the ends of the interval are Python's -1 and 1)
+            let [n, digits] = args.bind(["n", "n_digits"], 2);
+            let (x, w) = q::gauss_lobatto(count(n), count(digits));
+            let mut points: Vec<Obj> = x.into_iter().map(expr).collect();
+            *points.first_mut().expect("an end") = Obj::Int((-1).into());
+            *points.last_mut().expect("an end") = Obj::Int(1.into());
+            let w = w.into_iter().map(expr).collect();
+            return Ok(Obj::tuple(vec![Obj::list(points), Obj::list(w)]));
+        }
         "gauss_gen_laguerre" => {
             let [n, alpha, digits] = args.bind(["n", "alpha", "n_digits"], 3);
             let alpha = sympified(alpha);

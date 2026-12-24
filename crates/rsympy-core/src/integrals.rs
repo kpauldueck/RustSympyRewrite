@@ -25,7 +25,6 @@ pub mod transforms;
 pub mod trigonometry;
 
 pub(crate) use engine::doit;
-pub use needs::solve_inequality;
 
 use crate::concrete::{limits, with_limits};
 use crate::expr::Expr;

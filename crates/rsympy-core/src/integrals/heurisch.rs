@@ -21,10 +21,9 @@ use crate::basic::{Pattern, SubsArgs, has, has_free, subs};
 use crate::compare::ordered;
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::{Data, Expr};
-use crate::exprtools::denom;
 use crate::functions::piecewise::piecewise;
 use crate::functions::{Hints, call, log};
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::{ClassId as C};
 use crate::logic::boolalg::{and, or};
 use crate::mul::mul;
 use crate::numbers::s;
@@ -39,9 +38,10 @@ use crate::polys::solvers::{Value, solve_lin_sys};
 use crate::py::PyDict;
 use crate::relational::{equality, unequality};
 use crate::symbol::{dummy, wild_with};
-use crate::traversal::{Keys, iterfreeargs, preorder_traversal};
+use crate::simplify::constant::denoms;
+use crate::traversal::iterfreeargs;
 
-use super::rationaltools::{collect_i, solve_linear_system};
+use super::rationaltools::collect_i;
 
 /// Expressions that stand for others, in the order `subs` takes them.
 pub type Mapping = Vec<(Expr, Expr)>;
@@ -228,138 +228,10 @@ pub fn heurisch_wrapper(f: &Expr, x: &Expr) -> Option<Expr> {
     heurisch_wrapper_with(f, x, &HeurischOptions::default())
 }
 
-/// `denoms(eq)`.
-fn denoms(eq: &Expr) -> Vec<Expr> {
-    let mut dens = Vec::new();
-    for p in preorder_traversal(eq, Keys::None) {
-        if !p.is_a(Tag::Expr) {
-            continue;
-        }
-        let den = denom(&p);
-        if !den.is_cls(C::One) {
-            unite(&mut dens, den.mul_args());
-        }
-    }
-    dens
-}
-
-/// `solve([e], dict=True, exclude=(x,))` for the shapes that are common in
-/// denominators and are not linear: `exp(..)`, a power of a product with one
-/// unknown, a power of a linear factor with rational coefficients, and the
-/// difference of two squares of symbols. `None` for any other.
-fn solve_one(e: &Expr, symbols: &[Expr], x: &Expr) -> Option<Vec<PyDict<Expr, Expr>>> {
-    if e.is_cls(C::Exp) {
-        return Some(vec![]);
-    }
-    let free = e.free_symbols();
-    let unknown: Vec<&Expr> = symbols.iter().filter(|v| free.contains(v)).collect();
-    let answer = |v: &Expr, solutions: Vec<Expr>| {
-        let kept = |sol: &Expr| super::needs::meets_assumptions(sol, v);
-        let one = |sol| [(v.clone(), sol)].into_iter().collect();
-        solutions.into_iter().filter(kept).map(one).collect()
-    };
-    let power = |f: &Expr| f.is_Rational() && f.is_positive() == Some(true);
-    if let [v] = unknown[..] {
-        // (c*x**j*v**k)**q
-        let (base, q) = e.as_base_exp();
-        let factor = |f: &Expr| {
-            let (b, k) = f.as_base_exp();
-            f.is_Rational() || (b == *v || b == *x) && power(&k)
-        };
-        if e.is_Pow() && power(&q) && base.mul_args().iter().all(factor) {
-            return Some(answer(v, vec![s::zero()]));
-        }
-        // c*(v - r)**n
-        if free.len() == 1
-            && !e.has_cls(C::Float)
-            && let Some(p) = crate::univariate::coeffs(e, v)
-            && p.len() > 2
-            && let Some((roots, rest)) = super::needs::divide_rational_roots(p)
-            && let ([(r, _)], 1) = (roots.as_slice(), rest.len())
-        {
-            return Some(answer(v, vec![Expr::from_rational(r)]));
-        }
-    }
-    // v**2 - w**2
-    let v = *unknown.first()?;
-    let [p, q] = &e.add_args()[..] else {
-        return None;
-    };
-    let square = ops::pow(v, &Expr::integer(2));
-    let (sign, rest) = match (p.as_coeff_Mul(true), q.as_coeff_Mul(true)) {
-        ((c, u), _) if u == square => (c, q),
-        (_, (c, u)) if u == square => (c, p),
-        _ => return None,
-    };
-    let w = ops::neg(&ops::mul(&sign, rest));
-    let (w, two) = w.as_base_exp();
-    let plain = sign.is_cls(C::One) || sign.is_cls(C::NegativeOne);
-    if !plain || !w.is_Symbol() || two != Expr::integer(2) {
-        return None;
-    }
-    let found: Vec<_> = answer(v, vec![ops::neg(&w), w]);
-    // (with none left, solve goes on with the other symbol)
-    (!found.is_empty()).then_some(found)
-}
-
-/// `solve(eqs, dict=True, exclude=(x,))`: for equations that are linear in
-/// the symbols other than `x`.
+/// `solve(eqs, dict=True, exclude=(x,))`.
 fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
-    let excluded = x.free_symbols();
-    let mut symbols: Vec<Expr> = Vec::new();
-    for e in eqs {
-        unite(&mut symbols, e.free_symbols());
-    }
-    let mut symbols = ordered(symbols);
-    symbols.retain(|v| !excluded.contains(v));
-    let mut kept = Vec::new();
-    for e in eqs {
-        let free = e.free_symbols();
-        if free.iter().any(|v| symbols.contains(v)) {
-            let real =
-                |v: &Expr| v.is_extended_real() == Some(true) || v.is_imaginary() == Some(true);
-            if free.iter().all(real) && e.as_real_imag().1.is_zero() != Some(true) {
-                not_ported("solve: the real and imaginary parts of an equation");
-            }
-            let odd = [C::Abs, C::Re, C::Im].map(Pattern::Class);
-            if has(e, &odd) || e.has_a(Tag::HyperbolicFunction) {
-                not_ported("solve with Abs, re, im or hyperbolic functions");
-            }
-            kept.push(e.clone());
-        } else if !free.is_empty() {
-            // solve leaves out what is not constant and has no unknown
-            if crate::simplify::constant::is_constant(e, &[]) != Some(false) {
-                not_ported("solve: is_constant of an equation without unknowns");
-            }
-        } else if e.is_zero() != Some(true) {
-            // a number that is not 0
-            if e.is_zero().is_none() {
-                not_ported("solve: a number that may be 0");
-            }
-            return vec![];
-        }
-    }
-    if kept.is_empty() {
-        return vec![];
-    }
-    if let [e] = kept.as_slice()
-        && let Some(found) = solve_one(e, &symbols, x)
-    {
-        return found;
-    }
-    let nonlinear = |e: &Expr| {
-        let p = catch_any(&[ErrorKind::PolynomialError], || {
-            Poly::with_gens(e, &symbols)
-        });
-        p.map_or(true, |p| p.rep.total_degree() > 1)
-    };
-    if kept.iter().any(nonlinear) {
-        not_ported("solve of an equation that is not linear");
-    }
-    solve_linear_system(&kept, &symbols)
-        .filter(|d| !d.is_empty())
-        .into_iter()
-        .collect()
+    let found = crate::solver_calls::solve_dicts_without(eqs, x);
+    found.into_iter().map(|d| d.into_iter().collect()).collect()
 }
 
 /// `heurisch_wrapper(f, x, **options)`: `heurisch`, and a `Piecewise` where
@@ -399,7 +271,7 @@ pub fn heurisch_wrapper_with(f: &Expr, x: &Expr, o: &HeurischOptions) -> Option<
     if slns.len() > 1 {
         let eqs: Vec<Expr> = slns
             .iter()
-            .flat_map(|d| d.iter().map(|(k, v)| ops::sub(k, v)))
+            .flat_map(|d| d.iter().map(|(k, v)| equality(k, v)))
             .collect();
         let mut all = solve_without(&eqs, x);
         all.extend(slns);

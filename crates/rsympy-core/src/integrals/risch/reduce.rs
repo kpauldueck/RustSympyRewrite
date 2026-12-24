@@ -192,7 +192,7 @@ pub fn polynomial_reduce(p: &Poly, de: &DifferentialExtension) -> (Poly, Poly) {
 
 /// `RootSum(poly, Lambda(var, expr), quadratic=quadratic)`.
 pub(crate) fn root_sum(poly: &Poly, var: &Expr, expr: &Expr, quadratic: bool) -> Expr {
-    let func = |x: &Expr| expr.subs(var, x);
+    let func = |_: &Expr| crate::functions::lambda::lambda(var, expr);
     rootoftools::root_sum(&poly.expr(), Some(&func), None, true, quadratic)
 }
 

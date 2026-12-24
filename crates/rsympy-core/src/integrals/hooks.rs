@@ -119,14 +119,7 @@ fn assumptions(e: &Expr) -> Vec<(crate::facts::Fact, bool)> {
 
 /// `_solve_inequality(rel, x)`.
 pub fn solve_inequality(rel: &Expr, x: &Expr) -> Expr {
-    // (the two ports cover the linear and the polynomial case)
-    let higher = rel.is_Relational()
-        && poly(&(rel.arg(0) - rel.arg(1)), x).is_some_and(|p| p.degree(0) > Some(1));
-    if higher {
-        super::needs::solve_inequality(rel, x)
-    } else {
-        crate::inequality::solve_inequality(rel, x, false)
-    }
+    crate::solver_calls::solve_inequality(rel, x, false)
 }
 
 /// `Poly(e, x)`; `None` for a `PolynomialError`.

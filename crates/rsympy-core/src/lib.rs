@@ -100,7 +100,6 @@ mod generated_sets;
 mod generated_stats;
 pub mod geometry;
 pub mod holonomic;
-pub mod inequality;
 pub mod integrals;
 pub mod kind;
 pub mod limit;

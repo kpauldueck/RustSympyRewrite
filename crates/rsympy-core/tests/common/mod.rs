@@ -184,6 +184,8 @@ pub fn run(area: &str, f: impl Fn(&Vector) -> Value) {
 /// often start to pass through another area's port.)
 /// `RSYMPY_DIFF_UNPORTED=1` lists what the unported vectors wait for.
 pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) {
+    // (the core calls the solvers by name)
+    rsympy_solvers::install();
     let vectors = load(area);
     let mut failures = Vec::new();
     let mut unported = Vec::new();

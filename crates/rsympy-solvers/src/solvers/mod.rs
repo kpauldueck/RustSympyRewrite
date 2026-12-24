@@ -26,6 +26,8 @@ use rsympy_core::logic::boolalg::in_true_false;
 use rsympy_core::matching::{self, ReplaceOptions, ReplaceQuery, ReplaceValue};
 use rsympy_core::numbers::{float_from_f64, s};
 use rsympy_core::ops;
+use rsympy_core::parsing::eval::sympify_expr;
+use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::polys::poly::Poly;
 use rsympy_core::py::PyDict;
 use rsympy_core::relational;
@@ -253,6 +255,10 @@ pub(crate) fn iterable_items(e: &Expr) -> Option<Vec<Expr>> {
         C::EmptySet => Some(vec![]),
         C::FiniteSet => Some(rsympy_core::sets::iter::list(e)),
         C::Dict => Some(rsympy_core::containers::dict_keys(e)),
+        C::GroebnerBasis => {
+            let items = dispatch::iterate(&Obj::Expr(e.clone()));
+            Some(items.iter().map(sympify_expr).collect())
+        }
         _ if let Some(m) = e.as_mat() => Some(m.flat()),
         _ if e.is_a(Tag::Set) && !matches!(e.cls(), C::Interval | C::Reals) => {
             not_ported(format!("solve with a {}", e.class_name()))

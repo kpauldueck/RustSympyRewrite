@@ -185,12 +185,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         let e = e.expect("required");
         return Ok(nfloat(&e, n, flag(exponent, false), flag(dkeys, false)));
     }
-    if target == "sympy.solvers.inequalities._solve_inequality" {
-        let [ie, s, linear] = args.bind(["ie", "s", "linear"], 2);
-        let (ie, s) = (basic(ie, target), basic(s, target));
-        let linear = flag(linear, false);
-        return Ok(expr(crate::inequality::solve_inequality(&ie, &s, linear)));
-    }
     let Some(name) = target
         .strip_prefix("sympy.simplify.simplify.")
         .or_else(|| target.strip_prefix("sympy.simplify."))
