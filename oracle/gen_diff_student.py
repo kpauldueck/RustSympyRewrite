@@ -5,7 +5,8 @@
 Writes oracle/diff/core_student.json, replayed by
 crates/rsympy-core/tests/diff_student.rs. Each vector is one line of code, such
 as `simplify((x**2 - 9)/(x - 3))`, that both sides read with `sympify`; its op
-is the function called. The expressions are made from high-school and
+is the function called (or `question`, for all others). The answer is recorded with its `str` and
+`latex`, which is what an app shows. The expressions are made from high-school and
 early-college patterns with a seeded RNG, because SymPy's own tests are mostly
 about unusual input.
 """
@@ -13,16 +14,16 @@ about unusual input.
 import random
 import warnings
 
-from sympy import sympify
+from sympy import latex, sympify
 
 from exprenc import vector, write
 
 # how many vectors each function gets
 COUNTS = {
-    "simplify": 380, "trigsimp": 120, "limit": 300, "series": 190,
-    "collect": 80, "cancel": 50, "factor": 50, "together": 35, "apart": 50,
+    "simplify": 260, "trigsimp": 90, "limit": 220, "series": 140,
+    "collect": 50, "cancel": 50, "factor": 50, "together": 35, "apart": 50,
     "radsimp": 60, "powsimp": 50, "logcombine": 20, "expand_log": 20,
-    "periodicity": 50, "fourier_series": 15, "fps": 30,
+    "periodicity": 50, "fourier_series": 15, "fps": 30, "question": 310,
 }
 
 
@@ -344,6 +345,48 @@ class Student:
             f"sin({v}) + cos({v})", f"{v}**2*sin({v})", f"exp({v}**2)",
             f"1/(1 - {v})**2", f"{self.poly(2)}", f"log(1 - {v}**2)")
 
+    # -- the rest: values, derivatives, sums, complex numbers, surds, ...
+
+    def angle(self):
+        return f"{self.signed(11)}*pi/{self.pick(2, 3, 4, 5, 6, 8, 10, 12)}"
+
+    def complex(self):
+        return f"({self.signed(6)} + {self.signed(6)}*I)"
+
+    def question(self):
+        k, m = self.n(), self.n()
+        trig = self.pick("sin", "cos", "tan")
+        point = self.pick(0, 1, self.signed(4), "pi", "pi/3", "E", "1/2", "a + 1")
+        term = self.pick("k", "k**2", "k**3", f"{k}*k + {m}", f"{k}**k", f"1/{k}**k",
+                         f"({k}/{m + 9})**k", "x**k", "(-1)**k*k")
+        return self.pick(
+            f"diff({self.function()}, x{self.pick('', ', 2', ', 3')})",
+            f"factor({self.derivative()})", f"({self.function()}).subs(x, {point})",
+            f"{self.poly(3)}.subs(x, {point})",
+            f"diff({self.pick('x**2*y + sin(x*y)', 'exp(x*y)/y', 'log(x**2 + y**2)')},"
+            f" {self.pick('x', 'y')}{self.pick('', ', x', ', y')})",
+            f"summation({term}, (k, {self.pick(0, 1, 2)}, {self.pick('n', 'n', k + m)}))",
+            f"product({self.pick('k', '2*k', 'x', '2**k')}, (k, 1, {self.pick('n', m)}))",
+            f"nsimplify({self.pick(f'0.{k}{m}', f'{k}.{m}', '0.333333333333', f'sqrt({m}).n()')}"
+            f"{self.pick('', ', rational=True')})",
+            f"N({self.pick(f'sqrt({m})', f'pi**{m}', f'sin({k})', self.angle(), f'log({k}, 10)')}"
+            f"{self.pick('', ', 5', ', 30')})",
+            f"{trig}({self.angle()})", f"a{trig}({self.pick(1, 0, -1, 'sqrt(3)', '1/2')})",
+            f"a{trig}({trig}({self.angle()}))",
+            f"simplify({trig}({self.angle()})*cos({self.angle()}))",
+            f"expand_trig({trig}({self.pick('x + y', '2*x', '3*x', 'x - pi/4')}))",
+            f"{self.pick('expand', 'simplify', 're', 'im', 'Abs', 'arg', 'conjugate')}"
+            f"({self.complex()}{self.pick('*', '/')}{self.complex()})",
+            f"expand({self.complex()}**{k % 3 + 2})", f"exp(I*{self.angle()})",
+            f"sqrtdenest(sqrt({m} {self.pick('+', '-')} {k}*sqrt({self.pick(2, 3, 5)})))",
+            f"expand(({k} + sqrt({m}))*({self.signed()} - sqrt({m})))",
+            f"{self.pick('quo', 'rem', 'gcd', 'lcm')}({self.poly(3)}, {self.poly(1)}, x)",
+            f"simplify(Eq({self.poly(2)}, {self.poly(1)}))",
+            f"simplify({self.pick('And', 'Or')}(x < {self.signed()}, x >= {self.signed()}))",
+            f"limit(Piecewise(({self.poly(2)}, x < 1), ({self.poly(1)}, True)), x, 1, "
+            f"dir={self.pick('+', '-')!r})",
+            f"expand({self.linear()}**{k % 4 + 2})", f"log({k}**{m})", f"({k}/{m})**(-3/2)")
+
 
 def calls(student, name):
     """Endless code that calls `name`."""
@@ -355,12 +398,13 @@ def calls(student, name):
             if parts[-1] in "+-":
                 parts[-1] = f"dir='{parts[-1]}'"
             body = ", ".join(parts)
-        code = f"{name}({body})"
+        code = body if name == "question" else f"{name}({body})"
         yield f"{code}.truncate({student.n(3, 5)})" if name in SERIES else code
 
 
 def evaluate(code):
-    return sympify(code)
+    answer = sympify(code)
+    return None if answer is None else (answer, str(answer), latex(answer))
 
 
 def main():

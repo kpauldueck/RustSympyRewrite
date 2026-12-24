@@ -9,9 +9,8 @@ use rsympy_core::functions::Hints;
 use rsympy_core::series::protocol as sp;
 use rsympy_core::{ops, power};
 
-/// How many vectors may wait for code of another area (`cancel` and `degree`
-/// of `sympy.polys`, mostly).
-const WAITING: usize = 80;
+/// How many vectors may wait for code of another area.
+const WAITING: usize = 7;
 
 fn opt(v: &Vector, i: usize) -> Option<Expr> {
     (v.args[i] != Value::None).then(|| v.expr(i))
