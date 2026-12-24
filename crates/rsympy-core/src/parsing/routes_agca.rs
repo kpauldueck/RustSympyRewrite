@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use rsympy_poly::densebasic::{Terms, dmp_from_dict, dmp_ground, dmp_validate};
+use rsympy_poly::densebasic::{Terms, dmp_from_dict, dmp_ground, dmp_strip, dmp_validate};
 use rsympy_poly::{Dom, El, ExtField, Order};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
@@ -288,13 +288,12 @@ impl Instances {
                 true => unencodable(),
                 false => None,
             },
-            o => self.matrix(o),
+            o => self.matrix(domainmatrix::as_matrix(o)?),
         }
     }
 
-    fn matrix(&mut self, o: &Obj) -> Option<Rc<Instance>> {
-        let m = domainmatrix::as_matrix(o)?;
-        let (m, whole) = (m.get(), m.wrapper == domainmatrix::Wrapper::DomainMatrix);
+    fn matrix(&mut self, m: &domainmatrix::MatrixObj) -> Option<Rc<Instance>> {
+        let (m, whole) = (m.m.borrow().clone(), m.wrapper == domainmatrix::Wrapper::DomainMatrix);
         let k = m.domain();
         if !over_extension(k) {
             return None;
@@ -412,6 +411,13 @@ pub(crate) fn state_text(o: &Obj) -> Option<String> {
     // (dropping it clears the instances)
     let mut instances = Instances::default();
     let i = instances.of(o)?;
+    Some(instance::text(&Obj::Inst(i)))
+}
+
+/// [`state_text`] of a matrix.
+pub(super) fn matrix_text(m: &domainmatrix::MatrixObj) -> Option<String> {
+    let mut instances = Instances::default();
+    let i = instances.matrix(m)?;
     Some(instance::text(&Obj::Inst(i)))
 }
 
@@ -864,6 +870,9 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match o {
         Obj::Domain(k) => domain_method(k, name, args),
         Obj::Elem(x) if let Dom::Ext(e) = &x.0 => Ok(ext_element_method(o, e, &x.1, name, args)),
+        Obj::Entry(class) if [DMP_PYTHON, "sympy.polys.polyclasses.DMP"].contains(&class.target) => {
+            dmp_class_method(name, args)
+        }
         o => match as_ring(o) {
             Some(r) => ring_method(&r, name, args),
             None => Err(args),
@@ -1302,6 +1311,40 @@ fn dmf_method(op: Kind, f: &Dmf, g: &Obj) -> Option<Obj> {
 
 /// `DMP.__op__(p, g)` or, with `reflected`, `DMP.__rop__(p, g)`; `None` is
 /// `NotImplemented`.
+/// `DMP.from_...(rep, lev, dom)`.
+fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if !["from_dict", "from_list", "from_sympy_list"].contains(&name)
+        || !matches!(args.pos.get(2), Some(Obj::Domain(_)))
+    {
+        return Err(args);
+    }
+    let [rep, lev, dom] = args.bind(["rep", "lev", "dom"], 3);
+    let (Some(rep), Some(lev), Some(Obj::Domain(k))) = (rep, lev, dom) else {
+        unreachable!("three arguments")
+    };
+    let lev = small(&lev) as usize;
+    let coefficients = |f: &dyn Fn(&Obj) -> El| {
+        fn walk(o: &Obj, u: usize, f: &dyn Fn(&Obj) -> El) -> Vec<El> {
+            let Obj::List(l) = o else {
+                not_ported("a DMP of what is no list")
+            };
+            let l = l.borrow();
+            let v = match u {
+                0 => l.iter().map(f).collect(),
+                u => l.iter().map(|c| El::List(walk(c, u - 1, f))).collect(),
+            };
+            dmp_strip(v, u)
+        }
+        DMP::new(walk(&rep, lev, f), &k, lev)
+    };
+    Ok(dmp_obj(match (name, &rep) {
+        ("from_dict", Obj::Dict(d)) => DMP::from_dict(&terms(&k, &d.borrow()), lev, &k),
+        ("from_dict", _) => not_ported("DMP.from_dict of this object"),
+        ("from_list", _) => coefficients(&|c| convert(&k, c)),
+        _ => coefficients(&|c| domains::from_sympy(&k, &sympify_expr(c))),
+    }))
+}
+
 pub(super) fn dmp_method(op: Kind, p: &DMP, g: &Obj, reflected: bool) -> Option<Obj> {
     let some = |p| Some(dmp_obj(p));
     if op == Kind::Pow {
