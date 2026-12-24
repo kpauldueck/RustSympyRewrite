@@ -446,6 +446,7 @@ pub fn is_instance(text: &str) -> bool {
         .any(|m| text.contains(m))
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
+        || text.starts_with("Random_(")
         || text.starts_with("Class_(")
         || text.starts_with("Cycle_(")
         || super::objects::PLAIN.iter().any(|p| {
@@ -628,6 +629,11 @@ fn write(out: &mut String, o: &Obj) {
             out.push_str("Array_(");
             write(out, &i.get("typecode"));
             out.push_str(", ");
+            write(out, &i.base());
+            out.push(')');
+        }
+        Obj::Inst(i) if i.is(super::objects::RANDOM) => {
+            out.push_str("Random_(");
             write(out, &i.base());
             out.push(')');
         }

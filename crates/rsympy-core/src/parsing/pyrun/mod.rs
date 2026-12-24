@@ -13,7 +13,7 @@
 
 pub mod classes;
 mod derived;
-mod matrices;
+pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 

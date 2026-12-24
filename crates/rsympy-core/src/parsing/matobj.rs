@@ -27,6 +27,7 @@ use super::eval::{self, Args, index, py_eq, sympify_expr, sympify_strict, type_e
 use super::matobj_more as more;
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::{dispatch, pyrun};
 
 // ---------------------------------------------------------------------------
 // objects
@@ -255,6 +256,8 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
         Obj::Entry(e) if e.kind == NsKind::Other => {
             not_ported(format!("{} as a sequence", e.target))
         }
+        // (hasattr(i, '__getitem__') and iterable(i))
+        Obj::Inst(_) if pyrun::classes::is_sequence(o) => super::dispatch::iterate(o),
         _ => return None,
     })
 }
@@ -878,6 +881,9 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "hstack" | "vstack" => {
             args.no_more_keywords();
+            if let Some(v) = pyrun::matrices::joined(name, &args.pos) {
+                return Ok(v);
+            }
             let v: Vec<Mat> = args.pos.iter().map(|o| mat_arg(o, name)).collect();
             wrap(if name == "hstack" {
                 Mat::hstack(cls, &v)
@@ -1038,8 +1044,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "matrix_multiply_elementwise" => {
             let [a, b] = args.bind(["A", "B"], 2);
-            let (a, b) = (mat_arg(&required(a), name), mat_arg(&required(b), name));
-            wrap(a.multiply_elementwise(&b))
+            let (a, b) = (required(a), required(b));
+            if pyrun::matrices::is_matrix(&a) {
+                return Ok(dispatch::method(
+                    &a,
+                    "multiply_elementwise",
+                    vec![b],
+                    vec![],
+                ));
+            }
+            wrap(mat_arg(&a, name).multiply_elementwise(&mat_arg(&b, name)))
         }
         _ => return Err(args),
     })
@@ -1645,7 +1659,7 @@ const METHODS: [&str; 120] = [
 ];
 
 /// More methods (the array above got long).
-const MORE: [&str; 22] = [
+const MORE: [&str; 25] = [
     "print_nonzero",
     "solve",
     "solve_least_squares",
@@ -1668,6 +1682,9 @@ const MORE: [&str; 22] = [
     "iter_values",
     "iter_items",
     "rmultiply",
+    "row_op",
+    "col_op",
+    "zip_row_op",
 ];
 
 /// `M.name(...)` or `cls.name(...)`.
@@ -1700,7 +1717,7 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
     if more::has_method(name) {
         return more::method(o, &m, name, args);
     }
-    if !METHODS.contains(&name) && !MORE.contains(&name) {
+    if name == "print_nonzero" || !METHODS.contains(&name) && !MORE.contains(&name) {
         if super::mateig::is_method(name) {
             return super::mateig::method(&m, name, args);
         }
@@ -2242,6 +2259,34 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 m.row_swap(i, j);
             } else {
                 m.col_swap(i, j);
+            }
+            Obj::None
+        }
+        "row_op" | "col_op" => {
+            let [i, f] = args.bind(["i", "f"], 2);
+            let by_row = name == "row_op";
+            let (lines, n) = match by_row {
+                true => (m.rows(), m.cols()),
+                false => (m.cols(), m.rows()),
+            };
+            let (i, f) = (a2idx(&required(i), lines), required(f));
+            for k in 0..n {
+                let (r, c) = if by_row { (i, k) } else { (k, i) };
+                let old = Obj::Expr(mutable().borrow().get(r, c));
+                let v = eval::call(&f, vec![old, Obj::Int(k.into())], vec![]);
+                set_entry(o, r, c, &v);
+            }
+            Obj::None
+        }
+        "zip_row_op" => {
+            let [i, k, f] = args.bind(["i", "k", "f"], 3);
+            let n = m.rows();
+            let (i, k) = (a2idx(&required(i), n), a2idx(&required(k), n));
+            let f = required(f);
+            for j in 0..m.cols() {
+                let at = |i| Obj::Expr(mutable().borrow().get(i, j));
+                let v = eval::call(&f, vec![at(i), at(k)], vec![]);
+                set_entry(o, i, j, &v);
             }
             Obj::None
         }
@@ -2870,4 +2915,10 @@ fn multiply(m: &Mat, b: &Obj) -> Mat {
         }
         b => m.scalar_mul(&sympify_strict(b)),
     }
+}
+
+/// `M[i, j] = v`.
+fn set_entry(m: &Obj, i: usize, j: usize, v: &Obj) {
+    let at = Obj::tuple(vec![Obj::Int(i.into()), Obj::Int(j.into())]);
+    set_item(m, &at, v);
 }

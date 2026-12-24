@@ -208,6 +208,9 @@ fn domain_of(o: &Obj) -> Dom {
 
 /// An element that the domain has as it is.
 fn element(k: &Dom, o: &Obj) -> El {
+    if let Some(e) = super::numberfields::in_field(k, o) {
+        return e;
+    }
     match (own_domain(o), o) {
         (Some((k0, e)), _) if k0 == *k => e,
         (None, Obj::Expr(e)) if k.is_exraw() => ex_el(e),

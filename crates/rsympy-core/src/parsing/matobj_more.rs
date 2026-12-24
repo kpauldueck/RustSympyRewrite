@@ -19,6 +19,7 @@ use crate::numbers::s;
 use super::eval::{self, Args, index, sympify_expr, type_error};
 use super::matobj::{self, matrix, wrap};
 use super::namespace;
+use super::objects::RANDOM;
 use super::pyobj::Obj;
 
 /// An `iszerofunc`.
@@ -310,9 +311,11 @@ fn rand_matrix(mut args: Args) -> Obj {
         Some(n) => n,
         None => not_ported("randMatrix of this size"),
     };
-    if given(prng).is_some_and(|p| p.truthy()) {
-        not_ported("randMatrix with prng");
-    }
+    let prng = given(prng).filter(|p| match p {
+        Obj::Inst(i) if i.is(RANDOM) => true,
+        p if p.truthy() => not_ported("randMatrix with this prng"),
+        _ => false,
+    });
     let rows = size(r.expect("required"));
     let cols = given(c).map_or(rows, size);
     let symmetric = symmetric.is_some_and(|s| s.truthy());
@@ -322,10 +325,11 @@ fn rand_matrix(mut args: Args) -> Obj {
             format!("For symmetric matrices, r must equal c, but {rows} != {cols}"),
         );
     }
-    let Some(seed) = given(seed) else {
-        not_ported("randMatrix without a seed");
+    let mut rng = match (&prng, given(seed)) {
+        (Some(p), _) => generator(p),
+        (None, Some(seed)) => PyRandom::new(&int(seed)),
+        (None, None) => not_ported("randMatrix without a seed"),
     };
-    let mut rng = PyRandom::new(&int(seed));
     let (min, max) = (min.map_or(0.into(), int), max.map_or(99.into(), int));
     let mut places: Vec<usize> = (0..rows * cols).collect();
     let percent = percent.map_or(100.into(), int);
@@ -354,7 +358,28 @@ fn rand_matrix(mut args: Args) -> Obj {
         }
         m.set(i, j, n);
     }
+    if let Some(Obj::Inst(p)) = prng {
+        // (it goes on from here the next time)
+        let words = rng.state().into_iter().map(|w| Obj::Int(w.into()));
+        let words = Obj::tuple(words.collect());
+        p.set_base(Obj::tuple(vec![Obj::Int(3.into()), words, Obj::None]));
+    }
     wrap(m)
+}
+
+/// A `random.Random` in its state.
+fn generator(p: &Obj) -> PyRandom {
+    let Obj::Inst(p) = p else {
+        unreachable!("a random.Random")
+    };
+    let state = p.args();
+    let words = match state.get(1) {
+        Some(Obj::Tuple(w)) => w.iter().map(|w| index(w)?.as_u32()).collect(),
+        _ => None,
+    };
+    words
+        .and_then(|w: Vec<u32>| PyRandom::from_state(&w))
+        .expect("the state of a random.Random")
 }
 
 /// `_find_reasonable_pivot(col, iszerofunc, simpfunc)`, or the naive one.
