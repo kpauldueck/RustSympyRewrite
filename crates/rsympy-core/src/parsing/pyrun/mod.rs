@@ -2019,7 +2019,7 @@ impl Code {
                 };
                 let index = self.eval(&node.child("slice"));
                 if matches!(o, Obj::Elem(_)) {
-                    return self.set_term(&value, o, &index, &v);
+                    return self.set_term(&value, o, &index, Some(&v));
                 }
                 methods::set_item(&o, &index, v);
                 if let Some((whole, row)) = row_of {
@@ -2031,11 +2031,11 @@ impl Code {
         }
     }
 
-    /// `p[monom] = coeff` for an element of a ring that a name holds, or for
+    /// `p[monom] = coeff`, or `del p[monom]`, for an element of a ring that a name holds, or for
     /// the `numer` or `denom` of an element of a field. The elements do not
     /// change here: the name gets a new one, which is the same unless
     /// something else holds the old one too.
-    fn set_term(&mut self, node: &N, p: Obj, index: &Obj, v: &Obj) {
+    fn set_term(&mut self, node: &N, p: Obj, index: &Obj, v: Option<&Obj>) {
         let target = node.borrow();
         let (name, part) = match target.kind {
             Kind::Name => (None, None),
@@ -2140,8 +2140,12 @@ impl Code {
                 }
             }
             Kind::Subscript => {
-                let o = self.eval(&node.child("value"));
+                let value = node.child("value");
+                let o = self.eval(&value);
                 let index = self.eval(&node.child("slice"));
+                if matches!(o, Obj::Elem(_)) {
+                    return self.set_term(&value, o, &index, None);
+                }
                 methods::delete_item(&o, &index);
             }
             Kind::Attribute => {

@@ -49,7 +49,8 @@ pub enum Wrapper {
 /// A `DomainMatrix`, a `DDM` or an `SDM`.
 pub struct MatrixObj {
     pub wrapper: Wrapper,
-    pub m: RefCell<DomainMatrix>,
+    /// (which a `DomainMatrix` shares with its `rep`)
+    pub m: Rc<RefCell<DomainMatrix>>,
 }
 
 /// A `DomainScalar`.
@@ -68,7 +69,15 @@ pub fn wrap(m: DomainMatrix) -> Obj {
 fn make(wrapper: Wrapper, m: DomainMatrix) -> Obj {
     Obj::Py(Rc::new(MatrixObj {
         wrapper,
-        m: RefCell::new(m),
+        m: Rc::new(RefCell::new(m)),
+    }))
+}
+
+/// The same matrix as `m` in another wrapper: both see a change.
+fn share(wrapper: Wrapper, m: &MatrixObj) -> Obj {
+    Obj::Py(Rc::new(MatrixObj {
+        wrapper,
+        m: m.m.clone(),
     }))
 }
 
@@ -1199,7 +1208,7 @@ impl PyObject for MatrixObj {
             return self.raw_attribute(name);
         }
         match name {
-            "rep" => Some(wrap_rep(m.clone())),
+            "rep" => Some(share(Wrapper::Raw, self)),
             "is_square" => Some(Obj::Bool(m.is_square())),
             _ => self.question(name),
         }
@@ -1651,7 +1660,10 @@ pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
 /// `DomainMatrix.from_rep(rep)`.
 fn class_from_rep(rep: &Obj) -> Obj {
     match as_matrix(rep) {
-        Some(m) if m.raw() => wrap(m.loose()),
+        Some(m) if m.raw() => {
+            m.loose();
+            share(Wrapper::DomainMatrix, m)
+        }
         _ => type_error("rep should be of type DDM or SDM"),
     }
 }

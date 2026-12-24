@@ -23,8 +23,10 @@ import sys
 import types
 
 import fuzz
-from direct import encoded
 from fuzz import JOBS, ask_rsympy, ask_sympy, compare
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "suite"))
+import codec  # noqa: E402  (of the recorded tests)
 
 
 class Sessions:
@@ -359,7 +361,7 @@ def for_rsympy(steps):
         if s[0] == "import" and s[1].startswith("sympy "):
             path, name = s[1].removeprefix("sympy ").split(" as ")
             module, _, name = path.rpartition(".")
-            return ["value", name, encoded(getattr(importlib.import_module(f"sympy.{module}"), name))]
+            return ["value", name, codec.Codec().encode(getattr(importlib.import_module(f"sympy.{module}"), name))]
         return s
     return [step(s) for s in steps]
 

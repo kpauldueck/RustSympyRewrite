@@ -41,6 +41,7 @@ use super::routes;
 use super::routes_classes;
 use super::routes_gaps;
 use super::routes_matrices;
+use super::routes_polyrings;
 use super::routes_trig;
 use crate::matrices::operators;
 
@@ -417,11 +418,16 @@ impl<T: Names> Evaluator<'_, T> {
         };
         // (the elements do not change here: the variable gets a new one)
         if let Some((obj, name)) = &of
-            && kwargs.is_empty()
             && let Some(changes) = Changes::of(obj, name)
-            && has_name
         {
             drop(func);
+            if !kwargs.is_empty() {
+                not_ported(format!("keyword arguments of {name}()"));
+            }
+            if !has_name && holders(obj) == 1 {
+                // (nobody sees the change)
+                return changes.made(obj, name, args).1;
+            }
             // (the variables and `of`: nothing else sees the change)
             if holders(obj) != self.names.held(obj) + 1 {
                 not_ported(format!("{name}() of an object that is in another one"));
@@ -476,6 +482,8 @@ pub(super) fn holders(o: &Obj) -> usize {
 enum Changes {
     /// `PolyElement.imul_num` and the like.
     Element,
+    /// The methods that `PolyElement` has as a `dict`.
+    Items,
     /// `RegularPolygon.spin`.
     Polygon,
 }
@@ -487,6 +495,10 @@ impl Changes {
                 let p = e.1.as_poly();
                 // (the generators stay as they are)
                 (!p.ring.gens().contains(p)).then_some(Changes::Element)
+            }
+            (Obj::Elem(e), name) if e.0.is_poly() && routes_polyrings::OF_DICT.contains(&name) => {
+                let p = e.1.as_poly();
+                (!p.ring.gens().contains(p)).then_some(Changes::Items)
             }
             (Obj::Expr(e), "spin") if e.is_cls(C::RegularPolygon) => Some(Changes::Polygon),
             _ => None,
@@ -500,6 +512,10 @@ impl Changes {
             _ => unreachable!("an element"),
         };
         match (self, obj) {
+            (Changes::Items, _) => {
+                let on = |dict: &Obj| super::dispatch::method(dict, name, args, vec![]);
+                routes_polyrings::as_dict(obj, on).expect("an element of a ring")
+            }
             (Changes::Polygon, Obj::Expr(e)) => {
                 let [angle] = Args::new(std::mem::take(&mut args), vec![]).bind(["angle"], 1);
                 let angle = sympify(&angle.expect("required"));
