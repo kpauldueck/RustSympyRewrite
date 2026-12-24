@@ -22,6 +22,7 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, convert, sympify_expr, type_error, type_name};
 use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::{basic, dict, expr, exprs, flag, fuzzy, given, small, sympified};
 
 pub(crate) static AREA: Area = Area {
@@ -361,7 +362,7 @@ fn evalf(e: &Expr, mut args: Args) -> Expr {
     bd::evalf(e, count(n, 15), &options)
 }
 
-fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Obj::Expr(e) = obj else { return Err(args) };
     if !e.info().area {
         return Err(args);
@@ -370,6 +371,10 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         C::CoordSys3D => return system_method(e, name, args),
         C::VectorPoint => return point_method(e, name, args),
         C::Del => return del_method(name, args),
+        C::BaseVector | C::BaseScalar if name == "__str__" => {
+            args.bind::<0>([], 0);
+            return Ok(Obj::str(&e.to_string()));
+        }
         C::Dot if name == "doit" => {
             return Ok(expr(e.doit(&hints(&args))));
         }
@@ -446,7 +451,13 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         }));
     }
     Ok(expr(match name {
-        "dot" => vector::dot(e, &one(&mut args)),
+        "dot" => {
+            let other = one(&mut args);
+            if other.is_cls(C::Del) {
+                return Ok(directional_derivative(e));
+            }
+            vector::dot(e, &other)
+        }
         "cross" => vector::cross(e, &one(&mut args)),
         "outer" => vector::outer(e, &one(&mut args)),
         "magnitude" => {
@@ -788,6 +799,12 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             }
         }
         (C::BaseVector | C::BaseScalar, "system" | "_system") => e.arg(1).clone(),
+        (C::BaseVector | C::BaseScalar, "_pretty_form") => {
+            return Some(Obj::str(&super::pretty::pretty_form(e)));
+        }
+        (C::BaseVector | C::BaseScalar, "_latex_form") => {
+            return Some(Obj::str(&super::printing::latex_form(e)));
+        }
         (C::BaseVector | C::BaseScalar, "_name") => return Some(Obj::str(&e.to_string())),
         (C::VectorPoint, "_name") => return Some(Obj::str(point::name(e))),
         (C::VectorPoint, "_pos") => point::position(e).clone(),
@@ -819,6 +836,27 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     Some(expr(v))
 }
 
+/// The function that `v.dot(Del())` is, and its answer for `field`.
+fn directional_derivative(v: &Expr) -> Obj {
+    let captured = vec![("self".to_string(), expr(v.clone()))];
+    Closure::object(VECTOR, DERIVATIVE, 0, captured)
+}
+
+const VECTOR: &str = "sympy.vector.vector";
+const DERIVATIVE: &str = "Vector.dot.<locals>.directional_derivative";
+
+pub(crate) fn call_closure(f: &Closure, field: &Obj) -> Option<Obj> {
+    if (f.module.as_str(), f.name.as_str()) != (VECTOR, DERIVATIVE) {
+        return None;
+    }
+    let captured = f.captured.borrow();
+    let (_, Obj::Expr(v)) = captured.first()? else {
+        return None;
+    };
+    let field = sympify_expr(field);
+    Some(expr(super::functions::directional_derivative(&field, v)))
+}
+
 fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let family = |o: &Obj| match o {
         Obj::Expr(e) => Family::of(e),
@@ -837,6 +875,11 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     }
     if fa.is_none() && fb.is_none() {
         return None;
+    }
+    if let (Kind::BitAnd, Some(Family::Vector), Obj::Expr(v), Obj::Expr(del)) = (op, fa, a, b)
+        && del.is_cls(C::Del)
+    {
+        return Some(directional_derivative(v));
     }
     let number = |o: &Obj| match o {
         Obj::Expr(e) => e.clone(),

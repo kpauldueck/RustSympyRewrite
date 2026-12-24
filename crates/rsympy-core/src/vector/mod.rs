@@ -43,7 +43,7 @@ pub mod point;
 pub(crate) mod pretty;
 mod printing;
 pub(crate) mod routes;
-mod routes_core;
+pub(crate) mod routes_core;
 mod routes_fields;
 pub mod scalar;
 pub(crate) use matrix as tmp_matrix;

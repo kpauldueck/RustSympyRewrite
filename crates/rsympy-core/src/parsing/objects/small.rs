@@ -132,10 +132,11 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
             let args = vec![int(1), Obj::tuple(vec![Obj::str(t)])];
             (0, "str".to_string(), args)
         }
-        // (str() of a function shows its address)
-        Obj::Lambda(f) => {
-            let text = format!("<function {} at {:p}>", f.name, std::rc::Rc::as_ptr(f));
-            let args = vec![int(1), Obj::tuple(vec![Obj::str(&text)])];
+        // (str() of a function shows its address: only the same function
+        // compares equal, and ordering two is not ported)
+        Obj::Lambda(_) => {
+            let text = Obj::Method(Rc::new((o.clone(), "__str__".to_string())));
+            let args = vec![int(1), Obj::tuple(vec![text])];
             (0, "function".to_string(), args)
         }
         Obj::Run(_) | Obj::Method(_) => not_ported(format!("the sort key of a {}", type_name(o))),

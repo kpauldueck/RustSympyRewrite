@@ -123,6 +123,47 @@ fn slots(de: &DifferentialExtension) -> Vec<(&'static str, Obj)> {
     ]
 }
 
+/// `str` or `repr` of an extension.
+pub(crate) fn text(i: &Instance, repr: bool) -> Option<String> {
+    if !i.is(EXTENSION) {
+        return None;
+    }
+    fn text(o: &Obj) -> String {
+        let all = |v: &[Obj]| v.iter().map(text).collect::<Vec<_>>().join(", ");
+        match o {
+            Obj::List(v) => format!("[{}]", all(&v.borrow())),
+            Obj::Tuple(v) if v.len() == 1 => format!("({},)", all(v)),
+            Obj::Tuple(v) => format!("({})", all(v)),
+            Obj::Str(s) => crate::parsing::pyrepr::str_repr(s),
+            Obj::None => "None".to_string(),
+            Obj::Bool(b) => if *b { "True" } else { "False" }.to_string(),
+            Obj::Int(i) => i.to_string(),
+            Obj::Expr(e) => e.to_string(),
+            _ => not_ported("the text of an attribute of a DifferentialExtension"),
+        }
+    }
+    let get = |name: &str| text(&i.get(name));
+    if !repr {
+        let [fa, fd, d] = ["fa", "fd", "D"].map(get);
+        return Some(format!(
+            "DifferentialExtension({{fa={fa}, fd={fd}, D={d}}})"
+        ));
+    }
+    const SLOTS: [&str; 17] = [
+        "f", "x", "T", "D", "fa", "fd", "Tfuncs", "backsubs", "exts", "extargs", "cases", "case",
+        "t", "d", "newf", "level", "dummy",
+    ];
+    // (`ts` is a generator, except in a manual extension)
+    let mut pairs = SLOTS.map(|n| format!("('{n}', {})", get(n))).to_vec();
+    if matches!(i.get("ts"), Obj::None) {
+        pairs.insert(16, "('ts', None)".to_string());
+    }
+    Some(format!(
+        "DifferentialExtension(dict([{}]))",
+        pairs.join(", ")
+    ))
+}
+
 /// A built extension as an object.
 fn instance(de: &DifferentialExtension) -> Obj {
     Obj::Inst(Instance::new(EXTENSION, Obj::None, slots(de)))

@@ -106,6 +106,8 @@ def perform(ev):
             r = bool(args[0])
         elif op == "iter":
             r = iter(args[0])
+        elif op == "cmp" and name.startswith("hash "):
+            r = OPS[name[5:]](hash(args[0]), hash(args[1]))
         elif name in OPS:
             r = OPS[name](*args)
         else:
@@ -303,7 +305,7 @@ def main():
             why = "history" if str(i) in again else "hash order"
             if "timeout" in (bad[i], again.get(str(i))):
                 why = "too slow on its own"
-            if why == "hash order" and dict_order(lines[i], bad[i]):
+            if why != "too slow on its own" and dict_order(lines[i], bad[i]):
                 why = "dict order"
             reasons[i] = why
     if args.list:

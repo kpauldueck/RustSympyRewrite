@@ -178,6 +178,10 @@ impl Options {
         self.maxprec
     }
 
+    pub(crate) fn set_maxprec(&mut self, prec: i64) {
+        self.maxprec = Some(prec);
+    }
+
     fn maxprec(&self) -> i64 {
         self.maxprec.unwrap_or(DEFAULT_MAXPREC)
     }

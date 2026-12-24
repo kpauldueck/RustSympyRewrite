@@ -464,6 +464,9 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Method_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
+        || text.starts_with("Keys_(")
+        || text.starts_with("Values_(")
+        || text.starts_with("ItemsView_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
         || text.starts_with("ImmutableDenseNDimArray(")
@@ -822,7 +825,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         });
         return;
     }
-    if let Some(text) = super::core::mpnum::text(i).or_else(|| super::frontends::pattern::text(i)) {
+    if let Some(text) = super::core::mpnum::text(i)
+        .or_else(|| super::frontends::pattern::text(i))
+        .or_else(|| super::core::views::text(i))
+    {
         out.push_str(&text);
         return;
     }

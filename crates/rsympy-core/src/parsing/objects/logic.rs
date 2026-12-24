@@ -226,6 +226,7 @@ pub(super) fn static_method(name: &str, mut args: Args) -> Obj {
 
 pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj> {
     Some(match (i.path(), name) {
+        (path, _) if has_static(path, name) => static_method(name, args),
         (PROP_KB, "tell") => {
             let [s] = args.bind(["sentence"], 1).map(required);
             tell(i, &s);

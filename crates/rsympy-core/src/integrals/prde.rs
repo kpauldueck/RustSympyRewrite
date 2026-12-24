@@ -327,16 +327,15 @@ fn take_term(q: &mut Poly, h: &mut Poly, c: &Expr, n: i64, b: &Poly, de: &Differ
     *q = rest(q, b, &term, de);
 }
 
-/// `prde_no_cancel_b_large(b, Q, n, DE)`: `(H, A)`.
+/// `prde_no_cancel_b_large(b, Q, n, DE)`: `(H, A)`. It changes `Q`.
 pub fn prde_no_cancel_b_large(
     b: &Poly,
-    q: &[Poly],
+    q: &mut [Poly],
     n: i64,
     de: &DifferentialExtension,
 ) -> (Vec<Poly>, PolyMatrix) {
     let t = de.t();
     let db = deg(b, t).unwrap_or_else(|| not_ported("prde_no_cancel_b_large: b is zero"));
-    let mut q = q.to_vec();
     let mut h = vec![poly_int(0, t); q.len()];
     for k in (0..=n).rev() {
         for (q, h) in q.iter_mut().zip(&mut h) {
@@ -344,21 +343,20 @@ pub fn prde_no_cancel_b_large(
             take_term(q, h, &si, k, b, de);
         }
     }
-    let a = direct(&q, de);
+    let a = direct(q, de);
     (h, a)
 }
 
-/// `prde_no_cancel_b_small(b, Q, n, DE)`: `(H, A)`.
+/// `prde_no_cancel_b_small(b, Q, n, DE)`: `(H, A)`. It changes `Q`.
 pub fn prde_no_cancel_b_small(
     b: &Poly,
-    q: &[Poly],
+    q: &mut [Poly],
     n: i64,
     de: &DifferentialExtension,
 ) -> (Vec<Poly>, PolyMatrix) {
     let t = de.t();
     let ts = std::slice::from_ref(t);
     let m = q.len();
-    let mut q = q.to_vec();
     let mut h = vec![poly_int(0, t); m];
     let dd = deg(de.d(), t).unwrap_or_else(|| not_ported("prde_no_cancel_b_small: D is zero"));
     for k in (1..=n).rev() {
@@ -375,7 +373,7 @@ pub fn prde_no_cancel_b_small(
             *h = h.add(&si);
             *q = rest(q, b, &si, de);
         }
-        let a = direct(&q, de);
+        let a = direct(q, de);
         return (h, a);
     }
 
@@ -398,9 +396,9 @@ pub fn prde_no_cancel_b_small(
     };
 
     // Coefficients of t^j (j > 0) in Sum(ci*qi) must be zero.
-    let d = max_degree(&q, t);
+    let d = max_degree(q.iter(), t);
     let a = match d {
-        Some(d) if d > 0 => constants(&coefficients(&q, ts, 1, Some(d)), de),
+        Some(d) if d > 0 => constants(&coefficients(q, ts, 1, Some(d)), de),
         // No constraints on the hj.
         _ => PolyMatrix::new(0, m, &[], ts),
     };
@@ -522,10 +520,10 @@ pub fn param_poly_risch_de(
             p.per(p.rep.exquo_ground(&convert_expr(p.dom(), &lc)))
         };
         let b = normal(b);
-        let q: Vec<Poly> = q.iter().map(normal).collect();
+        let mut q: Vec<Poly> = q.iter().map(normal).collect();
         return match poly_rde_kind(&b, &Num::Int(n), de) {
-            Kind::Large => prde_no_cancel_b_large(&b, &q, n, de),
-            Kind::Small => prde_no_cancel_b_small(&b, &q, n, de),
+            Kind::Large => prde_no_cancel_b_large(&b, &mut q, n, de),
+            Kind::Small => prde_no_cancel_b_small(&b, &mut q, n, de),
             Kind::Equal => not_implemented("prde_no_cancel_b_equal() is not yet implemented."),
             Kind::Cancellation if matches!(de.case(), "primitive" | "exp") => {
                 prde_cancel_liouvillian(&b, &q, n, de)

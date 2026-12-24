@@ -4,7 +4,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::fu::{self, PowerLimit};
 use crate::functions::{application::FunctionClass, head, hook_owner};
-use crate::generated::CLASSES;
+use crate::generated::{CLASSES, Tag};
 use crate::generated_function::Hook;
 use crate::random::{self, Comparison, Region};
 use crate::trigsimp::{self, GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions};
@@ -500,10 +500,31 @@ fn call_trigsimp(name: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `trigsimp(expr, inverse=False, **opts)`.
 fn trigsimp_function(mut args: Args) -> Obj {
+    if args.kw.iter().any(|(k, _)| k == "measure") {
+        return trigsimp_measured(args);
+    }
     let mut options = trigsimp_options(&mut args);
     let [e, inverse] = args.bind(["expr", "inverse"], 1);
     options.inverse = flag(inverse, false);
     expr(trigsimp::trigsimp_with(&sympified(e), &options))
+}
+
+/// `trigsimp(expr, measure=measure, method='fu')`: only `fu` has a measure.
+fn trigsimp_measured(mut args: Args) -> Obj {
+    let measure = args.take("measure").expect("it was given");
+    let method = args.take("method");
+    let [e] = args.bind(["expr"], 1);
+    let e = sympified(e);
+    if !matches!(method, Some(Obj::Str(m)) if &*m == "fu") {
+        not_ported("trigsimp with a measure");
+    }
+    let fu = |x: &Expr| fu::fu_with(x, &|x| Measure::of(&measure, x));
+    expr(match e.as_mat() {
+        // MatrixBase._eval_trigsimp
+        Some(m) => m.applyfunc(&mut |a| fu(a)).to_expr(),
+        None if e.is_a(Tag::Expr) => fu(&e),
+        None => not_ported("trigsimp with a measure"),
+    })
 }
 
 /// Takes the options of `trigsimp`'s methods out of the keywords.

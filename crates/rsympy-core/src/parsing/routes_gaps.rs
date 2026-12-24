@@ -285,6 +285,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let set = set.unwrap_or_else(|| sets::image_set(&f, vec![e.arg(0).clone()]));
             expr(crate::construct::raw(C::SetExpr, vec![set]))
         }
+        "simplify" if matches!(e.cls(), C::BooleanTrue | C::BooleanFalse) => expr(e.clone()),
         "simplify" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported("simplify with options");
