@@ -220,8 +220,8 @@
     592
   ],
   "concrete/tests/test_sums_products.py": [
-    88,
-    4096
+    89,
+    4097
   ],
   "core/tests/test_args.py": [
     356,
@@ -565,15 +565,15 @@
   ],
   "integrals/tests/test_failing_integrals.py": [
     3,
-    250
+    251
   ],
   "integrals/tests/test_heurisch.py": [
-    30,
-    916
+    31,
+    917
   ],
   "integrals/tests/test_integrals.py": [
-    200,
-    4635
+    202,
+    4637
   ],
   "integrals/tests/test_intpoly.py": [
     15,
@@ -592,8 +592,8 @@
     2962
   ],
   "integrals/tests/test_meijerint.py": [
-    29,
-    2268
+    30,
+    2269
   ],
   "integrals/tests/test_prde.py": [
     10,
@@ -1920,8 +1920,8 @@
     1935
   ],
   "solvers/ode/tests/test_single.py": [
-    34,
-    2265
+    35,
+    2266
   ],
   "solvers/ode/tests/test_subscheck.py": [
     2,
@@ -2201,7 +2201,7 @@
   ],
   "utilities/tests/test_wester.py": [
     216,
-    4067
+    4068
   ],
   "vector/tests/test_coordsysrect.py": [
     11,

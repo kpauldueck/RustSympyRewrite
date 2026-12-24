@@ -69,8 +69,9 @@ pub trait ExOps: Send + Sync {
     fn cmp(&self, raw: bool, a: &Obj, b: &Obj) -> Ordering;
     /// `K.to_sympy(a)`.
     fn to_sympy(&self, k: &Dom, a: &El) -> Obj;
-    /// `bool(K.to_sympy(a) < 0)` for an algebraic field, `None` where
-    /// `K.ext` is not comparable.
+    /// `bool(K.to_sympy(a) < 0)` for an algebraic field, or for polynomials
+    /// or fractions in one number like pi over ZZ or QQ. `None` where
+    /// `dup_sign_variations` supports no such `K`.
     fn below_zero(&self, _k: &Dom, _a: &El) -> Option<bool> {
         None
     }
