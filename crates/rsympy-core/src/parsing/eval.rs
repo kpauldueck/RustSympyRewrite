@@ -1306,6 +1306,9 @@ fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
 }
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::mpfobj::order(op, a, b) {
+        return v;
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::order(op, a, b);
     }
