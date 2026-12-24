@@ -1192,7 +1192,7 @@ impl Derived for CodePrinter {
             return t;
         }
         let names = PRINT_NAMES[e.cls() as usize];
-        if e.info().area && e.info().own.binary_search(&self.info.printmethod).is_ok() {
+        if e.has_own(self.info.printmethod) {
             if e.is_instance("sympy.physics.biomechanics.curve.CharacteristicCurveFunction") {
                 // CharacteristicCurveFunction._print_code
                 let curve = crate::physics::biomechanics::curve::doit(

@@ -167,7 +167,7 @@ pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args>
         && let Some(Obj::Expr(e)) = args.pos.first()
         && e.info().area
         && crate::testing::class_by_path(class.target) == Some(e.cls())
-        && e.info().own.binary_search(&name).is_ok()
+        && e.has_own(name)
         && !name.starts_with("__")
         && !STATIC.contains(&name)
     {
@@ -228,7 +228,7 @@ pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) ->
         let v = super::dispatch::method(&o, name, args, kw.collect());
         return Some(super::pyrun::nodes::node(&v).map_or(v, Obj::Expr));
     }
-    if !e.info().area || e.info().own.binary_search(&name).is_err() || in_core(e) {
+    if !e.has_own(name) || in_core(e) {
         return None;
     }
     let args = Args {
@@ -269,7 +269,7 @@ pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
 }
 
 fn check_expr(e: &Expr, name: &str) {
-    if e.info().area && e.info().own.binary_search(&name).is_ok() {
+    if e.has_own(name) {
         not_ported(format!("{}.{name}", e.class_name()));
     }
 }

@@ -245,6 +245,7 @@ fn kern_s(s: &str) -> Obj {
     let count = |c: char| s.chars().filter(|x| *x == c).count();
     let mut text: Vec<char> = s.chars().collect();
     let mut hit = false;
+    let mut kern = vec!['_'];
     if s.contains('(') && !quoted {
         if count('(') != count(')') {
             raise(ErrorKind::SympifyError, "unmatched left parenthesis");
@@ -285,15 +286,14 @@ fn kern_s(s: &str) -> Obj {
             i = j + 2; // the first char after 2nd )
         }
         if t.contains(&' ') {
-            if t.contains(&'_') {
-                // (its name goes on with random letters)
-                not_ported("kernS of a string with an underscore");
+            // (SymPy goes on with random letters)
+            while t.windows(kern.len()).any(|w| *w == kern[..]) {
+                kern.push('a');
             }
-            for c in &mut t {
-                if *c == ' ' {
-                    *c = '_';
-                }
-            }
+            let new = t.into_iter();
+            t = new
+                .flat_map(|c| if c == ' ' { kern.clone() } else { vec![c] })
+                .collect();
             hit = true;
         }
         text = t;
@@ -321,7 +321,7 @@ fn kern_s(s: &str) -> Obj {
             o => o.clone(),
         }
     }
-    clear(&v, &crate::symbol::symbol("_"))
+    clear(&v, &crate::symbol::symbol(&kern.iter().collect::<String>()))
 }
 
 // ---------------------------------------------------------------------------
@@ -619,7 +619,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [t] = args.bind(["s"], 1);
             match required(t) {
                 Obj::Str(t) => kern_s(&t),
-                _ => not_ported("kernS of an object that is no string"),
+                o => super::eval::sympify(&o), // (no parentheses to look at)
             }
         }
         "traversal.iterargs" => {
@@ -676,31 +676,6 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 _ => Obj::Float(f64::INFINITY),
             }
-        }
-        "evalf.get_integer_part" => {
-            let [e, no, options, ints] = args.bind(["expr", "no", "options", "return_ints"], 3);
-            let no = match index(&required(no)).and_then(|n| n.as_i64()) {
-                Some(1) => 1,
-                Some(-1) => -1,
-                _ => not_ported("get_integer_part with this direction"),
-            };
-            let e = match required(e) {
-                Obj::Expr(e) => e,
-                _ => not_ported("get_integer_part of a Python object"),
-            };
-            let options = match required(options) {
-                Obj::Dict(d) if d.borrow().is_empty() => d,
-                _ => not_ported("get_integer_part with options"),
-            };
-            if !flag(ints, false) && !e.is_cls(C::ComplexInfinity) {
-                not_ported("get_integer_part without return_ints");
-            }
-            let (re, im) = crate::evalf::integer_part_ints(&e, no);
-            if e.is_Rational() && !e.is_Integer() {
-                // (evalf_add, for how far `e` is from the integer)
-                (options.borrow_mut()).push((Obj::str("maxprec"), Obj::Int(333.into())));
-            }
-            Obj::tuple(vec![Obj::Int(re), Obj::Int(im)])
         }
         _ => return Err(args),
     })
