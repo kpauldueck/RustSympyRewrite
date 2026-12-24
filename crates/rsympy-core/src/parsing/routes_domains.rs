@@ -7,7 +7,7 @@ use rsympy_num::Int;
 use rsympy_poly::rings::Value;
 use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing, Sign};
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::Tag;
 use crate::ops;
@@ -218,7 +218,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Dom::CC(prec)
             })
         }
-        "sympy.polys.domains.integerring.IntegerRing" => Obj::Domain(Dom::ZZ),
+        "sympy.polys.domains.integerring.IntegerRing"
+        | "sympy.polys.domains.pythonintegerring.PythonIntegerRing" => Obj::Domain(Dom::ZZ),
+        "sympy.polys.domains.pythonrationalfield.PythonRationalField" => Obj::Domain(Dom::QQ),
         "sympy.polys.domains.rationalfield.RationalField" => Obj::Domain(Dom::QQ),
         "sympy.polys.domains.expressiondomain.ExpressionDomain" => {
             Obj::Domain(domains::ex_domain())
@@ -1461,7 +1463,7 @@ pub(super) fn evaluate_frac(f: &rsympy_poly::FracElem, at: &[(usize, Obj)]) -> O
 }
 
 /// `obj.name(*args)`.
-pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
+pub(super) fn call_method(o: &Obj, name: &str, mut args: Args) -> Obj {
     match o {
         Obj::Domain(k) => domain_method(k, name, args),
         Obj::Ring(r) => ring_method(r, name, args),
@@ -1469,6 +1471,19 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Elem(e) => match &e.1 {
             El::Poly(p) => poly_method(o, p, name, args),
             El::Frac(f) => frac_method(o, f, name, args),
+            El::GaussZ(_) | El::GaussQ(_) if name == "_get_xy" => {
+                let [other] = args.bind(["other"], 1);
+                let other = other.expect("required");
+                let converted = catch_any(&[ErrorKind::CoercionFailed], || convert(&e.0, &other));
+                match converted {
+                    Ok(El::GaussZ(z)) => Obj::tuple(vec![Obj::Int(z.0), Obj::Int(z.1)]),
+                    Ok(El::GaussQ(z)) => Obj::tuple(vec![
+                        elem(&Dom::QQ, El::Rat(z.0)),
+                        elem(&Dom::QQ, El::Rat(z.1)),
+                    ]),
+                    _ => Obj::tuple(vec![Obj::None, Obj::None]),
+                }
+            }
             a => {
                 args.no_more_keywords();
                 match (name, a) {

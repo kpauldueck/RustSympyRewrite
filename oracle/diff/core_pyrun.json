@@ -11957,6 +11957,289 @@
    "op": "run",
    "args": [
     {
+     "str": "return [repr(QQ_I(3, 4)), str(QQ_I(3, 4)), repr(ZZ_I(3, -4)), str(ZZ_I(0, 1)), str([ZZ_I(2, 0), QQ_I(QQ(1, 2), 3)])]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "QQ_I(3, 4)"
+     },
+     {
+      "str": "3 + 4*I"
+     },
+     {
+      "str": "ZZ_I(3, -4)"
+     },
+     {
+      "str": "I"
+     },
+     {
+      "str": "[ZZ_I(2, 0), QQ_I(1/2, 3)]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [repr(ZZ_I(3, 4)._get_xy(v)) for v in [S.Pi, 2, 2*I, ZZ_I(5, 6), S(1)/2, QQ(3)]]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(None, None)"
+     },
+     {
+      "str": "(2, 0)"
+     },
+     {
+      "str": "(0, 2)"
+     },
+     {
+      "str": "(5, 6)"
+     },
+     {
+      "str": "(None, None)"
+     },
+     {
+      "str": "(3, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [repr(QQ_I(3, 4)._get_xy(v)) for v in [S.Pi, 2, 2*I, ZZ_I(5, 6), S(1)/2, QQ(1, 3)]]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "(None, None)"
+     },
+     {
+      "str": "(MPQ(2,1), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(0,1), MPQ(2,1))"
+     },
+     {
+      "str": "(MPQ(5,1), MPQ(6,1))"
+     },
+     {
+      "str": "(MPQ(1,2), MPQ(0,1))"
+     },
+     {
+      "str": "(MPQ(1,3), MPQ(0,1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [repr(ZZ_I.convert(K.from_sympy(v), K)) for K in [QQ.algebraic_field(I)] for v in [S(2), 3*I - 1, S(0)]]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "ZZ_I(2, 0)"
+     },
+     {
+      "str": "ZZ_I(-1, 3)"
+     },
+     {
+      "str": "ZZ_I(0, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [repr(QQ_I.convert(K.from_sympy(v), K)) for K in [QQ.algebraic_field(I)] for v in [S(2), 3*I/2 - 1, S(0)]]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "QQ_I(2, 0)"
+     },
+     {
+      "str": "QQ_I(-1, 3/2)"
+     },
+     {
+      "str": "QQ_I(0, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return ZZ_I.convert(QQ.algebraic_field(I).from_sympy(I/2), QQ.algebraic_field(I))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "CoercionFailed"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return QQ_I.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(2)), QQ.algebraic_field(sqrt(2)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "CoercionFailed"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [repr(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)))) for k in [ZZ, QQ, ZZ_I, QQ_I]]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "3"
+     },
+     {
+      "str": "MPQ(3,1)"
+     },
+     {
+      "str": "ZZ_I(3, 0)"
+     },
+     {
+      "str": "QQ_I(3, 0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return QQ.convert(QQ.algebraic_field(sqrt(2)).from_sympy(sqrt(2)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "CoercionFailed"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return ZZ.convert(QQ.algebraic_field(I).from_sympy(S(1)/2))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "CoercionFailed"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [str(c) for c in dmp_lift([QQ.algebraic_field(I).from_sympy(v) for v in [S(1), I + 1, 3*I/2]], 0, QQ.algebraic_field(I))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "3"
+     },
+     {
+      "str": "9/4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Poly(x**2 + x).diff(x, evaluate=False))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Derivative(Poly(x**2 + x, x, domain='ZZ'), x)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Poly(x**2*y + x).diff(x, (y, 2), evaluate=False))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Derivative(Poly(x**2*y + x, x, y, domain='ZZ'), x, (y, 2))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Poly(x**2 + x).diff(x, evaluate=False).doit())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Poly(2*x + 1, x, domain='ZZ')"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Poly(x**2*y + x).diff(evaluate=False)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "return continued_fraction_reduce([x, y])"
     }
    ],

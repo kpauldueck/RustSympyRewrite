@@ -1458,7 +1458,10 @@ impl Dom {
                 Dom::FF(_) => return None,
                 Dom::Alg(k) if k.ext == alg.ext => return Some(a.clone()),
                 Dom::ZZI | Dom::QQI => {
-                    not_ported("GaussianDomain.from_AlgebraicField (of QQ<I> only)")
+                    let i = El::GaussQ(Box::new((Rational::ZERO, Rational::ONE)));
+                    let ops = alg.ops;
+                    return (alg.ext == ops.to_sympy(&Dom::QQI, &i))
+                        .then(|| ops.from_sympy(k1, &ops.to_sympy(k0, a)));
                 }
                 // from_sympy(to_sympy(a)), evaluated first for RR and CC
                 _ => return Some(alg.ops.from_sympy(k1, &alg.ops.to_sympy(k0, a))),
