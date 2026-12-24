@@ -288,8 +288,9 @@ fn entry(lj: &Obj, pad: &Expr, ok_none: bool) -> Obj {
     match lj {
         Obj::None if ok_none => Obj::None,
         Obj::None => Obj::Expr(pad.clone()),
-        lj => catch_kind(ErrorKind::SympifyError, || sympify(lj))
-            .unwrap_or_else(|| symbol(&text(lj))),
+        lj => {
+            catch_kind(ErrorKind::SympifyError, || sympify(lj)).unwrap_or_else(|| symbol(&text(lj)))
+        }
     }
 }
 
@@ -360,9 +361,8 @@ fn table_init(t: &Rc<Inst>, args: &mut Args) -> Obj {
         None => [Obj::None, Obj::None],
         Some(a) if automatic(&a) => [numbers(h), numbers(w)],
         Some(o) => {
-            let [h1, h2] = <[Obj; 2]>::try_from(dispatch::iterate(&o)).unwrap_or_else(|_| {
-                raise(ErrorKind::ValueError, "values to unpack (expected 2)")
-            });
+            let [h1, h2] = <[Obj; 2]>::try_from(dispatch::iterate(&o))
+                .unwrap_or_else(|_| raise(ErrorKind::ValueError, "values to unpack (expected 2)"));
             [
                 if automatic(&h1) { numbers(h) } else { h1 },
                 if automatic(&h2) { numbers(w) } else { h2 },
@@ -585,7 +585,6 @@ fn table_latex(obj: &Rc<Inst>, print: &Print) -> String {
     }
     s + "\\end{tabular}"
 }
-
 
 fn table_method(_: &str, name: &str, t: &Rc<Inst>, args: &mut Args) -> Option<Obj> {
     if name == "__init__" {

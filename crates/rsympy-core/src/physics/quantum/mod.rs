@@ -60,6 +60,7 @@ pub(crate) mod anticommutator;
 pub(crate) mod boson;
 pub(crate) mod cartesian;
 pub(crate) mod cg;
+mod circuitplot;
 pub(crate) mod circuitutils;
 pub(crate) mod commutator;
 pub(crate) mod constants;
@@ -130,6 +131,7 @@ static MODULES: &[&Module] = &[
     &commutator::MODULE,
     &boson::MODULE,
     &cartesian::MODULE,
+    &circuitplot::MODULE,
     &constants::MODULE,
     &dagger::MODULE,
     &density::MODULE,
@@ -584,6 +586,10 @@ fn hook_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             _ => {}
         }
     }
+    // (the class table counts it as an assumption)
+    if e.is_cls(C::Wavefunction) && name == "is_commutative" {
+        return Some(Obj::Bool(false));
+    }
     let (owner, m) = lookup(e.cls(), name)?;
     match m {
         Member::Method | Member::Class | Member::Static => Some(Obj::Method(std::rc::Rc::new((
@@ -679,6 +685,10 @@ pub(crate) static AREA: Area = Area {
     sympystr: |p, e| printed(e, "_sympystr", Printer::Str(p)),
     sympyrepr: |p, e| printed(e, "_sympyrepr", Printer::Repr(p)),
     latex: hook_latex,
+    text: |e, name| {
+        let print = name == "__str__" && e.is_cls(C::GateIdentity);
+        print.then(|| crate::physics::py::str(&call(e, name, vec![], &vec![])))
+    },
     pretty: pretty::hook,
     ..Area::NONE
 };

@@ -43,6 +43,9 @@ static OTHERS: LazyLock<Mutex<HashMap<String, &'static NsEntry>>> = LazyLock::ne
 /// The class or function whose `module.qualname` is `target`. It need not
 /// be ported: using it then says so.
 pub fn object(target: &str, is_class: bool) -> Obj {
+    if target.starts_with("sympy.physics.quantum.") {
+        crate::ctx::import_quantum();
+    }
     let known = match target {
         "sympy.S" => super::namespace::default_global("S"),
         "sympy.Q" => super::namespace::default_global("Q"),

@@ -12,6 +12,7 @@ use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::{mathml, pretty_xml};
 use crate::printing::pretty::{PrettySettings, pretty};
+use crate::printing::pretty_symbology::is_subscriptable_in_unicode;
 use crate::printing::python_printer::python;
 use crate::printing::smtlib::smtlib_code;
 use crate::printing::str::FullPrec;
@@ -602,6 +603,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.mathml" | "sympy.printing.mathml.mathml" => {
             let (presentation, settings) = mathml_settings(&mut args);
             Obj::str(&mathml(&printed(&args), presentation, settings))
+        }
+        "sympy.printing.pretty.pretty_symbology.is_subscriptable_in_unicode" => {
+            let [subscript] = args.bind(["subscript"], 1);
+            let items = super::dispatch::iterate(&subscript.expect("required"));
+            let items = items.iter().map(|c| match c {
+                Obj::Str(s) => s.to_string(),
+                _ => not_ported("a subscript that is no str"),
+            });
+            Obj::Bool(is_subscriptable_in_unicode(&items.collect::<Vec<_>>()))
         }
         "sympy.printing.mathml.print_mathml" => {
             let (presentation, settings) = mathml_settings(&mut args);

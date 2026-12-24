@@ -2,6 +2,7 @@
 
 use super::numeric::{self, Function, Value};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
+use crate::parsing::dispatch;
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, f};
@@ -24,7 +25,19 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
             // (a generator in Python)
             Some(Obj::list(lines.iter().map(|x| Obj::str(x)).collect()))
         }
-        "sympy.plotting.textplot.textplot" => not_ported("textplot, which prints"),
+        "sympy.plotting.textplot.textplot" => {
+            let lines = dispatch::object("sympy.plotting.textplot.textplot_str", false);
+            let bound: Vec<Obj> = args
+                .bind(["expr", "a", "b", "W", "H"], 3)
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, o)| o.or_else(|| (i == 3).then(|| Obj::Int(55.into()))))
+                .collect();
+            for line in dispatch::iterate(&dispatch::call(&lines, bound, vec![])) {
+                crate::parsing::pyrun::print(&(crate::physics::py::str(&line) + "\n"));
+            }
+            Some(Obj::None)
+        }
         _ => None,
     },
     ..ObjectArea::NONE

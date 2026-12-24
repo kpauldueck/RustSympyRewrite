@@ -1155,6 +1155,8 @@ fn flush(mut answers: std::sync::MutexGuard<Vec<u8>>) {
 /// [`LIMIT`] ends the process with the line `timeout`. The answers are
 /// written in blocks, or one by one if `careful` is 1.
 fn worker() {
+    // (the answers go to the standard output)
+    rsympy::core::parsing::pyrun::set_terminal(|_| {});
     // how many events have started and ended: odd while one runs
     static COUNT: AtomicU64 = AtomicU64::new(0);
     std::panic::set_hook(Box::new(|p| {

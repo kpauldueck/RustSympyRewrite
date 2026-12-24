@@ -24,8 +24,9 @@ pub(super) static MODULE: Module = Module {
 };
 
 /// `integrate(f, limit)`.
-pub(crate) fn integrate(_f: &Expr, _limit: &Expr) -> Expr {
-    not_ported("integrate")
+pub(crate) fn integrate(f: &Expr, limit: &Expr) -> Expr {
+    let args = vec![Obj::Expr(f.clone()), Obj::Expr(limit.clone())];
+    expr(crate::physics::py::call_global("integrate", args))
 }
 
 fn is_unitary(e: &Expr) -> bool {

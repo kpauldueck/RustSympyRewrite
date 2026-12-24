@@ -6,8 +6,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::parsing::eval::type_name;
 use crate::expr::Expr;
+use crate::parsing::eval::type_name;
 use crate::parsing::instance::{Instance, ObjClass, is_basic};
 use crate::parsing::protocol::matrix_of;
 use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
@@ -160,8 +160,26 @@ fn python_text(o: &Obj) -> String {
         Obj::Kind(k) => k.to_string(),
         Obj::Entry(e) if e.kind == NsKind::Type => format!("<class '{}'>", e.target),
         Obj::Entry(_) => not_ported("printing a function"),
+        Obj::Complex(re, im) => complex_repr(*re, *im),
         o => crate::physics::py::str(o),
     }
+}
+
+/// `repr(complex(re, im))`.
+fn complex_repr(re: f64, im: f64) -> String {
+    let part = |x: f64| {
+        let r = crate::parsing::pyrepr::float_repr(x);
+        r.strip_suffix(".0").map_or(r.clone(), str::to_string)
+    };
+    if re == 0.0 && !re.is_sign_negative() {
+        return format!("{}j", part(im));
+    }
+    let sign = if im.is_nan() || !im.is_sign_negative() {
+        "+"
+    } else {
+        ""
+    };
+    format!("({}{sign}{}j)", part(re), part(im))
 }
 
 /// `emptyPrinter(o)` as text, for a class without a method.

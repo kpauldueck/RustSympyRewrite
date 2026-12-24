@@ -232,7 +232,10 @@ impl StrPrinter {
                     .collect();
                 format!("{{{}}}", args.join(", "))
             }
-            Obj::Other(o) => self.print_polys(o),
+            Obj::Other(o) => match super::plain_matrix(o) {
+                Some(m) => self.print_obj(&m),
+                None => self.print_polys(o),
+            },
             // _print_int, and emptyPrinter: str(expr)
             o => o.py_str(),
         }

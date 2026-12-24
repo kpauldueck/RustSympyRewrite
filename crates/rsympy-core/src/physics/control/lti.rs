@@ -107,6 +107,12 @@ fn list_of(x: &V) -> Vec<V> {
 }
 
 pub(super) fn var(x: &V) -> V {
+    if matches!(&x.0, Obj::Expr(e) if e.is_cls(C::StateSpace)) {
+        raise(
+            ErrorKind::AttributeError,
+            "'StateSpace' object has no attribute 'var'",
+        );
+    }
     x.attr("var")
 }
 

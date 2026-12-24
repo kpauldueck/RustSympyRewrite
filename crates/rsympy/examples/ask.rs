@@ -87,7 +87,9 @@ fn main() {
     // the line that runs, from 1 (0: none), and the ticks it has had
     static LINE: AtomicU64 = AtomicU64::new(0);
     let limit = std::env::var("RSYMPY_ASK_LIMIT").map_or(LIMIT, |s| s.parse().expect("seconds"));
-    std::panic::set_hook(Box::new(|_| {}));
+    if std::env::var_os("RSYMPY_TRACE").is_none() {
+        std::panic::set_hook(Box::new(|_| {}));
+    }
     rsympy::install();
     std::thread::spawn(move || {
         let (mut line, mut ticks) = (0, 0);

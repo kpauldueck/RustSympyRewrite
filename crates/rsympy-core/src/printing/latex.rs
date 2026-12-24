@@ -977,7 +977,10 @@ impl LatexPrinter {
         let all =
             |v: Vec<&Obj>| -> Vec<String> { v.into_iter().map(|x| self.print_obj(x)).collect() };
         match o {
-            Obj::Other(o) => self.print_other(o),
+            Obj::Other(o) => match super::plain_matrix(o) {
+                Some(m) => self.print_obj(&m),
+                None => self.print_other(o),
+            },
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),
             Obj::Int(i) => py_int_str(i),

@@ -102,6 +102,11 @@ pub fn adjoint_is_dagger() -> bool {
     ADJOINT_IS_DAGGER.with(Cell::get)
 }
 
+/// `import sympy.physics.quantum`.
+pub(crate) fn import_quantum() {
+    ADJOINT_IS_DAGGER.with(|c| c.set(true));
+}
+
 /// `with` the modules of `sympy.physics.quantum` imported or not: `f()`.
 pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&ADJOINT_IS_DAGGER, value, f)
@@ -159,6 +164,7 @@ pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
+    ADJOINT_IS_DAGGER.with(|c| c.set(false));
     WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();

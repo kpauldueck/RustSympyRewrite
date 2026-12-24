@@ -44,6 +44,12 @@ pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
             let v = subscript(&protocol::matrix_of(obj)?, key);
             (!is_matrix(&v)).then_some(v)
         }
+        ("__str__", []) => Some(Obj::str(&crate::physics::py::str(&protocol::matrix_of(
+            obj,
+        )?))),
+        ("__repr__", []) => Some(Obj::str(&crate::physics::py::repr(&protocol::matrix_of(
+            obj,
+        )?))),
         _ => None,
     },
     ..ObjectArea::NONE

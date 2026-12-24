@@ -31,6 +31,8 @@ impl Expr {
                 "" => true,
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                // the number of qubits
+                "QubitState" => !self.args().is_empty(),
                 "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
                 // Point.__len__
                 "Point" => !self.args().is_empty(),

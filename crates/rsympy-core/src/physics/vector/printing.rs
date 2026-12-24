@@ -313,24 +313,24 @@ pub(crate) fn latex_printer(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Opti
 
 /// The printer that the object `obj` is.
 fn printer_of(obj: &Rc<Inst>) -> LatexPrinter {
-            let mut kw = vec![];
-            for (k, x) in V(obj.attr("_settings")).pairs() {
-                let k = k.str();
-                let default = match k.as_str() {
-                    "mat_delim" => x == "[",
-                    "mat_str" => x.is_none(),
-                    "long_frac_ratio" => x.is_none(),
-                    k => DERIVED.contains(&k),
-                };
-                if !default {
-                    kw.push((k, x.0));
-                }
-            }
-            let settings = latex_settings(&mut Args {
-                name: "LatexPrinter".to_string(),
-                pos: vec![],
-                kw,
-            });
+    let mut kw = vec![];
+    for (k, x) in V(obj.attr("_settings")).pairs() {
+        let k = k.str();
+        let default = match k.as_str() {
+            "mat_delim" => x == "[",
+            "mat_str" => x.is_none(),
+            "long_frac_ratio" => x.is_none(),
+            k => DERIVED.contains(&k),
+        };
+        if !default {
+            kw.push((k, x.0));
+        }
+    }
+    let settings = latex_settings(&mut Args {
+        name: "LatexPrinter".to_string(),
+        pos: vec![],
+        kw,
+    });
     match obj.path() == VECTOR_LATEX {
         true => LatexPrinter::vector(settings),
         false => LatexPrinter::new(settings),

@@ -128,6 +128,15 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
     }
 }
 
+/// The plain matrix in an object of a class derived from a matrix class
+/// (`FlatMirror`), which `_print_MatrixBase` prints without its class.
+pub(crate) fn plain_matrix(o: &crate::parsing::Obj) -> Option<Obj> {
+    let crate::parsing::Obj::Inst(i) = o else {
+        return None;
+    };
+    crate::parsing::protocol::matrix_of(i).map(|m| obj_from_py(&m))
+}
+
 /// The setting `name` of a printer. The functions among `user_functions`
 /// (the conditions on the arguments) stay what they are.
 pub fn setting_from_py(name: &str, o: &crate::parsing::Obj) -> Obj {

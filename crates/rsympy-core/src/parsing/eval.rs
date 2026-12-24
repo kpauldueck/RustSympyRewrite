@@ -135,7 +135,7 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             return;
         }
         Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Starred => skip("a starred expression"),
+        // (the grammar has it only in displays, calls and subscripts)
         Kind::JoinedStr => skip("an f-string"),
         Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
             skip("a dict display with **");
@@ -473,6 +473,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         Obj::Expr(e) => e.clone(),
         // sympify_matrix: arg.as_immutable()
         Obj::Matrix(m) => m.borrow().to_expr(),
+        Obj::Inst(i) if let Some(m) = super::protocol::matrix_of(i) => return convert(&m),
         Obj::Bool(true) => s::true_(),
         Obj::Bool(false) => s::false_(),
         Obj::Int(i) => Expr::integer(i.clone()),
@@ -1852,14 +1853,27 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             ErrorKind::AttributeError,
             format!("'NoneType' object has no attribute '{name}'"),
         ),
-        Obj::Printer(_) if matches!(name, "doprint" | "_print" | "_hprint_Pow")
-                || name.starts_with("_print_") => {
+        Obj::Printer(_)
+            if matches!(name, "doprint" | "_print" | "_hprint_Pow")
+                || name.starts_with("_print_") =>
+        {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
-        _ => routes_gaps::class_attribute(obj, name)
-            .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
+        _ => routes_gaps::class_attribute(obj, name).unwrap_or_else(|| {
+            if let Obj::Entry(e) = obj
+                && e.kind == NsKind::Type
+                && super::members::hasattr(obj, name) == Some(false)
+            {
+                let class = e.target.rsplit('.').next().expect("a name");
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("type object '{class}' has no attribute '{name}'"),
+                );
+            }
+            not_ported(format!("the attribute {name} of a {}", type_name(obj)))
+        }),
     }
 }
 
