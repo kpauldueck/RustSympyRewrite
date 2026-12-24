@@ -243,6 +243,8 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
         // (those of these classes with `args`)
         Obj::Inst(i)
             if is_basic(i)
+                || i.path() == "sympy.assumptions.cnf.AND"
+                || i.path() == "sympy.assumptions.cnf.OR"
                 || ["Dyadic", "Vector", "ComplexInterval", "RealInterval"]
                     .contains(&i.class_name().as_str()) =>
         {

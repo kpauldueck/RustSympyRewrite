@@ -386,6 +386,7 @@ fn kind_from(text: &str) -> Option<Kind> {
     let one = || Some(Box::new(kind_from(args)?));
     match name {
         "Matrix" => Some(Kind::Matrix(one()?)),
+        "Array" => Some(Kind::Array(one()?)),
         "Set" if args == "None" => Some(Kind::Set(None)),
         "Set" => Some(Kind::Set(Some(one()?))),
         "Tuple" => {
@@ -421,6 +422,7 @@ fn kind_text(k: &Kind) -> String {
         Kind::Ket | Kind::Bra | Kind::Operator => format!("sympy.physics.quantum.kind.{k}"),
         Kind::Number | Kind::Undefined | Kind::Boolean => format!("sympy.core.{k}"),
         Kind::Matrix(k) => format!("MatrixKind_({})", kind_text(k)),
+        Kind::Array(k) => format!("ArrayKind_({})", kind_text(k)),
         Kind::Vector(_) => VECTOR_KIND.to_string(),
         Kind::Set(None) => "SetKind_(None)".to_string(),
         Kind::Set(Some(k)) => format!("SetKind_({})", kind_text(k)),
@@ -501,6 +503,7 @@ fn encode(o: &Obj) -> Json {
         Obj::Kind(k) => {
             let class = match &**k {
                 Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+                Kind::Array(_) => "sympy.tensor.array.ndim_array.ArrayKind",
                 Kind::Vector(_) => "sympy.vector.kind.VectorKind",
                 Kind::Tuple(_) => "sympy.core.containers.TupleKind",
                 Kind::Set(_) => "sympy.sets.sets.SetKind",

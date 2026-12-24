@@ -15,6 +15,7 @@ use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch::{self, iterate};
 use crate::parsing::eval::{Args, sympify, sympify_strict, type_error, type_name};
+use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, exprs, flag, given, rule, small};
 use crate::symbol::symbol;
@@ -486,6 +487,40 @@ fn hints(args: &mut Args) -> Hints {
     Hints(kw.iter().map(|(k, v)| (k.clone(), value(v))).collect())
 }
 
+/// `_IndexStructure.from_indices(*indices)`, or `_free_dum_from_indices`.
+fn index_structure(name: &str, indices: &[Obj]) -> Obj {
+    let indices: Vec<Expr> = indices.iter().map(basic).collect();
+    let place = |i: usize| Obj::Int(i.into());
+    let lists = |free: &[(Expr, usize)], dum: &[(usize, usize)]| {
+        let free = free
+            .iter()
+            .map(|(i, p)| Obj::tuple(vec![expr(i.clone()), place(*p)]));
+        let dum = dum
+            .iter()
+            .map(|(a, b)| Obj::tuple(vec![place(*a), place(*b)]));
+        [Obj::list(free.collect()), Obj::list(dum.collect())]
+    };
+    if name != "from_indices" {
+        let (free, dum) = t::IndexStructure::free_dum_from_indices(&indices);
+        return Obj::tuple(lists(&free, &dum).into());
+    }
+    let new = t::IndexStructure::from_indices(&indices);
+    let [free, dum] = lists(&new.free, &new.dum);
+    let exprs = |v: &[Expr]| Obj::list(v.iter().cloned().map(expr).collect());
+    let attributes = vec![
+        ("free", free),
+        ("dum", dum),
+        ("index_types", exprs(&new.index_types)),
+        ("indices", exprs(&new.indices)),
+        ("_ext_rank", place(new.ext_rank())),
+    ];
+    Obj::Inst(Instance::new(
+        "sympy.tensor.tensor._IndexStructure",
+        Obj::None,
+        attributes,
+    ))
+}
+
 fn class_method(class: &str, name: &str, args: &mut Args) -> Option<Expr> {
     let numbers =
         |args: &Args| -> Vec<i64> { args.pos.iter().map(|o| small(o, "a rank")).collect() };
@@ -604,6 +639,25 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let Some(class) = en.target.strip_prefix("sympy.tensor.tensor.") else {
                 return Err(args);
             };
+            if class == "_IndexStructure"
+                && matches!(name, "from_indices" | "_free_dum_from_indices")
+            {
+                args.no_more_keywords();
+                return Ok(index_structure(name, &args.pos));
+            }
+            if (class, name) == ("_TensorDataLazyEvaluator", "parse_data") {
+                let [data] = args.bind(["data"], 1);
+                let data = data.expect("required");
+                if matches!(data, Obj::Array(_)) {
+                    return Ok(data);
+                }
+                let items = iterate(&data);
+                if items.len() == 2 && items[0].callable() {
+                    not_ported("parse_data of a function");
+                }
+                let class = super::array::Class::MUTABLE_DENSE;
+                return Ok(super::array::NDimArray::new(class, Some(&data), None).into_obj());
+            }
             return class_method(class, name, &mut args).map(expr).ok_or(args);
         }
         Obj::Expr(e) if t::owns(e.cls()) => e,

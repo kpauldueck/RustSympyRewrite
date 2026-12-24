@@ -30,12 +30,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.assumptions.satask.get_relevant_clsfacts" => {
             let [exprs, facts] = args.bind(["exprs", "relevant_facts"], 1);
-            if facts.is_some_and(|f| !matches!(f, Obj::None)) {
-                not_ported("get_relevant_clsfacts with facts to begin with");
-            }
             let exprs = dispatch::iterate(&required(exprs));
             let exprs: Vec<_> = exprs.iter().map(sympify_expr).collect();
-            let mut facts = Cnf::default();
+            let mut facts = match facts {
+                None | Some(Obj::None) => Cnf::default(),
+                Some(f) => objects::logic::cnf(&f),
+            };
             let new = satask::relevant_clsfacts(&exprs, &mut facts);
             let new = Obj::Set(Rc::new(new.into_iter().map(Obj::Expr).collect()));
             Obj::tuple(vec![new, objects::logic::from_cnf(&facts)])
@@ -96,6 +96,21 @@ fn unite(all: &mut Vec<Obj>, more: Vec<Obj>) {
             all.push(f);
         }
     }
+}
+
+/// `registry(expr)`: the facts that the functions for its class give.
+pub(in crate::parsing) fn call_registry(registry: &Obj, mut args: Args) -> Obj {
+    let e = required(args.bind::<1>(["expr"], 1).into_iter().next().flatten());
+    let class = super::super::eval::getattr(&e, "__class__");
+    let both = subscript(registry, &class).expect("a registry");
+    let both = dispatch::iterate(&both);
+    let call = |h: &Obj| dispatch::call(h, vec![e.clone()], vec![]);
+    let mut found = Vec::new();
+    unite(&mut found, functions(&both[0]).iter().map(call).collect());
+    for h in functions(&both[1]) {
+        unite(&mut found, dispatch::iterate(&call(&h)));
+    }
+    Obj::Set(Rc::new(found))
 }
 
 /// What the functions that `register` and `multiregister` return do.

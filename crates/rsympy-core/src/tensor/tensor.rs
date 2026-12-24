@@ -142,7 +142,7 @@ impl IndexStructure {
     }
 
     /// `_IndexStructure._free_dum_from_indices(*indices)`.
-    fn free_dum_from_indices(indices: &[Expr]) -> FreeDum {
+    pub fn free_dum_from_indices(indices: &[Expr]) -> FreeDum {
         if let [i] = indices {
             return (vec![(i.clone(), 0)], vec![]);
         }

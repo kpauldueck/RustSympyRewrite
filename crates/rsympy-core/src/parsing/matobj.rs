@@ -2674,6 +2674,18 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     || e.is_cls(C::Derivative)
                     || e.is_cls(C::Tuple) && e.args().len() == 2 && e.arg(0).is_Symbol()
             };
+            if vars.iter().any(|v| v.as_mat().is_some()) {
+                let d = crate::derivative::construct(
+                    C::ArrayDerivative,
+                    &m.to_expr(),
+                    &vars,
+                    crate::derivative::EVALUATED,
+                );
+                if !m.cls.is_mutable() {
+                    return Obj::Expr(d);
+                }
+                return eval::call(&eval::getattr(&Obj::Expr(d), "as_mutable"), vec![], vec![]);
+            }
             if !vars.iter().all(simple) {
                 not_ported("diff of a matrix with these variables");
             }

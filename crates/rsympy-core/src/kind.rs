@@ -8,6 +8,7 @@ use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
+use crate::parsing::eval::sympify_expr;
 use crate::parsing::{Obj, areas, instance};
 
 /// A `Kind`. Equality is Python's: a kind is a singleton for its arguments.
@@ -17,6 +18,8 @@ pub enum Kind {
     Number,
     Boolean,
     Matrix(Box<Kind>),
+    /// `ArrayKind(element_kind)` of `sympy.tensor.array`.
+    Array(Box<Kind>),
     /// `VectorKind(element_kind)` of `sympy.vector`.
     Vector(Box<Kind>),
     /// `TupleKind(*args)`.
@@ -68,6 +71,7 @@ impl fmt::Display for Kind {
             Kind::Number => f.write_str("NumberKind"),
             Kind::Boolean => f.write_str("BooleanKind"),
             Kind::Matrix(k) => write!(f, "MatrixKind({k})"),
+            Kind::Array(k) => write!(f, "ArrayKind({k})"),
             Kind::Vector(k) => write!(f, "VectorKind({k})"),
             Kind::Tuple(v) => {
                 let v: Vec<String> = v.iter().map(Kind::to_string).collect();
@@ -148,6 +152,12 @@ pub fn kind(e: &Expr) -> Kind {
     if let Some(k) = areas::overridden(e, "kind", vec![], &Hints::default()) {
         return Kind::from_obj(&k)
             .unwrap_or_else(|| not_ported(format!("this kind of a {}", e.class_name())));
+    }
+    if let Some(a) = crate::tensor::array::NDimArray::of_expr(e) {
+        // ArrayKind._union(self._array): those of the dict of a sparse one
+        // are its keys and values, as `list(self)` is what it is made of
+        let items: Vec<Expr> = a.values().iter().map(sympify_expr).collect();
+        return Kind::Array(Box::new(elements(&items)));
     }
     e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));

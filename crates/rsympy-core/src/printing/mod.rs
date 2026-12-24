@@ -192,8 +192,10 @@ impl Obj {
                     .collect();
                 format!("{{{}}}", items.join(", "))
             }
-            Obj::Other(crate::parsing::Obj::Elem(e)) if e.0.is_ff() => {
-                not_ported("repr() of an element of GF(p)")
+            Obj::Other(crate::parsing::Obj::Elem(e))
+                if let (Dom::FF(k), rsympy_poly::El::Ff(n)) = &**e =>
+            {
+                crate::polys::domains::modular_repr(k, n)
             }
             // GaussianElement.__str__
             Obj::Other(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {

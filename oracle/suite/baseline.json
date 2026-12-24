@@ -845,11 +845,11 @@
   ],
   "matrices/tests/test_matrices.py": [
     186,
-    4249
+    4253
   ],
   "matrices/tests/test_matrixbase.py": [
     211,
-    4310
+    4314
   ],
   "matrices/tests/test_normalforms.py": [
     2,
@@ -1700,8 +1700,8 @@
     250
   ],
   "printing/pretty/tests/test_pretty.py": [
-    134,
-    2813
+    137,
+    2830
   ],
   "printing/tests/test_c.py": [
     43,
@@ -1756,8 +1756,8 @@
     106
   ],
   "printing/tests/test_latex.py": [
-    157,
-    3536
+    159,
+    3538
   ],
   "printing/tests/test_maple.py": [
     34,
@@ -1776,8 +1776,8 @@
     42
   ],
   "printing/tests/test_octave.py": [
-    39,
-    629
+    40,
+    630
   ],
   "printing/tests/test_precedence.py": [
     13,
@@ -1789,7 +1789,7 @@
   ],
   "printing/tests/test_pycode.py": [
     15,
-    273
+    275
   ],
   "printing/tests/test_python.py": [
     11,

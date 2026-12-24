@@ -12,6 +12,9 @@ use crate::generated::Tag;
 use crate::matching::replace_where;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::ast::Kind;
+use crate::parsing::eval::{self, sympify_expr};
+use crate::parsing::pyobj::Obj;
 use crate::py::PyDict;
 
 /// `bounds`: expressions and the lowest and highest value of each.
@@ -110,9 +113,9 @@ fn is_monotonic(term: &Expr, lo: &Expr, hi: &Expr, symbol: &Expr, increasing: bo
 }
 
 /// `SeriesApprox(bounds, reltol, max_order, n_point_checks)`: functions of
-/// one symbol as a series. The bounds are Python numbers.
+/// one symbol as a series. The bounds are Python numbers or expressions.
 pub struct SeriesApprox {
-    pub bounds: PyDict<Expr, (f64, f64)>,
+    pub bounds: PyDict<Expr, (Obj, Obj)>,
     pub reltol: f64,
     pub max_order: i64,
     pub n_point_checks: i64,
@@ -139,11 +142,14 @@ impl SeriesApprox {
         let [symb] = free.as_slice() else {
             return fexpr.clone();
         };
-        let Some((lo, hi)) = self.bounds.get(symb).copied() else {
+        let Some((lo, hi)) = self.bounds.get(symb).cloned() else {
             return fexpr.clone();
         };
         let float = crate::numbers::float_from_f64;
-        let x0 = float((lo + hi) / 2.0);
+        let int = |i: i64| Obj::Int(i.into());
+        let binop = |op, a: &Obj, b: &Obj| eval::binop(op, a, b);
+        let sum = binop(Kind::Add, &lo, &hi);
+        let x0 = sympify_expr(&binop(Kind::Div, &sum, &int(2)));
         let mut cheapest = None;
         for n in (1..=self.max_order + 1).rev() {
             let series = crate::series::expr::series;
@@ -151,8 +157,11 @@ impl SeriesApprox {
             let fseri = series(fexpr, by, &x0, n, "+", None, &zero);
             let fseri = crate::series::expr::remove_o(&fseri);
             let good = (0..self.n_point_checks).all(|i| {
-                let step = i as f64 * (hi - lo) / (self.n_point_checks - 1) as f64;
-                let at = crate::matching::Repl::from_iter([(symb.clone(), float(lo + step))]);
+                // lo + i*(hi - lo)/(n_point_checks - 1)
+                let width = binop(Kind::Mult, &int(i), &binop(Kind::Sub, &hi, &lo));
+                let step = binop(Kind::Div, &width, &int(self.n_point_checks - 1));
+                let x = sympify_expr(&binop(Kind::Add, &lo, &step));
+                let at = crate::matching::Repl::from_iter([(symb.clone(), x)]);
                 let (val, reference) = (fseri.xreplace(&at), fexpr.xreplace(&at));
                 let error = ops::sub(&s::one(), &ops::div(&val, &reference));
                 let error = crate::evalf::evalf(&error, SeriesApprox::prec(self.reltol));

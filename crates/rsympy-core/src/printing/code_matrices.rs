@@ -354,6 +354,7 @@ impl CodePrinter {
                 format!("({})", self.print_all(&v).join(").dot("))
             }
             "_print_MatPow" => format!("{}({}, {})", f("linalg.matrix_power"), arg(0), arg(1)),
+            "_print_MatrixSolve" => format!("{}({}, {})", f("linalg.solve"), arg(0), arg(1)),
             "_print_Inverse" => format!("{}({})", f("linalg.inv"), arg(0)),
             "_print_DotProduct" => {
                 let (mut a, mut b) = (e.arg(0).clone(), e.arg(1).clone());
@@ -497,6 +498,9 @@ impl CodePrinter {
                 }
                 let v: Vec<String> = e.args().iter().map(|x| self.paren(x, &e)).collect();
                 format!("{sign}{}", v.join(" * "))
+            }
+            ("OctaveCodePrinter", "_print_MatrixSolve") => {
+                format!("{} \\ {}", p(e.arg(0)), p(e.arg(1)))
             }
             ("OctaveCodePrinter", "_print_MatPow") => format!("{}^{}", p(e.arg(0)), p(e.arg(1))),
             ("OctaveCodePrinter", "_print_MatrixBase") => self.octave_matrix(mat()),

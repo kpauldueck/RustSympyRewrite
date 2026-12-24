@@ -402,6 +402,35 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 &context(c),
             ))
         }
+        "cnf.to_NNF" => {
+            let [e, composites] = args.bind(["expr", "composite_map"], 1);
+            let map: Vec<(Expr, Expr)> = match given(composites) {
+                None => vec![],
+                Some(Obj::Dict(d)) => {
+                    let pair = |(k, v): &(Obj, Obj)| (sympify_expr(k), sympify_expr(v));
+                    d.borrow().iter().map(pair).collect()
+                }
+                Some(_) => not_ported("to_NNF with a composite_map that is no dict"),
+            };
+            let e = sympify_expr(&e.expect("required"));
+            let map = crate::assumptions::cnf::Composites::Given(&map);
+            super::objects::logic::from_nnf(&crate::assumptions::cnf::to_nnf(&e, map))
+        }
+        "ask._extract_all_facts" => {
+            let [assump, exprs] = args
+                .bind(["assump", "exprs"], 2)
+                .map(|o| o.expect("required"));
+            let exprs = super::utilities::items(&exprs);
+            let exprs: Vec<Expr> = exprs.iter().map(sympify_expr).collect();
+            objects::from_cnf(&asm::extract_all_facts(&objects::cnf(&assump), &exprs))
+        }
+        "lra_satask.extract_pred_from_old_assum" => {
+            let [exprs] = args.bind(["all_exprs"], 1).map(|o| o.expect("required"));
+            let exprs = super::utilities::items(&exprs);
+            let exprs: Vec<Expr> = exprs.iter().map(sympify_expr).collect();
+            let found = lra_satask::old_assumptions(&exprs);
+            Obj::list(found.into_iter().map(Obj::Expr).collect())
+        }
         "satask.satask" => {
             let [p, a, c, known, iterations] = args.bind(
                 [

@@ -135,7 +135,6 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             return;
         }
         Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Starred => skip("a starred expression"),
         Kind::JoinedStr => skip("an f-string"),
         Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
             skip("a dict display with **");

@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use super::{dict, int, items, required};
-use crate::assumptions::cnf::{Clause, Cnf, EncodedCnf, Literal};
+use crate::assumptions::cnf::{Clause, Cnf, EncodedCnf, Literal, Nnf};
 use crate::assumptions::satask;
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -17,6 +17,8 @@ use crate::relational::CmpOp;
 
 pub(super) const PROP_KB: &str = "sympy.logic.inference.PropKB";
 pub(super) const LITERAL: &str = "sympy.assumptions.cnf.Literal";
+pub(super) const AND: &str = "sympy.assumptions.cnf.AND";
+pub(super) const OR: &str = "sympy.assumptions.cnf.OR";
 pub(super) const CNF: &str = "sympy.assumptions.cnf.CNF";
 pub(super) const ENCODED_CNF: &str = "sympy.assumptions.cnf.EncodedCNF";
 pub(super) const CLASS_FACT_REGISTRY: &str = "sympy.assumptions.sathandlers.ClassFactRegistry";
@@ -97,6 +99,17 @@ pub(in crate::parsing) fn cnf(o: &Obj) -> Cnf {
 pub(in crate::parsing) fn from_cnf(c: &Cnf) -> Obj {
     let attributes = vec![("clauses", clauses(c.clauses()))];
     Obj::Inst(Instance::new(CNF, Obj::None, attributes))
+}
+
+/// `to_NNF(expr)`: a `Literal`, an `AND` or an `OR`.
+pub(in crate::parsing) fn from_nnf(n: &Nnf) -> Obj {
+    let (class, args) = match n {
+        Nnf::Lit(l) => return from_literal(l),
+        Nnf::And(v) => (AND, v),
+        Nnf::Or(v) => (OR, v),
+    };
+    let args = Obj::tuple(args.iter().map(from_nnf).collect());
+    Obj::Inst(Instance::new(class, Obj::None, vec![("_args", args)]))
 }
 
 /// A set of clauses, each a `frozenset` of `Literal`s.
@@ -390,6 +403,12 @@ pub(super) fn property(i: &Instance, name: &str) -> Option<Obj> {
     Some(match (i.path(), name) {
         (LITERAL, "arg") => i.get("lit"),
         (ENCODED_CNF, "symbols") => i.get("_symbols"),
+        (AND | OR, "args") => {
+            // sorted(self._args, key=str)
+            let mut args = items(&i.get("_args"));
+            args.sort_by_cached_key(str_of);
+            Obj::list(args)
+        }
         (PROP_KB, "clauses") => {
             // list(ordered(self.clauses_))
             let sorted = crate::parsing::dispatch::object("sympy.core.sorting.ordered", false);
@@ -400,21 +419,30 @@ pub(super) fn property(i: &Instance, name: &str) -> Option<Obj> {
     })
 }
 
+/// `str(o)`.
+fn str_of(o: &Obj) -> String {
+    let f = crate::parsing::dispatch::object("builtins.str", true);
+    match crate::parsing::dispatch::call(&f, vec![o.clone()], vec![]) {
+        Obj::Str(s) => s.to_string(),
+        _ => type_error("__str__ returned non-string"),
+    }
+}
+
 /// `str(i)`.
 pub(super) fn text(i: &Instance) -> Option<String> {
-    let str_of = |o: &Obj| {
-        let f = crate::parsing::dispatch::object("builtins.str", true);
-        match crate::parsing::dispatch::call(&f, vec![o.clone()], vec![]) {
-            Obj::Str(s) => s.to_string(),
-            _ => type_error("__str__ returned non-string"),
-        }
-    };
     match i.path() {
         LITERAL => Some(format!(
             "Literal({}, {})",
             str_of(&i.get("lit")),
             str_of(&i.get("is_Not"))
         )),
+        class @ (AND | OR) => {
+            // sorted(self._args, key=str)
+            let mut args: Vec<String> = items(&i.get("_args")).iter().map(str_of).collect();
+            args.sort();
+            let sign = if class == AND { " & " } else { " | " };
+            Some(format!("({})", args.join(sign)))
+        }
         _ => None,
     }
 }

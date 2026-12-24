@@ -266,6 +266,8 @@ impl ReprPrinter {
                     let rep = self.print_dmp(v, &k.domain);
                     format!("ExtElem({rep}, {})", self.print_domain(&e.0))
                 }
+                // emptyPrinter: str(expr)
+                El::Ff(n) if let Dom::FF(k) = &e.0 => format!("{n} mod {}", k.modulus),
                 _ => return None,
             },
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),

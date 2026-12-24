@@ -302,6 +302,9 @@ impl PrettyPrinter {
                 let names = names.join(sym.xsym(".")) + ":";
                 Pict::from(row![names, self.print_Morphism(e)].text())
             }
+            "_print_Manifold" | "_print_Patch" | "_print_CoordSystem" => {
+                self.symbol_named(e.arg(0).name().expect("a Str"))
+            }
             "_print_Category" => self.symbol_named(e.arg(0).name().expect("a Str")),
             "_print_Diagram" => {
                 let (premises, conclusions) = (categories::premises(e), categories::conclusions(e));
@@ -556,6 +559,11 @@ impl PrettyPrinter {
             "_print_Relational" => {
                 let op = format!(" {} ", sym.xsym(crate::relational::rel_op(e)));
                 row![self.print(arg(e, 0)), op, self.print(arg(e, 1))].bind(OPEN)
+            }
+            "_print_AssignmentBase" => {
+                let op = crate::codegen::ast::op(e);
+                let op = format!(" {} ", sym.xsym(&op));
+                row![self.print(arg(e, 0)), op, self.print(arg(e, 1))]
             }
             "_print_Not" => self.print_Not(e),
             "_print_And" => self.print_LogOp(e, "And"),
