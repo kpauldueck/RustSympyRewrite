@@ -10,7 +10,7 @@ use crate::generated::ClassId as C;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, py_eq};
 use crate::parsing::pyobj::Obj;
-use crate::parsing::pyrun::Closure;
+use crate::parsing::pyrun::{Closure, Native};
 use crate::parsing::routes::sympified;
 use crate::parsing::{dispatch, matobj, printers, utilities};
 use crate::random;
@@ -47,6 +47,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             _ => Err(args),
         },
+        Native::WRAPS if args.kw.is_empty() && args.pos.len() == 1 => {
+            Ok(Native::returned(Native::WRAPS, vec![args.pos.remove(0)]))
+        }
         "itertools.permutations" if args.kw.is_empty() => {
             let items = |o: &Obj| dispatch::iterate(o);
             let (items, r) = match args.pos.as_slice() {

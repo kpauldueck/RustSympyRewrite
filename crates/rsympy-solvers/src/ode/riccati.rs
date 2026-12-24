@@ -848,6 +848,18 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let (num, den) = (poly_arg(num), poly_arg(den));
             vectors_obj(construct_c_case_2(&num, &den, &x, &pole, mul))
         }
+        "construct_c" => {
+            let [num, den, x, poles, muls] = args.bind(["num", "den", "x", "poles", "muls"], 5);
+            let (num, den) = (poly_arg(num), poly_arg(den));
+            let c = construct_c(&num, &den, &expr_arg(x, name), &exprs(poles), &ints(muls));
+            Obj::list(c.into_iter().map(vectors_obj).collect())
+        }
+        "construct_d" => {
+            let [num, den, x, val_inf] = args.bind(["num", "den", "x", "val_inf"], 4);
+            let (num, den) = (poly_arg(num), poly_arg(den));
+            let val_inf = int_arg(&val_inf.expect("required"));
+            vectors_obj(construct_d(&num, &den, &expr_arg(x, name), val_inf))
+        }
         "construct_d_case_6" => {
             let [num, den, x] = args.bind(["num", "den", "x"], 3);
             let x = expr_arg(x, name);
@@ -890,11 +902,8 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                 .unwrap_or_else(|_| not_ported("solve_aux_eq of a negative degree"));
             Obj::tuple(
                 match solve_aux_eq(&numa, &dena, &numy, &deny, &expr_arg(x, name), m) {
-                    AuxSolution::One(left) => vec![
-                        Obj::Expr(s::one()),
-                        Obj::Expr(left.node()),
-                        Obj::Bool(left.is_zero()),
-                    ],
+                    // (SymPy's Poly has the domain ZZ[] without generators)
+                    AuxSolution::One(_) => not_ported("solve_aux_eq of degree 0"),
                     AuxSolution::Polynomial(psol, coeffs) => {
                         vec![Obj::Expr(psol.node()), dict_obj(coeffs), Obj::Bool(true)]
                     }

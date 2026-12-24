@@ -8,6 +8,7 @@ pub(crate) mod counting;
 pub mod enumerative;
 pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
+mod decorators;
 mod misc;
 pub(crate) mod partition_objects;
 pub(super) use partition_objects::{OBJECTS, PART, TRAVERSER};
@@ -39,6 +40,15 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     }
     if let Some(name) = target.strip_prefix("misc.") {
         return misc::call(name, args);
+    }
+    if let "decorator.threaded_factory"
+    | "decorator.threaded"
+    | "decorator.xthreaded"
+    | "decorator.conserve_mpmath_dps"
+    | "memoization.recurrence_memo"
+    | "memoization.assoc_recurrence_memo" = target
+    {
+        return decorators::call(target, args);
     }
     Err(args)
 }

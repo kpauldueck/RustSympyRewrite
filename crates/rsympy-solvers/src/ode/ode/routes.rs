@@ -465,6 +465,38 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             Obj::list(result.into_iter().map(item).collect())
         }
+        "iter_numbered_constants" => {
+            let [eq, start, prefix] = args.bind(["eq", "start", "prefix"], 1);
+            let eq = eq.expect("required");
+            let eqs: Vec<Expr> = match items(&eq) {
+                Some(v) => v.iter().map(sympify_expr).collect(),
+                None => vec![expr_arg(Some(eq), name)],
+            };
+            let start = start.map_or(1, |o| int(&o, name));
+            let start = usize::try_from(start)
+                .unwrap_or_else(|_| not_ported("a negative number of a constant"));
+            let prefix = match prefix {
+                None => "C".to_string(),
+                Some(Obj::Str(p)) => p.to_string(),
+                Some(_) => not_ported("a prefix that is no string"),
+            };
+            Obj::iter(constants::iter_numbered_constants(&eqs, start, &prefix).map(Obj::Expr))
+        }
+        "ode_1st_power_series"
+        | "ode_2nd_power_series_ordinary"
+        | "ode_2nd_power_series_regular" => {
+            let [eq, func, _, given] = args.bind(["eq", "func", "order", "match"], 4);
+            let (eq, func) = (expr_arg(eq, name), expr_arg(func, name));
+            let m = crate::deutils::match_arg(given, name);
+            match name {
+                "ode_1st_power_series" => Obj::Expr(series::ode_1st_power_series(&func, &m)),
+                "ode_2nd_power_series_ordinary" => {
+                    Obj::Expr(series::ode_2nd_power_series_ordinary(&eq, &func, &m))
+                }
+                _ => series::ode_2nd_power_series_regular(&eq, &func, &m)
+                    .map_or(Obj::None, Obj::Expr),
+            }
+        }
         "check_nonlinear_2eq_order2" | "check_nonlinear_3eq_order2" => {
             args.bind(["eq", "func", "func_coef"], 3);
             Obj::None

@@ -411,7 +411,8 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "match_2nd_2F1_hypergeometric" => {
             let [i, k, sing_point, func] = args.bind(["I", "k", "sing_point", "func"], 4);
-            let [i, k, func] = [i, k, func].map(|o| expr_arg(o, name));
+            let (i, func) = (expr_arg(i, name), expr_arg(func, name));
+            let k = sympify_expr(&k.expect("required"));
             let found = match_2nd_2f1_hypergeometric(&i, &k, &numbers(sing_point), &func);
             let pair = |(k, v): (Key, Attr)| match (k, v) {
                 (Key::Str(k), Attr::Expr(v)) => (k, Obj::Expr(v)),
@@ -427,7 +428,8 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(Obj::List(_)) => numbers(dem_pow),
                 _ => vec![],
             };
-            match equivalence(&expr_arg(max_num_pow, name), &dem_pow) {
+            let max_num_pow = sympify_expr(&max_num_pow.expect("required"));
+            match equivalence(&max_num_pow, &dem_pow) {
                 true => Obj::str("2F1"),
                 false => Obj::None,
             }
