@@ -8,9 +8,9 @@ use crate::generated::ClassId as C;
 use crate::logic::boolalg::{and, not};
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::poly::Poly;
 use crate::relational::{equality, new_rel, rel_op, reversed};
 use crate::simplify::constant::denoms;
-use crate::univariate::{NoCoeffs, poly_coeffs};
 
 /// What a relational is for one value of the symbol.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -30,45 +30,11 @@ fn classify(ie: &Expr, x: &Expr, i: &Expr) -> Truth {
     }
 }
 
-/// Whether `Poly.as_expr` gives a coefficient `e` back as it is: a sum of
-/// integers times positive powers of Symbols.
-fn is_plain_coefficient(e: &Expr) -> bool {
-    e.add_args().iter().all(|t| {
-        t.mul_args().iter().all(|f| {
-            let (base, exp) = f.as_base_exp();
-            f.is_Rational() || base.is_symbol() && exp.is_Integer() && exp.p().is_positive()
-        })
+/// `Poly(e, x)`; `None` for a `PolynomialError`.
+fn as_polynomial(e: &Expr, x: &Expr) -> Option<Poly> {
+    catch_kind(ErrorKind::PolynomialError, || {
+        Poly::with_gens(e, std::slice::from_ref(x))
     })
-}
-
-/// `Poly(e, x)` as an expression in expanded form, and its degree; `None`
-/// for a `PolynomialError`.
-fn as_polynomial(e: &Expr, x: &Expr) -> Option<(Expr, usize)> {
-    match poly_coeffs(e, x) {
-        Err(NoCoeffs::NotPolynomial) => None,
-        Ok(c) if !c.is_empty() => {
-            let terms = c.iter().enumerate().map(|(i, c)| {
-                let c = Expr::rational(c.numer().clone(), c.denom().clone());
-                ops::mul(&c, &ops::pow(x, &Expr::integer(i as i64)))
-            });
-            Some((crate::add::add(terms.collect()), c.len() - 1))
-        }
-        _ => {
-            let expanded = e.expand(true, &crate::functions::Hints::default());
-            let coeffs = crate::linear::linear_coeffs(&expanded, std::slice::from_ref(x));
-            match coeffs.as_deref() {
-                Some([m, b])
-                    if m.truthy()
-                        && !m.is_Add()
-                        && is_plain_coefficient(m)
-                        && is_plain_coefficient(b) =>
-                {
-                    Some((ops::add(&ops::mul(m, x), b), 1))
-                }
-                _ => not_ported("_solve_inequality (needs Poly)"),
-            }
-        }
-    }
 }
 
 /// `_solve_inequality(ie, x, linear)`: the relational `ie` with `s` isolated
@@ -87,9 +53,10 @@ pub fn solve_inequality(ie: &Expr, x: &Expr, linear: bool) -> Expr {
     }
 
     let expr = ops::sub(ie.arg(0), ie.arg(1));
-    let e = match as_polynomial(&expr, x) {
-        Some((e, 0)) => return and(vec![new_rel(ie.cls(), &e, &s::zero())]),
-        Some((e, degree)) if linear || degree == 1 => e,
+    let e = match as_polynomial(&expr, x).map(|p| (p.degree(0), p)) {
+        Some((Some(0), p)) => return and(vec![new_rel(ie.cls(), &p.as_expr(), &s::zero())]),
+        Some((degree, p)) if linear || degree.is_none_or(|d| d <= 1) => p.as_expr(),
+        None if linear => not_ported("_solve_inequality: Poly without generators"),
         _ => not_ported("reduce_rational_inequalities (sympy.solvers)"),
     };
 

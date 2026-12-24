@@ -302,14 +302,20 @@ fn call_cse(mut args: Args) -> Obj {
 fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
     let items = match e {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) => vec![sympify(e)],
-        Obj::Expr(_) => vec![e.clone()],
+        Obj::Expr(_) | Obj::Matrix(_) => vec![e.clone()],
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) => dispatch::iterate(e),
         Obj::Set(v) if v.len() < 2 => v.to_vec(),
         Obj::None => type_error("'NoneType' object is not iterable"),
         // (a set's order is Python's)
         o => not_ported(format!("cse of a {}", type_name(o))),
     };
-    let own: Vec<Expr> = items.iter().filter_map(|o| o.as_expr().cloned()).collect();
+    let own: Vec<Expr> = items
+        .iter()
+        .filter_map(|o| match o {
+            Obj::Matrix(m) => Some(m.borrow().to_expr()),
+            o => o.as_expr().cloned(),
+        })
+        .collect();
     if own.len() < items.len() && !options.optimizations.is_empty() {
         not_ported("cse of a Python object with optimizations");
     }
@@ -319,7 +325,11 @@ fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
         .into_iter()
         .map(|o| match o {
             Obj::Expr(_) => expr(reduced.next().expect("one for each")),
-            // (matrices have elements that cse would look at)
+            Obj::Matrix(m) => {
+                let back = reduced.next().expect("one for each");
+                let back = back.as_mat().expect("a matrix");
+                super::matobj::wrap(back.convert(m.borrow().cls))
+            }
             Obj::Entry(_) | Obj::Method(_) => not_ported("cse of this object"),
             o => o,
         })
@@ -462,17 +472,14 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "_random" => {
             let [n, re_min, im_min, re_max, im_max] =
                 args.bind(["n", "re_min", "im_min", "re_max", "im_max"], 0);
-            let bound = |o: Option<Obj>, default: f64| {
-                o.map_or(default, |o| crate::rounding::py_float(&sympify_expr(&o)))
-            };
-            let region = Region {
-                a: bound(re_min, -1.0),
-                b: bound(im_min, -1.0),
-                c: bound(re_max, 1.0),
-                d: bound(im_max, 1.0),
-            };
+            let mut region = Region::from([-1.0, -1.0, 1.0, 1.0]);
+            for (side, given) in region.0.iter_mut().zip([re_min, im_min, re_max, im_max]) {
+                if let Some(given) = given {
+                    *side = sympify_expr(&given);
+                }
+            }
             let n = given(n).map(|n| small(&n, "a number of digits"));
-            random_value(e, n, region).map_or(Obj::None, expr)
+            random_value(e, n, &region).map_or(Obj::None, expr)
         }
         "nsimplify" => {
             args.pos.insert(0, expr(e.clone()));

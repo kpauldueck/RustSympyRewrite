@@ -1,12 +1,12 @@
 //! `sympy.simplify.simplify.nc_simplify`: a product of non-commutative
-//! factors with repeated subterms grouped into powers. (Matrix expressions
-//! wait for `sympy.matrices`.)
+//! factors with repeated subterms grouped into powers.
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::factor_nc;
-use crate::functions::Hints;
-use crate::generated::ClassId as C;
+use crate::functions::{HintValue, Hints};
+use crate::generated::{ClassId as C, Tag};
+use crate::matrices::expressions as mex;
 use crate::numbers::{equal_valued, s};
 use crate::ops;
 use crate::py::PyDict;
@@ -41,19 +41,102 @@ fn inverse(e: &Expr) -> Expr {
     ops::pow(e, &s::negative_one())
 }
 
-fn mul(args: &[Expr]) -> Expr {
-    crate::mul::mul(args.to_vec())
+/// The classes `_Add`, `_Mul`, `_Pow` and `_Symbol` that `nc_simplify` works
+/// with.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Classes {
+    /// `Add`, `Mul`, `Pow`, `Symbol`.
+    Scalar,
+    /// `MatAdd`, `MatMul`, `MatPow`, `MatrixSymbol`.
+    Matrix,
+}
+
+impl Classes {
+    fn is_add(self, e: &Expr) -> bool {
+        match self {
+            Classes::Scalar => e.is_Add(),
+            Classes::Matrix => e.is_cls(C::MatAdd),
+        }
+    }
+
+    fn is_mul(self, e: &Expr) -> bool {
+        match self {
+            Classes::Scalar => e.is_Mul(),
+            Classes::Matrix => e.is_cls(C::MatMul),
+        }
+    }
+
+    fn is_pow(self, e: &Expr) -> bool {
+        match self {
+            Classes::Scalar => e.is_Pow(),
+            Classes::Matrix => mex::is_matpow(e),
+        }
+    }
+
+    fn is_symbol(self, e: &Expr) -> bool {
+        match self {
+            Classes::Scalar => e.is_Symbol(),
+            Classes::Matrix => e.is_cls(C::MatrixSymbol),
+        }
+    }
+
+    fn add(self, args: Vec<Expr>) -> Expr {
+        match self {
+            Classes::Scalar => crate::add::add(args),
+            Classes::Matrix => mex::mat_add(args),
+        }
+    }
+
+    fn mul(self, args: &[Expr]) -> Expr {
+        match self {
+            Classes::Scalar => crate::mul::mul(args.to_vec()),
+            Classes::Matrix => mex::mat_mul(args.to_vec()),
+        }
+    }
+
+    fn pow(self, base: &Expr, exp: &Expr) -> Expr {
+        match self {
+            Classes::Scalar => crate::power::pow(base, exp),
+            Classes::Matrix => mex::mat_pow(base, exp),
+        }
+    }
+
+    /// `get_score(s)`: the number of arguments of `s`, including in nested
+    /// expressions, but without exponents.
+    fn score(self, s: &Expr) -> usize {
+        if self.is_pow(s) {
+            self.score(s.arg(0))
+        } else if self.is_add(s) || self.is_mul(s) {
+            s.args().iter().map(|a| self.score(a)).sum()
+        } else {
+            1
+        }
+    }
+
+    /// `(b, e)` of a Pow, `(a, 1)` of anything else.
+    fn base_and_exp(self, a: &Expr) -> (Expr, Expr) {
+        if self.is_pow(a) {
+            (a.arg(0).clone(), a.arg(1).clone())
+        } else {
+            (a.clone(), s::one())
+        }
+    }
+
+    /// The base of the Pow `a`.
+    fn pow_base(self, a: &Expr) -> Option<&Expr> {
+        self.is_pow(a).then(|| a.arg(0))
+    }
 }
 
 /// `_reduce_inverses(args)`: consecutive negative powers replaced by an
 /// inverse of a product of positive powers (`a**-1*b**-1*c` will simplify to
 /// `(b*a)**-1*c`), and the number of negative powers in the result.
-fn reduce_inverses(factors: Vec<Expr>) -> (usize, Vec<Expr>) {
+fn reduce_inverses(cls: Classes, factors: Vec<Expr>) -> (usize, Vec<Expr>) {
     let mut inv_tot = 0;
     let mut inverses: Vec<Expr> = Vec::new();
     let mut args = Vec::new();
     for arg in factors {
-        if arg.is_Pow() && arg.arg(1).is_extended_negative() == Some(true) {
+        if cls.is_pow(&arg) && arg.arg(1).is_extended_negative() == Some(true) {
             inverses.insert(0, inverse(&arg));
             inv_tot += 1;
             continue;
@@ -61,29 +144,17 @@ fn reduce_inverses(factors: Vec<Expr>) -> (usize, Vec<Expr>) {
         if let [one] = inverses.as_slice() {
             args.push(inverse(one));
         } else if inverses.len() > 1 {
-            args.push(inverse(&mul(&inverses)));
+            args.push(cls.pow(&cls.mul(&inverses), &s::negative_one()));
             inv_tot -= inverses.len() - 1;
         }
         inverses.clear();
         args.push(arg);
     }
     if !inverses.is_empty() {
-        args.push(inverse(&mul(&inverses)));
+        args.push(cls.pow(&cls.mul(&inverses), &s::negative_one()));
         inv_tot -= inverses.len() - 1;
     }
     (inv_tot, args)
-}
-
-/// `get_score(s)`: the number of arguments of `s`, including in nested
-/// expressions, but without exponents.
-fn get_score(s: &Expr) -> usize {
-    if s.is_Pow() {
-        get_score(s.arg(0))
-    } else if s.is_Add() || s.is_Mul() {
-        s.args().iter().map(get_score).sum()
-    } else {
-        1
-    }
 }
 
 /// A sequence of repetitions to contract.
@@ -94,52 +165,44 @@ struct Contraction {
     end: usize,
 }
 
-/// `(b, e)` of a Pow, `(a, 1)` of anything else.
-fn base_and_exp(a: &Expr) -> (Expr, Expr) {
-    if a.is_Pow() {
-        (a.arg(0).clone(), a.arg(1).clone())
-    } else {
-        (a.clone(), s::one())
-    }
-}
-
-/// The base of the Pow `a`.
-fn pow_base(a: &Expr) -> Option<&Expr> {
-    a.is_Pow().then(|| a.arg(0))
-}
-
 /// `nc_simplify(expr, deep)`: priority is given to simplifications that give
 /// the fewest number of arguments in the end.
 pub fn nc_simplify(expr: &Expr, deep: bool) -> Expr {
-    if expr.is_Matrix() {
-        not_ported("nc_simplify of a matrix expression (sympy.matrices)");
-    }
-    if !(expr.is_Add() || expr.is_Mul() || expr.is_Pow()) || expr.is_commutative() == Some(true) {
+    let matrix_doit = |e: &Expr| {
+        let mut hints = Hints::default();
+        hints.set("inv_expand", HintValue::Bool(false));
+        e.doit(&hints)
+    };
+    let (cls, expr) = if expr.is_a(Tag::MatrixExpr) {
+        (Classes::Matrix, &matrix_doit(expr))
+    } else {
+        (Classes::Scalar, expr)
+    };
+    if !(cls.is_add(expr) || cls.is_mul(expr) || cls.is_pow(expr))
+        || expr.is_commutative() == Some(true)
+    {
         return expr.clone();
     }
     let doit = |e: Expr| e.doit(&Hints::default());
-    if expr.is_Pow() {
+    if cls.is_pow(expr) {
         if deep {
-            return doit(crate::power::pow(
-                &nc_simplify(expr.arg(0), true),
-                expr.arg(1),
-            ));
+            return doit(cls.pow(&nc_simplify(expr.arg(0), true), expr.arg(1)));
         }
         return expr.clone();
     }
-    if expr.is_Add() {
+    if cls.is_add(expr) {
         let args = expr.args().iter().map(|a| nc_simplify(a, deep)).collect();
-        return doit(crate::add::add(args));
+        return doit(cls.add(args));
     }
     // get the non-commutative part
     let (c_args, args) = expr.args_cnc(true);
-    let com_coeff = mul(&c_args);
+    let com_coeff = crate::mul::mul(c_args);
     if !equal_valued(&com_coeff, &s::one()) {
         let rest = nc_simplify(&ops::div(expr, &com_coeff), deep);
         return ops::mul(&com_coeff, &rest);
     }
 
-    let (inv_tot, mut args) = reduce_inverses(args);
+    let (inv_tot, mut args) = reduce_inverses(cls, args);
     // if most arguments are negative, work with the inverse of the
     // expression, e.g. a**-1*b*a**-1*c**-1 will become (c*a*b**-1*a)**-1 at
     // the end so can work with c*a*b**-1*a
@@ -154,13 +217,13 @@ pub fn nc_simplify(expr: &Expr, deep: bool) -> Expr {
     // which cannot be a key of `simps`)
     let is_list = invert && !deep;
 
-    let (simp, pre, post) = best_contraction(&args, is_list);
+    let (simp, pre, post) = best_contraction(cls, &args, is_list);
     let mut simp = match simp {
         Some(c) => {
-            let subterm = crate::power::pow(&nc_simplify(&c.subterm, deep), &c.power);
-            let pre = nc_simplify(&ops::mul(&mul(&args[..c.start]), &pre), deep);
+            let subterm = cls.pow(&nc_simplify(&c.subterm, deep), &c.power);
+            let pre = nc_simplify(&ops::mul(&cls.mul(&args[..c.start]), &pre), deep);
             let after = args.get(c.end..).unwrap_or_default();
-            let post = ops::mul(&post, &nc_simplify(&mul(after), deep));
+            let post = ops::mul(&post, &nc_simplify(&cls.mul(after), deep));
             let simp = ops::mul(&ops::mul(&pre, &subterm), &post);
             if !pre.is_cls(C::One) || !post.is_cls(C::One) {
                 // new simplifications may be possible but no need to recurse
@@ -170,17 +233,20 @@ pub fn nc_simplify(expr: &Expr, deep: bool) -> Expr {
                 simp
             }
         }
-        None => mul(&args),
+        None => cls.mul(&args),
     };
     if invert {
-        simp = inverse(&simp);
+        simp = cls.pow(&simp, &s::negative_one());
+    }
+    if cls == Classes::Matrix {
+        return matrix_doit(&simp);
     }
 
     // see if factor_nc(expr) is simplified better
     let f_expr = factor_nc(expr);
     if f_expr != *expr {
         let alt_simp = nc_simplify(&f_expr, deep);
-        if simp != alt_simp && get_score(&alt_simp) < get_score(&simp) {
+        if simp != alt_simp && cls.score(&alt_simp) < cls.score(&simp) {
             return alt_simp;
         }
     }
@@ -189,7 +255,11 @@ pub fn nc_simplify(expr: &Expr, deep: bool) -> Expr {
 
 /// The main loop of `nc_simplify`: the contraction that removes the most
 /// arguments, and what is left over before and after it.
-fn best_contraction(args: &[Expr], is_list: bool) -> (Option<Contraction>, Expr, Expr) {
+fn best_contraction(
+    cls: Classes,
+    args: &[Expr],
+    is_list: bool,
+) -> (Option<Contraction>, Expr, Expr) {
     let m = overlaps(args);
     let len = args.len();
     let (one, two) = (s::one(), Expr::integer(2));
@@ -216,7 +286,7 @@ fn best_contraction(args: &[Expr], is_list: bool) -> (Option<Contraction>, Expr,
             // no subterm is repeated at this stage, at least as far as the
             // arguments are concerned - there may be a repetition if powers
             // are taken into account
-            let Some(base) = pow_base(&args[i]).filter(|b| !b.is_Symbol()) else {
+            let Some(base) = cls.pow_base(&args[i]).filter(|b| !cls.is_symbol(b)) else {
                 continue;
             };
             subterm = base.args().to_vec();
@@ -265,7 +335,10 @@ fn best_contraction(args: &[Expr], is_list: bool) -> (Option<Contraction>, Expr,
             if m[end - 1][0].contains(&l) {
                 p = ops::add(&p, &one);
                 end += l;
-            } else if pow_base(&args[end]).is_some_and(|b| b.args() == subterm) {
+            } else if cls
+                .pow_base(&args[end])
+                .is_some_and(|b| b.args() == subterm)
+            {
                 // for cases like a*b*a*b*(a*b)**2*a*b
                 p = ops::add(&p, args[end].arg(1));
                 end += 1;
@@ -279,9 +352,9 @@ fn best_contraction(args: &[Expr], is_list: bool) -> (Option<Contraction>, Expr,
         let mut pre_exp = s::zero();
         let mut pre_arg = one.clone();
         if start >= l && args[start - l + 1..start] == subterm[1..] {
-            let (b, exp) = base_and_exp(&subterm[0]);
+            let (b, exp) = cls.base_and_exp(&subterm[0]);
             let before = &args[start - l];
-            let matched = if pow_base(before) == Some(&b) {
+            let matched = if cls.pow_base(before) == Some(&b) {
                 Some(before.arg(1).clone())
             } else {
                 (*before == b).then(s::one)
@@ -298,9 +371,9 @@ fn best_contraction(args: &[Expr], is_list: bool) -> (Option<Contraction>, Expr,
         let mut post_arg = one.clone();
         let mut exp = one.clone();
         if end + l - 1 < len && args[end..end + l - 1] == subterm[..subterm.len() - 1] {
-            (post_arg, exp) = base_and_exp(subterm.last().expect("not empty"));
+            (post_arg, exp) = cls.base_and_exp(subterm.last().expect("not empty"));
             let after = &args[end + l - 1];
-            let matched = if pow_base(after) == Some(&post_arg) {
+            let matched = if cls.pow_base(after) == Some(&post_arg) {
                 Some(after.arg(1).clone())
             } else {
                 (*after == post_arg).then(s::one)
@@ -322,7 +395,7 @@ fn best_contraction(args: &[Expr], is_list: bool) -> (Option<Contraction>, Expr,
             let half = ops::div(&exp, &two);
             let before = &args[start - 1];
             let (mut new_pre_exp, mut new_post_exp) = (one.clone(), one.clone());
-            let matched = if pow_base(before) == Some(&post_arg) {
+            let matched = if cls.pow_base(before) == Some(&post_arg) {
                 Some(before.arg(1).clone())
             } else {
                 (*before == post_arg).then(s::one)
@@ -352,7 +425,7 @@ fn best_contraction(args: &[Expr], is_list: bool) -> (Option<Contraction>, Expr,
             max_simp_coeff = simp_coeff;
             simp = Some(Contraction {
                 start,
-                subterm: mul(&subterm),
+                subterm: cls.mul(&subterm),
                 power: p,
                 end,
             });

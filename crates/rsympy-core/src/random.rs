@@ -127,50 +127,51 @@ fn comp_to_precision(a: &Expr, b: &Expr) -> bool {
     whole <= 5
 }
 
-/// The rectangle `a <= re <= c`, `b <= im <= d` of `random_complex_number`.
-#[derive(Clone, Copy, Debug)]
-pub struct Region {
-    pub a: f64,
-    pub b: f64,
-    pub c: f64,
-    pub d: f64,
+/// The rectangle `a <= re <= c`, `b <= im <= d` of `random_complex_number`,
+/// as `[a, b, c, d]`. (A side that is a Python number is a Float or an
+/// Integer here, which gives the same sums.)
+#[derive(Clone, Debug)]
+pub struct Region(pub [Expr; 4]);
+
+impl From<[f64; 4]> for Region {
+    fn from(sides: [f64; 4]) -> Region {
+        Region(sides.map(float_from_f64))
+    }
 }
 
 impl Default for Region {
     fn default() -> Region {
-        Region {
-            a: 2.0,
-            b: -1.0,
-            c: 3.0,
-            d: 1.0,
-        }
+        Region::from([2.0, -1.0, 3.0, 1.0])
     }
 }
 
 /// The real and imaginary part of a random number in `region`.
-fn random_point(region: Region) -> (f64, f64) {
+fn random_point(Region([a, b, c, d]): &Region) -> (Expr, Expr) {
     // rng.uniform(low, high)
-    let uniform = |low: f64, high: f64| low + (high - low) * ctx::with_nt(|nt| nt.rng.random());
-    let re = uniform(region.a, region.c);
-    (re, uniform(region.b, region.d))
+    let uniform = |low: &Expr, high: &Expr| {
+        let r = ctx::with_nt(|nt| nt.rng.random());
+        low + (high - low) * float_from_f64(r)
+    };
+    let re = uniform(a, c);
+    (re, uniform(b, d))
 }
 
 /// `random_complex_number(a, b, c, d)`.
-pub fn random_complex_number(region: Region) -> Expr {
+pub fn random_complex_number(region: &Region) -> Expr {
     let (re, im) = random_point(region);
-    float_from_f64(re) + s::imaginary_unit() * float_from_f64(im)
+    re + s::imaginary_unit() * im
 }
 
 /// `random_complex_number(a, b, c, d, rational=True, tolerance=tolerance)`.
-pub fn random_rational_complex_number(region: Region, tolerance: Option<Tolerance>) -> Expr {
+pub fn random_rational_complex_number(region: &Region, tolerance: Option<Tolerance>) -> Expr {
     let (re, im) = random_point(region);
     let options = NsimplifyOptions {
         rational: Some(true),
         tolerance,
         ..NsimplifyOptions::default()
     };
-    let rational = |x: f64| nsimplify(&float_from_f64(x), &options);
-    rational(re) + s::imaginary_unit() * rational(im)
+    let rational = |x: &Expr| nsimplify(x, &options);
+    rational(&re) + s::imaginary_unit() * rational(&im)
 }
 
 /// `verify_numerically(f, g, z, tol, a, b, c, d)`: whether `f` and `g`
@@ -180,7 +181,7 @@ pub fn verify_numerically(
     g: &Expr,
     z: Option<Vec<Expr>>,
     tol: &Expr,
-    region: Region,
+    region: &Region,
 ) -> Comparison {
     let unordered = z.is_none();
     let z = z.unwrap_or_else(|| {
@@ -228,7 +229,7 @@ fn at_any_order<T: PartialEq>(
 /// `e._random(n, re_min, im_min, re_max, im_max)`: the value of `e` at a
 /// random point of `region`, to `n` digits (at least 15 by default), if it
 /// is a number with more than one significant digit.
-pub fn random_value(e: &Expr, n: Option<i64>, region: Region) -> Option<Expr> {
+pub fn random_value(e: &Expr, n: Option<i64>, region: &Region) -> Option<Expr> {
     let free = e.free_symbols();
     let points: Vec<Expr> = free
         .iter()
@@ -312,7 +313,7 @@ pub fn doit_numerically(d: &Expr, z0: &Expr) -> Expr {
 
 /// `test_derivative_numerically(f, z, tol, a, b, c, d)`: whether the
 /// symbolic derivative of `f` agrees with a numerical one at a random point.
-pub fn test_derivative_numerically(f: &Expr, z: &Expr, tol: &Expr, region: Region) -> Comparison {
+pub fn test_derivative_numerically(f: &Expr, z: &Expr, tol: &Expr, region: &Region) -> Comparison {
     let z0 = random_complex_number(region);
     let symbolic = subs(&f.diff(z), SubsArgs::Pair(z.clone(), z0.clone()), false);
     // Derivative(f, z) checks what it is made of

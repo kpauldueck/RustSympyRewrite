@@ -2,20 +2,13 @@
 
 use std::cell::Cell;
 
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::numbers::s;
 use crate::ops;
 
-/// `sympy.simplify.simplify.simplify(e)`.
-pub fn simplify(e: &Expr) -> Expr {
-    crate::simplify::simplify(e)
-}
-
-/// `sympy.polys.polytools.cancel(e)`.
-pub fn cancel(e: &Expr) -> Expr {
-    crate::polys::polytools::cancel(e)
-}
+pub use crate::polyhooks::{cancel, equals};
+pub use crate::simplify::dotprod::{dotprodsimp, dotprodsimp_with_flag as dotprodsimp_with};
+pub use crate::simplify::simplify;
 
 /// `expand_mul(e)`.
 pub fn expand_mul(e: &Expr) -> Expr {
@@ -30,16 +23,6 @@ pub fn iszero(e: &Expr) -> Option<bool> {
 /// `_is_zero_after_expand_mul(x)`.
 pub fn is_zero_after_expand_mul(e: &Expr) -> Option<bool> {
     Some(super::sdm::is_zero_value(&expand_mul(e)))
-}
-
-/// `dotprodsimp(expr, withsimp=True)`.
-pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
-    crate::simplify::dotprod::dotprodsimp_with_flag(expr)
-}
-
-/// `_dotprodsimp(expr)`.
-pub fn dotprodsimp(expr: &Expr) -> Expr {
-    dotprodsimp_with(expr).0
 }
 
 thread_local! {
@@ -89,17 +72,6 @@ pub fn dps_expand(expr: &Expr) -> Expr {
     } else {
         expand_mul(expr)
     }
-}
-
-/// `a.equals(b)`.
-pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    if a.is_Rational() && b.is_Rational() {
-        return Some(false);
-    }
-    not_ported("Expr.equals")
 }
 
 /// `1 / x`.

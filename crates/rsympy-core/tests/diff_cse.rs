@@ -188,33 +188,23 @@ fn dispatch(v: &Vector) -> Value {
             &v.expr(0),
             &x(),
             &tol(),
-            Region::default(),
+            &Region::default(),
         )),
         "_random" => {
-            let unit = Region {
-                a: -1.0,
-                b: -1.0,
-                c: 1.0,
-                d: 1.0,
-            };
-            random::random_value(&v.expr(0), v.params["n"].as_i64(), unit)
+            let unit = Region::from([-1.0, -1.0, 1.0, 1.0]);
+            random::random_value(&v.expr(0), v.params["n"].as_i64(), &unit)
                 .map_or(Value::None, Value::Expr)
         }
         "_random_region" => {
-            let region = Region {
-                a: 0.0,
-                b: -2.0,
-                c: 4.0,
-                d: 0.5,
-            };
-            random::random_value(&v.expr(0), None, region).map_or(Value::None, Value::Expr)
+            let region = Region::from([0.0, -2.0, 4.0, 0.5]);
+            random::random_value(&v.expr(0), None, &region).map_or(Value::None, Value::Expr)
         }
         "verify_numerically" => comparison(random::verify_numerically(
             &v.expr(0),
             &v.expr(1),
             None,
             &tol(),
-            Region::default(),
+            &Region::default(),
         )),
         _ => v.unknown_op(),
     }

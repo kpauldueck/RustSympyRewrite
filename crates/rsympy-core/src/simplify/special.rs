@@ -17,6 +17,7 @@ use crate::matching::replace_where;
 use crate::numbers::s;
 use crate::ops;
 use crate::polyhooks;
+use crate::polys::numberfields::is_sum_surds;
 use crate::powsimp::powsimp_deep_exp;
 use crate::relational::equality;
 use crate::sqrtdenest::sqrtdenest;
@@ -143,14 +144,6 @@ fn args_cancel(args1: &[Expr], args2: &[Expr]) -> bool {
                 && equality(&args1[1 - i1], &args2[1 - i2]).is_cls(C::BooleanFalse)
         })
     })
-}
-
-/// `_is_sum_surds(p)` of `sympy/polys/numberfields/minpoly.py`.
-fn is_sum_surds(p: &Expr) -> bool {
-    let two = Expr::integer(2);
-    p.add_args()
-        .iter()
-        .all(|y| ops::pow(y, &two).is_Rational() && y.is_extended_real() == Some(true))
 }
 
 /// `nthroot(expr, n, max_len, prec)`: a real nth root of a sum of surds.

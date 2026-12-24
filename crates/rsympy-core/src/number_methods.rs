@@ -1,13 +1,12 @@
 //! Methods and functions of `sympy.core.numbers` beyond arithmetic:
 //! `divmod`, `gcd`, `lcm`, `floor`, `limit_denominator`,
-//! `approximation_interval`, `comp`, `all_close`.
+//! `approximation_interval`, `all_close`.
 
 use rsympy_num::Int;
 
 use crate::basic::{Pattern, has};
 use crate::construct::raw;
 use crate::error::{ErrorKind, raise};
-use crate::evalf::pure_complex;
 use crate::expr::Expr;
 use crate::functions::sign;
 use crate::generated::ClassId as C;
@@ -154,105 +153,6 @@ pub fn approximation_interval(x: &Expr, rational: bool) -> Option<(Expr, Expr)> 
         (C::EulerGamma, true) => (r(1, 2), r(3, 5)),
         (C::Catalan, true) => (r(9, 10), r(1, 1)),
         _ => return None,
-    })
-}
-
-/// What `comp` returns: a Python bool or the SymPy object of a comparison.
-pub enum Comp {
-    Bool(bool),
-    Expr(Expr),
-}
-
-/// `comp(z1, z2)`: whether two numbers agree to the precision of their
-/// Floats.
-pub fn comp(z1: &Expr, z2: &Expr) -> bool {
-    let (mut a, mut b) = (z1.clone(), z2.clone());
-    let zero = |z: &Expr| z.is_Number() && z.is_zero() == Some(true);
-    if zero(&a) {
-        std::mem::swap(&mut a, &mut b);
-    }
-    if zero(&a) {
-        return true;
-    }
-    if !a.is_number() || !b.is_number() {
-        raise(ErrorKind::ValueError, "expecting 2 numbers");
-    }
-    let floats = |e: &Expr| -> Vec<i64> {
-        crate::basic::atoms(e, &[Pattern::Class(C::Float)])
-            .iter()
-            .map(|f| f.as_float().expect("a Float").1)
-            .collect()
-    };
-    let (mut fa, mut fb) = (floats(&a), floats(&b));
-    if fa.is_empty() && fb.is_empty() {
-        // no floats -- compare exactly
-        return py_eq(&a, &b);
-    }
-    let evaluated = |e: &Expr, f: &[i64]| {
-        let prec = *f.iter().min().expect("a Float");
-        crate::evalf::n_with(
-            e,
-            rsympy_mpf::prec_to_dps(prec),
-            &crate::evalf::EvalfOptions::default(),
-        )
-    };
-    // get a to be pure_complex
-    let mut ca = None;
-    for _ in 0..2 {
-        ca = pure_complex(&a, true);
-        if ca.is_none() {
-            if !fa.is_empty() {
-                a = evaluated(&a, &fa);
-                ca = pure_complex(&a, true);
-                break;
-            }
-            std::mem::swap(&mut fa, &mut fb);
-            std::mem::swap(&mut a, &mut b);
-        }
-    }
-    let mut cb = pure_complex(&b, false);
-    if cb.is_none() && !fb.is_empty() {
-        b = evaluated(&b, &fb);
-        cb = pure_complex(&b, true);
-    }
-    if let (Some(ca), Some(cb)) = (&ca, &cb)
-        && !(zero(&ca.1) && zero(&cb.1))
-    {
-        return comp(&ca.0, &cb.0) && comp(&ca.1, &cb.1);
-    }
-    // Number._prec is -1
-    let prec = |e: &Expr| match e.as_float() {
-        Some((_, p)) => Some(p),
-        None => e.is_Number().then_some(-1),
-    };
-    let Some(pa) = prec(&a) else {
-        raise(
-            ErrorKind::AttributeError,
-            format!("'{}' object has no attribute '_prec'", a.class_name()),
-        );
-    };
-    let p = rsympy_mpf::prec_to_dps(pa.min(prec(&b).unwrap_or(pa)));
-    let tol = Expr::integer(Int::from(10).pow(p.unsigned_abs()));
-    let d = ops::mul(&ops::abs(&ops::sub(&a, &b)), &tol);
-    numbers::number_int(&d).unwrap_or_else(|| crate::rounding::expr_int(&d)) <= Int::from(5)
-}
-
-/// `comp(z1, z2, tol)` with a number as `tol`.
-pub fn comp_tol(z1: &Expr, z2: &Expr, tol: &Expr) -> Comp {
-    let (mut z1, mut z2) = (z1, z2);
-    let zero = |z: &Expr| z.is_Number() && z.is_zero() == Some(true);
-    if zero(z1) {
-        std::mem::swap(&mut z1, &mut z2);
-    }
-    if zero(z1) {
-        return Comp::Bool(true);
-    }
-    let diff = ops::abs(&ops::sub(z1, z2));
-    let az1 = ops::abs(z1);
-    Comp::Expr(if !zero(z2) && ops::gt(&az1, &s::one()).truthy() {
-        ops::le(&ops::div(&diff, &az1), tol)
-    } else {
-        ops::le(&diff, tol)
     })
 }
 

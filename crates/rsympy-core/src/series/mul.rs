@@ -9,9 +9,9 @@ use crate::generated::ClassId as C;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::polytools::degree;
 
 use super::expr::{as_leading_term, getn, leadterm, order_term};
-use super::outside::degree;
 use super::protocol::nseries_to;
 
 /// `itertools.product(*lists)`: every choice of one item from each list, the

@@ -10,7 +10,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{self, combnumbers};
 use crate::generated::{ClassId as C, Tag};
-use crate::number_methods::{self as nm, Comp};
+use crate::number_methods as nm;
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
@@ -553,40 +553,6 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             .collect()
     };
     Ok(match target {
-        "sympy.core.numbers.comp" => {
-            let [a, b, tol] = args.bind(["z1", "z2", "tol"], 2);
-            let (a, b) = (required(a), required(b));
-            if let Obj::Str(z2) = &b {
-                let a = sympify_expr(&a);
-                if crate::evalf::pure_complex(&a, true).is_none() {
-                    raise(
-                        ErrorKind::ValueError,
-                        "when z2 is a str z1 must be a Number",
-                    );
-                }
-                return Ok(Obj::Bool(a.to_string() == **z2));
-            }
-            let (a, b, z1, z2) = (sympify_expr(&a), sympify_expr(&b), a, b);
-            match given(tol) {
-                None => Obj::Bool(nm::comp(&a, &b)),
-                Some(Obj::Str(t)) if t.is_empty() => {
-                    let text = |o: &Obj| {
-                        super::dispatch::call(
-                            &super::dispatch::object("builtins.str", true),
-                            vec![o.clone()],
-                            vec![],
-                        )
-                    };
-                    Obj::Bool(
-                        !(z1.truthy() || z2.truthy()) || super::eval::py_eq(&text(&z1), &text(&z2)),
-                    )
-                }
-                Some(t) => match nm::comp_tol(&a, &b, &sympify_expr(&t)) {
-                    Comp::Bool(v) => Obj::Bool(v),
-                    Comp::Expr(e) => expr(e),
-                },
-            }
-        }
         "sympy.core.numbers.all_close" => {
             let [a, b, rtol, atol] = args.bind(["expr1", "expr2", "rtol", "atol"], 2);
             let default = |o: Option<Obj>, d: f64| sympify_expr(&o.unwrap_or(Obj::Float(d)));
