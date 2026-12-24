@@ -88,9 +88,18 @@ fn log2(a: &Int) -> i64 {
         Some(x) => x.ln(),
         None => {
             // `loghelper` of CPython: a == x * 2**e, 0.5 <= x < 1
-            let e = a.bit_length();
-            let two = Int::from(2).pow(e);
-            let x = Rational::new(a.clone(), two).expect("not 0").to_f64();
+            let mut e = a.bit_length();
+            // (the 1000 bits at the top, odd if any below them is set, round
+            // like all of them)
+            let below = e - 1000;
+            let mut top = a >> below;
+            if a.trailing_zeros().is_some_and(|z| z < below) && !top.bit(0) {
+                top = &top + &Int::ONE;
+            }
+            let mut x = top.to_f64().expect("not infinite") / 2f64.powi(1000);
+            if x == 1.0 {
+                (x, e) = (0.5, e + 1);
+            }
             x.ln() + ln2 * e as f64
         }
     };

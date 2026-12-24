@@ -9,11 +9,10 @@ use crate::evalf;
 use crate::generated::ClassId as C;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, py_eq};
-use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::sympified;
-use crate::parsing::{dispatch, matobj};
+use crate::parsing::{dispatch, matobj, printers};
 use crate::random;
 
 use super::{expr, int, mpnum, required};
@@ -59,49 +58,17 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             },
             _ => Err(args),
         },
-        STR_PRINTER if args.pos.is_empty() && args.kw.is_empty() => Ok(Obj::Inst(Instance::new(
-            STR_PRINTER,
-            Obj::None,
-            vec![
-                ("_str", dispatch::object("builtins.str", true)),
-                ("_settings", usual_settings()),
-                ("_context", Obj::dict(vec![])),
-                ("_print_level", int(0)),
-            ],
-        ))),
         _ => Err(args),
     }
-}
-
-/// `StrPrinter()`, with the usual settings.
-const STR_PRINTER: &str = "sympy.printing.str.StrPrinter";
-
-/// `StrPrinter._default_settings`.
-fn usual_settings() -> Obj {
-    let setting = |name: &str, v: Obj| (Obj::str(name), v);
-    Obj::dict(vec![
-        setting("order", Obj::None),
-        setting("full_prec", Obj::str("auto")),
-        setting("sympy_integers", Obj::Bool(false)),
-        setting("abbrev", Obj::Bool(false)),
-        setting("perm_cyclic", Obj::Bool(true)),
-        setting("min", Obj::None),
-        setting("max", Obj::None),
-        setting("dps", Obj::None),
-    ])
-}
-
-fn is_usual_printer(p: &Instance) -> bool {
-    p.is(STR_PRINTER) && py_eq(&p.get("_settings"), &usual_settings())
 }
 
 /// `M.table(printer, rowstart='[', rowend=']', rowsep='\n', colsep=', ',
 /// align='right')`.
 fn table(m: &Obj, mut args: Args) -> Result<Obj, Args> {
-    let (Some(matrix), Some(Obj::Inst(p))) = (matobj::matrix(m), args.pos.first()) else {
+    let (Some(matrix), Some(Obj::Printer(p))) = (matobj::matrix(m), args.pos.first()) else {
         return Err(args);
     };
-    if !is_usual_printer(p) {
+    if !printers::is_usual_str(p) {
         return Err(args);
     }
     let names = ["printer", "rowstart", "rowend", "rowsep", "colsep", "align"];
@@ -145,13 +112,6 @@ fn table(m: &Obj, mut args: Args) -> Result<Obj, Args> {
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     match (o, name) {
         (o, "table") if matobj::is_matrix(o) => table(o, args),
-        (Obj::Inst(p), "doprint" | "_print" | "emptyPrinter") if is_usual_printer(p) => {
-            let [e] = args.bind(["expr"], 1);
-            Ok(match required(e) {
-                Obj::Str(s) => Obj::Str(s),
-                e => Obj::str(&sympified(Some(e)).to_string()),
-            })
-        }
         (Obj::Expr(e), "doit_numerically") if e.is_cls(C::Derivative) => {
             let [z0] = args.bind(["z0"], 1);
             let z0 = required(z0);

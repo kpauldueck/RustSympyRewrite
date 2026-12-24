@@ -232,6 +232,13 @@ impl Int {
 
     /// `a / b` for `b` known to divide `a`.
     pub fn div_exact(&self, rhs: &Int) -> Int {
+        if let (Repr::Big(_), Some(z)) = (&self.0, rhs.trailing_zeros())
+            && rhs.is_positive()
+            && z + 1 == rhs.bit_length()
+        {
+            debug_assert!(self.trailing_zeros() >= Some(z), "div_exact of {self}");
+            return self >> z;
+        }
         let (q, r) = self.div_rem_trunc(rhs).expect("div_exact by zero");
         debug_assert!(r.is_zero(), "div_exact: {self} not divisible by {rhs}");
         q
@@ -306,6 +313,12 @@ impl Int {
         }
         if b == UBig::ZERO {
             return Int::from_ubig(a);
+        }
+        // (what the denominators of bisected intervals are)
+        let two_power = |x: &UBig| x.trailing_zeros().filter(|z| z + 1 == x.bit_len());
+        if two_power(&a).is_some() || two_power(&b).is_some() {
+            let zeros = a.trailing_zeros().min(b.trailing_zeros());
+            return &Int::ONE << zeros.expect("not 0") as u64;
         }
         Int::from_ubig(a.gcd(b))
     }

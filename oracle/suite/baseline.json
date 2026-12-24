@@ -420,8 +420,8 @@
     248
   ],
   "external/tests/test_codegen.py": [
-    0,
-    199
+    4,
+    207
   ],
   "external/tests/test_gmpy.py": [
     1,
@@ -2256,12 +2256,12 @@
     54
   ],
   "utilities/tests/test_autowrap.py": [
-    0,
-    30
+    5,
+    47
   ],
   "utilities/tests/test_codegen.py": [
-    34,
-    306
+    52,
+    318
   ],
   "utilities/tests/test_codegen_julia.py": [
     30,
