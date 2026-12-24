@@ -19,9 +19,10 @@ pub(super) fn new(a: Obj, b: Obj) -> Obj {
     Obj::Inst(obj)
 }
 
-/// `fuzzy_bool(x)`.
+/// `fuzzy_bool(x)`: anything else than a truth value is unknown.
 fn fuzzy_bool(x: &V) -> Option<bool> {
-    (!x.is_none()).then(|| x.truthy())
+    let truth = [true, false];
+    truth.into_iter().find(|b| x.cmp("==", Obj::Bool(*b)))
 }
 
 pub(super) fn fuzzy(x: Option<bool>) -> Obj {
