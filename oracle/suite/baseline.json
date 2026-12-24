@@ -48,16 +48,16 @@
     112
   ],
   "calculus/tests/test_finite_diff.py": [
-    3,
-    292
+    4,
+    294
   ],
   "calculus/tests/test_singularities.py": [
     7,
     187
   ],
   "calculus/tests/test_util.py": [
-    13,
-    1049
+    14,
+    1051
   ],
   "categories/tests/test_baseclasses.py": [
     0,
@@ -220,12 +220,12 @@
     592
   ],
   "concrete/tests/test_sums_products.py": [
-    89,
-    4107
+    90,
+    4108
   ],
   "core/tests/test_args.py": [
     649,
-    6545
+    6546
   ],
   "core/tests/test_arit.py": [
     94,
@@ -565,15 +565,15 @@
   ],
   "integrals/tests/test_failing_integrals.py": [
     3,
-    250
+    251
   ],
   "integrals/tests/test_heurisch.py": [
-    30,
-    916
+    31,
+    917
   ],
   "integrals/tests/test_integrals.py": [
-    200,
-    4642
+    202,
+    4644
   ],
   "integrals/tests/test_intpoly.py": [
     15,
@@ -592,8 +592,8 @@
     2962
   ],
   "integrals/tests/test_meijerint.py": [
-    29,
-    2268
+    30,
+    2269
   ],
   "integrals/tests/test_prde.py": [
     10,
@@ -808,8 +808,8 @@
     113
   ],
   "matrices/tests/test_eigen.py": [
-    1,
-    639
+    2,
+    680
   ],
   "matrices/tests/test_graph.py": [
     0,
@@ -1385,7 +1385,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     29,
-    2374
+    2375
   ],
   "polys/domains/tests/test_polynomialring.py": [
     0,
@@ -1453,7 +1453,7 @@
   ],
   "polys/numberfields/tests/test_basis.py": [
     0,
-    177
+    180
   ],
   "polys/numberfields/tests/test_galoisgroups.py": [
     0,
@@ -1464,32 +1464,32 @@
     1132
   ],
   "polys/numberfields/tests/test_modules.py": [
-    0,
-    98
+    24,
+    433
   ],
   "polys/numberfields/tests/test_numbers.py": [
     0,
     120
   ],
   "polys/numberfields/tests/test_primes.py": [
-    0,
-    141
+    6,
+    412
   ],
   "polys/numberfields/tests/test_subfield.py": [
     1,
     198
   ],
   "polys/numberfields/tests/test_utilities.py": [
-    1,
-    102
+    7,
+    140
   ],
   "polys/tests/test_appellseqs.py": [
     5,
     223
   ],
   "polys/tests/test_constructor.py": [
-    3,
-    279
+    6,
+    284
   ],
   "polys/tests/test_densearith.py": [
     49,
@@ -1517,7 +1517,7 @@
   ],
   "polys/tests/test_factortools.py": [
     18,
-    1189
+    1259
   ],
   "polys/tests/test_fields.py": [
     17,
@@ -1541,7 +1541,7 @@
   ],
   "polys/tests/test_modulargcd.py": [
     0,
-    401
+    406
   ],
   "polys/tests/test_monomials.py": [
     10,
@@ -1565,7 +1565,7 @@
   ],
   "polys/tests/test_polyclasses.py": [
     5,
-    274
+    307
   ],
   "polys/tests/test_polyfuncs.py": [
     5,
@@ -1585,7 +1585,7 @@
   ],
   "polys/tests/test_polytools.py": [
     152,
-    5463
+    5464
   ],
   "polys/tests/test_polyutils.py": [
     9,
@@ -1605,11 +1605,11 @@
   ],
   "polys/tests/test_ring_series.py": [
     0,
-    1859
+    1862
   ],
   "polys/tests/test_rings.py": [
-    63,
-    2326
+    66,
+    2329
   ],
   "polys/tests/test_rootisolation.py": [
     23,
@@ -1636,8 +1636,8 @@
     157
   ],
   "printing/pretty/tests/test_pretty.py": [
-    111,
-    2466
+    112,
+    2494
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1692,8 +1692,8 @@
     89
   ],
   "printing/tests/test_latex.py": [
-    133,
-    3120
+    140,
+    3270
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1824,8 +1824,8 @@
     197
   ],
   "series/tests/test_sequences.py": [
-    15,
-    402
+    16,
+    414
   ],
   "series/tests/test_series.py": [
     39,
@@ -1868,8 +1868,8 @@
     1165
   ],
   "simplify/tests/test_cse_diff.py": [
-    0,
-    217
+    9,
+    251
   ],
   "simplify/tests/test_epathtools.py": [
     1,
@@ -1880,8 +1880,8 @@
     1587
   ],
   "simplify/tests/test_function.py": [
-    4,
-    60
+    5,
+    61
   ],
   "simplify/tests/test_gammasimp.py": [
     2,
@@ -1908,8 +1908,8 @@
     88
   ],
   "simplify/tests/test_simplify.py": [
-    55,
-    3097
+    56,
+    3102
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -1936,8 +1936,8 @@
     1935
   ],
   "solvers/ode/tests/test_single.py": [
-    34,
-    2265
+    35,
+    2266
   ],
   "solvers/ode/tests/test_subscheck.py": [
     2,
@@ -2213,11 +2213,11 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    20163
+    20165
   ],
   "utilities/tests/test_wester.py": [
     218,
-    4096
+    4097
   ],
   "vector/tests/test_coordsysrect.py": [
     11,
