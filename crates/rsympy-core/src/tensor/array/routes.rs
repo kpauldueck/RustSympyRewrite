@@ -317,7 +317,7 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     if let Obj::Entry(e) = obj
         && let Some(class) = Class::made_by(e.target)
         && name == "zeros"
-        && class.path() == e.target
+        && has_zeros(class, e.target)
     {
         args.no_more_keywords();
         return Ok(NDimArray::zeros(class, args.pos).into_obj());
@@ -528,6 +528,12 @@ fn sparse_dict(a: &NDimArray) -> Option<Obj> {
     Some(Obj::Dict(Rc::new(RefCell::new(d.collect()))))
 }
 
+/// Whether `zeros` of the class called `path`, that makes a `made`, works.
+/// (`DenseNDimArray.zeros` has no `_new` to call.)
+fn has_zeros(made: Class, path: &str) -> bool {
+    made.path() == path || path == "sympy.tensor.array.sparse_ndim_array.SparseNDimArray"
+}
+
 /// What [`method`] knows of an array.
 const METHODS: [&str; 13] = [
     "rank",
@@ -553,7 +559,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     }
     let bound = match obj {
         Obj::Entry(e) => {
-            name == "zeros" && Class::made_by(e.target).is_some_and(|c| c.path() == e.target)
+            name == "zeros" && Class::made_by(e.target).is_some_and(|c| has_zeros(c, e.target))
         }
         Obj::Expr(e) if is_comprehension(e) => {
             ["rank", "tolist", "tomatrix", "doit"].contains(&name)

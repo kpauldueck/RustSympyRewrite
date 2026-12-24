@@ -268,6 +268,20 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::IndexedBase, "name") => Obj::str(&e.arg(0).to_string()),
         (C::IndexedBase, "shape") => optional(indexed::base_shape(e).cloned()),
         (C::IndexedBase, "offset") => expr(indexed::offset(e)),
+        (C::IndexedBase | C::Indexed, "assumptions0") => {
+            // (an Indexed copies those of its base)
+            let base = if e.is_cls(C::Indexed) {
+                indexed::base(e)
+            } else {
+                e
+            };
+            let known = base.assumptions_kb().items(false).into_iter();
+            crate::parsing::objects::dict(
+                known
+                    .filter_map(|(f, v)| Some((Obj::str(f.name()), Obj::Bool(v?))))
+                    .collect(),
+            )
+        }
         (C::IndexedBase, "strides") => match indexed::strides(e) {
             Strides::None => Obj::None,
             Strides::Str(t) => Obj::str(&t),

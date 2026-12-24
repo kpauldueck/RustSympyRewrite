@@ -3081,7 +3081,13 @@ fn new_node(cls: C, args: Args) -> Expr {
                 crate::sets::symmetric_difference_with(&a[0], &a[1], evaluate)
             };
         }
-        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+        C::Integral
+        | C::NonElementaryIntegral
+        | C::Sum
+        | C::Product
+        | C::AddWithLimits
+        | C::ExprWithLimits
+        | C::ExprWithIntLimits
             if !unknown && evaluate.is_none() && !args.pos.is_empty() =>
         {
             let limits: Vec<_> = args.pos[1..].iter().map(limit_arg).collect();

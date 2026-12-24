@@ -4897,6 +4897,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Function",
     },
+    // CodegenAST
+    CompareInfo {
+        class_key: (5, 0, "CodegenAST"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
     // Token
     CompareInfo {
         class_key: (5, 0, "Token"),
@@ -6590,6 +6601,39 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_factors: "Expr.as_ordered_factors",
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Integral",
+    },
+    // ExprWithLimits
+    CompareInfo {
+        class_key: (5, 0, "ExprWithLimits"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // AddWithLimits
+    CompareInfo {
+        class_key: (5, 0, "AddWithLimits"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // ExprWithIntLimits
+    CompareInfo {
+        class_key: (5, 0, "ExprWithIntLimits"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
     },
     // IndexedIntegral
     CompareInfo {

@@ -1003,8 +1003,9 @@
 "class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nDiagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')], {NamedMorphism(Object('B'), Object('C'), 'g') * NamedMorphism(Object('A'), Object('B'), 'f'): 'unique'}).conclusions[NamedMorphism(Object('B'), Object('C'), 'g') * NamedMorphism(Object('A'), Object('B'), 'f')] == FiniteSet('unique')"
 ],
 "sympy.categories.baseclasses.Diagram.hom": [
-"class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\n(Diagram([NamedMorphism(Object('A'), Object('B'), 'f')])).hom(Matrix([[1, 2], [3, 4]]), Matrix([[1, 2], [3, 4]]))",
-"class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\n(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')])).hom(Matrix([[1, 2], [3, 4]]), Matrix([[1, 2], [3, 4]]))"
+"class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nclass sympy.categories.baseclasses.CompositeMorphism as CompositeMorphism\nDiagram({NamedMorphism(Object('A'), Object('B'), 'f'): 'unique', NamedMorphism(Object('B'), Object('C'), 'g'): FiniteSet()}, {CompositeMorphism(NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')): 'unique'}).hom(Object('A'), Object('C'))",
+"class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nclass sympy.categories.baseclasses.CompositeMorphism as CompositeMorphism\nDiagram({NamedMorphism(Object('A'), Object('B'), 'f'): 'unique', NamedMorphism(Object('B'), Object('C'), 'g'): FiniteSet()}, {CompositeMorphism(NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')): 'unique'}).hom(Object('A'), Object('B'))",
+"class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nclass sympy.categories.baseclasses.CompositeMorphism as CompositeMorphism\nDiagram({NamedMorphism(Object('A'), Object('B'), 'f'): 'unique', NamedMorphism(Object('B'), Object('C'), 'g'): FiniteSet()}, {CompositeMorphism(NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')): 'unique'}).hom(Object('C'), Object('A'))"
 ],
 "sympy.categories.baseclasses.Diagram.is_subdiagram": [
 "class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nDiagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')], {NamedMorphism(Object('B'), Object('C'), 'g') * NamedMorphism(Object('A'), Object('B'), 'f'): 'unique'}).is_subdiagram(Diagram([NamedMorphism(Object('A'), Object('B'), 'f')]))",
@@ -1052,8 +1053,8 @@
 "class sympy.categories.baseclasses.Object as Object\nObject('abc')"
 ],
 "sympy.categories.diagram_drawing.ArrowStringDescription": [
-"class sympy.categories.diagram_drawing.ArrowStringDescription as ArrowStringDescription\nint 2 as int_2\nclass sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.diagram_drawing.DiagramGrid as DiagramGrid\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nArrowStringDescription(int_2, x, int_2, DiagramGrid(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')])), int_2, DiagramGrid(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')])), DiagramGrid(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')])), x, int_2)",
-"class sympy.categories.diagram_drawing.ArrowStringDescription as ArrowStringDescription\nArrowStringDescription(None, None, None, None, None, None, None, None, None)"
+"class sympy.categories.diagram_drawing.ArrowStringDescription as ArrowStringDescription\nArrowStringDescription('', '', '', '', '', 'r', 'd', '_', 'f')",
+"class sympy.categories.diagram_drawing.ArrowStringDescription as ArrowStringDescription\nint 12 as int_12\nArrowStringDescription('mm', '^', int_12, '', '', 'r', 'd', '_', 'f')"
 ],
 "sympy.categories.diagram_drawing.DiagramGrid": [
 "class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.diagram_drawing.DiagramGrid as DiagramGrid\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nDiagramGrid(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')]))",
@@ -1563,8 +1564,8 @@
 "class sympy.codegen.fnodes.cmplx as cmplx\nint 7 as int_7\ncmplx(int_7, int_7)"
 ],
 "sympy.codegen.fnodes.dimension": [
-"function sympy.codegen.fnodes.dimension as dimension\ndimension((x, y), (x, y), [x, y])",
-"function sympy.codegen.fnodes.dimension as dimension\ndimension(x > 1)"
+"function sympy.codegen.fnodes.dimension as dimension\nint 2 as int_2\nint 3 as int_3\ndimension(int_2, int_3)",
+"function sympy.codegen.fnodes.dimension as dimension\nint 2 as int_2\ndimension(int_2, ':')"
 ],
 "sympy.codegen.fnodes.dsign": [
 "class sympy.codegen.fnodes.dsign as dsign\ndsign('x', 'x')",
@@ -1625,8 +1626,8 @@
 "class sympy.codegen.fnodes.use_rename as use_rename\nuse_rename('x', 'x')"
 ],
 "sympy.codegen.futils.render_as_module": [
-"function sympy.codegen.futils.render_as_module as render_as_module\nrender_as_module('x', 'x')",
-"function sympy.codegen.futils.render_as_module as render_as_module\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nrender_as_module([int_1, int_2, int_3], 'x')"
+"function sympy.codegen.futils.render_as_module as render_as_module\nclass sympy.codegen.ast.Declaration as Declaration\nclass sympy.codegen.ast.Variable as Variable\nrender_as_module([Declaration(Variable(x))], 'mod')",
+"function sympy.codegen.futils.render_as_module as render_as_module\nrender_as_module([], 'mymod')"
 ],
 "sympy.codegen.matrix_nodes.MatrixSolve": [
 "class sympy.codegen.matrix_nodes.MatrixSolve as MatrixSolve\nint 1 as int_1\noctave_code(MatrixSolve(MatrixSymbol('A', Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol('x', Symbol('n', integer=True), int_1)))",
@@ -1698,8 +1699,7 @@
 "function sympy.codegen.rewriting.create_expand_pow_optimization as create_expand_pow_optimization\nint 3 as int_3\nint 5 as int_5\ncreate_expand_pow_optimization(int_3)(Symbol('x') ** int_5 + Symbol('x') ** int_3 + sin(Symbol('x')) ** int_3)"
 ],
 "sympy.codegen.rewriting.optimize": [
-"function sympy.codegen.rewriting.optimize as optimize\nint 3 as int_3\nint 2 as int_2\nfunction sympy.codegen.rewriting.create_expand_pow_optimization as create_expand_pow_optimization\noptimize(x ** int_3 + y ** int_2, [create_expand_pow_optimization(int_3)])",
-"function sympy.codegen.rewriting.optimize as optimize\nclass sympy.codegen.rewriting.ReplaceOptim as ReplaceOptim\noptimize(sin(x) + x, [ReplaceOptim(sin, cos)])"
+"function sympy.codegen.rewriting.optimize as optimize\nint 1 as int_1\nobject sympy.codegen.rewriting.optims_c99 as optims_c99\noptimize(exp(x) - int_1 + log(x + int_1), optims_c99)"
 ],
 "sympy.codegen.scipy_nodes.cosm1": [
 "class sympy.codegen.scipy_nodes.cosm1 as cosm1\ncosm1(x > 1)",
@@ -3082,7 +3082,7 @@
 "function sympy.concrete.delta.deltasummation as deltasummation\nint 0 as int_0\ndeltasummation(KroneckerDelta(Symbol('i', integer=True, finite=True), Symbol('k')), (Symbol('k'), int_0, oo))"
 ],
 "sympy.concrete.expr_with_intlimits.ExprWithIntLimits": [
-"class sympy.concrete.expr_with_intlimits.ExprWithIntLimits as ExprWithIntLimits\nExprWithIntLimits(x > 1, x > 1, x > 1)"
+"class sympy.concrete.expr_with_intlimits.ExprWithIntLimits as ExprWithIntLimits\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nExprWithIntLimits(x ** int_2, (x, int_1, int_3))"
 ],
 "sympy.concrete.expr_with_intlimits.ExprWithIntLimits.change_index": [
 "Sum(Symbol('x'), (Symbol('x'), Symbol('a'), Symbol('b'))).change_index(Symbol('x'), -Symbol('x'), Symbol('y'))",
@@ -3105,11 +3105,12 @@
 "int 0 as int_0\nint 2 as int_2\nSum(Symbol('x') * Symbol('y') * Symbol('z'), (Symbol('x'), Symbol('a'), Symbol('b')), (Symbol('y'), Symbol('c'), Symbol('d')), (Symbol('z'), Symbol('e'), Symbol('f'))).reorder_limit(int_0, int_2)"
 ],
 "sympy.concrete.expr_with_limits.AddWithLimits": [
-"class sympy.concrete.expr_with_limits.AddWithLimits as AddWithLimits\nAddWithLimits(x**2 + 2*x)",
-"class sympy.concrete.expr_with_limits.AddWithLimits as AddWithLimits\nAddWithLimits(f(x), y)"
+"class sympy.concrete.expr_with_limits.AddWithLimits as AddWithLimits\nint 2 as int_2\nAddWithLimits(x ** int_2 + int_2 * x)",
+"class sympy.concrete.expr_with_limits.AddWithLimits as AddWithLimits\nAddWithLimits(x + y, x)"
 ],
 "sympy.concrete.expr_with_limits.ExprWithLimits": [
-"class sympy.concrete.expr_with_limits.ExprWithLimits as ExprWithLimits\nExprWithLimits(x > 1, x > 1, x > 1)"
+"class sympy.concrete.expr_with_limits.ExprWithLimits as ExprWithLimits\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nExprWithLimits(x ** int_2, (x, int_1, int_3))",
+"class sympy.concrete.expr_with_limits.ExprWithLimits as ExprWithLimits\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nExprWithLimits(x * y, (x, int_0, y), (y, int_1, int_2))"
 ],
 "sympy.concrete.expr_with_limits.ExprWithLimits.bound_symbols": [
 "int 1 as int_1\nint 3 as int_3\nint 2 as int_2\nIntegral(Symbol('x') ** Symbol('i'), (Symbol('i'), int_1, int_3), (Symbol('j'), int_2), Symbol('k')).bound_symbols"
@@ -3156,18 +3157,18 @@
 "function sympy.concrete.guess.find_simple_recurrence as find_simple_recurrence\nint 1 as int_1\nfind_simple_recurrence([int_1, int_1, int_1], A=Function('f'), N=Symbol('i'))"
 ],
 "sympy.concrete.guess.find_simple_recurrence_vector": [
-"function sympy.concrete.guess.find_simple_recurrence_vector as find_simple_recurrence_vector\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nfind_simple_recurrence_vector([int_3, int_1, int_2])",
-"function sympy.concrete.guess.find_simple_recurrence_vector as find_simple_recurrence_vector\nfind_simple_recurrence_vector('x')"
+"function sympy.concrete.guess.find_simple_recurrence_vector as find_simple_recurrence_vector\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 5 as int_5\nint 8 as int_8\nint 13 as int_13\nint 21 as int_21\nint 34 as int_34\nfind_simple_recurrence_vector([int_0, int_1, int_1, int_2, int_3, int_5, int_8, int_13, int_21, int_34])",
+"function sympy.concrete.guess.find_simple_recurrence_vector as find_simple_recurrence_vector\nint 1 as int_1\nint 2 as int_2\nint 4 as int_4\nint 8 as int_8\nint 16 as int_16\nint 32 as int_32\nfind_simple_recurrence_vector([int_1, int_2, int_4, int_8, int_16, int_32])"
 ],
 "sympy.concrete.guess.guess": [
 "function sympy.concrete.guess.guess as guess\nint 1 as int_1\nint 2 as int_2\nint 6 as int_6\nint 24 as int_24\nint 120 as int_120\nguess([int_1, int_2, int_6, int_24, int_120], evaluate=False)"
 ],
 "sympy.concrete.guess.guess_generating_function": [
-"function sympy.concrete.guess.guess_generating_function as guess_generating_function\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nguess_generating_function([int_1, int_2, int_3])",
-"function sympy.concrete.guess.guess_generating_function as guess_generating_function\nguess_generating_function((x, y))"
+"function sympy.concrete.guess.guess_generating_function as guess_generating_function\nint 5 as int_5\nint 8 as int_8\nint 13 as int_13\nint 21 as int_21\nint 34 as int_34\nint 55 as int_55\nint 89 as int_89\nint 144 as int_144\nint 233 as int_233\nint 377 as int_377\nguess_generating_function([int_5, int_8, int_13, int_21, int_34, int_55, int_89, int_144, int_233, int_377], types=['ogf'])['ogf']",
+"function sympy.concrete.guess.guess_generating_function as guess_generating_function\nint 1 as int_1\nint 2 as int_2\nint 6 as int_6\nint 24 as int_24\nint 120 as int_120\nguess_generating_function([int_1, int_1, int_2, int_6, int_24, int_120], types=['lgdogf'])"
 ],
 "sympy.concrete.guess.guess_generating_function_rational": [
-"function sympy.concrete.guess.guess_generating_function_rational as guess_generating_function_rational\nguess_generating_function_rational('x')"
+"function sympy.concrete.guess.guess_generating_function_rational as guess_generating_function_rational\nint 5 as int_5\nint 8 as int_8\nint 13 as int_13\nint 21 as int_21\nint 34 as int_34\nint 55 as int_55\nint 89 as int_89\nint 144 as int_144\nint 233 as int_233\nint 377 as int_377\nguess_generating_function_rational([int_5, int_8, int_13, int_21, int_34, int_55, int_89, int_144, int_233, int_377])"
 ],
 "sympy.concrete.guess.rationalize": [
 "function sympy.concrete.guess.rationalize as rationalize\nint 3 as int_3\nrationalize(cos(pi / int_3))",
@@ -5608,8 +5609,8 @@
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).patch"
 ],
 "sympy.diffgeom.diffgeom.CoordSystem.point": [
-"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(Matrix([[1, 2], [3, 4]]))",
-"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(MatrixSymbol('A', 2, 2))"
+"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nCoordSystem('Rect', Patch('P', Manifold('M', int_2)), symbols('x y', real=True)).point([int_1, int_2])",
+"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nCoordSystem('Rect', Patch('P', Manifold('M', int_2)), symbols('x y', real=True)).point(Matrix([x, y]))"
 ],
 "sympy.diffgeom.diffgeom.CoordSystem.point_to_coords": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nCoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}).point_to_coords(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}).point([int_1, int_1]))"
@@ -5692,17 +5693,17 @@
 "class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Point(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [y, int_2])).coords()"
 ],
 "sympy.diffgeom.diffgeom.Point.dim": [
-"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(MatrixSymbol('A', 2, 2))).dim"
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nPoint(CoordSystem('Rect', Patch('P', Manifold('M', int_2)), symbols('x y', real=True)), [int_1, int_2]).dim"
 ],
 "sympy.diffgeom.diffgeom.Point.free_symbols": [
 "class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Point(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [int_2, f(x)])).free_symbols",
 "class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Point(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [y, int_2])).free_symbols"
 ],
 "sympy.diffgeom.diffgeom.Point.manifold": [
-"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(MatrixSymbol('A', 2, 2))).manifold"
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nPoint(CoordSystem('Rect', Patch('P', Manifold('M', int_2)), symbols('x y', real=True)), [int_1, int_2]).manifold"
 ],
 "sympy.diffgeom.diffgeom.Point.patch": [
-"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(MatrixSymbol('A', 2, 2))).patch"
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nPoint(CoordSystem('Rect', Patch('P', Manifold('M', int_2)), symbols('x y', real=True)), [int_1, int_2]).patch"
 ],
 "sympy.diffgeom.diffgeom.TensorProduct": [
 "class sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nTensorProduct()",
@@ -5994,8 +5995,9 @@
 "class sympy.functions.combinatorial.numbers.legendre_symbol as legendre_symbol\nint 5 as int_5\nlegendre_symbol(x, int_5)"
 ],
 "sympy.functions.combinatorial.numbers.legendre_symbol.eval": [
-"class sympy.functions.combinatorial.numbers.legendre_symbol as legendre_symbol\nlegendre_symbol.eval(Poly(x**2 - 1, x), Poly(x**2 - 1, x))",
-"class sympy.functions.combinatorial.numbers.legendre_symbol as legendre_symbol\nlegendre_symbol.eval(f(x), f(x))"
+"int 2 as int_2\nint 7 as int_7\nlegendre_symbol.eval(Integer(int_2), Integer(int_7))",
+"int 14 as int_14\nint 7 as int_7\nlegendre_symbol.eval(Integer(int_14), Integer(int_7))",
+"int 7 as int_7\nlegendre_symbol.eval(x, Integer(int_7))"
 ],
 "sympy.functions.combinatorial.numbers.lucas": [
 "class sympy.functions.combinatorial.numbers.lucas as lucas\nint 2 as int_2\nlucas(int_2)",
@@ -32160,8 +32162,8 @@
 "function sympy.strategies.tree.treeapply as treeapply\nclass builtins.list as list\nclass builtins.tuple as tuple\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nint 1 as int_1\ntreeapply([(int_3, int_2), (int_4, int_1)], {list: max, tuple: min})"
 ],
 "sympy.strategies.util.assoc": [
-"function sympy.strategies.util.assoc as assoc\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nassoc([int_1, int_2, int_3], int_1, y)",
-"function sympy.strategies.util.assoc as assoc\nint 1 as int_1\nassoc(Matrix([[1, 2], [3, 4]]), int_1, [x, y])"
+"function sympy.strategies.util.assoc as util_assoc\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nutil_assoc({int_1: int_2}, int_3, x)",
+"function sympy.strategies.util.assoc as util_assoc\nint 1 as int_1\nint 2 as int_2\nutil_assoc({int_1: int_2}, int_1, x)"
 ],
 "sympy.tensor.array.array_comprehension.ArrayComprehension": [
 "class sympy.tensor.array.array_comprehension.ArrayComprehension as ArrayComprehension\nint 10 as int_10\nint 1 as int_1\nint 4 as int_4\nArrayComprehension(int_10 * Symbol('i') + Symbol('j'), (Symbol('i'), int_1, int_4), (Symbol('j'), int_1, Symbol('k'))).doit()",
@@ -32210,8 +32212,8 @@
 "class sympy.tensor.array.array_comprehension.ArrayComprehensionMap as ArrayComprehensionMap\nint 1 as int_1\nint 4 as int_4\n(ArrayComprehensionMap(lambda: int_1, (Symbol('i'), int_1, int_4))).func"
 ],
 "sympy.tensor.array.array_comprehension.isLambda": [
-"function sympy.tensor.array.array_comprehension.isLambda as isLambda\nisLambda(x)",
-"function sympy.tensor.array.array_comprehension.isLambda as isLambda\nint 2 as int_2\nisLambda(MutableDenseNDimArray.zeros(int_2, int_2))"
+"function sympy.tensor.array.array_comprehension.isLambda as isLambda\nint 1 as int_1\nisLambda(int_1)",
+"function sympy.tensor.array.array_comprehension.isLambda as isLambda\nisLambda(x)"
 ],
 "sympy.tensor.array.array_derivatives.ArrayDerivative": [
 "class sympy.tensor.array.array_derivatives.ArrayDerivative as ArrayDerivative\nArrayDerivative(x**2 + 2*x)",
@@ -32352,12 +32354,11 @@
 "class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nclass sympy.tensor.array.expressions.array_expressions.ArraySymbol as ArraySymbol\nint 2 as int_2\nArrayElementwiseApplyFunc(sin, ArraySymbol('A', (int_2, int_2))).as_explicit()"
 ],
 "sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc.expr": [
-"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nclass sympy.tensor.array.arrayop.Flatten as Flatten\nclass builtins.range as range\nint 6 as int_6\nint 2 as int_2\nint 3 as int_3\n(ArrayElementwiseApplyFunc(Poly(x**2 - 1, x), Flatten(Array(range(int_6)).reshape(int_2, int_3)))).expr",
-"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nfunction sympy.tensor.array.expressions.from_matrix_to_array.convert_matrix_to_array as convert_matrix_to_array\nint 3 as int_3\n(ArrayElementwiseApplyFunc(Poly(x**2 - 1, x), convert_matrix_to_array(Trace(MatrixSymbol('M', int_3, int_3))))).expr"
+"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nint 2 as int_2\nclass sympy.tensor.array.expressions.array_expressions.ArraySymbol as ArraySymbol\nint 3 as int_3\nArrayElementwiseApplyFunc(Lambda(x, x ** int_2), ArraySymbol('A', (int_3, int_2))).expr",
+"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nclass sympy.tensor.array.expressions.array_expressions.ArraySymbol as ArraySymbol\nint 3 as int_3\nint 2 as int_2\nArrayElementwiseApplyFunc(sin, ArraySymbol('A', (int_3, int_2))).expr"
 ],
 "sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc.function": [
-"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nclass sympy.tensor.array.arrayop.Flatten as Flatten\nclass builtins.range as range\nint 6 as int_6\nint 2 as int_2\nint 3 as int_3\n(ArrayElementwiseApplyFunc(Poly(x**2 - 1, x), Flatten(Array(range(int_6)).reshape(int_2, int_3)))).function",
-"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nfunction sympy.tensor.array.expressions.from_matrix_to_array.convert_matrix_to_array as convert_matrix_to_array\nint 3 as int_3\n(ArrayElementwiseApplyFunc(Poly(x**2 - 1, x), convert_matrix_to_array(Trace(MatrixSymbol('M', int_3, int_3))))).function"
+"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nint 2 as int_2\nclass sympy.tensor.array.expressions.array_expressions.ArraySymbol as ArraySymbol\nint 3 as int_3\nArrayElementwiseApplyFunc(Lambda(x, x ** int_2), ArraySymbol('A', (int_3, int_2))).function"
 ],
 "sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc.shape": [
 "class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nfunction sympy.tensor.array.expressions.from_matrix_to_array.convert_matrix_to_array as convert_matrix_to_array\nint 3 as int_3\n(ArrayElementwiseApplyFunc(Poly(x**2 - 1, x), convert_matrix_to_array(Trace(MatrixSymbol('M', int_3, int_3))))).shape"
@@ -32709,8 +32710,8 @@
 "class sympy.tensor.tensor.TensMul as TensMul\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).doit()"
 ],
 "sympy.tensor.tensor.TensAdd.equals": [
-"class sympy.tensor.tensor.TensMul as TensMul\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).equals(Poly(x**2 - 1, x))",
-"class sympy.tensor.tensor.TensMul as TensMul\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).equals(TensMul(x**2 + 2*x, x**2 + 2*x))"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))) + TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')))).equals(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L'))) + TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))))",
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))) + TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')))).equals(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))) - TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L'))))"
 ],
 "sympy.tensor.tensor.TensAdd.free_args": [
 "class sympy.tensor.tensor.TensMul as TensMul\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).free_args"
@@ -32734,16 +32735,14 @@
 "class sympy.tensor.tensor.TensMul as TensMul\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).rank"
 ],
 "sympy.tensor.tensor.TensAdd.substitute_indices": [
-"class sympy.tensor.tensor.TensMul as TensMul\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).substitute_indices()",
-"class sympy.tensor.tensor.TensMul as TensMul\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nint 2 as int_2\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).substitute_indices(TensMul(x**2 + 2*x, x**2 + 2*x), ((TensorIndexType('Lorentz', dummy_name='L').metric).index_types)[0], int_2)"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nint 2 as int_2\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))) + int_2 * TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')))).substitute_indices((TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L'))), (TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('l', TensorIndexType('Lorentz', dummy_name='L'))))"
 ],
 "sympy.tensor.tensor.TensExpr": [],
 "sympy.tensor.tensor.TensExpr.coeff": [
 "int 3 as int_3\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(int_3 * TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).coeff"
 ],
 "sympy.tensor.tensor.TensExpr.fun_eval": [
-"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).fun_eval()",
-"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).fun_eval([x, y])"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))).fun_eval((TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L'))), (TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')), -TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L'))))"
 ],
 "sympy.tensor.tensor.TensExpr.get_free_indices": [
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))).get_free_indices()"
@@ -32838,8 +32837,8 @@
 "class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(Matrix([[1, 2], [3, 4]]))).index_types"
 ],
 "sympy.tensor.tensor.TensMul.matches": [
-"class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(x**2 + 2*x, x**2 + 2*x)).matches(TensMul(x**2 + 2*x, x**2 + 2*x))",
-"class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(Matrix([[1, 2], [3, 4]]))).matches(Matrix([[1, 2], [3, 4]]))"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('C', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).matches(TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('C', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))))",
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('C', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).matches(TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))))"
 ],
 "sympy.tensor.tensor.TensMul.nocoeff": [
 "class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(x**2 + 2*x, x**2 + 2*x)).nocoeff",
@@ -32880,8 +32879,8 @@
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), tensor_indices('mu nu', TensorIndexType('Lorentz', dummy_name='L'))[int_0])).coeff"
 ],
 "sympy.tensor.tensor.Tensor.commutes_with": [
-"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).commutes_with(Matrix([[1, 2], [3, 4]]))",
-"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), tensor_indices('mu nu', TensorIndexType('Lorentz', dummy_name='L'))[int_0])).commutes_with(Matrix([[1, 2], [3, 4]]))"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))).commutes_with(TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L'))))",
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorSymmetry as TensorSymmetry\nint 1 as int_1\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L')], TensorSymmetry.no_symmetry(int_1), int_1)(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L'))).commutes_with(TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')], TensorSymmetry.no_symmetry(int_1), int_1)(TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))))"
 ],
 "sympy.tensor.tensor.Tensor.component": [
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).component",
@@ -33021,8 +33020,7 @@
 "class sympy.tensor.tensor.TensorIndex as TensorIndex\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.WildTensorHead as WildTensorHead\nint 3 as int_3\n(WildTensorHead('W')(TensorIndex('p', TensorIndexType('R3', dim=int_3))).component).commutes_with(TensorIndexType('Lorentz', dummy_name='L').metric)"
 ],
 "sympy.tensor.tensor.TensorHead.data": [
-"class sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorIndexType('Lorentz', dummy_name='L').metric).data",
-"class sympy.tensor.tensor.TensorIndex as TensorIndex\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.WildTensorHead as WildTensorHead\nint 3 as int_3\n(WildTensorHead('W')(TensorIndex('p', TensorIndexType('R3', dim=int_3))).component).data"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L')]).data"
 ],
 "sympy.tensor.tensor.TensorHead.index_types": [
 "class sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorIndexType('Lorentz', dummy_name='L').metric).index_types",
@@ -33189,8 +33187,8 @@
 "function sympy.tensor.tensor.get_free_indices as get_free_indices\nget_free_indices(y)"
 ],
 "sympy.tensor.tensor.get_index_structure": [
-"function sympy.tensor.tensor.get_index_structure as get_index_structure\nget_index_structure(x)",
-"function sympy.tensor.tensor.get_index_structure as get_index_structure\nget_index_structure(y)"
+"function sympy.tensor.tensor.get_index_structure as get_index_structure\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nget_index_structure(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L')))).free",
+"function sympy.tensor.tensor.get_index_structure as get_index_structure\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nget_index_structure(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L')))).index_types"
 ],
 "sympy.tensor.tensor.get_indices": [
 "function sympy.tensor.tensor.get_indices as get_indices\nget_indices(x)",
@@ -33212,12 +33210,12 @@
 "function sympy.tensor.tensor.riemann_cyclic_replace as riemann_cyclic_replace\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nint 4 as int_4\nclass sympy.tensor.tensor.TensorSymmetry as TensorSymmetry\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nriemann_cyclic_replace(TensorHead('R', [TensorIndexType('Lorentz', dummy_name='L')] * int_4, TensorSymmetry.riemann())(TensorIndex('m', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('n', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('p', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('q', TensorIndexType('Lorentz', dummy_name='L'))))"
 ],
 "sympy.tensor.tensor.substitute_indices": [
-"function sympy.tensor.tensor.substitute_indices as substitute_indices\nsubstitute_indices(x)",
-"function sympy.tensor.tensor.substitute_indices as substitute_indices\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.toperators.PartialDerivative as PartialDerivative\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nclass sympy.tensor.tensor.WildTensorHead as WildTensorHead\nint 3 as int_3\nsubstitute_indices(TensorIndexType('Lorentz', dummy_name='L').metric, (PartialDerivative(TensorHead('A', [TensorIndexType('L')])(Symbol('i')), TensorHead('A', [TensorIndexType('L')])(Symbol('i'))).get_indices())[0], WildTensorHead('W')(TensorIndex('p', TensorIndexType('R3', dim=int_3))).component, x)"
+"function sympy.tensor.tensor.substitute_indices as substitute_indices\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nsubstitute_indices(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L'))), (TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('l', TensorIndexType('Lorentz', dummy_name='L'))), (TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L')), -TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))))",
+"function sympy.tensor.tensor.substitute_indices as substitute_indices\nsubstitute_indices(x)"
 ],
 "sympy.tensor.tensor.tensor_heads": [
-"function sympy.tensor.tensor.tensor_heads as tensor_heads\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\ntensor_heads('x', [int_1, int_2, int_3])",
-"function sympy.tensor.tensor.tensor_heads as tensor_heads\ntensor_heads('x', 'x')"
+"function sympy.tensor.tensor.tensor_heads as tensor_heads\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\ntensor_heads('A B', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])",
+"function sympy.tensor.tensor.tensor_heads as tensor_heads\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorSymmetry as TensorSymmetry\nint 1 as int_1\ntensor_heads('A,', [TensorIndexType('Lorentz', dummy_name='L')], TensorSymmetry.fully_symmetric(int_1), int_1)"
 ],
 "sympy.tensor.tensor.tensor_indices": [
 "function sympy.tensor.tensor.tensor_indices as tensor_indices\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\ntensor_indices('i', TensorIndexType('Lorentz', dummy_name='L'))",
@@ -33228,8 +33226,8 @@
 "function sympy.tensor.tensor.tensor_mul as tensor_mul\ntensor_mul(Matrix([[1, 2], [3, 4]]))"
 ],
 "sympy.tensor.tensor.tensorhead": [
-"function sympy.tensor.tensor.tensorhead as tensorhead\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\ntensorhead(x, [int_1, int_2, int_3])",
-"function sympy.tensor.tensor.tensorhead as tensorhead\ntensorhead('x', 'x')"
+"function sympy.tensor.tensor.tensorhead as tensorhead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nint 1 as int_1\nint 2 as int_2\ntensorhead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')], [[int_1] * int_2])",
+"function sympy.tensor.tensor.tensorhead as tensorhead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nint 2 as int_2\ntensorhead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')], [[int_2]])"
 ],
 "sympy.tensor.tensor.tensorsymmetry": [
 "function sympy.tensor.tensor.tensorsymmetry as tensorsymmetry\ntensorsymmetry()"
@@ -33301,8 +33299,8 @@
 "class builtins.list as list\nfunction sympy.unify.core.unify as unify\nlist(unify('x', 'x'))"
 ],
 "sympy.unify.core.unify_var": [
-"class builtins.list as list\nfunction sympy.unify.core.unify_var as unify_var\nint 2 as int_2\nlist(unify_var(x**2 + 2*x, int_2, [x, y]))",
-"class builtins.list as list\nfunction sympy.unify.core.unify_var as unify_var\nlist(unify_var((x, y), (x, y), [x, y]))"
+"class builtins.list as list\nfunction sympy.unify.core.unify_var as unify_var\nclass sympy.unify.core.Variable as Variable\nint 5 as int_5\nlist(unify_var(Variable('a'), int_5, {}, is_associative=None, is_commutative=None))",
+"class builtins.list as list\nfunction sympy.unify.core.unify_var as unify_var\nclass sympy.unify.core.Variable as Variable\nint 5 as int_5\nint 6 as int_6\nlist(unify_var(Variable('a'), int_5, {Variable('a'): int_6}))"
 ],
 "sympy.unify.core.unpack": [
 "function sympy.unify.core.unpack as unpack\nunpack(x)",

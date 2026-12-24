@@ -389,6 +389,13 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let lists = |v: &[Vec<usize>]| Obj::list(v.iter().map(|x| list(x)).collect());
             Obj::tuple(vec![lists(&lines), lists(&traces), list(&rest)])
         }
+        "get_index_structure" => {
+            let [e] = args.bind(["t"], 1);
+            match need(e) {
+                Obj::Expr(e) if t::is_tens_expr(&e) => structure_object(t::structure(&e)),
+                _ => structure_object(&t::IndexStructure::new(vec![], vec![], vec![], vec![])),
+            }
+        }
         "get_free_indices" | "get_indices" | "get_dummy_indices" => {
             let [e] = args.bind(["t"], 1);
             let e = basic(&need(e));
@@ -513,25 +520,32 @@ fn hints(args: &mut Args) -> Hints {
     Hints(kw.iter().map(|(k, v)| (k.clone(), value(v))).collect())
 }
 
+/// `free` and `dum` of an `_IndexStructure`.
+fn free_and_dum(free: &[(Expr, usize)], dum: &[(usize, usize)]) -> [Obj; 2] {
+    let place = |i: &usize| Obj::Int((*i).into());
+    let free = free
+        .iter()
+        .map(|(i, p)| Obj::tuple(vec![expr(i.clone()), place(p)]));
+    let dum = dum
+        .iter()
+        .map(|(a, b)| Obj::tuple(vec![place(a), place(b)]));
+    [Obj::list(free.collect()), Obj::list(dum.collect())]
+}
+
 /// `_IndexStructure.from_indices(*indices)`, or `_free_dum_from_indices`.
 fn index_structure(name: &str, indices: &[Obj]) -> Obj {
     let indices: Vec<Expr> = indices.iter().map(basic).collect();
-    let place = |i: usize| Obj::Int(i.into());
-    let lists = |free: &[(Expr, usize)], dum: &[(usize, usize)]| {
-        let free = free
-            .iter()
-            .map(|(i, p)| Obj::tuple(vec![expr(i.clone()), place(*p)]));
-        let dum = dum
-            .iter()
-            .map(|(a, b)| Obj::tuple(vec![place(*a), place(*b)]));
-        [Obj::list(free.collect()), Obj::list(dum.collect())]
-    };
     if name != "from_indices" {
         let (free, dum) = t::IndexStructure::free_dum_from_indices(&indices);
-        return Obj::tuple(lists(&free, &dum).into());
+        return Obj::tuple(free_and_dum(&free, &dum).into());
     }
-    let new = t::IndexStructure::from_indices(&indices);
-    let [free, dum] = lists(&new.free, &new.dum);
+    structure_object(&t::IndexStructure::from_indices(&indices))
+}
+
+/// An `_IndexStructure` as the object it is.
+fn structure_object(new: &t::IndexStructure) -> Obj {
+    let place = |i: usize| Obj::Int(i.into());
+    let [free, dum] = free_and_dum(&new.free, &new.dum);
     let exprs = |v: &[Expr]| Obj::list(v.iter().cloned().map(expr).collect());
     let attributes = vec![
         ("free", free),

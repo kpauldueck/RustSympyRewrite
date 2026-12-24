@@ -303,7 +303,7 @@ fn int_list<T: Into<Int>>(v: impl IntoIterator<Item = T>) -> Obj {
     Obj::list(ints(v))
 }
 
-fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
+pub(crate) fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
     Obj::Dict(Rc::new(std::cell::RefCell::new(pairs)))
 }
 

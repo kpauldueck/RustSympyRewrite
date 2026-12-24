@@ -149,6 +149,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     }
     let required = |o: Option<Obj>| o.expect("required");
     Ok(Obj::Expr(match name {
+        // Basic.__new__
+        "ast.CodegenAST" => crate::construct::raw(C::CodegenAST, args.sympify()),
         "ast.aug_assign" => {
             let [lhs, op, rhs] = args.bind(["lhs", "op", "rhs"], 3).map(required);
             let Obj::Str(op) = op else {
@@ -289,6 +291,18 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             ] {
                 new.set(name, value);
             }
+            return Ok(Obj::Inst(new));
+        }
+        "rewriting.ReplaceOptim" => {
+            let names = ["query", "value", "cost_function", "priority"];
+            let [query, value, cost, priority] = args.bind(names, 2);
+            let attributes = vec![
+                ("cost_function", cost.unwrap_or(Obj::None)),
+                ("priority", priority.unwrap_or(Obj::Int(1.into()))),
+                ("query", required(query)),
+                ("value", required(value)),
+            ];
+            let new = Instance::new(REPLACE_OPTIM, Obj::None, attributes);
             return Ok(Obj::Inst(new));
         }
         "rewriting.create_expand_pow_optimization" => {
