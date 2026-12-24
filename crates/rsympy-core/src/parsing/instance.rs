@@ -676,6 +676,11 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             }
         }
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
+        Obj::Iter(it) if let Some(state) = it.numbered_state() => {
+            out.push_str("numbered_symbols_(");
+            separated(out, &state, write);
+            out.push(')');
+        }
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),

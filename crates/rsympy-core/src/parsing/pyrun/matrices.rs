@@ -344,7 +344,7 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
         Some(c) => classes::object(&c),
         None => me.clone(),
     };
-    let args = Args {
+    let mut args = Args {
         name: name.to_string(),
         ..args
     };
@@ -392,7 +392,15 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
         }
         _ => {}
     }
-    if args.kw.iter().any(|(k, _)| k == "cls") {
+    if let Some(at) = args.kw.iter().position(|(k, _)| k == "cls") {
+        // (`klass = kwargs.get('cls', kls)`: the class only makes the result)
+        let makes = matches!(name, "eye" | "ones" | "zeros" | "diag");
+        if makes
+            && matches!(&args.kw[at].1, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
+        {
+            let (_, class) = args.kw.remove(at);
+            return dispatch::method(&class, name, args.pos, args.kw);
+        }
         not_ported(format!("{name} with cls"));
     }
     // of two matrices, `classof` prefers the dense one; the methods that

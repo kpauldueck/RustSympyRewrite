@@ -534,6 +534,14 @@ pub fn sympify(o: &Obj) -> Obj {
     }
 }
 
+/// The `TypeError` of `as_Basic(o)`.
+fn not_basic(o: &Obj) -> ! {
+    raise(
+        ErrorKind::TypeError,
+        format!("Argument must be a Basic object, not `{}`", type_name(o)),
+    )
+}
+
 /// [`sympify`] where only a SymPy object is handled.
 pub fn sympify_expr(o: &Obj) -> Expr {
     match sympify(o) {
@@ -2393,12 +2401,30 @@ fn new_node(cls: C, args: Args) -> Expr {
                 v => containers::dict(v.iter().map(pair).collect()),
             };
         }
+        C::Piecewise
+            if let Some(Obj::Tuple(pair)) = args.pos.first()
+                && let [o @ Obj::List(_), _] = &pair[..] =>
+        {
+            not_basic(o)
+        }
+        C::ITE
+            if args.pos.len() == 3
+                && let Some(o) = args.pos.iter().find(|o| matches!(o, Obj::List(_))) =>
+        {
+            raise(
+                ErrorKind::TypeError,
+                format!("expecting bool or Boolean, not `{o:?}`."),
+            )
+        }
         C::ExprCondPair if evaluate.is_none() && !unknown => {
             if let Some(o) = args
                 .pos
                 .iter()
                 .find(|o| !matches!(o, Obj::Expr(_) | Obj::Int(_) | Obj::Bool(_)))
             {
+                if matches!(args.pos.first(), Some(Obj::List(_))) {
+                    not_basic(&args.pos[0]);
+                }
                 not_ported(format!("ExprCondPair of a {}", type_name(o)));
             }
             return functions::piecewise::expr_cond_pair_args(&args.sympify());
@@ -2418,6 +2444,15 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         C::FiniteSet | C::Union | C::Intersection if !unknown => {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
+            if evaluate && matches!(args.pos.first(), Some(Obj::List(_))) {
+                match cls {
+                    C::Union => raise(
+                        ErrorKind::AttributeError,
+                        "'list' object has no attribute 'func'",
+                    ),
+                    _ => raise(ErrorKind::TypeError, "unhashable type: 'list'"),
+                }
+            }
             return match cls {
                 C::FiniteSet => crate::sets::finite_set_with(args.sympify(), evaluate),
                 C::Union => crate::sets::union_with(args.sympify(), evaluate),

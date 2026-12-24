@@ -1645,8 +1645,7 @@ const METHODS: [&str; 120] = [
 ];
 
 /// More methods (the array above got long).
-const MORE: [&str; 22] = [
-    "print_nonzero",
+const MORE: [&str; 21] = [
     "solve",
     "solve_least_squares",
     "strongly_connected_components",
@@ -1724,6 +1723,34 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
                     })
                     .collect();
                 super::pyrun::print(&(rows.join("\n") + "\n"));
+                return Obj::None;
+            }
+            "row_op" | "col_op" | "zip_row_op" if m.cls.is_mutable() => {
+                let at = |i: &Obj, j: usize| match name {
+                    "col_op" => Obj::tuple(vec![int(j), i.clone()]),
+                    _ => Obj::tuple(vec![i.clone(), int(j)]),
+                };
+                // (each entry is read after the ones before it were set)
+                let run = |i: Obj, n: usize, f: Obj, other: &dyn Fn(usize) -> Obj| {
+                    for j in 0..n {
+                        let old = vec![eval::subscript(o, &at(&i, j)), other(j)];
+                        let new = eval::call(&f, old, vec![]);
+                        set_item(o, &at(&i, j), &new);
+                    }
+                };
+                if name == "zip_row_op" {
+                    let [i, k, f] = args.bind(["i", "k", "f"], 3);
+                    let k = required(k);
+                    let other = |j| eval::subscript(o, &at(&k, j));
+                    run(required(i), m.cols(), required(f), &other);
+                } else {
+                    let (first, n) = match name {
+                        "row_op" => ("i", m.cols()),
+                        _ => ("j", m.rows()),
+                    };
+                    let [i, f] = args.bind([first, "f"], 2);
+                    run(required(i), n, required(f), &int);
+                }
                 return Obj::None;
             }
             "dual" => {

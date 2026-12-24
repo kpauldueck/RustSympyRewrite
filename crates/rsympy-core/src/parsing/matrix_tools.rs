@@ -156,21 +156,25 @@ fn build_banded(mut rows: Option<i64>, mut cols: Option<i64>, bands: Vec<(i64, O
         .map(|((i, j), e)| ((i as i64, j as i64), Obj::Expr(e)))
         .collect();
     for (d, v) in undone {
-        if v.callable() {
-            not_ported("banded with a function");
-        }
         let (r, c) = rc(d);
-        let v = Obj::Expr(sympify_expr(&v));
         let mut i = 0;
         while r + i < rows && c + i < cols {
             let at = (r + i, c + i);
+            let entry = match v.callable() {
+                true => super::eval::call(&v, vec![Obj::Int(i.into())], vec![]),
+                false => v.clone(),
+            };
+            i += 1;
+            if !entry.truthy() {
+                continue;
+            }
+            let entry = Obj::Expr(sympify_expr(&entry));
             if let Some((_, old)) = smat.iter().find(|(k, _)| *k == at)
-                && ![&tba, &v].iter().any(|x| super::eval::py_eq(old, x))
+                && ![&tba, &entry].iter().any(|x| super::eval::py_eq(old, x))
             {
                 value_error("collision");
             }
-            put(&mut smat, at, v.clone());
-            i += 1;
+            put(&mut smat, at, entry);
         }
     }
     sparse([Obj::Int(rows.into()), Obj::Int(cols.into())], smat)
