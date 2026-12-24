@@ -143,7 +143,7 @@ fn complex_sqf(f: &[El], k: &Dom, o: &Isolate, blackbox: bool) -> Obj {
 }
 
 /// The functions of one polynomial.
-fn call(name: &str, f: &[El], k: &Dom, mut args: Args) -> Obj {
+pub(super) fn call(name: &str, f: &[El], k: &Dom, mut args: Args) -> Obj {
     let zz = || {
         if !k.is_zz() {
             not_ported(format!("{name} over another domain than ZZ"));

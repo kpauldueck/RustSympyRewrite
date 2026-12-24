@@ -337,5 +337,6 @@ pub(crate) static AREA: super::areas::Area = super::areas::Area {
         Some(v.into_iter().any(|e| super::eval::py_eq(&Obj::Expr(e), x)))
     },
     iterate: |o| Some(exprs(basis_of(o)?.items())),
+    len: |o| Some(basis_of(o)?.basis.len()),
     ..super::areas::Area::NONE
 };

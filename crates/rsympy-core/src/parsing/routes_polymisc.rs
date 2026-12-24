@@ -100,8 +100,30 @@ const DEFAULTS: [(&str, &str); 12] = [
     ("GROEBNER", "buchberger"),
 ];
 
+/// `polyconfig.query(key)`.
+fn query(key: &Obj) -> Obj {
+    let Obj::Str(key) = key else {
+        not_ported("a key of polyconfig that is no string");
+    };
+    rsympy_poly::config::query(|c| match key.to_uppercase().as_str() {
+        "USE_COLLINS_RESULTANT" => Obj::Bool(c.use_collins_resultant),
+        "USE_SIMPLIFY_GCD" => Obj::Bool(c.use_simplify_gcd),
+        "USE_HEU_GCD" => Obj::Bool(c.use_heu_gcd),
+        "USE_IRREDUCIBLE_IN_FACTOR" => Obj::Bool(c.use_irreducible_in_factor),
+        "USE_CYCLOTOMIC_FACTOR" => Obj::Bool(c.use_cyclotomic_factor),
+        "EEZ_RESTART_IF_NEEDED" => Obj::Bool(c.eez_restart_if_needed),
+        "EEZ_NUMBER_OF_CONFIGS" => Obj::Int(Int::from(c.eez_number_of_configs as i64)),
+        "EEZ_NUMBER_OF_TRIES" => Obj::Int(Int::from(c.eez_number_of_tries as i64)),
+        "EEZ_MODULUS_STEP" => Obj::Int(Int::from(c.eez_modulus_step)),
+        "GF_IRRED_METHOD" => Obj::str(&c.gf_irred_method),
+        "GF_FACTOR_METHOD" => Obj::str(&c.gf_factor_method),
+        "GROEBNER" => Obj::str(&c.groebner),
+        _ => Obj::None,
+    })
+}
+
 /// `polyconfig.setup(key, value)`.
-fn setup(key: &Obj, value: Option<Obj>) {
+pub(super) fn setup(key: &Obj, value: Option<Obj>) {
     let Obj::Str(key) = key else {
         not_ported("a key of polyconfig that is no string");
     };
@@ -184,6 +206,13 @@ fn congruence(name: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("a congruence with a modulus that is not positive");
             }
             solutions(ok(modular::linear_congruence(&a, &b, &m)))
+        }
+        "_raise_mod_power" => {
+            let [x, s, p, f] = args.bind(["x", "s", "p", "f"], 4);
+            let (x, p, f) = (whole(x), prime(p), coefficients(f));
+            let s = u64::try_from(small(&s.expect("required")))
+                .unwrap_or_else(|_| not_ported("a power that is not positive"));
+            solutions(ok(modular::raise_mod_power(&x, s, &p, &f)))
         }
         "csolve_prime" => {
             let [f, p, e] = args.bind(["f", "p", "e"], 2);
@@ -344,6 +373,16 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "polyconfig.setup" => {
             let [key, value] = args.bind(["key", "value"], 1);
             setup(&key.expect("required"), given(value));
+            Obj::None
+        }
+        "polyconfig.query" => {
+            let [key] = args.bind(["key"], 1);
+            query(&key.expect("required"))
+        }
+        // (the settings from the environment, which has none)
+        "polyconfig.configure" => {
+            args.bind::<0>([], 0);
+            rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
             Obj::None
         }
         "polyutils._analyze_gens" => {

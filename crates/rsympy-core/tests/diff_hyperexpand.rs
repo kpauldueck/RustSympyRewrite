@@ -6,6 +6,7 @@ use common::{Value, Vector};
 use rsympy_core::py::PyDict;
 use rsympy_core::simplify::hyperexpand::formula::{
     Formula, FormulaCollection, Match, MeijerFormulaCollection, detect_3113, detect_uppergamma,
+    find_instantiations,
 };
 use rsympy_core::simplify::hyperexpand::functions::{
     Buckets, Counts, GFunction, HyperFunction, mod1,
@@ -288,7 +289,7 @@ fn vectors() {
             "instantiations" => {
                 let c = FormulaCollection::new();
                 let e = &c.formulae[entry_index(&c, &hyper(a(0)))];
-                let all = e.find_instantiations(&hyper(a(1)));
+                let all = find_instantiations(&e.symbols, &e.func, &hyper(a(1)));
                 let one = |r: PyDict<Expr, Expr>| {
                     let item = |(k, v): (Expr, Expr)| pair(Value::Expr(named(&k)), Value::Expr(v));
                     Value::List(r.into_iter().map(item).collect())

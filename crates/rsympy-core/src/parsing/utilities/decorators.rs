@@ -71,6 +71,18 @@ def assoc_recurrence_memo(base_seq):
     return decorator
 ";
 
+const CONSERVE: &str = "\
+def conserve_mpmath_dps(func):
+    @wraps(func)
+    def func_wrapper(*args, **kwargs):
+        dps = mp.dps
+        try:
+            return func(*args, **kwargs)
+        finally:
+            mp.dps = dps
+    return func_wrapper
+";
+
 /// Calls the function with this source.
 fn run(source: &str, args: Vec<Obj>) -> Obj {
     let sympy = [
@@ -80,7 +92,9 @@ fn run(source: &str, args: Vec<Obj>) -> Obj {
         ("wraps", Native::WRAPS, false),
     ];
     let names = sympy.map(|(name, path, class)| (name.to_string(), dispatch::object(path, class)));
-    let f = Obj::Lambda(pyrun::function(source, names.to_vec()));
+    let mut names = names.to_vec();
+    names.push(("mp".to_string(), super::super::core::mpctx::context()));
+    let f = Obj::Lambda(pyrun::function(source, names));
     dispatch::call(&f, args, vec![])
 }
 
@@ -99,10 +113,62 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "decorator.threaded" => run(THREADED, vec![one("func"), Obj::Bool(true)]),
         "decorator.xthreaded" => run(THREADED, vec![one("func"), Obj::Bool(false)]),
-        // (no function here leaves another precision)
-        "decorator.conserve_mpmath_dps" => one("func"),
+        "decorator.conserve_mpmath_dps" => run(CONSERVE, vec![one("func")]),
+        // rsympy gives no warnings, so what is deprecated is as it was
+        "decorator.deprecated" => {
+            let f = pyrun::function("lambda decorated: decorated", vec![]);
+            Obj::Lambda(f)
+        }
+        "exceptions.sympy_deprecation_warning" => Obj::None,
+        "timeutils.timed" => {
+            let [func, _, limit] = args.bind(["func", "setup", "limit"], 1);
+            let func = func.expect("required");
+            let limit = match limit {
+                None | Some(Obj::None) => i64::MAX,
+                Some(Obj::Int(n)) if n.as_i64().is_some() => n.as_i64().expect("just seen"),
+                Some(_) => crate::error::not_ported("timed with this limit"),
+            };
+            timed(&func, limit)
+        }
         "memoization.recurrence_memo" => run(RECURRENCE, vec![one("initial")]),
         "memoization.assoc_recurrence_memo" => run(ASSOC_RECURRENCE, vec![one("base_seq")]),
         _ => return Err(args),
     })
+}
+
+/// `timed(func, limit=limit)`.
+fn timed(func: &Obj, limit: i64) -> Obj {
+    if matches!(func, Obj::Str(_)) {
+        crate::error::not_ported("timed of source code");
+    }
+    let timeit = |number: i64| {
+        let start = std::time::Instant::now();
+        for _ in 0..number {
+            dispatch::call(func, vec![], vec![]);
+        }
+        start.elapsed().as_secs_f64()
+    };
+    let mut number = 1;
+    for _ in 1..10 {
+        if timeit(number) >= 0.2 || number >= limit {
+            break;
+        }
+        number *= 10;
+    }
+    let best = (0..3).map(|_| timeit(number)).fold(f64::INFINITY, f64::min);
+    let time = best / number as f64;
+    let order = match time > 0.0 {
+        true => (-(time.log10().floor() as i64).div_euclid(3)).min(3),
+        false => 3,
+    };
+    let Ok(order) = usize::try_from(order) else {
+        crate::error::not_ported("timed of a function that takes so long");
+    };
+    let (scale, unit) = [(1e0, "s"), (1e3, "ms"), (1e6, "\u{3bc}s"), (1e9, "ns")][order];
+    Obj::tuple(vec![
+        Obj::Int(number.into()),
+        Obj::Float(time),
+        Obj::Float(time * scale),
+        Obj::str(unit),
+    ])
 }

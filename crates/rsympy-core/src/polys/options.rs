@@ -294,6 +294,9 @@ pub fn domain(v: &Obj) -> Dom {
         Obj::Ring(r) => return Dom::Poly(r.clone()),
         Obj::Field(r) => return Dom::Frac(r.clone()),
         Obj::Str(t) => t.to_string(),
+        Obj::Inst(i) if i.class.path().starts_with("sympy.polys.domains.") => {
+            not_ported(format!("the domain {}", i.class.path()))
+        }
         v => option_error(formatted("expected a valid domain specification, got", v)),
     };
     let bad =

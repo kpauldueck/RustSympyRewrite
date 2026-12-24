@@ -119,6 +119,7 @@ fn classes(o: &Obj) -> Vec<String> {
     match o {
         Obj::Inst(i) => i.class.mro().map(short).collect(),
         Obj::Py(p) => ObjClass::of_path(p.class()).mro().map(short).collect(),
+        Obj::Entry(e) if e.kind == NsKind::Type => vec!["type".to_string()],
         o => vec![short(&type_name(o))],
     }
 }
@@ -153,12 +154,24 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
     // (these have methods of their own in some printers)
     let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
     let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
-    if !python || is_basic(i) || classes(o).iter().any(|c| own(c)) {
+    // (it has a `_sympystr`: see [`context_set`])
+    if !python || i.path() == CONTEXT || is_basic(i) || classes(o).iter().any(|c| own(c)) {
         return None;
     }
     let base = i.base();
     match base {
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) => Some(base),
+        _ => None,
+    }
+}
+
+const CONTEXT: &str = "sympy.assumptions.assume.AssumptionsContext";
+
+/// The set that the printers without a method for an `AssumptionsContext`
+/// print in its place.
+pub(super) fn context_set(o: &Obj) -> Option<super::Obj> {
+    match o {
+        Obj::Inst(i) if i.path() == CONTEXT => Some(super::obj_from_py(&i.base())),
         _ => None,
     }
 }
@@ -183,13 +196,13 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")
         }
+        // (a member of an Enum)
+        Obj::Entry(e) if e.target.contains("TransitiveSubgroups.") => {
+            e.target["sympy.combinatorics.galois.".len()..].to_string()
+        }
         Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")
-        }
-        // (a member of an Enum)
-        Obj::Entry(e) if e.target.starts_with("sympy.combinatorics.galois.S") => {
-            e.target["sympy.combinatorics.galois.".len()..].to_string()
         }
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),

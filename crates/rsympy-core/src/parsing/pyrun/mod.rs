@@ -26,7 +26,7 @@ pub(super) mod warns;
 
 pub(crate) use classes::singleton;
 pub(crate) use multidispatch::own_case;
-pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
+pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_method};
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -69,6 +69,7 @@ pub(crate) static AREA: Area = Area {
 pub(crate) fn reset() {
     classes::reset();
     multidispatch::reset();
+    predicates::reset();
 }
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
@@ -591,6 +592,35 @@ impl Function {
         found.map(|(_, v)| v.clone())
     }
 
+    /// The docstring as the compiler keeps it: without the spaces that all
+    /// lines after the first start with.
+    pub fn docstring(&self) -> Option<String> {
+        let Body::Block(body) = &self.body else {
+            return None;
+        };
+        let first = body.first()?.borrow();
+        if first.kind != Kind::ExprStmt {
+            return None;
+        }
+        let value = first.child("value");
+        let value = value.borrow();
+        let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
+            return None;
+        };
+        let margin = (text.split('\n').skip(1))
+            .filter(|l| !l.trim_start_matches(' ').is_empty())
+            .map(|l| l.len() - l.trim_start_matches(' ').len())
+            .min()
+            .unwrap_or(0);
+        let mut lines = text.split('\n');
+        let mut out = lines.next()?.trim_start_matches(' ').to_string();
+        for l in lines {
+            out.push('\n');
+            out.push_str(l.get(margin..).unwrap_or(""));
+        }
+        Some(out)
+    }
+
     /// How many positional arguments it needs and how many more it takes;
     /// None with `*args`.
     pub fn argument_counts(&self) -> Option<(usize, usize)> {
@@ -779,7 +809,10 @@ impl Scope {
         let own = names.iter().find(|(n, _)| n == name);
         match own {
             Some((_, v)) => Some(v.clone()),
-            None if self.star.get() => namespace::default_global_obj(name),
+            // (`parse_expr` puts `Max` and `Min` in the place of these two)
+            None if self.star.get() && !matches!(name, "max" | "min") => {
+                namespace::default_global_obj(name)
+            }
             None => None,
         }
     }
@@ -1754,9 +1787,25 @@ impl Code {
                 classes::set_attribute(&o, node.get("attr").str().expect("Attribute.attr"), v);
             }
             Kind::Subscript => {
-                let o = self.eval(&node.child("value"));
+                let value = node.child("value");
+                let (o, row_of) = if ast::kind(&value) == Kind::Subscript {
+                    let value = value.borrow();
+                    let whole = self.eval(&value.child("value"));
+                    let row = self.eval(&value.child("slice"));
+                    let o = eval::subscript(&whole, &row);
+                    (
+                        o,
+                        super::domainmatrix::gives_rows(&whole).then_some((whole, row)),
+                    )
+                } else {
+                    (self.eval(&value), None)
+                };
                 let index = self.eval(&node.child("slice"));
                 methods::set_item(&o, &index, v);
+                if let Some((whole, row)) = row_of {
+                    // (a row of these is made from the matrix when asked for)
+                    methods::set_item(&whole, &row, o);
+                }
             }
             k => not_ported(format!("assignment to {}", k.name())),
         }
@@ -1790,7 +1839,13 @@ impl Code {
                 l.borrow_mut().extend(more);
                 old.clone()
             }
-            // (matrices have no operators of this kind)
+            // (neither matrices nor the words of a free group have
+            // operators of this kind)
+            (Obj::Inst(_), _)
+                if crate::parsing::objects::is_word(&old) || !changes_itself(&old, op) =>
+            {
+                eval::binop(op, &old, &v)
+            }
             (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
@@ -1821,6 +1876,16 @@ impl Code {
                 let o = self.eval(&node.child("value"));
                 let index = self.eval(&node.child("slice"));
                 methods::delete_item(&o, &index);
+            }
+            Kind::Attribute => {
+                let o = self.eval(&node.child("value"));
+                let name = node.get("attr").str().expect("Attribute.attr");
+                match &o {
+                    Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+                        predicates::delete_q_attribute(name);
+                    }
+                    o => not_ported(format!("deleting an attribute of a {}", type_name(o))),
+                }
             }
             k => not_ported(format!("deleting {}", k.name())),
         }
@@ -1899,22 +1964,39 @@ impl Code {
             }
             return m.run(|| self.with(rest, body));
         }
-        if name.is_some() || !args.kw.is_empty() {
+        let Args { pos: args, kw, .. } = args;
+        if name.is_some() || !kw.is_empty() && manager.target != "sympy.polys.polyconfig.using" {
             not_ported("this with statement");
         }
-        let args = args.pos;
         let flag = || args.first().is_none_or(Obj::truthy);
-        let run = || self.with(rest, body);
+        let mut run = || self.with(rest, body);
         match manager.target {
             "sympy.assumptions.assume.assuming" => {
                 let facts = args.iter().map(eval::sympify_expr).collect();
-                crate::assumptions::assuming(facts, run)
+                let look = crate::parsing::objects::global_context;
+                let flow = crate::assumptions::assuming(facts, || {
+                    look();
+                    run()
+                });
+                look();
+                flow
             }
             "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
             "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
             "sympy.core.parameters._exp_is_pow" => crate::ctx::with_exp_is_pow(flag(), run),
             "sympy.matrices.utilities.dotprodsimp" => {
                 crate::matrices::simp::with_dotprodsimp(Some(flag()), run)
+            }
+            "sympy.polys.polyconfig.using" if args.is_empty() => {
+                for (k, v) in &kw {
+                    super::routes_polymisc::setup(&Obj::str(k), Some(v.clone()));
+                }
+                let flow = run();
+                // (not after an error)
+                for (k, _) in &kw {
+                    super::routes_polymisc::setup(&Obj::str(k), None);
+                }
+                flow
             }
             "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
                 Ok(_) => raise(ErrorKind::Failed, "DID NOT RAISE"),
@@ -1991,6 +2073,18 @@ impl Code {
     }
 }
 
+/// Whether the class of `o` may have the method of `o op= x`.
+fn changes_itself(o: &Obj, op: Kind) -> bool {
+    let name = format!("__i{}__", classes::operator_name(op));
+    match o {
+        Obj::Inst(i) => {
+            let path = i.path();
+            !super::members::is_known(path) || super::members::owner(path, &name).is_some()
+        }
+        _ => true,
+    }
+}
+
 /// The exceptions of a Python class: its [`ErrorKind`].
 fn exception_class(o: &Obj) -> Option<ErrorKind> {
     match o {
@@ -2039,6 +2133,9 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
     }
     match exception_class(class) {
         Some(kind) => e.kind.is_subclass_of(kind),
+        None if !class.is_type() => {
+            type_error("catching classes that do not inherit from BaseException is not allowed")
+        }
         None => not_ported("except with this class"),
     }
 }
@@ -2048,7 +2145,7 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
 
 /// The items of an object, taken one by one: a list that the loop's body
 /// changes gives what it then holds.
-fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
+pub(crate) fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
     match o {
         Obj::List(l) => {
             let (l, mut i) = (l.clone(), 0);

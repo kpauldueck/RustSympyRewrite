@@ -235,6 +235,8 @@ pub fn reset() {
     crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
     crate::parsing::instance::reset();
+    crate::combinatorics::coset::set_max_stack(100);
+    set_print_cyclic(None);
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
     crate::physics::vector::functions::reset();

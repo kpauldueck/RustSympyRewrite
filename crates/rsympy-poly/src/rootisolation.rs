@@ -201,7 +201,7 @@ fn mobius_from_interval(s: &Rational, t: &Rational) -> Mobius {
 }
 
 /// `_mobius_to_interval(M, field)`.
-fn mobius_to_interval([a, b, c, d]: &Mobius) -> Pair {
+pub fn mobius_to_interval([a, b, c, d]: &Mobius) -> Pair {
     let (s, t) = (quotient(a, c), quotient(b, d));
     if s <= t { (s, t) } else { (t, s) }
 }
@@ -256,7 +256,7 @@ fn to_unit_interval(f: &[El]) -> Dup {
 
 /// `dup_step_refine_real_root(f, M, K, fast)`: one step of positive real
 /// root refinement.
-fn step_refine(mut f: Dup, mut m: Mobius, fast: bool) -> (Dup, Mobius) {
+pub fn step_refine(mut f: Dup, mut m: Mobius, fast: bool) -> (Dup, Mobius) {
     if m[0] == m[1] && m[2] == m[3] {
         return (f, m);
     }
@@ -418,10 +418,10 @@ impl Isolate {
     }
 }
 
-type Root = (Dup, Mobius);
+pub type Root = (Dup, Mobius);
 
 /// `dup_inner_isolate_real_roots(f, K, eps, fast)`: the positive roots.
-fn inner_isolate_real_roots(f: Dup, o: &Isolate) -> Vec<Root> {
+pub fn inner_isolate_real_roots(f: Dup, o: &Isolate) -> Vec<Root> {
     let refine = Refine {
         eps: o.eps.clone(),
         fast: o.fast,
@@ -491,7 +491,7 @@ fn inner_isolate_real_roots(f: Dup, o: &Isolate) -> Vec<Root> {
 }
 
 /// The interval of a root of `f(x)`, or of `f(-x)` (`negative`).
-fn interval(m: &Mobius, negative: bool) -> Pair {
+pub fn interval(m: &Mobius, negative: bool) -> Pair {
     let (u, v) = mobius_to_interval(m);
     if negative { (-&v, -&u) } else { (u, v) }
 }
@@ -520,7 +520,7 @@ fn interval_ends([a, b, c, d]: &Mobius, negative: bool) -> [(Int, Int); 2] {
 
 /// `dup_inner_isolate_positive_roots(f, K, ...)`, and the negative ones as
 /// the positive roots of `f(-x)`.
-fn inner_isolate(f: &[El], o: &Isolate, negative: bool) -> Vec<Root> {
+pub fn inner_isolate(f: &[El], o: &Isolate, negative: bool) -> Vec<Root> {
     if negative && o.inf.as_ref().is_some_and(|x| x.signum() >= 0)
         || !negative && o.sup.as_ref().is_some_and(Rational::is_negative)
     {

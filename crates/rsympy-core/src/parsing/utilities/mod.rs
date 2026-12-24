@@ -45,6 +45,9 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     | "decorator.threaded"
     | "decorator.xthreaded"
     | "decorator.conserve_mpmath_dps"
+    | "decorator.deprecated"
+    | "exceptions.sympy_deprecation_warning"
+    | "timeutils.timed"
     | "memoization.recurrence_memo"
     | "memoization.assoc_recurrence_memo" = target
     {

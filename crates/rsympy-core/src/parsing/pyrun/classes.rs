@@ -753,6 +753,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
+                    None if name == "__doc__" && f.source.is_none() => {
+                        f.docstring().map_or(Obj::None, |s| Obj::str(&s))
+                    }
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))
                     }
@@ -851,19 +854,12 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        o if crate::parsing::core::mpctx::set_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             predicates::set_q_attribute(name, v);
         }
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
-        Obj::Entry(e)
-            if e.target == "sympy.combinatorics.permutations.Permutation"
-                && name == "print_cyclic" =>
-        {
-            crate::ctx::set_print_cyclic(match v {
-                Obj::None => None,
-                v => Some(v.truthy()),
-            });
-        }
+        o if crate::parsing::objects::set_shared_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
             functions::set_time(v);
         }

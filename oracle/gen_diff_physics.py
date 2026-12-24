@@ -29,7 +29,7 @@ from exprenc import fresh_state, value, write  # noqa: E402
 from physics_programs import AREAS  # noqa: E402
 
 COUNT = 60
-# what takes SymPy longer is left out
+# what takes SymPy longer (time of the CPU) is left out
 SECONDS = 4
 
 
@@ -108,20 +108,22 @@ def run(body, known):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             exec(source, names)  # noqa: S102
-            signal.alarm(SECONDS)
+            signal.setitimer(signal.ITIMER_PROF, SECONDS)
             vec["out"] = show(names["f"]())
     except Slow:
         return None
     except Exception as exc:  # noqa: BLE001: the exception is the answer
         vec["out"] = {"error": type(exc).__name__}
-        vec["params"]["message"] = str(exc)[:200]
+        # (the order of a set, or of the sides of a relation, may change)
+        if not any(w in str(exc) for w in ("{", "truth value")):
+            vec["params"]["message"] = str(exc)[:200]
     finally:
-        signal.alarm(0)
+        signal.setitimer(signal.ITIMER_PROF, 0)
     return vec
 
 
 def main():
-    signal.signal(signal.SIGALRM, slow)
+    signal.signal(signal.SIGPROF, slow)
     vectors, seen = [], set()
     only = sys.argv[1:]
     for name, (modules, programs) in AREAS.items():

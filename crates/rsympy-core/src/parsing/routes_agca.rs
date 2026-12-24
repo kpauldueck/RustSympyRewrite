@@ -1614,6 +1614,9 @@ pub(super) fn text(o: &Obj) -> Option<String> {
         );
         return Some(format!("DMF(({p}, {q}), {})", domains::name(&f.dom)));
     }
+    if let Some(a) = super::anp::as_anp(o) {
+        return Some(super::anp::repr(a));
+    }
     if let Obj::Dmp(p) = o {
         let rep = domains::nested_repr(&p.dom, &p.rep);
         return Some(format!("DMP_Python({rep}, {})", domains::name(&p.dom)));

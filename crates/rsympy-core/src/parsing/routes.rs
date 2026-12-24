@@ -1711,6 +1711,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Tuple(_)
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
+            Obj::Iter(_) => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
             o @ Obj::Elem(_) if type_name(&o) == "PolyElement" => {
                 super::dispatch::object("sympy.polys.rings.PolyElement", true)
@@ -1720,6 +1721,13 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             o @ Obj::Elem(_) if type_name(&o) == "PythonMPQ" => {
                 super::dispatch::object("sympy.external.pythonmpq.PythonMPQ", true)
+            }
+            o @ Obj::Elem(_) if type_name(&o) == "ANP" => {
+                super::dispatch::object("sympy.polys.polyclasses.ANP", true)
+            }
+            o @ Obj::Elem(_) if type_name(&o).starts_with("Gaussian") => {
+                let path = format!("sympy.polys.domains.gaussiandomains.{}", type_name(&o));
+                super::dispatch::object(&path, true)
             }
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
@@ -1900,6 +1908,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 Obj::Float(x)
             }
+            Obj::Elem(e) if name == "float" && matches!(e.1, rsympy_poly::El::Real(_)) => {
+                let x = super::eval::getattr(&Obj::Elem(e), "real");
+                Obj::Float(super::core::mpnum::py_float(&x).expect("an mpf"))
+            }
             Obj::Str(s) if name == "float" => Obj::Float(super::lambdify::float_of_str(&s)),
             o if name == "float"
                 && let Some(q) = super::polyobj::rational(&o) =>
@@ -2007,11 +2019,18 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let (sep, end) = (word("sep", " "), word("end", "\n"));
             args.take("flush");
+            let file = given(args.take("file"));
             args.no_more_keywords();
             let items: Vec<String> = (args.pos.iter())
                 .map(|o| super::pyrun::text(o, "str"))
                 .collect();
-            super::pyrun::print(&(items.join(&sep) + &end));
+            let text = items.join(&sep) + &end;
+            match &file {
+                None => super::pyrun::print(&text),
+                Some(f) => {
+                    dispatch::method(f, "write", vec![Obj::str(&text)], vec![]);
+                }
+            }
             Obj::None
         }
         "sorted" => {
