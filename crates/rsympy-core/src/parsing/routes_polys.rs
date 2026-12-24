@@ -401,7 +401,11 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
                     .into_iter()
                     .map(|d| {
                         if d < 0 {
-                            not_ported("the degree list of zero");
+                            // Integer(float('-inf'))
+                            raise(
+                                ErrorKind::OverflowError,
+                                "cannot convert float infinity to integer",
+                            );
                         }
                         x(Expr::integer(d))
                     })

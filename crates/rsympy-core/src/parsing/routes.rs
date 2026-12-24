@@ -1448,6 +1448,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
+            Obj::Elem(ref e) if let rsympy_poly::El::Rat(q) = &e.1 => {
+                Obj::Int(super::poly_dense::truncated(q))
+            }
             o => not_ported(format!("int() of a {}", type_name(&o))),
         },
         "float" | "complex" => match one(&args) {
@@ -1460,6 +1463,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
+            Obj::Elem(ref e)
+                if name == "float"
+                    && let rsympy_poly::El::Rat(q) = &e.1 =>
+            {
+                Obj::Float(q.to_f64())
+            }
             o => not_ported(format!("{name}() of a {}", type_name(&o))),
         },
         "round" => {

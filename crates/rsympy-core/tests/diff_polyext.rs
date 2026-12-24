@@ -35,6 +35,15 @@ fn perform(v: &Json) -> Obj {
             let me = args.remove(0);
             dispatch::call(&me, args, keywords)
         }
+        _ if f.len() > 1 && f.starts_with(['*', '%']) && f != "**" => {
+            let items = dispatch::call(&dispatch::object(&f[1..], false), args, keywords);
+            let items = dispatch::iterate(&items);
+            if f.starts_with('*') {
+                Obj::list(items)
+            } else {
+                Obj::Set(std::rc::Rc::new(items))
+            }
+        }
         _ if let Some(name) = f.strip_prefix('@') => dispatch::attribute(&args[0], name),
         ("neg", _) => dispatch::unary("-", &args[0]),
         ("+" | "-" | "*" | "/" | "**" | "//" | "%" | "==", _) => {

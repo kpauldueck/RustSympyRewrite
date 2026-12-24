@@ -737,6 +737,16 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         // One more than the test took if that was all, to see whether it goes
         // on. (If the test stopped before the end, SymPy did not compute the
         // next item, which can take very long.)
+        // (the item after the last one raised in SymPy)
+        (Obj::Iter(it), Some(taken)) if ev["r"].get("error").is_some() => {
+            let items = (0..taken.len()).map_while(|_| it.next()).collect();
+            let items = encode(&Obj::list(items))["list"].clone();
+            return match catch(|| it.next()) {
+                Err(e) if e.kind == ErrorKind::NotPortedYet => unported(&e.message),
+                Err(e) => json!({"iter": items, "done": false, "error": e.kind.python_name()}),
+                Ok(o) => json!({"iter": items, "done": o.is_none()}),
+            };
+        }
         (Obj::Iter(it), Some(taken)) => {
             let more = usize::from(ev["r"]["done"] == json!(true));
             let n = taken.len() + more;

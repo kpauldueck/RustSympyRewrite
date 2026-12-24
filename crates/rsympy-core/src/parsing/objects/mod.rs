@@ -100,6 +100,7 @@ pub(super) fn known(path: &str) -> bool {
         || path == super::routes_monomials::MONOMIAL
         || super::routes_sdm::known(path)
         || super::routes_polyoptions::known(path)
+        || super::routes_resultants::known(path)
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
         || super::routes_integrals::known_object(path)
