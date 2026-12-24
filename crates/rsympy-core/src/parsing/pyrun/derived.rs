@@ -30,6 +30,7 @@ const EXPR: &str = "sympy.core.expr.Expr";
 const TOKEN: &str = "sympy.codegen.ast.Token";
 const STRING: &str = "sympy.codegen.ast.String";
 const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
+const BOOLEAN: &str = "sympy.logic.boolalg.Boolean";
 pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
@@ -108,7 +109,7 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
     match target {
         TOKEN | STRING => Some(new_token(target, &c, class, args)),
         // (what Boolean's class gives: Basic.__new__)
-        PREDICATE => Some(Obj::Inst(Instance::of(
+        PREDICATE | BOOLEAN => Some(Obj::Inst(Instance::of(
             class.clone(),
             Obj::tuple(std::mem::take(&mut args.pos)),
             vec![],

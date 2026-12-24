@@ -389,7 +389,7 @@ fn set_labels(series: &[V], labels: &V, rendering_kw: &V) {
 }
 
 /// `plot_factory(*series, **kwargs)`.
-fn plot_factory(series: Vec<Obj>, mut kw: Keywords) -> V {
+pub(super) fn plot_factory(series: Vec<Obj>, mut kw: Keywords) -> V {
     let backend = pop(&mut kw, "backend", || v("default"));
     let name = match &backend.0 {
         Obj::Str(name) => match &**name {

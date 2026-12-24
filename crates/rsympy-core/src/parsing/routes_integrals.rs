@@ -178,6 +178,11 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         .or_else(|| risch::object_eq(a, b))
 }
 
+/// `str(o)` for an operator of `hyperexpand`.
+pub(super) fn operator_text(i: &crate::parsing::instance::Instance) -> Option<String> {
+    hyper::objects::text(i)
+}
+
 /// Whether objects of the class `path` can be read from a recording.
 pub(super) fn known_object(path: &str) -> bool {
     let rule = path.strip_prefix("sympy.integrals.manualintegrate.");

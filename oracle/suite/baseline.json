@@ -237,7 +237,7 @@
   ],
   "core/tests/test_arit.py": [
     99,
-    4993
+    4994
   ],
   "core/tests/test_assumptions.py": [
     78,
@@ -280,8 +280,8 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    57,
-    2211
+    58,
+    2217
   ],
   "core/tests/test_expand.py": [
     16,
@@ -476,8 +476,8 @@
     14119
   ],
   "functions/special/tests/test_bessel.py": [
-    30,
-    2618
+    31,
+    2619
   ],
   "functions/special/tests/test_beta_functions.py": [
     3,
@@ -1704,12 +1704,12 @@
     250
   ],
   "printing/pretty/tests/test_pretty.py": [
-    148,
-    2857
+    152,
+    2875
   ],
   "printing/tests/test_c.py": [
-    47,
-    1048
+    49,
+    1053
   ],
   "printing/tests/test_codeprinter.py": [
     3,
@@ -1724,8 +1724,8 @@
     13
   ],
   "printing/tests/test_cxx.py": [
-    6,
-    40
+    8,
+    58
   ],
   "printing/tests/test_dot.py": [
     10,
@@ -1733,7 +1733,7 @@
   ],
   "printing/tests/test_fortran.py": [
     42,
-    612
+    613
   ],
   "printing/tests/test_glsl.py": [
     37,
@@ -1744,8 +1744,8 @@
     2
   ],
   "printing/tests/test_jax.py": [
-    5,
-    18
+    6,
+    20
   ],
   "printing/tests/test_jscode.py": [
     25,
@@ -1756,32 +1756,32 @@
     412
   ],
   "printing/tests/test_lambdarepr.py": [
-    9,
-    108
+    10,
+    109
   ],
   "printing/tests/test_latex.py": [
-    162,
-    3546
+    163,
+    3547
   ],
   "printing/tests/test_maple.py": [
     35,
     371
   ],
   "printing/tests/test_mathematica.py": [
-    15,
-    256
+    16,
+    260
   ],
   "printing/tests/test_mathml.py": [
     109,
     1031
   ],
   "printing/tests/test_numpy.py": [
-    5,
-    43
+    6,
+    51
   ],
   "printing/tests/test_octave.py": [
-    41,
-    634
+    42,
+    635
   ],
   "printing/tests/test_precedence.py": [
     14,
@@ -1792,16 +1792,16 @@
     4
   ],
   "printing/tests/test_pycode.py": [
-    20,
-    302
+    23,
+    321
   ],
   "printing/tests/test_python.py": [
     11,
     165
   ],
   "printing/tests/test_rcode.py": [
-    31,
-    318
+    33,
+    321
   ],
   "printing/tests/test_repr.py": [
     44,
@@ -1812,8 +1812,8 @@
     296
   ],
   "printing/tests/test_smtlib.py": [
-    15,
-    212
+    16,
+    219
   ],
   "printing/tests/test_str.py": [
     107,
@@ -2072,8 +2072,8 @@
     215
   ],
   "stats/tests/test_continuous_rv.py": [
-    84,
-    5474
+    85,
+    5524
   ],
   "stats/tests/test_discrete_rv.py": [
     17,
@@ -2108,8 +2108,8 @@
     416
   ],
   "stats/tests/test_stochastic_process.py": [
-    6,
-    1801
+    7,
+    1807
   ],
   "stats/tests/test_symbolic_multivariate.py": [
     3,
@@ -2121,7 +2121,7 @@
   ],
   "strategies/branch/tests/test_core.py": [
     9,
-    37
+    38
   ],
   "strategies/branch/tests/test_tools.py": [
     2,
@@ -2133,7 +2133,7 @@
   ],
   "strategies/tests/test_core.py": [
     9,
-    33
+    34
   ],
   "strategies/tests/test_rl.py": [
     9,
@@ -2344,7 +2344,7 @@
     92
   ],
   "vector/tests/test_vector.py": [
-    15,
-    432
+    16,
+    434
   ]
 }

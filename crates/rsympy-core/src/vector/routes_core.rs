@@ -301,6 +301,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "functions.matrix_to_vector" => {
             let [m, sys] = args.bind(["matrix", "system"], 2);
+            let m = m.map(|m| expr(sympify_expr(&m)));
             let m = basic(m, "matrix_to_vector");
             if !matrix::is_matrix(&m) {
                 not_ported(format!("matrix_to_vector of a {}", m.class_name()));

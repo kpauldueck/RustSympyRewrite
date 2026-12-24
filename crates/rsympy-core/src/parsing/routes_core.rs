@@ -501,7 +501,7 @@ fn mpf(x: &rsympy_mpf::Mpf) -> Obj {
     let parts = [
         Obj::Int(Int::from(i64::from(x.sign))),
         Obj::Int(x.man.clone()),
-        Obj::Int(Int::from(x.exp)),
+        Obj::Int(x.exp.clone()),
         Obj::Int(Int::from(x.bc)),
     ];
     Obj::tuple(parts.to_vec())

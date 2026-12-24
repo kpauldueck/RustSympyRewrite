@@ -2,7 +2,9 @@
 
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::dispatch::iterate;
-use rsympy_core::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_error};
+use rsympy_core::parsing::eval::{
+    Args, basic_class, sympify, sympify_expr, sympify_strict, type_error,
+};
 use rsympy_core::parsing::matobj;
 use std::cell::RefCell;
 
@@ -263,11 +265,13 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         "_masked" => {
             let f = first(&mut args, "f");
             args.no_more_keywords();
-            let is_abs = |o: &Obj| matches!(o, Obj::Entry(e) if e.target.ends_with(".Abs"));
-            if !args.pos.iter().all(is_abs) {
-                not_ported("_masked with other classes than Abs");
-            }
-            let (f, mask) = masked(&sympify_expr(&f), &[Pattern::Class(C::Abs)]);
+            let class = |o: &Obj| match o {
+                Obj::Entry(e) => basic_class(e).map(Pattern::Class),
+                _ => None,
+            };
+            let types: Option<Vec<Pattern>> = args.pos.iter().map(class).collect();
+            let types = types.unwrap_or_else(|| not_ported("_masked with these atoms"));
+            let (f, mask) = masked(&sympify_expr(&f), &types);
             let mask = Obj::list(mask.into_iter().map(pair).collect());
             Obj::tuple(vec![Obj::Expr(f), mask])
         }

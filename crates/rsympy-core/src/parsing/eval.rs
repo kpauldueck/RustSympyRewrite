@@ -61,11 +61,7 @@ pub fn compile_expression(e: N) -> Compiled {
     if super::ast::kind(&body) == Kind::Starred {
         raise(ErrorKind::SyntaxError, "can't use starred expression here");
     }
-    let mut unported = None;
-    check(&body, &mut unported);
-    if let Some(what) = unported {
-        not_ported(format!("evaluating Python code with {what}"));
-    }
+    check(&body);
     Compiled(body)
 }
 
@@ -112,29 +108,16 @@ impl Names for Namespace {
     }
 }
 
-/// The compiler's own errors, and the first construct the evaluator
-/// cannot run. An error anywhere in the code wins, as it does in Python,
-/// where nothing runs until everything compiles.
-fn check(n: &N, unported: &mut Option<&'static str>) {
+/// The compiler's own errors: nothing runs until everything compiles.
+fn check(n: &N) {
     let node = n.borrow();
-    let mut skip = |what| {
-        unported.get_or_insert(what);
-    };
     match node.kind {
         Kind::Await | Kind::Yield | Kind::YieldFrom => raise(
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
-        Kind::Lambda if yields(&node.child("body")) => {
-            // Its body is a function's, where other rules apply.
-            skip("a lambda that yields");
-            return;
-        }
-        Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Comprehension if !assignable(&node.child("target")) => raise(
-            ErrorKind::ValueError,
-            "expression must have Store context but has Load instead",
-        ),
+        // Its body is a function's, where other rules apply.
+        Kind::Lambda => return,
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -156,37 +139,15 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
     }
     for f in &node.fields {
         match f {
-            V::Node(c) => check(c, unported),
+            V::Node(c) => check(c),
             V::List(items) => {
                 for c in items.iter().filter_map(V::node) {
-                    check(c, unported);
+                    check(c);
                 }
             }
             _ => {}
         }
     }
-}
-
-/// Whether the target of a comprehension is one: `parse_expr` of
-/// `ast_parser` puts calls in the place of names.
-fn assignable(n: &N) -> bool {
-    let node = n.borrow();
-    match node.kind {
-        Kind::Tuple | Kind::List => node.children("elts").iter().all(assignable),
-        Kind::Starred => assignable(&node.child("value")),
-        k => matches!(k, Kind::Name | Kind::Attribute | Kind::Subscript),
-    }
-}
-
-/// Whether there is a `yield` or an `await` in this code.
-fn yields(n: &N) -> bool {
-    let node = n.borrow();
-    matches!(node.kind, Kind::Await | Kind::Yield | Kind::YieldFrom)
-        || node.fields.iter().any(|f| match f {
-            V::Node(c) => yields(c),
-            V::List(items) => items.iter().filter_map(V::node).any(yields),
-            _ => false,
-        })
 }
 
 pub(super) struct Evaluator<'a, T: Names> {

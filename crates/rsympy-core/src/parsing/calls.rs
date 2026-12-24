@@ -745,7 +745,8 @@ fn float_of_mpf(t: &[Obj], precision: i64) -> Expr {
         Some(o) => super::eval::index(o).and_then(|i| i.as_i64()),
         None => Some(0),
     };
-    let (Obj::Int(sign), Some(exp), Some(bc)) = (&t[0], small(t.get(2)), small(t.get(3))) else {
+    let exp = t.get(2).map_or(Some(Int::ZERO), super::eval::index);
+    let (Obj::Int(sign), Some(exp), Some(bc)) = (&t[0], exp, small(t.get(3))) else {
         not_ported("Float of a tuple");
     };
     // (`Float._new` makes the zero S.Zero, but not of a pickled object)

@@ -159,7 +159,7 @@ pub fn mpf_bernoulli(n: i64, prec: i64, rnd: Option<Rnd>) -> MpfResult<Mpf> {
             for j in 1..=m / 6 {
                 let u = &numbers[&(m - 6 * j)];
                 let uman = if u.sign == 1 { -&u.man } else { u.man.clone() };
-                s = &s + &lshift(&(&a * &uman), u.exp - sexp);
+                s = &s + &lshift(&(&a * &uman), u.e() - sexp);
                 // Update inner binomial coefficient
                 let j6 = 6 * j;
                 for k in 0..6 {
@@ -266,19 +266,19 @@ pub fn mpf_psi0(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         return Err(pole("polygamma"));
     }
     // Near 0 -- fixed-point arithmetic becomes bad
-    if x.exp + x.bc < -5 {
+    if x.mag() < -5 {
         let v = mpf_psi0(&mpf_add(x, &FONE, prec, rnd), prec, rnd)?;
         return Ok(mpf_sub(&v, &mpf_div(&FONE, x, wp, rnd)?, prec, rnd));
     }
     // Reflection formula
-    if negative && x.exp + x.bc > 3 {
+    if negative && x.mag() > 3 {
         let (c, s) = mpf_cos_sin_pi(x, wp, D);
         let q = mpf_mul(&mpf_div(&c, &s, wp, D)?, &mpf_pi(wp, D), wp, D);
         let p = mpf_psi0(&mpf_sub(&FONE, x, wp, D), wp, D)?;
         return Ok(mpf_sub(&p, &q, prec, rnd));
     }
     // The logarithmic term is accurate enough
-    if !negative && x.bc + x.exp > wp {
+    if !negative && x.mag() > wp {
         return mpf_log(&mpf_sub(x, &FONE, wp, D), prec, rnd);
     }
     // Initial recurrence to obtain a large enough x
@@ -309,7 +309,7 @@ pub fn mpf_psi0(x: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         t = mulshift(&t, &x2, wp);
         let b = mpf_bernoulli(2 * k, wp, None)?;
         // (the mantissa, without its sign: the terms alternate through k)
-        let term = fdiv(&lshift(&b.man, b.exp + 2 * wp), &(&t * &Int::from(2 * k)));
+        let term = fdiv(&lshift(&b.man, b.e() + 2 * wp), &(&t * &Int::from(2 * k)));
         s = if k & 1 == 1 { &s - &term } else { &s + &term };
         if k > 2 && term >= prev {
             break;
@@ -330,7 +330,7 @@ pub fn mpc_psi0(z: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     let wp = prec + 20;
     let negative = re.sign == 1;
     // Reflection formula
-    if negative && re.exp + re.bc > 3 {
+    if negative && re.mag() > 3 {
         let c = mpc_cos_pi(z, wp, D);
         let s = mpc_sin_pi(z, wp, D);
         let q = mpc_mul_mpf(&mpc_div(&c, &s, wp, D)?, &mpf_pi(wp, D), wp, D);
@@ -338,7 +338,7 @@ pub fn mpc_psi0(z: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
         return Ok(mpc_sub(&p, &q, prec, rnd));
     }
     // Just the logarithmic term
-    if !negative && re.bc + re.exp > wp {
+    if !negative && re.mag() > wp {
         return Ok(mpc_log(&mpc_sub(z, &MPC_ONE, wp, D), prec, rnd));
     }
     // Initial recurrence to obtain a large enough z
@@ -427,7 +427,7 @@ pub fn mpc_psi(m: i64, z: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     let mut k = 1;
     // sum up to the *relative* error
     let magn = mpc_abs(&s, 10, D);
-    let eps = mpf_shift(&FONE, magn.exp + magn.bc - wp + 2);
+    let eps = mpf_shift(&FONE, magn.mag() - wp + 2);
     loop {
         zm = mpc_mul(&zm, &z2, wp, D);
         let bern = mpf_bernoulli(2 * k, wp, None)?;
@@ -930,7 +930,7 @@ pub(crate) fn mpf_gamma_int(n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
 /// `mpf_gamma(x, prec, rnd, type)`.
 pub fn mpf_gamma(x: &Mpf, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpf> {
     let negative = x.sign == 1;
-    let (man, exp, bc) = (&x.man, x.exp, x.bc);
+    let (man, exp, bc) = (&x.man, x.e(), x.bc);
     // Special values
     if man.is_zero() {
         if *x == FZERO {
@@ -1063,8 +1063,8 @@ pub fn mpf_gamma(x: &Mpf, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpf>
             let two = int(2);
             let xsub1 = mpf_sub(&FONE, x, 0, D);
             let xsub2 = mpf_sub(&two, x, 0, D);
-            let xsub1mag = xsub1.exp + xsub1.bc;
-            let xsub2mag = xsub2.exp + xsub2.bc;
+            let xsub1mag = xsub1.mag();
+            let xsub2mag = xsub2.mag();
             if xsub1mag < -wp {
                 return Ok(mpf_mul(&mpf_euler(wp, D), &xsub1, prec, rnd));
             }
@@ -1144,7 +1144,7 @@ pub fn mpf_gamma(x: &Mpf, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpf>
 /// part of log-gamma is a multiple of pi.
 fn log_negative_axis(a: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     let re = mpf_gamma(a, prec, rnd, Log)?;
-    let n = rshift(&-&a.man, -a.exp);
+    let n = rshift(&-&a.man, -a.e());
     let im = mpf_mul_int(&mpf_pi(prec + 10, D), &n, prec, rnd);
     Ok((re, im))
 }
@@ -1165,8 +1165,8 @@ pub fn mpc_gamma(z: &Mpc, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpc>
     }
     // Initial working precision
     let mut wp = prec + 20;
-    let amag = a.exp + a.bc;
-    let bmag = b.exp + b.bc;
+    let amag = a.mag();
+    let bmag = b.mag();
     let mag = if a.man.is_zero() {
         bmag
     } else {
@@ -1223,7 +1223,7 @@ pub fn mpc_gamma(z: &Mpc, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpc>
                 if w.0 == FZERO {
                     -bmag
                 } else {
-                    -(w.0.exp + w.0.bc).max(bmag)
+                    -w.0.mag().max(bmag)
                 }
             };
             let zsub1 = mpc_sub_mpf(&z, &FONE, 0, D);
@@ -1434,7 +1434,7 @@ fn mpf_zeta_alt(s: &Mpf, prec: i64, rnd: Rnd, alt: bool) -> MpfResult<Mpf> {
     }
     let mut wp = prec + 20;
     // First term vanishes?
-    if !negative && (s.exp + s.bc) as f64 > log2(wp) + 2.0 {
+    if !negative && s.mag() as f64 > log2(wp) + 2.0 {
         return Ok(mpf_perturb(&FONE, u8::from(alt), prec, rnd));
     }
     // Optimize for integer arguments
@@ -1461,7 +1461,7 @@ fn mpf_zeta_alt(s: &Mpf, prec: i64, rnd: Rnd, alt: bool) -> MpfResult<Mpf> {
         let a = mpf_gamma(&y, wp, D, Gamma)?;
         let b = mpf_zeta(&y, wp, D)?;
         let c = mpf_sin_pi(&mpf_shift(s, -1), wp, D);
-        let wp2 = wp + (s.exp + s.bc).max(0);
+        let wp2 = wp + s.mag().max(0);
         let pi = mpf_pi(wp + wp2, D);
         let d = mpf_div(&mpf_pow(&mpf_shift(&pi, 1), s, wp2, D)?, &pi, wp2, D)?;
         let cd = mpf_mul(&c, &d, wp, D);
@@ -1469,7 +1469,7 @@ fn mpf_zeta_alt(s: &Mpf, prec: i64, rnd: Rnd, alt: bool) -> MpfResult<Mpf> {
     }
     // Near pole
     let r = mpf_sub(&FONE, s, wp, D);
-    let pole_dist = -2 * (r.exp + r.bc);
+    let pole_dist = -2 * r.mag();
     if pole_dist > wp {
         if alt {
             return Ok(mpf_ln2(prec, rnd));
@@ -1523,7 +1523,7 @@ fn mpc_zeta_alt(s: &Mpc, prec: i64, rnd: Rnd, alt: bool) -> MpfResult<Mpc> {
     // Near pole
     let r = mpc_sub(&MPC_ONE, s, wp, D);
     let dist = mpc_abs(&r, 10, D);
-    let pole_dist = -2 * (dist.exp + dist.bc);
+    let pole_dist = -2 * dist.mag();
     if pole_dist > wp {
         if alt {
             let q = mpf_ln2(wp, D);
@@ -1549,7 +1549,7 @@ fn mpc_zeta_alt(s: &Mpc, prec: i64, rnd: Rnd, alt: bool) -> MpfResult<Mpc> {
         let a = mpc_gamma(&y, wp, D, Gamma)?;
         let b = mpc_zeta(&y, wp, D)?;
         let c = mpc_sin_pi(&mpc_shift(s, -1), wp, D);
-        let mag = (re.exp + re.bc).max(im.exp + im.bc);
+        let mag = re.mag().max(im.mag());
         let wp2 = wp + mag.max(0);
         let pi = mpf_pi(wp + wp2, D);
         let pi2 = (mpf_shift(&pi, 1), FZERO);

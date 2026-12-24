@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::parsing::eval::type_name;
+use crate::parsing::eval::{sympify_expr, type_name};
 use crate::parsing::instance::{Instance, ObjClass, is_basic};
 use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
 
@@ -103,9 +103,11 @@ const REPR: &[&str] = &[
 
 /// The classes, no `Basic`, whose objects have `args`, which `srepr` shows.
 const WITH_ARGS: &[&str] = &[
+    "AND",
     "ComplexInterval",
     "Dyadic",
     "GenericDataSeries",
+    "OR",
     "PlotGrid",
     "RealInterval",
     "Vector",
@@ -133,6 +135,9 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
+                "sympy.physics.mechanics.loads.Force" | "sympy.physics.mechanics.loads.Torque" => {
+                    Some(Obj::tuple(dispatch::iterate(o)))
+                }
                 _ => None,
             };
         }
@@ -197,11 +202,17 @@ pub(super) fn as_integral(o: &Obj) -> Option<Expr> {
     Some(crate::construct::raw(integral, args?))
 }
 
-pub(super) fn str(o: &Obj) -> String {
-    if let Obj::Inst(i) = o
-        && is_basic(i)
+/// The classes of `sympy.combinatorics` that every printer shows as
+/// `Class(args)`.
+fn is_plain_basic(i: &Instance) -> bool {
+    is_basic(i)
         && i.path().starts_with("sympy.combinatorics.")
         && !["Partition", "PermutationGroup"].contains(&i.class_name().as_str())
+}
+
+pub(super) fn str(o: &Obj) -> String {
+    if let Obj::Inst(i) = o
+        && is_plain_basic(i)
     {
         // _print_Basic
         let args = dispatch::iterate(&dispatch::attribute(o, "args"));
@@ -214,11 +225,6 @@ pub(super) fn str(o: &Obj) -> String {
 pub(super) fn latex(o: &Obj) -> String {
     if matches!(o, Obj::Dmp(_)) {
         no_ring();
-    }
-    if let Obj::Inst(i) = o
-        && is_basic(i)
-    {
-        not_ported(format!("LatexPrinter._print_Basic of a {}", i.class_name()));
     }
     plain(o, LATEX, "LatexPrinter")
 }
@@ -235,10 +241,43 @@ pub(super) fn pretty(o: &Obj) -> String {
     if matches!(o, Obj::Dmp(_)) {
         no_ring();
     }
-    if classes(o).iter().any(|c| c == "Partition") {
-        not_ported("PrettyPrinter._print_FiniteSet of a Partition");
+    if matches!(o, Obj::Inst(i) if i.class_name() == "Prufer" && is_plain_basic(i)) {
+        return str(o);
     }
     plain(o, PRETTY, "PrettyPrinter")
+}
+
+/// The blocks of a `Partition`, a `FiniteSet` for the printers.
+pub(super) fn partition(o: &Obj) -> Option<Expr> {
+    let Obj::Inst(i) = o else { return None };
+    let blocks = || dispatch::iterate(&dispatch::attribute(o, "args"));
+    (i.class_name() == "Partition").then(|| {
+        let blocks = blocks().iter().map(sympify_expr).collect();
+        crate::sets::finite_set(blocks)
+    })
+}
+
+/// `LatexPrinter._print_Basic(o)` for an object that is a `Basic`; `print`
+/// is the printer.
+pub(super) fn latex_basic(o: &Obj, print: &dyn Fn(&Obj) -> String) -> Option<String> {
+    let Obj::Inst(i) = o else { return None };
+    if !is_basic(i) || !i.path().starts_with("sympy.combinatorics.") {
+        return None;
+    }
+    let name = i.class_name();
+    let args = dispatch::iterate(&dispatch::attribute(o, "args"));
+    let args: Vec<String> = args.iter().map(print).collect();
+    Some(if args.is_empty() {
+        format!(r"\text{{{name}}}")
+    } else if name == "SchurNumber" {
+        // _print_Function
+        format!(
+            r"\operatorname{{{name}}}{{\left({} \right)}}",
+            args.join(",")
+        )
+    } else {
+        format!(r"\operatorname{{{name}}}\left({}\right)", args.join(", "))
+    })
 }
 
 /// The `(symbol, exponent)` pairs of a word of a free group, which
@@ -282,9 +321,6 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
                 }
             };
             return format!("{}({args})", i.class_name());
-        }
-        Obj::Inst(i) if i.class_name() == "Prufer" => {
-            not_ported("ReprPrinter of the arrays of a Prufer")
         }
         // (those of these classes with `args`)
         Obj::Inst(i) if is_basic(i) || WITH_ARGS.contains(&i.class_name().as_str()) => {

@@ -505,6 +505,21 @@ def imported(line):
     return name, getattr(importlib.import_module(module), member)
 
 
+def ordered(a):
+    """`a` with a list, ordered by the text of the items, for every set in it:
+    the order of a set means nothing."""
+    import sympy
+
+    if type(a) in (set, frozenset):
+        items = sorted(map(ordered, a), key=lambda a: sympy.srepr(a, order="none"))
+        return [type(a).__name__, *items]
+    if type(a) in (list, tuple):
+        return type(a)(map(ordered, a))
+    if type(a) is dict:
+        return {k: ordered(v) for k, v in a.items()}
+    return a
+
+
 def answer(code):
     import sympy
 
@@ -512,7 +527,7 @@ def answer(code):
     from exprenc import fresh_state
 
     texts = {
-        "repr": lambda a: sympy.srepr(a, order="none"), "str": sympy.sstr,
+        "repr": lambda a: sympy.srepr(ordered(a), order="none"), "str": sympy.sstr,
         "latex": sympy.latex, "pretty": lambda a: sympy.pretty(a, use_unicode=True),
     }
     signal.signal(signal.SIGALRM, stop)
@@ -622,14 +637,22 @@ def report(made, count, taken=0):
     found = [(c, d) for c in codes if (d := compare(made[c][1], got[c]))]
     # what SymPy itself changes with the hash seed does not count
     again = set()
-    for hashes in "123" if found else "":
-        env = dict(os.environ, PYTHONHASHSEED=hashes)
-        r = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve()), "--recheck",
-                            *(["--numpy"] if Numpy.module else [])],
-                           env=env, text=True, check=True,
-                           input=json.dumps([c for c, _ in found]),
-                           stdout=subprocess.PIPE)
-        again |= {c for (c, _), w in zip(found, json.loads(r.stdout)) if w and compare(made[c][1], w)}
+
+    def ask_again(seed, codes):
+        if codes:
+            env = dict(os.environ, PYTHONHASHSEED=seed)
+            r = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve()), "--recheck",
+                                *(["--numpy"] if Numpy.module else [])],
+                               env=env, text=True, check=True, input=json.dumps(codes),
+                               stdout=subprocess.PIPE)
+            again.update(c for c, w in zip(codes, json.loads(r.stdout))
+                         if w and compare(made[c][1], w))
+
+    ask_again("1", [c for c, _ in found])
+    # (a small set often has the same order under two seeds)
+    for seed in "234":
+        ask_again(seed, [c for c, d in found if c not in again
+                         and (d[0] != "unported" or "set order" in d[1])])
     real = [(c, d) for c, d in found if c not in again and d[0] != "unported"]
     missing = [(c, d[1]) for c, d in found if c not in again and d[0] == "unported"]
     unported, example = collections.Counter(why for _, why in missing), {}

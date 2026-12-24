@@ -76,7 +76,7 @@ fn string(x: &V) -> Option<&str> {
 }
 
 /// `callable(x)`.
-fn callable(x: &V) -> bool {
+pub(super) fn callable(x: &V) -> bool {
     x.0.callable()
 }
 

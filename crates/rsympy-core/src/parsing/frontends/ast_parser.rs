@@ -91,6 +91,43 @@ fn visit(n: &N, ns: &Namespace) -> N {
     }
 }
 
+/// The checks of `compile` on a tree that no parser made: what is assigned
+/// to may now be a call of `Symbol`.
+fn validate(n: &N) {
+    let b = n.borrow();
+    match b.kind {
+        Kind::NamedExpr if kind(&b.child("target")) != Kind::Name => {
+            type_error("NamedExpr target must be a Name")
+        }
+        Kind::ListComp | Kind::SetComp | Kind::GeneratorExp | Kind::DictComp => {
+            for g in b.children("generators") {
+                assignable(&g.borrow().child("target"));
+            }
+        }
+        _ => {}
+    }
+    for field in &b.fields {
+        match field {
+            V::Node(child) => validate(child),
+            V::List(items) => items.iter().filter_map(V::node).for_each(validate),
+            _ => {}
+        }
+    }
+}
+
+fn assignable(n: &N) {
+    let b = n.borrow();
+    match b.kind {
+        Kind::Tuple | Kind::List => b.children("elts").iter().for_each(assignable),
+        Kind::Starred => assignable(&b.child("value")),
+        Kind::Name | Kind::Attribute | Kind::Subscript => {}
+        _ => raise(
+            ErrorKind::ValueError,
+            "expression which can't be assigned to in Store context",
+        ),
+    }
+}
+
 /// `parse_expr(s, local_dict)`
 fn parse_expr(s: &str, local: &Obj) -> Obj {
     let mut ns = Namespace::new();
@@ -105,6 +142,7 @@ fn parse_expr(s: &str, local: &Obj) -> Obj {
     let tree = catch_kind(ErrorKind::SyntaxError, || parse_eval(strip(s)))
         .unwrap_or_else(|| raise(ErrorKind::SympifyError, format!("Cannot parse {s:?}.")));
     let tree = visit(&tree, &ns);
+    validate(&tree);
     eval::eval_expr(&eval::compile_expression(tree), &mut ns)
 }
 

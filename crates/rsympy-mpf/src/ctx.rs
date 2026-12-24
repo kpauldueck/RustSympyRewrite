@@ -347,7 +347,14 @@ pub fn mpf_new(x: &Num, prec: i64, rnd: Rnd) -> CtxResult<Mpf> {
             if v.is_special() {
                 return Ok(v.clone());
             }
-            return Ok(normalize(v.sign, v.man.clone(), v.exp, v.bc, prec, rnd));
+            return Ok(normalize(
+                v.sign,
+                v.man.clone(),
+                v.exp.clone(),
+                v.bc,
+                prec,
+                rnd,
+            ));
         }
         Num::Int(n) => from_int(n, 0, ROUND_FAST),
         Num::Float(f) => from_f64(*f),
@@ -404,7 +411,7 @@ impl CtxConstant {
             CtxConstant::Eps => Mpf {
                 sign: 0,
                 man: Int::ONE,
-                exp: 1 - prec,
+                exp: Int::from(1 - prec),
                 bc: 1,
             },
         }
@@ -1291,7 +1298,7 @@ impl Mag {
 /// `ctx._mpf_mag(x)`.
 fn mpf_mag(x: &Mpf) -> Mag {
     if !x.man.is_zero() {
-        return Mag::Finite(x.exp + x.bc);
+        return Mag::Finite(x.mag());
     }
     if *x == FZERO {
         return Mag::NegInf;
@@ -1330,7 +1337,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
         Value::Mpf(v) => (v, None),
         Value::Mpc((re, im)) => {
             let im_dist = if !im.man.is_zero() {
-                Some(im.exp + im.bc)
+                Some(im.mag())
             } else if *im == FZERO {
                 None
             } else {
@@ -1339,7 +1346,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
             (re, im_dist)
         }
     };
-    let mag = re.exp + re.bc;
+    let mag = re.mag();
     let (n, re_dist);
     // |x| < 0.5
     if mag < 0 {
@@ -1347,11 +1354,11 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
         re_dist = Some(mag);
     } else if !re.man.is_zero() {
         let mut man = re.man.clone();
-        let exp = re.exp;
+        let exp = re.near_e();
         let mut nn;
         // exact integer
         if exp >= 0 {
-            nn = &man << exp as u64;
+            nn = &man << check_shift(exp);
             re_dist = None;
         }
         // exact half-integer
@@ -1412,9 +1419,9 @@ pub fn convert_param(x: &Num) -> CtxResult<Converted> {
             if v.exp >= -4 {
                 let man = if v.sign == 1 { -&v.man } else { v.man.clone() };
                 if v.exp >= 0 {
-                    return Ok(Converted::Param(HypParam::Z(&man << v.exp as u64)));
+                    return Ok(Converted::Param(HypParam::Z(&man << v.e() as u64)));
                 }
-                let (p, q) = mpq_reduce(&man, &(&Int::ONE << (-v.exp) as u64))?;
+                let (p, q) = mpq_reduce(&man, &(&Int::ONE << (-v.e()) as u64))?;
                 return Ok(Converted::Param(HypParam::Q(p, q)));
             }
             return Ok(Converted::Param(HypParam::R(v.clone())));

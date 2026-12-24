@@ -176,13 +176,108 @@ fn expand_tuples(v: &[Obj]) -> Vec<Signature> {
     out
 }
 
+/// The functions of `sympy.multipledispatch.utils`.
+fn utils(name: &str, mut args: Args) -> Option<Obj> {
+    let push = |groups: &mut Vec<(Obj, Vec<Obj>)>, key: Obj, item: Obj| match groups
+        .iter_mut()
+        .find(|(k, _)| eval::py_eq(k, &key))
+    {
+        Some((_, v)) => v.push(item),
+        None => groups.push((key, vec![item])),
+    };
+    let grouped = |groups: Vec<(Obj, Vec<Obj>)>, f: fn(Vec<Obj>) -> Obj| {
+        Obj::dict(groups.into_iter().map(|(k, v)| (k, f(v))).collect())
+    };
+    let pairs = |d: &Obj| dispatch::iterate(&dispatch::method(d, "items", vec![], vec![]));
+    let pair = |p: &Obj| match dispatch::iterate(p).as_slice() {
+        [k, v] => (k.clone(), dispatch::iterate(v)),
+        _ => unreachable!("an item of a dict"),
+    };
+    Some(match name {
+        "expand_tuples" => {
+            let [l] = args.bind(["L"], 1);
+            let mut all: Vec<Vec<Obj>> = vec![vec![]];
+            for x in dispatch::iterate(&l.expect("required")).iter().rev() {
+                let choices = match x {
+                    Obj::Tuple(t) => t.to_vec(),
+                    x => vec![x.clone()],
+                };
+                let with = |rest: &Vec<Obj>, c: &Obj| {
+                    let mut v = vec![c.clone()];
+                    v.extend(rest.iter().cloned());
+                    v
+                };
+                all = all
+                    .iter()
+                    .flat_map(|rest| choices.iter().map(move |c| with(rest, c)))
+                    .collect();
+            }
+            Obj::list(all.into_iter().map(Obj::tuple).collect())
+        }
+        "groupby" => {
+            let [func, seq] = args.bind(["func", "seq"], 2);
+            let func = func.expect("required");
+            let mut groups = Vec::new();
+            for item in dispatch::iterate(&seq.expect("required")) {
+                let key = dispatch::call(&func, vec![item.clone()], vec![]);
+                push(&mut groups, key, item);
+            }
+            grouped(groups, Obj::list)
+        }
+        "reverse_dict" => {
+            let [d] = args.bind(["d"], 1);
+            let mut groups = Vec::new();
+            for p in pairs(&d.expect("required")) {
+                let (key, values) = pair(&p);
+                for v in values {
+                    push(&mut groups, v, key.clone());
+                }
+            }
+            grouped(groups, Obj::tuple)
+        }
+        "_toposort" => {
+            let [edges] = args.bind(["edges"], 1);
+            let edges: Vec<_> = pairs(&edges.expect("required")).iter().map(pair).collect();
+            let mut incoming: Vec<(Obj, Vec<Obj>)> = Vec::new();
+            for (key, values) in &edges {
+                for v in values {
+                    push(&mut incoming, v.clone(), key.clone());
+                }
+            }
+            let at = |v: &[(Obj, Vec<Obj>)], k: &Obj| v.iter().position(|(x, _)| eval::py_eq(x, k));
+            let free = edges.iter().map(|(k, _)| k);
+            let mut s: Vec<Obj> = free
+                .filter(|k| at(&incoming, k).is_none())
+                .cloned()
+                .collect();
+            let mut l = Vec::new();
+            while let Some(n) = s.pop() {
+                for m in at(&edges, &n).map_or(&[][..], |i| &edges[i].1) {
+                    let i = at(&incoming, m).expect("an edge leads there");
+                    incoming[i].1.retain(|x| !eval::py_eq(x, &n));
+                    if incoming[i].1.is_empty() {
+                        s.push(m.clone());
+                    }
+                }
+                l.push(n);
+            }
+            let left = |k: &Obj| at(&incoming, k).is_some_and(|i| !incoming[i].1.is_empty());
+            if edges.iter().any(|(k, _)| left(k)) {
+                raise(ErrorKind::ValueError, "Input has cycles");
+            }
+            Obj::list(l)
+        }
+        _ => return None,
+    })
+}
+
 /// The functions and classes of `sympy.multipledispatch`.
 pub(super) fn call(target: &str, args: &Args) -> Option<Obj> {
     let name = target.strip_prefix("sympy.multipledispatch.")?;
     let (module, name) = name.split_once('.')?;
     match module {
         "conflict" => return conflict(name, args),
-        "utils" => return utils(name, args),
+        "utils" => return utils(name, args.clone()),
         "dispatcher" | "core" => {}
         _ => return None,
     }
@@ -296,114 +391,6 @@ fn conflict(name: &str, args: &Args) -> Option<Obj> {
         ("ambiguities", [s]) => pairs(ambiguities(&all(s))),
         _ => return None,
     })
-}
-
-/// The functions of `sympy.multipledispatch.utils`.
-fn utils(name: &str, args: &Args) -> Option<Obj> {
-    let names: &[&str] = match name {
-        "expand_tuples" => &["L"],
-        "_toposort" => &["edges"],
-        "reverse_dict" => &["d"],
-        "groupby" => &["func", "seq"],
-        _ => return None,
-    };
-    let mut args = args.clone();
-    let [a, b] = if names.len() == 1 {
-        let [a] = args.bind([names[0]], 1);
-        [a, None]
-    } else {
-        args.bind([names[0], names[1]], 2)
-    };
-    let a = a.expect("required");
-    // (the first argument is a dict in two of them)
-    let dict = || match &a {
-        Obj::Dict(d) => d.borrow().clone(),
-        _ => not_ported(format!("{name} of anything but a dict")),
-    };
-    Some(match name {
-        "expand_tuples" => {
-            let mut out: Vec<Vec<Obj>> = vec![vec![]];
-            for x in dispatch::iterate(&a).into_iter().rev() {
-                let choices = match &x {
-                    Obj::Tuple(v) => v.to_vec(),
-                    _ => vec![x],
-                };
-                let with = |t: &Vec<Obj>| -> Vec<Vec<Obj>> {
-                    let one = |x: &Obj| [std::slice::from_ref(x), &t[..]].concat();
-                    choices.iter().map(one).collect()
-                };
-                out = out.iter().flat_map(with).collect();
-            }
-            Obj::list(out.into_iter().map(Obj::tuple).collect())
-        }
-        "reverse_dict" => {
-            let rows = reverse_dict(&dict()).into_iter();
-            Obj::dict(rows.map(|(k, v)| (k, Obj::tuple(v))).collect())
-        }
-        "_toposort" => toposort(&dict()),
-        _ => {
-            let mut out: Vec<(Obj, Vec<Obj>)> = vec![];
-            for x in dispatch::iterate(&b.expect("required")) {
-                let key = eval::call(&a, vec![x.clone()], vec![]);
-                match out.iter_mut().find(|(k, _)| eval::py_eq(k, &key)) {
-                    Some((_, v)) => v.push(x),
-                    None => out.push((key, vec![x])),
-                }
-            }
-            Obj::dict(out.into_iter().map(|(k, v)| (k, Obj::list(v))).collect())
-        }
-    })
-}
-
-/// `reverse_dict(d)`
-fn reverse_dict(d: &[(Obj, Obj)]) -> Vec<(Obj, Vec<Obj>)> {
-    let mut out: Vec<(Obj, Vec<Obj>)> = vec![];
-    for (key, values) in d {
-        for value in dispatch::iterate(values) {
-            match out.iter_mut().find(|(k, _)| eval::py_eq(k, &value)) {
-                Some((_, keys)) => keys.push(key.clone()),
-                None => out.push((value, vec![key.clone()])),
-            }
-        }
-    }
-    out
-}
-
-/// `_toposort(edges)`: the nodes, each before those that depend on it.
-fn toposort(edges: &[(Obj, Obj)]) -> Obj {
-    let mut incoming = reverse_dict(edges);
-    for (_, nodes) in &mut incoming {
-        let mut set: Vec<Obj> = vec![];
-        for n in nodes.drain(..) {
-            if !set.iter().any(|x| eval::py_eq(x, &n)) {
-                set.push(n);
-            }
-        }
-        *nodes = set;
-    }
-    let free = |n: &Obj| !incoming.iter().any(|(k, _)| eval::py_eq(k, n));
-    let mut ready: Vec<Obj> = (edges.iter().map(|e| e.0.clone())).filter(free).collect();
-    let mut out = vec![];
-    while let Some(n) = ready.pop() {
-        out.push(n.clone());
-        let next = edges.iter().find(|(k, _)| eval::py_eq(k, &n));
-        for m in next.map_or(vec![], |(_, v)| dispatch::iterate(v)) {
-            let row = incoming.iter_mut().find(|(k, _)| eval::py_eq(k, &m));
-            let nodes = &mut row.expect("a node that depends on another").1;
-            let Some(i) = nodes.iter().position(|x| eval::py_eq(x, &n)) else {
-                raise(ErrorKind::AssertionError, "");
-            };
-            nodes.remove(i);
-            if nodes.is_empty() {
-                ready.push(m);
-            }
-        }
-    }
-    let left = |n: &Obj| (incoming.iter()).any(|(k, nodes)| eval::py_eq(k, n) && !nodes.is_empty());
-    if edges.iter().any(|(k, _)| left(k)) {
-        raise(ErrorKind::ValueError, "Input has cycles");
-    }
-    Obj::list(out)
 }
 
 /// What the decorators `dispatcher.register(...)` and `dispatch(...)` make

@@ -18,7 +18,7 @@ fn mpf(v: &Value) -> Mpf {
     Mpf {
         sign: v[0].as_u64().unwrap() as u8,
         man: v[1].as_str().unwrap().parse().unwrap(),
-        exp: v[2].as_i64().unwrap(),
+        exp: v[2].as_i64().unwrap().into(),
         bc: v[3].as_i64().unwrap(),
     }
 }

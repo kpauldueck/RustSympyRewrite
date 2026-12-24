@@ -18,6 +18,7 @@ mod nt;
 pub(crate) mod perm;
 pub(crate) mod printing_helpers;
 mod random;
+mod sat;
 mod small;
 pub(crate) mod stringpict;
 pub(crate) mod tableform;
@@ -128,6 +129,7 @@ pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
 /// What SymPy's own `raises` gives.
 const FAILED: &str = "sympy.testing.pytest.Failed";
+const PRINT_ERROR: &str = "sympy.printing.codeprinter.PrintMethodNotImplementedError";
 const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
@@ -158,6 +160,8 @@ const STATEFUL: &[&str] = &[
     logic::CONTEXT,
     logic::ENCODED_CNF,
     logic::LITERAL,
+    logic::OR,
+    logic::AND,
     logic::PROP_KB,
     unify::COMPOUND,
     unify::VARIABLE,
@@ -186,6 +190,7 @@ pub(crate) fn known(path: &str) -> bool {
     // (what an ExceptionInfo holds)
     let exception = |n: &str| n.ends_with("Error") || n == "Exception";
     path.strip_prefix("builtins.").is_some_and(exception)
+        || path == PRINT_ERROR
         || STATEFUL.contains(&path)
         || path.starts_with(crate::diffgeom::DEPRECATED)
         || crate::categories::grids::CLASSES.contains(&path)
@@ -416,8 +421,14 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.tensor.array.") {
         return arrays::call(target, args);
     }
+    let mut args = args;
+    if let Some(v) = sat::call(target, &mut args) {
+        return Ok(v);
+    }
     logic::call(target, args).or_else(|args| unify::call(target, args))
 }
+
+pub(super) use small::kind_dispatcher;
 
 /// `f(*args)` for an object that is called.
 pub(super) fn call(f: &Obj, args: Args) -> Obj {
@@ -432,6 +443,11 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
         Obj::MadeClass(_) => return free::make(f, args),
         Obj::Inst(i) if lie::ours(i) => {
             if let Some(v) = lie::call_inst(i, &args) {
+                return v;
+            }
+        }
+        Obj::Inst(i) => {
+            if let Some(v) = small::call_dispatcher(i, &args) {
                 return v;
             }
         }
@@ -484,6 +500,10 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
             }
         }
         Obj::Inst(i) if small::ours(i) => small::method(i, name, args),
+        Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
+            let mut args = args;
+            super::routes_cse::epath_method(i, name, &mut args)
+        }
         Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
         Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
         Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
@@ -962,6 +982,10 @@ pub(super) fn len(o: &Obj) -> Obj {
             Obj::Inst(i) => int(free::len(i) as i64),
             _ => unreachable!(),
         },
+        _ if matches!(o, Obj::Inst(i) if i.is(small::PARTITION)) => match o {
+            Obj::Inst(i) => int(i.args().len() as i64),
+            _ => unreachable!(),
+        },
         _ if matches!(o, Obj::Inst(i) if i.is(CYCLE)) => match o {
             Obj::Inst(i) => int(items(&i.base()).len() as i64),
             _ => unreachable!(),
@@ -1088,6 +1112,14 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             };
             return text.to_string();
         }
+        Obj::Inst(i) if i.is(PRINT_ERROR) => {
+            let args = items(&i.base());
+            return match (repr, args.as_slice()) {
+                (true, [x]) => format!("{}({})", i.class_name(), py_str(x, true)),
+                (false, [x]) => py_str(x, false),
+                _ => not_ported("the text of an exception with these args"),
+            };
+        }
         Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
             return format!(
                 "EPath({})",
@@ -1111,15 +1143,19 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if i.is(super::routes_monomials::MONOMIAL) && !repr => {
             return super::routes_monomials::py_str(i);
         }
-        Obj::Inst(i) if i.is(factors::FACTORS) => return factors::py_str(i),
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
         }
+        Obj::Inst(i) if let Some(t) = factors::py_str(i) => return t,
+        Obj::Inst(i) if let Some(t) = super::routes_integrals::operator_text(i) => return t,
         Obj::Inst(i) if arrays::ours(i) && arrays::py_str(i).is_some() => {
             return arrays::py_str(i).unwrap_or_default();
         }
-        Obj::Inst(i) if small::py_str(i).is_some() && (!repr || i.is(small::PARTITION)) => {
+        Obj::Inst(i)
+            if small::py_str(i).is_some()
+                && (!repr || i.is(small::PRUFER) || i.is(small::PARTITION)) =>
+        {
             return small::py_str(i).unwrap_or_default();
         }
         _ => {}
@@ -1145,6 +1181,11 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
             _ => not_ported("an EPath of no string"),
         },
+        Obj::Inst(i) if i.is(small::GRAY) || i.is(small::SCHUR) => {
+            let args: Vec<String> = i.args().iter().map(|a| py_str(a, false)).collect();
+            format!("{}({})", i.class_name(), args.join(", "))
+        }
+        Obj::Expr(e) => e.to_string(),
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }
