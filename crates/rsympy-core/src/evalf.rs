@@ -1534,6 +1534,14 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         // evalf_exp: evalf_pow(Pow(S.Exp1, expr.exp, evaluate=False), ...)
         C::Exp => Some(evalf_pow(&s::exp1(), x.arg(0), prec, options)),
         C::Cos | C::Sin | C::Tan => Some(evalf_trig(x, prec, options)),
+        // evalf_alg_num
+        C::AlgebraicNumber => {
+            let a = crate::polys::algebraicnumber::number(x).expect("an AlgebraicNumber");
+            let Some(root) = a.to_root(true, None) else {
+                not_ported("evalf of an AlgebraicNumber without a root");
+            };
+            Some(evalf_(&root, prec, options))
+        }
         C::Add => Some(evalf_add(x, prec, options)),
         C::Mul => evalf_mul(x, prec, options),
         C::Pow => Some(evalf_pow(x.arg(0), x.arg(1), prec, options)),
@@ -1887,6 +1895,10 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
         "AssocOp" => Some(assoc_eval_evalf(x, prec)),
         "Mul" => Some(mul_eval_evalf(x, prec)),
         "Pow" => pow_eval_evalf(x, prec),
+        "AlgebraicNumber" => {
+            let a = crate::polys::algebraicnumber::number(x).expect("an AlgebraicNumber");
+            Some(evalf_prec(&a.as_expr(None), prec))
+        }
         "ComplexRootOf" => {
             let r = crate::polys::rootoftools::RootOf::of(x).expect("a CRootOf");
             Some(r.eval_evalf(prec))

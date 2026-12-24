@@ -75,6 +75,7 @@ fn alg(name: &str, modulus: &[i64]) -> Dom {
         ops: &NoOps,
         orig_ext: vec![ext.clone()],
         ext,
+        alias: None,
         modulus: modulus.iter().map(q).collect(),
         powers: Default::default(),
     }))

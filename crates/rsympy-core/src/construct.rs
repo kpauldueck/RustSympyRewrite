@@ -250,6 +250,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::polys::poly::Poly { pure, ..p }.expr()
         }
         C::GroebnerBasis => crate::polys::groebner::GroebnerBasis::from_args(&args).expr(),
+        C::AlgebraicNumber => crate::polys::algebraicnumber::from_args(&args),
         C::ComplexRootOf => crate::polys::rootoftools::RootOf::from_args(&args),
         C::RootSum => crate::polys::rootoftools::RootSum::from_args(&args),
         cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
@@ -323,6 +324,19 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 index: i.as_usize().unwrap_or_else(|| unknown()),
             }
             .expr()
+        }
+        ("sympy.core.numbers.AlgebraicNumber", _) => {
+            let (Some(Obj::Dmp(rep)), Some(minpoly)) = (get("rep"), get("minpoly").and_then(poly))
+            else {
+                unknown()
+            };
+            let own = get("_own_minpoly").and_then(poly);
+            let a = crate::polys::algebraicnumber::AlgebraicNumber {
+                rep: (**rep).clone(),
+                minpoly,
+                own_minpoly: own.map_or_else(Default::default, Into::into),
+            };
+            crate::polys::algebraicnumber::with_args(a, args)
         }
         ("sympy.polys.polytools.GroebnerBasis", _) => {
             let opt = get("_options").and_then(crate::polys::options::Options::of);

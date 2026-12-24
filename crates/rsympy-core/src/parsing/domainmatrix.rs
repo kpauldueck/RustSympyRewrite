@@ -209,7 +209,7 @@ fn domain_of(o: &Obj) -> Dom {
 
 /// An element that the domain has as it is.
 fn element(k: &Dom, o: &Obj) -> El {
-    if let Some(e) = super::numberfields::in_field(k, o) {
+    if let Some(e) = super::anp::in_field(k, o) {
         return e;
     }
     match (own_domain(o), o) {
@@ -1023,8 +1023,7 @@ impl PyObject for MatrixObj {
     }
 
     fn text(&self) -> String {
-        super::routes_agca::matrix_text(self)
-            .unwrap_or_else(|| matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix))
+        matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix)
     }
 
     fn eq(&self, other: &Obj) -> bool {

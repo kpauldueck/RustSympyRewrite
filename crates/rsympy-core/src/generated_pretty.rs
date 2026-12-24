@@ -673,6 +673,7 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "_print_GroebnerBasis",
     "_print_ComplexRootOf",
     "_print_RootSum",
+    "_print_AlgebraicNumber",
     "_print_Function",
     "emptyPrinter",
     "emptyPrinter",

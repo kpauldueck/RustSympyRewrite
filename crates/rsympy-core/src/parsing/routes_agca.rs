@@ -6,10 +6,7 @@
 //! ([`OldRing`] is what the algorithms use), a `FiniteExtension` is a domain
 //! ([`Dom::Ext`]) and its elements are [`Obj::Elem`].
 
-use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use rsympy_poly::densebasic::{Terms, dmp_from_dict, dmp_ground, dmp_strip, dmp_validate};
 use rsympy_poly::{Dom, El, ExtField, Order};
@@ -20,7 +17,6 @@ use crate::polys::DMP;
 use crate::polys::agca::extensions;
 use crate::polys::dmf::Dmf;
 use crate::polys::domains::{self, unwrap};
-use crate::polys::matrices::{DomainMatrix, Rep};
 use crate::polys::old_rings::{Class, OldEl, OldRing};
 use crate::polys::options;
 use crate::polys::poly::Poly;
@@ -28,10 +24,9 @@ use crate::polys::polyutils::not_a_coeff;
 
 use super::areas::Area;
 use super::ast::Kind;
-use super::domainmatrix;
 use super::eval::{self, Args, sympify_expr, type_error, type_name};
 use super::ext::PyObject;
-use super::instance::{self, Instance};
+use super::instance::Instance;
 use super::polyobj::{convert, elem, monom, own_domain};
 use super::pyobj::Obj;
 use super::routes::given;
@@ -86,7 +81,7 @@ pub(super) fn as_el(o: &Obj) -> Option<OldEl> {
     }
 }
 
-fn order_obj(o: &Order) -> Obj {
+pub(super) fn order_obj(o: &Order) -> Obj {
     match o {
         Order::Product(_) => routes_sdm::instance_of(o),
         Order::Inverse(i) if matches!(**i, Order::Product(_) | Order::Inverse(_)) => {
@@ -94,6 +89,10 @@ fn order_obj(o: &Order) -> Obj {
         }
         o => Obj::Order(o.clone()),
     }
+}
+
+pub(crate) fn is_ring(path: &str) -> bool {
+    [GLOBAL, LOCAL, FIELD].contains(&path)
 }
 
 /// The object of an old ring.
@@ -194,8 +193,11 @@ pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
 
 /// An element that was read before its extension was complete.
 pub(crate) fn completed(o: &Obj, ext: &Rc<Instance>, made: &Obj) -> Option<Obj> {
-    let (Obj::Inst(i), Obj::Domain(k)) = (o, made) else {
+    let Obj::Inst(i) = o else {
         return None;
+    };
+    let Obj::Domain(k) = made else {
+        return super::routes_modules::completed(i, ext, made);
     };
     // (an element that is still being read has no attributes yet)
     let has = |name: &str| i.attributes().iter().any(|(k, _)| k == name);
@@ -249,150 +251,24 @@ fn terms(k: &Dom, d: &[(Obj, Obj)]) -> Terms {
 }
 
 // ---------------------------------------------------------------------------
-// writing: the attributes of what holds an extension
+// writing
 
-/// The [`Instance`]s of extensions and of what the codec has no short text
-/// for because of them.
+/// The [`Instance`]s of modules, quotient rings and what belongs to them,
+/// which the codec has no short text for.
 #[derive(Default)]
 pub(super) struct Instances {
-    extensions: HashMap<*const ExtField, Rc<Instance>>,
+    modules: routes_modules::Parts,
     /// All that were made: the writer tells objects apart by their
     /// addresses, which must not be used again.
     kept: Vec<Rc<Instance>>,
 }
 
-impl Drop for Instances {
-    fn drop(&mut self) {
-        // (an extension and its elements hold each other)
-        for i in self.extensions.values() {
-            i.clear();
-        }
-    }
-}
-
-/// Whether the text of a domain names an extension.
-fn over_extension(k: &Dom) -> bool {
-    match k {
-        Dom::Ext(_) => true,
-        Dom::Poly(r) | Dom::Frac(r) => over_extension(&r.domain),
-        _ => false,
-    }
-}
-
-fn unencodable() -> ! {
-    not_ported("the text of an object that holds an ExtensionElement")
-}
-
 impl Instances {
     pub(super) fn of(&mut self, o: &Obj) -> Option<Rc<Instance>> {
-        let i = self.instance(o)?;
+        let i = self.modules.of(o)?;
         self.kept.push(i.clone());
         Some(i)
     }
-
-    fn instance(&mut self, o: &Obj) -> Option<Rc<Instance>> {
-        match o {
-            Obj::Domain(k) if over_extension(k) => Some(self.domain(k)),
-            Obj::Elem(e) if over_extension(&e.0) => match (&e.0, &e.1) {
-                (Dom::Ext(_), El::Ext(v)) => {
-                    let ext = self.domain(&e.0);
-                    let Dom::Ext(k) = &e.0 else { unreachable!() };
-                    Some(element_instance(v, k, &ext))
-                }
-                _ => unencodable(),
-            },
-            Obj::Dmp(p) if over_extension(&p.dom) => Some(Instance::new(
-                DMP_PYTHON,
-                Obj::None,
-                vec![
-                    ("lev", int(p.lev as i64)),
-                    ("dom", Obj::Domain(p.dom.clone())),
-                    ("_rep", dmp_list(p)),
-                ],
-            )),
-            Obj::Expr(e) if let Some(p) = Poly::of(e) => match over_extension(p.dom()) {
-                true => unencodable(),
-                false => None,
-            },
-            o => self.matrix(domainmatrix::as_matrix(o)?),
-        }
-    }
-
-    fn matrix(&mut self, m: &domainmatrix::MatrixObj) -> Option<Rc<Instance>> {
-        let (m, whole) = (
-            m.m.borrow().clone(),
-            m.wrapper == domainmatrix::Wrapper::DomainMatrix,
-        );
-        let k = m.domain();
-        if !over_extension(k) {
-            return None;
-        }
-        let rep = matrix_rep(&m);
-        if !whole {
-            return Some(rep);
-        }
-        let (rows, cols) = m.shape();
-        let shape = Obj::tuple(vec![int(rows as i64), int(cols as i64)]);
-        Some(Instance::new(
-            domainmatrix::DOMAIN_MATRIX,
-            Obj::None,
-            vec![
-                ("rep", Obj::Inst(rep)),
-                ("shape", shape),
-                ("domain", Obj::Domain(k.clone())),
-            ],
-        ))
-    }
-
-    fn domain(&mut self, k: &Dom) -> Rc<Instance> {
-        let Dom::Ext(e) = k else { unencodable() };
-        let at: *const ExtField = Arc::as_ptr(e);
-        if let Some(i) = self.extensions.get(&at) {
-            return i.clone();
-        }
-        let i = Instance::new(EXTENSION, Obj::None, vec![]);
-        self.extensions.insert(at, i.clone());
-        for (name, v) in extension_attributes(e, &|rep| Obj::Inst(element_instance(rep, e, &i))) {
-            i.set(name, v);
-        }
-        i
-    }
-}
-
-fn matrix_rep(m: &DomainMatrix) -> Rc<Instance> {
-    let k = m.domain();
-    let e = |a: &El| elem(k, a.clone());
-    let (rows, cols) = m.shape();
-    let (class, base) = match &m.rep {
-        Rep::Dense(d) => {
-            let rows = d.rows.iter();
-            let rows = rows.map(|r| Obj::list(r.iter().map(e).collect()));
-            (domainmatrix::DDM, Obj::list(rows.collect()))
-        }
-        Rep::Sparse(s) => {
-            let dict = |v: Vec<(Obj, Obj)>| Obj::Dict(Rc::new(RefCell::new(v)));
-            let key = |i: usize| int(i as i64);
-            let rows = s.map.iter().map(|(i, r)| {
-                let r = r.iter().map(|(j, a)| (key(*j), e(a))).collect();
-                (key(*i), dict(r))
-            });
-            (domainmatrix::SDM, dict(rows.collect()))
-        }
-    };
-    let (m, n) = (int(rows as i64), int(cols as i64));
-    let shape = Obj::tuple(vec![m.clone(), n.clone()]);
-    let mut attributes = vec![("shape", shape)];
-    if class == domainmatrix::DDM {
-        attributes.extend([("rows", m), ("cols", n)]);
-    }
-    attributes.push(("domain", Obj::Domain(k.clone())));
-    Instance::new(class, base, attributes)
-}
-
-fn element_instance(v: &[El], k: &ExtField, ext: &Rc<Instance>) -> Rc<Instance> {
-    let rep = DMP::new(v.to_vec(), &k.domain, 0);
-    let attributes = vec![("rep", dmp_obj(rep)), ("ext", Obj::Inst(ext.clone()))];
-    Instance::new(EXT_ELEMENT, Obj::None, attributes)
 }
 
 /// What `MonogenicFiniteExtension.__init__` sets, with `element` for
@@ -423,36 +299,6 @@ fn extension_attributes(e: &ExtField, element: &dyn Fn(&[El]) -> Obj) -> Vec<(&'
         ("basis", Obj::tuple((0..rank).map(power).collect())),
         ("is_Field", Obj::Bool(e.is_field())),
     ]
-}
-
-/// The text of `o`, if the codec writes it by its attributes because of an
-/// extension in it.
-pub(crate) fn state_text(o: &Obj) -> Option<String> {
-    if routes_modules::is_ours(o) {
-        return Some(routes_modules::state_text(o));
-    }
-    // (dropping it clears the instances)
-    let mut instances = Instances::default();
-    let i = instances.of(o)?;
-    Some(instance::encode(&Obj::Inst(i)))
-}
-
-/// [`state_text`] of a matrix.
-pub(super) fn matrix_text(m: &domainmatrix::MatrixObj) -> Option<String> {
-    let mut instances = Instances::default();
-    let i = instances.matrix(m)?;
-    Some(instance::encode(&Obj::Inst(i)))
-}
-
-/// `type(o)` for what [`state_text`] writes.
-pub(crate) fn type_path(o: &Obj) -> Option<&'static str> {
-    Some(match o {
-        Obj::Domain(k) => crate::testing::domain_type(k),
-        Obj::Elem(e) => crate::testing::element_type(&e.0),
-        Obj::Dmp(_) => DMP_PYTHON,
-        Obj::Py(p) => p.class(),
-        _ => return None,
-    })
 }
 
 /// Whether an object is of one of the classes here that no domain converts.

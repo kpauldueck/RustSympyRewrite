@@ -708,6 +708,34 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
             };
             ps(ft::dmp_zz_wang_seeded(&x.p(0), u, modulus, seed.as_deref()))
         }
+        "zz_wang_lead_coeffs" if u > 0 => {
+            zz(x);
+            let r = x.ring?;
+            let head = r.with_symbols(r.symbols[..1].to_vec());
+            let tail = r.drop_gen(0);
+            let t: Vec<(Dmp, i64)> = super::dispatch::iterate(x.arg(1))
+                .iter()
+                .map(|t| match items(t).as_deref() {
+                    Some([t, k]) => (ring_poly(&tail, t), small(k)),
+                    _ => type_error("a pair expected"),
+                })
+                .collect();
+            let h: Vec<Dmp> = x.list(4).iter().map(|h| ring_poly(&head, h)).collect();
+            let (e, a) = (x.cs(3), x.cs(5));
+            if t.len() < e.len() || h.iter().any(|h| h.is_empty()) || e.iter().any(|e| k.is_zero(e))
+            {
+                return None;
+            }
+            let (f, h, c) = ft::dmp_zz_wang_lead_coeffs(&x.p(0), &t, &x.c(2), &e, &h, &a, u);
+            let of = |r: &Arc<PolyRing>, v: Vec<Dmp>| {
+                Obj::list(v.iter().map(|f| poly_elem(r.from_dense(f))).collect())
+            };
+            Raw::all(vec![
+                poly_elem(r.from_dense(&f)),
+                of(&head, h),
+                of(&tail, c),
+            ])
+        }
         "zz_wang_hensel_lifting" if u > 0 => {
             zz(x);
             let (h, lc) = match x.ring {

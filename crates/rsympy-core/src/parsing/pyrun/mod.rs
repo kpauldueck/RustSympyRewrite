@@ -167,32 +167,54 @@ impl Native {
     pub const SPLIT: &'static str = "sympy.parsing.sympy_parser.split_symbols_custom";
     /// What it returned is `lambda A, b: Matrix.solve(A, b, method=...)`.
     pub const SOLVER: &'static str = "sympy.physics.mechanics.functions._parse_linear_solver";
+    /// What it made is `lambda x: multiplier * x`.
+    pub const MULTIPLY: &'static str =
+        "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
+    /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
+    pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
     /// The functions whose result holds just their argument: that result's
     /// qualified name, and the argument's.
-    const RETURNED: [(&'static str, &'static str, &'static str); 2] = [
-        (Self::SPLIT, "_split_symbols", "predicate"),
-        (Self::SOLVER, "<lambda>", "linear_solver"),
+    const RETURNED: [(&'static str, &'static str, &'static [&'static str]); 4] = [
+        (Self::SPLIT, "_split_symbols", &["predicate"]),
+        (Self::SOLVER, "<lambda>", &["linear_solver"]),
+        (Self::MULTIPLY, "<lambda>", &["multiplier"]),
+        (Self::UNIFY, "<lambda>", &["dom", "mod"]),
     ];
+
+    /// The module and the qualified name of a function or method.
+    fn split(target: &str) -> (&str, &str) {
+        let (rest, name) = target.rsplit_once('.').expect("a path");
+        match rest.rsplit_once('.') {
+            Some((module, class)) if class.starts_with(char::is_uppercase) => {
+                (module, &target[module.len() + 1..])
+            }
+            _ => (rest, name),
+        }
+    }
 
     /// What the function `target` returned for this argument.
     pub fn returned(target: &'static str, argument: Obj) -> Obj {
-        Obj::Run(Rc::new(PyObj::Native(Native {
-            target,
-            captured: vec![argument],
-        })))
+        Self::closure(target, vec![argument])
+    }
+
+    /// [`Self::returned`] for a function with these variables, in the order
+    /// of their names.
+    pub fn closure(target: &'static str, captured: Vec<Obj>) -> Obj {
+        Obj::Run(Rc::new(PyObj::Native(Native { target, captured })))
     }
 
     /// The same by the module and qualified name of the result, and what it
     /// captured.
     pub fn by_place(module: &str, name: &str, captured: &[(String, Obj)]) -> Option<Obj> {
         let (outer, inner) = name.split_once(".<locals>.")?;
-        let [(k, v)] = captured else {
-            return None;
-        };
-        let found = Self::RETURNED
-            .iter()
-            .find(|r| r.0.rsplit_once('.') == Some((module, outer)) && (r.1, r.2) == (inner, k))?;
-        Some(Self::returned(found.0, v.clone()))
+        let names = captured.iter().map(|(k, _)| k.as_str());
+        let found = Self::RETURNED.iter().find(|r| {
+            Self::split(r.0) == (module, outer)
+                && r.1 == inner
+                && names.clone().eq(r.2.iter().copied())
+        })?;
+        let captured = captured.iter().map(|(_, v)| v.clone()).collect();
+        Some(Self::closure(found.0, captured))
     }
 
     /// Whether [`Self::by_place`] knows such a function.
@@ -205,13 +227,13 @@ impl Native {
 
     /// If it is one of [`Self::returned`]: the module and qualified name, the
     /// name of what it captured, and that.
-    pub fn place(&self) -> Option<(&'static str, String, &'static str, &Obj)> {
-        let [v] = &self.captured[..] else {
+    pub fn place(&self) -> Option<(&'static str, String, &'static [&'static str])> {
+        if self.captured.is_empty() {
             return None;
-        };
-        let (target, inner, k) = Self::RETURNED.iter().find(|r| r.0 == self.target)?;
-        let (module, outer) = target.rsplit_once('.').expect("a path");
-        Some((module, format!("{outer}.<locals>.{inner}"), k, v))
+        }
+        let (target, inner, names) = Self::RETURNED.iter().find(|r| r.0 == self.target)?;
+        let (module, outer) = Self::split(target);
+        Some((module, format!("{outer}.<locals>.{inner}"), names))
     }
 
     /// The function by its module and name.

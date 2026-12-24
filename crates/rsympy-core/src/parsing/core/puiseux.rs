@@ -693,7 +693,7 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let own = own_domain(other).filter(|(k0, _)| whole || k0 == k);
     let own = own
         .map(|(_, c)| c)
-        .or_else(|| super::super::numberfields::in_field(k, other));
+        .or_else(|| super::super::anp::in_field(k, other));
     let Some(c) = own else { unsupported() };
     let ground = || match whole {
         true => convert(k, other),

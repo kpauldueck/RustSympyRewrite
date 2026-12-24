@@ -186,7 +186,7 @@ pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
         Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Dmp(_) => {
             coercion_failed(k, o)
         }
-        o if let Some(e) = super::numberfields::in_field(k, o) => e,
+        o if let Some(e) = super::anp::in_field(k, o) => e,
         o if super::routes_agca::is_ours(o) => coercion_failed(k, o),
         o => not_ported(format!("converting a {} to a domain", eval::type_name(o))),
     }
@@ -325,7 +325,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
         Dom::Alg(_) => match one() {
             Obj::List(l) => {
                 let v = l.borrow().iter().map(|c| convert(&Dom::QQ, c)).collect();
-                k.convert_from(&El::Alg(v), k)
+                k.convert_from(&El::Alg(rsympy_poly::densebasic::dup_strip(v)), k)
             }
             a => k.convert_from(&convert(&Dom::QQ, a), &Dom::QQ),
         },

@@ -28,6 +28,7 @@ mod loops;
 mod mathematica;
 pub mod mathml;
 mod matrices;
+mod modules;
 pub mod precedence;
 pub mod pretty;
 mod pretty_matrices;
@@ -115,7 +116,7 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             Obj::Other(o.clone())
         }
         Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
-        _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
+        _ if cycle_text(o).is_some() || modules::is_ours(o) => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
     }
 }

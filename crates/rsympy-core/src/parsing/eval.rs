@@ -950,7 +950,15 @@ pub fn is_opaque(e: &NsEntry) -> bool {
     ) || matches!(
         e.target,
         "object:SingletonRegistry" | "object:NotImplementedType"
-    )
+    ) || is_enum_member(e.target)
+}
+
+/// Whether this is the path of a member of an `Enum` of SymPy.
+fn is_enum_member(path: &str) -> bool {
+    let class = path
+        .rsplit_once('.')
+        .and_then(|(c, _)| super::instance::class_row(c));
+    class.is_some_and(|c| c.mro.contains(&"enum.Enum"))
 }
 
 /// `operator.index(o)` for the objects that have `__index__`.
