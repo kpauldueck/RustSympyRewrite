@@ -49,8 +49,13 @@ def dummies(v):
 
 vectors = []
 
+# SymPy's answer depends on the hash seed (heurisch tries sets in order)
+UNSTABLE = [[exp(-x)/(exp(x) + 1), Tuple(x)]]
+
 
 def add(op, args, fn, seconds=3, **params):
+    if op == "integrate" and args in UNSTABLE:
+        return
     try:
         out = []
 

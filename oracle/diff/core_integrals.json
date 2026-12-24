@@ -34507,20 +34507,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Mul(Integer(-1), Symbol('x'))))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Integer(-1), exp(Mul(Integer(-1), Symbol('x')))), log(Add(Integer(1), exp(Mul(Integer(-1), Symbol('x'))))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), tan(Symbol('x')))"
     },
     {
