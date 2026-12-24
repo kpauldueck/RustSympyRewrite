@@ -6,7 +6,7 @@ use std::rc::Rc;
 use rsympy_core::error::not_ported;
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::eval::{Args, type_name};
-use rsympy_core::parsing::ext::DefaultDict;
+use rsympy_core::parsing::ext::{DefaultDict, pairs_of};
 use rsympy_core::parsing::pyrun::python_value;
 use rsympy_num::Int;
 
@@ -57,6 +57,7 @@ fn coefficients(o: &Obj) -> DefaultDict {
             None => not_ported("coefficients from this object"),
         },
         o if let Some(Obj::Dict(d)) = python_value(o) => DefaultDict::new(d.borrow().to_vec()),
+        o if let Some(pairs) = pairs_of(o) => DefaultDict::new(pairs),
         o => not_ported(format!("coefficients from a {}", type_name(o))),
     }
 }

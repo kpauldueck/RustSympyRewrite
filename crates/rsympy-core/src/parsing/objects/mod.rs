@@ -1404,6 +1404,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 .collect();
             format!("_IndexStructure({free}, {dum}, [{}])", types.join(", "))
         }
+        o if let Some((text, _)) = facts::text_and_hash(o) => text,
         _ if global(o) == Some("Sieve") => super::core::sieve::shared_text(),
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }

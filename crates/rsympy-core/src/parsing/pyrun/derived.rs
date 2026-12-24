@@ -34,6 +34,9 @@ const ELEMENT: &str = "sympy.codegen.ast.Element";
 const BOOLEAN: &str = "sympy.logic.boolalg.Boolean";
 pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
+const ADD: &str = "sympy.core.add.Add";
+const MUL: &str = "sympy.core.mul.Mul";
+const POW: &str = "sympy.core.power.Pow";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
 const INTEGER: &str = "sympy.core.numbers.Integer";
 
@@ -120,9 +123,35 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         ))),
         LATTICE => Some(new_lattice(&c, class, args)),
         ASSOC => Some(new_assoc(&c, class, args)),
-        "sympy.core.add.Add" | "sympy.core.mul.Mul" => Some(new_operation(target, class, args)),
+        POW => new_power(class, args),
+        ADD | MUL => Some(new_operation(target, class, args)),
         _ => None,
     }
+}
+
+/// `Pow.__new__(cls, b, e)` of a symbol or a plain object of Python code
+/// with at least one of the latter: nothing evaluates.
+fn new_power(class: &Obj, args: &mut Args) -> Option<Obj> {
+    let of_python = |o: &Obj| {
+        classes::class_of(o).is_some_and(|c| {
+            matches!(o, Obj::Inst(i) if i.args().is_empty())
+                && c.bases
+                    .iter()
+                    .all(|b| matches!(b, Obj::Entry(e) if e.target == EXPR))
+                && ["is_Atom", "_eval_power", "is_commutative", "__eq__"]
+                    .iter()
+                    .all(|name| classes::own_attribute(&c, name).is_none())
+        })
+    };
+    let symbol = |o: &Obj| matches!(o, Obj::Expr(e) if e.is_cls(C::Symbol));
+    let known = args.kw.is_empty()
+        && args.pos.len() == 2
+        && args.pos.iter().any(of_python)
+        && (args.pos.iter()).all(|o| of_python(o) || symbol(o));
+    known.then(|| {
+        let args = Obj::tuple(std::mem::take(&mut args.pos));
+        Obj::Inst(Instance::of(class.clone(), args, vec![]))
+    })
 }
 
 /// `Add.__new__(cls, *args)` or `Mul.__new__(cls, *args)`: what is left of
@@ -134,7 +163,7 @@ fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Obj {
         ));
     }
     let given = args.pos.iter().map(eval::sympify_strict).collect();
-    let (mut parts, rest, order) = if target.ends_with("Add") {
+    let (mut parts, rest, order) = if target == ADD {
         let (c, nc) = crate::add::flatten(given);
         (c, nc, None)
     } else {
@@ -145,7 +174,7 @@ fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Obj {
     }
     parts.extend(rest);
     match parts.as_slice() {
-        [] if target.ends_with("Add") => Obj::Expr(crate::numbers::s::zero()),
+        [] if target == ADD => Obj::Expr(crate::numbers::s::zero()),
         [] => Obj::Expr(crate::numbers::s::one()),
         [one] => Obj::Expr(one.clone()),
         _ => {
@@ -637,7 +666,7 @@ fn new_assoc(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
 fn plain_eq(target: &str) -> bool {
     matches!(
         target,
-        "sympy.core.basic.Basic" | EXPR | LATTICE | ASSOC | FUNCTION
+        "sympy.core.basic.Basic" | EXPR | LATTICE | ASSOC | FUNCTION | ADD | MUL | POW
     ) || function_class(target).is_some()
 }
 

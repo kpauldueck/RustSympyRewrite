@@ -686,7 +686,10 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
             PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
-        _ => v,
+        _ => {
+            multidispatch::get(&v, me, class);
+            v
+        }
     }
 }
 
@@ -698,7 +701,10 @@ fn unbound(v: Obj, class: &Obj) -> Obj {
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
             _ => v,
         },
-        _ => v,
+        _ => {
+            multidispatch::get(&v, &Obj::None, class);
+            v
+        }
     }
 }
 

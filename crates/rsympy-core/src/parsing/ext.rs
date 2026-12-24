@@ -333,6 +333,11 @@ pub fn parse_new(text: &str) -> Option<NewParts> {
     Some((class, parse_text(base)?, attributes))
 }
 
+/// The pairs of a dict, `defaultdict`, `OrderedDict` or `ChainMap`.
+pub fn pairs_of(o: &Obj) -> Option<Vec<(Obj, Obj)>> {
+    crate::parsing::objects::facts::pairs_of(o)
+}
+
 const DEFAULTDICT: &str = "collections.defaultdict";
 
 /// A `defaultdict(int)`, in insertion order.
