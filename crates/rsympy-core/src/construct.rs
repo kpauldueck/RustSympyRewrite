@@ -226,9 +226,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             let pure = e.cls() == C::PurePoly;
             crate::polys::poly::Poly { pure, ..p }.expr()
         }
-        cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
-            .contains(&(cls as u16)) =>
-        {
+        cls if (C::ImmutableDenseMatrix as u16..=C::VofSVD as u16).contains(&(cls as u16)) => {
             crate::matrices::expressions::construct(e, args)
         }
         cls => crate::sets::new(cls, &args)

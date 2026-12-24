@@ -12,12 +12,12 @@
     18
   ],
   "assumptions/tests/test_matrices.py": [
-    17,
-    465
+    19,
+    471
   ],
   "assumptions/tests/test_query.py": [
     62,
-    4355
+    4433
   ],
   "assumptions/tests/test_refine.py": [
     14,
@@ -33,11 +33,11 @@
   ],
   "assumptions/tests/test_sathandlers.py": [
     3,
-    50
+    51
   ],
   "assumptions/tests/test_wrapper.py": [
-    3,
-    27
+    4,
+    58
   ],
   "calculus/tests/test_accumulationbounds.py": [
     11,
@@ -101,7 +101,7 @@
   ],
   "codegen/tests/test_matrix_nodes.py": [
     0,
-    28
+    31
   ],
   "codegen/tests/test_numpy_nodes.py": [
     2,
@@ -117,7 +117,7 @@
   ],
   "codegen/tests/test_rewriting.py": [
     2,
-    411
+    412
   ],
   "codegen/tests/test_scipy_nodes.py": [
     0,
@@ -232,8 +232,8 @@
     3797
   ],
   "core/tests/test_args.py": [
-    427,
-    6196
+    443,
+    6280
   ],
   "core/tests/test_arit.py": [
     91,
@@ -701,7 +701,7 @@
   ],
   "matrices/expressions/tests/test_applyfunc.py": [
     4,
-    128
+    132
   ],
   "matrices/expressions/tests/test_blockmatrix.py": [
     28,
@@ -728,12 +728,12 @@
     35
   ],
   "matrices/expressions/tests/test_factorizations.py": [
-    0,
-    6
+    4,
+    31
   ],
   "matrices/expressions/tests/test_fourier.py": [
-    0,
-    35
+    2,
+    58
   ],
   "matrices/expressions/tests/test_funcmatrix.py": [
     0,
@@ -813,7 +813,7 @@
   ],
   "matrices/tests/test_eigen.py": [
     1,
-    620
+    626
   ],
   "matrices/tests/test_graph.py": [
     0,
@@ -1680,8 +1680,8 @@
     93
   ],
   "printing/tests/test_latex.py": [
-    126,
-    3102
+    127,
+    3106
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1713,7 +1713,7 @@
   ],
   "printing/tests/test_pycode.py": [
     14,
-    269
+    270
   ],
   "printing/tests/test_python.py": [
     10,
@@ -2209,7 +2209,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    10700
+    28753
   ],
   "utilities/tests/test_wester.py": [
     98,

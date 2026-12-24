@@ -11,6 +11,8 @@
 pub mod asks;
 pub mod blockmatrix;
 pub(crate) mod derivatives;
+pub mod factorizations;
+pub mod fourier;
 pub mod hadamard;
 pub mod kronecker;
 pub mod matadd;
@@ -113,7 +115,10 @@ pub(crate) fn diagonal_length(arg: &Expr) -> Option<Expr> {
 
 /// `e.shape`.
 pub fn shape(e: &Expr) -> (Expr, Expr) {
-    e.check_own("shape");
+    // (MatrixSolve, of an area, has its own `shape` below)
+    if !e.is_cls(C::MatrixSolve) {
+        e.check_own("shape");
+    }
     if let Some(m) = e.as_mat() {
         return (number(m.rows()), number(m.cols()));
     }
@@ -121,7 +126,8 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
     match e.cls() {
         C::MatrixSymbol => (arg(1), arg(2)),
         C::ZeroMatrix | C::OneMatrix | C::FunctionMatrix | C::MatrixSet => (arg(0), arg(1)),
-        C::Identity => (arg(0), arg(0)),
+        C::Identity | C::DFT | C::IDFT => (arg(0), arg(0)),
+        c if factorizations::is_factorization(c) => shape(e.arg(0)),
         C::GenericIdentity | C::GenericZeroMatrix => raise(
             ErrorKind::TypeError,
             format!("{} does not have a specified shape", e.class_name()),
@@ -208,7 +214,8 @@ pub fn int_shape(e: &Expr) -> (bool, bool) {
         C::MatPow | C::MatInverse | C::HadamardPower | C::MatAdd | C::HadamardProduct => {
             int_shape(e.arg(0))
         }
-        C::ElementwiseApplyFunction => int_shape(e.arg(1)),
+        C::ElementwiseApplyFunction | C::MatrixSolve => int_shape(e.arg(1)),
+        c if factorizations::is_factorization(c) => int_shape(e.arg(0)),
         C::MatMul => {
             let mut m = e.args().iter().filter(|a| is_matrix(a));
             let first = m.next().expect("a matrix");
@@ -360,6 +367,11 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
                 e.clone()
             }
         }
+        // Basic.doit
+        c if deep && (factorizations::is_factorization(c) || fourier::is_dft(c)) => {
+            construct(e, doit_args(e, hints))
+        }
+        c if factorizations::is_factorization(c) || fourier::is_dft(c) => e.clone(),
         // Basic.doit
         C::MatrixSolve => match deep {
             true => crate::codegen::ast::rebuild(e, doit_args(e, hints)),
@@ -517,6 +529,9 @@ pub(crate) fn try_construct(cls: C, args: Vec<Expr>) -> Option<Expr> {
             count(2, 3);
             permutation::permute(&args[0], &args[1], args.get(2).unwrap_or(&s::zero()))
         }
+        C::DFT | C::IDFT => fourier::dft(cls, one()),
+        // MatrixExpr.__new__ takes any args
+        c if factorizations::is_factorization(c) => raw(cls, args),
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
             return explicit_from_args(cls, &args);
         }
@@ -744,6 +759,8 @@ pub fn inverse(e: &Expr) -> Expr {
             raw(C::BlockDiagMatrix, e.args().iter().map(inverse).collect())
         }
         C::PermutationMatrix => permutation::inverse(e),
+        C::DFT => raw(C::IDFT, vec![e.arg(0).clone()]),
+        C::IDFT => raw(C::DFT, vec![e.arg(0).clone()]),
         _ => inverse_node(e),
     }
 }
@@ -1080,6 +1097,11 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
         C::ElementwiseApplyFunction => {
             crate::functions::lambda::call(e.arg(0), &[entry(e.arg(1), i, j, o)])
         }
+        C::DFT | C::IDFT => fourier::entry(e, i, j),
+        c if c == C::MatrixSolve || factorizations::is_factorization(c) => raise(
+            ErrorKind::NotImplementedError,
+            format!("Indexing not implemented for {}", e.class_name()),
+        ),
         _ => not_ported(format!("{}._entry", e.class_name())),
     }
 }

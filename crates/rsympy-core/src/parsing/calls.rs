@@ -54,9 +54,14 @@ pub(crate) fn has_method(name: &str) -> bool {
 
 /// Whether the class of `e` has the attribute `name`.
 pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
+    class_has(e.cls(), name)
+}
+
+/// Whether `name` is in `dir(cls)`.
+pub(crate) fn class_has(cls: C, name: &str) -> bool {
     ATTRIBUTES
         .binary_search(&name)
-        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[cls as usize][i / 64] >> (i % 64) & 1 == 1)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.

@@ -372,6 +372,20 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CompanionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CompanionMatrix
     &["DotProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DotProduct
     &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
+    &["DFT", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DFT
+    &["IDFT", "DFT", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IDFT
+    &["Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Factorization
+    &["LofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LofLU
+    &["UofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofLU
+    &["LofCholesky", "LofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LofCholesky
+    &["UofCholesky", "UofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofCholesky
+    &["QofQR", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QofQR
+    &["RofQR", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RofQR
+    &["EigenVectors", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EigenVectors
+    &["EigenValues", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EigenValues
+    &["UofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofSVD
+    &["SofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SofSVD
+    &["VofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // VofSVD
     &["Quaternion", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Quaternion
     &["ImmutableDenseNDimArray", "DenseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableDenseNDimArray
     &["ImmutableSparseNDimArray", "SparseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableSparseNDimArray

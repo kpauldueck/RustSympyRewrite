@@ -265,7 +265,11 @@ pub(super) fn class_named(cls: C) -> Obj {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
-        _ if CLASSES[cls as usize].area => {
+        _ if CLASSES[cls as usize].area
+            || CLASSES[cls as usize]
+                .path
+                .starts_with("sympy.matrices.expressions.") =>
+        {
             super::dispatch::object(CLASSES[cls as usize].path, true)
         }
         _ => dispatch::hidden_class(name)
@@ -1540,6 +1544,13 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 Obj::Bool(false)
             }
+            // (dir() does not list what a metaclass has)
+            [Obj::Entry(e), Obj::Str(name)]
+                if !name.starts_with("__")
+                    && basic_class(e).is_some_and(|c| calls::class_has(c, name)) =>
+            {
+                Obj::Bool(true)
+            }
             _ => not_ported("hasattr of this object"),
         },
         "sum" => {
@@ -1606,6 +1617,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     let lt =
                         |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
                     compare::py_sort_by(&mut v, lt);
+                    Obj::list(v.into_iter().map(|p| p.1).collect())
+                }
+                Some(f @ Obj::Entry(_)) => {
+                    let mut v = items
+                        .into_iter()
+                        .map(|o| (dispatch::call(&f, vec![o.clone()], vec![]), o))
+                        .collect::<Vec<_>>();
+                    let lt =
+                        |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
+                    if reverse {
+                        compare::py_sort_by_reverse(&mut v, lt);
+                    } else {
+                        compare::py_sort_by(&mut v, lt);
+                    }
                     Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
                 Some(_) => not_ported("sorted() with this key"),

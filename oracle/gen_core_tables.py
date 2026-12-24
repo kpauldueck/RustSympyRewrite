@@ -368,7 +368,11 @@ CLASSES = [
     ("CompanionMatrix", mex.CompanionMatrix),
     ("DotProduct", mex.DotProduct),
     ("ElementwiseApplyFunction", mex.applyfunc.ElementwiseApplyFunction),
-]
+    ("DFT", mex.fourier.DFT),
+    ("IDFT", mex.fourier.IDFT),
+] + [(_n, getattr(mex.factorizations, _n)) for _n in (
+    "Factorization", "LofLU", "UofLU", "LofCholesky", "UofCholesky", "QofQR", "RofQR",
+    "EigenVectors", "EigenValues", "UofSVD", "SofSVD", "VofSVD")]
 
 
 def bare_name(cls):

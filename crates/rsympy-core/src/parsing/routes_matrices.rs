@@ -214,6 +214,24 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let c = slice_key(&c.expect("a key"), &cols);
             others::matrix_slice(&m, r, c)
         }
+        "lu" | "qr" | "eig" | "svd" if path.starts_with("factorizations.") => {
+            let [e] = args.bind(["expr"], 1);
+            let v = mex::factorizations::factor(name, &strict(e)).expect("one of them");
+            return Ok(Obj::tuple(v.into_iter().map(expr).collect()));
+        }
+        "DFT" | "IDFT" => {
+            let [n] = args.bind(["n"], 1).map(strict);
+            let cls = crate::testing::class_by_name(name).expect("a class");
+            mex::fourier::dft(cls, &n)
+        }
+        "Factorization" | "LofLU" | "UofLU" | "LofCholesky" | "UofCholesky" | "QofQR" | "RofQR"
+        | "EigenVectors" | "EigenValues" | "UofSVD" | "SofSVD" | "VofSVD" => {
+            if !args.kw.is_empty() {
+                not_ported(format!("{name} with keywords"));
+            }
+            let cls = crate::testing::class_by_name(name).expect("a class");
+            crate::construct::raw(cls, args.pos.iter().map(sympify_strict).collect())
+        }
         "Transpose" | "Adjoint" | "Inverse" | "Trace" | "Determinant" | "Permanent"
         | "Identity" | "GenericIdentity" | "GenericZeroMatrix" | "ZeroMatrix" | "HadamardPower"
         | "BlockDiagMatrix" | "DiagonalMatrix" | "DiagonalOf" | "DiagMatrix" | "DotProduct"
@@ -467,7 +485,7 @@ fn size(e: Expr) -> Obj {
 }
 
 /// `(e.rows, e.cols)`.
-fn dims(e: &Expr) -> (Obj, Obj) {
+pub(crate) fn dims(e: &Expr) -> (Obj, Obj) {
     let (r, c) = mex::shape(e);
     let (a, b) = mex::int_shape(e);
     let dim = |e: Expr, int: bool| match e.as_int() {
@@ -549,6 +567,9 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "is_ZeroMatrix") if matrix => Some(Obj::Bool(mex::is_zero_matrix(e))),
         (_, "is_Matrix" | "is_MatrixExpr") => Some(Obj::Bool(matrix)),
         (_, "is_commutative") => Some(fuzzy(e.is_commutative())),
+        (c, "arg") if mex::factorizations::is_factorization(c) => arg(0),
+        (c, "predicates") => mex::factorizations::predicate(c)
+            .and_then(|p| tuple(vec![expr(crate::assumptions::predicate(p))])),
         (C::DotProduct, "is_scalar") => Some(Obj::Bool(true)),
         (_, "is_scalar") if matrix => Some(Obj::Bool(false)),
         (C::MatrixSymbol, "name") => Some(Obj::str(&mex::name(e))),
@@ -564,6 +585,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             | C::DiagonalOf,
             "arg",
         )
+        | (C::DFT | C::IDFT, "n")
         | (C::MatPow | C::MatInverse | C::HadamardPower, "base")
         | (C::MatrixElement, "parent" | "symbol")
         | (C::MatrixSlice, "parent") => arg(0),

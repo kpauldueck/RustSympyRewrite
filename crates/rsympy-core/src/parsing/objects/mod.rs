@@ -18,7 +18,7 @@ mod random;
 mod small;
 mod unify;
 
-pub(super) use logic::to_encoded;
+pub(super) use logic::{clauses, to_encoded};
 pub(super) use nt::{factor_product, visual_factors};
 
 use rsympy_ntheory::{NtError, NtResult};
@@ -58,6 +58,7 @@ pub(super) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
     "collections.defaultdict",
+    logic::CLASS_FACT_REGISTRY,
     logic::CNF,
     logic::CONTEXT,
     logic::ENCODED_CNF,
