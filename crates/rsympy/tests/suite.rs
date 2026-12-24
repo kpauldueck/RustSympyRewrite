@@ -673,6 +673,8 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         .map(|(k, v)| (k.clone(), decode(v)))
         .collect();
     let member = || name.rsplit('.').next().expect("a name");
+    // the object after a change, if it cannot change in place
+    let changed: std::cell::RefCell<Option<Obj>> = std::cell::RefCell::default();
     let some_items = || {
         // one item more than the test took, to see that there are more
         let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
@@ -684,7 +686,13 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
         "getitem" => dispatch::subscript(&args[0], &args[1]),
-        "setitem" => dispatch::set_subscript(&args[0], &args[1], &args[2]),
+        "setitem" => match dispatch::with_item(&args[0], &args[1], &args[2]) {
+            Some(new) => {
+                changed.replace(Some(new));
+                Obj::None
+            }
+            None => dispatch::set_subscript(&args[0], &args[1], &args[2]),
+        },
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
@@ -758,7 +766,8 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = testing::number_objects(&encode(&args[0]).to_string());
+        let after = changed.take().unwrap_or_else(|| args[0].clone());
+        let after = testing::number_objects(&encode(&after).to_string());
         let after: Json = serde_json::from_str(&after).expect("JSON");
         let m: Json = serde_json::from_str(&testing::number_objects(&m.to_string())).expect("JSON");
         if !same(&after, &m) {

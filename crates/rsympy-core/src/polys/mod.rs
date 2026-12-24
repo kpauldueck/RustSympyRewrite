@@ -24,10 +24,12 @@ pub mod polytools;
 pub mod polyutils;
 pub mod quintic;
 pub mod rationaltools;
+pub mod ring_series;
 pub mod rootoftools;
 pub mod roots;
 pub mod solvers;
 pub mod specialpolys;
+pub mod subresultants_qq_zz;
 
 pub use dmp::DMP;
 pub use poly::{Poly, PolyOr};

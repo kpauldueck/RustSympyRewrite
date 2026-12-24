@@ -25,11 +25,13 @@ pub mod fglmtools;
 pub mod fields;
 pub mod galoistools;
 pub mod groebnertools;
+pub mod modulargcd;
 pub mod monomials;
 pub mod orderings;
 pub mod orthopolys;
 pub mod rings;
 pub mod rootisolation;
+pub mod specialpolys;
 pub mod sqfreetools;
 
 pub use domain::{Dom, ExBin, ExOps, Sign};

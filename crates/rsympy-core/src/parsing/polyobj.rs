@@ -61,7 +61,7 @@ pub(super) fn type_name(o: &Obj) -> &'static str {
 }
 
 /// The element `a` of `k` as a Python object.
-pub(super) fn elem(k: &Dom, a: El) -> Obj {
+pub(crate) fn elem(k: &Dom, a: El) -> Obj {
     match a {
         El::Int(n) => Obj::Int(n),
         El::Ex(_) if k.is_exraw() => Obj::Expr(ex(&a)),
@@ -69,7 +69,7 @@ pub(super) fn elem(k: &Dom, a: El) -> Obj {
     }
 }
 
-pub(super) fn poly_elem(p: PolyElem) -> Obj {
+pub(crate) fn poly_elem(p: PolyElem) -> Obj {
     Obj::Elem(Rc::new((Dom::Poly(p.ring.clone()), El::Poly(Box::new(p)))))
 }
 
@@ -141,7 +141,7 @@ fn coercion_failed(k: &Dom, o: &Obj) -> ! {
 }
 
 /// `K.convert(o)`.
-pub(super) fn convert(k: &Dom, o: &Obj) -> El {
+pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
     if k.is_ext() {
         return super::routes_agca::ext_convert(k, o);
     }
@@ -546,7 +546,7 @@ fn holds_ground(a: &Obj, b: &Obj) -> bool {
 }
 
 /// `a op b` with an object of `sympy.polys` among the two.
-pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let Obj::Method(_) | Obj::Lambda(_) | Obj::Dict(_) = b {
         not_ported("operators on this object");
     }
@@ -1177,7 +1177,7 @@ pub(super) fn abs(a: &Obj) -> Obj {
 }
 
 /// `a == b`.
-pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
+pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
     if let (Obj::Expr(e), Obj::Elem(x)) = (a, b)
         && e.is_cls(C::ImaginaryUnit)
         && x.0.is_cc()
