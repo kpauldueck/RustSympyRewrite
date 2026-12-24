@@ -1007,7 +1007,8 @@ pub(super) fn holds(o: &Obj) -> bool {
         Obj::Tuple(v) => v.iter().any(holds),
         Obj::List(v) => v.borrow().iter().any(holds),
         Obj::Dict(d) => d.borrow().iter().any(|(k, v)| holds(k) || holds(v)),
-        o => matches!(o, Obj::Inst(_)) || as_mpq(o).is_some(),
+        Obj::Elem(e) => matches!(e.1, El::Rat(_) | El::GaussZ(_) | El::GaussQ(_)),
+        o => matches!(o, Obj::Inst(_)),
     }
 }
 
@@ -1029,21 +1030,21 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             false => q.to_string(),
         };
     }
+    if let Obj::Elem(e) = o {
+        match &e.1 {
+            El::GaussZ(_) | El::GaussQ(_) if !repr => {
+                return crate::polys::domains::to_sympy(&e.0, &e.1).to_string();
+            }
+            El::GaussZ(z) => return format!("ZZ_I({}, {})", z.0, z.1),
+            El::GaussQ(z) => return format!("QQ_I({}, {})", z.0, z.1),
+            _ => {}
+        }
+    }
     if let Some(i) = protocol::handles(o) {
         return match protocol::text(i, if repr { "__repr__" } else { "__str__" }) {
             Obj::Str(s) => s.to_string(),
             _ => type_error("__str__ returned non-string"),
         };
-    }
-    if let Obj::Inst(i) = o
-        && i.is(small::PARTITION)
-    {
-        let parts = items(&i.base());
-        let parts: Vec<String> = parts
-            .iter()
-            .map(|x| super::eval::sympify_expr(x).to_string())
-            .collect();
-        return format!("Partition({})", parts.join(", "));
     }
     if let Obj::Inst(i) = o
         && let Some(t) = logic::text(i).or_else(|| crate::holonomic::text(i))

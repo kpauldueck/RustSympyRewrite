@@ -1581,6 +1581,7 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
+        Obj::Iter(it) => std::iter::from_fn(|| it.next()).any(|x| py_eq(&x, item)),
         Obj::Expr(e) if e.is_cls(C::MatrixSet) => routes_matrices::contained(e, item),
         Obj::Expr(e) if e.is_a(Tag::SeqBase) => super::dispatch::iterate(container)
             .iter()
@@ -1600,6 +1601,15 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
         }
+        Obj::Entry(e) if e.target == "sympy.polys.rootoftools._reals_cache" => match item {
+            Obj::Expr(p) if let Some(p) = crate::polys::poly::Poly::of(p) => {
+                crate::polys::rootoftools::has_reals(p)
+            }
+            o => {
+                check_hashable(o);
+                false
+            }
+        },
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("membership in {}", e.target))
         }
@@ -2493,6 +2503,18 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                     );
                 }
                 Some(cls) => new_node(cls, args),
+                // (the functions behind functools' lru_cache)
+                None if e.target == "object:_lru_cache_wrapper" => {
+                    let target = match e.name {
+                        "igcd" => "sympy.core.intfunc.igcd",
+                        "bspline_basis" => "sympy.functions.special.bsplines.bspline_basis",
+                        n => not_ported(format!("calling {n}")),
+                    };
+                    match routes::call_function(target, args) {
+                        Ok(v) => return v,
+                        Err(_) => not_ported(format!("calling {target}")),
+                    }
+                }
                 None => not_ported(format!("calling {}", e.target)),
             }
         }
@@ -2918,6 +2940,21 @@ fn function_keywords(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
 }
 
 /// `Function(name, **assumptions)`.
+/// The keyword `nargs` of a Function or WildFunction.
+pub(super) fn nargs_of(n: &Obj) -> functions::application::NargsArg {
+    use functions::application::NargsArg;
+    let small = |o: &Obj| match index(o).and_then(|i| i.as_i64()) {
+        Some(i) => i,
+        None => not_ported("Function with these nargs"),
+    };
+    match n {
+        Obj::None => NargsArg::None,
+        Obj::Tuple(t) => NargsArg::Tuple(t.iter().map(small).collect()),
+        Obj::List(t) => NargsArg::Tuple(t.borrow().iter().map(small).collect()),
+        n => NargsArg::Int(small(n)),
+    }
+}
+
 fn new_function(args: Args) -> Obj {
     let name = match &args.pos[..] {
         [name] => name,
@@ -2934,9 +2971,7 @@ fn new_function(args: Args) -> Obj {
     if !matches!(name, Obj::Str(_)) && !name.is_symbol_instance() {
         type_error("expecting string or Symbol for name");
     }
-    use functions::application::{
-        NargsArg, undefined_function_from_symbol, undefined_function_with,
-    };
+    use functions::application::{undefined_function_from_symbol, undefined_function_with};
     let (nargs, mut kw): (Vec<_>, Vec<_>) =
         args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
     let own_args = (kw
@@ -2950,16 +2985,7 @@ fn new_function(args: Args) -> Obj {
         },
         _ => not_ported("a Function with this _imp_"),
     });
-    let small = |o: &Obj| match index(o).and_then(|i| i.as_i64()) {
-        Some(i) => i,
-        None => not_ported("Function with these nargs"),
-    };
-    let nargs = nargs.first().map(|(_, n)| match n {
-        Obj::None => NargsArg::None,
-        Obj::Tuple(t) => NargsArg::Tuple(t.iter().map(small).collect()),
-        Obj::Int(_) => NargsArg::Int(small(n)),
-        _ => not_ported("Function with these nargs"),
-    });
+    let nargs = nargs.first().map(|(_, n)| nargs_of(n));
     let f = match name {
         Obj::Str(n) => undefined_function_with(n, &function_keywords(&kw), nargs),
         Obj::Expr(e) if e.symbol_data().is_some() => {

@@ -16,6 +16,7 @@ from sympy.multipledispatch.conflict import (
     ambiguous, consistent, ordering, super_signature, supercedes)
 from sympy.ntheory.continued_fraction import continued_fraction_reduce
 from sympy.polys.densebasic import dmp_apply_pairs, dup_apply_pairs
+from sympy.polys.densetools import dmp_lift
 from sympy.polys.orderings import ProductOrder, monomial_key
 from sympy.polys.puiseux import puiseux_ring
 from sympy.polys import ring_series
@@ -30,7 +31,7 @@ NAMES = dict(
     LatticeOp=LatticeOp, AssocOp=AssocOp, cached_property=cached_property,
     call_highest_priority=call_highest_priority, refine=sp.refine, sstr=sp.sstr, srepr=sp.srepr,
     ambiguous=ambiguous, consistent=consistent, ordering=ordering, super_signature=super_signature,
-    supercedes=supercedes, puiseux_ring=puiseux_ring, QQ=sp.QQ, ZZ=sp.ZZ, Poly=sp.Poly, roots=sp.roots,
+    supercedes=supercedes, puiseux_ring=puiseux_ring, QQ=sp.QQ, ZZ=sp.ZZ, QQ_I=sp.QQ_I, RR=sp.RR, CC=sp.CC, ZZ_I=sp.ZZ_I, I=sp.I, sqrt=sp.sqrt, dmp_lift=dmp_lift, Poly=sp.Poly, roots=sp.roots,
     monomial_key=monomial_key, ProductOrder=ProductOrder, dup_apply_pairs=dup_apply_pairs,
     dmp_apply_pairs=dmp_apply_pairs, continued_fraction_reduce=continued_fraction_reduce)
 SERIES = "rs_mul rs_square rs_pow rs_trunc rs_series_inversion rs_nth_root rs_exp rs_log rs_sin rs_cos rs_tan rs_atan rs_is_puiseux"
@@ -274,6 +275,22 @@ GIVEN = [
     "Poly(x**2*y + x*y**3 + 1).monoms(order=lambda m: (m[1], m[0]))", "Poly(x**2*y + x*y**3 + 2).LC(order=lambda m: -m[1])",
     "Poly(x**2*y + 3*x*y**3 + 2).terms(order=lambda m: m[1] - m[0])",
     "continued_fraction_reduce([[2*Symbol('s', positive=True, integer=True)]])", "continued_fraction_reduce([1, [2, 1]])",
+    # numbers of ZZ_I and QQ_I, and ANPs
+    "[repr(QQ_I(3, 4)), str(QQ_I(3, 4)), repr(ZZ_I(3, -4)), str(ZZ_I(0, 1)), str([ZZ_I(2, 0), QQ_I(QQ(1, 2), 3)])]",
+    "[repr(ZZ_I(3, 4)._get_xy(v)) for v in [S.Pi, 2, 2*I, ZZ_I(5, 6), S(1)/2, QQ(3)]]",
+    "[repr(QQ_I(3, 4)._get_xy(v)) for v in [S.Pi, 2, 2*I, ZZ_I(5, 6), S(1)/2, QQ(1, 3)]]",
+    "[repr(ZZ_I.convert(K.from_sympy(v), K)) for K in [QQ.algebraic_field(I)] for v in [S(2), 3*I - 1, S(0)]]",
+    "[repr(QQ_I.convert(K.from_sympy(v), K)) for K in [QQ.algebraic_field(I)] for v in [S(2), 3*I/2 - 1, S(0)]]",
+    "ZZ_I.convert(QQ.algebraic_field(I).from_sympy(I/2), QQ.algebraic_field(I))",
+    "QQ_I.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(2)), QQ.algebraic_field(sqrt(2)))",
+    "[repr(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)))) for k in [ZZ, QQ, ZZ_I, QQ_I]]",
+    "ZZ_I.convert(QQ.algebraic_field(I).from_sympy(I))", "QQ_I.convert(QQ.algebraic_field(I).from_sympy(I/2))",
+    "[str(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)/2))) for k in [QQ, QQ_I]]",
+    "RR.convert(QQ.algebraic_field(sqrt(2)).from_sympy(sqrt(2)))",
+    "QQ.convert(QQ.algebraic_field(sqrt(2)).from_sympy(sqrt(2)))", "ZZ.convert(QQ.algebraic_field(I).from_sympy(S(1)/2))",
+    "[str(c) for c in dmp_lift([QQ.algebraic_field(I).from_sympy(v) for v in [S(1), I + 1, 3*I/2]], 0, QQ.algebraic_field(I))]",
+    "str(Poly(x**2 + x).diff(x, evaluate=False))", "str(Poly(x**2*y + x).diff(x, (y, 2), evaluate=False))",
+    "str(Poly(x**2 + x).diff(x, evaluate=False).doit())", "Poly(x**2*y + x).diff(evaluate=False)",
     "continued_fraction_reduce([x, y])", "continued_fraction_reduce([Symbol('p', positive=True), [1]])",
 ]
 

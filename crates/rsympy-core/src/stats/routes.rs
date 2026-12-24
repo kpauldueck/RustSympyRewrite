@@ -20,8 +20,8 @@ use crate::{containers, sets};
 use super::rv::{self, Answer, Given, Kwargs};
 use super::rv_interface as ri;
 use super::{
-    crv, frv, frv_types, routes_compound, routes_crv, routes_drv, routes_frv, routes_joint,
-    routes_matrix, routes_stochastic, routes_symbolic, symbolic_probability,
+    crv, frv, routes_compound, routes_crv, routes_drv, routes_frv, routes_joint, routes_matrix,
+    routes_stochastic, routes_symbolic, symbolic_probability,
 };
 
 /// `frv.FiniteDensity`, a dict that can be called.
@@ -453,7 +453,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// What `density(expr)` or `Density(expr).doit()` answered.
 fn density_answer(e: &Expr, a: Answer) -> Obj {
     match a {
-        Answer::Dict(d) => dict_obj(&d, frv_types::python_int_keys(e)),
+        Answer::Dict(d) => dict_obj(&d, super::routes_frv::int_keys(e)),
         a => answer(a),
     }
 }

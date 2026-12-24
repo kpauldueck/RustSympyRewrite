@@ -583,6 +583,10 @@ impl LatexPrinter {
                 if let Some(name) = self.settings.symbol_names.get(e) {
                     return name.clone();
                 }
+                if e.arg(0).is_cls(C::Indexed) {
+                    // (its name is a text)
+                    return self.deal_with_super_sub(&super::str_of(e.arg(0)), false);
+                }
                 match e.arg(0).name() {
                     // `_print_Symbol` of this class, not of one derived from it
                     Some(_) if self.custom.is_some() => self.bare(e.arg(0)),

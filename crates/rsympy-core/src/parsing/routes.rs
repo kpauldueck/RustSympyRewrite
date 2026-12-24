@@ -258,6 +258,12 @@ pub(crate) fn pattern(o: &Obj) -> Pattern {
     }
 }
 
+/// A Python function such as `sqrt`: `_sympify` refuses it, and no expression
+/// is equal to it.
+pub(crate) fn is_function_object(o: &Obj) -> bool {
+    matches!(o, Obj::Entry(e) if e.kind == NsKind::Callable)
+}
+
 /// `type(e)`.
 pub(crate) fn class_of(e: &Expr) -> Obj {
     if let Some(f) = e.undef_data() {
@@ -537,9 +543,14 @@ pub(super) fn relation(name: &str, mut args: Args) -> Obj {
     let assumptions = assumptions.as_ref();
     let (a, b) = (basic(a, "a comparison"), basic(b, "a comparison"));
     let ge = |a: &Expr, b: &Expr| relational::is_ge_with(a, b, assumptions);
+    // (`n2 >= 0` is no bool)
+    let answer = |f: relational::Fuzzy| match f {
+        relational::Fuzzy::Sym(e) => expr(e),
+        relational::Fuzzy::Py(b) => fuzzy(b),
+    };
     fuzzy(match name {
-        "is_ge" => ge(&a, &b).known(),
-        "is_le" => ge(&b, &a).known(),
+        "is_ge" => return answer(ge(&a, &b)),
+        "is_le" => return answer(ge(&b, &a)),
         "is_lt" => ge(&a, &b).fuzzy_not(),
         "is_gt" => ge(&b, &a).fuzzy_not(),
         "is_eq" => relational::is_eq_with(&a, &b, assumptions).known(),
@@ -567,13 +578,17 @@ fn is_same_approx(a: &Expr, b: &Expr, approx: &Obj) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
-pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
+pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return match routes_gaps::function(target, args) {
             Ok(v) => Ok(v),
             Err(args) => call_builtin(name, args),
         };
     }
+    args = match super::routes_helpers::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     if let Some(k) = super::routes_matrices::kind_call(target, &args) {
         return Ok(k);
     }
@@ -704,6 +719,19 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
             }
         }
         // -------------------------------------------- sympy.core.function
+        "sympy.core.function.WildFunction" => {
+            let nargs = args.take("nargs").map(|n| eval::nargs_of(&n));
+            let [name] = args.bind(["name"], 1);
+            match name.expect("required") {
+                Obj::Str(n) => expr(functions::application::wild_function(&n, nargs)),
+                // (it keeps the Symbol, and prints the same)
+                Obj::Expr(e) if e.is_cls(C::Symbol) => {
+                    let n = e.name().expect("a Symbol");
+                    expr(functions::application::wild_function(n, nargs))
+                }
+                _ => not_ported("a WildFunction of this name"),
+            }
+        }
         "sympy.core.function.diff" => {
             if let Some(o) = args.pos.first()
                 && super::matobj::is_matrix(o)
@@ -796,6 +824,13 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         // ------------------------------------ core.add, mul, exprtools, ...
         "sympy.core.mul._unevaluated_Mul" => expr(crate::mul::unevaluated_mul(plain(&args))),
         "sympy.core.add._unevaluated_Add" => expr(crate::add::unevaluated_add(plain(&args))),
+        "sympy.core.mul.prod" => {
+            let [a, start] = args.bind(["a", "start"], 1);
+            let start = start.unwrap_or_else(|| Obj::Int(Int::ONE));
+            let a = dispatch::iterate(&a.expect("required"));
+            a.iter()
+                .fold(start, |p, x| eval::binop(super::ast::Kind::Mult, &p, x))
+        }
         "sympy.core.mul._keep_coeff" => {
             let [c, f, clear, sign] = args.bind(["coeff", "factors", "clear", "sign"], 2);
             expr(crate::mul::keep_coeff(
@@ -864,6 +899,12 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
                 }
             };
             Obj::Int(v[1..].iter().fold(v[0].clone(), f))
+        }
+        "sympy.core.intfunc.trailing" => {
+            let [n] = args.bind(["n"], 1);
+            let n = index(&n.expect("required"));
+            let n = n.unwrap_or_else(|| not_ported("trailing of this object"));
+            Obj::Int(Int::from(n.trailing_zeros().unwrap_or(0)))
         }
         "sympy.core.intfunc.igcdex" => {
             let [a, b] = args.bind(["a", "b"], 2).map(|o| as_int_plain(&o));
@@ -1592,12 +1633,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 return Ok(Obj::str("S"));
             }
             if name == "repr"
-                && let Obj::Str(s) = &o
+                && matches!(
+                    o,
+                    Obj::Tuple(_)
+                        | Obj::List(_)
+                        | Obj::Dict(_)
+                        | Obj::Int(_)
+                        | Obj::Str(_)
+                        | Obj::Bool(_)
+                        | Obj::None
+                )
             {
-                return Ok(Obj::str(&super::pyrepr::str_repr(s)));
+                return Ok(Obj::str(&super::objects::py_str(&o, true)));
             }
-            let plain = matches!(o, Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_));
-            if name == "repr" && !plain || matches!(o, Obj::Set(_)) {
+            if name == "repr" && !matches!(o, Obj::Float(_)) || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
             }
@@ -2537,10 +2586,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "extract_branch_factor" => {
             let [half] = args.bind(["allow_half"], 0);
-            if flag(half, false) {
-                not_ported("extract_branch_factor with allow_half");
-            }
-            let (p, n) = e.extract_branch_factor();
+            let (p, n) = e.extract_branch_factor_with(flag(half, false));
             pair(p, n)
         }
         "fdiff" => {
@@ -2572,17 +2618,17 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if (args.pos.iter()).any(|o| matches!(o, Obj::Set(_) | Obj::List(_) | Obj::Dict(_))) {
                 type_error("unhashable type");
             }
-            let p: Vec<Pattern> = args.pos.iter().map(pattern).collect();
-            if p.iter().any(Pattern::is_type) {
-                not_ported("has_free with a class");
-            }
+            let p = args.pos.iter().filter(|o| !is_function_object(o));
+            let p: Vec<Pattern> = p.map(pattern).collect();
             Obj::Bool(basic::has_free(e, &p))
         }
         "has_xfree" => {
             let [s] = args.bind(["s"], 1);
             match s.expect("required") {
                 Obj::Set(v) => {
-                    let v: Vec<Expr> = v.iter().map(|o| basic(Some(o.clone()), name)).collect();
+                    // (no expression is equal to a class)
+                    let v = v.iter().filter(|o| !matches!(o, Obj::UndefFunction(_)));
+                    let v: Vec<Expr> = v.map(|o| basic(Some(o.clone()), name)).collect();
                     Obj::Bool(basic::has_xfree(e, &v))
                 }
                 _ => type_error("expecting a set argument"),

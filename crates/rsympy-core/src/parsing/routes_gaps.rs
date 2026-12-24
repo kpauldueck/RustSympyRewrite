@@ -143,7 +143,9 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "get" | "keys" | "values" | "items" => e.is_cls(C::Dict),
         "rcall" => true,
         "_eval_is_commutative" => matches!(e.cls(), C::Add | C::Mul | C::MatMul),
-        "_new_rawargs" => matches!(e.cls(), C::Add | C::Mul),
+        "_new_rawargs" | "as_two_terms" | "_matches_commutative" => {
+            matches!(e.cls(), C::Add | C::Mul)
+        }
         "removeO" | "getO" => e.is_a(Tag::Expr),
         "as_expr" => e.is_a(Tag::Expr),
         "equals" => is_plain(e),
@@ -232,6 +234,22 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let _ = args.take("reeval");
             args.no_more_keywords();
             expr(new_rawargs(e, args.sympify()))
+        }
+        "as_two_terms" => {
+            none(&mut args);
+            let v = e.args().to_vec();
+            Obj::tuple(exprs(match v.len() {
+                1 if e.is_Mul() => vec![Expr::integer(1), e.clone()],
+                2 if e.is_Mul() => v,
+                _ => vec![v[0].clone(), new_rawargs(e, v[1..].to_vec())],
+            }))
+        }
+        "_matches_commutative" => {
+            let [x, d, old] = args.bind(["expr", "repl_dict", "old"], 1);
+            let d = given(d).map(|d| routes::rule(&d, name));
+            let x = sympify_expr(&x.expect("required"));
+            let old = flag(old, false);
+            routes::repl(crate::matching::matches_commutative(e, &x, d.as_ref(), old))
         }
         "removeO" => {
             none(&mut args);

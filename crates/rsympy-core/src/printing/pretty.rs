@@ -434,11 +434,6 @@ impl PrettyPrinter {
         }
         let sym = self.sym;
         match PRETTY_PRINT[e.cls() as usize] {
-            "_print_RandomSymbol" => match e.arg(0).name() {
-                Some(name) => Pict::from(sym.pretty_symbol(name, false)),
-                None => not_ported("PrettyPrinter._print_RandomSymbol of a matrix"),
-            },
-            "_print_Symbol" => Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false)),
             "_print_Object" => self.symbol_named(e.name().expect("an Object")),
             "_print_NamedMorphism" => self.print_NamedMorphism(e, categories::name(e)),
             "_print_IdentityMorphism" => self.print_NamedMorphism(e, "id"),
@@ -466,6 +461,8 @@ impl PrettyPrinter {
                 let conclusions = first(self.print(conclusions));
                 Pict::from(row![p, arrow, conclusions].text())
             }
+            "_print_RandomSymbol" => Pict::from(sym.pretty_symbol(&super::str_of(e.arg(0)), false)),
+            "_print_Symbol" => Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false)),
             "_print_Float" => {
                 // we will use StrPrinter's Float printer, but we need to
                 // handle the full_prec ourselves, according to the
@@ -872,7 +869,11 @@ impl PrettyPrinter {
                     let columns = a.iter().enumerate().map(column);
                     return columns.reduce(row).unwrap_or(Pict::from("")).parens(sym);
                 }
-                self.pretty_cycle(a)
+                // self._print_Cycle(Cycle(expr)): nothing is left of an identity
+                match crate::combinatorics::perm::cyclic_form(a).is_empty() {
+                    true => Pict::from("").parens(sym),
+                    false => self.pretty_cycle(a),
+                }
             }
             "_print_TensorIndex"
             | "_print_Tensor"

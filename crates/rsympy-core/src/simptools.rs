@@ -14,7 +14,11 @@ pub use crate::radsimp::{collect, collect_dict};
 
 /// `_coeff_isneg(a)`: whether the leading Number of `a` is negative.
 pub fn coeff_isneg(a: &Expr) -> bool {
-    let a = if a.is_Mul() { a.arg(0) } else { a };
+    let a = if a.is_Mul() || a.is_cls(C::MatMul) {
+        a.arg(0)
+    } else {
+        a
+    };
     a.is_Number() && a.is_extended_negative() == Some(true)
 }
 
