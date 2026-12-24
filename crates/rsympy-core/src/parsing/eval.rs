@@ -2565,8 +2565,12 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         C::FiniteSet | C::Union | C::Intersection if !unknown => {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
-            if evaluate && matches!(args.pos.first(), Some(Obj::List(_))) {
+            if evaluate && args.pos.iter().any(|o| matches!(o, Obj::List(_))) {
                 match cls {
+                    C::FiniteSet => raise(
+                        ErrorKind::AttributeError,
+                        "'list' object has no attribute 'is_Symbol'",
+                    ),
                     C::Union => raise(
                         ErrorKind::AttributeError,
                         "'list' object has no attribute 'func'",

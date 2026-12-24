@@ -39,7 +39,6 @@ use crate::parsing::{
     Obj, PyIter, dispatch, matobj, namespace, objects, pyrun, routes_agca, strategies,
 };
 use crate::plotting::{array, numeric};
-use crate::polys::options::Options;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
 use crate::symbol;
@@ -1157,21 +1156,6 @@ impl Parser<'_> {
             _ => match self.new_object(n, known.is_none()) {
                 Obj::Inst(i) if crate::parsing::domainmatrix::is_class(i.path()) => {
                     let made = crate::parsing::domainmatrix::from_instance(&i);
-                    instance::set_decoded(n, made.clone());
-                    made
-                }
-                Obj::Inst(i) if i.path() == objects::OPTIONS => {
-                    let Obj::Dict(d) = i.base() else {
-                        unreachable!("a dict")
-                    };
-                    let items: Vec<(String, Obj)> = (d.borrow().iter())
-                        .map(|(k, v)| match k {
-                            Obj::Str(k) => (k.to_string(), v.clone()),
-                            _ => unreachable!("the names of options"),
-                        })
-                        .collect();
-                    let made = Options::from_items(&items);
-                    let made = Obj::Options(Rc::new(made));
                     instance::set_decoded(n, made.clone());
                     made
                 }
