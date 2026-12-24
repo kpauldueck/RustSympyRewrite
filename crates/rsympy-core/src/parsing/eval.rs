@@ -2565,6 +2565,18 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         C::FiniteSet | C::Union | C::Intersection if !unknown => {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
+            if evaluate && cls == C::FiniteSet {
+                let all = args.pos.len();
+                args.pos.retain(|o| !matches!(o, Obj::List(_)));
+                if args.pos.len() < all {
+                    // (the others are sorted first, which may fail)
+                    crate::sets::finite_set_with(args.sympify(), true);
+                    raise(
+                        ErrorKind::AttributeError,
+                        "'list' object has no attribute 'is_Symbol'",
+                    );
+                }
+            }
             if evaluate && matches!(args.pos.first(), Some(Obj::List(_))) {
                 match cls {
                     C::Union => raise(

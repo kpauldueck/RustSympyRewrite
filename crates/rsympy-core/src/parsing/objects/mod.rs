@@ -135,6 +135,8 @@ const STATEFUL: &[&str] = &[
     factors::FACTORS,
     factors::TERM,
     "collections.defaultdict",
+    facts::ORDERED_DICT,
+    facts::CHAIN_MAP,
     ARRAY,
     RANDOM,
     EXCEPTION_INFO,
