@@ -1,16 +1,22 @@
-//! `sympy.printing.smtlib`: `smtlib_code`, with the default tables of known
-//! types, functions and constants, and no symbol table given.
+//! `sympy.printing.smtlib`: `SMTLibPrinter` and `smtlib_code`.
 
 use rsympy_mpf as mlib;
 
-use super::{Obj, str_of};
+use super::str_of;
+use crate::assumptions;
 use crate::basic::{Pattern, atoms};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::PRINT_NAMES;
+use crate::numbers::s;
+use crate::parsing::eval::{basic_class, py_eq, sympify_strict};
+use crate::parsing::namespace::{NsKind, builtin};
+use crate::parsing::routes::{class_named, class_of};
+use crate::parsing::{Obj, dispatch};
 
-/// `known_functions[type(e)]`.
+/// The default `known_functions` of a class, and of an instance of a class of
+/// predicates.
 fn known_function(cls: C) -> Option<&'static str> {
     Some(match cls {
         C::Add => "+",
@@ -42,6 +48,11 @@ fn known_function(cls: C) -> Option<&'static str> {
         C::Not => "not",
         C::ITE => "ite",
         C::Implies => "=>",
+        C::EqualityPredicate => "=",
+        C::LessThanPredicate => "<=",
+        C::GreaterThanPredicate => ">=",
+        C::StrictLessThanPredicate => "<",
+        C::StrictGreaterThanPredicate => ">",
         _ => return None,
     })
 }
@@ -58,29 +69,121 @@ fn assertion(holds: bool) {
     }
 }
 
-/// `self._s_expr(op, args)`.
+/// `self._s_expr(op, args)`, with the args printed.
 fn s_expr(op: &str, args: &[String]) -> String {
     format!("({op} {})", args.join(" "))
+}
+
+/// The class of `Q.eq`, `Q.lt`, ...: the default table has its instance only.
+fn is_relation(cls: C) -> bool {
+    matches!(
+        cls,
+        C::EqualityPredicate
+            | C::LessThanPredicate
+            | C::GreaterThanPredicate
+            | C::StrictLessThanPredicate
+            | C::StrictGreaterThanPredicate
+    )
+}
+
+/// A `dict` that the caller gives, or that `smtlib_code` fills.
+type Table = Vec<(Obj, Obj)>;
+
+fn get<'a>(table: &'a Table, key: &Obj) -> Option<&'a Obj> {
+    table.iter().find(|(k, _)| py_eq(k, key)).map(|(_, v)| v)
+}
+
+/// `table[key]`.
+fn item<'a>(table: &'a Table, key: &Obj) -> &'a Obj {
+    get(table, key).unwrap_or_else(|| raise(ErrorKind::KeyError, format!("{key:?}")))
+}
+
+/// The items of an argument that is a `dict`; none of what is false.
+fn table_of(o: &Option<Obj>) -> Option<Table> {
+    match o.as_ref().filter(|o| o.truthy())? {
+        Obj::Dict(d) => Some(d.borrow().clone()),
+        o => not_ported(format!("smtlib_code with {o:?} for a dict")),
+    }
+}
+
+/// A name that a table gives.
+fn name_in(o: &Obj) -> String {
+    match o {
+        Obj::Str(s) => s.to_string(),
+        o => not_ported(format!("{o:?} for a name in SMT")),
+    }
+}
+
+/// The types `bool`, `int` and `float`.
+fn python_type(name: &str) -> Obj {
+    Obj::Entry(builtin(name).expect("a type of Python"))
 }
 
 /// An `SMTLibPrinter`.
 struct SmtLibPrinter {
     precision: Option<i64>,
+    known_types: Table,
+    known_constants: Table,
+    /// `None`: the default ones.
+    known_functions: Option<Table>,
+    symbol_table: Table,
 }
 
 #[allow(non_snake_case)]
 impl SmtLibPrinter {
+    /// `SMTLibPrinter(settings, symbol_table)`.
+    fn new(options: &Options, symbol_table: Table) -> SmtLibPrinter {
+        let types = [("bool", "Bool"), ("int", "Int"), ("float", "Real")];
+        let types = types.map(|(t, name)| (python_type(t), Obj::str(name)));
+        let p = SmtLibPrinter {
+            precision: options.precision.filter(|p| *p != 0),
+            known_types: table_of(&options.known_types).unwrap_or(types.to_vec()),
+            known_constants: table_of(&options.known_constants).unwrap_or_default(),
+            known_functions: table_of(&options.known_functions),
+            symbol_table,
+        };
+        for (_, name) in p.known_types.iter().chain(&p.known_constants) {
+            assertion(is_legal_name(&name_in(name)));
+        }
+        p
+    }
+
+    /// `self._known_functions.get(key)`.
+    fn known(&self, key: &Obj) -> Option<String> {
+        match (&self.known_functions, key) {
+            (Some(table), key) => get(table, key).map(name_in),
+            (None, Obj::Entry(e)) => basic_class(e)
+                .filter(|c| !is_relation(*c))
+                .and_then(known_function)
+                .map(str::to_string),
+            (None, Obj::Expr(e)) if e.is_a(Tag::Predicate) => {
+                known_function(e.cls()).map(str::to_string)
+            }
+            (None, _) => None,
+        }
+    }
+
+    /// `self._known_functions[cls]`.
+    fn name_of(&self, cls: C) -> String {
+        self.known(&class_named(cls))
+            .unwrap_or_else(|| raise(ErrorKind::KeyError, format!("{cls:?}")))
+    }
+
+    /// `type(e) in self._known_functions`.
+    fn knows_class(&self, e: &Expr) -> bool {
+        self.known(&class_of(e)).is_some()
+    }
+
     /// `self._print(e)`.
     fn print(&self, e: &Expr) -> String {
         for name in PRINT_NAMES[e.cls() as usize] {
             return match *name {
                 "Function" | "Relational" | "BooleanFunction" | "Expr" => self.print_Function(e),
-                "Unequality" => {
-                    let eq = s_expr("=", &self.print_all(e.args()));
-                    s_expr("not", &[eq])
-                }
+                "Unequality" => self.print_Unequality(e),
                 "Piecewise" => self.print_Piecewise(e.args()),
                 "Interval" => self.print_Interval(e),
+                "AppliedPredicate" => self.print_AppliedPredicate(e),
+                "AppliedBinaryRelation" => self.print_AppliedBinaryRelation(e),
                 "BooleanTrue" => "true".to_string(),
                 "BooleanFalse" => "false".to_string(),
                 "Float" => self.print_Float(e),
@@ -91,23 +194,39 @@ impl SmtLibPrinter {
                     assertion(is_legal_name(name));
                     name.to_string()
                 }
-                "NumberSymbol" => {
-                    self.print_Float(&crate::evalf::evalf(e, self.precision.unwrap_or(15)))
-                }
-                // exp(1, evaluate=False)
-                "Exp1" => s_expr("exp", &["1".to_string()]),
+                "NumberSymbol" => self.print_NumberSymbol(e),
+                "Exp1" => match self.known(&class_named(C::Exp)) {
+                    // self._print_Function(exp(1, evaluate=False))
+                    Some(op) => s_expr(&op, &["1".to_string()]),
+                    None => self.print_NumberSymbol(e),
+                },
                 _ => continue,
             };
         }
-        // emptyPrinter
+        self.empty(&str_of(e), e.class_name())
+    }
+
+    /// `self.emptyPrinter(expr)`.
+    fn empty(&self, repr: &str, class: &str) -> ! {
         raise(
             ErrorKind::NotImplementedError,
-            format!(
-                "Cannot convert `{}` of type `{}` to SMT.",
-                str_of(e),
-                e.class_name()
-            ),
+            format!("Cannot convert `{repr}` of type `{class}` to SMT."),
         )
+    }
+
+    /// `e if isinstance(e, str) else self.doprint(e)`.
+    fn print_object(&self, o: &Obj) -> String {
+        match o {
+            Obj::Str(s) => s.to_string(),
+            Obj::Expr(e) => self.print(e),
+            // _print_int, also of a bool; _print_float
+            Obj::Bool(_) | Obj::Int(_) => format!("{o:?}"),
+            Obj::Float(_) => self.print(&sympify_strict(o)),
+            Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::None => {
+                self.empty(&format!("{o:?}"), "object")
+            }
+            o => not_ported(format!("{o:?} with the expressions of smtlib_code")),
+        }
     }
 
     fn print_all(&self, v: &[Expr]) -> Vec<String> {
@@ -115,12 +234,70 @@ impl SmtLibPrinter {
     }
 
     fn print_Function(&self, e: &Expr) -> String {
-        let op = match known_function(e.cls()) {
+        let itself = Obj::Expr(e.clone());
+        let known = || self.known(&itself).or_else(|| self.known(&class_of(e)));
+        let op = match known() {
             Some(op) => op,
-            None if e.is_cls(C::AppliedUndef) => e.class_name(),
-            None => raise(ErrorKind::KeyError, str_of(e)),
+            None if e.is_cls(C::AppliedUndef) => e.class_name().to_string(),
+            None => {
+                if e.is_cls(C::AppliedBinaryRelation)
+                    && let Some(op) = self.known(&Obj::Expr(e.arg(0).clone()))
+                {
+                    return s_expr(&op, &self.print_all(&e.args()[1..]));
+                }
+                raise(ErrorKind::KeyError, str_of(e))
+            }
         };
-        s_expr(op, &self.print_all(e.args()))
+        s_expr(&op, &self.print_all(e.args()))
+    }
+
+    fn print_Unequality(&self, e: &Expr) -> String {
+        // (an Unequality that is made here may be true or false; its args are
+        // the empty tuple)
+        if self.knows_class(e) {
+            return self.print_Function(e);
+        }
+        let (eq, not) = (self.name_of(C::Equality), self.name_of(C::Not));
+        s_expr(&not, &[s_expr(&eq, &self.print_all(e.args()))])
+    }
+
+    fn print_AppliedPredicate(&self, e: &Expr) -> String {
+        let relation = match e.arg(0).cls() {
+            C::PositivePredicate => C::StrictGreaterThanPredicate,
+            C::NegativePredicate => C::StrictLessThanPredicate,
+            C::ZeroPredicate => C::EqualityPredicate,
+            C::NonPositivePredicate => C::LessThanPredicate,
+            C::NonNegativePredicate => C::GreaterThanPredicate,
+            C::NonZeroPredicate => C::UnequalityPredicate,
+            _ => raise(
+                ErrorKind::ValueError,
+                format!("Predicate (`{}`) is not handled.", str_of(e)),
+            ),
+        };
+        let relation = assumptions::relation(relation, e.arg(1), &s::zero());
+        self.print_AppliedBinaryRelation(&relation)
+    }
+
+    fn print_AppliedBinaryRelation(&self, e: &Expr) -> String {
+        if e.arg(0).is_cls(C::UnequalityPredicate) {
+            self.print_Unequality(&crate::relational::unequality(e.arg(1), e.arg(2)))
+        } else {
+            self.print_Function(e)
+        }
+    }
+
+    fn print_NumberSymbol(&self, e: &Expr) -> String {
+        match get(&self.known_constants, &Obj::Expr(e.clone())) {
+            Some(name) => name_in(name),
+            None => self.print_Float(&crate::evalf::evalf(e, self.precision.unwrap_or(15))),
+        }
+    }
+
+    /// `_print_UndefinedFunction` of the class of `f`.
+    fn print_class(&self, f: &Expr) -> String {
+        let name = f.class_name();
+        assertion(is_legal_name(name));
+        name.to_string()
     }
 
     fn print_Piecewise(&self, pieces: &[Expr]) -> String {
@@ -130,8 +307,9 @@ impl SmtLibPrinter {
             assertion(c.is_cls(C::BooleanTrue));
             return self.print(e);
         }
+        let ite = self.name_of(C::ITE);
         let rest = self.print_Piecewise(rest);
-        s_expr("ite", &[self.print(c), self.print(e), rest])
+        s_expr(&ite, &[self.print(c), self.print(e), rest])
     }
 
     fn print_Interval(&self, e: &Expr) -> String {
@@ -165,7 +343,8 @@ impl SmtLibPrinter {
         match s.split_once('e') {
             Some((mant, exp)) => {
                 let exp = exp.strip_prefix('+').unwrap_or(exp);
-                format!("(* {mant} (pow 10 {exp}))")
+                let (mul, pow) = (self.name_of(C::Mul), self.name_of(C::Pow));
+                format!("({mul} {mant} ({pow} 10 {exp}))")
             }
             None if s == "+inf" || s == "-inf" => raise(
                 ErrorKind::ValueError,
@@ -176,20 +355,27 @@ impl SmtLibPrinter {
     }
 }
 
-/// The Python type of a symbol.
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Type {
-    Bool,
-    Int,
-    Float,
+/// `type_signature.__args__`.
+fn signature(o: &Obj) -> Vec<Obj> {
+    match o {
+        Obj::Inst(i) if i.path() == CALLABLE => i.args(),
+        o => raise(
+            ErrorKind::AttributeError,
+            format!("{o:?} has no attribute '__args__'"),
+        ),
+    }
 }
 
+/// `typing.Callable[[...], result]`: its `__args__` are those of the object.
+pub(crate) const CALLABLE: &str = "typing.Callable";
+
 /// `safe_update({s}, inf)`.
-fn update(table: &mut Vec<(Expr, Type)>, s: &Expr, inf: Type) {
-    match table.iter().find(|(k, _)| k == s) {
-        None => table.push((s.clone(), inf)),
-        Some((_, old)) if *old == inf => {}
-        Some((_, old)) => raise(
+fn update(table: &mut Table, s: &Expr, inf: &Obj) {
+    let key = Obj::Expr(s.clone());
+    match get(table, &key) {
+        None => table.push((key, inf.clone())),
+        Some(old) if py_eq(old, inf) => {}
+        Some(old) => raise(
             ErrorKind::TypeError,
             format!(
                 "Could not infer type of `{}`. Apparently both `{old:?}` and `{inf:?}`?",
@@ -199,150 +385,255 @@ fn update(table: &mut Vec<(Expr, Type)>, s: &Expr, inf: Type) {
     }
 }
 
-/// `_auto_infer_smtlib_types(*exprs)`.
-fn infer_types(exprs: &[Expr]) -> Vec<(Expr, Type)> {
-    let mut table = Vec::new();
+/// `_auto_infer_smtlib_types(*exprs, symbol_table=symbol_table)`.
+fn infer_types(exprs: &[Expr], mut table: Table) -> Table {
+    let [bool, int, float] = ["bool", "int", "float"].map(python_type);
     let all = |p: Pattern| {
-        exprs
-            .iter()
-            .flat_map(move |e| atoms(e, std::slice::from_ref(&p)))
+        let found = exprs.iter().map(|e| atoms(e, std::slice::from_ref(&p)));
+        found.flatten().collect::<Vec<Expr>>()
     };
-    let symbols: Vec<Expr> = all(Pattern::Tag(Tag::Symbol)).collect();
+    let symbols = all(Pattern::Tag(Tag::Symbol));
+    // EXPLICIT TYPES
     for e in exprs.iter().filter(|e| e.is_Symbol()) {
-        update(&mut table, e, Type::Bool);
+        update(&mut table, e, &bool);
     }
     for f in all(Pattern::Tag(Tag::BooleanFunction)) {
         for s in f.args().iter().filter(|s| s.is_Symbol()) {
-            update(&mut table, s, Type::Bool);
+            update(&mut table, s, &bool);
         }
     }
+    // The params of the functions of the table.
+    let functions = all(Pattern::Tag(Tag::Function));
+    for t in [&bool, &int] {
+        let mut found = Vec::new();
+        for f in &functions {
+            let Some(of) = get(&table, &class_of(f)) else {
+                continue;
+            };
+            for (s, param) in f.args().iter().zip(signature(of)) {
+                if s.is_Symbol() && py_eq(&param, t) {
+                    found.push(s.clone());
+                }
+            }
+        }
+        found.iter().for_each(|s| update(&mut table, s, t));
+    }
     for s in symbols.iter().filter(|s| s.is_integer() == Some(true)) {
-        update(&mut table, s, Type::Int);
+        update(&mut table, s, &int);
     }
     for s in &symbols {
         if s.is_real() == Some(true) && s.is_integer() != Some(true) {
-            update(&mut table, s, Type::Float);
+            update(&mut table, s, &float);
         }
     }
 
     // EQUALITY RELATION RULE
-    let equalities: Vec<Expr> = all(Pattern::Class(C::Equality)).collect();
-    let sides = |i: usize| {
-        let pairs = equalities
+    let mut groups: Vec<Vec<Expr>> = exprs
+        .iter()
+        .map(|e| atoms(e, &[Pattern::Class(C::Equality)]))
+        .collect();
+    let sides = |groups: &[Vec<Expr>], i: usize| {
+        let pairs = groups
             .iter()
+            .flatten()
             .map(move |r| (r.arg(i).clone(), r.arg(1 - i).clone()));
         pairs.filter(|p| p.0.is_Symbol()).collect::<Vec<_>>()
     };
     let with = |lhs: &[(Expr, Expr)], rhs: &[(Expr, Expr)]| {
         let mut table = table.clone();
-        let find = |t: &[(Expr, Type)], e: &Expr| t.iter().find(|x| x.0 == *e).map(|x| x.1);
         for (infer, reltd) in lhs.iter().chain(rhs) {
-            let inference = find(&table, infer)
-                .or_else(|| find(&table, reltd))
+            let find = |e: &Expr| get(&table, &Obj::Expr(e.clone())).cloned();
+            let result = |f: &Expr| {
+                let of = f.is_Function().then(|| get(&table, &class_of(f)))??;
+                signature(of).pop()
+            };
+            let inference = find(infer)
+                .or_else(|| find(reltd))
+                .or_else(|| result(reltd))
                 .or_else(|| {
                     if reltd.is_Boolean() {
-                        Some(Type::Bool)
+                        Some(bool.clone())
                     } else if reltd.is_integer() == Some(true) || reltd.is_Integer() {
-                        Some(Type::Int)
+                        Some(int.clone())
                     } else {
-                        (reltd.is_real() == Some(true)).then_some(Type::Float)
+                        (reltd.is_real() == Some(true)).then(|| float.clone())
                     }
                 });
             if let Some(t) = inference {
-                update(&mut table, infer, t);
+                update(&mut table, infer, &t);
             }
         }
         table
     };
-    let (mut lhs, mut rhs) = (sides(0), sides(1));
-    let result = with(&lhs, &rhs);
-    if equalities.len() > 1 {
-        // The equalities of a system are in a set.
-        lhs.reverse();
-        rhs.reverse();
-        let other = with(&lhs, &rhs);
-        let same = |x| other.contains(x);
-        if equalities.len() > 2 || other.len() != result.len() || !result.iter().all(same) {
+    let result = with(&sides(&groups, 0), &sides(&groups, 1));
+    let most = groups.iter().map(Vec::len).max().unwrap_or(0);
+    if most > 1 {
+        // The equalities of one expression are in a set.
+        groups.iter_mut().for_each(|g| g.reverse());
+        let other = with(&sides(&groups, 0), &sides(&groups, 1));
+        let same = |(k, v): &(Obj, Obj)| get(&other, k).is_some_and(|o| py_eq(o, v));
+        if most > 2 || other.len() != result.len() || !result.iter().all(same) {
             not_ported("types inferred from equalities: Python's set order");
         }
     }
     result
 }
 
-/// `smtlib_code(expr, auto_assert, auto_declare, precision)` for the
-/// expressions of a list (or for one).
-pub fn smtlib_code(
-    exprs: &[Expr],
-    auto_assert: bool,
-    auto_declare: bool,
-    precision: Option<i64>,
-    prefix: &[Obj],
-    suffix: &[Obj],
-) -> String {
-    let mut table = infer_types(exprs);
-    let p = SmtLibPrinter {
-        precision: precision.filter(|p| *p != 0),
-    };
+/// The keyword arguments of `smtlib_code`; `None` where nothing is given.
+pub struct Options {
+    pub auto_assert: bool,
+    pub auto_declare: bool,
+    pub precision: Option<i64>,
+    pub symbol_table: Option<Obj>,
+    pub known_types: Option<Obj>,
+    pub known_constants: Option<Obj>,
+    pub known_functions: Option<Obj>,
+    pub prefix: Vec<Obj>,
+    pub suffix: Vec<Obj>,
+    pub log_warn: Option<Obj>,
+}
+
+impl Options {
+    /// `log_warn(message)`.
+    fn warn(&self, message: String) {
+        if let Some(f) = self.log_warn.as_ref().filter(|f| f.truthy()) {
+            dispatch::call(f, vec![Obj::str(&message)], vec![]);
+        }
+    }
+}
+
+/// The later of the items with the same name takes the place of the earlier
+/// one; which one that is depends on the order of a set.
+fn by_name(items: Vec<(String, Expr)>, same: impl Fn(&Expr, &Expr) -> bool) -> Vec<Expr> {
+    let mut out: Vec<(String, Expr)> = Vec::new();
+    for (name, e) in items {
+        match out.iter().find(|(n, _)| *n == name) {
+            None => out.push((name, e)),
+            Some((_, old)) if same(old, &e) => {}
+            Some(_) => not_ported("two objects with the same name: Python's set order"),
+        }
+    }
+    out.into_iter().map(|(_, e)| e).collect()
+}
+
+/// `_auto_declare_smtlib(sym, p, log_warn)`.
+fn declare(sym: &Expr, p: &SmtLibPrinter, options: &Options) -> Option<String> {
+    let known = |t: &Obj| name_in(item(&p.known_types, t));
+    if sym.is_Symbol() {
+        let t = item(&p.symbol_table, &Obj::Expr(sym.clone()));
+        assertion(matches!(t, Obj::Entry(e) if e.kind == NsKind::Type));
+        Some(s_expr("declare-const", &[p.print(sym), known(t)]))
+    } else if sym.is_Function() {
+        let types = signature(item(&p.symbol_table, &class_of(sym)));
+        let types: Vec<String> = types.iter().map(known).collect();
+        let (result, params) = types.split_last().expect("a type of the result");
+        let params = format!("({})", params.join(" "));
+        let name = p.print_class(sym);
+        Some(s_expr("declare-fun", &[name, params, result.clone()]))
+    } else {
+        options.warn(format!(
+            "Non-Symbol/Function `{}` will not be declared.",
+            str_of(sym)
+        ));
+        None
+    }
+}
+
+/// `_auto_assert_smtlib(e, p, log_warn)`: the text of `e`, or `None` if it is
+/// no assertion.
+fn assert(e: &Expr, p: &SmtLibPrinter, options: &Options) -> Option<String> {
+    let is_bool = |t: &Obj| py_eq(t, &python_type("bool"));
+    if e.is_a(Tag::Boolean)
+        || get(&p.symbol_table, &Obj::Expr(e.clone())).is_some_and(is_bool)
+        || e.is_Function()
+            && get(&p.symbol_table, &class_of(e))
+                .is_some_and(|t| signature(t).last().is_some_and(is_bool))
+    {
+        return Some(s_expr("assert", &[p.print(e)]));
+    }
+    options.warn(format!(
+        "Non-Boolean expression `{}` will not be asserted. Converting to SMTLib verbatim.",
+        str_of(e)
+    ));
+    None
+}
+
+/// `smtlib_code(expr, **options)` for the expressions of a list (or for one).
+pub fn smtlib_code(exprs: &[Expr], options: &Options) -> String {
+    let table = table_of(&options.symbol_table).unwrap_or_default();
+    let mut p = SmtLibPrinter::new(options, infer_types(exprs, table));
+
     // [FALLBACK RULES]
     for e in exprs {
         for x in atoms(e, &[Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::Function)]) {
-            if x.is_Symbol() && !table.iter().any(|(k, _)| *k == x) {
-                table.push((x.clone(), Type::Float));
-            }
-            if x.is_Function() && known_function(x.cls()).is_none() && !x.is_Piecewise() {
+            let key = Obj::Expr(x.clone());
+            if x.is_Symbol()
+                && get(&p.known_constants, &key).is_none()
+                && get(&p.symbol_table, &key).is_none()
+            {
+                let x = str_of(&x);
+                options.warn(format!(
+                    "Could not infer type of `{x}`. Defaulting to float."
+                ));
+                p.symbol_table.push((key, python_type("float")));
+            } else if x.is_Function()
+                && !p.knows_class(&x)
+                && get(&p.symbol_table, &class_of(&x)).is_none()
+                && !x.is_Piecewise()
+            {
                 raise(
                     ErrorKind::TypeError,
-                    format!("Unknown type of undefined function `{}`.", str_of(&x)),
+                    format!(
+                        "Unknown type of undefined function `{}`. Must be mapped to ``str`` in \
+                         known_functions or mapped to ``Callable[..]`` in symbol_table.",
+                        str_of(&x)
+                    ),
                 );
             }
         }
     }
-    let mut lines = Vec::new();
-    let given = |v: &[Obj]| -> Vec<String> {
-        let print = |o: &Obj| match o {
-            Obj::Str(s) => s.clone(),
-            Obj::Expr(e) => p.print(e),
-            o => not_ported(format!("{o} with the expressions of smtlib_code")),
-        };
-        v.iter().map(print).collect()
-    };
-    if auto_declare {
-        // constants = {sym.name: sym ...}
-        let mut constants: Vec<Expr> = Vec::new();
-        for s in exprs.iter().flat_map(|e| e.free_symbols()) {
-            if !s.is_Symbol() || constants.contains(&s) {
-                continue;
+
+    let mut declarations = Vec::new();
+    if options.auto_declare {
+        let mut constants = Vec::new();
+        let mut functions = Vec::new();
+        for e in exprs {
+            for s in e.free_symbols() {
+                if get(&p.known_constants, &Obj::Expr(s.clone())).is_none() {
+                    let name = s.name().map_or_else(|| str_of(&s), str::to_string);
+                    constants.push((name, s));
+                }
             }
-            if constants.iter().any(|c| c.name() == s.name()) {
-                not_ported("symbols with the same name: Python's set order");
+            for f in atoms(e, &[Pattern::Tag(Tag::Function)]) {
+                if p.knows_class(&f) || f.is_Piecewise() {
+                    continue;
+                }
+                if !f.is_cls(C::AppliedUndef) {
+                    raise(ErrorKind::AttributeError, "no attribute 'name'");
+                }
+                functions.push((f.class_name().to_string(), f));
             }
-            constants.push(s);
         }
-        for s in constants {
-            let t = table.iter().find(|(k, _)| *k == s).expect("typed above").1;
-            let t = match t {
-                Type::Bool => "Bool",
-                Type::Int => "Int",
-                Type::Float => "Real",
-            };
-            lines.push(s_expr("declare-const", &[p.print(&s), t.to_string()]));
+        let constants = by_name(constants, |a, b| a == b);
+        let functions = by_name(functions, |a, b| a.undef_data() == b.undef_data());
+        for s in constants.iter().chain(&functions) {
+            declarations.extend(declare(s, &p, options));
         }
-        lines.sort();
     }
-    let assert = |e: &Expr| match auto_assert && e.is_a(Tag::Boolean) {
-        true => s_expr("assert", &[p.print(e)]),
-        false => p.print(e),
-    };
-    if auto_assert {
-        // the text of the warning about each expression that is no assertion
-        exprs
-            .iter()
-            .filter(|e| !e.is_a(Tag::Boolean))
-            .for_each(|e| drop(str_of(e)));
+
+    let mut asserted = vec![None; exprs.len()];
+    if options.auto_assert {
+        for (e, text) in exprs.iter().zip(&mut asserted) {
+            *text = assert(e, &p, options);
+        }
     }
-    let mut out = given(prefix);
-    out.append(&mut lines);
-    out.extend(exprs.iter().map(assert));
-    out.append(&mut given(suffix));
+
+    let mut out: Vec<String> = options.prefix.iter().map(|o| p.print_object(o)).collect();
+    declarations.sort();
+    out.append(&mut declarations);
+    for (e, text) in exprs.iter().zip(asserted) {
+        out.push(text.unwrap_or_else(|| p.print(e)));
+    }
+    out.extend(options.suffix.iter().map(|o| p.print_object(o)));
     out.join("\n")
 }

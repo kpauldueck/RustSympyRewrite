@@ -38,6 +38,7 @@ use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun};
 use crate::plotting::{array, numeric};
 use crate::polys::options::Options;
+use crate::printing::smtlib;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
 use crate::symbol;
@@ -633,6 +634,11 @@ impl Parser<'_> {
                             let name = self.string();
                             self.expect(b')');
                             return Val::Obj(Obj::Method(Rc::new((of, name))));
+                        }
+                        // typing.Callable[[...], result]
+                        "Callable_" => {
+                            let args = self.objects();
+                            return Val::Obj(Obj::Inst(Inst::plain(smtlib::CALLABLE, args)));
                         }
                         name @ ("New_" | "Ref_" | "Shared_" | "Class_" | "PyFunc_" | "PyClass_"
                         | "Closure_") => {

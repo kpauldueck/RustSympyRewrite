@@ -268,7 +268,7 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
                 text if instance::is_instance(text)
-                    || ["PyFunction_(", "Closure_(", "Pattern_("]
+                    || ["PyFunction_(", "Closure_(", "Pattern_(", "Method_(", "Callable_("]
                         .iter()
                         .any(|p| text.starts_with(p)) =>
                 {
@@ -504,6 +504,10 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
         Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
+        // list.append
+        Obj::Method(m) if matches!(m.0, Obj::List(_)) => {
+            json!({"obj": ["builtins.builtin_function_or_method", instance::encode(o)]})
+        }
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Run(p) => {
             let kind = if p.class().is_some() {
@@ -1008,7 +1012,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     }
     // `ma`: the lists and dicts among the arguments that it changes.
     for (at, want) in ev.get("ma").and_then(Json::as_object).into_iter().flatten() {
-        let i: usize = at.parse().expect("a position");
+        // (a keyword argument is compared below)
+        let Ok(i) = at.parse::<usize>() else {
+            continue;
+        };
         let after = testing::number_objects(&encode(&args[i]).to_string());
         let after = number_all(&after, ev);
         let after: Json = serde_json::from_str(&after).expect("JSON");
@@ -1018,6 +1025,15 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             if same(&after, &encode(&decode(&ev["a"][i]))) {
                 unported(format!("changing the argument {at} of {name}"));
             }
+            return json!({"answer": answer, "argument afterwards": after});
+        }
+    }
+    // The keyword arguments among them: a `log_warn=warns.append`.
+    for (k, given) in &kwargs {
+        let before = &ev["k"][k];
+        if let Some(after) = appended(given, before)
+            && !same(&after, ev["ma"].get(k).unwrap_or(before))
+        {
             return json!({"answer": answer, "argument afterwards": after});
         }
     }
@@ -1032,6 +1048,24 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "iter": items[..taken.len().min(items.len())],
         "done": ev["r"]["done"] == json!(true) && items.len() == taken.len(),
     })
+}
+
+/// `warns.append` after the call that it was given to, for the one written as
+/// `before`. What that call added is in the order of the texts, as in the
+/// recording: SymPy warns about the items of a set.
+fn appended(given: &Obj, before: &Json) -> Option<Json> {
+    let list = |o: &Obj| match o {
+        Obj::Method(m) => match &m.0 {
+            Obj::List(v) => Some(v.borrow().clone()),
+            _ => None,
+        },
+        _ => None,
+    };
+    let mut items = list(given)?;
+    let old = list(&decode(before))?.len();
+    items[old..].sort_by_cached_key(|o| format!("{o:?}"));
+    let method = (Obj::list(items), "append".to_string());
+    Some(encode(&Obj::Method(Rc::new(method))))
 }
 
 fn replay(line: &str) -> Outcome {

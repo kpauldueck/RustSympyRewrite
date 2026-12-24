@@ -12,7 +12,7 @@ use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::mathml;
 use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::python_printer::python;
-use crate::printing::smtlib::smtlib_code;
+use crate::printing::smtlib;
 use crate::printing::str::FullPrec;
 use crate::printing::{Obj as P, obj_from_py, setting_from_py};
 
@@ -409,7 +409,7 @@ fn position(pos: Option<Obj>) -> Vec<i64> {
 }
 
 /// `smtlib_code(...)`.
-fn smtlib(mut args: Args) -> Obj {
+fn call_smtlib(mut args: Args) -> Obj {
     let names = [
         "expr",
         "auto_assert",
@@ -428,22 +428,14 @@ fn smtlib(mut args: Args) -> Obj {
         auto_assert,
         auto_declare,
         precision,
-        table,
-        types,
-        constants,
-        functions,
+        symbol_table,
+        known_types,
+        known_constants,
+        known_functions,
         prefix,
         suffix,
-        warn,
+        log_warn,
     ] = args.bind(names, 1);
-    for (o, name) in [table, types, constants, functions, warn]
-        .iter()
-        .zip([4, 5, 6, 7, 10])
-    {
-        if o.as_ref().is_some_and(|o| o.truthy()) {
-            not_ported(format!("smtlib_code with {}", names[name]));
-        }
-    }
     let strict = |o: &Obj| match o {
         // sympify(_, strict=True, evaluate=False, convert_xor=False)
         Obj::Expr(e) => e.clone(),
@@ -457,19 +449,25 @@ fn smtlib(mut args: Args) -> Obj {
         let p = index(&p).and_then(|p| p.as_i64());
         p.unwrap_or_else(|| not_ported("this precision"))
     });
-    let list = |o: Option<Obj>| match o {
-        Some(Obj::List(v)) => v.borrow().iter().map(obj_from_py).collect(),
-        Some(Obj::None) | None => vec![],
+    let list = |o: Option<Obj>| match o.filter(|o| o.truthy()) {
+        Some(Obj::List(v)) => v.borrow().clone(),
+        Some(Obj::Tuple(v)) => v.to_vec(),
+        None => vec![],
         Some(o) => not_ported(format!("smtlib_code with the expressions {o:?}")),
     };
-    Obj::str(&smtlib_code(
-        &exprs,
-        auto_assert.is_none_or(|x| x.truthy()),
-        auto_declare.is_none_or(|x| x.truthy()),
+    let options = smtlib::Options {
+        auto_assert: auto_assert.is_none_or(|x| x.truthy()),
+        auto_declare: auto_declare.is_none_or(|x| x.truthy()),
         precision,
-        &list(prefix),
-        &list(suffix),
-    ))
+        symbol_table,
+        known_types,
+        known_constants,
+        known_functions,
+        prefix: list(prefix),
+        suffix: list(suffix),
+        log_warn,
+    };
+    Obj::str(&smtlib::smtlib_code(&exprs, &options))
 }
 
 /// Calls the printing function called `target`; gives the arguments back if
@@ -600,7 +598,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let e = sympify_expr(&e.expect("required"));
             Obj::Bool(crate::printing::conventions::requires_partial(&e))
         }
-        "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => smtlib(args),
+        "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => call_smtlib(args),
         _ => return call_code_function(target, args),
     })
 }
