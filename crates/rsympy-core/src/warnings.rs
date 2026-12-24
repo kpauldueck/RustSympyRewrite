@@ -32,13 +32,16 @@ pub enum Action {
 /// Whether a filter is for a warning.
 type Matches = Rc<dyn Fn(&Warning) -> bool>;
 
+/// Takes the warnings that are shown.
+pub type Listener = Rc<dyn Fn(&Warning)>;
+
 /// `warnings.filters` and `warnings.showwarning` between the start and the
 /// end of a [`catch`].
 #[derive(Clone, Default)]
 struct State {
     /// The newest is the last.
     filters: Vec<(Action, Matches)>,
-    listener: Option<Rc<dyn Fn(&Warning)>>,
+    listener: Option<Listener>,
 }
 
 thread_local! {
@@ -90,7 +93,7 @@ pub fn give(warning: Warning) {
 
 /// `with warnings.catch_warnings(...): f()`, `listener` taking what is shown
 /// if there is one.
-pub fn catch<T>(listener: Option<Rc<dyn Fn(&Warning)>>, f: impl FnOnce() -> T) -> T {
+pub fn catch<T>(listener: Option<Listener>, f: impl FnOnce() -> T) -> T {
     struct Open(usize);
     impl Drop for Open {
         fn drop(&mut self) {
