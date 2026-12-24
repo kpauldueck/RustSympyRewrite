@@ -9,18 +9,19 @@
 //! SymPy caches `sign`, `limitinf` and `mrv_leadterm`, without which the
 //! recursion does the same work again and again; [`Cache`] is that cache.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
 use rsympy_num::Int;
 
+use super::nested::{Nested, too_deep};
 use crate::accumbounds;
 use crate::basic::{Pattern, SubsArgs, subs};
 use crate::error::{ErrorKind, SympyResult, catch, raise, reraise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{self, HintValue, Hints, exp, exponential::is_exp, log};
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::powsimp::{powdenest, powsimp_deep_exp};
@@ -420,7 +421,8 @@ fn limitinf_uncached(old: &Expr, x: &Expr) -> Expr {
     if e.has_cls(C::Order) {
         e = protocol::remove_o(&e.expand(true, &Hints::default()));
     }
-    if x.is_positive() != Some(true) || x.is_integer() == Some(true) {
+    let x_is_new = x.is_positive() != Some(true) || x.is_integer() == Some(true);
+    if x_is_new {
         // We make sure that x.is_positive is True and x.is_integer is None
         // so we get all the correct mathematical behavior from the
         // expression. We need a fresh variable.
@@ -462,6 +464,10 @@ fn limitinf_uncached(old: &Expr, x: &Expr) -> Expr {
     if sig.is(0) {
         if c0 == *old {
             c0 = crate::polyhooks::cancel(&c0);
+            if c0 == *old && !x_is_new {
+                // the same question again, until Python gives up
+                too_deep();
+            }
         }
         return limitinf(&c0, &x); // e0=0: lim f = lim c0
     }
@@ -555,6 +561,13 @@ fn mrv_leadterm_uncached(e: &Expr, x: &Expr) -> (Expr, Expr) {
         let n0 = 1;
         let mut incr = 1;
         let series = loop {
+            if f.method_owner(Method::EvalNseries) == "Expr" {
+                // (called without the cdir that Expr's own method requires)
+                raise(
+                    ErrorKind::TypeError,
+                    "Expr._eval_nseries() missing 1 required positional argument: 'cdir'",
+                );
+            }
             let series = protocol::eval_nseries(&f, &w, n0 + incr, Some(&logw), &zero);
             incr *= 2;
             if !series.is_Order() {
@@ -720,6 +733,15 @@ pub fn normal(e: &Expr) -> Expr {
     }
 }
 
+/// How many calls of [`gruntz`] may be open at once. Some limits, such as
+/// that of `Ei(csc(x))` at infinity, ask for ever new limits; Python reaches
+/// its recursion limit after about 40 of them.
+const MAX_NESTED: usize = 40;
+
+thread_local! {
+    static OPEN: Cell<usize> = const { Cell::new(0) };
+}
+
 /// `gruntz(e, z, z0, dir)`: the limit of `e(z)` at `z0` by the Gruntz
 /// algorithm, from the side `dir` (`"+"` or `"-"`) when `z0` is finite.
 pub fn gruntz(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
@@ -746,7 +768,10 @@ pub fn gruntz(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
         }
     };
 
-    let r = limitinf(&e0, z);
+    let r = {
+        let _nested = Nested::enter(&OPEN, MAX_NESTED);
+        limitinf(&e0, z)
+    };
 
     // This is a bit of a heuristic for nice results... we always rewrite
     // tractable functions in terms of familiar intractable ones.

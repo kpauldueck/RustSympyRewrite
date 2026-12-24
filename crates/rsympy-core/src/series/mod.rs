@@ -31,6 +31,7 @@ pub mod limitseq;
 pub mod lseries;
 pub mod meromorphic;
 pub(crate) mod mul;
+pub(crate) mod nested;
 pub(crate) mod nodes;
 pub(crate) mod outside;
 pub(crate) mod power;
