@@ -271,6 +271,7 @@ fn decode_value(j: &Json) -> Obj {
                     || [
                         "PyFunction_(",
                         "Closure_(",
+                        "Method_(",
                         "Pattern_(",
                         "Keys_(",
                         "Values_(",
@@ -541,6 +542,9 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        Obj::Method(m) if matches!(&m.0, Obj::Inst(i) if i.path() == "random.Random") => {
+            json!({"obj": ["builtins.method", testing::encode_object(o)]})
+        }
         Obj::Slice(s) => json!({"slice": [encode(&s.0), encode(&s.1), encode(&s.2)]}),
         o => match testing::encode_obj(o) {
             Some((kind, text)) => json!({"obj": [kind, text]}),

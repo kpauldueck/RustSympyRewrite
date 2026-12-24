@@ -680,6 +680,10 @@ impl MatrixObj {
             return Ok(v);
         }
         Ok(match name {
+            "to_dfm" => raise(
+                ErrorKind::NotImplementedError,
+                "DFM requires to be used with python-flint",
+            ),
             "applyfunc" => {
                 let [f, to] = args.bind(["func", "domain"], 2);
                 let (f, to) = (f.expect("required"), domain_of(&to.expect("required")));
