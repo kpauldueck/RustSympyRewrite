@@ -290,6 +290,9 @@ fn interval_image(f: &Expr, x: &Expr) -> Option<Expr> {
     // (the values are asked for before `sing` is looked at)
     let side = |at: &Expr, open: bool, dir: &str| {
         if open {
+            if !expr.is_a(Tag::Expr) {
+                not_ported(format!("the limit of a {}", expr.class_name()));
+            }
             Some(compute_limit(&expr, var, at, dir))
         } else if !sing.contains(at) {
             Some(call1(f, at))
@@ -313,6 +316,14 @@ fn interval_image(f: &Expr, x: &Expr) -> Option<Expr> {
     let (Some(start_), Some(end_)) = (start_, end_) else {
         raise(ErrorKind::UnboundLocalError, "_start")
     };
+    if !expr.is_a(Tag::Expr) {
+        // diff(expr, var) stays a Derivative, which solveset makes a
+        // ConditionSet of
+        if expr.is_cls(C::Tuple) {
+            return None;
+        }
+        not_ported(format!("the image under a {}", expr.class_name()));
+    }
     let soln_expr = polyhooks::solveset(&expr.diff(var), Some(var), &super::complexes());
     if !matches!(soln_expr.cls(), C::FiniteSet | C::EmptySet) {
         return None;

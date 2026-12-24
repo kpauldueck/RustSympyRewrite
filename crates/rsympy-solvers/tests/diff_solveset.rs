@@ -8,13 +8,15 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use common::{Value, Vector};
-use rsympy_core::parsing::{Obj, dispatch};
+use rsympy_core::matrices::{Mat, MatClass};
+use rsympy_core::parsing::{Obj, dispatch, matobj};
+use rsympy_core::polys::poly::Poly;
 use rsympy_core::{ErrorKind, Expr, catch, testing};
 use rsympy_solvers::solveset::linear_eq_to_rows;
 
 /// How many vectors must at least give an answer. The others wait for polys
 /// and the other solver modules; raise the number when those arrive.
-const ANSWERED: usize = 2407;
+const ANSWERED: usize = 2959;
 
 fn obj(v: &Value) -> Obj {
     match v {
@@ -38,6 +40,7 @@ fn text(o: &Obj) -> String {
             let pair = |(k, v): &(Obj, Obj)| Obj::tuple(vec![k.clone(), v.clone()]);
             join(&d.borrow().iter().map(pair).collect::<Vec<_>>())
         }
+        Obj::None => "None".to_string(),
         o => format!("{o:?}"),
     }
 }
@@ -108,6 +111,59 @@ fn answer(v: &Vector) -> Obj {
             let x = list.pop().expect("the symbol");
             call("decompogen", "compogen", vec![Obj::list(list), x], vec![])
         }
+        "linsolve:augmented" | "linsolve:pair" | "linear_eq_to_matrix:matrix" => {
+            let rows = v.expr(0);
+            let cols = rows.arg(0).args().len();
+            let part = |from: usize, to: usize| {
+                let flat = rows.args().iter().flat_map(|r| r.args()[from..to].to_vec());
+                Mat::new(
+                    MatClass::Dense,
+                    rows.args().len(),
+                    to - from,
+                    flat.collect(),
+                )
+            };
+            let (left, right) = (part(0, cols - 1), part(cols - 1, cols));
+            let (name, _) = v.op.split_once(':').expect("two parts");
+            args.push(match v.op.as_str() {
+                "linsolve:augmented" => matobj::wrap(part(0, cols)),
+                "linsolve:pair" => Obj::tuple(vec![matobj::wrap(left), matobj::wrap(right)]),
+                _ => {
+                    let syms = Mat::new(MatClass::Dense, cols - 1, 1, exprs(v)[1..].to_vec());
+                    matobj::wrap(left.matmul(&syms).sub(&right))
+                }
+            });
+            args.extend(v.args[1..].iter().map(obj));
+            let o = call("solveset", name, args, vec![]);
+            if name == "linsolve" {
+                return o;
+            }
+            let lists = dispatch::iterate(&o);
+            let lists = lists.iter().map(|m| Obj::list(dispatch::iterate(m)));
+            Obj::list(lists.collect())
+        }
+        "nroots" | "roots" => {
+            let p = Poly::with_gens(&v.expr(0), &[v.expr(1)]).expr();
+            if v.op == "nroots" {
+                let kw = vec![("n".to_string(), obj(&v.args[2]))];
+                return dispatch::method(&Obj::Expr(p), "nroots", vec![], kw);
+            }
+            let f = dispatch::object("sympy.polys.polyroots.roots", false);
+            dispatch::call(&f, vec![obj(&v.args[0]), obj(&v.args[1])], vec![])
+        }
+        "intersect" | "contains" | "as_set" => {
+            let rest = v.args[1..].iter().map(obj).collect();
+            dispatch::method(&obj(&v.args[0]), &v.op, rest, vec![])
+        }
+        "imageset" | "periodicity" => {
+            let module = if v.op == "imageset" {
+                "sets.sets"
+            } else {
+                "calculus.util"
+            };
+            let f = dispatch::object(&format!("sympy.{module}.{}", v.op), false);
+            dispatch::call(&f, v.args.iter().map(obj).collect(), vec![])
+        }
         op => {
             let module = if op == "decompogen" { op } else { "solveset" };
             call(module, op, v.args.iter().map(obj).collect(), vec![])
@@ -117,6 +173,15 @@ fn answer(v: &Vector) -> Obj {
 
 #[test]
 fn solveset() {
+    // (the solvers call each other more deeply than a test's thread allows)
+    let big = std::thread::Builder::new().stack_size(256 << 20);
+    let run = big.spawn(replay).expect("a thread");
+    if let Err(e) = run.join() {
+        std::panic::resume_unwind(e);
+    }
+}
+
+fn replay() {
     rsympy_solvers::install();
     let (answered, waiting) = (Cell::new(0), Cell::new(0));
     common::run("solveset", |v| {

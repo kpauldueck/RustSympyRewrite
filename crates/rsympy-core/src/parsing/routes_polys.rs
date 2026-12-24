@@ -633,7 +633,7 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
                     let kw = vec![("greedy".to_string(), Obj::Bool(false))];
                     let made = || Poly::from_basic(&f, &Options::build(&[], &kw));
                     let Some(p) = catch_kind(ErrorKind::GeneratorsNeeded, made) else {
-                        polyutils::polynomial_error(&format!(
+                        polyutils::polynomial_error(format!(
                             "Cannot compute numerical roots of {f}, not a polynomial"
                         ));
                     };
