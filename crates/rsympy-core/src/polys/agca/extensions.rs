@@ -5,7 +5,7 @@ use rsympy_poly::{Dom, ExtField};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::polys::DMP;
-use crate::polys::domains::{self, OPS, unwrap, wrap};
+use crate::polys::domains::{OPS, unwrap, wrap};
 use crate::polys::old_rings::{OldEl, OldRing};
 use crate::polys::poly::Poly;
 
@@ -15,7 +15,7 @@ pub fn finite_extension(modulus: &Poly) -> Dom {
         raise(ErrorKind::TypeError, "modulus must be a univariate Poly");
     }
     let gen_ = wrap(&modulus.gens[0]);
-    ExtField::new(&OPS, &modulus.rep.rep, modulus.dom(), &gen_)
+    ExtField::build(&OPS, &modulus.rep.rep, modulus.dom(), &gen_)
 }
 
 /// `K.modulus`.
@@ -43,9 +43,4 @@ pub fn to_sympy(k: &ExtField, a: &[rsympy_poly::El]) -> Expr {
 /// `K.ring.from_sympy(e)`, reduced.
 pub fn from_sympy(k: &ExtField, e: &Expr) -> rsympy_poly::El {
     k.reduce(&ring(k).from_sympy(e).dmp().rep)
-}
-
-/// `str(a)`.
-pub fn elem_name(k: &Dom, a: &rsympy_poly::El) -> String {
-    domains::to_sympy(k, a).to_string()
 }

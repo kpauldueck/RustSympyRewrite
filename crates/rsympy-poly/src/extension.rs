@@ -63,7 +63,7 @@ fn ring_exquo(a: &[El], b: &[El], k: &Dom) -> Dup {
 
 impl ExtField {
     /// `FiniteExtension(Poly(modulus, symbol, domain=domain))`.
-    pub fn new(ops: &'static dyn ExOps, modulus: &[El], domain: &Dom, symbol: &Obj) -> Dom {
+    pub fn build(ops: &'static dyn ExOps, modulus: &[El], domain: &Dom, symbol: &Obj) -> Dom {
         let modulus = dup_monic(modulus, domain);
         if modulus.is_empty() {
             zero_division();
@@ -90,7 +90,7 @@ impl ExtField {
     pub fn set_domain(&self, domain: &Dom) -> Dom {
         check_symbol(&self.symbol, domain);
         let modulus = dup_convert(&self.modulus, &self.domain, domain);
-        ExtField::new(self.ops, &modulus, domain, &self.symbol)
+        ExtField::build(self.ops, &modulus, domain, &self.symbol)
     }
 
     /// `K.drop(*symbols)`.

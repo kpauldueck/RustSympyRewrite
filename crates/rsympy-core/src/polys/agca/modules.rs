@@ -369,6 +369,9 @@ impl RingEl {
     pub fn one_over(&self) -> RingEl {
         match self {
             RingEl::Old(OldEl::Dmp(p)) => RingEl::Old(OldEl::Dmp(DMP::one(p.lev, &p.dom).exquo(p))),
+            RingEl::Old(OldEl::Dmf(f)) if f.is_zero() => {
+                raise(ErrorKind::ZeroDivisionError, "fraction denominator")
+            }
             RingEl::Old(OldEl::Dmf(_)) => raise(
                 ErrorKind::TypeError,
                 "unsupported operand type(s) for *: 'DMF' and 'int'",
@@ -851,6 +854,8 @@ impl Module {
             Kind::Free | Kind::FreePoly | Kind::FreeQuotient { .. } => match elem {
                 Arg::Element(e) => {
                     let Data::Vector(v) = &e.data else {
+                        // _aresame(e, 0)
+                        e.is_zero();
                         coercion_failed();
                     };
                     if e.module.rank != self.rank {
@@ -935,7 +940,7 @@ impl Module {
         s
     }
 
-    fn from_sdm(&self, s: &Sdm, n: usize) -> Vec<RingEl> {
+    fn of_sdm(&self, s: &Sdm, n: usize) -> Vec<RingEl> {
         let v = self.ring.base().sdm_to_vector(s, n);
         v.into_iter().map(RingEl::Old).collect()
     }
@@ -984,7 +989,7 @@ impl Module {
         gb.iter()
             .map(|x| Element {
                 module: self.clone(),
-                data: Data::Vector(self.from_sdm(x, self.rank)),
+                data: Data::Vector(self.of_sdm(x, self.rank)),
             })
             .collect()
     }
@@ -995,9 +1000,9 @@ impl Module {
         let n = self.need_sub().gens.len();
         let gb = gb
             .iter()
-            .map(|x| self.convert(&vector(&self.from_sdm(x, self.rank))));
+            .map(|x| self.convert(&vector(&self.of_sdm(x, self.rank))));
         let gb = gb.collect();
-        (gb, gbe.iter().map(|x| self.from_sdm(x, n)).collect())
+        (gb, gbe.iter().map(|x| self.of_sdm(x, n)).collect())
     }
 
     /// `M._syzygies()`.
@@ -1097,10 +1102,7 @@ impl Module {
         };
         let x = self.sdm(x);
         let x = nf.apply(&x, &self.groebner(), order, &self.ring.base().dom);
-        Some(
-            sub.container
-                .convert(&vector(&self.from_sdm(&x, self.rank))),
-        )
+        Some(sub.container.convert(&vector(&self.of_sdm(&x, self.rank))))
     }
 
     /// `M.submodule(*gens, **o)`.

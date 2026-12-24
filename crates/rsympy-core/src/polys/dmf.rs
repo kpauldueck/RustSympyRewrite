@@ -253,7 +253,7 @@ impl Dmf {
     }
 
     /// Compares the pairs of lists, as `f < g` does.
-    pub fn cmp(&self, g: &Dmf) -> Ordering {
+    pub fn order(&self, g: &Dmf) -> Ordering {
         let (f, g) = self.unify(g);
         cmp_nested(&f.dom, &f.num, &g.num).then_with(|| cmp_nested(&f.dom, &f.den, &g.den))
     }

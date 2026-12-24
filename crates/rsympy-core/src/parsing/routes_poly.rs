@@ -947,7 +947,13 @@ pub(super) fn dmp_new(mut args: Args) -> Obj {
         Some(Obj::Inst(_)) => not_ported("a DMP over an old polynomial ring"),
         _ => type_error("a domain expected"),
     };
-    let El::List(rep) = super::routes_agca::nested(&k, &rep.expect("required")) else {
+    let rep = rep.expect("required");
+    if let (Obj::List(_), Some(lev)) = (&rep, &lev) {
+        let lev = small(lev) as usize;
+        let rep = super::routes_agca::nested_list(&k, &rep, lev);
+        return dmp_obj(DMP::new(rep, &k, lev));
+    }
+    let El::List(rep) = super::routes_agca::nested(&k, &rep) else {
         // rep = dmp_ground(...)
         not_ported("a DMP of an element")
     };

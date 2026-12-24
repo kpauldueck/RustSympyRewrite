@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use rsympy_poly::{Dom, El, Order};
+use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::polys::agca::extensions;
@@ -251,8 +251,8 @@ pub(crate) fn ring_convert(r: &Ring, o: &Obj, base: Option<&Obj>) -> RingEl {
         Ring::Quotient(q) => &q.ring,
     };
     let through = |a: &Obj, k0: &Obj| r.make(routes_agca::ring_convert(q, a, Some(k0)));
-    let from_domain = |k0: &Dom, c: &El| {
-        let c = super::polyobj::elem(k0, c.clone());
+    let from_domain = |k0: &Dom, a: &El| {
+        let c = super::polyobj::elem(k0, a.clone());
         match (k0, own_domain(&c)) {
             (Dom::QQ | Dom::ZZI | Dom::QQI, _) => {
                 no_attribute("QuotientRing", &format!("from_{}", domains::name(k0)))
@@ -266,7 +266,7 @@ pub(crate) fn ring_convert(r: &Ring, o: &Obj, base: Option<&Obj>) -> RingEl {
                 let p = OldEl::Dmp(DMP::new(v, &e.domain, 0));
                 through(&el_obj(p), &ring_obj(&extensions::ring(e)))
             }
-            (Dom::EX(_) | Dom::EXRAW(_), Some((_, a))) => r.make(q.from_sympy(&domains::ex(&a))),
+            (Dom::EX(_) | Dom::EXRAW(_), _) => r.make(q.from_sympy(&domains::ex(a))),
             _ => fail(),
         }
     };
@@ -898,7 +898,7 @@ fn forward(op: Kind, a: &Agca, b: &Obj) -> Option<Obj> {
                 let c = coerced(|| e.module.ring.convert(&item(b)))?;
                 Some(elem_obj(&f(&Item::El(c))))
             };
-            let om = || coerced(|| e.coerce(&arg(b))).map(|b| Arg::Element(b));
+            let om = || coerced(|| e.coerce(&arg(b))).map(Arg::Element);
             match op {
                 Kind::Add => Some(elem_obj(&e.add(&om()?))),
                 Kind::Sub => Some(elem_obj(&e.sub(&om()?))),
@@ -1086,11 +1086,6 @@ pub(super) fn state_text(o: &Obj) -> String {
     instance::text(&Obj::Inst(i.expect("an object of this module")))
 }
 
-fn module_order_obj(o: &Order) -> Obj {
-    let _ = o;
-    not_ported("a ModuleOrder")
-}
-
 fn no_attribute(class: &str, name: &str) -> ! {
     let class = class.rsplit('.').next().unwrap_or_default();
     raise(
@@ -1169,7 +1164,7 @@ impl PyObject for Agca {
                     mod_obj(m.quot())
                 }
                 "order" => match &m.kind {
-                    ModKind::SubPoly { order, .. } => module_order_obj(order),
+                    ModKind::SubPoly { .. } => not_ported("a ModuleOrder"),
                     _ => no_attribute(self.class(), name),
                 },
                 "killed_module" | "base" | "quot" => no_attribute(self.class(), name),

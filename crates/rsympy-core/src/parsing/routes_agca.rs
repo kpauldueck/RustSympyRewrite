@@ -219,6 +219,20 @@ pub(super) fn nested(k: &Dom, o: &Obj) -> El {
     }
 }
 
+/// The list `o` as the coefficients of a polynomial of level `lev`.
+pub(super) fn nested_list(k: &Dom, o: &Obj, lev: usize) -> Vec<El> {
+    fn fits(v: &[El], u: usize) -> bool {
+        v.iter().all(|c| match c {
+            El::List(v) => u > 0 && fits(v, u - 1),
+            _ => u == 0,
+        })
+    }
+    match nested(k, o) {
+        El::List(v) if fits(&v, lev) => v,
+        _ => not_ported("a list of another level than its polynomial's"),
+    }
+}
+
 fn coefficient(k: &Dom, o: &Obj) -> El {
     match own_domain(o) {
         Some((k0, a)) if k0 == *k && !matches!(o, Obj::Bool(_) | Obj::Float(_)) => a,
@@ -672,7 +686,7 @@ fn dmf_parse(rep: &Obj, k: &Dom, lev: Option<usize>, new: bool) -> Dmf {
     };
     let part = |o: &Obj, lev: usize| match o {
         Obj::Dict(d) => dmp_from_dict(&terms(k, &d.borrow()), lev, k),
-        Obj::List(_) => list(o),
+        Obj::List(_) => nested_list(k, o, lev),
         o => not_ported(format!("a {} in a DMF", type_name(o))),
     };
     match (rep, lev) {
@@ -720,10 +734,7 @@ pub(super) fn ring_new(r: &OldRing, a: &Obj) -> OldEl {
     }
     match a {
         Obj::Dict(d) => OldEl::Dmp(DMP::from_dict(&terms(&r.dom, &d.borrow()), r.lev(), &r.dom)),
-        Obj::List(_) => match nested(&r.dom, a) {
-            El::List(v) => OldEl::Dmp(DMP::new(v, &r.dom, r.lev())),
-            _ => unreachable!("a list"),
-        },
+        Obj::List(_) => OldEl::Dmp(DMP::new(nested_list(&r.dom, a, r.lev()), &r.dom, r.lev())),
         a => match catch_any(&[ErrorKind::CoercionFailed], || convert(&r.dom, a)) {
             Ok(c) => r.ground_new(c),
             Err(_) => raise(ErrorKind::CoercionFailed, "expected a list"),
@@ -860,8 +871,10 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         o => {
             let r = as_ring(o)?;
             ring_attribute(&r, name).or_else(|| {
-                let own = r.class != Class::Frac || !BASE_METHODS.contains(&name);
-                (own && (RING_METHODS.contains(&name) || BASE_METHODS.contains(&name)))
+                if r.class == Class::Frac && BASE_METHODS.contains(&name) {
+                    no_attribute(o, name);
+                }
+                (RING_METHODS.contains(&name) || BASE_METHODS.contains(&name))
                     .then(|| Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))))
             })
         }
@@ -1044,6 +1057,20 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             let gens: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
             return Ok(ring_obj(&OldRing::frac_field(k, &gens)));
+        }
+        // EXRAW.convert_from(a, K): K.to_sympy(a)
+        "convert" | "convert_from"
+            if k.is_exraw()
+                && let [a, base] = &args.pos[..]
+                && !matches!(base, Obj::Domain(_) | Obj::None) =>
+        {
+            args.no_more_keywords();
+            return Ok(super::dispatch::method(
+                base,
+                "to_sympy",
+                vec![a.clone()],
+                vec![],
+            ));
         }
         "convert" | "convert_from" if let Some(r) = old => {
             args.no_more_keywords();
@@ -1481,13 +1508,11 @@ fn dmf_method(op: Kind, f: &Dmf, g: &Obj) -> Option<Obj> {
     }
     match g {
         // f.half_per(g)
-        Obj::List(_) => match nested(&f.dom, g) {
-            El::List(v) => {
-                let g = OldEl::Dmp(DMP::new(v, &f.dom, f.lev));
-                Some(dmf_obj(f.arith(c, g.operand())))
-            }
-            _ => unreachable!("a list"),
-        },
+        Obj::List(_) => {
+            let g = nested_list(&f.dom, g, f.lev);
+            let g = OldEl::Dmp(DMP::new(g, &f.dom, f.lev));
+            Some(dmf_obj(f.arith(c, g.operand())))
+        }
         _ => None,
     }
 }
@@ -1636,7 +1661,7 @@ pub(super) fn order(a: &Obj, b: &Obj) -> Option<std::cmp::Ordering> {
             let (f, g) = f.unify(&g);
             Some(rsympy_poly::domain::cmp_nested(&f.dom, &f.rep, &g.rep))
         }
-        (Some(OldEl::Dmf(f)), Some(OldEl::Dmf(g))) => Some(f.cmp(&g)),
+        (Some(OldEl::Dmf(f)), Some(OldEl::Dmf(g))) => Some(f.order(&g)),
         _ => bad(),
     }
 }
@@ -1690,9 +1715,10 @@ impl PyObject for Dmf {
             Some(g) => g,
             None => raise(ErrorKind::UnificationFailed, "Cannot unify a DMF with this"),
         };
-        let level = || match one(pos) {
-            Obj::Domain(_) => not_ported("DMF.zero of this"),
-            _ => (),
+        let level = || {
+            if let Obj::Domain(_) = one(pos) {
+                not_ported("DMF.zero of this")
+            }
         };
         dmf_obj(match name {
             "numer" => {
