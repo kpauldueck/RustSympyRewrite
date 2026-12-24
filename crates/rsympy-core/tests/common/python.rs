@@ -1,5 +1,5 @@
 //! Vectors that are a piece of Python (op `eval` of
-//! `oracle/gen_diff_polys2.py`), run through the Python evaluator.
+//! `oracle/pycode.py`), run through the Python evaluator.
 
 use rsympy_core::parsing::dispatch;
 use rsympy_core::parsing::{Obj, parse_expr_with};

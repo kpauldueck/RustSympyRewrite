@@ -8,13 +8,13 @@ mpmath's numbers.
 
 Writes oracle/diff/core_pyobj.json, replayed by
 crates/rsympy-core/tests/diff_pyobj.rs. Every vector is a piece of Python as
-in oracle/gen_diff_polys2.py (PYOBJ_SEED and PYOBJ_COUNT change the generator,
+in oracle/pycode.py (PYOBJ_SEED and PYOBJ_COUNT change the generator,
 PYOBJ_OUT names another area, for a throwaway comparison).
 """
 
 import os
 
-import gen_diff_polys2 as code
+import pycode
 from exprenc import write
 
 PRIMETEST = "sympy.ntheory.primetest."
@@ -180,10 +180,9 @@ FAMILIES = [
 
 
 if __name__ == "__main__":
-    code.FAMILIES = FAMILIES
     write(
         os.environ.get("PYOBJ_OUT", "pyobj"),
-        code.vectors(int(os.environ.get("PYOBJ_SEED", "7")), float(os.environ.get("PYOBJ_COUNT", "1"))),
+        pycode.vectors(FAMILIES, int(os.environ.get("PYOBJ_SEED", "7")), float(os.environ.get("PYOBJ_COUNT", "1"))),
         "pseudoprimes, elliptic curves, relations with assumptions, attributes of undefined functions, Factors, "
         "interval arithmetic for plotting, textplot_str",
     )
