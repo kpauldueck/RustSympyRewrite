@@ -24,7 +24,7 @@ mod meijer;
 mod quad;
 mod rational;
 mod rde;
-mod risch;
+pub(super) mod risch;
 mod transforms;
 
 /// A method: its name and the objects that have it here.

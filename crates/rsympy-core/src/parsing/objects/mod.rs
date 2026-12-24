@@ -979,7 +979,8 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         return format!("Partition({})", parts.join(", "));
     }
     if let Obj::Inst(i) = o
-        && let Some(t) = logic::text(i).or_else(|| crate::holonomic::text(i))
+        && let Some(t) = (logic::text(i).or_else(|| crate::holonomic::text(i)))
+            .or_else(|| super::routes_integrals::risch::text(i, repr))
     {
         return t;
     }

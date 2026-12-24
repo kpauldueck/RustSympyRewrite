@@ -13,6 +13,7 @@ use crate::integrals::risch::{self, BuildOptions, DifferentialExtension, First, 
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, sympify_expr};
 use crate::parsing::instance::Instance;
+use crate::parsing::objects;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::expr;
 use crate::polys::options::Options;
@@ -121,6 +122,26 @@ fn slots(de: &DifferentialExtension) -> Vec<(&'static str, Obj)> {
         ("ts", ts),
         ("dummy", Obj::Bool(de.dummy)),
     ]
+}
+
+/// `str` and `repr` of an extension.
+pub(crate) fn text(i: &Instance, repr: bool) -> Option<String> {
+    if !i.is(EXTENSION) {
+        return None;
+    }
+    let show = |name: &str| objects::py_str(&i.get(name), false);
+    if !repr {
+        let [fa, fd, d] = ["fa", "fd", "D"].map(show);
+        return Some(format!(
+            "DifferentialExtension({{fa={fa}, fd={fd}, D={d}}})"
+        ));
+    }
+    // (without the generator that `ts` is)
+    let shown = |n: &&str| *n != "ts" || is_none(&i.get(n));
+    let pair = |n: &str| Obj::tuple(vec![Obj::str(n), i.get(n)]);
+    let pairs = slots_names().into_iter().filter(shown).map(|n| pair(n));
+    let pairs = objects::py_str(&Obj::list(pairs.collect()), true);
+    Some(format!("DifferentialExtension(dict({pairs}))"))
 }
 
 /// A built extension as an object.

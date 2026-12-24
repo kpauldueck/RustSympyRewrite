@@ -506,6 +506,21 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         }
         return eval::call(&get("method"), args.pos, args.kw);
     }
+    if f.name == "DEBUG_WRAP.<locals>.wrap" {
+        // (sympy.integrals.laplace; it only prints, and only for SYMPY_DEBUG)
+        let func = get("func");
+        let named = match &func {
+            Obj::Run(p) => match &**p {
+                PyObj::Closure(f) if f.captured.borrow().is_empty() => {
+                    Some(format!("{}.{}", f.module, f.name))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        let func = named.map_or(func, |n| dispatch::object(&n, false));
+        return eval::call(&func, args.pos, args.kw);
+    }
     let x = match (args.pos.len(), args.kw.is_empty()) {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),
