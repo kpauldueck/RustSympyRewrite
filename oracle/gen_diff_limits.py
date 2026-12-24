@@ -11,7 +11,7 @@ both infinities from every direction, `heuristics`, `gruntz` and its parts
 points and in several variables, sums, products, powers, `contains`,
 `subs`), `residue`, `difference_delta`, `dominant`, `limit_seq`,
 `approximants`, `finite_diff`, `richardson` and `shanks`. The answers of
-`sympy.polys` and `solveset` are recorded with them (see polyrec.py).
+`hyperexpand`, `gammasimp` and `solveset` are recorded with them (see polyrec.py).
 """
 
 import itertools

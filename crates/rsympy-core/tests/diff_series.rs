@@ -31,7 +31,7 @@ fn pair((a, b): (Expr, Expr)) -> Value {
 
 #[test]
 fn series() {
-    common::run_waiting("series", WAITING, |v| {
+    common::run_partial("series", WAITING, |v| {
         let e = v.expr(0);
         let zero = Expr::integer(0);
         Value::Expr(match v.op.as_str() {

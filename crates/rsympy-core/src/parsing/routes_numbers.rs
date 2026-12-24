@@ -23,6 +23,7 @@ use super::routes_gaps::{dict, expr, exprs, flag, fuzzy, given, int, items, pair
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     match name {
+        // (of two Rationals: routes_core has the others)
         "gcd" | "lcm" | "cofactors" | "factors" | "limit_denominator" => e.is_Rational(),
         "invert" | "floor" | "ceiling" | "__rmod__" => e.is_Number(),
         "epsilon_eq" => e.is_Float(),
@@ -79,9 +80,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     Ok(match name {
         "gcd" | "lcm" | "cofactors" => {
             let o = one(&mut args);
-            if !o.is_Rational() {
-                not_ported(format!("{}.{name} of a {}", e.class_name(), o.class_name()));
-            }
             match name {
                 "gcd" => expr(nm::rational_gcd(e, &o)),
                 "lcm" => expr(nm::rational_lcm(e, &o)),
@@ -96,6 +94,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             }
         }
         "factors" => {
+            let visual = flag(args.take("visual"), false);
+            if visual && e.is_cls(C::One) {
+                return Ok(expr(e.clone()));
+            }
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported("Rational.factors with options");
             }
@@ -618,14 +620,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.intfunc.isqrt" => {
             let [n] = args.bind(["n"], 1);
-            let n = match required(n) {
-                Obj::Int(n) => n,
-                _ => not_ported("isqrt of this object"),
-            };
-            Obj::Int(
-                n.isqrt()
-                    .unwrap_or_else(|| raise(ErrorKind::ValueError, "n must be nonnegative")),
-            )
+            super::routes_core::isqrt(&required(n))
         }
         "sympy.core.intfunc.igcd_lehmer" => {
             let [a, b] = args
