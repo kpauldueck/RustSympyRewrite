@@ -364,6 +364,12 @@ impl Mat {
         let mut dd = vec![vec![s::zero(); n]; n];
         let mut old = s::one();
         for k in 0..n.saturating_sub(1) {
+            if k >= m {
+                raise(
+                    ErrorKind::IndexError,
+                    format!("Index out of range: a[{k}]"),
+                );
+            }
             if super::sdm::is_zero_value(&u[k][k]) {
                 let Some(kp) = (k + 1..n).find(|kp| super::sdm::nonzero(&u[*kp][k])) else {
                     raise(ErrorKind::ValueError, "Matrix is not full rank");

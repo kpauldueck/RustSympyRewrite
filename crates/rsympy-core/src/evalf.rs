@@ -1589,6 +1589,21 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
 fn assoc_eval_evalf(x: &Expr, prec: i64) -> Expr {
     let evalf_args =
         |args: &[Expr]| -> Vec<Expr> { args.iter().map(|a| evalf_prec(a, prec)).collect() };
+    if x.is_cls(C::MatMul) || x.is_cls(C::MatAdd) {
+        // self.identity is the generic one, which is neither part of
+        // as_independent
+        let deps = [Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::AppliedUndef)];
+        if !crate::basic::has(x, &deps) {
+            // n is self, and n._evalf(prec) comes back here
+            raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+        }
+        if x.is_cls(C::MatAdd) {
+            raise(ErrorKind::TypeError, "Mix of Matrix and Scalar symbols");
+        }
+        let mut args = vec![evalf_prec(&s::one(), prec)];
+        args.extend(evalf_args(x.args()));
+        return x.func(args);
+    }
     if x.is_Mul() || x.is_Add() {
         let identity = if x.is_Add() { s::zero() } else { s::one() };
         let deps = [Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::AppliedUndef)];

@@ -712,7 +712,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             plain(args);
             pair(mex::as_real_imag(e))
         }
-        "as_coeff_Mul" => pair((s::one(), e.clone())),
+        "as_coeff_Mul" => {
+            args.bind(["rational"], 0);
+            pair((s::one(), e.clone()))
+        }
         "as_coeff_mmul" => {
             plain(args);
             pair(mex::as_coeff_mmul(e))

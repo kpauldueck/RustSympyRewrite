@@ -184,9 +184,37 @@ fn as_int(o: &Obj) -> i64 {
     }
 }
 
+/// An int that Python only compares and counts with: `True` is one, a symbol
+/// has no truth value once it is compared.
+fn whole(o: &Obj) -> i64 {
+    match o {
+        Obj::Bool(b) => i64::from(*b),
+        Obj::Float(_) => not_ported("a float for an int of a matrix method"),
+        Obj::Expr(e) if e.is_Number() && !e.is_Integer() => {
+            not_ported(format!("a {} for an int of a matrix method", type_name(o)))
+        }
+        o if index(o).is_some() => as_int(o),
+        o => type_error(format!("a {} is no int", type_name(o))),
+    }
+}
+
 /// The dimensions of `eye`, `zeros` and the other constructors.
 fn dimensions(rows: &Obj, cols: Option<Obj>) -> (usize, usize) {
     let cols = given(cols).unwrap_or_else(|| rows.clone());
+    // rows < 0 or cols < 0, before anything is an int
+    let negative = |o: &Obj| match o {
+        Obj::Expr(e) if !e.is_Number() && e.is_a(crate::generated::Tag::Expr) => {
+            ops::lt(e, &s::zero()).truthy()
+        }
+        _ => false,
+    };
+    let below = |o: &Obj| index(o).is_some_and(|i| i.is_negative());
+    if !negative(rows) && !below(rows) {
+        negative(&cols);
+    }
+    if below(rows) && index(&cols).is_none() {
+        raise(ErrorKind::ValueError, "Both dimensions must be positive");
+    }
     let (r, c) = (as_int(rows), as_int(&cols));
     if r < 0 || c < 0 {
         raise(
@@ -784,7 +812,12 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         "eye" | "zeros" | "ones" => {
             let cls = target(&mut args);
             let [rows, cols] = args.bind(["rows", "cols"], 1);
-            let (r, c) = dimensions(&required(rows), cols);
+            let rows = required(rows);
+            if name == "ones" {
+                as_int(&rows);
+                given(cols.clone()).map(|c| as_int(&c));
+            }
+            let (r, c) = dimensions(&rows, cols);
             wrap(match name {
                 "eye" => special::eye(cls, r, c),
                 "zeros" => special::zeros(cls, r, c),
@@ -1675,6 +1708,13 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
 }
 
 fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
+    if name == "simplify" && !args.pos.is_empty() {
+        type_error("MatrixBase.simplify() takes 1 positional argument");
+    }
+    if name == "round" {
+        // Expr.round of the matrix itself
+        type_error("Cannot round symbolic expression");
+    }
     if name == "simplify" && m.cls == MatClass::Dense {
         // in place, on the nonzero entries
         let Obj::Matrix(rc) = o else {
@@ -1960,7 +2000,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "reshape" => {
             let [r, c] = args.bind(["rows", "cols"], 2);
-            let (r, c) = (as_int(&required(r)), as_int(&required(c)));
+            let (r, c) = (whole(&required(r)), whole(&required(c)));
             if r * c != m.len() as i64 {
                 raise(
                     ErrorKind::ValueError,
@@ -2001,7 +2041,11 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "row_del" | "col_del" => {
             let [i] = args.bind([&name[..3]], 1);
-            let i = as_int(&required(i));
+            let i = required(i);
+            if matches!((&i, o), (Obj::Bool(_), Obj::Expr(_))) {
+                type_error("'<' not supported between instances of 'Zero' and 'bool'");
+            }
+            let i = whole(&i);
             let new = if name == "row_del" {
                 m.row_del(i)
             } else {
@@ -2038,7 +2082,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "upper_triangular" | "lower_triangular" => {
             let [k] = args.bind(["k"], 0);
-            let k = k.map_or(0, |k| as_int(&k));
+            let k = k.map_or(0, |k| whole(&k));
             wrap(if name == "upper_triangular" {
                 m.upper_triangular(k)
             } else {
@@ -2047,7 +2091,12 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "rot90" => {
             let [k] = args.bind(["k"], 0);
-            wrap(m.rot90(k.map_or(1, |k| as_int(&k))))
+            match k {
+                // (no remainder modulo 4 is one of 0, 1, 2 and 3)
+                Some(Obj::Expr(e)) if !e.is_number() && !e.is_a(crate::generated::Tag::MatrixExpr) => Obj::None,
+                Some(Obj::Matrix(_)) => Obj::None,
+                k => wrap(m.rot90(k.map_or(1, |k| whole(&k)))),
+            }
         }
         "vec" => {
             none(&mut args);
@@ -2419,6 +2468,8 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             }))
         }
         "as_real_imag" => {
+            args.bind(["deep"], 0);
+            args.bind::<0>([], 0);
             let part = |c| m.applyfunc(&mut |e| crate::functions::call(c, vec![e.clone()]));
             pair((part(C::Re), part(C::Im)))
         }
@@ -2487,7 +2538,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "cofactor" | "minor" | "minorEntry" => {
             let [i, j, method] = args.bind(["i", "j", "method"], 2);
             let method = method_name(method, "berkowitz");
-            let (i, j) = (as_int(&required(i)), as_int(&required(j)));
+            if !m.is_square() || name == "cofactor" && m.rows() < 1 {
+                raise(ErrorKind::NonSquareMatrixError, "");
+            }
+            let (i, j) = (whole(&required(i)), whole(&required(j)));
             expr(if name == "cofactor" {
                 m.cofactor(i, j, &method)
             } else {
@@ -2496,7 +2550,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "minor_submatrix" | "minorMatrix" => {
             let [i, j] = args.bind(["i", "j"], 2);
-            wrap(m.minor_submatrix(as_int(&required(i)), as_int(&required(j))))
+            wrap(m.minor_submatrix(whole(&required(i)), whole(&required(j))))
         }
         "per" => {
             none(&mut args);
