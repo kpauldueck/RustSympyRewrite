@@ -1605,6 +1605,15 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
         }
+        Obj::Entry(e) if e.target == "sympy.polys.rootoftools._reals_cache" => match item {
+            Obj::Expr(p) if let Some(p) = crate::polys::poly::Poly::of(p) => {
+                crate::polys::rootoftools::has_reals(p)
+            }
+            o => {
+                check_hashable(o);
+                false
+            }
+        },
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("membership in {}", e.target))
         }
