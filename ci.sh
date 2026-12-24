@@ -61,6 +61,11 @@ oracle_checks() {
     py="$(python_env)"
     "$py" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version' \
         || fail "the oracle needs Python 3.13 (set PYTHON=/path/to/python3.13)"
+    # Two generators run SymPy's ANTLR parsers; see oracle/antlr_runtime.py.
+    if ! "$py" -c 'import antlr4' 2>/dev/null && [[ ! -d oracle/.antlr4 ]]; then
+        "$py" -m pip install --quiet --target oracle/.antlr4 antlr4-python3-runtime==4.11.1 \
+            || fail "installing antlr4"
+    fi
     export SYMPY_GROUND_TYPES=python
     for seed in 0 1; do
         step "regenerating the answer key (PYTHONHASHSEED=$seed)"
