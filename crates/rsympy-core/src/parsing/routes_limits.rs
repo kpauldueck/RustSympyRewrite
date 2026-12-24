@@ -1,5 +1,7 @@
 //! Routes of `series.order`, `gruntz`, `limits`, `limitseq`, `residues`, `acceleration`, `approximants` and `kauers`: see [`super::routes`].
 
+use std::rc::Rc;
+
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
@@ -66,6 +68,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 &basic(e, "limitinf"),
                 &basic(x, "limitinf"),
             ))
+        }
+        "sympy.series.gruntz.mrv" => {
+            let [e, x] = args.bind(["e", "x"], 2);
+            let (set, e) = gruntz::mrv(&basic(e, "mrv"), &basic(x, "mrv"));
+            Obj::tuple(vec![Obj::SubsSet(Rc::new(set)), expr(e)])
+        }
+        "sympy.series.gruntz.rewrite" => {
+            let [e, omega, x, wsym] = args.bind(["e", "Omega", "x", "wsym"], 4);
+            let Some(Obj::SubsSet(omega)) = omega else {
+                not_ported("rewrite with an Omega that is no SubsSet")
+            };
+            let (e, x) = (basic(e, "rewrite"), basic(x, "rewrite"));
+            let (f, logw) = gruntz::rewrite(&e, &omega, &x, &basic(wsym, "rewrite"));
+            pair(f, logw)
         }
         "sympy.series.gruntz.mrv_leadterm" => {
             let [e, x] = args.bind(["e", "x"], 2);

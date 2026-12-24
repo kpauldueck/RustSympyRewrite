@@ -105,4 +105,5 @@ pub fn reset() {
     crate::assume::clear_shared_nodes();
     crate::functions::application::clear_eval_memo();
     crate::series::gruntz::clear_cache();
+    crate::series::expr::clear_cache();
 }

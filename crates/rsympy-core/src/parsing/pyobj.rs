@@ -51,6 +51,8 @@ pub enum Obj {
     /// A generator: it computes its items when asked for them, and may
     /// never end.
     Iter(Rc<RefCell<dyn Iterator<Item = Obj>>>),
+    /// `gruntz.SubsSet`, a `dict` with an attribute `rewrites`.
+    SubsSet(Rc<crate::series::gruntz::SubsSet>),
 }
 
 impl fmt::Debug for Obj {
@@ -78,6 +80,7 @@ impl fmt::Debug for Obj {
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
             Obj::Iter(_) => f.write_str("<generator>"),
+            Obj::SubsSet(s) => write!(f, "{s:?}"),
         }
     }
 }
@@ -133,6 +136,7 @@ impl Obj {
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => true,
+            Obj::SubsSet(s) => !s.is_empty(),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

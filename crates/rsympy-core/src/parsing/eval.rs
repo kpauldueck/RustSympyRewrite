@@ -325,6 +325,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
         Obj::Iter(_) => "generator".into(),
+        Obj::SubsSet(_) => "SubsSet".into(),
     }
 }
 

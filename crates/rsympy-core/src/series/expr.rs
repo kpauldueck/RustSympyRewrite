@@ -1,6 +1,9 @@
 //! The series methods as `core.expr.Expr` defines them, and `Add`'s
 //! `removeO` and `getO`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use crate::basic::{Pattern, atoms, has};
 use crate::error::{ErrorKind, catch, raise, reraise};
 use crate::expr::Expr;
@@ -84,8 +87,45 @@ pub fn getn(e: &Expr) -> Option<Expr> {
     )
 }
 
+/// The arguments `(e, x, logx, cdir)` of [`as_leading_term`].
+type LeadingTermKey = (Expr, Expr, Option<Expr>, Expr);
+
+/// How many results are kept (SymPy's `SYMPY_CACHE_SIZE`).
+const CACHE_SIZE: usize = 1000;
+
+thread_local! {
+    /// The results of `as_leading_term`, which SymPy decorates with
+    /// `@cacheit`.
+    static LEADING_TERMS: RefCell<HashMap<LeadingTermKey, Expr>> = RefCell::default();
+}
+
+/// Forgets the cached results (`clear_cache()`).
+pub(crate) fn clear_cache() {
+    LEADING_TERMS.with(|c| c.borrow_mut().clear());
+}
+
 /// `e.as_leading_term(x, logx=logx, cdir=cdir)`.
 pub fn as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+    // (the results depend on the global parameters)
+    if !crate::ctx::evaluate() || !crate::ctx::distribute() || crate::ctx::exp_is_pow() {
+        return compute_leading_term(e, x, logx, cdir);
+    }
+    let key = (e.clone(), x.clone(), logx.cloned(), cdir.clone());
+    if let Some(v) = LEADING_TERMS.with(|c| c.borrow().get(&key).cloned()) {
+        return v;
+    }
+    let v = compute_leading_term(e, x, logx, cdir);
+    LEADING_TERMS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= CACHE_SIZE {
+            c.clear();
+        }
+        c.insert(key, v.clone());
+    });
+    v
+}
+
+fn compute_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     if !e.is_a(Tag::Expr) {
         raise(
             ErrorKind::AttributeError,

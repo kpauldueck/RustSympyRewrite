@@ -496,6 +496,10 @@ fn limit_is_nonzero(ratio: &Expr, symbol: &Expr, point: &Expr, all: &[Expr]) -> 
             .position(|w| w == symbol)
             .expect("a common symbol");
         let zero = Rational::from(0);
+        if exps[i] != zero && ratio != symbol {
+            // the limit would use a Dummy, which counts for the names of later ones
+            crate::ctx::next_dummy_index();
+        }
         return Some(if *point == s::zero() {
             exps[i] <= zero
         } else {
