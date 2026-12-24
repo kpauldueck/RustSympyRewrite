@@ -584,22 +584,6 @@ pub struct Function {
 }
 
 impl Function {
-    /// `f.__doc__`.
-    fn doc(&self) -> Obj {
-        let Body::Block(body) = &self.body else {
-            return Obj::None;
-        };
-        let first = body.first().filter(|s| ast::kind(s) == Kind::ExprStmt);
-        let value = first.map(|s| s.borrow().child("value"));
-        match value.as_ref().map(|v| v.borrow()) {
-            Some(v) if v.kind == Kind::Constant => match v.get("value") {
-                V::Const(ast::Const::Str(s)) => Obj::str(s),
-                _ => Obj::None,
-            },
-            _ => Obj::None,
-        }
-    }
-
     /// The values that a function made by [`function`] was given for its
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
@@ -631,7 +615,8 @@ impl Function {
             );
             self.set_attribute(
                 "__doc__",
-                of.attribute("__doc__").unwrap_or_else(|| of.doc()),
+                of.attribute("__doc__")
+                    .unwrap_or_else(|| of.docstring().map_or(Obj::None, |s| Obj::str(&s))),
             );
             for (name, value) in kept {
                 self.set_attribute(&name, value);

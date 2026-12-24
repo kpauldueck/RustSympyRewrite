@@ -1,7 +1,7 @@
 //! What `import` finds: the modules of SymPy and some of Python's own, with
 //! the names in them (`oracle/gen_tables_modules.py` says how they are written).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -60,6 +60,44 @@ thread_local! {
 pub(super) fn reset() {
     let old = CONSTANTS.take();
     drop(old);
+    OUTDATED.set(0);
+}
+
+/// The modules that give a warning when they are first imported.
+const GIVE_WARNINGS: &[&str] = &[
+    "sympy.core.compatibility",
+    "sympy.core.trace",
+    "sympy.testing.randtest",
+    "sympy.utilities.pytest",
+    "sympy.utilities.randtest",
+    "sympy.utilities.runtests",
+    "sympy.utilities.tmpfiles",
+];
+
+thread_local! {
+    /// Which of [`GIVE_WARNINGS`] were imported, a bit for each.
+    static OUTDATED: Cell<u32> = const { Cell::new(0) };
+}
+
+fn import_warning(path: &str) {
+    if let Some(i) = GIVE_WARNINGS.iter().position(|p| *p == path) {
+        let bit = 1 << i;
+        if OUTDATED.replace(OUTDATED.get() | bit) & bit == 0 {
+            crate::ctx::warn_deprecated();
+        }
+    }
+}
+
+/// `C.__module__` of the class at this path, which may be in another class.
+pub(super) fn of_class(path: &str) -> &str {
+    let mut module = path;
+    while let Some((before, _)) = module.rsplit_once('.') {
+        module = before;
+        if !path.starts_with("sympy.") || is_module(module) {
+            break;
+        }
+    }
+    module
 }
 
 fn is_module(path: &str) -> bool {
@@ -231,6 +269,7 @@ pub(super) fn module(path: &str) -> Obj {
         }
         not_ported(format!("importing {path}"));
     }
+    import_warning(path);
     objects::module(path)
 }
 
@@ -243,6 +282,7 @@ pub(super) fn import_from(module: &str, name: &str) -> Obj {
     if !is_module(module) {
         return dispatch::attribute(&self::module(module), name);
     }
+    import_warning(module);
     member(module, name).unwrap_or_else(|| {
         raise(
             ErrorKind::ImportError,

@@ -2062,6 +2062,12 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             .unwrap_or_else(|| {
                 if let Obj::Entry(e) = obj
                     && e.kind == NsKind::Type
+                    && name == "__module__"
+                {
+                    return Obj::str(super::modules::of_class(e.target));
+                }
+                if let Obj::Entry(e) = obj
+                    && e.kind == NsKind::Type
                     && super::members::hasattr(obj, name) == Some(false)
                 {
                     let class = e.target.rsplit('.').next().expect("a name");
@@ -2649,6 +2655,7 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         "sympy.core.numbers.Rational" => {
             let [p, q, gcd] = args.bind(["p", "q", "gcd"], 1);
             if let Some(gcd) = gcd.filter(|o| !matches!(o, Obj::None)) {
+                crate::ctx::warn_deprecated();
                 let int = |o: Option<Obj>| match o {
                     Some(Obj::Int(i)) => i,
                     _ => not_ported("Rational(p, q, gcd) of other objects than ints"),

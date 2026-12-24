@@ -769,6 +769,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             PyObj::Class(c) => match (name, find(c, name, None)) {
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
+                ("__mro__", _) => Obj::tuple(mro(c)),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(_))
                     if predicates::is_predicate(c)
@@ -829,9 +830,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
-                    None if name == "__doc__" && f.source.is_none() => {
-                        f.docstring().map_or(Obj::None, |s| Obj::str(&s))
-                    }
+                    None if name == "__doc__" => f.docstring().map_or(Obj::None, |s| Obj::str(&s)),
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))
                     }

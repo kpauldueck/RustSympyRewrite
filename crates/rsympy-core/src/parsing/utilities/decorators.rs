@@ -114,12 +114,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "decorator.threaded" => run(THREADED, vec![one("func"), Obj::Bool(true)]),
         "decorator.xthreaded" => run(THREADED, vec![one("func"), Obj::Bool(false)]),
         "decorator.conserve_mpmath_dps" => run(CONSERVE, vec![one("func")]),
-        // rsympy gives no warnings, so what is deprecated is as it was
         "decorator.deprecated" => {
-            let f = pyrun::function("lambda decorated: decorated", vec![]);
-            Obj::Lambda(f)
+            let f = pyrun::library::python_object("sympy.utilities.decorator.deprecated");
+            crate::parsing::eval::call(&f.expect("it is there"), args.pos, args.kw)
         }
-        "exceptions.sympy_deprecation_warning" => Obj::None,
         "timeutils.timed" => {
             let [func, _, limit] = args.bind(["func", "setup", "limit"], 1);
             let func = func.expect("required");
