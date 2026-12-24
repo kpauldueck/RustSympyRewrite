@@ -491,12 +491,11 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
     } else {
         mul_args(e)
     };
+    let args = args.into_iter().map(|arg| match has_eval_factor(&arg) {
+        true => crate::concrete::eval_factor(&arg),
+        false => arg,
+    });
     for arg in args {
-        let arg = if has_eval_factor(&arg) {
-            crate::concrete::eval_factor(&arg)
-        } else {
-            arg
-        };
         let is_expr = arg.is_a(Tag::Expr);
         if arg.is_Number() || is_expr && pure_complex(&arg, false).is_some() {
             coeff = ops::mul(&coeff, &arg);

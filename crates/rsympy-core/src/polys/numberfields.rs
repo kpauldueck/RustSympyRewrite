@@ -165,7 +165,7 @@ fn with_replacement(n: i64, k: usize) -> Vec<Vec<i64>> {
 }
 
 /// `_is_sum_surds(p)`.
-fn is_sum_surds(p: &Expr) -> bool {
+pub(crate) fn is_sum_surds(p: &Expr) -> bool {
     add_args(p).iter().flat_map(mul_args).all(|f| {
         f.is_Rational()
             || (f.is_Pow()

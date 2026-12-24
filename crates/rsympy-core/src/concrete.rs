@@ -578,35 +578,6 @@ pub(crate) fn add_map(e: &Expr, f: fn(&Expr) -> Expr) -> Option<Expr> {
     (real == Some(true)).then(|| with_limits(e.cls(), &f(e.arg(0)), limits(e)))
 }
 
-/// `AddWithLimits._eval_factor()`.
-pub(crate) fn eval_factor(e: &Expr) -> Expr {
-    let variables = variables(e);
-    if let [_] = limits(e) {
-        let summand = crate::polys::polytools::factor(e.arg(0));
-        if summand.is_Mul() {
-            let outside = |w: &Expr| {
-                w.is_commutative() == Some(true)
-                    && !w.free_symbols().iter().any(|s| variables.contains(s))
-            };
-            let (out, inside): (Vec<Expr>, Vec<Expr>) =
-                summand.args().iter().cloned().partition(outside);
-            let rest = with_limits(e.cls(), &crate::mul::mul(inside), limits(e));
-            return ops::mul(&crate::mul::mul(out), &rest);
-        }
-    } else {
-        let (last, first) = limits(e).split_last().expect("limits");
-        let summand = crate::polys::polytools::factor(&with_limits(e.cls(), e.arg(0), first));
-        let last = std::slice::from_ref(last);
-        if !summand.has(variables.last().expect("a variable")) {
-            let measure = with_limits(e.cls(), &s::one(), last);
-            return ops::mul(&measure.doit(&Hints::default()), &summand);
-        } else if summand.is_Mul() {
-            return crate::polys::polytools::factor(&with_limits(e.cls(), &summand, last));
-        }
-    }
-    e.clone()
-}
-
 /// `e._eval_conjugate()`, `e._eval_transpose()` or `e._eval_adjoint()` for
 /// the class `owner` that defines it, when that is one of these.
 pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Option<Expr>> {
@@ -710,4 +681,32 @@ pub(crate) fn product_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
         &ops::mul(&ops::mul(&below, &above), &df),
         &[tuple(vec![h, a.clone(), b.clone()])],
     ))
+}
+
+/// `AddWithLimits._eval_factor()`: factors free of the variables move out.
+pub(crate) fn eval_factor(e: &Expr) -> Expr {
+    use crate::polys::polytools::factor;
+    let (cls, function, limits) = (e.cls(), e.arg(0), limits(e));
+    let (last, inner) = limits.split_last().expect("at least one limit");
+    if inner.is_empty() {
+        let summand = factor(function);
+        if summand.is_Mul() {
+            let x = last.arg(0);
+            let (out, rest): (Vec<Expr>, Vec<Expr>) =
+                summand.args().iter().cloned().partition(|w| {
+                    w.is_commutative() == Some(true) && !w.free_symbols().contains(x)
+                });
+            let rest = with_limits(cls, &crate::mul::mul(rest), limits);
+            return ops::mul(&crate::mul::mul(out), &rest);
+        }
+    } else {
+        let summand = factor(&with_limits(cls, function, inner));
+        if !has(&summand, &[Pattern::Expr(last.arg(0).clone())]) {
+            let one = with_limits(cls, &s::one(), std::slice::from_ref(last));
+            return ops::mul(&one.doit(&Hints::default()), &summand);
+        } else if summand.is_Mul() {
+            return factor(&with_limits(cls, &summand, std::slice::from_ref(last)));
+        }
+    }
+    e.clone()
 }
