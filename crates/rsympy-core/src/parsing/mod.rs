@@ -49,6 +49,7 @@ mod routes_powrad;
 mod routes_printing;
 mod routes_roots;
 pub(crate) mod routes_agca;
+pub(crate) mod routes_modules;
 mod routes_sdm;
 mod routes_sequences;
 mod routes_series;

@@ -36,6 +36,7 @@ use super::polyobj::{convert, elem, monom, own_domain};
 use super::pyobj::Obj;
 use super::routes::given;
 use super::routes_domains::items;
+use super::routes_modules;
 use super::routes_poly::{dmp_list, int, small};
 use super::routes_sdm;
 
@@ -50,6 +51,7 @@ const DMP_PYTHON: &str = "sympy.polys.polyclasses.DMP_Python";
 /// Whether objects of this class can be read ([`from_instance`]).
 pub(super) fn is_class(path: &str) -> bool {
     [EXTENSION, EXT_ELEMENT, LOCAL, FIELD, DMP_PYTHON].contains(&path)
+        || routes_modules::is_class(path)
 }
 
 // ---------------------------------------------------------------------------
@@ -185,6 +187,7 @@ pub(super) fn from_instance(i: &Rc<Instance>) -> Obj {
                 _ => raw(),
             }
         }
+        path if routes_modules::is_class(path) => routes_modules::from_instance(i),
         _ => raw(),
     }
 }
@@ -408,6 +411,9 @@ fn extension_attributes(
 /// The text of `o`, if the codec writes it by its attributes because of an
 /// extension in it.
 pub(crate) fn state_text(o: &Obj) -> Option<String> {
+    if routes_modules::is_ours(o) {
+        return Some(routes_modules::state_text(o));
+    }
     // (dropping it clears the instances)
     let mut instances = Instances::default();
     let i = instances.of(o)?;
@@ -688,7 +694,7 @@ fn dmf_parse(rep: &Obj, k: &Dom, lev: Option<usize>, new: bool) -> Dmf {
 }
 
 /// `R(a)`.
-fn ring_new(r: &OldRing, a: &Obj) -> OldEl {
+pub(super) fn ring_new(r: &OldRing, a: &Obj) -> OldEl {
     if r.class != Class::Global {
         let f = dmf_parse(a, &r.dom, Some(r.lev()), false);
         if r.class == Class::Local && !r.holds(&f) {
@@ -772,7 +778,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-fn order_arg(o: &Obj) -> Order {
+pub(super) fn order_arg(o: &Obj) -> Order {
     routes_sdm::order_of(o).unwrap_or_else(|| options::monomial_key(o))
 }
 
@@ -1309,8 +1315,6 @@ fn dmf_method(op: Kind, f: &Dmf, g: &Obj) -> Option<Obj> {
     }
 }
 
-/// `DMP.__op__(p, g)` or, with `reflected`, `DMP.__rop__(p, g)`; `None` is
-/// `NotImplemented`.
 /// `DMP.from_...(rep, lev, dom)`.
 fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
     if !["from_dict", "from_list", "from_sympy_list"].contains(&name)
@@ -1345,6 +1349,8 @@ fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
     }))
 }
 
+/// `DMP.__op__(p, g)` or, with `reflected`, `DMP.__rop__(p, g)`; `None` is
+/// `NotImplemented`.
 pub(super) fn dmp_method(op: Kind, p: &DMP, g: &Obj, reflected: bool) -> Option<Obj> {
     let some = |p| Some(dmp_obj(p));
     if op == Kind::Pow {
@@ -1551,5 +1557,5 @@ pub(super) fn text(o: &Obj) -> Option<String> {
     if let Some(r) = as_ring(o) {
         return Some(r.name());
     }
-    None
+    routes_modules::text(o)
 }

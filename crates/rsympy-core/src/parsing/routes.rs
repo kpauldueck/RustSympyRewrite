@@ -1329,6 +1329,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             if let Some(text) = super::domainmatrix::py_str(&o, name == "repr")
                 .or_else(|| super::numberfields::py_str(&o, name == "repr"))
+                .or_else(|| super::routes_agca::text(&o))
             {
                 return Ok(Obj::str(&text));
             }
