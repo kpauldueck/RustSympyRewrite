@@ -1191,9 +1191,8 @@ fn one_sort_key() -> SortKey {
 }
 
 thread_local! {
-    /// The keys made so far, by the address of the expression, which is kept
-    /// so that the address stays its own.
-    static KEYS: RefCell<HashMap<usize, (Expr, SortKey)>> = RefCell::default();
+    /// The keys made so far (whether `exp` is a power changes them).
+    static KEYS: RefCell<HashMap<(Expr, bool), SortKey>> = RefCell::default();
 }
 
 /// Forgets the keys of [`sort_key`].
@@ -1201,15 +1200,16 @@ pub(crate) fn clear_sort_keys() {
     KEYS.with(|k| k.borrow_mut().clear());
 }
 
-/// `expr.sort_key(order)`. SymPy's has `@cacheit`; without it a deep
-/// expression is walked again for each expression around it.
+/// `expr.sort_key(order)`. SymPy's has `@cacheit`, and that is more than a
+/// matter of taste: the key of a sum evaluates its numeric terms, whose
+/// functions sort sums again, so without it the work grows exponentially.
 pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
     const MOST: usize = 20_000;
     if order.is_some() || e.args().is_empty() || !crate::ctx::evaluate() {
         return new_sort_key(e, order);
     }
-    let at = e.address();
-    if let Some(key) = KEYS.with(|k| k.borrow().get(&at).map(|x| x.1.clone())) {
+    let of = (e.clone(), crate::ctx::exp_is_pow());
+    if let Some(key) = KEYS.with(|k| k.borrow().get(&of).cloned()) {
         return key;
     }
     let key = new_sort_key(e, order);
@@ -1218,7 +1218,7 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
         if k.len() >= MOST {
             k.clear();
         }
-        k.insert(at, (e.clone(), key.clone()));
+        k.insert(of, key.clone());
     });
     key
 }
@@ -1272,42 +1272,10 @@ fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
             ])
         }
         "TypeCast.sort_key" => sort_key(e.arg(0), order),
-        "Expr.sort_key" if order.is_none() && !e.is_Atom() => cached_sort_key(e),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),
     }
-}
-
-thread_local! {
-    static SORT_KEYS: RefCell<HashMap<(Expr, bool), SortKey>> = RefCell::new(HashMap::new());
-}
-
-/// How many keys the cache holds before it starts anew.
-const SORT_KEYS_MAX: usize = 2000;
-
-/// `Expr.sort_key()` under `@cacheit`. It is more than a matter of taste:
-/// the key of a sum evaluates its numeric terms, whose functions sort sums
-/// again, so without the cache the work grows exponentially.
-fn cached_sort_key(e: &Expr) -> SortKey {
-    let key = (e.clone(), crate::ctx::exp_is_pow());
-    if let Some(k) = SORT_KEYS.with(|c| c.borrow().get(&key).cloned()) {
-        return k;
-    }
-    let k = expr_sort_key(e, None);
-    SORT_KEYS.with(|c| {
-        let mut c = c.borrow_mut();
-        if c.len() >= SORT_KEYS_MAX {
-            c.clear();
-        }
-        c.insert(key, k.clone());
-    });
-    k
-}
-
-/// `clear_cache()`, for the keys of [`sort_key`].
-pub(crate) fn clear_sort_keys() {
-    SORT_KEYS.with(|c| c.borrow_mut().clear());
 }
 
 /// `Expr.sort_key(order)`.

@@ -10,7 +10,7 @@ pub(crate) mod prefixes;
 pub(crate) mod quantities;
 pub(crate) mod state;
 mod unitsystem;
-mod util;
+pub(crate) mod util;
 
 pub use state::unit;
 

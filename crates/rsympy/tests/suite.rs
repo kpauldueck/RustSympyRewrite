@@ -175,6 +175,11 @@ fn unported(what: impl std::fmt::Display) -> ! {
     rsympy::core::error::not_ported(what.to_string())
 }
 
+thread_local! {
+    /// The place in the source of the last panic.
+    static PANICKED_AT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
 const SUBS_SET: &str = "sympy.series.gruntz.SubsSet";
 
 /// The object of a recorded value. Making it is no Python call.
@@ -880,7 +885,9 @@ fn replay(line: &str) -> Outcome {
                 .map(String::as_str)
                 .or_else(|| payload.downcast_ref::<&str>().copied())
                 .unwrap_or("?");
-            return Outcome::Wrong(format!("Rust panic: {msg}"));
+            let at = PANICKED_AT.with(|p| p.borrow_mut().take());
+            let at = at.unwrap_or_default();
+            return Outcome::Wrong(format!("Rust panic: {msg} at {at}"));
         }
     };
     if got.get("set").is_some() && want.get("fset").is_some() {
@@ -932,7 +939,10 @@ fn worker() {
     static STARTED: AtomicU64 = AtomicU64::new(0);
     static STARTED_REAL: AtomicU64 = AtomicU64::new(0);
     let clock = Instant::now();
-    std::panic::set_hook(Box::new(|_| {}));
+    std::panic::set_hook(Box::new(|p| {
+        let at = p.location().map(ToString::to_string);
+        PANICKED_AT.with(|v| *v.borrow_mut() = at);
+    }));
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(Duration::from_millis(100));

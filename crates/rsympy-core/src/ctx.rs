@@ -149,7 +149,6 @@ pub fn reset() {
     crate::compare::clear_sort_keys();
     crate::functions::complexes::clear_parts();
     crate::functions::application::clear_eval_memo();
-    crate::compare::clear_sort_keys();
     crate::numbers::clear_power_factors();
     crate::matrices::expressions::matpow::clear_cache();
     crate::series::gruntz::clear_cache();
