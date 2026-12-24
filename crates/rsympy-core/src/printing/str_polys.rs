@@ -13,6 +13,7 @@ use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
 use crate::combinatorics::perm;
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
@@ -312,7 +313,16 @@ impl LatexPrinter {
                     elem: &|k, c| self.latex_elem(k, c),
                     parens: &|s| self.add_parens(s),
                     symbol: &|s| self.parenthesize(s, PREC_ATOM, true),
-                    power: &|s, e| format!("{{{s}}}^{{{e}}}"),
+                    power: &|s, e| {
+                        // (`"{%s}^{%d}" % str(...)`, as in latex_polys.py)
+                        if e < 0 {
+                            raise(
+                                ErrorKind::TypeError,
+                                "%d format: a real number is required, not str",
+                            );
+                        }
+                        format!("{{{s}}}^{{{e}}}")
+                    },
                     mul: &self.mul_symbol_latex,
                 },
             ),
@@ -372,6 +382,16 @@ impl LatexPrinter {
                     .map(|x| self.print_obj(&obj_from_py(x)))
                     .collect();
                 format!(r"\left( {}\right)", items.join(r", \  "))
+            }
+            // _print_Basic
+            Obj::Inst(i) if i.path() == "sympy.combinatorics.perm_groups.PermutationGroup" => {
+                let args = i.args();
+                let args: Vec<String> = args
+                    .iter()
+                    .map(|x| self.print_obj(&obj_from_py(x)))
+                    .collect();
+                let args = args.join(", ");
+                format!(r"\operatorname{{PermutationGroup}}\left({args}\right)")
             }
             // _print_Cycle
             o => match cycle_array(o) {

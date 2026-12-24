@@ -595,6 +595,28 @@ fn root_formulas(name: &str, mut args: Args) -> Result<Obj, Args> {
             let (c, p) = polyroots::preprocess_roots(&poly(&mut args));
             tuple2(Obj::Expr(c), node(p))
         }
+        "_integer_basis" => {
+            let p = poly(&mut args);
+            if p.gens.len() != 1 || !p.rep.dom.is_zz() || p.rep.is_zero() {
+                not_ported("_integer_basis of this Poly");
+            }
+            polyroots::integer_basis(&p).map_or(Obj::None, Obj::Int)
+        }
+        "_inv_totient_estimate" => {
+            let [m] = args.bind(["m"], 1);
+            let m = super::routes_poly::small(&m.expect("required"));
+            if m < 1 {
+                not_ported("_inv_totient_estimate of these");
+            }
+            let (a, b) = polyroots::inv_totient_estimate(m);
+            tuple2(Obj::Int(a.into()), Obj::Int(b.into()))
+        }
+        "_roots_quartic_euler" => {
+            let v = args.bind(["p", "q", "r", "a"], 4);
+            let [p, q, r, a] = v.map(|o| sympify_expr(&o.expect("required")));
+            let v = polyroots::roots_quartic_euler(&p, &q, &r, &a);
+            v.map_or(Obj::None, |v| Obj::list(exprs(v)))
+        }
         "_nsort" => {
             let [roots, separated] = args.bind(["roots", "separated"], 1);
             let v = sympified(&roots.expect("required"));

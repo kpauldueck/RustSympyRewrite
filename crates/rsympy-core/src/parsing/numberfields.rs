@@ -14,7 +14,7 @@ use crate::expr::Expr;
 use crate::polys::algebraicnumber::{self, Coeffs};
 use crate::polys::domains;
 use crate::polys::matrices::DomainMatrix;
-use crate::polys::numberfields::basis::{nilradical_mod_p, round_two};
+use crate::polys::numberfields::basis::{nilradical_mod_p, round_two, round_two_of};
 use crate::polys::numberfields::modules::{
     Element, Hnf, Module, MultTab, PowerBasis, Submodule, find_min_poly, hom_kernel, hom_matrix,
     is_sq_maxrank_hnf, power, product, stacked, to_col,
@@ -676,6 +676,10 @@ fn module_method(m: &Module, name: &str, mut args: Args) -> Obj {
             no_arguments(args);
             sub(m.whole_submodule())
         }
+        "parent" if let Some(p) = m.parent() => {
+            // `module.parent(spec)`
+            super::eval::call(&module(&p), args.pos, args.kw)
+        }
         "endomorphism_ring" => {
             no_arguments(args);
             object(Field::Ring(m.clone()))
@@ -1263,7 +1267,10 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "basis.round_two" => {
             let [t, radicals] = args.bind(["T", "radicals"], 1);
-            let found = round_two(&poly_of(&need(t)));
+            let found = match need(t) {
+                Obj::Domain(k @ Dom::Alg(_)) => round_two_of(&k),
+                t => round_two(&poly_of(&t)),
+            };
             if let (Some((p, m)), Some(Obj::Dict(d))) = (found.radical, radicals) {
                 let mut d = d.borrow_mut();
                 let (p, m) = (Obj::Int(p), sub(m));

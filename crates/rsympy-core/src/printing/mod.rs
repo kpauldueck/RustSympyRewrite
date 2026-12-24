@@ -49,7 +49,7 @@ use std::cmp::Ordering;
 use std::sync::Arc;
 
 use rsympy_num::Int;
-use rsympy_poly::Dom;
+use rsympy_poly::{Dom, El};
 
 use crate::compare::{self, SortKey};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -223,7 +223,7 @@ pub(crate) fn str_of(e: &Expr) -> String {
 }
 
 /// `StrPrinter()._print(c)` for an element of `k`.
-pub(crate) fn elem_str(k: &Dom, c: &rsympy_poly::El) -> String {
+pub(crate) fn elem_str(k: &Dom, c: &El) -> String {
     str::StrPrinter::new(str::StrSettings::default()).print_elem(k, c)
 }
 
@@ -265,6 +265,36 @@ fn obj_sort_key(o: &Obj) -> SortKey {
         Obj::None => plain("NoneType", o),
         Obj::UndefFunction(_) => plain("UndefinedFunction", o),
         Obj::Class(_) => plain("FunctionClass", o),
+        Obj::Other(crate::parsing::Obj::Elem(e)) => {
+            // (a PolyElement is a dict)
+            fn elem_key(
+                k: &Dom,
+                c: &El,
+                key: &dyn Fn(i64, &str, Vec<SortKey>) -> SortKey,
+            ) -> SortKey {
+                match c {
+                    El::Poly(p) => {
+                        let number = |i: &i64| compare::default_sort_key(&Expr::integer(*i), None);
+                        let item = |(m, c): (&Vec<i64>, &El)| {
+                            let m = key(10, "tuple", m.iter().map(number).collect());
+                            key(10, "tuple", vec![m, elem_key(&p.ring.domain, c, key)])
+                        };
+                        let mut items: Vec<SortKey> = p.d.iter().map(item).collect();
+                        compare::py_sort_by(&mut items, compare::key_lt);
+                        key(10, "PolyElement", items)
+                    }
+                    El::Frac(_) => {
+                        let text = SortKey::Str(domains::elem_text(k, c, false));
+                        key(0, "FracElement", vec![text])
+                    }
+                    El::Int(_) | El::Rat(_) => {
+                        compare::default_sort_key(&domains::to_sympy(k, c), None)
+                    }
+                    _ => not_ported("default_sort_key of an element of this domain"),
+                }
+            }
+            elem_key(&e.0, &e.1, &key)
+        }
         Obj::Other(_) => not_ported("default_sort_key of an object of sympy.polys"),
         Obj::List(v) => container("list", v.iter().map(obj_sort_key).collect()),
         Obj::Tuple(v) => container("tuple", v.iter().map(obj_sort_key).collect()),

@@ -358,7 +358,7 @@ pub fn modgcd_univariate(f: &PolyElem, g: &PolyElem) -> Gcd {
 
 /// `_primitive(f, p)`: the content and the primitive part as a polynomial in
 /// all generators but the last, modulo p.
-fn primitive(f: &PolyElem, p: i64) -> (PolyElem, PolyElem) {
+pub fn primitive(f: &PolyElem, p: i64) -> (PolyElem, PolyElem) {
     let r = &f.ring;
     let k = r.ngens();
     let yring = last_ring(r);
@@ -384,7 +384,7 @@ fn primitive(f: &PolyElem, p: i64) -> (PolyElem, PolyElem) {
 
 /// `_LC(f)`: the leading coefficient of f as a polynomial in all generators
 /// but the last.
-fn lc_last(f: &PolyElem) -> PolyElem {
+pub fn lc_last(f: &PolyElem) -> PolyElem {
     let k = f.ring.ngens();
     let mut deg = vec![0; k - 1];
     for m in f.d.keys() {

@@ -615,6 +615,23 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             return node(p.replace(&p.gens[0], &sympify_expr(&y.expect("required"))));
         }
+        "per" => {
+            let [rep, gens, remove] = args.bind(["rep", "gens", "remove"], 1);
+            let Some(Obj::Dmp(rep)) = rep else {
+                not_ported("Poly.per of another object")
+            };
+            if remove.is_some_and(|r| !matches!(r, Obj::None)) {
+                not_ported("Poly.per(rep, remove=i)");
+            }
+            let gens = match gens {
+                None | Some(Obj::None) => p.gens.clone(),
+                Some(g) => super::dispatch::iterate(&g)
+                    .iter()
+                    .map(sympify_expr)
+                    .collect(),
+            };
+            return node(p.per_gens((*rep).clone(), gens));
+        }
         "slice" => {
             let [y, m, n] = args.bind(["x", "m", "n"], 2);
             let (y, m) = (y.expect("required"), m.expect("required"));
@@ -1231,6 +1248,12 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
             let (j, f) = p.exclude();
             let j = j.into_iter().map(|i| int(i as i64)).collect();
             pair(Obj::list(j), dmp_obj(f))
+        }
+        "permute" => {
+            let order = args.pos.first().and_then(items);
+            let order = order.unwrap_or_else(|| not_ported("a permutation of this type"));
+            let order = super::poly_dense::places(&order, p.lev + 1);
+            dmp_obj(p.permute(&order))
         }
         "deflate" => {
             let (j, f) = p.deflate();

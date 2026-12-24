@@ -1085,6 +1085,33 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 &list(&g.expect("required")),
             ))
         }
+        "rings.vring" => {
+            let [symbols, k, order] = args.bind(["symbols", "domain", "order"], 2);
+            let args = [symbols, k, order].into_iter().flatten().collect();
+            super::eval::call(
+                &super::dispatch::object("sympy.polys.rings.PolyRing", false),
+                args,
+                vec![],
+            )
+        }
+        "solvers.sympy_eqs_to_ring" => {
+            let [eqs, symbols] = args.bind(["eqs", "symbols"], 2);
+            let (eqs, symbols) = (list(&eqs.expect("required")), symbols.expect("required"));
+            let ring = |kw: &[(&str, Obj)]| {
+                let kw: Vec<_> = kw.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
+                pt::sring(&eqs, &Options::build(std::slice::from_ref(&symbols), &kw))
+            };
+            let yes = Obj::Bool(true);
+            let made = crate::error::catch_any(&[ErrorKind::NotInvertible], || {
+                ring(&[("field", yes.clone()), ("extension", yes.clone())])
+            });
+            // (https://github.com/sympy/sympy/issues/18874)
+            let (r, polys, _) = made.unwrap_or_else(|_| {
+                ring(&[("domain", Obj::Domain(crate::polys::domains::ex_domain()))])
+            });
+            let polys = polys.into_iter().map(super::polyobj::poly_elem).collect();
+            Obj::tuple(vec![Obj::list(polys), Obj::Domain(Dom::Poly(r))])
+        }
         "rings.sring" => {
             let Some(e) = args.pos.first() else {
                 return Err(args);
@@ -1169,6 +1196,7 @@ fn monomials(name: &str, args: Args) -> Result<Obj, Args> {
                 Obj::None
             }
         }
+        ("deg", 1) => Obj::Int(Int::from(monom(&pos[0]).iter().sum::<i64>())),
         ("divides", 2) => Obj::Bool(zip(&|a, b| i64::from(a <= b)).iter().all(|b| *b == 1)),
         ("pow", 2) => {
             let n = small(&pos[1]);

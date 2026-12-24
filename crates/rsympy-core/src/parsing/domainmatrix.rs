@@ -382,13 +382,75 @@ fn choose_domain(m: &DomainMatrix, opt: &Options) -> DomainMatrix {
 // ---------------------------------------------------------------------------
 // the matrices
 
+fn impure() -> ! {
+    not_ported("computing with a matrix that holds elements of another domain")
+}
+
+/// The methods that work the same with the `int`s in a matrix over QQ.
+const WITHOUT_DIVISION: &[&str] = &[
+    "add",
+    "charpoly",
+    "convert_to",
+    "copy",
+    "det",
+    "diagonal",
+    "extract",
+    "extract_slice",
+    "flat",
+    "getitem",
+    "hstack",
+    "iter_items",
+    "iter_values",
+    "matmul",
+    "mul",
+    "mul_elementwise",
+    "neg",
+    "nnz",
+    "qr",
+    "rmul",
+    "sub",
+    "to_ddm",
+    "to_dense",
+    "to_dfm",
+    "to_dfm_or_ddm",
+    "to_dod",
+    "to_dok",
+    "to_field",
+    "to_flat_nz",
+    "to_list",
+    "to_list_flat",
+    "to_sdm",
+    "to_sparse",
+    "transpose",
+    "vstack",
+];
+
 impl MatrixObj {
     pub(super) fn get(&self) -> DomainMatrix {
         let m = self.m.borrow().clone();
         if !m.is_pure() {
-            not_ported("computing with a matrix that holds elements of another domain");
+            impure();
         }
         m
+    }
+
+    /// The matrix for an operation that never divides, so that the `int`s
+    /// which a matrix over QQ may hold make no floats.
+    fn loose(&self) -> DomainMatrix {
+        let m = self.m.borrow().clone();
+        if !m.is_pure() && !m.domain().is_qq() {
+            impure();
+        }
+        m
+    }
+
+    /// The matrix for the method `name`.
+    fn get_for(&self, name: &str) -> DomainMatrix {
+        if WITHOUT_DIVISION.contains(&name) {
+            self.loose()
+        } else {
+            self.get()
+        }
     }
 
     fn raw(&self) -> bool {
@@ -402,7 +464,16 @@ impl MatrixObj {
     /// An argument of this very class.
     fn same_class(&self, o: &Obj) -> Option<DomainMatrix> {
         let m = as_matrix(o).filter(|m| m.wrapper == self.wrapper)?;
-        (!self.raw() || m.m.borrow().fmt() == self.m.borrow().fmt()).then(|| m.get())
+        (!self.raw() || m.m.borrow().fmt() == self.m.borrow().fmt()).then(|| m.loose())
+    }
+
+    /// The argument of a method that divides.
+    fn pure_operand(&self, o: Option<Obj>) -> DomainMatrix {
+        let m = self.operand(o);
+        if !m.is_pure() {
+            impure();
+        }
+        m
     }
 
     fn operand(&self, o: Option<Obj>) -> DomainMatrix {
@@ -477,7 +548,7 @@ impl MatrixObj {
 
     /// The methods that only `DomainMatrix` has.
     fn own_method(&self, name: &str, mut args: Args) -> Result<Obj, Args> {
-        let m = self.get();
+        let m = self.get_for(name);
         let k = m.domain().clone();
         let mats = |args: &mut Args| -> Vec<DomainMatrix> {
             std::mem::take(&mut args.pos)
@@ -671,7 +742,7 @@ impl MatrixObj {
         {
             return Ok(Obj::tuple(vec![wrap_rep(r), Obj::list(ints(&pivots))]));
         }
-        let m = self.get();
+        let m = self.get_for(name);
         let k = m.domain().clone();
         let with = |m: DomainMatrix, v: &[usize]| Obj::tuple(vec![wrap_rep(m), Obj::list(ints(v))]);
         if args.pos.is_empty()
@@ -744,7 +815,7 @@ impl MatrixObj {
             }),
             "lu_solve" => {
                 let [b] = args.bind(["b"], 1);
-                let b = self.operand(b);
+                let b = self.pure_operand(b);
                 let x: DomainMatrix = m.to_ddm().lu_solve(&b.to_ddm()).into();
                 wrap_rep(x.to_fmt(m.fmt()))
             }
@@ -799,7 +870,13 @@ impl MatrixObj {
 
     /// The methods that all three classes have.
     fn shared_method(&self, name: &str, mut args: Args) -> Obj {
-        let m = self.get();
+        if let ("__eq__" | "__ne__", [b]) = (name, args.pos.as_slice())
+            && as_matrix(b).is_some_and(|b| b.wrapper == self.wrapper)
+            && !self.raw()
+        {
+            return Obj::Bool(PyObject::eq(self, b) == (name == "__eq__"));
+        }
+        let m = self.get_for(name);
         let k = m.domain().clone();
         let m_raw = self.raw();
         let all = |v: Vec<DomainMatrix>| v.into_iter().map(|m| self.wrap(m)).collect::<Vec<_>>();
@@ -808,7 +885,7 @@ impl MatrixObj {
             "to_ddm" | "to_dfm_or_ddm" => wrap_rep(m.to_dense()),
             "to_dfm" => raise(
                 ErrorKind::NotImplementedError,
-                "DFM matrices need python-flint",
+                "DFM requires GROUND_TYPES=flint.",
             ),
             "applyfunc" => {
                 let [f, domain] = args.bind(["func", "domain"], if m_raw { 2 } else { 1 });
@@ -938,7 +1015,7 @@ impl MatrixObj {
             "fflu" => Obj::tuple(all(m.fflu().into())),
             "lu_solve" => {
                 let [b] = args.bind(["rhs"], 1);
-                self.wrap(m.lu_solve(&self.operand(b)))
+                self.wrap(m.lu_solve(&self.pure_operand(b)))
             }
             "lll" => {
                 let [delta] = args.bind(["delta"], 0);
@@ -1291,7 +1368,7 @@ fn matrix_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         if x.wrapper != y.wrapper {
             return None;
         }
-        let (p, q) = (x.get(), y.get());
+        let (p, q) = (x.loose(), y.loose());
         if !raw {
             return Some(wrap(match op {
                 Kind::Add => p.plus(&q),
@@ -1316,7 +1393,7 @@ fn matrix_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         (_, Some(m)) => (m, a, true),
         _ => return None,
     };
-    let p = m.get();
+    let p = m.loose();
     let k = p.domain();
     match op {
         Kind::Mult if in_domain(k, other) => {
@@ -1394,7 +1471,7 @@ fn unary(op: Kind, a: &Obj) -> Option<Obj> {
     }
     let m = as_matrix(a)?;
     match op {
-        Kind::USub => Some(m.wrap(m.get().neg())),
+        Kind::USub => Some(m.wrap(m.loose().neg())),
         _ => type_error("bad operand type for unary operator"),
     }
 }
@@ -1495,7 +1572,7 @@ pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
 /// `DomainMatrix.from_rep(rep)`.
 fn class_from_rep(rep: &Obj) -> Obj {
     match as_matrix(rep) {
-        Some(m) if m.raw() => wrap(m.get()),
+        Some(m) if m.raw() => wrap(m.loose()),
         _ => type_error("rep should be of type DDM or SDM"),
     }
 }
@@ -1667,7 +1744,7 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [m] = args.bind(["other"], 1);
             let m = required(m);
             match as_matrix(&m) {
-                Some(m) if m.raw() => out(m.get()),
+                Some(m) if m.raw() => out(m.loose()),
                 _ => not_ported("from_ddm of another object"),
             }
         }
@@ -1691,7 +1768,7 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [r, s, k] = args.bind(["ddm", "shape", "domain"], 3);
             let (r, k) = (required(r), domain_of(&required(k)));
             let rows = match as_matrix(&r) {
-                Some(m) => m.get().to_list(),
+                Some(m) => m.loose().to_list(),
                 None => read_rows(&k, &r).unwrap_or_else(|| type_error("expected rows")),
             };
             wrap_rep(Sdm::from_list(&rows, shape_of(&required(s)), &k).into())
@@ -1894,7 +1971,13 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
             let mut w = Work::new(&a, None);
             let k = w.k.clone();
             let b = Work::new(&required(b), Some(&k)).rows;
-            let c = Work::new(&required(c), Some(&k)).rows;
+            let c = required(c);
+            let is_none =
+                |r: &Obj| list_items(r).is_some_and(|r| matches!(r.first(), Some(Obj::None)));
+            if list_items(&c).is_some_and(|c| c.iter().any(is_none)) {
+                type_error("unsupported operand type(s) for *: 'PythonMPQ' and 'NoneType'");
+            }
+            let c = Work::new(&c, Some(&k)).rows;
             ddm::imatmul(&mut w.rows, &b, &c, &k);
             w.store(&a);
             Obj::None
@@ -2058,6 +2141,52 @@ fn eigen_obj(a: &DomainMatrix, l: Option<Obj>) -> Obj {
     ])
 }
 
+/// The expressions in a list or a set.
+fn exprs(o: &Obj) -> Vec<Expr> {
+    match o {
+        Obj::Set(v) => v.iter().map(sympify_expr).collect(),
+        o => dispatch::iterate(o).iter().map(sympify_expr).collect(),
+    }
+}
+
+/// What `_lin_eq2dict` returns.
+fn linear_parts(found: Option<(Expr, rsympy_num::PyDict<Expr, Expr>)>) -> Obj {
+    let Some((coeff, terms)) = found else {
+        raise(ErrorKind::PolyNonlinearError, "nonlinear term")
+    };
+    let terms = terms.into_iter();
+    let terms = terms.map(|(s, c)| (Obj::Expr(s), Obj::Expr(c))).collect();
+    Obj::tuple(vec![Obj::Expr(coeff), dict(terms)])
+}
+
+/// `_collect_factors(factors_list)`: the exponents of equal factors added,
+/// then `_sort_factors(factors, multiple=True)`.
+fn collect_factors(o: &Obj) -> Obj {
+    let int = |o: &Obj| match o {
+        Obj::Int(n) => n.clone(),
+        _ => not_ported("_collect_factors of these factors"),
+    };
+    let list = |o: &Obj| items(o).unwrap_or_else(|| type_error("expected a list"));
+    let mut found: Vec<(Vec<Int>, Int)> = vec![];
+    for pair in list(o) {
+        let pair = list(&pair);
+        let [f, n] = pair.as_slice() else {
+            raise(ErrorKind::ValueError, "expected two values to unpack")
+        };
+        let (f, n): (Vec<Int>, Int) = (list(f).iter().map(int).collect(), int(n));
+        match found.iter_mut().find(|(g, _)| *g == f) {
+            Some((_, m)) => *m = &*m + &n,
+            None => found.push((f, n)),
+        }
+    }
+    found.sort_by(|(f, m), (g, n)| (f.len(), m, f).cmp(&(g.len(), n, g)));
+    let of = |(f, n): (Vec<Int>, Int)| {
+        let f = Obj::list(f.into_iter().map(Obj::Int).collect());
+        Obj::tuple(vec![f, Obj::Int(n)])
+    };
+    Obj::list(found.into_iter().map(of).collect())
+}
+
 fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
     let required = |o: Option<Obj>| o.expect("required");
     if let Some(name) = name.strip_prefix("dense.") {
@@ -2089,6 +2218,33 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 &required(shape),
                 &domain_of(&required(k)),
             ))
+        }
+        "dfm.DFM_dummy" => raise(
+            ErrorKind::NotImplementedError,
+            "DFM requires GROUND_TYPES=flint.",
+        ),
+        "domainmatrix._collect_factors" => {
+            let [v] = args.bind(["factors_list"], 1);
+            collect_factors(&required(v))
+        }
+        "linsolve._lin_eq2dict" => {
+            let [a, symbols] = args.bind(["a", "symset"], 2);
+            let (a, symbols) = (sympify_expr(&required(a)), exprs(&required(symbols)));
+            linear_parts(crate::linear::lin_eq2dict(&a, &symbols))
+        }
+        "linsolve._linear_eq_to_dict" => {
+            let [eqs, symbols] = args.bind(["eqs", "syms"], 2);
+            let (eqs, symbols) = (exprs(&required(eqs)), exprs(&required(symbols)));
+            let (coeffs, terms) = eqs
+                .iter()
+                .map(|e| {
+                    let Obj::Tuple(t) = linear_parts(crate::linear::eq_to_dict(e, &symbols)) else {
+                        unreachable!("a pair")
+                    };
+                    (t[0].clone(), t[1].clone())
+                })
+                .unzip();
+            Obj::tuple(vec![Obj::list(terms), Obj::list(coeffs)])
         }
         "sdm.SDM" => {
             let [rows, shape, k] = args.bind(["elemsdict", "shape", "domain"], 3);

@@ -394,6 +394,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 }
                 ("mod", Dom::FF(f)) => Obj::Int(f.modulus.clone()),
                 ("precision", Dom::RR(p) | Dom::CC(p)) => int(*p),
+                ("dtype", Dom::ZZ) => Obj::from_entry(super::namespace::builtin("int")?),
                 ("rep", Dom::FF(_)) => Obj::str("FF"),
                 ("alias", Dom::FF(_)) => Obj::str("FF"),
                 ("alias", Dom::Alg(_)) => return None,

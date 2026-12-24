@@ -117,6 +117,17 @@ impl Names for Namespace {
 /// where nothing runs until everything compiles.
 fn check(n: &N, unported: &mut Option<&'static str>) {
     let node = n.borrow();
+    // `f(*args)` and `[*args]`
+    let starred: &[&str] = match node.kind {
+        Kind::Call => &["args"],
+        Kind::List | Kind::Set | Kind::Tuple => &["elts"],
+        _ => &[],
+    };
+    let starred: Vec<N> = starred
+        .iter()
+        .flat_map(|name| node.children(name))
+        .filter(|c| super::ast::kind(c) == Kind::Starred)
+        .collect();
     let mut skip = |what| {
         unported.get_or_insert(what);
     };
@@ -135,7 +146,6 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             return;
         }
         Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Starred => skip("a starred expression"),
         Kind::JoinedStr => skip("an f-string"),
         Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
             skip("a dict display with **");
@@ -160,14 +170,20 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
         }
         _ => {}
     }
+    let mut below = |c: &N| {
+        if super::ast::kind(c) == Kind::Starred {
+            if starred.iter().any(|s| std::rc::Rc::ptr_eq(s, c)) {
+                check(&c.borrow().child("value"), unported);
+                return;
+            }
+            unported.get_or_insert("a starred expression");
+        }
+        check(c, unported);
+    };
     for f in &node.fields {
         match f {
-            V::Node(c) => check(c, unported),
-            V::List(items) => {
-                for c in items.iter().filter_map(V::node) {
-                    check(c, unported);
-                }
-            }
+            V::Node(c) => below(c),
+            V::List(items) => items.iter().filter_map(V::node).for_each(&mut below),
             _ => {}
         }
     }
@@ -1518,6 +1534,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
         (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
         (Obj::Float(x), Obj::Float(y)) if x != y && !x.is_nan() => false,
+        (Obj::Elem(x), Obj::Elem(y)) if x.0 != y.0 || x.1 != y.1 => false,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ => not_ported("whether two equal Python objects are the same object"),

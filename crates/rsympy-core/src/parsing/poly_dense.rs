@@ -289,6 +289,15 @@ fn lowered(c: Dmp, u: usize) -> Val {
     }
 }
 
+/// The places in a list of `n` that are the indices in a permutation.
+pub(super) fn places(p: &[Obj], n: usize) -> Vec<usize> {
+    let place = |i: &Obj| {
+        crate::polys::matrices::place(small(i), n)
+            .unwrap_or_else(|| raise(ErrorKind::IndexError, "list assignment index out of range"))
+    };
+    p.iter().take(n).map(place).collect()
+}
+
 /// `ring.to_dense(o)` for an element of `ring` or of its domain.
 pub(super) fn ring_poly(ring: &Arc<PolyRing>, o: &Obj) -> Dmp {
     let u = ring.ngens() - 1;
@@ -371,6 +380,8 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         "reverse" => P(db::dup_reverse(&x.p(0))),
         "copy" => P(x.p(0)),
         "nth" if dup => C(db::dup_nth(&x.p(0), x.i(1), k)),
+        // (the zero polynomial `dmp_zero(-1)`)
+        "nth" if u == 0 && x.i(1) >= x.p(0).len() as i64 => L(vec![]),
         "nth" => Q(El::List(db::dmp_nth(&x.p(0), x.i(1), u)), 0),
         "ground_nth" => C(db::dmp_ground_nth(&x.p(0), &monom(x.arg(1)), u, k)),
         "zero_p" => B(db::dmp_zero_p(&x.p(0), u)),
@@ -385,7 +396,7 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         }
         "swap" => P(db::dmp_swap(&x.p(0), x.i(1), x.i(2), u, k)),
         "permute" => {
-            let p: Vec<usize> = x.list(1).iter().map(|i| small(i) as usize).collect();
+            let p = places(&x.list(1), u + 1);
             P(db::dmp_permute(&x.p(0), &p, u, k))
         }
         "raise" => P(db::dmp_raise(&x.p(0), x.n(1), u)),
@@ -532,7 +543,15 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         "invert" => P(et::dmp_invert(&x.p(0), &x.p(1), u, k)),
         "euclidean_prs" if u == 0 => ps(et::dup_euclidean_prs(&x.p(0), &x.p(1), k)),
         "primitive_prs" if u == 0 => ps(et::dup_primitive_prs(&x.p(0), &x.p(1), k)),
-        "inner_subresultants" if dup => {
+        "inner_subresultants" if !dup => {
+            let (v, c) = et::dmp_inner_subresultants(&x.p(0), &x.p(1), u, k);
+            // (`sres` stays a list of lists)
+            let c: Vec<Obj> = c.into_iter().map(|c| x.plain(c)).collect();
+            let v = x.obj(ps(v));
+            RAW.with(|r| *r.borrow_mut() = Some(Obj::tuple(vec![v, Obj::list(c)])));
+            Val::None
+        }
+        "inner_subresultants" => {
             let (v, c) = et::dup_inner_subresultants(&x.p(0), &x.p(1), k);
             T(vec![ps(v), L(c.into_iter().map(C).collect())])
         }
@@ -569,6 +588,8 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         "inner_gcd" => three(et::dmp_inner_gcd(&x.p(0), &x.p(1), u, k)),
         "gcd" => P(et::dmp_gcd(&x.p(0), &x.p(1), u, k)),
         "lcm" => P(et::dmp_lcm(&x.p(0), &x.p(1), u, k)),
+        "ff_lcm" if k.is_field() => P(et::dmp_lcm(&x.p(0), &x.p(1), u, k)),
+        "rr_lcm" if !k.is_field() => P(et::dmp_lcm(&x.p(0), &x.p(1), u, k)),
         "cancel" => {
             if x.flag("include", true) {
                 two(et::dmp_cancel_include(&x.p(0), &x.p(1), u, k))
@@ -1146,6 +1167,23 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
                 o = Obj::list(vec![o]);
             }
             Obj::list(vec![o; n])
+        }
+        "dup_to_tuple" | "dmp_to_tuple" => {
+            fn walk(o: &Obj, u: usize) -> Obj {
+                let v = items(o).unwrap_or_else(|| {
+                    type_error(format!("'{}' object is not iterable", type_name(o)))
+                });
+                Obj::tuple(match u {
+                    0 => v,
+                    _ => v.iter().map(|c| walk(c, u - 1)).collect(),
+                })
+            }
+            walk(x.arg(0), u)
+        }
+        "dmp_alg_inject" if matches!(k, Dom::Alg(_)) => {
+            let (f, v, k) = dt::dmp_alg_inject(&x.p(0), u, k);
+            let v = Obj::Int(Int::from(v as i64));
+            Obj::tuple(vec![plain(&k, El::List(f)), v, Obj::Domain(k)])
         }
         "dmp_ground_p" => {
             let f = x.p(0);
