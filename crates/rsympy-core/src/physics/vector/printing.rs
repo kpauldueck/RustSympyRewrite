@@ -164,6 +164,14 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
             let settings = pretty_settings(args);
             PrettyPrinter::vector(settings).doprint(&printed(args))
         }
+        // (it sets how Python's prompt prints from then on)
+        "init_vprinting" => {
+            args.take("pretty_print");
+            if !args.pos.is_empty() || !args.kw.is_empty() {
+                not_ported("init_vprinting with settings of the printers");
+            }
+            return Some(Obj::None);
+        }
         _ => return None,
     };
     Some(Obj::str(&text))

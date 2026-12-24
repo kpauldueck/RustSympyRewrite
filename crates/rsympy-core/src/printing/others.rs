@@ -123,7 +123,9 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
-                "sympy.physics.mechanics.loads.Force" | "sympy.physics.mechanics.loads.Torque" => {
+                "sympy.physics.mechanics.loads.Force"
+                | "sympy.physics.mechanics.loads.Torque"
+                | "sympy.physics.mechanics.inertia.Inertia" => {
                     Some(Obj::tuple(dispatch::iterate(o)))
                 }
                 _ => None,
@@ -160,7 +162,11 @@ fn python_text(o: &Obj) -> String {
     }
     match o {
         Obj::Kind(k) => k.to_string(),
-        Obj::Entry(e) if e.kind == NsKind::Type => format!("<class '{}'>", e.target),
+        Obj::Entry(e) if e.kind == NsKind::Type => format!(
+            "<class '{}'>",
+            // (Python's own classes are written without their module)
+            e.target.strip_prefix("builtins.").unwrap_or(e.target)
+        ),
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
         o => crate::physics::py::str(o),

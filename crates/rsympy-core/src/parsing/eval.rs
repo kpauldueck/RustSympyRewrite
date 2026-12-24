@@ -83,6 +83,11 @@ pub(super) trait Names: Sized {
     fn call_super(&mut self) -> Option<Obj> {
         None
     }
+
+    /// `eval(source)`, which sees the names of the code that calls it.
+    fn call_eval(&mut self, _source: &str) -> Option<Obj> {
+        None
+    }
 }
 
 impl Names for Namespace {
@@ -317,8 +322,15 @@ impl<T: Names> Evaluator<'_, T> {
         {
             return v;
         }
+        if let [Obj::Str(source)] = args.as_slice()
+            && kwargs.is_empty()
+            && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.eval")
+            && let Some(v) = self.names.call_eval(source)
+        {
+            return v;
+        }
         let (args, kwargs) = match &of {
-            None => (args, kwargs),
+            None | Some((Obj::Printer(_), _)) => (args, kwargs),
             Some((obj, name)) => {
                 let args = Args {
                     name: name.clone(),
@@ -2100,6 +2112,19 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
             subscript(&super::printers::precedence_table(), idx)
         }
+        Obj::Entry(e) if e.target == crate::printing::smtlib::CALLABLE => match idx {
+            // (its `__args__` are the types of the arguments and of the result)
+            Obj::Tuple(t) if let [Obj::List(of), result] = t.as_slice() => {
+                let mut all = of.borrow().clone();
+                all.push(result.clone());
+                Obj::Inst(super::instance::Instance::new(
+                    e.target,
+                    Obj::tuple(all),
+                    vec![],
+                ))
+            }
+            _ => not_ported("a Callable of other than a list and a type"),
+        },
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
         }
@@ -2197,6 +2222,9 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Err(args) => args,
     };
     let args = match func {
+        Obj::Method(m) if let Obj::Printer(p) = &m.0 => {
+            return super::printers::method(p, &m.1, args);
+        }
         Obj::Method(m) => match areas::method(&m.0, &m.1, args) {
             Ok(v) => return v,
             Err(args) => args,
@@ -2272,7 +2300,6 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
             objects::call_method(&m.0, &m.1, args)
         }
-        Obj::Method(m) if let Obj::Printer(p) = &m.0 => super::printers::method(p, &m.1, args),
         Obj::Method(m) if m.0.as_expr().is_none() => {
             let args = match areas::method(&m.0, &m.1, args) {
                 Ok(v) => return v,

@@ -1357,6 +1357,16 @@ impl Names for Code {
         }
         raise(ErrorKind::RuntimeError, "super(): __class__ cell not found")
     }
+
+    fn call_eval(&mut self, source: &str) -> Option<Obj> {
+        // (leading blanks are dropped)
+        let module = super::parser::parse_module(source.trim_start_matches([' ', '\t']));
+        let body = module.borrow().children("body");
+        match body.as_slice() {
+            [s] if ast::kind(s) == Kind::ExprStmt => Some(self.eval(&s.borrow().child("value"))),
+            _ => raise(ErrorKind::SyntaxError, "invalid syntax"),
+        }
+    }
 }
 
 impl Code {

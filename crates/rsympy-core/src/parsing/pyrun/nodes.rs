@@ -629,8 +629,14 @@ pub(super) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
 /// `printer._print(o)` of the printer that [`latex`] gave a method.
 pub(in crate::parsing) fn latex_printed(name: &str, args: &Args) -> Obj {
     let p = LATEX.with(|t| t.borrow().last().cloned());
-    match (p, name, args.pos.as_slice()) {
-        (Some(p), "_print", [Obj::Expr(e)]) if args.kw.is_empty() => Obj::str(&p.print(e)),
+    let e = match args.pos.as_slice() {
+        [Obj::Expr(e)] if args.kw.is_empty() => Some(e.clone()),
+        [o] if args.kw.is_empty() => node(o),
+        _ => None,
+    };
+    match (p, name, e) {
+        (Some(p), "_print", Some(e)) => Obj::str(&p.print(&e)),
+        (Some(p), "doprint", Some(e)) => Obj::str(&p.doprint(&e)),
         _ => not_ported(format!("{name} of a LatexPrinter with these arguments")),
     }
 }
