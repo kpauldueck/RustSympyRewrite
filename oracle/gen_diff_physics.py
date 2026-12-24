@@ -127,7 +127,7 @@ def main():
     for name, (modules, programs) in AREAS.items():
         if only and name not in only:
             continue
-        rng, names = random.Random(name), known(modules)
+        rng, names = random.Random(name + "b"), known(modules)
         for program in programs:
             for _ in range(COUNT):
                 body = program(rng)
