@@ -385,7 +385,7 @@ impl RingEl {
 }
 
 /// `sstr(f)`.
-fn dmf_str(f: &Dmf) -> String {
+pub fn dmf_str(f: &Dmf) -> String {
     fn list(k: &Dom, v: &[rsympy_poly::El]) -> String {
         let item = |c: &rsympy_poly::El| match c {
             rsympy_poly::El::List(v) => list(k, v),

@@ -53,7 +53,7 @@ use std::cmp::Ordering;
 use std::sync::Arc;
 
 use rsympy_num::Int;
-use rsympy_poly::Dom;
+use rsympy_poly::{Dom, El};
 
 use crate::compare::{self, SortKey};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -117,14 +117,16 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             Some(c) => Obj::Class(c),
             None => Obj::Other(o.clone()),
         },
-        Py::Domain(_)
+        Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
+        Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
+        Py::Array(_)
+        | Py::Domain(_)
         | Py::Ring(_)
         | Py::Field(_)
         | Py::Order(_)
         | Py::Elem(_)
         | Py::Dmp(_)
-        | Py::Kind(_)
-        | Py::Array(_) => Obj::Other(o.clone()),
+        | Py::Kind(_) => Obj::Other(o.clone()),
         Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
         o => match others::as_builtin(o) {
             Some(o) => obj_from_py(&o),
@@ -194,9 +196,6 @@ impl Obj {
                     .collect();
                 format!("{{{}}}", items.join(", "))
             }
-            Obj::Other(crate::parsing::Obj::Elem(e)) if e.0.is_ff() => {
-                not_ported("repr() of an element of GF(p)")
-            }
             // GaussianElement.__str__
             Obj::Other(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {
                 str_of(&crate::polys::domains::to_sympy(&e.0, &e.1))
@@ -212,6 +211,13 @@ impl Obj {
         match self {
             Obj::Str(s) => crate::py::repr_str(s),
             Obj::Other(o) if handles(o).is_some() => crate::physics::py::repr(o),
+            Obj::Other(crate::parsing::Obj::Elem(e)) => match (&e.0, &e.1) {
+                (Dom::FF(f), El::Ff(n)) => crate::polys::domains::modular_repr(f, n),
+                (_, El::Rat(q)) => format!("MPQ({},{})", q.numer(), q.denom()),
+                (_, El::GaussZ(z)) => format!("ZZ_I({}, {})", z.0, z.1),
+                (_, El::GaussQ(z)) => format!("QQ_I({}, {})", z.0, z.1),
+                _ => self.py_str(),
+            },
             Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             Obj::Other(o @ (crate::parsing::Obj::Inst(_) | crate::parsing::Obj::Py(_))) => {
                 crate::physics::py::repr(o)

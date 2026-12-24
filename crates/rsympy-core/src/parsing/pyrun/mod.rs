@@ -394,10 +394,24 @@ pub struct Inner {
 
 const REWRITING: &str = "sympy.codegen.rewriting";
 
-/// The functions of SymPy's code that are values. Those of
+/// Functions of SymPy's code that are values. Those of
 /// `sympy.codegen.rewriting` are never run: `codegen::routes` knows what
 /// they stand for.
-static INNER: [Inner; 13] = [
+static INNER: [Inner; 15] = [
+    Inner {
+        module: "sympy.assumptions.sathandlers",
+        name: "ClassFactRegistry.register.<locals>._",
+        index: 0,
+        captures: &["cls", "self"],
+        source: "def _(func):\n    self.singlefacts[cls] |= {func}\n    return func",
+    },
+    Inner {
+        module: "sympy.assumptions.sathandlers",
+        name: "ClassFactRegistry.multiregister.<locals>._",
+        index: 0,
+        captures: &["classes", "self"],
+        source: "def _(func):\n    for cls in classes:\n        self.multifacts[cls] |= {func}\n    return func",
+    },
     Inner {
         module: "sympy.plotting.series",
         name: "SurfaceBaseSeries.__init__.<locals>.<lambda>",
@@ -538,6 +552,11 @@ impl Function {
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
         self.outer.names.borrow().clone()
+    }
+
+    /// `f.__code__.co_argcount`.
+    pub(crate) fn argument_count(&self) -> usize {
+        self.params.names.len()
     }
 
     /// `f.name = value`.

@@ -540,6 +540,9 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         let f = dispatch::object("sympy.integrals.laplace._laplace_deep_collect", false);
         return eval::call(&f, args.pos, args.kw);
     }
+    if let Some(v) = super::objects::unify::call_closure(f, &mut args) {
+        return v;
+    }
     if let Some(v) = crate::vector::routes_core::call_inverse(f, &args) {
         return v;
     }

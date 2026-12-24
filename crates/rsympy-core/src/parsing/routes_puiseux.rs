@@ -151,6 +151,19 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.polys.ring_series.")
         && args.pos.iter().any(|o| as_poly(o).is_some())
     {
+        // The functions do by themselves what `rs_puiseux` does for them.
+        if name == "rs_puiseux" {
+            let [f, p, x, prec] = args.bind(["f", "p", "x", "prec"], 4);
+            let target = match &f {
+                Some(Obj::Entry(f)) if f.target.starts_with("sympy.polys.ring_series.rs_") => {
+                    f.target.to_string()
+                }
+                _ => not_ported("rs_puiseux of this function"),
+            };
+            let name = target.rsplit('.').next().expect("a name").to_string();
+            args.pos = [p, x, prec].into_iter().flatten().collect();
+            return Ok(series(&target, &name, args));
+        }
         return Ok(series(target, name, args));
     }
     let Some(name) = target.strip_prefix(MODULE) else {

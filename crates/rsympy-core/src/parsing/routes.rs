@@ -585,6 +585,10 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Err(args) => call_builtin(name, args),
         };
     }
+    args = match super::routes_poly_helpers::call(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     args = match super::routes_helpers::call_function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,

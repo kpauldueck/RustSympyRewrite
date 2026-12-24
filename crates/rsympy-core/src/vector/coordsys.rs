@@ -403,7 +403,7 @@ pub fn lame_coefficients(this: &Expr) -> [Expr; 3] {
 }
 
 /// `equations(x1, x2, x3)[0]`, `[1]` and `[2]`.
-fn equations_at(l: &Expr, x: &[Expr; 3]) -> [Expr; 3] {
+pub(super) fn equations_at(l: &Expr, x: &[Expr; 3]) -> [Expr; 3] {
     let v = lambda::call(l, x);
     match v.args() {
         [a, b, c, ..] if v.is_cls(C::Tuple) => [a.clone(), b.clone(), c.clone()],
@@ -483,11 +483,11 @@ pub fn transformation_from_parent(this: &Expr) -> [Expr; 3] {
     transformation_from_parent_function(this, &base_scalars(p))
 }
 
-/// `CoordSys3D._set_inv_trans_equations(system)(x, y, z)`.
-pub fn predefined_inverse(system: &str, xyz: &[Expr; 3]) -> [Expr; 3] {
+/// What `CoordSys3D._set_inv_trans_equations(name)` gives at `x, y, z`.
+pub fn named_inverse(name: &str, xyz: &[Expr; 3]) -> [Expr; 3] {
     let [x, y, z] = xyz;
     let atan2 = || call(C::Atan2, vec![y.clone(), x.clone()]);
-    match system {
+    match name {
         "spherical" => {
             let r = sqrt(&sum3(xyz.each_ref().map(square)));
             let theta = call(C::Acos, vec![ops::div(z, &r)]);
@@ -502,7 +502,7 @@ pub fn predefined_inverse(system: &str, xyz: &[Expr; 3]) -> [Expr; 3] {
 pub fn transformation_from_parent_function(this: &Expr, xyz: &[Expr; 3]) -> [Expr; 3] {
     let t = transformation(this);
     match t.cls() {
-        C::Str => predefined_inverse(t.name().expect("a Str"), xyz),
+        C::Str => named_inverse(t.name().expect("a Str"), xyz),
         C::Lambda | C::IdentityFunction => {
             raise(ErrorKind::TypeError, "'NoneType' object is not callable")
         }

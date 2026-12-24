@@ -225,6 +225,7 @@ def mpmath_name(v):
 _KNOWN = {v for v in exprenc._NS.values() if isinstance(v, type)}
 
 
+from sympy.core.function import Lambda  # noqa: E402
 from sympy.physics.secondquant import (  # noqa: E402
     FermionState, FockStateFermionBra, FockStateFermionKet)
 from sympy.physics.units.quantities import Quantity  # noqa: E402
@@ -236,9 +237,12 @@ from sympy.vector.vector import BaseVector  # noqa: E402
 
 
 # classes of exprenc's namespace whose args may not say all about an object
-LOSE_STATE = ("RootSum", "GroebnerBasis")
+LOSE_STATE = ("RootSum", "GroebnerBasis", "IndexedBase", "Indexed")
 # and classes outside of it (IndexedIntegral keeps what its Dummies stand for)
 LOSE_STATE_OUTSIDE = ("IndexedIntegral",)
+
+# a sparse array with more places than this is written by the ones it holds
+LARGE_ARRAY = 10_000
 
 
 class _Text(exprenc._Encoder):
@@ -609,7 +613,8 @@ class _Text(exprenc._Encoder):
         elif type(expr) is CoordSys3D:
             if expr._vector_names != ["i", "j", "k"]:
                 items.append(f"vector_names={expr._vector_names!r}")
-            if expr._variable_names not in _VARIABLES:
+            given = isinstance(expr._transformation, Lambda)
+            if expr._variable_names not in (_VARIABLES[3:] if given else _VARIABLES):
                 items.append(f"variable_names={expr._variable_names!r}")
         return f"{type_path(type(expr))}({', '.join(items)})"
 
@@ -816,6 +821,10 @@ def _structured(v, p):
     if isinstance(v, NDimArray):
         if not t.__module__.startswith("sympy.tensor.array."):
             raise Unencodable(f"a {type_path(t)}")
+        if v._loop_size > LARGE_ARRAY and "Sparse" in t.__name__:
+            held = ", ".join(f"{int(k)}: {p(x)}" for k, x in sorted(
+                dict(v._sparse_array).items(), key=lambda kx: int(kx[0])))
+            return f"{t.__name__}({{{held}}}, {tuple(v.shape)!r})"
         flat = [v[v._get_tuple_index(i)] for i in range(v._loop_size)] if v.shape else [v[()]]
         return f"{t.__name__}({_tuple(p(x) for x in flat)}, {tuple(v.shape)!r})"
     if t is Permutation:
@@ -935,6 +944,14 @@ def _rebuild(cls, raw):
     return build
 
 
+def _equations(args):
+    """The args of a CoordSys3D after its name, with a Lambda as the two tuples
+    that give it: SymPy calls a given Lambda with symbols of its own."""
+    if args and isinstance(args[0], Lambda):
+        return ((tuple(args[0].signature), tuple(args[0].expr)), *args[1:])
+    return args
+
+
 class _Dotted:
     def __init__(self, path):
         self.path = path
@@ -946,7 +963,9 @@ class _Dotted:
         cls = resolve(self.path)
         if names:  # the names of a CoordSys3D
             name, *rest = args
-            return cls(name.name, *rest, **names)
+            return cls(name.name, *_equations(rest), **names)
+        if cls is CoordSys3D and _equations(args[1:]) != args[1:]:
+            return cls(args[0].name, *_equations(args[1:]))
         return _build_generic(cls, [_undot(a) for a in args])
 
 
@@ -994,7 +1013,7 @@ def _namespace():
         return build
 
     def nd_array(cls):
-        return lambda flat, shape: cls(list(flat), shape)
+        return lambda flat, shape: cls(flat if isinstance(flat, dict) else list(flat), shape)
 
     def algfield(dom, ext, alias):
         return AlgebraicField(dom, *ext, alias=alias)

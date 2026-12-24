@@ -35,16 +35,6 @@ fn dict(pairs: impl Iterator<Item = (Obj, Obj)>) -> Obj {
     Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(pairs.collect())))
 }
 
-/// The keys of a table to make, whose order the dict keeps.
-fn ordered_keys(o: Obj) -> Vec<Expr> {
-    if let Obj::Set(v) | Obj::FrozenSet(v) = &o
-        && v.len() > 1
-    {
-        not_ported("a dict in the order of a set");
-    }
-    context(Some(o))
-}
-
 /// `{predicate: (implied, rejected)}`.
 fn facts_dict(v: Vec<(Expr, Vec<Expr>, Vec<Expr>)>) -> Obj {
     dict(v.into_iter().map(|(k, implied, rejected)| {
@@ -570,7 +560,7 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "facts.generate_known_facts_dict" => {
             let [keys, fact] = args.bind(["keys", "fact"], 2).map(|o| o.expect("required"));
-            let keys = ordered_keys(keys);
+            let keys = context(Some(keys));
             // (SymPy reads `key.function`)
             if !keys.iter().all(asm::is_applied) {
                 not_ported("generate_known_facts_dict of keys that are not applied");
