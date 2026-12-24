@@ -7,6 +7,7 @@ use std::rc::{Rc, Weak};
 
 use super::str::Derived;
 use super::{Obj, str_of, wild_function_name};
+use crate::codegen::printing::Printer;
 use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -35,6 +36,8 @@ impl Default for ReprSettings {
 /// A `ReprPrinter(settings)`.
 pub struct ReprPrinter {
     pub settings: ReprSettings,
+    /// `_context['indent_level']`, which the nodes of `sympy.codegen` set.
+    pub(crate) indent_level: std::cell::Cell<i64>,
     /// The printer this is the `ReprPrinter` part of: its methods come first.
     derived: Option<Weak<dyn Derived>>,
 }
@@ -44,6 +47,7 @@ impl ReprPrinter {
     pub fn new(settings: ReprSettings) -> ReprPrinter {
         ReprPrinter {
             settings,
+            indent_level: std::cell::Cell::new(0),
             derived: None,
         }
     }
@@ -52,6 +56,7 @@ impl ReprPrinter {
     pub(super) fn of_derived(settings: ReprSettings, derived: Weak<dyn Derived>) -> Self {
         ReprPrinter {
             settings,
+            indent_level: std::cell::Cell::new(0),
             derived: Some(derived),
         }
     }
@@ -120,6 +125,14 @@ impl ReprPrinter {
                 let root = self.print(a.root());
                 format!("AlgebraicNumber({root}, [{}])", coeffs.join(", "))
             }
+            "_print_CoordinateSymbol" => {
+                let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+                let facts: String = crate::diffgeom::coords::generator(e)
+                    .iter()
+                    .map(|(f, v)| format!(", {}={}", f.name(), if *v { "True" } else { "False" }))
+                    .collect();
+                format!("CoordinateSymbol({}, {index}{facts})", self.print(&sys))
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 match self.settings.perm_cyclic {
@@ -152,6 +165,8 @@ impl ReprPrinter {
             "_print_WildFunction" => {
                 format!("WildFunction('{}')", wild_function_name(e, false))
             }
+            "Token._sympyrepr" => Printer::Repr(self).token(e, ", "),
+            "CodeBlock._sympyrepr" => Printer::Repr(self).code_block(e),
             "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             m => not_ported(format!("ReprPrinter.{m}")),
         }

@@ -154,7 +154,7 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
         C::Add | C::MatAdd | C::VectorAdd | C::DyadicAdd => crate::add::handler(obj, fact),
         C::Mul | C::MatMul | C::VectorMul | C::DyadicMul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
-        C::Symbol | C::Dummy | C::Wild => None,
+        C::Symbol | C::Dummy | C::Wild | C::CoordinateSymbol => None,
         _ if obj.info().area
             && let Some(v) = area_handler(obj, fact) =>
         {

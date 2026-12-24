@@ -38,11 +38,14 @@ pub(crate) mod pyop;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
 mod routes_algnum;
+pub(crate) mod routes_array;
 mod routes_assumptions;
 mod routes_calculus;
 mod routes_classes;
 mod routes_core;
+mod routes_crypto;
 mod routes_cse;
+pub(crate) mod routes_discrete;
 mod routes_domains;
 mod routes_galois;
 mod routes_gaps;
@@ -74,7 +77,6 @@ mod routes_sets;
 mod routes_simp;
 mod routes_special;
 mod routes_subresultants;
-mod routes_tensor;
 mod routes_trig;
 mod routes_util;
 
@@ -101,8 +103,6 @@ pub mod stringio;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;
-
-pub(crate) use objects::linrec_coeffs;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

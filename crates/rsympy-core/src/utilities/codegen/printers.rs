@@ -282,7 +282,7 @@ fn run<T>(i: &Inst, f: impl FnOnce(&CodePrinter) -> T) -> T {
     let p = code_printer(i);
     let result = f(&p);
     keep_names(i, &p.mangled_symbols.borrow());
-    for (kind, value) in p.required.borrow().iter() {
+    for (kind, value) in &p.registered.borrow().needs {
         if let Some(Obj::Set(v)) = i.find(kind) {
             let mut v = v.to_vec();
             super::routine::add_all(&mut v, [Obj::str(value)]);

@@ -114,15 +114,7 @@ pub(super) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
 
 /// The `*symbols` of `diff`.
 fn variables(v: &[Obj]) -> Vec<Expr> {
-    v.iter()
-        .map(|o| match o {
-            Obj::List(_) => not_ported("ArrayDerivative"),
-            Obj::Tuple(t) if matches!(t.first(), Some(Obj::List(_) | Obj::Tuple(_))) => {
-                not_ported("ArrayDerivative")
-            }
-            o => sympify_expr(o),
-        })
-        .collect()
+    super::routes_array::variables(v)
 }
 
 // ---------------------------------------------------------------------------

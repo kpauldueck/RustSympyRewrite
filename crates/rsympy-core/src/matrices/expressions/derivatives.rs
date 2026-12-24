@@ -1,6 +1,6 @@
 //! Derivatives with respect to scalars: `ArrayDerivative` of a matrix
 //! expression, and the `_eval_derivative` of the classes. A derivative with
-//! respect to a matrix is worked out in [`crate::arrayexpr`].
+//! respect to a matrix is worked out in [`crate::tensor::array`].
 
 use super::*;
 use crate::functions::call;
@@ -13,72 +13,6 @@ fn diff(e: &Expr, v: &Expr) -> Expr {
     }
 }
 
-/// `m.diff(*variables)` of an explicit matrix.
-pub(crate) fn diff_explicit(e: &Expr, variables: &[Expr]) -> Expr {
-    match variables {
-        [v] if v.is_Symbol() && !v.is_a(Tag::MatrixExpr) => diff(e, v),
-        _ => not_ported("ArrayDerivative of an explicit matrix"),
-    }
-}
-
-/// `ArrayDerivative._get_zero_with_shape_like(expr)`.
-pub(crate) fn zero_like(e: &Expr) -> Expr {
-    if !is_matrix(e) {
-        raise(
-            ErrorKind::RuntimeError,
-            "Unable to determine shape of array-derivative.",
-        );
-    }
-    let (r, c) = shape(e);
-    special::zero_matrix(&r, &c)
-}
-
-/// `e.is_scalar`.
-fn is_scalar(e: &Expr) -> bool {
-    if !e.is_a(Tag::Expr) {
-        let class = e.class_name();
-        raise(
-            ErrorKind::AttributeError,
-            format!("'{class}' object has no attribute 'is_scalar'"),
-        );
-    }
-    e.is_cls(C::DotProduct) || !is_matrix(e) && !e.is_cls(C::ArrayDerivative)
-}
-
-/// `ArrayDerivative._dispatch_eval_derivative_n_times(expr, v, count)`.
-pub(crate) fn n_times(e: &Expr, v: &Expr, count: &Expr) -> Option<Expr> {
-    if !count.is_Integer() || !count.p().is_positive() {
-        return None;
-    }
-    let mut count = count.p();
-    let mut e = e.clone();
-    loop {
-        e = match (is_scalar(&e), is_scalar(v)) {
-            (true, true) => {
-                let count = Expr::integer(count);
-                return crate::derivative::eval_derivative_n_times(&e, v, &count);
-            }
-            (true, false) if is_matrix(v) => {
-                if e.has(v) {
-                    crate::arrayexpr::matrix_derivative(&e, v)
-                } else {
-                    zero_like(v)
-                }
-            }
-            (false, true) if e.as_mat().is_some() => diff(&e, v),
-            (false, true) if is_matrix(&e) => eval(&e, v)?,
-            (false, false) if is_matrix(&e) && is_matrix(v) && e.has(v) => {
-                crate::arrayexpr::matrix_derivative(&e, v)
-            }
-            _ => return None,
-        };
-        count = &count - &rsympy_num::Int::ONE;
-        if !count.is_positive() {
-            return Some(e);
-        }
-    }
-}
-
 /// `e._eval_derivative(v)` of a matrix expression, an element, a trace or a
 /// determinant.
 pub(crate) fn eval(e: &Expr, v: &Expr) -> Option<Expr> {
@@ -87,6 +21,7 @@ pub(crate) fn eval(e: &Expr, v: &Expr) -> Option<Expr> {
     }
     match e.cls() {
         C::MatrixElement => element(e, v),
+        C::MatrixSolve => Some(crate::codegen::matrix_nodes::eval_derivative(e, v)),
         C::MatTrace if v.is_cls(C::MatrixElement) => {
             let sum = crate::functions::rewrite(e, "Sum", true, &Hints::default());
             Some(sum.diff(v))
@@ -123,7 +58,7 @@ pub(crate) fn eval(e: &Expr, v: &Expr) -> Option<Expr> {
         }
         C::ElementwiseApplyFunction => {
             let d = diff(e.arg(1), v);
-            let f = crate::arrayexpr::function_fdiff(e);
+            let f = crate::tensor::array::expressions::function_fdiff(e.arg(0));
             let outer = others::elementwise(&f, e.arg(1));
             Some(hadamard::hadamard_product(vec![d, outer]))
         }
@@ -141,6 +76,10 @@ pub(crate) fn eval(e: &Expr, v: &Expr) -> Option<Expr> {
         C::MatPow | C::MatInverse => {
             diff(e.arg(0), v);
             raise(ErrorKind::TypeError, "Mix of Matrix and Scalar symbols")
+        }
+        _ if e.as_mat().is_some() => {
+            let m = e.as_mat().expect("checked");
+            Some(m.applyfunc(&mut |x| x.diff(v)).to_expr())
         }
         _ if is_matrix(e) && !e.has(v) => {
             let (r, c) = shape(e);

@@ -16,6 +16,7 @@ use super::precedence::{
 };
 use super::str::FullPrec;
 use super::{Obj, items, neg, py_int_str, sorted_keys, sorted_objs, str_of};
+use crate::categories::baseclasses as categories;
 use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -516,6 +517,32 @@ impl LatexPrinter {
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_Object" => self.symbol_named(e.name().expect("an Object")),
+            "_print_NamedMorphism" => self.print_NamedMorphism(e, categories::name(e)),
+            "_print_IdentityMorphism" => self.print_NamedMorphism(e, "id"),
+            "_print_CompositeMorphism" => {
+                let components = categories::components(e).iter().rev();
+                let names: Vec<String> = components
+                    .map(|m| self.symbol_named(categories::name(m)))
+                    .collect();
+                format!("{}:{}", names.join("\\circ "), self.print_Morphism(e))
+            }
+            "_print_Category" => {
+                let name = e.arg(0).name().expect("a Str");
+                format!(r"\mathbf{{{}}}", self.symbol_named(name))
+            }
+            "_print_Diagram" => {
+                let (premises, conclusions) = (categories::premises(e), categories::conclusions(e));
+                if premises.args().is_empty() {
+                    return self.print(&s::empty_set());
+                }
+                let mut tex = self.print(premises);
+                if !conclusions.args().is_empty() {
+                    tex += r"\Longrightarrow ";
+                    tex += &self.print(conclusions);
+                }
+                tex
+            }
             "_print_RandomSymbol" => {
                 if let Some(name) = self.settings.symbol_names.get(e) {
                     return name.clone();
@@ -917,6 +944,59 @@ impl LatexPrinter {
                 let [x, set] = unpack(e);
                 format!(r"{} \in {}", self.print(x), self.print(set))
             }
+            "_print_Quaternion" => {
+                let p = |i: usize| self.parenthesize(arg(e, i), PREC_MUL, true);
+                format!("{} + {} i + {} j + {} k", p(0), p(1), p(2), p(3))
+            }
+            "_print_TensorProduct" => self.print_all(e.args()).join(r" \otimes "),
+            "_print_WedgeProduct" => self.print_all(e.args()).join(r" \wedge "),
+            "_print_Manifold" => {
+                let name = crate::diffgeom::name(e);
+                // _split_super_sub: a name with braces stays as it is
+                let (name, supers, subs) = if name.contains('{') {
+                    (name.to_string(), vec![], vec![])
+                } else if self.settings.disable_split_super_sub {
+                    let name = name.replace('_', "\\_").replace('^', "\\^");
+                    (translate(&name), vec![], vec![])
+                } else {
+                    let (name, supers, subs) = split_super_sub(name);
+                    let all = |v: Vec<String>| v.iter().map(|x| translate(x)).collect();
+                    (translate(&name), all(supers), all(subs))
+                };
+                let (supers, subs): (Vec<String>, Vec<String>) = (supers, subs);
+                let mut tex = format!(r"\text{{{name}}}");
+                if !supers.is_empty() {
+                    tex += &format!("^{{{}}}", supers.join(" "));
+                }
+                if !subs.is_empty() {
+                    tex += &format!("_{{{}}}", subs.join(" "));
+                }
+                tex
+            }
+            "_print_Patch" => format!(
+                r"\text{{{}}}_{{{}}}",
+                self.print(arg(e, 0)),
+                self.print(arg(e, 1))
+            ),
+            "_print_CoordSystem" => format!(
+                r"\text{{{}}}^{{\text{{{}}}}}_{{{}}}",
+                self.print(arg(e, 0)),
+                self.print(arg(arg(e, 1), 0)),
+                self.print(arg(arg(e, 1), 1))
+            ),
+            "_print_CovarDerivativeOp" => {
+                format!(r"\mathbb{{\nabla}}_{{{}}}", self.print(arg(e, 0)))
+            }
+            "_print_BaseScalarField" => format!(r"\mathbf{{{}}}", self.print_coordinate(e)),
+            "_print_BaseVectorField" => format!(r"\partial_{{{}}}", self.print_coordinate(e)),
+            "_print_Differential" => {
+                let field = arg(e, 0);
+                if crate::diffgeom::has_coord_sys(field) {
+                    format!(r"\operatorname{{d}}{}", self.print_coordinate(field))
+                } else {
+                    format!(r"\operatorname{{d}}\left({}\right)", self.print(field))
+                }
+            }
             "SetExpr._latex" => format!(r"SetExpr\left({}\right)", self.print(arg(e, 0))),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Range" => self.print_Range(e),
@@ -927,6 +1007,12 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
+            "_print_TensorIndex"
+            | "_print_Tensor"
+            | "_print_TensorElement"
+            | "_print_TensMul"
+            | "_print_TensAdd"
+            | "_print_PartialDerivative" => crate::tensor::printing::latex(self, e),
             "_print_MellinTransform" => self.print_UnifiedTransform(e, "M", false),
             "_print_InverseMellinTransform" => self.print_UnifiedTransform(e, "M", true),
             "_print_LaplaceTransform" => self.print_UnifiedTransform(e, "L", false),
@@ -941,6 +1027,7 @@ impl LatexPrinter {
             m => self
                 .special_method(m, e, exp)
                 .or_else(|| self.print_matrix_expr(m, e))
+                .or_else(|| self.print_array_expr(m, e))
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
     }
@@ -1057,12 +1144,41 @@ impl LatexPrinter {
         }
     }
 
+    /// `self._print(Symbol(name))`.
+    fn symbol_named(&self, name: &str) -> String {
+        self.print(&crate::symbol::symbol(name))
+    }
+
+    /// `_print_Morphism`.
+    fn print_Morphism(&self, m: &Expr) -> String {
+        let (domain, codomain) = (categories::domain(m), categories::codomain(m));
+        format!(
+            r"{}\rightarrow {}",
+            self.print(&domain),
+            self.print(&codomain)
+        )
+    }
+
+    /// `_print_NamedMorphism`.
+    fn print_NamedMorphism(&self, m: &Expr, name: &str) -> String {
+        format!("{}:{}", self.symbol_named(name), self.print_Morphism(m))
+    }
+
     /// `_print_Symbol`.
     fn print_Symbol(&self, e: &Expr) -> String {
         if let Some(name) = self.settings.symbol_names.get(e) {
             return name.clone();
         }
         self.deal_with_super_sub(e.name().expect("a Symbol"), false)
+    }
+
+    /// The coordinate that a field of `sympy.diffgeom` belongs to:
+    /// `self._print(Symbol(field._coord_sys.symbols[field._index].name))`.
+    fn print_coordinate(&self, field: &Expr) -> String {
+        self.print(&crate::symbol::symbol(crate::diffgeom::symbol_name(
+            field.arg(0),
+            field.arg(1),
+        )))
     }
 
     /// `_print_MatrixSymbol`.

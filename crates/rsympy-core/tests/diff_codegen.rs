@@ -1,133 +1,111 @@
-//! Differential tests against SymPy: replays `oracle/diff/core_codegen.json`
-//! (`sympy.utilities.codegen` and `sympy.utilities.autowrap`; see
-//! `oracle/gen_diff_codegen.py`). Each vector is a small program.
+//! Differential tests against SymPy: replays
+//! `oracle/diff/core_codegen.json` (`sympy.codegen`; see
+//! `oracle/gen_diff_codegen.py`).
 
 mod common;
-#[path = "common/route.rs"]
-mod route;
-
-use std::collections::HashMap;
-use std::rc::Rc;
 
 use common::{Value, Vector, run_partial};
-use route::to_value;
-use rsympy_core::parsing::instance::Inst;
-use rsympy_core::parsing::stringio::StringIO;
-use rsympy_core::parsing::{Obj, dispatch};
-use rsympy_core::testing;
-use rsympy_core::utilities::autowrap;
-use serde_json::Value as Json;
+use rsympy_core::codegen::approximations::SeriesApprox;
+use rsympy_core::codegen::rewriting::{self, Optimization};
+use rsympy_core::error::not_ported;
+use rsympy_core::parsing::{Obj, dispatch, pyrepr};
+use rsympy_core::py::PyDict;
+use rsympy_core::symbol::symbol;
 
-/// The values that the steps so far have.
-struct Values(HashMap<String, Obj>);
-
-impl Values {
-    fn look(&self, v: &Json) -> Obj {
-        match v {
-            Json::Array(v) => Obj::list(v.iter().map(|u| self.look(u)).collect()),
-            v => self.0[text(v)].clone(),
+fn obj(v: &Value) -> Obj {
+    let all = |v: &[Value]| v.iter().map(obj).collect();
+    match v {
+        Value::Expr(e) => Obj::Expr(e.clone()),
+        Value::Bool(b) => Obj::Bool(*b),
+        Value::None => Obj::None,
+        Value::Int(i) => Obj::Int(i.clone()),
+        Value::Float(x) => Obj::Float(x.parse().expect("a float")),
+        Value::Str(s) => Obj::str(s),
+        Value::Tuple(v) => Obj::tuple(all(v)),
+        Value::List(v) => Obj::list(all(v)),
+        Value::Dict(d) => {
+            let items = d.iter().map(|(k, v)| (obj(k), obj(v))).collect();
+            Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(items)))
         }
-    }
-
-    fn positional(&self, v: &Json) -> Vec<Obj> {
-        dispatch::iterate(&self.look(v))
-    }
-
-    fn keywords(&self, v: &Json) -> Vec<(String, Obj)> {
-        let v = v.as_object().expect("keywords");
-        v.iter().map(|(k, v)| (k.clone(), self.look(v))).collect()
-    }
-
-    fn objects(&self, v: &Json) -> Vec<Rc<Inst>> {
-        let object = |o: &Obj| match o {
-            Obj::Inst(i) => i.clone(),
-            o => panic!("{o:?} is no object"),
-        };
-        self.positional(v).iter().map(object).collect()
+        Value::Error(e) => panic!("the argument {e}"),
     }
 }
 
-/// A value that `oracle/suite/codec.py` wrote.
-fn decode(v: &Json) -> Obj {
-    let (tag, v) = v.as_object().and_then(|v| v.iter().next()).expect("a tag");
-    let all = || v.as_array().expect("a list").iter();
-    match &**tag {
-        "expr" => Obj::Expr(testing::parse(text(v))),
-        "obj" => testing::parse_object(text(&v[1])),
-        "none" => Obj::None,
-        "bool" => Obj::Bool(v.as_bool().expect("a bool")),
-        "int" => Obj::Int(text(v).parse().expect("an int")),
-        "str" => Obj::str(text(v)),
-        "tuple" => Obj::tuple(all().map(decode).collect()),
-        "list" => Obj::list(all().map(decode).collect()),
-        "dict" => Obj::dict(all().map(|p| (decode(&p[0]), decode(&p[1]))).collect()),
-        tag => panic!("the tag {tag}"),
-    }
-}
-
-fn text(v: &Json) -> &str {
-    v.as_str().expect("a text")
-}
-
-fn call(path: &str, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
-    if path == "io.StringIO" {
-        return StringIO::object("", 0);
-    }
-    let last = path.rsplit('.').next().expect("a name");
-    let is_class = last.starts_with(|c: char| c.is_ascii_uppercase()) || last == "str";
-    let path = match path.contains('.') {
-        true => format!("sympy.{path}"),
-        false => format!("builtins.{path}"),
-    };
-    dispatch::call(&dispatch::object(&path, is_class), pos, kw)
-}
-
-fn step(values: &Values, step: &[Json]) -> Obj {
-    let named = |v: &Json| values.look(v);
-    match (text(&step[0]), &step[1..]) {
-        ("call", [path, pos, kw]) => call(text(path), values.positional(pos), values.keywords(kw)),
-        ("method", [o, name, pos, kw]) => dispatch::method(
-            &named(o),
-            text(name),
-            values.positional(pos),
-            values.keywords(kw),
+fn value(o: &Obj) -> Value {
+    let all = |v: &[Obj]| v.iter().map(value).collect();
+    match o {
+        Obj::Expr(e) => Value::Expr(e.clone()),
+        Obj::Bool(b) => Value::Bool(*b),
+        Obj::None => Value::None,
+        Obj::Int(i) => Value::Int(i.clone()),
+        Obj::Float(x) => Value::Float(pyrepr::float_repr(*x)),
+        Obj::Str(s) => Value::Str(s.to_string()),
+        Obj::Tuple(v) => Value::Tuple(all(v)),
+        Obj::List(v) => Value::List(all(&v.borrow())),
+        Obj::Dict(d) => Value::Dict(
+            d.borrow()
+                .iter()
+                .map(|(k, v)| (value(k), value(v)))
+                .collect(),
         ),
-        ("get", [o, name]) => named(o).attr(text(name)),
-        ("files", [w, routines, helpers]) => {
-            let Obj::Inst(w) = named(w) else {
-                panic!("no wrapper")
-            };
-            let (routines, helpers) = (values.objects(routines), values.objects(helpers));
-            let mut files = autowrap::files(&w, &routines, &helpers, "wrapped_1");
-            files.sort();
-            let file = |(k, v): &(String, String)| Obj::tuple(vec![Obj::str(k), Obj::str(v)]);
-            Obj::list(files.iter().map(file).collect())
-        }
-        (kind, _) => panic!("the step {kind}"),
+        o => not_ported(format!("the answer {o:?}")),
     }
 }
 
-fn replay(v: &Vector) -> Value {
-    let args = v.params["args"]
-        .as_array()
-        .expect("args")
-        .iter()
-        .enumerate();
-    let mut values = Values(args.map(|(k, a)| (format!("a{k}"), decode(a))).collect());
-    let mut last = Obj::None;
-    for (k, s) in v.params["steps"]
-        .as_array()
-        .expect("steps")
-        .iter()
-        .enumerate()
-    {
-        last = step(&values, s.as_array().expect("a step"));
-        values.0.insert(format!("r{k}"), last.clone());
-    }
-    to_value(&last)
+fn dispatch_op(v: &Vector) -> Value {
+    let target = v.param_str("target");
+    let mut args: Vec<Obj> = v.args.iter().map(obj).collect();
+    let names: Vec<&str> = v.param_str("names").split_whitespace().collect();
+    let values = args.split_off(args.len() - names.len());
+    let names = names.into_iter().map(String::from);
+    let kwargs: Vec<(String, Obj)> = names.zip(values).collect();
+    let global = |name: &str| dispatch::object(name, false);
+    value(&match v.op.as_str() {
+        "call" => dispatch::call(&dispatch::object(target, true), args, kwargs),
+        "method" => dispatch::method(&args[0], target, args[1..].to_vec(), kwargs),
+        "classmethod" => {
+            let (class, name) = target.rsplit_once('.').expect("a class and a method");
+            let class = dispatch::object(&format!("sympy.codegen.{class}"), true);
+            dispatch::method(&class, name, args, kwargs)
+        }
+        "getattr" => dispatch::attribute(&args[0], target),
+        "getitem" => dispatch::subscript(&args[0], &args[1]),
+        "cmp" => dispatch::binary(target, &args[0], &args[1]),
+        "text" => dispatch::call(&global(&format!("builtins.{target}")), args, vec![]),
+        "optimize" => {
+            let optims = global(&format!("sympy.codegen.rewriting.{target}"));
+            let args = vec![args[0].clone(), Obj::list(vec![optims])];
+            dispatch::call(&global("sympy.codegen.rewriting.optimize"), args, vec![])
+        }
+        "expand_pow" => {
+            let limit = target.parse().expect("a limit");
+            let optim = rewriting::create_expand_pow_optimization(
+                limit,
+                std::rc::Rc::new(rsympy_core::expr::Expr::is_symbol),
+            );
+            Obj::Expr(optim.apply(&v.expr(0)))
+        }
+        "series_approx" => {
+            let number = |o: &Obj| match o {
+                Obj::Int(i) => i.as_i64().expect("a small one") as f64,
+                Obj::Float(x) => *x,
+                o => panic!("the number {o:?}"),
+            };
+            let mut bounds = PyDict::new();
+            bounds.insert(symbol("x"), (number(&args[1]), number(&args[2])));
+            let optim = SeriesApprox {
+                bounds,
+                reltol: number(&args[3]),
+                max_order: target.parse().expect("an order"),
+                n_point_checks: 4,
+            };
+            Obj::Expr(optim.apply(&v.expr(0)))
+        }
+        _ => return v.unknown_op(),
+    })
 }
 
 #[test]
 fn codegen_matches_sympy() {
-    run_partial("codegen", 2, replay);
+    run_partial("codegen", 396, dispatch_op);
 }

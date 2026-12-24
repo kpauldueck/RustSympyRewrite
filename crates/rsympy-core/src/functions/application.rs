@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use rsympy_mpf::ctx as mp;
 use rsympy_mpf::ctx_gamma as mpg;
+use rsympy_mpf::ctx_m1 as mpm1;
 use rsympy_mpf::pynum::N;
 
 use crate::ctx;
@@ -399,6 +400,10 @@ pub(crate) fn mpmath_call(func: &str, numbers: &[N]) -> mp::Value {
         ("re", 1) => Ok(mp::re(x)),
         ("im", 1) => Ok(mp::im(x)),
         ("conj", 1) => Ok(mp::conj(x)),
+        ("log10", 1) => mp::log10(x),
+        ("expm1", 1) => mpm1::expm1(x),
+        ("log1p", 1) => mpm1::log1p(x),
+        ("hypot", 2) => mp::hypot(x, &args[1]),
         ("atan2", 2) => mp::atan2(x, &args[1]),
         ("lambertw", 1) => mpg::lambertw(x, &mp::convert_int(&rsympy_num::Int::ZERO)),
         ("lambertw", 2) => mpg::lambertw(x, &args[1]),

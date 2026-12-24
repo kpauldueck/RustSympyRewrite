@@ -995,9 +995,12 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
     let Some(source) = &f.source else {
         not_ported("writing a function made as Python code ran")
     };
-    if let Origin::SymPy(module, name) = f.origin {
-        if write_code(out, "Closure_", Rc::as_ptr(f) as usize, name) {
-            out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+    if let Origin::SymPy(at) = f.origin {
+        if write_code(out, "Closure_", Rc::as_ptr(f) as usize, at.name) {
+            let (module, name, index) = (at.module, at.name, at.index);
+            out.push_str(&format!("'{module}', '{name}', {index}, "));
+            write_names(out, &f.captured());
+            out.push(')');
         }
         return;
     }

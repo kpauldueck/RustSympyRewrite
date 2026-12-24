@@ -34,6 +34,7 @@ pub mod ctx_elliptic;
 pub mod ctx_expint;
 pub mod ctx_gamma;
 pub mod ctx_hyper;
+pub mod ctx_m1;
 pub mod ctx_orthogonal;
 pub mod ctx_quad;
 pub mod ctx_roots;

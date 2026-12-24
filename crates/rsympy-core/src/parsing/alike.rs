@@ -109,7 +109,8 @@ impl Comparison {
                 | Obj::Ring(_)
                 | Obj::Field(_)
                 | Obj::Dmp(_)
-                | Obj::Py(_),
+                | Obj::Py(_)
+                | Obj::Array(_),
                 _,
             ) => {
                 let text = |o: &Obj| {
@@ -117,6 +118,12 @@ impl Comparison {
                     crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o))
                 };
                 text(a).is_some_and(|x| text(b) == Some(x))
+            }
+            (Obj::Matrix(x), Obj::Matrix(y)) => {
+                let (x, y) = (x.borrow(), y.borrow());
+                let items = |v: Vec<Expr>| v.into_iter().map(Obj::Expr).collect::<Vec<_>>();
+                (x.cls, x.rows(), x.cols()) == (y.cls, y.rows(), y.cols())
+                    && self.all(&items(x.flat()), &items(y.flat()))
             }
             (Obj::Order(x), Obj::Order(y)) => x == y,
             (Obj::Inst(x), Obj::Inst(y)) => self.instances(x, y),

@@ -79,7 +79,15 @@ pub(super) fn equals(a: &Expr, b: &Expr) -> Option<bool> {
 
 /// `a < b` and the others for Ordinals and OmegaPowers.
 pub(super) fn order(op: CmpOp, a: &Expr, b: &Expr) -> Option<Obj> {
-    let fail = || type_error("'<' not supported between these instances");
+    let fail = || -> ! { type_error("'<' not supported between these instances") };
+    if let Some(v) = crate::tensor::tensor::less(a, b) {
+        // (they have only __lt__)
+        return Some(Obj::Bool(match op {
+            CmpOp::Lt => v.0,
+            CmpOp::Gt => v.1,
+            _ => fail(),
+        }));
+    }
     let (x, y) = if a.is_cls(C::OmegaPower) || b.is_cls(C::OmegaPower) {
         let of = |e: &Expr| {
             if e.is_cls(C::OmegaPower) {

@@ -567,7 +567,7 @@ fn is_same_approx(a: &Expr, b: &Expr, approx: &Obj) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
-pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return match routes_gaps::function(target, args) {
             Ok(v) => Ok(v),
@@ -582,7 +582,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             .or_else(|args| super::routes_matrices::call_function(target, args))
             .or_else(|args| super::matrix_tools::call_function(target, args));
     }
-    args = match super::matrix_tools::call_function(target, args) {
+    let args = match super::routes_array::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
+    let mut args = match super::matrix_tools::call_function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
@@ -1515,6 +1519,16 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // containers show their items' repr
             let o = one(&args);
             if let Obj::Expr(e) = &o
+                && name == "repr"
+                && e.is_a(Tag::Token)
+            {
+                // Token.__repr__
+                return Ok(Obj::str(&srepr_obj(
+                    &obj_from_py(&o),
+                    ReprSettings::default(),
+                )));
+            }
+            if let Obj::Expr(e) = &o
                 && let Some(text) = super::areas::text(e, &format!("__{name}__"))
             {
                 return Ok(Obj::str(&text));
@@ -1692,6 +1706,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             },
             Obj::Complex(..) => type_error("int() argument must not be 'complex'"),
             Obj::None => type_error("int() argument must not be 'NoneType'"),
+            Obj::Str(t) => {
+                let digits = t.trim();
+                let plain = digits.strip_prefix(['+', '-']).unwrap_or(digits);
+                if plain.is_empty() || !plain.bytes().all(|b| b.is_ascii_digit()) {
+                    not_ported("int() of a str that is no plain decimal number");
+                }
+                Obj::Int(digits.parse().expect("digits"))
+            }
             o @ Obj::Elem(_) if type_name(&o) == "ModularInteger" => {
                 super::dispatch::attribute(&o, "val")
             }
@@ -1770,6 +1792,19 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     super::members::hasattr(o, name)
                         .unwrap_or_else(|| not_ported(format!("hasattr of a {}", e.class_name()))),
                 )
+            }
+            // (what `sympy.utilities.decorator.deprecated` sets on functions)
+            [Obj::Entry(e), Obj::Str(name)]
+                if basic_class(e).is_some() && &**name == "_sympy_deprecated_func" =>
+            {
+                Obj::Bool(false)
+            }
+            // (dir() does not list what a metaclass has)
+            [Obj::Entry(e), Obj::Str(name)]
+                if !name.starts_with("__")
+                    && basic_class(e).is_some_and(|c| calls::class_has(c, name)) =>
+            {
+                Obj::Bool(true)
             }
             [o, Obj::Str(name)] if let Some(v) = super::domainmatrix::hasattr(o, name) => {
                 Obj::Bool(v)
@@ -2176,6 +2211,7 @@ pub(crate) fn is_method_of(e: &Expr, name: &str) -> bool {
     };
     (METHODS.contains(&name) || AREAS.iter().any(|a| a.0.contains(&name)))
         && (of_class || OF_BASIC.contains(&name))
+        || super::routes_array::is_method_of(e, name)
         || super::routes_special::is_method_of(e, name)
 }
 
@@ -2235,6 +2271,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     };
     let int = |i: i64| Obj::Int(Int::from(i));
     let coeffs = |(c, v): (Expr, Vec<Expr>)| Obj::tuple(vec![expr(c), Obj::tuple(exprs(v))]);
+    if super::routes_array::METHODS.contains(&name) {
+        return super::routes_array::call_method(e, name, args);
+    }
     match name {
         "cancel" | "factor" | "together" | "ratsimp" | "apart" | "as_poly" => {
             super::routes_polys::expr_method(e, name, args)
@@ -2635,6 +2674,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if name == "func" || name == "__class__" {
         return Some(class_of(e));
+    }
+    if let Some(v) = super::routes_array::attribute(e, name) {
+        return Some(v);
     }
     if let Some(f) = name.strip_prefix("is_").and_then(class_flag) {
         return Some(Obj::Bool(e.flag(f)));

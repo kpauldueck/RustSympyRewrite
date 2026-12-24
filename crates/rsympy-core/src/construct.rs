@@ -50,7 +50,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             let [b, e] = <[Expr; 2]>::try_from(args).expect("Pow has two args");
             crate::power::from_args(&b, &e)
         }
+        _ if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::raw(cls, args),
         C::Subs => crate::subs_node::raw(args),
+        C::Quaternion => crate::algebras::quaternion::raw(args),
         C::Tr => crate::physics::quantum::trace::raw(args),
         // a property, which no assumption changes
         C::Wavefunction => node_with_commutative(cls, args, Some(false)),
@@ -86,6 +88,8 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             }
             Expr::make_with_kb(cls, Data::None, args, Kb::deduced(&facts))
         }
+        // those of sympy.diffgeom.rn have attributes
+        _ if crate::diffgeom::is_own(cls) => Expr::make_with_attrs(cls, args, vec![]),
         _ if crate::vector::owns(cls) => crate::vector::raw(cls, args),
         _ => Expr::make(cls, Data::None, args),
     }
@@ -117,6 +121,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         | C::LessThan
         | C::StrictGreaterThan
         | C::GreaterThan => crate::relational::new_rel_args(e.cls(), &args, None),
+        _ if e.is_a(Tag::CodegenAST) => crate::codegen::ast::rebuild(e, args),
         cls if crate::vector::owns(cls) => crate::vector::rebuild(e, args),
         _ if e.is_a(Tag::BooleanFunction) => {
             crate::logic::boolalg::new_boolfunc(e.cls(), args, None)
@@ -152,25 +157,13 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             });
             crate::functions::lambda::lambda(&sig, &body)
         }
-        C::ArraySymbol
-        | C::ArrayElement
-        | C::ZeroArray
-        | C::OneArray
-        | C::ArrayTensorProduct
-        | C::ArrayAdd
-        | C::PermuteDims
-        | C::ArrayDiagonal
-        | C::ArrayElementwiseApplyFunc
-        | C::ArrayContraction
-        | C::Reshape => crate::arrayexpr::construct(e.cls(), &args),
         C::Derivative => match args.split_first() {
             Some((expr, vars)) => crate::derivative::derivative(expr, vars),
             None => missing_arguments(e),
         },
         C::ArrayDerivative => match args.split_first() {
             Some((expr, vars)) => {
-                let options = crate::derivative::UNEVALUATED;
-                crate::derivative::same_class(e, expr, vars, options)
+                crate::derivative::construct(e.cls(), expr, vars, crate::derivative::UNEVALUATED)
             }
             None => missing_arguments(e),
         },
@@ -191,24 +184,27 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             Some((f, vars)) => crate::order::order(f, vars),
             None => missing_arguments(e),
         },
-        // (their assumptions are read off the label)
         C::IndexedBase => match args.as_slice() {
-            [label] => crate::tensor::indexed_base(label, None, &[]),
-            [label, shape] if shape.is_cls(C::Tuple) => {
-                crate::tensor::indexed_base(label, Some(shape.clone()), &[])
-            }
+            [label] => crate::tensor::indexed::indexed_base_with(label, Default::default()),
+            [label, shape] if shape.is_cls(C::Tuple) => crate::tensor::indexed::indexed_base_with(
+                label,
+                crate::tensor::indexed::Options {
+                    shape: Some(shape.args().to_vec()),
+                    ..Default::default()
+                },
+            ),
+            [_, _] => not_ported("IndexedBase with this shape"),
             _ => missing_arguments(e),
         },
         C::Indexed => match args.split_first() {
-            Some((base, indices)) => crate::tensor::indexed(base, indices.to_vec()),
+            Some((base, indices)) => crate::tensor::indexed::indexed(base, indices),
             None => missing_arguments(e),
         },
         C::Idx => match args.as_slice() {
-            [label] => crate::tensor::idx(label, None),
-            [label, range] => crate::tensor::idx(label, Some(range)),
+            [label] => crate::tensor::indexed::idx(label, None),
+            [label, range] => crate::tensor::indexed::idx(label, Some(range)),
             _ => missing_arguments(e),
         },
-        C::TensorProduct => crate::tensor::tensor_product(args, true),
         C::AccumulationBounds => {
             let [a, b] = args.as_slice() else {
                 crate::error::raise(
@@ -219,6 +215,33 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        C::Quaternion => crate::algebras::quaternion::from_args(args),
+        _ if e.info().path.starts_with("sympy.diffgeom.") => {
+            crate::diffgeom::rebuild(e.cls(), args)
+        }
+        C::ImmutableDenseNDimArray | C::ImmutableSparseNDimArray => {
+            crate::tensor::array::rebuild(e.cls(), &args)
+        }
+        C::ArrayComprehension => crate::tensor::array::comprehension::rebuild(&args),
+        C::ArraySymbol
+        | C::ArrayElement
+        | C::ZeroArray
+        | C::OneArray
+        | C::ArrayTensorProduct
+        | C::ArrayAdd
+        | C::PermuteDims
+        | C::ArrayDiagonal
+        | C::ArrayContraction
+        | C::ArrayElementwiseApplyFunc
+        | C::Reshape => crate::tensor::array::expressions::rebuild(e.cls(), &args),
+        C::TensorProduct => {
+            let args: Vec<_> = args
+                .into_iter()
+                .map(crate::parsing::pyobj::Obj::Expr)
+                .collect();
+            crate::tensor::functions::tensor_product(&args, crate::ctx::evaluate())
+        }
+        cls if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::construct(cls, &args),
         C::Quantity | C::PhysicalConstant => units::quantities::rebuild(e.cls(), args),
         C::Dimension => units::dimensions::rebuild(args),
         C::DimensionSystem => units::dimensions::rebuild_system(args),
@@ -253,9 +276,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         C::AlgebraicNumber => crate::polys::algebraicnumber::from_args(&args),
         C::ComplexRootOf => crate::polys::rootoftools::RootOf::from_args(&args),
         C::RootSum => crate::polys::rootoftools::RootSum::from_args(&args),
-        cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
-            .contains(&(cls as u16)) =>
-        {
+        cls if (C::ImmutableDenseMatrix as u16..=C::VofSVD as u16).contains(&(cls as u16)) => {
             crate::matrices::expressions::construct(e, args)
         }
         C::SetExpr if args.len() == 1 => raw(e.cls(), args),
@@ -375,24 +396,46 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             crate::physics::paulialgebra::remember(&e);
             e
         }
+        ("sympy.categories.baseclasses.Object", Some(Obj::Str(name))) => {
+            // a Symbol: _assumptions0 follows from _assumptions_orig
+            if !assumptions().is_empty() {
+                not_ported("an Object with assumptions");
+            }
+            crate::symbol::of_class(C::CategoryObject, name, &[])
+        }
+        // (`elements` is the frozenset of the args)
+        ("sympy.core.containers.Dict", _) => {
+            let Some(Obj::Dict(d)) = get("_dict") else {
+                unknown()
+            };
+            let expr = |o: &Obj| o.as_expr().cloned().unwrap_or_else(|| unknown());
+            let pairs = d.borrow().iter().map(|(k, v)| (expr(k), expr(v))).collect();
+            crate::containers::with_dict(args, pairs)
+        }
+        // (`_args_set` is the set of the args)
+        ("sympy.sets.sets.FiniteSet", _) => raw(C::FiniteSet, args),
         _ => {
             let Some(cls) = crate::testing::class_by_path(path) else {
                 unknown()
             };
-            if !crate::generated::CLASSES[cls as usize].area {
+            if path.starts_with("sympy.codegen.") {
+                return crate::codegen::ast::with_state(cls, args, attrs);
+            }
+            let area = crate::generated::CLASSES[cls as usize].area;
+            // `nargs` of an applied function, which its class gives
+            if !area
+                && attrs.iter().all(|(k, _)| k == "nargs")
+                && crate::generated::CLASSES[cls as usize]
+                    .mro
+                    .contains(&"sympy.core.function.Application")
+            {
+                return raw(cls, args);
+            }
+            if !area && matches!(cls, C::Add | C::Mul | C::Pow) {
                 // `is_commutative`, a slot of these
                 let e = match cls {
-                    C::Add | C::Mul => assoc_from_args(cls, args, None),
                     C::Pow => raw(cls, args),
-                    // `nargs` of an applied function, which its class gives
-                    _ if attrs.iter().all(|(k, _)| k == "nargs")
-                        && crate::generated::CLASSES[cls as usize]
-                            .mro
-                            .contains(&"sympy.core.function.Application") =>
-                    {
-                        return raw(cls, args);
-                    }
-                    _ => unknown(),
+                    _ => assoc_from_args(cls, args, None),
                 };
                 let plain = attrs.iter().all(|(k, v)| {
                     k == "is_commutative"
@@ -400,11 +443,24 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 });
                 return if plain { e } else { unknown() };
             }
-            let attrs = attrs
+            if attrs.is_empty() && !crate::vector::owns(cls) {
+                return raw(cls, args);
+            }
+            if !area {
+                unknown();
+            }
+            let kept = attrs
                 .iter()
                 .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))
                 .collect();
-            Expr::make_with_attrs(cls, args, attrs)
+            let e = Expr::make_with_attrs(cls, args, kept);
+            if cls == C::DimensionSystem {
+                let maps = ["_quantity_dimension_map", "_quantity_scale_factors"].map(get);
+                if let [Some(dimensions), Some(scales)] = maps {
+                    crate::physics::units::state::read_maps(&e, dimensions, scales);
+                }
+            }
+            e
         }
     }
 }

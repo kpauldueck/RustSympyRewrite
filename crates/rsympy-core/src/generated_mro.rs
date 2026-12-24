@@ -254,7 +254,6 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["UnitaryPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UnitaryPredicate
     &["UpperTriangularPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // UpperTriangularPredicate
     &["ZeroPredicate", "Predicate", "Boolean", "Basic", "Printable", "object"], // ZeroPredicate
-    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorProduct
     &["AssumptionsWrapper", "Basic", "Printable", "object"], // AssumptionsWrapper
     &["TypeCast", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TypeCast
     &["float_floor", "floor", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FloatFloor
@@ -393,6 +392,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
     &["DFT", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DFT
     &["IDFT", "DFT", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IDFT
+    &["Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Factorization
     &["LofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LofLU
     &["UofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofLU
     &["LofCholesky", "LofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LofCholesky
@@ -404,6 +404,13 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["UofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofSVD
     &["SofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SofSVD
     &["VofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // VofSVD
+    &["Quaternion", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Quaternion
+    &["ImmutableDenseNDimArray", "DenseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableDenseNDimArray
+    &["ImmutableSparseNDimArray", "SparseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableSparseNDimArray
+    &["ArrayComprehension", "Basic", "Printable", "object"], // ArrayComprehension
+    &["ArrayComprehensionMap", "ArrayComprehension", "Basic", "Printable", "object"], // ArrayComprehensionMap
+    &["ArrayDerivative", "Derivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayDerivative
+    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorProduct
     &["ArraySymbol", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArraySymbol
     &["ArrayElement", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayElement
     &["ZeroArray", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ZeroArray
@@ -412,10 +419,113 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["ArrayAdd", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayAdd
     &["PermuteDims", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // PermuteDims
     &["ArrayDiagonal", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayDiagonal
-    &["ArrayElementwiseApplyFunc", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayElementwiseApplyFunc
     &["ArrayContraction", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayContraction
+    &["ArrayElementwiseApplyFunc", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayElementwiseApplyFunc
     &["Reshape", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // Reshape
-    &["ArrayDerivative", "Derivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayDerivative
+    &["Class", "Set", "Basic", "Printable", "EvalfMixin", "object"], // CategoryClass
+    &["Object", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // CategoryObject
+    &["NamedMorphism", "Morphism", "Basic", "Printable", "object"], // NamedMorphism
+    &["IdentityMorphism", "Morphism", "Basic", "Printable", "object"], // IdentityMorphism
+    &["CompositeMorphism", "Morphism", "Basic", "Printable", "object"], // CompositeMorphism
+    &["Category", "Basic", "Printable", "object"], // Category
+    &["Diagram", "Basic", "Printable", "object"], // Diagram
+    &["expm1", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Expm1
+    &["log1p", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Log1p
+    &["exp2", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Exp2
+    &["log2", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Log2
+    &["fma", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Fma
+    &["log10", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Log10
+    &["Sqrt", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SqrtFunction
+    &["Cbrt", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CbrtFunction
+    &["hypot", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hypot
+    &["isnan", "BooleanFunction", "Application", "Boolean", "Basic", "Printable", "object"], // IsNan
+    &["isinf", "BooleanFunction", "Application", "Boolean", "Basic", "Printable", "object"], // IsInf
+    &["logaddexp", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Logaddexp
+    &["logaddexp2", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Logaddexp2
+    &["maximum", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Maximum
+    &["minimum", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Minimum
+    &["cosm1", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Cosm1
+    &["powm1", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Powm1
+    &["Token", "CodegenAST", "Basic", "Printable", "object"], // Token
+    &["BreakToken", "Token", "CodegenAST", "Basic", "Printable", "object"], // BreakToken
+    &["ContinueToken", "Token", "CodegenAST", "Basic", "Printable", "object"], // ContinueToken
+    &["NoneToken", "Token", "CodegenAST", "Basic", "Printable", "object"], // NoneToken
+    &["Assignment", "AssignmentBase", "CodegenAST", "Basic", "Printable", "object"], // Assignment
+    &["AddAugmentedAssignment", "AugmentedAssignment", "AssignmentBase", "CodegenAST", "Basic", "Printable", "object"], // AddAugmentedAssignment
+    &["SubAugmentedAssignment", "AugmentedAssignment", "AssignmentBase", "CodegenAST", "Basic", "Printable", "object"], // SubAugmentedAssignment
+    &["MulAugmentedAssignment", "AugmentedAssignment", "AssignmentBase", "CodegenAST", "Basic", "Printable", "object"], // MulAugmentedAssignment
+    &["DivAugmentedAssignment", "AugmentedAssignment", "AssignmentBase", "CodegenAST", "Basic", "Printable", "object"], // DivAugmentedAssignment
+    &["ModAugmentedAssignment", "AugmentedAssignment", "AssignmentBase", "CodegenAST", "Basic", "Printable", "object"], // ModAugmentedAssignment
+    &["CodeBlock", "CodegenAST", "Basic", "Printable", "object"], // CodeBlock
+    &["For", "Token", "CodegenAST", "Basic", "Printable", "object"], // ForLoop
+    &["String", "Atom", "Token", "CodegenAST", "Basic", "Printable", "object"], // StringToken
+    &["QuotedString", "String", "Atom", "Token", "CodegenAST", "Basic", "Printable", "object"], // QuotedString
+    &["Comment", "String", "Atom", "Token", "CodegenAST", "Basic", "Printable", "object"], // Comment
+    &["Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // NodeToken
+    &["Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // TypeToken
+    &["IntBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // IntBaseType
+    &["_SizedIntType", "IntBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // SizedIntType
+    &["SignedIntType", "_SizedIntType", "IntBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // SignedIntType
+    &["UnsignedIntType", "_SizedIntType", "IntBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // UnsignedIntType
+    &["FloatBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // FloatBaseType
+    &["FloatType", "FloatBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // FloatType
+    &["ComplexBaseType", "FloatBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // ComplexBaseType
+    &["ComplexType", "ComplexBaseType", "FloatType", "FloatBaseType", "Type", "Token", "CodegenAST", "Basic", "Printable", "object"], // ComplexType
+    &["Attribute", "Token", "CodegenAST", "Basic", "Printable", "object"], // Attribute
+    &["Variable", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // Variable
+    &["Pointer", "Variable", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // Pointer
+    &["Element", "Token", "CodegenAST", "Basic", "Printable", "object"], // Element
+    &["Declaration", "Token", "CodegenAST", "Basic", "Printable", "object"], // Declaration
+    &["While", "Token", "CodegenAST", "Basic", "Printable", "object"], // While
+    &["Scope", "Token", "CodegenAST", "Basic", "Printable", "object"], // Scope
+    &["Stream", "Token", "CodegenAST", "Basic", "Printable", "object"], // StreamToken
+    &["Print", "Token", "CodegenAST", "Basic", "Printable", "object"], // PrintToken
+    &["FunctionPrototype", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // FunctionPrototype
+    &["FunctionDefinition", "FunctionPrototype", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // FunctionDefinition
+    &["Return", "Token", "CodegenAST", "Basic", "Printable", "object"], // Return
+    &["FunctionCall", "Token", "CodegenAST", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FunctionCall
+    &["Raise", "Token", "CodegenAST", "Basic", "Printable", "object"], // Raise
+    &["RuntimeError_", "Token", "CodegenAST", "Basic", "Printable", "object"], // RuntimeErrorToken
+    &["List", "Tuple", "Basic", "Printable", "object"], // CodegenList
+    &["CommaOperator", "Basic", "Printable", "object"], // CommaOperator
+    &["Label", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // Label
+    &["goto", "Token", "CodegenAST", "Basic", "Printable", "object"], // CGoto
+    &["PreDecrement", "Basic", "Printable", "object"], // PreDecrement
+    &["PostDecrement", "Basic", "Printable", "object"], // PostDecrement
+    &["PreIncrement", "Basic", "Printable", "object"], // PreIncrement
+    &["PostIncrement", "Basic", "Printable", "object"], // PostIncrement
+    &["struct", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // CStruct
+    &["union", "struct", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // CUnion
+    &["using", "Token", "CodegenAST", "Basic", "Printable", "object"], // UsingAlias
+    &["Program", "Token", "CodegenAST", "Basic", "Printable", "object"], // Program
+    &["use_rename", "Token", "CodegenAST", "Basic", "Printable", "object"], // UseRename
+    &["use", "Token", "CodegenAST", "Basic", "Printable", "object"], // UseModule
+    &["Module", "Token", "CodegenAST", "Basic", "Printable", "object"], // Module
+    &["Subroutine", "Node", "Token", "CodegenAST", "Basic", "Printable", "object"], // Subroutine
+    &["SubroutineCall", "Token", "CodegenAST", "Basic", "Printable", "object"], // SubroutineCall
+    &["Do", "Token", "CodegenAST", "Basic", "Printable", "object"], // Do
+    &["ArrayConstructor", "Token", "CodegenAST", "Basic", "Printable", "object"], // ArrayConstructor
+    &["ImpliedDoLoop", "Token", "CodegenAST", "Basic", "Printable", "object"], // ImpliedDoLoop
+    &["Extent", "Basic", "Printable", "object"], // Extent
+    &["GoTo", "Token", "CodegenAST", "Basic", "Printable", "object"], // GoTo
+    &["FortranReturn", "Token", "CodegenAST", "Basic", "Printable", "object"], // FortranReturn
+    &["FFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FFunction
+    &["F95Function", "FFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // F95Function
+    &["isign", "FFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Isign
+    &["dsign", "FFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Dsign
+    &["cmplx", "FFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Cmplx
+    &["kind", "FFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FKind
+    &["merge", "F95Function", "FFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FMerge
+    &["_literal", "Float", "Number", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FortranLiteral
+    &["literal_sp", "_literal", "Float", "Number", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LiteralSp
+    &["literal_dp", "_literal", "Float", "Number", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LiteralDp
+    &["sum_", "Token", "CodegenAST", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FSum
+    &["product_", "Token", "CodegenAST", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FProduct
+    &["List", "List", "Tuple", "Basic", "Printable", "object"], // PyList
+    &["NumExprEvaluate", "Token", "CodegenAST", "Basic", "Printable", "object"], // NumExprEvaluate
+    &["MatrixSolve", "Token", "CodegenAST", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatrixSolve
+    &["amin", "Token", "CodegenAST", "Basic", "Printable", "object"], // Amin
+    &["amax", "Token", "CodegenAST", "Basic", "Printable", "object"], // Amax
     &["AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AtomicExpr
     &["Application", "Basic", "Printable", "object"], // Application
     &["DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DefinedFunction
@@ -423,6 +533,20 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["MultiFactorial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MultiFactorial
     &["carmichael", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Carmichael
     &["BooleanFunction", "Application", "Boolean", "Basic", "Printable", "object"], // BooleanFunction
+    &["Manifold", "Basic", "Printable", "object"], // Manifold
+    &["Patch", "Basic", "Printable", "object"], // Patch
+    &["CoordSystem", "Basic", "Printable", "object"], // CoordSystem
+    &["CoordinateSymbol", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // CoordinateSymbol
+    &["Point", "Basic", "Printable", "object"], // DiffgeomPoint
+    &["BaseScalarField", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseScalarField
+    &["BaseVectorField", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseVectorField
+    &["Commutator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DiffgeomCommutator
+    &["Differential", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Differential
+    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DiffgeomTensorProduct
+    &["WedgeProduct", "TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // WedgeProduct
+    &["LieDerivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LieDerivative
+    &["BaseCovarDerivativeOp", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseCovarDerivativeOp
+    &["CovarDerivativeOp", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CovarDerivativeOp
     &["GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // GeometryEntity
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
@@ -814,6 +938,19 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CountingProcess", "ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // CountingProcess
     &["RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // RandomMatrixEnsembleModel
     &["MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MatrixDistribution
+    &["TensorIndexType", "Basic", "Printable", "object"], // TensorIndexType
+    &["TensorIndex", "Basic", "Printable", "object"], // TensorIndex
+    &["WildTensorIndex", "TensorIndex", "Basic", "Printable", "object"], // WildTensorIndex
+    &["TensorSymmetry", "Basic", "Printable", "object"], // TensorSymmetry
+    &["TensorHead", "Basic", "Printable", "object"], // TensorHead
+    &["WildTensorHead", "TensorHead", "Basic", "Printable", "object"], // WildTensorHead
+    &["Tensor", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // Tensor
+    &["WildTensor", "Tensor", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // WildTensor
+    &["TensMul", "TensExpr", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensMul
+    &["TensAdd", "TensExpr", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensAdd
+    &["TensorElement", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // TensorElement
+    &["_WildTensExpr", "Basic", "Printable", "object"], // WildTensExpr
+    &["PartialDerivative", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // PartialDerivative
     &["CoordSys3D", "Basic", "Printable", "object"], // CoordSys3D
     &["Del", "Basic", "Printable", "object"], // Del
     &["BaseDyadic", "Dyadic", "BasisDependent", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseDyadic

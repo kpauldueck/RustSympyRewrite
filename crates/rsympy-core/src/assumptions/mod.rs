@@ -4,6 +4,7 @@
 //! |---|---|
 //! | here | `assume.py`, `ask.py`, `relation/`, `wrapper.py` |
 //! | [`cnf`] | `cnf.py` |
+//! | [`facts`] | `facts.py`, `ask_generated.py` |
 //! | [`handlers`] | `handlers/` |
 //! | [`satask`] | `satask.py`, `sathandlers.py` |
 //! | [`lra_satask`] | `lra_satask.py` |
@@ -19,7 +20,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use crate::construct::raw;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_assumptions::{KNOWN_DICT, KNOWN_FACTS, NAMES, Q_ATTRIBUTES};
@@ -28,7 +29,7 @@ use crate::logic::dpll2;
 use crate::numbers::s;
 
 pub mod cnf;
-mod facts;
+pub mod facts;
 pub mod handlers;
 pub mod lra_satask;
 pub mod refine;
@@ -451,7 +452,12 @@ pub fn eval_ask(e: &Expr, assumptions: &Expr) -> Option<bool> {
 pub fn eval(p: &Expr, args: &[Expr], assumptions: &Expr) -> Option<bool> {
     use crate::relational as r;
     if p.is_cls(C::UndefinedPredicate) {
-        not_ported("SymPyDeprecationWarning: evaluating an UndefinedPredicate");
+        // it asks the deprecated `handlers`, of which there are none here
+        crate::ctx::warn_deprecated();
+        if args.len() != 1 {
+            raise(ErrorKind::ValueError, "not enough values to unpack");
+        }
+        return None;
     }
     if !is_binary_relation(p.cls()) {
         return handlers::eval(p.cls(), args, assumptions);

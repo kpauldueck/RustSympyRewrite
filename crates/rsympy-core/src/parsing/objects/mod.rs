@@ -1,16 +1,14 @@
 //! What the objects of [`super::instance`] do: their methods, attributes and
-//! operators, and the functions of number theory, combinatorics, `discrete`
-//! and `crypto` that take or make them.
+//! operators, and the functions of number theory and combinatorics that take
+//! or make them.
 //!
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
-mod crypto;
-mod discrete;
+mod arrays;
+mod elliptic;
 mod factors;
 pub(in crate::parsing) mod facts;
-pub(crate) use discrete::linrec_coeffs;
-mod elliptic;
 mod fp;
 mod free;
 pub(crate) mod groups;
@@ -23,7 +21,7 @@ mod small;
 mod unify;
 
 pub(super) use factors::divmod;
-pub(super) use logic::to_encoded;
+pub(super) use logic::{clauses, to_encoded};
 pub(super) use nt::{factor_product, visual_factors};
 
 use crate::stats::routes::FINITE_DENSITY;
@@ -43,6 +41,7 @@ use super::instance::Instance;
 use super::namespace::NsKind;
 use super::protocol;
 use super::pyobj::Obj;
+use super::{routes_crypto, routes_discrete};
 
 /// The classes whose objects are written as `path(*args)`.
 pub(crate) const PLAIN: &[&str] = &[
@@ -55,6 +54,8 @@ pub(crate) const PLAIN: &[&str] = &[
     small::SCHUR,
 ];
 
+/// A number of mpmath, with its `_mpf_`.
+pub(super) const MPF: &str = "mpmath.ctx_mp_python.mpf";
 /// A `Tuple` that holds Python objects (`Tuple(x, "a", sympify=False)`), which
 /// no expression can: see [`tuple_of`].
 pub(crate) const TUPLE: &str = "sympy.core.containers.Tuple";
@@ -129,6 +130,7 @@ const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 const STATEFUL: &[&str] = &[
     super::utilities::PART,
     super::utilities::TRAVERSER,
+    "collections.defaultdict",
     facts::DEFAULT_DICT,
     facts::AND,
     facts::OR,
@@ -163,12 +165,16 @@ const STATEFUL: &[&str] = &[
     small::SUBSET,
     free::GROUP,
     free::ELEMENT,
+    crate::codegen::routes::SUM_APPROX,
+    crate::codegen::routes::SERIES_APPROX,
+    crate::codegen::routes::REPLACE_OPTIM,
+    crate::codegen::routes::MINUS_ONE_OPTIM,
     "sympy.integrals.risch.DifferentialExtension",
     "sympy.polys.polymatrix.MutablePolyDenseMatrix",
 ];
 
 /// Those of them that are `Basic`.
-const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
+const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON];
 
 /// Whether objects of this class are modelled.
 pub(crate) fn known(path: &str) -> bool {
@@ -176,6 +182,9 @@ pub(crate) fn known(path: &str) -> bool {
     let exception = |n: &str| n.ends_with("Error") || n == "Exception";
     path.strip_prefix("builtins.").is_some_and(exception)
         || STATEFUL.contains(&path)
+        || path.starts_with(crate::diffgeom::DEPRECATED)
+        || crate::categories::grids::CLASSES.contains(&path)
+        || arrays::OURS.contains(&path)
         || super::routes_roots::OURS.contains(&path)
         || super::core::known(path)
         || path == super::routes_monomials::MONOMIAL
@@ -184,6 +193,8 @@ pub(crate) fn known(path: &str) -> bool {
         || super::routes_resultants::known(path)
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
+        || super::routes_roots::OURS.contains(&path)
+        || path == super::routes_monomials::MONOMIAL
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
@@ -363,11 +374,11 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
-    if target.starts_with("sympy.discrete.") {
-        return discrete::call(target, args);
+    if let Some(name) = target.strip_prefix("sympy.discrete.") {
+        return routes_discrete::call(name, args);
     }
-    if target.starts_with("sympy.crypto.crypto.") {
-        return crypto::call(target, args);
+    if let Some(name) = target.strip_prefix("sympy.crypto.crypto.") {
+        return routes_crypto::call(name, args);
     }
     if let Some(name) = target.strip_prefix("sympy.combinatorics.permutations.") {
         return perm::call(name, args);
@@ -396,6 +407,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
             return Ok(v);
         }
         return Err(args);
+    }
+    if target.starts_with("sympy.tensor.array.") {
+        return arrays::call(target, args);
     }
     logic::call(target, args).or_else(|args| unify::call(target, args))
 }
@@ -467,6 +481,7 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if small::ours(i) => small::method(i, name, args),
         Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
         Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
+        Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
         Obj::Inst(i) if lie::ours(i) => {
             let mut args = args;
             let v = lie::method(i, name, &mut args);
@@ -513,7 +528,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     {
         match name {
             "func" | "__class__" => return Some(super::dispatch::object(i.path(), true)),
-            "args" if i.path() != NDARRAY => return Some(Obj::tuple(i.args())),
+            "args" => return Some(Obj::tuple(i.args())),
             _ => {}
         }
     }
@@ -552,6 +567,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         && let Some(v) = match () {
             () if free::ours(i) => free::attribute(i, name),
             () if fp::ours(i) => fp::attribute(i, name),
+            () if arrays::ours(i) => arrays::attribute(i, name),
             () if elliptic::ours(i) => elliptic::attribute(i, name),
             () => None,
         }
@@ -615,6 +631,9 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
 
 /// `o[i] = v`, if the object can do it.
 pub(super) fn set_subscript(o: &Obj, i: &Obj, v: &Obj) -> bool {
+    if super::areas::set_subscript(o, i, v) {
+        return true;
+    }
     if protocol::handles(o).is_some() {
         protocol::setitem(o, i, v.clone());
         return true;
@@ -733,6 +752,15 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         }
         if is_basic(x.path()) && PLAIN.contains(&x.path()) {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
+        }
+    }
+    // Compound.__eq__, Variable.__eq__: `type(self) is type(other) and ...`
+    for (x, y) in [(a, b), (b, a)] {
+        if let Obj::Inst(x) = x
+            && unify::ours(x)
+            && !matches!(y, Obj::Inst(_))
+        {
+            return false;
         }
     }
     // Basic.__eq__ and PermutationGroup.__eq__ of a number, string or None
@@ -868,6 +896,12 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
     {
         return free::iterate(i);
     }
+    if let Obj::Inst(i) = o
+        && arrays::ours(i)
+        && let Some(v) = arrays::iterate(i)
+    {
+        return v;
+    }
     if global(o) == Some("Sieve") {
         // (it never ends)
         return ints(rsympy_ntheory::primerange(
@@ -945,7 +979,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return free::len(i) != 0;
     }
-    if matches!(o, Obj::Inst(i) if printers::ours(i)) {
+    if matches!(o, Obj::Inst(i) if printers::ours(i) || arrays::ours(i)) {
         return true;
     }
     if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
@@ -1049,6 +1083,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
+        }
+        Obj::Inst(i) if arrays::ours(i) && arrays::py_str(i).is_some() => {
+            return arrays::py_str(i).unwrap_or_default();
         }
         Obj::Inst(i) if small::py_str(i).is_some() && !repr => {
             return small::py_str(i).unwrap_or_default();

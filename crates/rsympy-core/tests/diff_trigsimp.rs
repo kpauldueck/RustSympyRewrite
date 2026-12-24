@@ -78,6 +78,7 @@ fn dispatch(v: &Vector) -> Value {
                 first: flag(v, "first"),
                 measure: None,
                 groebner: groebner(v),
+                ..TrigsimpOptions::default()
             },
         ),
         "exptrigsimp" => exptrigsimp(&e),

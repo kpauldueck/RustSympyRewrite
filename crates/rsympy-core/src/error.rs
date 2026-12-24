@@ -68,6 +68,8 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.tensor.functions.NoShapeError`, a plain `Exception` subclass.
+    NoShapeError,
     ImportError,
     /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
     /// subclass.
@@ -85,8 +87,6 @@ pub enum ErrorKind {
     /// `sympy.printing.codeprinter.PrintMethodNotImplementedError` (a
     /// `NotImplementedError` subclass).
     PrintMethodNotImplementedError,
-    /// `sympy.multipledispatch.dispatcher.MDNotImplementedError` (another).
-    MDNotImplementedError,
     /// `sympy.printing.codeprinter.AssignmentError`.
     AssignmentError,
     /// `sympy.utilities.codegen.CodeGenError`.
@@ -186,6 +186,11 @@ pub enum ErrorKind {
     NotHyperSeriesError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
+    /// `sympy.multipledispatch.dispatcher.MDNotImplementedError` (a
+    /// `NotImplementedError` subclass).
+    MDNotImplementedError,
+    /// `next()` of an iterator that is at its end.
+    StopIteration,
     /// `sympy.parsing.latex.errors.LaTeXParsingError`, a plain `Exception`
     /// subclass.
     LaTeXParsingError,
@@ -317,6 +322,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::NoShapeError => "NoShapeError",
             ErrorKind::ImportError => "ImportError",
             ErrorKind::QuantumError => "QuantumError",
             ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
@@ -393,6 +399,7 @@ impl ErrorKind {
             ErrorKind::SingularityError => "SingularityError",
             ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::PoleError => "PoleError",
+            ErrorKind::StopIteration => "StopIteration",
             ErrorKind::LaTeXParsingError => "LaTeXParsingError",
             ErrorKind::UnexpectedCharacters => "UnexpectedCharacters",
             ErrorKind::UnexpectedEOF => "UnexpectedEOF",
@@ -413,6 +420,10 @@ impl ErrorKind {
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
                     | (ErrorKind::ShapeError, ErrorKind::ValueError)
                     | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
+                    | (
+                        ErrorKind::MDNotImplementedError,
+                        ErrorKind::NotImplementedError | ErrorKind::RuntimeError
+                    )
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::CoeffExpValueError, ErrorKind::ValueError)
@@ -434,8 +445,7 @@ impl ErrorKind {
                     | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
                     | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
                     | (
-                        ErrorKind::PrintMethodNotImplementedError
-                            | ErrorKind::MDNotImplementedError,
+                        ErrorKind::PrintMethodNotImplementedError,
                         ErrorKind::NotImplementedError
                     )
                     | (

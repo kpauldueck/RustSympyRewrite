@@ -122,7 +122,6 @@
 //! - `trigonometric`: the trigonometric functions and their inverses;
 //! - `hyperbolic`: the hyperbolic functions and their inverses;
 //! - `integers`: `floor`, `ceiling`, `frac`;
-//! - `integers`: `floor`, `ceiling`;
 //! - `factorials`: `functions.combinatorial.factorials`;
 //! - `combnumbers`: `functions.combinatorial.numbers`;
 //! - `gamma`, `zeta`, `delta`, `tensor`, `chebyshev`: the classes of
@@ -160,6 +159,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, torf};
+use crate::codegen::cfunctions;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
@@ -1166,6 +1166,21 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Mod", "floor", core_mod::eval_rewrite_as_floor),
     (
+        "Tensor",
+        "Indexed",
+        crate::tensor::tensor::tensor_rewrite_indexed,
+    ),
+    (
+        "TensMul",
+        "Indexed",
+        crate::tensor::tensor::mul_rewrite_indexed,
+    ),
+    (
+        "TensAdd",
+        "Indexed",
+        crate::tensor::tensor::add_rewrite_indexed,
+    ),
+    (
         "Sum",
         "Product",
         crate::concrete::summations::rewrite_product,
@@ -1446,6 +1461,11 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("Expr", "complex", crate::expand::expr_eval_expand_complex),
     ("Mul", "mul", crate::expand::mul_eval_expand_mul),
     (
+        "TensMul",
+        "mul",
+        crate::tensor::tensor::eval_expand_mul_hints,
+    ),
+    (
         "Pow",
         "multinomial",
         crate::expand::pow_eval_expand_multinomial,
@@ -1477,6 +1497,15 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("DiracDelta", "diracdelta", delta::dirac_expand_diracdelta),
     ("zeta", "func", zeta::zeta_expand_func),
     ("harmonic", "func", combnumbers::harmonic_expand_func),
+    ("expm1", "func", cfunctions::expand_func),
+    ("log1p", "func", cfunctions::expand_func),
+    ("exp2", "func", cfunctions::expand_func),
+    ("log2", "func", cfunctions::expand_func),
+    ("fma", "func", cfunctions::expand_func),
+    ("log10", "func", cfunctions::expand_func),
+    ("Sqrt", "func", cfunctions::expand_func),
+    ("Cbrt", "func", cfunctions::expand_func),
+    ("hypot", "func", cfunctions::expand_func),
 ];
 
 type Registry<F> = RwLock<Vec<(&'static str, &'static str, F)>>;
@@ -1542,6 +1571,7 @@ pub fn default_eval_rewrite_as(
     let builtin = &[
         BUILTIN_REWRITES,
         trigonometric::REWRITES,
+        crate::codegen::REWRITES,
         hyperbolic::REWRITES,
         crate::stats::symbolic_probability::REWRITES,
         crate::rewrite_sums::REWRITES,

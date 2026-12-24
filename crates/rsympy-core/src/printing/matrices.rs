@@ -220,7 +220,11 @@ impl LatexPrinter {
 
     /// `_print_MatrixBase`.
     pub(crate) fn print_mat(&self, m: &Mat) -> String {
-        let out = self.print_matrix_contents(m);
+        self.delimited(self.print_matrix_contents(m))
+    }
+
+    /// What `mat_delim` puts around a matrix.
+    fn delimited(&self, out: String) -> String {
         let left = self.settings.mat_delim.as_str();
         let right = match left {
             "" => return out,
@@ -276,6 +280,9 @@ impl LatexPrinter {
                 self.print(e.arg(1)),
                 self.print(e.arg(2))
             ),
+            "_print_DFT" | "_print_IDFT" => {
+                format!(r"\text{{{}}}_{{{}}}", e.class_name(), e.arg(0))
+            }
             "_print_MatrixSlice" => {
                 let (rows, cols) = mex::shape(e.arg(0));
                 let slice = |x: &Expr, dim: &Expr| {

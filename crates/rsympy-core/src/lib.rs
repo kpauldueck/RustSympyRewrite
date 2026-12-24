@@ -35,9 +35,14 @@
 //! | [`relational`] | `core.relational`: `Eq`, `Lt`, ..., the fuzzy comparisons (`is_ge`, `is_eq`, ...) and Python's `<`, `<=`, ... |
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
+//! | [`algebras`] | `sympy.algebras`: `Quaternion` |
+//! | [`diffgeom`] | `sympy.diffgeom` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`discrete`] | `sympy.discrete` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
+//! | [`tensor`] | `sympy.tensor`: indexed objects |
+//! | [`discrete`] | `sympy.discrete` |
+//! | [`crypto`] | `sympy.crypto.crypto` |
 //! | [`random`] | `core.random`, and `core.numbers.comp` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
@@ -54,12 +59,14 @@
 
 pub mod accumbounds;
 pub mod add;
-pub(crate) mod arrayexpr;
+pub mod algebras;
 pub mod assume;
 pub mod assumptions;
 pub mod basic;
 pub mod binding;
 pub mod calculus;
+pub mod categories;
+pub mod codegen;
 pub mod combinatorics;
 mod comp;
 pub mod compare;
@@ -67,10 +74,12 @@ pub mod complexparts;
 pub mod concrete;
 pub mod construct;
 pub mod containers;
+pub mod crypto;
 pub mod cse;
 pub mod cse_diff;
 pub mod ctx;
 pub mod derivative;
+pub mod diffgeom;
 pub mod discrete;
 mod doit;
 pub mod epathtools;
@@ -89,6 +98,7 @@ mod generated_assumptions;
 mod generated_boolalg;
 mod generated_codeprinters;
 mod generated_compare;
+mod generated_crypto;
 mod generated_function;
 mod generated_hyperexpand;
 mod generated_mathml;
@@ -104,6 +114,7 @@ pub mod geometry;
 pub mod holonomic;
 pub mod integrals;
 pub mod kind;
+pub mod liealgebras;
 pub mod limit;
 pub mod linear;
 pub mod logic;
@@ -131,6 +142,7 @@ pub mod py;
 mod pyclasses;
 pub mod radsimp;
 pub mod random;
+pub mod rcall;
 pub mod relational;
 pub mod rewrite;
 pub mod rewrite_sums;
@@ -152,6 +164,7 @@ pub mod tensor;
 pub mod testing;
 pub mod traversal;
 pub mod trigsimp;
+pub mod unify;
 pub mod univariate;
 pub mod utilities;
 pub mod vector;
