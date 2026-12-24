@@ -231,6 +231,9 @@ pub(super) fn call_function(path: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `obj.name(*args)` where `name` is a method in its class.
 pub(super) fn call_method(obj: &Rc<Inst>, name: &str, mut args: Args) -> Obj {
+    if let super::instance::ObjClass::Python(_) = &obj.class {
+        return super::dispatch::method(&Obj::Inst(obj.clone()), name, args.pos, args.kw);
+    }
     args.name = name.to_string();
     let Some((owner, member)) = obj.class.lookup(name) else {
         // an attribute that holds a function
@@ -282,6 +285,12 @@ pub(crate) fn special(obj: &Rc<Inst>, name: &str, args: Vec<Obj>) -> Option<Obj>
     if owner.starts_with("builtins.") {
         return None;
     }
+    if name == "__str__"
+        && owner == "sympy.matrices.matrixbase.MatrixBase"
+        && let Some(m) = matrix_of(obj)
+    {
+        return Some(Obj::str(&crate::physics::pyval::V(m).str()));
+    }
     let mut args = arguments(name, args);
     Some(
         owner_area(owner)
@@ -295,6 +304,9 @@ pub(crate) fn special(obj: &Rc<Inst>, name: &str, args: Vec<Obj>) -> Option<Obj>
 
 /// `obj.name`.
 pub(crate) fn getattr(obj: &Rc<Inst>, name: &str) -> Obj {
+    if let super::instance::ObjClass::Python(_) = &obj.class {
+        return super::eval::getattr(&Obj::Inst(obj.clone()), name);
+    }
     let found = obj.class.lookup(name);
     if let Some((owner, member)) = found {
         match member {
@@ -368,6 +380,9 @@ pub(super) fn class_attribute(class: &Obj, path: &str, name: &str) -> Option<Obj
 
 /// `obj.name = value`.
 pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
+    if let super::instance::ObjClass::Python(_) = &obj.class {
+        return super::pyrun::classes::set_attribute(&Obj::Inst(obj.clone()), name, value);
+    }
     if let Some((owner, Member::Property)) = obj.class.lookup(name) {
         owner_area(owner)
             .and_then(|a| (a.set_property)(owner, name, obj, &value))
@@ -375,6 +390,63 @@ pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
         return;
     }
     obj.set(name, value);
+}
+
+// ---------------------------------------------------------------------------
+// what a class of Python code inherits from a class of the table
+
+/// The class of the table as the base of a class of Python code.
+pub(super) fn base_class(o: &Obj) -> Option<super::instance::ObjClass> {
+    let row = class_row(handled_class(o)?)?;
+    Some(super::instance::ObjClass::Known(row))
+}
+
+/// `super().name` for a member `name` of `base` and what is no method.
+pub(super) fn inherited(base: &super::instance::ObjClass, obj: &Rc<Inst>, name: &str) -> Obj {
+    let Some((owner, member)) = base.lookup(name) else {
+        not_ported(format!("the attribute {name} of a {}", base.name()))
+    };
+    match member {
+        Member::Property => owner_area(owner)
+            .and_then(|a| (a.property)(owner, name, obj))
+            .unwrap_or_else(|| missing(owner, name)),
+        Member::Slot => obj.attr(name),
+        Member::Field(_) => not_ported("a class derived from a named tuple"),
+        m => value(owner, name, m),
+    }
+}
+
+/// `super().name(*args)`.
+pub(super) fn call_inherited(
+    base: &super::instance::ObjClass,
+    obj: &Rc<Inst>,
+    name: &str,
+    mut args: Args,
+) -> Obj {
+    args.name = name.to_string();
+    match base.lookup(name) {
+        Some((owner, Member::Method)) => owner_area(owner)
+            .and_then(|a| (a.method)(owner, name, obj, &mut args))
+            .unwrap_or_else(|| missing(owner, name)),
+        Some((owner, _)) => missing(owner, name),
+        None => missing(base.name(), name),
+    }
+}
+
+/// `obj.name = value`, if `name` is a property of `base`.
+pub(super) fn set_inherited(
+    base: &super::instance::ObjClass,
+    obj: &Rc<Inst>,
+    name: &str,
+    value: &Obj,
+) -> bool {
+    let Some((owner, Member::Property)) = base.lookup(name) else {
+        return false;
+    };
+    owner_area(owner)
+        .and_then(|a| (a.set_property)(owner, name, obj, value))
+        .unwrap_or_else(|| missing(owner, &format!("{name} = ...")));
+    true
 }
 
 /// `type(obj)`.

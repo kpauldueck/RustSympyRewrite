@@ -96,6 +96,15 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
     if e.python().is_some() {
         return crate::parsing::pyrun::nodes::rebuild(e, args, None);
     }
+    if let Some(c) = crate::parsing::pyrun::class_nodes::class(e) {
+        let class = crate::parsing::pyrun::classes::object(&c);
+        let args = args.into_iter().map(Obj::Expr).collect();
+        return crate::parsing::eval::sympify_expr(&crate::parsing::eval::call(
+            &class,
+            args,
+            vec![],
+        ));
+    }
     if e.info().area
         && !crate::parsing::areas::in_core(e)
         && let Some(v) = crate::parsing::areas::construct(e.info().path, args.clone())
@@ -301,6 +310,11 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
         _ => None,
     };
     match (path, get("name")) {
+        ("sympy.physics.quantum.grover.OracleGateFunction", _) => {
+            let f = get("function").unwrap_or_else(|| unknown());
+            let id = crate::parsing::pyrun::class_nodes::keep(f);
+            Expr::make(C::OracleGateFunction, Data::Function(id), args)
+        }
         ("sympy.polys.rootoftools.RootSum", _) => {
             let (Some(p), Some(Obj::Expr(fun)), Some(Obj::Bool(auto))) =
                 (get("poly").and_then(poly), get("fun"), get("auto"))
@@ -361,6 +375,20 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             crate::physics::paulialgebra::remember(&e);
             e
         }
+        // (`elements` follow from the args)
+        ("sympy.core.containers.Dict", _) => {
+            let Some(Obj::Dict(d)) = get("_dict") else {
+                unknown()
+            };
+            let pair = |(k, v): &(Obj, Obj)| match (k, v) {
+                (Obj::Expr(k), Obj::Expr(v)) => {
+                    crate::containers::tuple(vec![k.clone(), v.clone()])
+                }
+                _ => unknown(),
+            };
+            let items = d.borrow().iter().map(pair).collect();
+            crate::containers::dict_in_order(args, items)
+        }
         _ => {
             let Some(cls) = crate::testing::class_by_path(path) else {
                 unknown()
@@ -386,11 +414,15 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 });
                 return if plain { e } else { unknown() };
             }
-            let attrs = attrs
+            let slots = attrs
                 .iter()
                 .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))
                 .collect();
-            Expr::make_with_attrs(cls, args, attrs)
+            let e = Expr::make_with_attrs(cls, args, slots);
+            if cls == C::DimensionSystem {
+                units::dimensions::remember_maps(&e, get);
+            }
+            e
         }
     }
 }

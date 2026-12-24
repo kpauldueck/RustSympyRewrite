@@ -568,6 +568,11 @@ pub fn with_sorted_terms<T>(f: impl FnOnce() -> T) -> T {
     r
 }
 
+/// Whether [`with_sorted_terms`] is at work: texts to compare by value.
+pub(crate) fn by_value() -> bool {
+    DICT_ORDER.get()
+}
+
 fn write_poly_elem(out: &mut String, p: &PolyElem) {
     out.push_str("PolyElement_(");
     write_ring(out, "PolyRing_", &p.ring);

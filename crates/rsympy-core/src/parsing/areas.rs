@@ -174,7 +174,6 @@ pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args>
     // Class.method(obj, ...) is obj.method(...)
     if let Obj::Entry(class) = obj
         && let Some(Obj::Expr(e)) = args.pos.first()
-        && e.info().area
         && crate::testing::class_by_path(class.target) == Some(e.cls())
         && e.has_own(name)
         && !name.starts_with("__")
@@ -302,6 +301,13 @@ pub(crate) fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         check(obj, name);
     }
     v
+}
+
+/// Whether an area's class defines `name` in its own way and the area gives
+/// no such attribute: a method, as a rule.
+pub(crate) fn may_be_method(obj: &Obj, name: &str) -> bool {
+    matches!(obj, Obj::Expr(e) if e.info().area && !in_core(e) && e.has_own(name))
+        && AREAS.iter().all(|a| (a.attribute)(obj, name).is_none())
 }
 
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {

@@ -1175,7 +1175,10 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
     if e.python().is_some() && e.is_a(Tag::Function) {
         return crate::functions::head_of(e).class_key();
     }
-    let n = if e.is_cls(C::Adjoint) || e.python().is_some() {
+    let n = if e.is_cls(C::Adjoint)
+        || e.python().is_some()
+        || matches!(e.data(), crate::expr::Data::Class(_))
+    {
         e.class_name()
     } else {
         n

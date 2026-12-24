@@ -148,7 +148,7 @@ fn theory(obj: &Rc<Inst>, name: &str, otherpoint: &V, outframe: &V, frame: &V) -
             let a1 = otherpoint.m("acc", args![outframe]);
             let a2 = acc(obj, frame);
             let (omega, alpha) = (omega(), alpha());
-            a2 + cross(&(2 * &omega), &v) + a1 + cross(&alpha, &dist) + turning(&omega)
+            a2 + 2 * cross(&omega, &v) + a1 + cross(&alpha, &dist) + turning(&omega)
         }
         _ => {
             let a = otherpoint.m("acc", args![outframe]);

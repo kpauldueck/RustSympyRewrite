@@ -234,6 +234,10 @@ fn own(e: &Expr, known: &HashMap<Expr, Expr>) -> Expr {
     {
         return e.clone();
     }
+    if e.is_cls(C::Dict) {
+        // (the table has the items in the order of its dict)
+        return crate::containers::dict(args);
+    }
     crate::construct::raw(e.cls(), args)
 }
 

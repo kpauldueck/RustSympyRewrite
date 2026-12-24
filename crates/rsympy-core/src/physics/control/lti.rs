@@ -983,7 +983,7 @@ fn cancel(x: V) -> V {
 }
 
 /// `self.simplify()`.
-fn simplify(x: &V) -> V {
+pub(super) fn simplify(x: &V) -> V {
     let e = x.expr();
     match e.cls() {
         C::TransferFunction | C::PIDController => {
@@ -1743,7 +1743,7 @@ pub(super) fn neg(e: &Expr) -> Option<Obj> {
             C::MIMOParallel => connect(C::MIMOParallel, args.iter().map(|a| -a).collect()),
             C::Feedback => feedback(-&args[0], -&args[1], &args[2].0),
             C::MIMOFeedback => mimo_feedback(-&args[0], -&args[1], &args[2].0),
-            C::TransferFunctionMatrix => map_elements(e, |x| -x),
+            C::TransferFunctionMatrix => to_tfm(&-&expr_mat(e), &var(&v(e))),
             C::StateSpace => ss(args[0].clone(), args[1].clone(), -&args[2], -&args[3]),
             _ => return None,
         }

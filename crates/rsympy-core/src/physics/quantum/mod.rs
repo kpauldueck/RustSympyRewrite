@@ -52,6 +52,7 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, basic_class, type_name};
 use crate::parsing::instance::Member;
 use crate::parsing::protocol::ObjectArea;
+use crate::parsing::pyrun::{PyObj, class_nodes};
 use crate::printing::latex::LatexPrinter;
 use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
@@ -166,6 +167,80 @@ fn split(path: &str) -> (Option<&'static Module>, &str) {
     (MODULES.iter().find(|m| m.name == module).copied(), name)
 }
 
+/// The class that Python code derives from one of SymPy's.
+type Derived = std::rc::Rc<crate::parsing::pyrun::PyClass>;
+
+thread_local! {
+    /// The class that the class method at work was called on, where Python
+    /// code derives it from the [`C`] that the ported code sees.
+    static DERIVED: std::cell::RefCell<Vec<Option<(C, Derived)>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Runs `f` for this class.
+fn within<T>(class: Option<(C, Derived)>, f: impl FnOnce() -> T) -> T {
+    struct Leave;
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            DERIVED.with(|d| d.borrow_mut().pop());
+        }
+    }
+    if class.is_none() && DERIVED.with(|d| d.borrow().is_empty()) {
+        return f();
+    }
+    DERIVED.with(|d| d.borrow_mut().push(class));
+    let _leave = Leave;
+    f()
+}
+
+/// The class derived from `cls` that is meant where the code says `cls`.
+pub(crate) fn derived(cls: C) -> Option<Derived> {
+    DERIVED.with(|d| match d.borrow().last() {
+        Some(Some((c, p))) if *c == cls => Some(p.clone()),
+        _ => None,
+    })
+}
+
+/// `type(e)` with the class of SymPy that it derives from, if Python code
+/// defines it.
+fn derived_of(e: &Expr) -> Option<(C, Derived)> {
+    Some((e.cls(), class_nodes::class(e)?))
+}
+
+/// Whether nodes of a class that Python code derives from `cls` are known.
+pub(crate) fn derivable(cls: C) -> bool {
+    matches!(
+        cls,
+        C::Operator
+            | C::HermitianOperator
+            | C::UnitaryOperator
+            | C::Ket
+            | C::Bra
+            | C::TimeDepKet
+            | C::TimeDepBra
+    )
+}
+
+/// `c(*args)` for a class that Python code derives from `cls`.
+pub(crate) fn construct_derived(cls: C, c: &Derived, a: &Args) -> Obj {
+    within(Some((cls, c.clone())), || {
+        Obj::Expr(qexpr::new_with(cls, a.pos.clone(), &a.kw))
+    })
+}
+
+/// `type(e)`.
+pub(crate) fn class_of(e: &Expr) -> Obj {
+    match class_nodes::class(e) {
+        Some(c) => crate::parsing::pyrun::classes::object(&c),
+        None => class_obj(e.cls()),
+    }
+}
+
+/// `hasattr(e, name)` for a method that the package or Python code defines.
+pub(crate) fn has(e: &Expr, name: &str) -> bool {
+    lookup(e.cls(), name).is_some() || class_nodes::own(e, name).is_some()
+}
+
 /// Where `name` is defined for objects of the class: `module.Class`, and
 /// what it is.
 pub(crate) fn lookup(cls: C, name: &str) -> Option<(&'static str, Member)> {
@@ -229,6 +304,18 @@ fn plain_value(m: Member) -> Option<Obj> {
 /// `e.name(*args, **options)` (`e.name` for a property or a class value) for
 /// a method defined in the package.
 pub(crate) fn call(e: &Expr, name: &str, pos: Vec<Obj>, options: &Options) -> Obj {
+    if let Some(own) = class_nodes::own(e, name) {
+        let v = class_nodes::attribute(e, name).expect("it has one");
+        let callable = match &own {
+            Obj::Lambda(_) => true,
+            Obj::Run(p) => !matches!(**p, PyObj::Property(_)),
+            _ => false,
+        };
+        return match callable {
+            true => crate::parsing::eval::call(&v, pos, options.clone()),
+            false => v,
+        };
+    }
     match lookup(e.cls(), name) {
         Some((owner, m)) => call_member(owner, m, name, e, &args(pos, options)),
         None => no_attribute(e.cls(), name),
@@ -240,9 +327,11 @@ fn call_member(owner: &'static str, m: Member, name: &str, e: &Expr, a: &Args) -
         return v;
     }
     let (module, class) = split(owner);
-    let v = module.and_then(|x| match m {
-        Member::Class | Member::Static => (x.class_method)(class, name, e.cls(), a),
-        _ => (x.method)(class, name, e, a),
+    let v = within(derived_of(e), || {
+        module.and_then(|x| match m {
+            Member::Class | Member::Static => (x.class_method)(class, name, e.cls(), a),
+            _ => (x.method)(class, name, e, a),
+        })
     });
     v.unwrap_or_else(|| not_ported(format!("{class}.{name}")))
 }
@@ -257,6 +346,12 @@ pub(crate) fn call_owner(owner: &str, name: &str, e: &Expr, a: &Args) -> Obj {
 
 /// `cls.name(*args)` for a class method.
 pub(crate) fn class_call(cls: C, name: &str, a: &Args) -> Obj {
+    if let Some(c) = derived(cls)
+        && c.own_or_inherited(name).is_some()
+    {
+        let class = crate::parsing::pyrun::classes::object(&c);
+        return dispatch::method(&class, name, a.pos.clone(), a.kw.clone());
+    }
     let Some((owner, _)) = lookup(cls, name) else {
         no_attribute(cls, name)
     };
@@ -272,9 +367,10 @@ pub(crate) fn construct_with(cls: C, a: &Args) -> Obj {
         not_ported(format!("calling {}", CLASSES[cls as usize].name))
     };
     let (module, class) = split(owner);
-    let v = module
-        .and_then(|x| (x.class_method)(class, "__new__", cls, a))
-        .unwrap_or_else(|| not_ported(format!("calling {}", CLASSES[cls as usize].name)));
+    let v = within(None, || {
+        module.and_then(|x| (x.class_method)(class, "__new__", cls, a))
+    })
+    .unwrap_or_else(|| not_ported(format!("calling {}", CLASSES[cls as usize].name)));
     // the only class of the package with an `__init__`
     if is_subclass(cls, "sympy.physics.quantum.operator.IdentityOperator") {
         operator::init_identity(a);
@@ -296,7 +392,7 @@ pub(crate) fn dispatch_method(e: &Expr, basename: &str, arg: &Obj, options: &Opt
         o => type_name(o),
     };
     let name = format!("{basename}_{of}");
-    if lookup(e.cls(), &name).is_some() {
+    if has(e, &name) {
         let result = call(e, &name, vec![arg.clone()], options);
         if !matches!(result, Obj::None) {
             return result;
@@ -584,6 +680,10 @@ fn hook_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             _ => {}
         }
     }
+    // (that of Function is left out of the table)
+    if e.is_cls(C::Wavefunction) && name == "is_commutative" {
+        return Some(Obj::Bool(false));
+    }
     let (owner, m) = lookup(e.cls(), name)?;
     match m {
         Member::Method | Member::Class | Member::Static => Some(Obj::Method(std::rc::Rc::new((
@@ -655,6 +755,15 @@ fn hook_call_object(obj: &Obj, a: Args) -> Result<Obj, Args> {
     }
 }
 
+/// The only `__str__` of the package.
+fn hook_text(e: &Expr, name: &str) -> Option<String> {
+    if !e.is_cls(C::GateIdentity) || name != "__str__" {
+        return None;
+    }
+    // str(self.circuit), the product of the gates
+    Some(crate::mul::mul(e.args().to_vec()).to_string())
+}
+
 fn hook_latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
     if e.is_cls(C::Dagger) {
         return Some(p.adjoint_latex(e, exp));
@@ -678,6 +787,7 @@ pub(crate) static AREA: Area = Area {
     call_object: hook_call_object,
     sympystr: |p, e| printed(e, "_sympystr", Printer::Str(p)),
     sympyrepr: |p, e| printed(e, "_sympyrepr", Printer::Repr(p)),
+    text: hook_text,
     latex: hook_latex,
     pretty: pretty::hook,
     ..Area::NONE

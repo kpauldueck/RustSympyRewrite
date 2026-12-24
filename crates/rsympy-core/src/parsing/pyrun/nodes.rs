@@ -113,7 +113,6 @@ fn node_class(c: &Rc<PyClass>) -> Option<C> {
         "sympy.core.function.Function" => C::FunctionBase,
         "sympy.core.function.DefinedFunction" => C::DefinedFunction,
         "sympy.core.symbol.Symbol" => C::Symbol,
-        "sympy.physics.quantum.operator.Operator" => C::Operator,
         t => derived::function_class(t)?,
     })
 }

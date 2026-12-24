@@ -82,7 +82,13 @@ pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
     let has = class_has(e.cls(), name);
     // (a WildFunction sets some of its attributes itself)
-    let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_');
+    let path = e.info().path;
+    let slots_only = path.starts_with("sympy.physics.control.") && name != "is_StateSpace_object"
+        || path.starts_with("sympy.physics.biomechanics.curve.")
+        || path.starts_with("sympy.physics.optics.medium.")
+        || path.starts_with("sympy.physics.quantum.")
+            && !matches!(name, "hilbert_space" | "function");
+    let known = (e.is_a(Tag::GeometryEntity) || slots_only) && !name.starts_with('_');
     if !has && e.info().area && !known {
         // (what its __init__ sets is not in the table)
         not_ported(format!("the attribute {name} of a {}", e.class_name()));

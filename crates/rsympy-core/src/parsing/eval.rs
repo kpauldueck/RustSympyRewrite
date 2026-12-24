@@ -302,6 +302,10 @@ impl<T: Names> Evaluator<'_, T> {
         };
         let func = match &of {
             None => Ok(self.eval(&func)),
+            // (called at once, it need not be known whether it is a method)
+            Some((obj, name)) if areas::may_be_method(obj, name) => {
+                Ok(Obj::Method(std::rc::Rc::new((obj.clone(), name.clone()))))
+            }
             Some((obj, name)) => match crate::error::catch(|| getattr(obj, name)) {
                 Err(e) if e.kind != ErrorKind::NotPortedYet => crate::error::reraise(e),
                 f => f,
@@ -1848,6 +1852,14 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         }
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
+        // (what is no method is not called either: the call says so)
+        Obj::Entry(e)
+            if basic_class(e).is_some_and(|c| {
+                crate::generated::CLASSES[c as usize].area && calls::class_has(c, name)
+            }) =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         _ => routes_gaps::class_attribute(obj, name)
             .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
     }

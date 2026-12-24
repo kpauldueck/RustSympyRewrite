@@ -1413,6 +1413,26 @@ impl Parser<'_> {
                 self.object(v)
             }
         };
+        if let ObjClass::Python(c) = &class
+            && pyrun::class_nodes::base(c).is_some()
+        {
+            // (`hilbert_space` and `nargs` follow from the class and args)
+            self.expect(b',');
+            self.attributes();
+            let args = crate::parsing::dispatch::iterate(&base);
+            let args = args
+                .into_iter()
+                .map(|a| match a {
+                    Obj::Expr(e) => e,
+                    o => not_ported(format!("{o:?} among the args of an expression")),
+                })
+                .collect();
+            let e = Obj::Expr(pyrun::class_nodes::node(c, args));
+            if first {
+                instance::set_decoded(n, e.clone());
+            }
+            return e;
+        }
         let inst = Inst::of_class(class, base.clone());
         if first {
             instance::set_decoded(n, Obj::Inst(inst.clone()));
@@ -1760,6 +1780,23 @@ fn write_expr(out: &mut String, e: &Expr) {
     if let Some(o) = crate::parsing::pyrun::nodes::object(e) {
         return instance::write(out, &o);
     }
+    if let Some(c) = pyrun::class_nodes::class(e) {
+        let attribute = match e.attr("hilbert_space") {
+            None if crate::physics::quantum::is_quantum(e) => "hilbert_space",
+            None => "nargs",
+            Some(_) => not_ported("writing an object with another Hilbert space"),
+        };
+        let v = match attribute {
+            "nargs" => {
+                let n = Obj::Int(Int::from(e.args().len() as i64));
+                crate::parsing::eval::call_global("FiniteSet", vec![n], vec![])
+            }
+            _ => Obj::Expr(crate::physics::quantum::qexpr::hilbert_space(e)),
+        };
+        let class = pyrun::classes::object(&c);
+        instance::write_node(out, identity(e), &class, e.args(), &[(attribute, v)]);
+        return;
+    }
     let name = match e.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
             out.push_str(&format!("Integer({})", e.p()));
@@ -1866,12 +1903,13 @@ fn write_expr(out: &mut String, e: &Expr) {
                     // its args alone do not rebuild it
                     let attrs: Vec<(&str, Obj)> =
                         attrs.iter().map(|(k, v)| (*k, v.to_obj())).collect();
-                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
+                    instance::write_expr_state(out, identity(e), e.info().path, e.args(), &attrs);
                 }
                 // (the recorder writes a node with its state if anything in it
                 // needs that)
                 _ if needs_state(e) => {
-                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+                    let attrs = state_of(e);
+                    instance::write_expr_state(out, identity(e), e.info().path, e.args(), &attrs);
                 }
                 _ => write_area_node(out, e),
             }
@@ -1886,7 +1924,7 @@ fn write_expr(out: &mut String, e: &Expr) {
                 ("fun", Obj::Expr(r.fun.clone())),
                 ("auto", Obj::Bool(false)),
             ];
-            instance::write_expr_state(out, e.address(), e.info().path, &[], &attrs);
+            instance::write_expr_state(out, identity(e), e.info().path, &[], &attrs);
             return;
         }
         C::GroebnerBasis
@@ -1898,7 +1936,7 @@ fn write_expr(out: &mut String, e: &Expr) {
                 ("_basis", Obj::tuple(basis)),
                 ("_options", Obj::Options(Rc::new(g.opt.clone()))),
             ];
-            instance::write_expr_state(out, e.address(), e.info().path, &[], &attrs);
+            instance::write_expr_state(out, identity(e), e.info().path, &[], &attrs);
             return;
         }
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
@@ -1972,12 +2010,40 @@ fn write_symbol_state(
         }
         X::Python(_) => unreachable!("written as the object that it stands for"),
     };
-    instance::write_expr_state(out, e.address(), path, &[], &attrs);
+    instance::write_expr_state(out, identity(e), path, &[], &attrs);
+}
+
+/// What tells the node apart from others: in texts that are compared, only
+/// what it holds.
+fn identity(e: &Expr) -> usize {
+    match polys::by_value() {
+        true => e.hash_value() as usize,
+        false => e.address(),
+    }
+}
+
+/// The slots of a node that the recorder writes with its state.
+fn state_of(e: &Expr) -> Vec<(&'static str, Obj)> {
+    use crate::physics::quantum;
+    if e.is_cls(C::OracleGateFunction) {
+        return vec![("function", quantum::grover::function_of(e))];
+    }
+    if quantum::is_quantum(e) && quantum::is_qexpr(e) {
+        let space = quantum::qexpr::hilbert_space(e);
+        return vec![("hilbert_space", Obj::Expr(space))];
+    }
+    vec![]
 }
 
 /// The recorder's `needs_state`: whether the args of `e`, or of something in
 /// it, do not rebuild it.
 fn needs_state(e: &Expr) -> bool {
+    if matches!(
+        e.data(),
+        crate::expr::Data::Class(_) | crate::expr::Data::Function(_)
+    ) {
+        return true;
+    }
     // (what their text leaves out, the recordings do too)
     let silent = matches!(
         e.cls(),
@@ -1991,6 +2057,7 @@ fn needs_state(e: &Expr) -> bool {
             | C::Dimension
             | C::PhysicalConstant
             | C::Prefix
+            | C::Dict
     );
     let attrs = e
         .attrs()
@@ -2011,7 +2078,7 @@ fn write_area_node(out: &mut String, e: &Expr) {
         .is_none_or(|a| a.iter().all(|x| x.0 == "hilbert_space"));
     if plain && e.args().iter().any(needs_state) {
         // the recorder's rule: no constructor text gives an equal object
-        instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+        instance::write_expr_state(out, identity(e), e.info().path, e.args(), &state_of(e));
         return;
     }
     if !crate::vector::given_by_args(e) {

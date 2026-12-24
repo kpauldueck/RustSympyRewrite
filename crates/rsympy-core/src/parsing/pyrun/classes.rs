@@ -15,14 +15,15 @@ use crate::parsing::ast::{self, Kind, N};
 use crate::parsing::calls;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error, type_name};
-use crate::parsing::instance::Instance;
+use crate::parsing::instance::{Instance, Member, class_row};
 use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
+use crate::parsing::protocol;
 use crate::parsing::pyobj::Obj;
 use crate::relational::CmpOp;
 
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
-use super::{derived, matrices, multidispatch, values};
+use super::{class_nodes, derived, matrices, multidispatch, values};
 
 /// A class made by a `class` statement.
 pub struct PyClass {
@@ -69,6 +70,12 @@ impl PyClass {
             .iter()
             .find(|(k, _)| k == name)
             .map(|(_, v)| v.clone())
+    }
+
+    /// The attribute, if this class or one that it derives from defines it in
+    /// Python code.
+    pub fn own_or_inherited(self: &Rc<Self>, name: &str) -> Option<Obj> {
+        own_attribute(self, name)
     }
 
     /// Whether objects of the class are `Basic`.
@@ -278,6 +285,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if e.target == NAMED_ARGS {
         return matches!(name, "_argnames" | "__getattr__");
     }
+    if let Some(base) = protocol::base_class(class) {
+        return base.lookup(name).is_some();
+    }
     // the classes without objects of their own: whether they derive from
     // Expr or only from Basic, and what they add to it
     let adds: Option<(bool, &[&str])> = match e.target {
@@ -412,7 +422,7 @@ pub(super) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
 }
 
 /// A class attribute as `obj.name` gives it.
-fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
+pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
     match &v {
         Obj::Lambda(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
         Obj::Run(p) => match &**p {
@@ -462,6 +472,18 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             Found::Own(v) => bound(v, o, &class),
             Found::Outside(b) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
             Found::Outside(_) if name == "__class__" => class,
+            Found::Outside(b) if let Some(base) = protocol::base_class(&b) => {
+                match base.lookup(name) {
+                    Some((_, Member::Method)) => {
+                        let method = Obj::Method(Rc::new((b, name.to_string())));
+                        Obj::Run(Rc::new(PyObj::Bound(method, o.clone())))
+                    }
+                    Some((_, Member::Static | Member::Class)) => {
+                        not_ported(format!("{}.{name} of a class derived from it", base.name()))
+                    }
+                    _ => protocol::inherited(&base, i, name),
+                }
+            }
             Found::Outside(_) if name == "args" && c.is_basic() => i.base(),
             Found::Outside(_) if name == "func" && c.is_basic() => class,
             Found::Outside(b) if let Some(v) = values::attribute(o, &b, name) => v,
@@ -482,6 +504,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         });
     }
     match o {
+        Obj::Expr(e) => match (class_nodes::class(e)?, name) {
+            (c, "__class__" | "func") => Some(object(&c)),
+            _ => class_nodes::attribute(e, name),
+        },
         Obj::Run(p) => Some(match &**p {
             PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
@@ -565,7 +591,7 @@ fn type_name_of_class(c: &Obj) -> String {
 }
 
 /// `o.name = v`.
-pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
+pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
     match o {
         Obj::Inst(i) if class_of(o).is_some() => {
             let c = class_of(o).expect("checked");
@@ -575,6 +601,12 @@ pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             );
             let property = matches!(find(&c, name, None), Found::Own(Obj::Run(p))
                 if matches!(*p, PyObj::Property(_)));
+            if let Found::Outside(b) = find(&c, name, None)
+                && let Some(base) = protocol::base_class(&b)
+                && protocol::set_inherited(&base, i, name, &v)
+            {
+                return;
+            }
             if !plain || property {
                 not_ported(format!(
                     "setting {name}, for which the class has its own code"
@@ -591,6 +623,7 @@ pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        o if let Some(i) = protocol::handles(o) => protocol::setattr(i, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)
@@ -633,6 +666,11 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     {
         return Ok(v);
     }
+    if let Obj::Expr(e) = o
+        && let Some(f) = class_nodes::attribute(e, name)
+    {
+        return Ok(eval::call(&f, args.pos, args.kw));
+    }
     if let Some(v) = multidispatch::method(o, name, &args) {
         return Ok(v);
     }
@@ -671,9 +709,12 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
         "builtins.object" => Obj::None,
+        // (object.__new__, as `find` finds no other in the table)
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
         }
+        // (object.__new__: what the class keeps in slots is set later)
+        _ if protocol::base_class(base).is_some() => Obj::None,
         t => not_ported(format!("{t}.__new__ for a class derived from it")),
     };
     Ok(Obj::Inst(Instance::of(class, base, vec![])))
@@ -713,6 +754,9 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
                     Obj::None
                 }
                 (b, name) if matrices::is_part(b) => matrices::call(name, me, args),
+                (b, name) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(b), me) => {
+                    protocol::call_inherited(&base, i, name, args)
+                }
                 (_, name) if derived::class_method(me, name, &args).is_some() => {
                     derived::class_method(me, name, &args).expect("checked")
                 }
@@ -738,7 +782,7 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
     let init = find(c, "__init__", None);
     let own_init = match &init {
         Found::Own(_) => true,
-        Found::Outside(b) => matrices::is_part(b),
+        Found::Outside(b) => matrices::is_part(b) || protocol::base_class(b).is_some(),
         Found::Nothing => false,
     };
     let made = match find(c, "__new__", None) {
@@ -771,6 +815,12 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
     match init {
         Found::Own(f) => drop(with_self(&f, &made, args)),
         Found::Outside(b) if matrices::is_part(&b) => drop(matrices::call("__init__", &made, args)),
+        Found::Outside(b) if let Some(base) = protocol::base_class(&b) => {
+            let Obj::Inst(i) = &made else {
+                unreachable!("checked by is_instance")
+            };
+            protocol::call_inherited(&base, i, "__init__", args);
+        }
         _ => {}
     }
     made
@@ -780,10 +830,14 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
 /// neither is.
 pub(super) fn known_instance(o: &Obj, class: &Obj) -> Option<bool> {
     let ours = matches!(class, Obj::Run(p) if p.class().is_some());
-    (ours || class_of(o).is_some()).then(|| is_instance(o, class))
+    let node = || matches!(o, Obj::Expr(e) if class_nodes::class(e).is_some());
+    (ours || class_of(o).is_some() || node()).then(|| is_instance(o, class))
 }
 
 fn is_instance(o: &Obj, class: &Obj) -> bool {
+    if let Obj::Expr(e) = o {
+        return class_nodes::class(e).is_some_and(|c| is_subclass(&c, class));
+    }
     class_of(o).is_some_and(|c| is_subclass(&c, class))
 }
 
@@ -867,6 +921,9 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
             }
             _ if x.target.starts_with("builtins.") && want.target.starts_with("sympy.") => false,
             _ if want.target.starts_with("builtins.") => false,
+            _ if let (Some(x), Some(_)) = (class_row(x.target), class_row(want.target)) => {
+                x.mro.contains(&want.target)
+            }
             _ => not_ported(format!("whether {} derives from {}", x.name, want.name)),
         }
     })
@@ -890,6 +947,15 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
             matrices::call(name, o, super::arguments(name, args))
         }
         Found::Outside(_) if let Some(v) = values::method(o, name, args.clone(), vec![]) => v,
+        Found::Outside(b) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(&b), o) => {
+            let mut a = super::arguments(name, args);
+            a.name = name.to_string();
+            let v = protocol::call_inherited(&base, i, name, a);
+            if protocol::is_not_implemented(&v) {
+                return None;
+            }
+            v
+        }
         Found::Outside(b) if let Some(v) = derived::special(o, &b, name, &args) => v?,
         Found::Outside(b) => not_ported(format!(
             "{}.{name} for an object of a class derived from it",

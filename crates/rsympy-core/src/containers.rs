@@ -8,7 +8,7 @@
 use crate::compare::ordered;
 use crate::construct::raw;
 use crate::error::{ErrorKind, raise};
-use crate::expr::Expr;
+use crate::expr::{AttrValue, Expr};
 use crate::generated::ClassId as C;
 use crate::numbers::py_eq;
 use crate::sets::range::slice_indices;
@@ -122,7 +122,9 @@ pub fn dict(args: Vec<Expr>) -> Expr {
     let items: Vec<Expr> = if let [d] = args.as_slice()
         && d.is_cls(C::Dict)
     {
-        d.args().to_vec()
+        // args.items()
+        let pairs = dict_items(d).into_iter();
+        pairs.map(|(k, v)| tuple(vec![k, v])).collect()
     } else {
         let has_len = |a: &Expr| match a.cls() {
             C::Tuple | C::FiniteSet | C::ProductSet => a.args().len(),
@@ -140,14 +142,33 @@ pub fn dict(args: Vec<Expr>) -> Expr {
         }
         args.iter().map(|a| tuple(a.args().to_vec())).collect()
     };
-    raw(C::Dict, ordered(items))
+    let args = ordered(items.clone());
+    dict_in_order(args, items)
+}
+
+/// The `Dict` with these sorted args whose `_dict` got `items` in this order.
+pub(crate) fn dict_in_order(args: Vec<Expr>, items: Vec<Expr>) -> Expr {
+    if args == items {
+        return raw(C::Dict, args);
+    }
+    let items = AttrValue::Tuple(items.into_iter().map(AttrValue::Expr).collect());
+    Expr::make_with_attrs(C::Dict, args, vec![("_dict", items)])
 }
 
 /// `self.items()`: the items, the last one for a repeated key.
 pub fn dict_items(d: &Expr) -> Vec<(Expr, Expr)> {
     let mut out: crate::py::PyDict<Expr, Expr> = crate::py::PyDict::new();
-    for i in d.args() {
-        out.insert(i.arg(0).clone(), i.arg(1).clone());
+    let mut add = |i: &Expr| out.insert(i.arg(0).clone(), i.arg(1).clone());
+    match d.attrs().and_then(|a| a.iter().find(|x| x.0 == "_dict")) {
+        Some((_, AttrValue::Tuple(items))) => items.iter().for_each(|i| match i {
+            AttrValue::Expr(i) => {
+                add(i);
+            }
+            _ => unreachable!("they are Tuples"),
+        }),
+        _ => d.args().iter().for_each(|i| {
+            add(i);
+        }),
     }
     out.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
 }
