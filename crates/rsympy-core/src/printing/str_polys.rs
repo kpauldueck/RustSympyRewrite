@@ -234,6 +234,9 @@ impl StrPrinter {
                     rows.join("\\\\\n")
                 )
             }
+            Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
+                self.print_obj(&obj_from_py(&m))
+            }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_sympystr", &print).unwrap_or_else(|| py::str(o))
@@ -403,6 +406,9 @@ impl LatexPrinter {
                 format!(r"{domain}\left[{}\right]", gens.join(", "))
             }
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
+            Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
+                self.print_obj(&obj_from_py(&m))
+            }
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_latex", &print)
@@ -579,6 +585,9 @@ impl PrettyPrinter {
                     .map(|r| r.iter().map(cell).collect())
                     .collect();
                 self.grid(&rows)
+            }
+            Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
+                self.print_obj(&obj_from_py(&m))
             }
             Obj::Inst(i) if handles(o).is_some() => {
                 protocol::pretty(i, self).unwrap_or_else(|| Pict::from(py::str(o)))

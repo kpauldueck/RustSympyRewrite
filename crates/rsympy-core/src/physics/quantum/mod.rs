@@ -61,6 +61,7 @@ pub(crate) mod anticommutator;
 pub(crate) mod boson;
 pub(crate) mod cartesian;
 pub(crate) mod cg;
+mod circuitplot;
 pub(crate) mod circuitutils;
 pub(crate) mod commutator;
 pub(crate) mod constants;
@@ -131,6 +132,7 @@ static MODULES: &[&Module] = &[
     &commutator::MODULE,
     &boson::MODULE,
     &cartesian::MODULE,
+    &circuitplot::MODULE,
     &constants::MODULE,
     &dagger::MODULE,
     &density::MODULE,

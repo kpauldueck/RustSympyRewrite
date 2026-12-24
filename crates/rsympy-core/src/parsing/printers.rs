@@ -13,6 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::generated::ClassId;
 use crate::generated_codeprinters::PRINT_NAMES;
 pub(crate) use crate::parsing::pyrun::PyClass;
 use crate::parsing::pyrun::classes;
@@ -754,6 +755,17 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
         obj_from_py(&expr.expect("required"))
     };
     match (name, p.engine()) {
+        ("_print_Pow", Engine::Str(e))
+            if args.pos.len() > 1 || args.kw.iter().any(|(k, _)| k == "rational") =>
+        {
+            let [expr, rational] = args.bind(["expr", "rational"], 1);
+            match expr {
+                Some(Obj::Expr(x)) if x.is_cls(ClassId::Pow) => {
+                    Obj::str(&e.print_Pow(&x, rational.is_some_and(|r| r.truthy())))
+                }
+                _ => not_ported("StrPrinter._print_Pow of no Pow"),
+            }
+        }
         ("doprint", Engine::Str(e)) => Obj::str(&e.print_obj(&expr(&mut args))),
         ("doprint", Engine::Repr(e)) => Obj::str(&e.print_obj(&expr(&mut args))),
         ("doprint", Engine::Pretty(e)) => Obj::str(&e.doprint(&expr(&mut args))),

@@ -275,6 +275,12 @@ fn symbology(path: &str, args: &mut Args) -> Option<Obj> {
             let [s] = args.bind(["line"], 1);
             int(pretty_symbology::line_width(&text(s)))
         }
+        "is_subscriptable_in_unicode" => {
+            let [s] = args.bind(["subscript"], 1);
+            // (the keys of `sub` of one character)
+            let known = |c: char| "aeioruvxhklmnpst0123456789+-=()".contains(c);
+            Obj::Bool(text(s).chars().all(known))
+        }
         "xstr" => {
             crate::ctx::warn_deprecated();
             match &args.pos[..] {

@@ -41,6 +41,8 @@ impl Expr {
                 "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
                 // Point.__len__
                 "Point" => !self.args().is_empty(),
+                // its dimension: the number of qubits
+                "QubitState" => !self.args().is_empty(),
                 // the product of the lengths, each of which may be missing
                 "ProductSet" => crate::sets::iter::len(self) != 0,
                 // 2**len(self.arg)

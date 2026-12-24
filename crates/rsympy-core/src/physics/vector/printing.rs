@@ -144,6 +144,14 @@ pub(crate) fn pretty(p: &PrettyPrinter, e: &Expr) -> Option<Pict> {
 /// The functions of the module.
 pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
     let text = match name {
+        "vprint" => {
+            let settings = str_settings(args);
+            let text = StrPrinter::vector(settings, false).print_obj(&printed(args));
+            if text != "None" {
+                crate::ctx::print_out(&text);
+            }
+            return Some(Obj::None);
+        }
         "vsprint" | "vsstrrepr" => {
             let settings = str_settings(args);
             StrPrinter::vector(settings, name == "vsstrrepr").print_obj(&printed(args))

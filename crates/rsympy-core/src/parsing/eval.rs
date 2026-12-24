@@ -2365,6 +2365,11 @@ pub fn application_class(o: &Obj) -> Option<C> {
 
 /// Calls a class or function of the namespace.
 fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
+    if e.target == "object:_PrintFunction" {
+        // `latex`, `sstr`, ...: objects that print, not functions
+        let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
+        return super::dispatch::call(&f, args.pos, args.kw);
+    }
     let mut args = match areas::call(e.target, args) {
         Ok(v) => return v,
         Err(args) => args,

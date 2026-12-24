@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
+use crate::generated::ClassId;
 use crate::printing::codeprinter::CodePrinter;
 use crate::printing::{obj_from_py, setting_from_py};
 
@@ -132,7 +133,7 @@ fn has_method(p: &PrinterObj, name: &str) -> bool {
         Some(x) => code.has_print_method(x),
         None => match name {
             "_get_comment" => code.language_name().is_some(),
-            "_module_format" => code.is_python(),
+            "_module_format" | "_hprint_Pow" => code.is_python(),
             _ => code_printer_members::has_method(&code, name),
         },
     }
@@ -244,6 +245,19 @@ fn call(p: &CodePrinter, name: &str, args: Args) -> Obj {
                     Obj::str(&p.format_module(&fqn, register))
                 }
                 o => not_ported(format!("_module_format of a {}", type_name(&o))),
+            }
+        }
+        "_hprint_Pow" => {
+            let [expr, rational, sqrt] = args.bind(["expr", "rational", "sqrt"], 1);
+            let rational = rational.is_some_and(|r| r.truthy());
+            match (expr, sqrt) {
+                (Some(Obj::Expr(e)), None) if e.is_cls(ClassId::Pow) => {
+                    Obj::str(&p.print_python_Pow(&e, rational, "math.sqrt"))
+                }
+                (Some(Obj::Expr(e)), Some(Obj::Str(sqrt))) if e.is_cls(ClassId::Pow) => {
+                    Obj::str(&p.print_python_Pow(&e, rational, &sqrt))
+                }
+                _ => not_ported("_hprint_Pow of these arguments"),
             }
         }
         "_get_comment" => {
