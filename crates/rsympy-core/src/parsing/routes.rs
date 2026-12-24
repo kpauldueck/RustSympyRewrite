@@ -2018,11 +2018,18 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let (sep, end) = (word("sep", " "), word("end", "\n"));
             args.take("flush");
+            let file = given(args.take("file"));
             args.no_more_keywords();
             let items: Vec<String> = (args.pos.iter())
                 .map(|o| super::pyrun::text(o, "str"))
                 .collect();
-            super::pyrun::print(&(items.join(&sep) + &end));
+            let text = items.join(&sep) + &end;
+            match &file {
+                None => super::pyrun::print(&text),
+                Some(f) => {
+                    dispatch::method(f, "write", vec![Obj::str(&text)], vec![]);
+                }
+            }
             Obj::None
         }
         "sorted" => {

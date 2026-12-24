@@ -2044,7 +2044,7 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
 
 /// The items of an object, taken one by one: a list that the loop's body
 /// changes gives what it then holds.
-fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
+pub(crate) fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
     match o {
         Obj::List(l) => {
             let (l, mut i) = (l.clone(), 0);

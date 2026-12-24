@@ -17,6 +17,7 @@ pub const STRING_IO: &str = "_io.StringIO";
 pub struct StringIO {
     text: RefCell<Vec<char>>,
     at: Cell<usize>,
+    closed: Cell<bool>,
 }
 
 impl StringIO {
@@ -24,6 +25,7 @@ impl StringIO {
         Obj::Py(Rc::new(StringIO {
             text: RefCell::new(text.chars().collect()),
             at: Cell::new(at),
+            closed: Cell::new(false),
         }))
     }
 
@@ -52,6 +54,18 @@ impl StringIO {
         let old_end = end.min(text.len());
         text.splice(at..old_end, new);
         self.at.set(end);
+    }
+
+    /// `f.read(size)`, or up to the end of the line for `readline`.
+    fn read_on(&self, size: Option<usize>, line: bool) -> String {
+        let text = self.text.borrow();
+        let rest = text.get(self.at.get()..).unwrap_or(&[]);
+        let mut n = size.unwrap_or(rest.len()).min(rest.len());
+        if line && let Some(i) = rest[..n].iter().position(|c| *c == '\n') {
+            n = i + 1;
+        }
+        self.at.set(self.at.get() + n);
+        rest[..n].iter().collect()
     }
 
     /// `f.getvalue()`.
@@ -83,7 +97,33 @@ impl PyObject for StringIO {
     }
 
     fn method(&self, name: &str, mut args: Args) -> Obj {
+        if name == "close" {
+            args.bind([], 0);
+            self.closed.set(true);
+            return Obj::None;
+        }
+        if self.closed.get() {
+            super::core::stdlib::closed();
+        }
         match name {
+            "read" | "readline" => {
+                let [size] = args.bind(["size"], 0);
+                let size = match size {
+                    None | Some(Obj::None) => None,
+                    // (a negative one reads all)
+                    Some(Obj::Int(n)) => n.as_i64().and_then(|n| usize::try_from(n).ok()),
+                    Some(_) => type_error("argument should be integer or None"),
+                };
+                Obj::str(&self.read_on(size, name == "readline"))
+            }
+            "seek" => match args.pos.as_slice() {
+                [Obj::Int(at)] if args.kw.is_empty() && !at.is_negative() => {
+                    let place = at.as_i64().and_then(|n| usize::try_from(n).ok());
+                    self.at.set(place.expect("a place in a text"));
+                    Obj::Int(at.clone())
+                }
+                _ => not_ported("StringIO.seek with these arguments"),
+            },
             "write" => {
                 let [s] = args.bind(["s"], 1);
                 let Some(Obj::Str(s)) = s else {
