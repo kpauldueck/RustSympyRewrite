@@ -583,7 +583,9 @@ impl Expr {
     /// that has its own version of the method or attribute `name`.
     pub fn has_own(&self, name: &str) -> bool {
         let info = self.info();
-        info.area && info.own.binary_search(&name).is_ok()
+        // (the methods of `Function` are the defaults of a `Head`)
+        let function = matches!(self.cls(), ClassId::FunctionBase | ClassId::DefinedFunction);
+        info.area && !function && info.own.binary_search(&name).is_ok()
     }
 
     /// Raises `NotPortedYet` if [`Expr::has_own`]: for core code about to

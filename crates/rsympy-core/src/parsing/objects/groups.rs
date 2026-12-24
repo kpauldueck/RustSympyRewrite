@@ -707,7 +707,8 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         "schreier_sims_random" => {
             let [base, gens, consec, rp] =
                 args.bind(["base", "gens", "consec_succ", "_random_prec"], 0);
-            let base = given(base).map(|b| usizes(&b)).unwrap_or_default();
+            let list = given(base);
+            let base = list.as_ref().map(usizes).unwrap_or_default();
             let gens = given(gens).map(|v| ps(&v));
             let rp = given(rp).map(|o| ps(&entry(&o, &Obj::str("g"))));
             let (b, s) = g.schreier_sims_random(
@@ -716,7 +717,15 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
                 given(consec).map_or(10, |c| small(&c)),
                 rp,
             );
-            Obj::tuple(vec![points(&b), ps_obj(&s)])
+            // (the base points are added to the list given)
+            let b = match (list, points(&b)) {
+                (Some(Obj::List(l)), Obj::List(all)) => {
+                    *l.borrow_mut() = all.borrow().clone();
+                    Obj::List(l)
+                }
+                (_, b) => b,
+            };
+            Obj::tuple(vec![b, ps_obj(&s)])
         }
         "baseswap" => {
             let [base, strong, pos, r, tr, orb, d] = args.bind(

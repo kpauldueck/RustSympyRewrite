@@ -1162,15 +1162,14 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.logic.boolalg.simplify_logic" => {
             let [e, form, deep, force, dontcare] =
                 args.bind(["expr", "form", "deep", "force", "dontcare"], 1);
-            if given(dontcare).is_some() {
-                not_ported("simplify_logic with dontcare");
-            }
+            let dontcare = given(dontcare).map(|d| sympified(Some(d)));
             let form = given(form).map(|f| string(&f, "a form"));
-            expr(boolalg::simplify_logic(
+            expr(boolalg::simplify_logic_dontcare(
                 &sympified(e),
                 form.as_deref(),
                 flag(deep, true),
                 flag(force, false),
+                dontcare.as_ref(),
             ))
         }
         "sympy.logic.boolalg.gateinputcount" => {
@@ -1441,7 +1440,8 @@ fn term_specs(o: &Obj) -> Vec<boolalg::TermSpec> {
                     .map(|(k, v)| (sympify_expr(k), small(v, "a bit")))
                     .collect(),
             ),
-            _ => not_ported("a minterm of this type"),
+            // _input_to_binlist
+            _ => type_error("A term list can only contain lists, ints or dicts."),
         })
         .collect()
 }

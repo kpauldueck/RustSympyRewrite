@@ -497,6 +497,15 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         let op = args.pos.remove(0);
         return eval::call(&op, args.pos, vec![]);
     }
+    if f.name == "tuple_wrapper.<locals>.wrap_tuples" {
+        // (sympy.core.containers)
+        for a in &mut args.pos {
+            if matches!(a, Obj::Tuple(_)) {
+                *a = Obj::Expr(eval::sympify_expr(a));
+            }
+        }
+        return eval::call(&get("method"), args.pos, args.kw);
+    }
     let x = match (args.pos.len(), args.kw.is_empty()) {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),

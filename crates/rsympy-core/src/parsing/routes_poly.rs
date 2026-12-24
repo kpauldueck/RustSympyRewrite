@@ -822,6 +822,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             pair(node(t), if same { int(1) } else { x(c) })
         }
         "copy" => x(e.clone()),
+        name if super::routes_core::has_method(e, name) => {
+            let v = super::routes_core::method(e, name, args);
+            v.unwrap_or_else(|_| not_ported(format!("the method Poly.{name}")))
+        }
         _ => not_ported(format!("the method Poly.{name}")),
     }
 }
