@@ -30,6 +30,8 @@ mod routes_calculus;
 mod routes_classes;
 mod routes_concrete;
 mod routes_cse;
+mod routes_crypto;
+mod routes_discrete;
 mod routes_domains;
 mod routes_gaps;
 mod routes_limits;

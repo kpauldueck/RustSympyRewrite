@@ -1,11 +1,11 @@
 //! `matrices/inverse.py`.
 
 use super::reductions::{ISZERO, SIMPLIFY};
-use super::{Mat, MatClass, non_invertible, simp, special};
+use super::{Mat, MatClass, non_invertible, non_square, simp, special};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
-use rsympy_num::Rational;
+use rsympy_num::{Int, Rational};
 
 fn not_square() -> ! {
     raise(
@@ -182,5 +182,38 @@ impl Mat {
                 format!("invalid pinv method '{method}'"),
             ),
         }
+    }
+
+    /// `inv_mod(m)`, where `None` is a modulus that is no integer. SymPy
+    /// inverts over `GF(m)`; the inverse is unique, so the adjugate over the
+    /// integers gives the same one.
+    pub fn inv_mod(&self, m: Option<&Int>) -> Mat {
+        if !self.is_square() {
+            non_square();
+        }
+        let Some(m) = m else {
+            raise(
+                ErrorKind::TypeError,
+                "inv_mod: modulus m must be an integer",
+            );
+        };
+        if !m.is_positive() {
+            raise(ErrorKind::ValueError, "modulus must be a positive integer");
+        }
+        if m.is_one() || self.is_empty() || !self.flat().iter().all(|e| e.is_Integer()) {
+            not_ported("inv_mod modulo 1, or of a matrix that is empty or not of integers");
+        }
+        let int = |e: &Expr| e.as_int().expect("integers make integers").clone();
+        let adjugate = self.adjugate("berkowitz");
+        let det = int(&self.det("berkowitz"));
+        let Ok(inverse) = rsympy_ntheory::invert(&det, m) else {
+            non_invertible();
+        };
+        // (dMi.to_Matrix() makes a Matrix for every class)
+        let (rows, cols) = self.shape();
+        Mat::from_fn(MatClass::Dense, rows, cols, |i, j| {
+            let x = &int(&adjugate.get(i, j)) * &inverse;
+            Expr::integer(x.py_mod(m).expect("a positive modulus"))
+        })
     }
 }
