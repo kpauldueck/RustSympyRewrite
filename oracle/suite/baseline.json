@@ -1437,7 +1437,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     47,
-    3223
+    3235
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -1552,8 +1552,8 @@
     364
   ],
   "polys/tests/test_densetools.py": [
-    36,
-    539
+    37,
+    540
   ],
   "polys/tests/test_dispersion.py": [
     1,
@@ -1616,8 +1616,8 @@
     491
   ],
   "polys/tests/test_polyclasses.py": [
-    19,
-    489
+    20,
+    490
   ],
   "polys/tests/test_polyfuncs.py": [
     5,
@@ -1636,8 +1636,8 @@
     1968
   ],
   "polys/tests/test_polytools.py": [
-    162,
-    5563
+    163,
+    5564
   ],
   "polys/tests/test_polyutils.py": [
     11,
@@ -1668,8 +1668,8 @@
     1061
   ],
   "polys/tests/test_rootoftools.py": [
-    31,
-    1030
+    32,
+    1031
   ],
   "polys/tests/test_solvers.py": [
     10,

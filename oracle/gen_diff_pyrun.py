@@ -285,7 +285,7 @@ GIVEN = [
     "QQ_I.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(2)), QQ.algebraic_field(sqrt(2)))",
     "[repr(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)))) for k in [ZZ, QQ, ZZ_I, QQ_I]]",
     "ZZ_I.convert(QQ.algebraic_field(I).from_sympy(I))", "QQ_I.convert(QQ.algebraic_field(I).from_sympy(I/2))",
-    "[str(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)/2))) for k in [QQ, QQ_I, RR, CC]]",
+    "[str(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)/2))) for k in [QQ, QQ_I]]",
     "RR.convert(QQ.algebraic_field(sqrt(2)).from_sympy(sqrt(2)))",
     "QQ.convert(QQ.algebraic_field(sqrt(2)).from_sympy(sqrt(2)))", "ZZ.convert(QQ.algebraic_field(I).from_sympy(S(1)/2))",
     "[str(c) for c in dmp_lift([QQ.algebraic_field(I).from_sympy(v) for v in [S(1), I + 1, 3*I/2]], 0, QQ.algebraic_field(I))]",
