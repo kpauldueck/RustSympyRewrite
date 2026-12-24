@@ -11,15 +11,18 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
+use crate::parsing::lambdify;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 use crate::parsing::utilities::textwrap;
 
-const MODULES: [&str; 8] = [
+const MODULES: [&str; 10] = [
+    "copy",
     "inspect",
     "io",
     "os",
     "os.path",
+    "pickle",
     "shutil",
     "tempfile",
     "textwrap",
@@ -35,6 +38,15 @@ struct Module(&'static str);
 pub(in crate::parsing) fn module(name: &str) -> Option<Obj> {
     let name = MODULES.into_iter().find(|m| *m == name)?;
     Some(Obj::Py(Rc::new(Module(name))))
+}
+
+/// `inspect.ismodule(o)`.
+pub(super) fn is_module(o: &Obj) -> bool {
+    match o {
+        Obj::Py(p) => p.as_any().is::<Module>(),
+        Obj::Entry(e) => lambdify::is_module(e.target),
+        _ => false,
+    }
 }
 
 impl PyObject for Module {

@@ -1,12 +1,18 @@
 //! `hasattr(o, name)`: what the classes of SymPy and of Python define
 //! ([`MEMBERS`]), and what an object has of its own.
 
-use crate::error::{ErrorKind, catch_kind, not_ported};
+use std::any::Any;
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
+use crate::error::{ErrorKind, catch, catch_kind, not_ported, reraise};
 use crate::expr::Expr;
 use crate::generated::{CLASSES, Tag};
 use crate::testing;
 
-use super::eval::{getattr, type_name};
+use super::dispatch;
+use super::eval::{getattr, py_eq, type_name};
+use super::ext::PyObject;
 use super::generated_members::MEMBERS;
 use super::namespace::NsKind;
 use super::pyobj::Obj;
@@ -18,11 +24,15 @@ fn row(path: &str) -> Option<Row> {
     Some(&MEMBERS[i])
 }
 
+const MARKS: [char; 3] = ['*', '+', '='];
+
 /// How a class defines a name.
 #[derive(Clone, Copy, PartialEq)]
 enum Found {
-    /// A method or a value: reading it cannot fail.
+    /// A method, or another value that can be called: reading it cannot fail.
     Plain,
+    /// A value that cannot be called.
+    Data,
     /// A property.
     Code,
     /// A `__slots__` attribute, which may not be set.
@@ -38,6 +48,7 @@ fn lookup(class: Row, name: &str) -> Option<Found> {
                 "" => Some(Found::Plain),
                 "*" => Some(Found::Code),
                 "+" => Some(Found::Slot),
+                "=" => Some(Found::Data),
                 _ => None,
             }
         })
@@ -56,7 +67,7 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
     (mro.filter(|r| {
         r.3.split(' ')
-            .any(|n| n.trim_end_matches(['*', '+']) == name)
+            .any(|n| n.trim_end_matches(MARKS) == name)
     }))
     .map(|r| r.0)
     .next()
@@ -71,8 +82,13 @@ pub(super) fn derives(a: &str, b: &str) -> Option<bool> {
     (plain(a) && plain(b)).then(|| a == b || mro.any(|m| m == y.0))
 }
 
+/// Whether the class `path` has `base` in its MRO.
+pub(super) fn inherits(path: &str, base: &str) -> bool {
+    row(path).is_some_and(|r| r.0 == base || r.2.iter().any(|i| MEMBERS[*i].0 == base))
+}
+
 /// The path of the object's class.
-fn path_of(o: &Obj) -> Option<String> {
+pub(super) fn path_of(o: &Obj) -> Option<String> {
     Some(match o {
         Obj::Expr(e) => CLASSES[e.cls() as usize].path.to_string(),
         Obj::Inst(i) => i.path().to_string(),
@@ -92,6 +108,8 @@ fn path_of(o: &Obj) -> Option<String> {
         Obj::Ring(_) => "sympy.polys.rings.PolyRing".to_string(),
         Obj::Field(_) => "sympy.polys.fields.FracField".to_string(),
         Obj::Dmp(_) => "sympy.polys.polyclasses.DMP_Python".to_string(),
+        Obj::Py(p) => p.class().to_string(),
+        Obj::Order(o) => order_path(o)?,
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => {
             "sympy.core.singleton.SingletonRegistry".to_string()
         }
@@ -148,7 +166,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
             _ => &MEMBERS[class.1],
         };
         return Some(match lookup(meta, name) {
-            Some(Found::Plain) => true,
+            Some(Found::Plain | Found::Data) => true,
             Some(_) => readable(o, name),
             None if matches!(o, Obj::UndefFunction(_)) => readable(o, name),
             None => false,
@@ -161,7 +179,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         _ => false,
     };
     Some(match lookup(class, name) {
-        Some(Found::Plain) => true,
+        Some(Found::Plain | Found::Data) => true,
         Some(_) if safe => true,
         Some(Found::Slot) if set => true,
         Some(_) => readable(o, name),
@@ -176,4 +194,185 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
 /// Whether a class of this path is in the tables.
 pub(super) fn is_class(path: &str) -> bool {
     row(path).is_some()
+}
+
+/// What a class holds under a name, where nothing is known but that it
+/// cannot be called.
+struct Held {
+    class: Obj,
+    name: String,
+}
+
+impl PyObject for Held {
+    fn class(&self) -> &'static str {
+        "builtins.object"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported(format!("the attribute {} of a class", self.name))
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        let same = matches!(other, Obj::Py(p) if p.as_any().downcast_ref::<Held>()
+            .is_some_and(|h| h.name == self.name && py_eq(&h.class, &self.class)));
+        same || not_ported(format!("comparing the attribute {} of a class", self.name))
+    }
+}
+
+fn held(class: Obj, name: &str) -> Obj {
+    let name = name.to_string();
+    Obj::Py(Rc::new(Held { class, name }))
+}
+
+/// Whether nothing is known of the object but that it cannot be called.
+pub(super) fn is_held(o: &Obj) -> bool {
+    matches!(o, Obj::Py(p) if p.as_any().is::<Held>())
+}
+
+/// The row of a class.
+fn class_of(o: &Obj) -> Option<Row> {
+    match o {
+        Obj::Entry(e) if e.kind == NsKind::Type => row(e.target),
+        Obj::UndefFunction(_) => row("sympy.core.function.AppliedUndef"),
+        _ => None,
+    }
+}
+
+/// Whether the class `o` has something under the name that cannot be called.
+fn value_of(o: &Obj, name: &str) -> bool {
+    let found = class_of(o).and_then(|row| lookup(row, name));
+    matches!(found, Some(Found::Data | Found::Code | Found::Slot))
+}
+
+/// What every object has.
+fn own(o: &Obj, name: &str) -> Option<Obj> {
+    let class = class_of(o);
+    match name {
+        "__class__" => Some(match (class, o) {
+            (_, Obj::UndefFunction(_)) => {
+                dispatch::object("sympy.core.function.UndefinedFunction", true)
+            }
+            (Some(row), _) => dispatch::object(MEMBERS[row.1].0, true),
+            (_, Obj::Inst(i)) => i.class(),
+            (_, Obj::Expr(e)) if let Some(f) = e.undef_data() => Obj::UndefFunction(f.clone()),
+            (_, Obj::Printer(p)) if p.python.is_some() => return None,
+            _ => dispatch::object(&path_of(o)?, true),
+        }),
+        "__dict__" if class.is_none() => {
+            if lookup(row(&path_of(o)?)?, name).is_none() {
+                return None;
+            }
+            instance_dict(o)
+        }
+        // (nothing here makes a weak reference to an object)
+        "__weakref__" if class.is_none() => {
+            lookup(row(&path_of(o)?)?, name).map(|_| Obj::None)
+        }
+        _ => None,
+    }
+}
+
+/// `o.__dict__`, where it is known.
+fn instance_dict(o: &Obj) -> Option<Obj> {
+    let held = match o {
+        Obj::Inst(i) => i.attributes(),
+        Obj::Matrix(_) => ["rows", "cols", "_rep"]
+            .map(|n| (n.to_string(), getattr(o, n)))
+            .to_vec(),
+        Obj::Expr(e) if e.is_a(Tag::Application) => {
+            vec![("nargs".to_string(), getattr(o, "nargs"))]
+        }
+        Obj::Expr(e) if PLAIN.iter().any(|p| inherits(e.info().path, p)) => vec![],
+        _ => return None,
+    };
+    Some(Obj::dict(
+        held.iter().map(|(k, v)| (Obj::str(k), v.clone())).collect(),
+    ))
+}
+
+/// Classes whose objects have a `__dict__` that stays empty.
+const PLAIN: [&str; 6] = [
+    "sympy.core.function.Derivative",
+    "sympy.geometry.entity.GeometryEntity",
+    "sympy.polys.polytools.PurePoly",
+    "sympy.series.limits.Limit",
+    "sympy.sets.sets.Interval",
+    "sympy.functions.elementary.piecewise.Piecewise",
+];
+
+fn order_path(o: &rsympy_poly::Order) -> Option<String> {
+    let class = match &*o.name() {
+        "lex" => "LexOrder",
+        "grlex" => "GradedLexOrder",
+        "grevlex" => "ReversedGradedLexOrder",
+        _ => return None,
+    };
+    Some(format!("sympy.polys.orderings.{class}"))
+}
+
+/// `getattr(o, name)`. Of an attribute that is not ported it says at least
+/// whose it is and whether it can be called.
+pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
+    if let Some(v) = own(o, name) {
+        return v;
+    }
+    let e = match catch(|| getattr(o, name)) {
+        // (a method is what a class seems to have under any name)
+        Ok(Obj::Method(_)) if value_of(o, name) => return held(o.clone(), name),
+        Ok(v) => return v,
+        Err(e) => e,
+    };
+    if e.kind != ErrorKind::NotPortedYet {
+        reraise(e)
+    }
+    let class = class_of(o);
+    let Some(row) = class.or_else(|| row(&path_of(o)?)) else {
+        reraise(e)
+    };
+    // (a property of the metaclass goes first)
+    if class.is_some() && lookup(&MEMBERS[row.1], name) == Some(Found::Code) {
+        return held(o.clone(), name);
+    }
+    match (lookup(row, name), owner(row.0, name)) {
+        (Some(Found::Plain), Some(_)) if class.is_none() => {
+            Obj::Method(Rc::new((o.clone(), name.to_string())))
+        }
+        (Some(Found::Plain), Some(c)) => dispatch::object(&format!("{c}.{name}"), false),
+        (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
+        (Some(_), Some(c)) if class.is_some() => held(dispatch::object(c, true), name),
+        _ => reraise(e),
+    }
+}
+
+/// `dir(o)`; `None` for an object of an unknown class.
+pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
+    let class = class_of(o);
+    let row = class.or_else(|| row(&path_of(o)?))?;
+    let mut names = BTreeSet::new();
+    for r in std::iter::once(row).chain(row.2.iter().map(|i| &MEMBERS[*i])) {
+        names.extend(r.3.split(' ').map(|n| n.trim_end_matches(MARKS)));
+    }
+    let mut names: BTreeSet<String> = names.into_iter().map(str::to_string).collect();
+    match o {
+        Obj::Printer(_) => return None,
+        // (`UndefinedFunction.__new__` gives the class these)
+        Obj::UndefFunction(f) => {
+            names.extend(["_kwargs", "name", "nargs"].map(str::to_string));
+            names.extend(f.attributes.iter().map(|(n, _)| n.to_string()));
+            names.extend(f.methods.iter().map(|(n, _)| n.to_string()));
+        }
+        _ if class.is_none() && let Some(Obj::Dict(d)) = instance_dict(o) => {
+            for (k, _) in &*d.borrow() {
+                if let Obj::Str(k) = k {
+                    names.insert(k.to_string());
+                }
+            }
+        }
+        _ => (),
+    }
+    Some(names.into_iter().collect())
 }

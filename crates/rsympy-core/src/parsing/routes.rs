@@ -1971,8 +1971,23 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let get = || super::dispatch::attribute(o, name);
                 Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
+            [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
+            [o @ (Obj::Entry(_) | Obj::Method(_) | Obj::Run(_)), Obj::Str(name)]
+                if &**name == "__call__" =>
+            {
+                Obj::Bool(o.callable())
+            }
+            [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
+                Obj::Bool(false)
+            }
             _ => not_ported("hasattr of this object"),
         },
+        "dir" if args.pos.len() == 1 => {
+            let o = one(&args);
+            let names = super::members::dir(&o);
+            let names = names.unwrap_or_else(|| not_ported(format!("dir() of a {}", type_name(&o))));
+            Obj::list(names.iter().map(|n| Obj::str(n)).collect())
+        }
         "sum" => {
             let [items, start] = args.bind(["iterable", "start"], 1);
             let items = dispatch::iterate(&items.expect("required"));

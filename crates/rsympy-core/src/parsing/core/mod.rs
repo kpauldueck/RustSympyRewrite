@@ -16,6 +16,7 @@ pub(super) mod mpctx;
 pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
+mod pickle;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
@@ -62,7 +63,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 16] = [
+    let parts: [Call; 17] = [
         args::call,
         assume::call,
         basics::call,
@@ -73,6 +74,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         misc::call,
         ntheory::call,
         odd::call,
+        pickle::call,
         registry::call,
         rules::call,
         sandbox::call,
