@@ -37,6 +37,11 @@ const SET_DUMMY: u64 = u64::MAX;
 /// `hash(k)` of a Python int: `|k| mod (2**61 - 1)` with the sign of `k`,
 /// and -2 for -1.
 fn py_int_hash(k: &rsympy_num::Int) -> u64 {
+    if let Some(small) = k.as_i64()
+        && small.unsigned_abs() < (1 << 61) - 1
+    {
+        return if small == -1 { -2i64 } else { small } as u64;
+    }
     let modulus = rsympy_num::Int::from((1u64 << 61) - 1);
     let h = k
         .abs()
@@ -88,6 +93,14 @@ impl PyIntSet {
     /// The slot holding `k`, or the first free slot of its probe sequence
     /// (`set_add_entry`'s search; the table always has a free slot).
     fn find(&self, k: &rsympy_num::Int, hash: u64) -> (usize, bool) {
+        let (j, found, _) = self.search(k, hash);
+        (j, found)
+    }
+
+    /// What [`Self::find`] gives, and the last dummy slot the search passed,
+    /// which `set_add_entry` uses again.
+    fn search(&self, k: &rsympy_num::Int, hash: u64) -> (usize, bool, Option<usize>) {
+        let mut dummy = None;
         let mask = self.table.len() - 1;
         let mut i = (hash as usize) & mask;
         let mut perturb = hash;
@@ -99,8 +112,9 @@ impl PyIntSet {
             };
             for j in i..=i + probes {
                 match &self.table[j] {
-                    None => return (j, false),
-                    Some((key, h)) if *h == hash && key == k => return (j, true),
+                    None => return (j, false, dummy),
+                    Some((_, SET_DUMMY)) => dummy = Some(j),
+                    Some((key, h)) if *h == hash && key == k => return (j, true, dummy),
                     Some(_) => {}
                 }
             }
@@ -126,8 +140,13 @@ impl PyIntSet {
     /// `s.add(k)` (`set_add_entry`).
     pub fn add(&mut self, k: rsympy_num::Int) {
         let hash = py_int_hash(&k);
-        let (j, found) = self.find(&k, hash);
+        let (j, found, dummy) = self.search(&k, hash);
         if found {
+            return;
+        }
+        if let Some(j) = dummy {
+            self.table[j] = Some((k, hash));
+            self.used += 1;
             return;
         }
         self.table[j] = Some((k, hash));
@@ -135,13 +154,12 @@ impl PyIntSet {
         self.used += 1;
         let mask = self.table.len() - 1;
         if self.fill * 5 >= mask * 3 {
-            let minused = if self.used > 50000 {
-                self.used * 2
-            } else {
-                self.used * 4
-            };
-            self.resize(minused);
+            self.resize(self.growth());
         }
+    }
+
+    fn growth(&self) -> usize {
+        self.used * if self.used > 50000 { 2 } else { 4 }
     }
 
     /// `set_table_resize`: the smallest power-of-two table `> minused`,
@@ -150,6 +168,9 @@ impl PyIntSet {
         let mut newsize = SET_MINSIZE;
         while newsize <= minused {
             newsize <<= 1;
+        }
+        if newsize == SET_MINSIZE && self.table.len() == newsize && self.fill == self.used {
+            return; // No dummies, so no point doing anything.
         }
         let old = std::mem::replace(&mut self.table, vec![None; newsize]);
         for (k, hash) in old.into_iter().flatten().filter(|(_, h)| *h != SET_DUMMY) {
@@ -222,6 +243,10 @@ impl PyIntSet {
             let mut out = self.copy();
             for k in other.iter() {
                 out.discard(k);
+            }
+            // If more than 1/4th are dummies, then resize them away.
+            if out.fill - out.used > (out.table.len() - 1) / 4 {
+                out.resize(out.growth());
             }
             return out;
         }

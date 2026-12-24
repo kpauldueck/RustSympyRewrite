@@ -11,7 +11,7 @@ use crate::parsing::instance::Instance;
 use crate::parsing::matobj::matrix;
 use crate::parsing::pyobj::Obj;
 use crate::tensor::array::expressions::editor::{ArgE, Editor, Index};
-use crate::tensor::array::{NDimArray, is_iterable};
+use crate::tensor::array::{Class, NDimArray, is_iterable};
 
 pub(super) const FLATTEN: &str = "sympy.tensor.array.arrayop.Flatten";
 pub(super) const EDITOR: &str =
@@ -328,7 +328,15 @@ fn next(i: &Instance) -> Option<Obj> {
     let Some(at) = at else {
         value_error("an index that is no number");
     };
-    let v = match (NDimArray::of(&o), &o) {
+    // (an array inside of the text of an object is read as an object)
+    let array = match &o {
+        Obj::Inst(i) if i.is(super::NDARRAY) => {
+            let args = i.args();
+            Some(NDimArray::new(Class::DENSE, args.first(), args.get(1)))
+        }
+        o => NDimArray::of(o),
+    };
+    let v = match (array, &o) {
         (Some(a), _) => a.flat(),
         (None, Obj::Tuple(_)) => dispatch::iterate(&o),
         _ if matrix(&o).is_some() => dispatch::iterate(&o),
