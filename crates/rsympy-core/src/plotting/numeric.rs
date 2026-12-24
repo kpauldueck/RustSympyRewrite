@@ -1546,7 +1546,7 @@ pub(crate) fn is_numerical(f: &Obj, args: &[Obj]) -> bool {
     let numpy = |o: &Obj| NdArray::read(o).is_some() || python_number(o).is_some();
     if let Obj::Lambda(l) = f {
         // (what it captured can only be numpy)
-        return l.numeric().is_some() && (!l.captured().is_empty() || args.iter().any(numpy));
+        return (!l.captured().is_empty() || args.iter().any(numpy)) && l.numeric().is_some();
     }
     matches!(f, Obj::Inst(i) if is_function(i.path())) || numpy_function(f).is_some()
 }
