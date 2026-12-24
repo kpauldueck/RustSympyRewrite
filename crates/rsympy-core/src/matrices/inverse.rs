@@ -1,6 +1,7 @@
 //! `matrices/inverse.py`.
 
 use super::domains::inv_dm;
+use super::determinant::IsZero;
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, simp, special};
 use crate::error::{ErrorKind, catch_any, raise};
@@ -17,6 +18,16 @@ fn not_square() -> ! {
 impl Mat {
     /// `self.inv(method, try_block_diag=...)`.
     pub fn inv(&self, method: Option<&str>, try_block_diag: bool) -> Mat {
+        self.inv_by(method, try_block_diag, None)
+    }
+
+    /// `self.inv(method, iszerofunc, try_block_diag)` for a function that
+    /// is not `_iszero`.
+    pub fn inv_with(&self, method: Option<&str>, try_block_diag: bool, iszero: IsZero) -> Mat {
+        self.inv_by(method, try_block_diag, Some(iszero))
+    }
+
+    fn inv_by(&self, method: Option<&str>, try_block_diag: bool, given: Option<IsZero>) -> Mat {
         if !self.is_square() {
             not_square();
         }
@@ -24,37 +35,38 @@ impl Mat {
             let blocks: Vec<Mat> = self
                 .get_diag_blocks()
                 .iter()
-                .map(|b| b.inv(method, false))
+                .map(|b| b.inv_by(method, false, given))
                 .collect();
             return special::block_diag(MatClass::Dense, &blocks);
         }
-        // (an `iszerofunc` other than SymPy's own is not ported)
+        // (`iszerofunc is _iszero` is asked for no method only)
         let dm = match method {
-            None => self.try_dm(false),
+            None if given.is_none() => self.try_dm(false),
             Some("DM" | "DMNC") => self.try_dm(true),
-            Some(_) => None,
+            _ => None,
         };
         if let Some(dm) = dm {
             return inv_dm(&dm, method != Some("DMNC")).convert(self.cls);
         }
+        let iszero = given.unwrap_or(ISZERO);
         let default = if self.cls.is_sparse() { "LDL" } else { "GE" };
         let rv = match method.unwrap_or(default) {
-            "GE" => self.inv_ge(),
-            "LU" => self.inv_lu(),
+            "GE" => self.inv_ge(iszero),
+            "LU" => self.inv_lu(iszero),
             "ADJ" => {
-                let d = self.verify_invertible();
+                let d = self.verify_invertible(iszero);
                 self.adjugate("berkowitz").scalar_div(&d)
             }
             "CH" => {
-                self.verify_invertible();
+                self.verify_invertible(iszero);
                 self.cholesky_solve(&self.eye_like())
             }
             "LDL" => {
-                self.verify_invertible();
+                self.verify_invertible(iszero);
                 self.ldl_solve(&self.eye_like())
             }
             "QR" => {
-                self.verify_invertible();
+                self.verify_invertible(iszero);
                 self.qr_solve(&self.eye_like())
             }
             "BLOCK" => self.inv_block(),
@@ -68,14 +80,14 @@ impl Mat {
     }
 
     /// `_verify_invertible(M)`: the determinant.
-    fn verify_invertible(&self) -> Expr {
+    fn verify_invertible(&self, iszero: IsZero) -> Expr {
         if !self.is_square() {
             not_square();
         }
         let d = self.det("berkowitz");
         let zero = simp::equals(&d, &s::zero()).unwrap_or_else(|| {
             let ok = self.rref(ISZERO, SIMPLIFY, true).0;
-            (0..ok.rows()).any(|j| ok.get(j, j).is_zero() == Some(true))
+            (0..ok.rows()).any(|j| iszero(&ok.get(j, j)) == Some(true))
         });
         if zero {
             non_invertible();
@@ -84,7 +96,7 @@ impl Mat {
     }
 
     /// `_inv_GE(M)`.
-    pub fn inv_ge(&self) -> Mat {
+    pub fn inv_ge(&self, iszero: IsZero) -> Mat {
         if !self.is_square() {
             not_square();
         }
@@ -93,20 +105,20 @@ impl Mat {
             MatClass::Dense,
             &[self.as_mutable(), special::eye(MatClass::Dense, n, n)],
         );
-        let red = big.rref(ISZERO, SIMPLIFY, true).0;
-        if (0..n).any(|j| red.get(j, j).is_zero() == Some(true)) {
+        let red = big.rref(iszero, SIMPLIFY, true).0;
+        if (0..n).any(|j| iszero(&red.get(j, j)) == Some(true)) {
             non_invertible();
         }
         red.block(0..n, n..2 * n)
     }
 
     /// `_inv_LU(M)`.
-    pub fn inv_lu(&self) -> Mat {
+    pub fn inv_lu(&self, iszero: IsZero) -> Mat {
         if !self.is_square() {
             not_square();
         }
         if !self.free_symbols().is_empty() {
-            self.verify_invertible();
+            self.verify_invertible(iszero);
         }
         self.lu_solve(&self.eye_like())
     }
@@ -192,7 +204,7 @@ impl Mat {
         }
         match method {
             "RD" => {
-                let (b, c) = self.rank_decomposition(ISZERO, SIMPLIFY);
+                let (b, c) = self.rank_decomposition();
                 let bp = b.pinv_full_rank();
                 c.pinv_full_rank().matmul(&bp)
             }

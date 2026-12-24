@@ -6,7 +6,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::expressions::{self as mex, blockmatrix, matmul};
-use crate::matrices::{Mat, MatClass, determinant};
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::ops;
 
@@ -178,7 +178,11 @@ fn build_banded(mut rows: Option<i64>, mut cols: Option<i64>, bands: Vec<(i64, O
 
 /// The functions of `sympy.matrices` that [`matobj`] and
 /// [`super::routes_matrices`] do not know.
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match super::matobj_more::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let Some(path) = target
         .strip_prefix("sympy.matrices.")
         .or_else(|| target.strip_prefix("sympy.core."))
@@ -256,27 +260,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 type_error("Incompatible classes");
             };
             return Ok(matobj::class_obj(a.cls.of(b.cls)));
-        }
-        "determinant._find_reasonable_pivot_naive" if args.pos.len() == 1 => {
-            let (z, f) = (args.take("iszerofunc"), args.take("simpfunc"));
-            let f = f.filter(|f| !matches!(f, Obj::None));
-            if !args.kw.is_empty() {
-                return Err(args);
-            }
-            let col = matrix(&args.pos[0])
-                .map(|m| m.flat())
-                .unwrap_or_else(|| not_ported("the pivot of what is no matrix"));
-            let z = matobj::zero_test(z);
-            let p = match f {
-                None => determinant::find_reasonable_pivot_naive(&col, &z),
-                f => determinant::find_reasonable_pivot_simp(&col, &z, &matobj::simpfunc(f)),
-            };
-            let new = p.newly_determined.iter();
-            let new = new.map(|(i, v)| Obj::tuple(vec![int(*i), Obj::Expr(v.clone())]));
-            let new = Obj::list(new.collect());
-            let (i, v) =
-                p.at.map_or((Obj::None, Obj::None), |(i, v)| (int(i), Obj::Expr(v)));
-            return Ok(Obj::tuple(vec![i, v, Obj::Bool(p.assumed_nonzero), new]));
         }
         "add.add" | "mul.mul" => {
             let given = args.take("evaluate").map(|v| v.truthy());

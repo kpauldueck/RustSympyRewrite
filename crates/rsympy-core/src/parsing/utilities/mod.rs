@@ -23,7 +23,7 @@ use super::dispatch;
 use super::eval::{self, Args, py_eq, type_error, type_name};
 use super::pyobj::{Obj, PyIter};
 
-use misc::as_int;
+pub(super) use misc::as_int;
 
 /// Calls `sympy.utilities.<target>`.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {

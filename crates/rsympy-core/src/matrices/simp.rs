@@ -1,5 +1,5 @@
 //! The simplifying steps of `matrices/utilities.py`. What needs the
-//! polynomial `cancel`, or all of `simplify`, raises `NotPortedYet` here.
+//! general `simplify` raises `NotPortedYet` here.
 
 use std::cell::Cell;
 
@@ -145,6 +145,7 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
     let mut simplified = expr2 != *expr;
     let mut expr = expr2;
     let (n, ratfunc) = count_ops_alg(&expr);
+    // empirically tested cutoff for expensive simplification
     if n >= 6 {
         if ratfunc {
             // cancel, without a look into what is no algebraic operation
@@ -174,7 +175,8 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
                     .is_some_and(|p| p.is_Pow() && p.arg(1).is_cls(C::NegativeOne))
         })
     {
-        let expr2 = crate::polys::rationaltools::together(&expr, false, false);
+        // very special case: x/(x-1) - 1/(x-1) -> 1
+        let expr2 = crate::polys::rationaltools::together(&expr, false, true);
         if count_ops_alg(&expr2).0 < n {
             expr = expr2;
             simplified = true;
@@ -193,6 +195,11 @@ pub fn dotprodsimp(expr: &Expr) -> Expr {
 thread_local! {
     /// `_dotprodsimp_state.state`.
     static STATE: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+/// `_dotprodsimp_state.state`.
+pub(crate) fn dotprodsimp_state() -> Option<bool> {
+    STATE.get()
 }
 
 /// `with dotprodsimp(x): f()`.

@@ -9,6 +9,7 @@ mod codegen;
 mod crypto;
 mod discrete;
 pub(crate) use discrete::linrec_coeffs;
+mod elliptic;
 mod fp;
 mod free;
 mod groups;
@@ -281,6 +282,7 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
         Obj::Expr(e) => return perm::call_perm(e, &args),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_call(i, &args),
         Obj::Inst(i) if fp::ours(i) => return fp::call_inst(i, &args),
+        Obj::Inst(i) if elliptic::ours(i) => return elliptic::call_inst(i, args),
         Obj::MadeClass(_) => return free::make(f, args),
         Obj::Inst(i) if lie::ours(i) => {
             if let Some(v) = lie::call_inst(i, &args) {
@@ -314,6 +316,7 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
             return logic::static_method(name, args);
         }
         _ if global(o).is_some() => nt::global_method(global(o).unwrap_or(""), name, args),
+        Obj::Inst(i) if elliptic::ours(i) => elliptic::method(i, name, args),
         Obj::Inst(i) if i.path().starts_with("sympy.ntheory.") => nt::method(i, name, args),
         Obj::Inst(i) if i.is(CYCLE) => perm::method(i, name, args),
         Obj::Inst(i) if i.path().starts_with("sympy.combinatorics.perm_groups.") => {
@@ -387,6 +390,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         && let Some(v) = match () {
             () if free::ours(i) => free::attribute(i, name),
             () if fp::ours(i) => fp::attribute(i, name),
+            () if elliptic::ours(i) => elliptic::attribute(i, name),
             () => None,
         }
     {
@@ -454,7 +458,7 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return perm::binop(op, a, b);
     }
-    if let Some(v) = free::binop(op, a, b) {
+    if let Some(v) = free::binop(op, a, b).or_else(|| elliptic::binop(op, a, b)) {
         return Some(v);
     }
     if let Some(v) = small::binop(op, a, b) {
@@ -486,6 +490,9 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     }
     if let Obj::Expr(e) = a {
         return perm::unary(op, e);
+    }
+    if let Some(v) = elliptic::unary(op, a) {
+        return v;
     }
     not_ported(format!("{op:?} of a {}", type_name(a)))
 }
@@ -604,6 +611,11 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
         && fp::ours(i)
     {
         return fp::contains(i, x);
+    }
+    if let Obj::Inst(i) = o
+        && elliptic::ours(i)
+    {
+        return elliptic::contains(i, x);
     }
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),

@@ -22,6 +22,7 @@ mod generated_objects;
 mod lexer;
 mod mateig;
 pub mod matobj;
+mod matobj_more;
 mod matrix_tools;
 mod poly_dense;
 mod polyobj;

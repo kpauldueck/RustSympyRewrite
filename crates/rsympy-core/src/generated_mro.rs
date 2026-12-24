@@ -24,6 +24,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // Symbol
     &["Dummy", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // Dummy
     &["Wild", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // Wild
+    &["DeferredVector", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "NotIterable", "object"], // DeferredVector
     &["Add", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // Add
     &["Mul", "Expr", "AssocOp", "Basic", "Printable", "EvalfMixin", "object"], // Mul
     &["Pow", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Pow
@@ -373,6 +374,31 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CompanionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CompanionMatrix
     &["DotProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DotProduct
     &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
+    &["DFT", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DFT
+    &["IDFT", "DFT", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IDFT
+    &["LofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LofLU
+    &["UofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofLU
+    &["LofCholesky", "LofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LofCholesky
+    &["UofCholesky", "UofLU", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofCholesky
+    &["QofQR", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QofQR
+    &["RofQR", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RofQR
+    &["EigenVectors", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EigenVectors
+    &["EigenValues", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // EigenValues
+    &["UofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UofSVD
+    &["SofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SofSVD
+    &["VofSVD", "Factorization", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // VofSVD
+    &["ArraySymbol", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArraySymbol
+    &["ArrayElement", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayElement
+    &["ZeroArray", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ZeroArray
+    &["OneArray", "_ArrayExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OneArray
+    &["ArrayTensorProduct", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayTensorProduct
+    &["ArrayAdd", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayAdd
+    &["PermuteDims", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // PermuteDims
+    &["ArrayDiagonal", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayDiagonal
+    &["ArrayElementwiseApplyFunc", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayElementwiseApplyFunc
+    &["ArrayContraction", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayContraction
+    &["Reshape", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // Reshape
+    &["ArrayDerivative", "Derivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ArrayDerivative
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
     &["Circle", "Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Circle

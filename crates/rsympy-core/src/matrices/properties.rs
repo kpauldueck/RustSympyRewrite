@@ -1,5 +1,6 @@
 //! What a matrix is asked about: `is_diagonal`, `is_symmetric`, norms, ...
 
+use super::determinant::{IsZero, Simp};
 use super::{Mat, py_sum, sdm, shape_error, simp};
 use crate::assume::fuzzy_and;
 use crate::basic::{self, Pattern};
@@ -86,10 +87,15 @@ impl Mat {
 
     /// `self.is_symmetric(simplify)`.
     pub fn is_symmetric(&self, simplify: bool) -> bool {
+        self.is_symmetric_with(&|e| simplified(e, simplify))
+    }
+
+    /// `self.is_symmetric(simpfunc)`.
+    pub fn is_symmetric_with(&self, simpfunc: Simp) -> bool {
         self.is_square()
             && self
                 .sub(&self.transpose())
-                .applyfunc(&mut |e| simplified(e, simplify))
+                .applyfunc(&mut |e| simpfunc(e))
                 .rep
                 .nnz()
                 == 0
@@ -97,12 +103,19 @@ impl Mat {
 
     /// `self.is_anti_symmetric(simplify)`.
     pub fn is_anti_symmetric(&self, simplify: bool) -> Option<bool> {
+        self.is_anti_symmetric_with(&|e| simplified(e, simplify))
+    }
+
+    /// `self.is_anti_symmetric(simpfunc)`.
+    pub fn is_anti_symmetric_with(&self, simpfunc: Simp) -> Option<bool> {
         if !self.is_square() {
             return Some(false);
         }
-        fuzzy_and(self.rep.items().map(|((i, j), _)| {
-            simplified(&ops::add(&self.get(i, j), &self.get(j, i)), simplify).is_zero()
-        }))
+        fuzzy_and(
+            self.rep
+                .items()
+                .map(|((i, j), _)| simpfunc(&ops::add(&self.get(i, j), &self.get(j, i))).is_zero()),
+        )
     }
 
     /// `self.is_hermitian`.
@@ -268,12 +281,12 @@ impl Mat {
     }
 
     /// `self.normalized()`.
-    pub fn normalized(&self) -> Mat {
+    pub fn normalized(&self, iszero: IsZero) -> Mat {
         if self.rows() != 1 && self.cols() != 1 {
             shape_error("A Matrix must be a vector to normalize.");
         }
         let norm = self.norm(Ord::None);
-        if norm.is_zero() == Some(true) {
+        if iszero(&norm) == Some(true) {
             return Mat::new(
                 self.cls,
                 self.rows(),

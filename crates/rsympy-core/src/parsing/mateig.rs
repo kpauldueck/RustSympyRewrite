@@ -19,10 +19,8 @@ use rsympy_num::Rational;
 use rsympy_poly::Dom as K;
 
 /// The methods.
-const METHODS: [&str; 27] = [
+const METHODS: [&str; 25] = [
     "analytic_func",
-    "bidiagonal_decomposition",
-    "bidiagonalize",
     "charpoly",
     "condition_number",
     "diagonalize",
@@ -272,19 +270,6 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
             };
             wrap(domains::inv_mod(m, &n))
         }
-        "bidiagonal_decomposition" | "bidiagonalize" => {
-            let [upper] = args.bind(["upper"], 0);
-            let upper = match upper {
-                None => true,
-                Some(Obj::Bool(b)) => b,
-                Some(_) => raise(ErrorKind::ValueError, "upper must be a boolean"),
-            };
-            if name == "bidiagonalize" {
-                wrap(m.bidiagonalize(upper))
-            } else {
-                Obj::tuple(m.bidiagonal_decomposition(upper).map(wrap).to_vec())
-            }
-        }
         "singular_values" => {
             none(&mut args);
             Obj::list(m.singular_values().into_iter().map(Obj::Expr).collect())
@@ -354,37 +339,23 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
 /// `M.name`, for the questions about definiteness.
 pub(super) fn attribute(m: &Mat, name: &str) -> Option<Obj> {
     Some(match name {
-        "is_positive_definite" => fuzzy(m.is_positive_definite()),
-        "is_positive_semidefinite" => fuzzy(m.is_positive_semidefinite()),
-        "is_negative_definite" => fuzzy(m.neg().is_positive_definite()),
-        "is_negative_semidefinite" => fuzzy(m.neg().is_positive_semidefinite()),
         "is_indefinite" => fuzzy(m.is_indefinite()),
         _ => return None,
     })
 }
 
-/// `_det_bareiss`, ... of `sympy.matrices.determinant` and
-/// `_is_positive_semidefinite_cholesky` of `sympy.matrices.eigen`, by what
-/// follows `_det_` or `_is_`.
-pub(super) fn private(name: &str, mut args: Args) -> Result<Obj, Args> {
-    let det: Option<fn(&Mat) -> Expr> = match name {
-        "bareiss" => Some(|m| m.det_bareiss(&crate::matrices::simp::is_zero_after_expand_mul)),
-        "berkowitz" => Some(Mat::det_berkowitz),
-        "bird" => Some(Mat::det_bird),
-        "laplace" => Some(Mat::det_laplace),
-        "LU" => Some(|m| m.det_lu(&crate::matrices::simp::iszero)),
-        "positive_semidefinite_cholesky" => None,
-        _ => return Err(args),
-    };
-    if args.pos.len() != 1 || !args.kw.is_empty() {
+/// `_det_bareiss(M, ...)`, ... of `sympy.matrices.determinant`, by what
+/// follows `_det_`.
+pub(super) fn determinant(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if !["bareiss", "berkowitz", "bird", "laplace", "LU"].contains(&name) {
         return Err(args);
     }
-    let [m] = args.bind(["M"], 1);
-    let m = matrix(&required(m)).unwrap_or_else(|| not_ported(format!("{name} of this object")));
-    Ok(match det {
-        Some(det) => Obj::Expr(det(&m)),
-        None => fuzzy(m.is_positive_semidefinite_cholesky()),
-    })
+    let Some(m) = args.pos.first().and_then(matrix) else {
+        return Err(args);
+    };
+    let o = args.pos.remove(0);
+    let name = format!("_eval_det_{}", name.to_lowercase());
+    Ok(super::matobj_more::method(&o, &m, &name, args))
 }
 
 /// The functions of `sympy.matrices.normalforms`.

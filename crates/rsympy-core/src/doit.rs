@@ -37,6 +37,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
     if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
         return crate::matrices::expressions::doit_with(e, hints);
     }
+    if crate::arrayexpr::is_codegen(e) {
+        return crate::arrayexpr::doit(e, hints);
+    }
     let deep = crate::derivative::is_deep(hints);
     match FUNCTION_INFO[e.cls() as usize].hooks[Hook::Doit as usize] {
         "Atom" => e.clone(),

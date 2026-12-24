@@ -111,36 +111,9 @@ pub fn find_reasonable_pivot(col: &[Expr], iszero: IsZero, simpfunc: Simp) -> Pi
     }
 }
 
-/// `_find_reasonable_pivot_naive(col, iszerofunc, simpfunc)` with a
-/// function: `id(a) != id(b)` is taken as `a != b`, as SymPy's caches make
-/// it.
-pub fn find_reasonable_pivot_simp(col: &[Expr], iszero: IsZero, simpfunc: Simp) -> Pivot {
-    let mut found = find_reasonable_pivot_naive(col, iszero);
-    if !found.assumed_nonzero {
-        return found;
-    }
-    for (i, x) in col.iter().enumerate() {
-        if iszero(x).is_some() {
-            continue;
-        }
-        let new = simpfunc(x);
-        if new != *x {
-            found.newly_determined.push((i, new.clone()));
-            if iszero(&new) == Some(false) {
-                return Pivot {
-                    at: Some((i, new)),
-                    assumed_nonzero: false,
-                    ..found
-                };
-            }
-        }
-    }
-    found
-}
-
-/// `_find_reasonable_pivot_naive(col, iszerofunc, None)`.
-pub fn find_reasonable_pivot_naive(col: &[Expr], iszero: IsZero) -> Pivot {
-    let mut first = None;
+/// `_find_reasonable_pivot_naive(col, iszerofunc, simpfunc)`.
+pub fn find_reasonable_pivot_naive(col: &[Expr], iszero: IsZero, simpfunc: Option<Simp>) -> Pivot {
+    let mut unknown: Vec<(usize, Expr)> = Vec::new();
     for (i, x) in col.iter().enumerate() {
         match iszero(x) {
             Some(false) => {
@@ -149,15 +122,50 @@ pub fn find_reasonable_pivot_naive(col: &[Expr], iszero: IsZero) -> Pivot {
                     ..Pivot::default()
                 };
             }
-            None if first.is_none() => first = Some((i, x.clone())),
+            None => unknown.push((i, x.clone())),
             _ => {}
         }
     }
+    let mut newly_determined = Vec::new();
+    for (i, x) in &unknown {
+        let Some(simpfunc) = simpfunc else {
+            break;
+        };
+        let simped = simpfunc(x);
+        // (`id(col_val) != id(tmp_col_val)`)
+        if simped != *x {
+            newly_determined.push((*i, simped.clone()));
+            if iszero(&simped) == Some(false) {
+                return Pivot {
+                    at: Some((*i, simped)),
+                    assumed_nonzero: false,
+                    newly_determined,
+                };
+            }
+        }
+    }
+    let first = unknown.into_iter().next();
     Pivot {
         assumed_nonzero: first.is_some(),
         at: first,
-        newly_determined: Vec::new(),
+        newly_determined,
     }
+}
+
+/// The `method` of `det`, in lower case, by its own name.
+pub fn det_method(lower: &str) -> &str {
+    let method = match lower {
+        "bareis" => "bareiss",
+        "det_lu" => "lu",
+        m => m,
+    };
+    if !["bareiss", "berkowitz", "lu", "domain-ge", "bird", "laplace"].contains(&method) {
+        raise(
+            ErrorKind::ValueError,
+            format!("Determinant method '{method}' unrecognized"),
+        );
+    }
+    method
 }
 
 impl Mat {
@@ -181,17 +189,7 @@ impl Mat {
     /// `self.det(method, iszerofunc)`.
     pub fn det_with(&self, method: &str, iszero: Option<IsZero>) -> Expr {
         let lower = method.to_lowercase();
-        let method = match lower.as_str() {
-            "bareis" => "bareiss",
-            "det_lu" => "lu",
-            m => m,
-        };
-        if !["bareiss", "berkowitz", "lu", "domain-ge", "bird", "laplace"].contains(&method) {
-            raise(
-                ErrorKind::ValueError,
-                format!("Determinant method '{method}' unrecognized"),
-            );
-        }
+        let method = det_method(&lower);
         if self.is_square() {
             match self.rows() {
                 0 => return s::one(),
@@ -222,9 +220,11 @@ impl Mat {
                 let b = self.extract(b, b);
                 match method {
                     "domain-ge" => b.det_dom(),
-                    "bareiss" => b.det_bareiss(iszero.unwrap_or(&simp::is_zero_after_expand_mul)),
+                    "bareiss" => {
+                        b.det_bareiss_with(iszero.unwrap_or(&simp::is_zero_after_expand_mul))
+                    }
                     "berkowitz" => b.det_berkowitz(),
-                    "lu" => b.det_lu(iszero.unwrap_or(&simp::iszero)),
+                    "lu" => b.det_lu_with(iszero.unwrap_or(&simp::iszero), None),
                     "bird" => b.det_bird(),
                     _ => b.det_laplace(),
                 }
@@ -239,8 +239,13 @@ impl Mat {
         }
     }
 
+    /// `_det_bareiss(M)`.
+    pub fn det_bareiss(&self) -> Expr {
+        self.det_bareiss_with(&simp::is_zero_after_expand_mul)
+    }
+
     /// `_det_bareiss(M, iszerofunc)`.
-    pub fn det_bareiss(&self, iszero: IsZero) -> Expr {
+    pub fn det_bareiss_with(&self, iszero: IsZero) -> Expr {
         fn bareiss(mat: &Mat, cumm: &Expr, iszero: IsZero) -> Expr {
             match mat.rows() {
                 0 => return s::one(),
@@ -309,14 +314,14 @@ impl Mat {
         ops::reflected::mul(&sign, &v.nth(v.len() - 1))
     }
 
-    /// `_det_LU(M, iszerofunc)`.
-    pub fn det_lu(&self, iszero: IsZero) -> Expr {
+    /// `_det_LU(M, iszerofunc, simpfunc)`.
+    pub fn det_lu_with(&self, iszero: IsZero, simpfunc: Option<Simp>) -> Expr {
         self.check_square();
         let n = self.rows();
         if n == 0 {
             return s::one();
         }
-        let (lu, swaps) = self.lu_simple(iszero, false);
+        let (lu, swaps) = self.lu_simple(iszero, simpfunc, false);
         if iszero(&lu.get(n - 1, n - 1)) == Some(true) {
             return s::zero();
         }
