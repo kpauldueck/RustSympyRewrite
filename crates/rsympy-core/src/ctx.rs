@@ -127,6 +127,7 @@ pub fn reset() {
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
     crate::compare::clear_sort_keys();
+    crate::functions::complexes::clear_parts();
     crate::assumptions::set_global_assumptions(Vec::new());
     crate::integrals::manual::reset();
 }

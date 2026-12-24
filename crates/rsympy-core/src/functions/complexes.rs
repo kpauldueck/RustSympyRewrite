@@ -7,10 +7,14 @@
 //! are not ported, nor are results that need `Piecewise`, `Heaviside` or
 //! `DiracDelta`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use crate::add::add;
 use crate::assume::{fuzzy_not, fuzzy_or};
 use crate::basic::{Pattern, SubsArgs, atoms, has};
 use crate::complexparts::RealImag;
+use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand::expand_mul;
 use crate::expr::Expr;
@@ -58,36 +62,39 @@ pub struct ReHead;
 /// The head of `im`.
 pub struct ImHead;
 
-type Parts = std::collections::HashMap<(Expr, bool), Option<Expr>>;
+/// An argument, whether of `im`, and the state `eval` can depend on.
+type PartKey = (Expr, bool, bool, bool);
 
 thread_local! {
-    /// SymPy's cache of `Function.__new__`, for `re` and `im`: they call
-    /// each other on the same arguments again and again.
-    static PARTS: std::cell::RefCell<Parts> = std::cell::RefCell::new(Parts::new());
+    static PARTS: RefCell<HashMap<PartKey, Option<Expr>>> = RefCell::new(HashMap::new());
 }
 
-/// Forgets the cached parts.
+/// How many values the cache holds before it starts anew.
+const PARTS_MAX: usize = 2000;
+
+/// `clear_cache()`, for the values of `re` and `im`.
 pub(crate) fn clear_parts() {
-    PARTS.with(|p| p.borrow_mut().clear());
+    PARTS.with(|c| c.borrow_mut().clear());
 }
 
-/// [`re_im_eval`], cached with the default settings.
+/// [`re_im_eval`] under the `@cacheit` of `Application.__new__`. The parts
+/// of nested sums and powers ask for each other again and again, so without
+/// the cache the work grows exponentially.
 fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
-    use crate::ctx::{distribute, evaluate, exp_is_pow};
-    if !evaluate() || !distribute() || exp_is_pow() {
+    if arg.is_Atom() || !ctx::evaluate() {
         return re_im_eval(arg, imag);
     }
-    let key = (arg.clone(), imag);
-    if let Some(v) = PARTS.with(|p| p.borrow().get(&key).cloned()) {
+    let key = (arg.clone(), imag, ctx::exp_is_pow(), ctx::distribute());
+    if let Some(v) = PARTS.with(|c| c.borrow().get(&key).cloned()) {
         return v;
     }
     let v = re_im_eval(arg, imag);
-    PARTS.with(|p| {
-        let mut p = p.borrow_mut();
-        if p.len() >= 4096 {
-            p.clear();
+    PARTS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= PARTS_MAX {
+            c.clear();
         }
-        p.insert(key, v.clone());
+        c.insert(key, v.clone());
     });
     v
 }
