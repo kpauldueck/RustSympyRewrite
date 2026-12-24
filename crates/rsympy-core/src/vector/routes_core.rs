@@ -518,6 +518,19 @@ fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             expr3(v)
         }
+        "transformation_from_parent_function" => {
+            none(&mut args);
+            let t = coordsys::transformation(this);
+            match t.cls() {
+                C::Str => {
+                    let at = NAMED.iter().position(|n| t.name() == Some(n));
+                    let at = at.expect("a known transformation") as i64;
+                    Closure::object(SYSTEMS, INVERSE, at, vec![])
+                }
+                C::Lambda => Obj::None,
+                _ => not_ported("CoordSys3D.transformation_from_parent_function"),
+            }
+        }
         "transformation_from_parent" => {
             none(&mut args);
             expr3(coordsys::transformation_from_parent(this))
@@ -847,6 +860,27 @@ fn directional_derivative(v: &Expr) -> Obj {
 
 const VECTOR: &str = "sympy.vector.vector";
 const DERIVATIVE: &str = "Vector.dot.<locals>.directional_derivative";
+
+const SYSTEMS: &str = "sympy.vector.coordsysrect";
+const INVERSE: &str = "CoordSys3D._set_inv_trans_equations.<locals>.<lambda>";
+/// The transformations with a name, in the order of the lambdas there.
+const NAMED: [&str; 3] = ["cartesian", "spherical", "cylindrical"];
+
+/// Calls what `transformation_from_parent_function` gives.
+pub(crate) fn call_inverse(f: &Closure, args: &Args) -> Option<Obj> {
+    if (f.module.as_str(), f.name.as_str()) != (SYSTEMS, INVERSE) || !args.kw.is_empty() {
+        return None;
+    }
+    let name = NAMED.get(usize::try_from(f.index).ok()?)?;
+    let [x, y, z] = args.pos.as_slice() else {
+        return None;
+    };
+    if *name == "cartesian" {
+        return Some(Obj::tuple(args.pos.clone()));
+    }
+    let xyz = [x, y, z].map(sympify_expr);
+    Some(expr3(coordsys::named_inverse(name, &xyz)))
+}
 
 pub(crate) fn call_closure(f: &Closure, field: &Obj) -> Option<Obj> {
     if (f.module.as_str(), f.name.as_str()) != (VECTOR, DERIVATIVE) {

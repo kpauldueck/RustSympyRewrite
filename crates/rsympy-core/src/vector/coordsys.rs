@@ -483,26 +483,26 @@ pub fn transformation_from_parent(this: &Expr) -> [Expr; 3] {
     transformation_from_parent_function(this, &base_scalars(p))
 }
 
+/// What `CoordSys3D._set_inv_trans_equations(name)` gives at `x, y, z`.
+pub fn named_inverse(name: &str, xyz: &[Expr; 3]) -> [Expr; 3] {
+    let [x, y, z] = xyz;
+    let atan2 = || call(C::Atan2, vec![y.clone(), x.clone()]);
+    match name {
+        "spherical" => {
+            let r = sqrt(&sum3(xyz.each_ref().map(square)));
+            let theta = call(C::Acos, vec![ops::div(z, &r)]);
+            [r, theta, atan2()]
+        }
+        "cylindrical" => [sqrt(&ops::add(&square(x), &square(y))), atan2(), z.clone()],
+        _ => xyz.clone(),
+    }
+}
+
 /// `self.transformation_from_parent_function()(x, y, z)`.
 pub fn transformation_from_parent_function(this: &Expr, xyz: &[Expr; 3]) -> [Expr; 3] {
     let t = transformation(this);
-    let [x, y, z] = xyz;
     match t.cls() {
-        // _set_inv_trans_equations
-        C::Str => {
-            let atan2 = || call(C::Atan2, vec![y.clone(), x.clone()]);
-            match t.name() {
-                Some("spherical") => {
-                    let r = sqrt(&sum3(xyz.each_ref().map(square)));
-                    let theta = call(C::Acos, vec![ops::div(z, &r)]);
-                    [r, theta, atan2()]
-                }
-                Some("cylindrical") => {
-                    [sqrt(&ops::add(&square(x), &square(y))), atan2(), z.clone()]
-                }
-                _ => xyz.clone(),
-            }
-        }
+        C::Str => named_inverse(t.name().expect("a Str"), xyz),
         C::Lambda | C::IdentityFunction => {
             raise(ErrorKind::TypeError, "'NoneType' object is not callable")
         }
