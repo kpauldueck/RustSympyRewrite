@@ -85,6 +85,9 @@ pub(super) fn hidden_class(name: &str) -> Option<Obj> {
         | "ComplexInfinity" | "ImaginaryUnit" | "Exp1" | "Pi" | "EulerGamma" | "Catalan"
         | "GoldenRatio" | "TribonacciConstant" => "sympy.core.numbers",
         "Str" => "sympy.core.symbol",
+        "Probability" | "Expectation" | "Variance" | "Covariance" | "Moment" | "CentralMoment" => {
+            "sympy.stats.symbolic_probability"
+        }
         "ExprCondPair" => "sympy.functions.elementary.piecewise",
         "IdentityFunction" => "sympy.functions.elementary.miscellaneous",
         "udivisor_sigma" => "sympy.functions.combinatorial.numbers",

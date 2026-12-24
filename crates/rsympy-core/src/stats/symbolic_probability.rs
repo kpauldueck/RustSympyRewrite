@@ -500,14 +500,15 @@ fn expectation_as_probability(_e: &Expr, args: &[Expr], _hints: &Hints) -> Optio
         crate::basic::xreplace(arg, &[(rv.clone(), symbol.clone())].into_iter().collect());
     let p = probability(&relational::equality(rv, &symbol), condition);
     let f = ops::mul(&replaced, &p);
-    let sup = if continuous {
-        sets::sup(&set)
+    // (rv.pspace.set.sup of a discrete space, whose domain has the same set)
+    let limits = crate::containers::tuple(vec![symbol, sets::inf(&set), sets::sup(&set)]);
+    Some(if continuous {
+        concrete::integral(&f, &[limits.into()])
+    } else if ps.is_cls(C::SingleDiscretePSpace) {
+        concrete::sum(&f, &[limits.into()])
     } else {
-        // rv.pspace.set.sup
-        not_ported("Expectation.rewrite(Probability) of a discrete variable")
-    };
-    let limits = crate::containers::tuple(vec![symbol, sets::inf(&set), sup]);
-    Some(concrete::integral(&f, &[limits.into()]))
+        not_ported("Expectation.rewrite(Probability) in this probability space")
+    })
 }
 
 fn variance_as_expectation(_e: &Expr, args: &[Expr], _hints: &Hints) -> Option<Expr> {

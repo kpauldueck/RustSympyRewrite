@@ -1221,7 +1221,7 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
 }
 
 /// `item in container`.
-fn contains(container: &Obj, item: &Obj) -> bool {
+pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     if let Some(v) = areas::contains(container, item) {
         return v;
     }
@@ -1939,6 +1939,12 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         "sympy.core.function.Lambda" => {
             let [sig, body] = args.bind(["signature", "expr"], 2);
             new_lambda(&sig.expect("required"), &body.expect("required"))
+        }
+        "sympy.core.containers.Tuple"
+            if matches!(args.kw.as_slice(), [(k, v)] if k == "sympify" && !v.truthy())
+                && args.pos.iter().all(|a| matches!(a, Obj::Expr(_))) =>
+        {
+            crate::containers::tuple(args.sympify())
         }
         "sympy.core.add.Add" | "sympy.core.mul.Mul" => {
             let evaluate = args.take("evaluate");

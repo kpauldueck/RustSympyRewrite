@@ -1,29 +1,70 @@
 //! What the evaluator sees of `stats::frv` and `stats::frv_types` (see
 //! `parsing::areas`).
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::parsing::areas::Area;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, sympify_expr, type_error};
+use crate::parsing::eval::{Args, contains, py_eq, sympify_expr, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, exprs, flag, sympified};
 
-use super::routes::{answer, dict_obj, item, symbol_arg, sympify_dict};
+use super::routes::{FINITE_DENSITY, answer, dict_obj, item, symbol_arg, sympify_dict};
 use super::rv::{self, Answer};
 use super::{frv, frv_types};
 
 pub(crate) static AREA: Area = Area {
     call,
     method,
-    attribute: |obj, name| attribute(obj.as_expr()?, name),
+    attribute: |obj, name| match finite_density(obj) {
+        Some(Obj::Dict(d)) if name == "dict" => {
+            Some(Obj::Dict(Rc::new(RefCell::new(d.borrow().clone()))))
+        }
+        Some(d) if ["items", "keys", "values", "get"].contains(&name) => {
+            Some(Obj::Method(Rc::new((d, name.to_string()))))
+        }
+        Some(_) => None,
+        None => attribute(obj.as_expr()?, name),
+    },
+    eq: |a, b| {
+        let (x, y) = (finite_density(a), finite_density(b));
+        if x.is_none() && y.is_none() {
+            return None;
+        }
+        let (x, y) = (
+            x.unwrap_or_else(|| a.clone()),
+            y.unwrap_or_else(|| b.clone()),
+        );
+        Some(py_eq(&x, &y))
+    },
+    call_object: |obj, mut args| {
+        let Some(d) = finite_density(obj) else {
+            return Err(args);
+        };
+        let [x] = args.bind(["item"], 1);
+        let x = expr(sympified(x));
+        Ok(if contains(&d, &x) {
+            dispatch::subscript(&d, &x)
+        } else {
+            Obj::Int(0.into())
+        })
+    },
     subscript: |obj, index| {
+        if let Some(d) = finite_density(obj) {
+            return Some(dispatch::subscript(&d, index));
+        }
         let d = distribution(obj)?;
         Some(dispatch::subscript(&dict(d), index))
     },
     contains: |obj, x| {
+        if let Some(d) = finite_density(obj) {
+            return Some(contains(&d, x));
+        }
         let e = obj.as_expr()?;
         if e.is_instance("sympy.stats.frv.FiniteDomain") {
             return Some(rv::domain_contains(e, &item(x)));
@@ -35,6 +76,9 @@ pub(crate) static AREA: Area = Area {
         })
     },
     iterate: |obj| {
+        if let Some(d) = finite_density(obj) {
+            return Some(dispatch::iterate(&d));
+        }
         let e = obj.as_expr()?;
         if e.is_instance("sympy.stats.frv.FiniteDomain") {
             not_ported("the items of a finite domain: frozensets");
@@ -43,6 +87,14 @@ pub(crate) static AREA: Area = Area {
     },
     ..Area::NONE
 };
+
+/// The dict that a `FiniteDensity` is.
+fn finite_density(obj: &Obj) -> Option<Obj> {
+    match obj {
+        Obj::Inst(i) if i.is(FINITE_DENSITY) => Some(i.base()),
+        _ => None,
+    }
+}
 
 /// A SingleFiniteDistribution.
 fn distribution(obj: &Obj) -> Option<&Expr> {
@@ -164,7 +216,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 fn pmf_arg(d: &Expr, x: &Obj) -> Expr {
     match x {
         Obj::Expr(_) | Obj::Int(_) | Obj::Float(_) => sympify_expr(x),
-        Obj::UndefFunction(_)
+        Obj::UndefFunction(_) | Obj::Matrix(_)
             if matches!(
                 d.cls(),
                 C::DieDistribution
@@ -183,6 +235,9 @@ fn pmf_arg(d: &Expr, x: &Obj) -> Expr {
 }
 
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(d) = finite_density(obj) {
+        return Ok(dispatch::method(&d, name, args.pos, args.kw));
+    }
     let Some(d) = distribution(obj) else {
         if let Some(e) = obj.as_expr()
             && e.is_cls(C::SingleFinitePSpace)
