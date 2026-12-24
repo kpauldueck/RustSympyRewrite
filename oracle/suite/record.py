@@ -19,6 +19,7 @@ it. What SymPy does inside is not recorded, and neither is plain Python glue
 
 import argparse
 import ast
+import enum
 import gc
 import gzip
 import hashlib
@@ -156,12 +157,15 @@ class Recorder:
         t = type(v)
         r = self.types.get(t)
         if r is None:
-            r = (t.__module__ or "").split(".")[0] == "sympy"
+            r = (t.__module__ or "").split(".")[0] == "sympy" and not (
+                issubclass(t, enum.Enum) and codec.is_test_module(t.__module__))
             self.types[t] = r
         if r:
             return True
         if isinstance(v, (type, types.FunctionType)):
             mod = getattr(v, "__module__", None) or ""
+            if isinstance(v, enum.EnumType) and codec.is_test_module(mod):
+                return False  # (nothing of SymPy's is in it)
             return mod.startswith("sympy.") and not mod.startswith("sympy.testing") \
                 and not (codec.is_test_module(mod) and isinstance(v, types.FunctionType))
         return False
@@ -260,7 +264,7 @@ class Recorder:
                         after = c.encode(mutates)
                         if after != before:
                             ev["m"] = after
-                    changed = codec.changed_arguments(c, ev, args)
+                    changed = codec.changed_arguments(c, ev, args, kwargs)
                     if changed:
                         ev["ma"] = changed
                 except codec.Unencodable as exc:

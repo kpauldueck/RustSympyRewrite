@@ -1850,8 +1850,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Entry(e) if super::printers::class_attribute(e.target, name).is_some() => {
             super::printers::class_attribute(e.target, name).expect("just found")
         }
-        Obj::Printer(p) => super::printers::instance_attribute(p, name)
-            .unwrap_or_else(|| super::printers::base_attribute(p, name)),
+        Obj::Printer(p) => super::printers::attribute(p, name),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         // (what is no method is not called either: the call says so)

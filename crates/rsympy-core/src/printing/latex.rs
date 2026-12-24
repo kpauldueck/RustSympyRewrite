@@ -565,6 +565,9 @@ impl LatexPrinter {
                     self.print(&set)
                 ),
             },
+            "_print_DFT" | "_print_IDFT" => {
+                format!(r"\text{{{}}}_{{{}}}", e.class_name(), e.arg(0))
+            }
             "_print_Expectation" => {
                 format!(r"\operatorname{{E}}\left[{}\right]", self.print(e.arg(0)))
             }

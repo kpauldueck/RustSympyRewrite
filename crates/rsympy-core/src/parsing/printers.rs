@@ -23,6 +23,7 @@ use crate::printing::repr::{ReprPrinter, ReprSettings};
 use crate::printing::str::StrPrinter;
 use crate::printing::{Obj as P, obj_from_py, setting_from_py};
 
+use super::code_printers;
 use super::dispatch;
 use super::eval::{Args, type_name};
 use super::instance::{Member, ObjClass, class_row};
@@ -306,8 +307,25 @@ fn check_class(class: &str, c: &Rc<PyClass>) {
     }
 }
 
+/// Whether `p` is a code printer that no Python code is part of:
+/// [`code_printers`] answers for it.
+fn is_plain_code(p: &PrinterObj) -> bool {
+    p.python.is_none() && is_code(p.class) && p.running.borrow().is_none()
+}
+
+/// `p.name`.
+pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
+    if is_plain_code(p) {
+        return code_printers::attribute(p, name);
+    }
+    instance_attribute(p, name).unwrap_or_else(|| base_attribute(p, name))
+}
+
 /// `target(settings)` for the class of a printer.
 pub(super) fn new(target: &str, mut args: Args) -> Obj {
+    if is_code(target) {
+        return super::routes_printing::new_printer(target, args);
+    }
     let [settings] = args.bind(["settings"], 0);
     let Obj::Entry(entry) = dispatch::object(target, true) else {
         unreachable!("a class outside the namespace")
@@ -469,6 +487,15 @@ impl PrinterObj {
             level: Cell::new(0),
             attributes: RefCell::default(),
             running: RefCell::default(),
+            // defaultdict(set)
+            modules: Obj::Inst(super::instance::Instance::new(
+                "collections.defaultdict",
+                Obj::Dict(Rc::default()),
+                vec![("default_factory", dispatch::object("builtins.set", true))],
+            )),
+            reserved: RefCell::default(),
+            printed: Cell::new(false),
+            inside: Cell::new(false),
         })
     }
 
@@ -510,14 +537,6 @@ impl PrinterObj {
         match &self.python {
             Some(c) => c.name.clone(),
             None => short(self.class).to_string(),
-        }
-    }
-
-    fn set(&self, name: &str, v: Obj) {
-        let mut all = self.attributes.borrow_mut();
-        match all.iter_mut().find(|(k, _)| k == name) {
-            Some(x) => x.1 = v,
-            None => all.push((name.to_string(), v)),
         }
     }
 
@@ -661,6 +680,9 @@ fn print(p: &Rc<PrinterObj>, o: &Obj) -> Obj {
 pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
     if p.class == LATEX && p.python.is_none() && p.settings().is_empty() {
         return super::pyrun::nodes::latex_printed(name, &args);
+    }
+    if is_plain_code(p) {
+        return code_printers::method(&Obj::Printer(p.clone()), name, args);
     }
     match name {
         "__init__" => {
@@ -855,6 +877,9 @@ pub(super) fn class_has(class: &Obj, name: &str) -> bool {
 
 /// `self.name = v`.
 pub(super) fn set_attribute(p: &Rc<PrinterObj>, name: &str, v: Obj) {
+    if is_plain_code(p) {
+        return super::code_printer_members::set_attribute(p, name, v);
+    }
     let free = !class_has(&dispatch::object(p.class, true), name)
         && (!is_code(p.class) || p.python.is_some());
     match (name, &v) {

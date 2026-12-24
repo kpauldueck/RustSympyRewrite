@@ -279,6 +279,7 @@ fn decode_value(j: &Json) -> Obj {
                         "Keys_(",
                         "Values_(",
                         "ItemsView_(",
+                        "Callable_(",
                     ]
                     .iter()
                     .any(|p| text.starts_with(p)) =>
@@ -297,7 +298,12 @@ const MPMATH_PI: &str = "mpf_((0, 884279719003555, -48, 50))";
 /// The dict that the attribute `name` of an object is, in the object's text.
 fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     let mark = format!("'{name}': {{");
-    let start = text.find(&mark)? + mark.len() - 1;
+    dict_from(&text[text.find(&mark)? + mark.len() - 1..])
+}
+
+/// The first dict in the text.
+fn dict_from(text: &str) -> Option<&str> {
+    let start = text.find('{')?;
     let (mut depth, mut quote, mut escaped) = (0, None, false);
     let end = text[start..].char_indices().find_map(|(i, c)| {
         match (quote, c) {
@@ -339,8 +345,8 @@ fn python_class(text: &str) -> Option<&str> {
     Some(&text[start..end])
 }
 
-/// A recorded code printer, by its settings: what else it holds follows from
-/// them, or (`module_imports`) does not change what it prints.
+/// A recorded code printer, by its settings and what printing has changed:
+/// what else it holds follows from the settings.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
     let text = v[1].as_str().expect("text");
@@ -398,6 +404,30 @@ fn printer(v: &Json) -> Option<Obj> {
         let pair = |(k, v): &(Obj, Obj)| Some((k.as_expr()?.clone(), v.as_expr()?.clone()));
         *p.mangled.borrow_mut() = d.borrow().iter().map(pair).collect::<Option<_>>()?;
     }
+    const MODULES: &str = "'module_imports': New_(";
+    if let Some((_, rest)) = text.split_once(MODULES)
+        && let Some(modules) = dict_from(rest)
+    {
+        let Obj::Dict(d) = testing::parse_object(modules) else {
+            return None;
+        };
+        p.module_imports().swap(&d);
+    }
+    // (what tests set, for older versions of the printers)
+    for name in ["_not_c", "_not_r"] {
+        if text.contains(&format!("'{name}': Set_([])")) {
+            p.set(name, Obj::Set(Rc::default()));
+        }
+    }
+    // (the only one whose words are its own, not the class's)
+    if target == "sympy.printing.codeprinter.CodePrinter"
+        && let Some((_, words)) = text.split_once("'reserved_words': Set_([")
+    {
+        let words = words.split("])").next().unwrap_or_default().split('\'');
+        let words = words.skip(1).step_by(2).map(String::from);
+        *p.reserved.borrow_mut() = words.collect();
+    }
+    p.printed.set(text.contains("'_not_supported': "));
     Some(Obj::Printer(p))
 }
 
@@ -538,6 +568,10 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
         Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
+        // list.append
+        Obj::Method(m) if matches!(m.0, Obj::List(_)) => {
+            json!({"obj": ["builtins.builtin_function_or_method", instance::encode(o)]})
+        }
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Run(p) => {
             let text = instance::encode(o);
@@ -592,7 +626,9 @@ fn encode(o: &Obj) -> Json {
                 Some(c) => format!("test.{}", c.name),
                 None => p.class.to_string(),
             };
-            json!({"obj": [class, settings, mangled]})
+            let modules = encode(&Obj::Dict(p.module_imports()));
+            let reserved = json!(*p.reserved.borrow());
+            json!({"obj": [class, settings, mangled, modules, reserved]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         Obj::Method(m) if matches!(&m.0, Obj::Inst(i) if i.path() == "random.Random") => {
@@ -1110,7 +1146,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     }
     // `ma`: the lists and dicts among the arguments that it changes.
     for (at, want) in ev.get("ma").and_then(Json::as_object).into_iter().flatten() {
-        let i: usize = at.parse().expect("a position");
+        // (a keyword argument is compared below)
+        let Ok(i) = at.parse::<usize>() else {
+            continue;
+        };
         let after = testing::number_objects(&encode(&args[i]).to_string());
         let after = number_all(&after, ev);
         let after: Json = serde_json::from_str(&after).expect("JSON");
@@ -1120,6 +1159,15 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             if same(&after, &encode(&decode(&ev["a"][i]))) {
                 unported(format!("changing the argument {at} of {name}"));
             }
+            return json!({"answer": answer, "argument afterwards": after});
+        }
+    }
+    // The keyword arguments among them: a `log_warn=warns.append`.
+    for (k, given) in &kwargs {
+        let before = &ev["k"][k];
+        if let Some(after) = appended(given, before)
+            && !same(&after, ev["ma"].get(k).unwrap_or(before))
+        {
             return json!({"answer": answer, "argument afterwards": after});
         }
     }
@@ -1134,6 +1182,24 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "iter": items[..taken.len().min(items.len())],
         "done": ev["r"]["done"] == json!(true) && items.len() == taken.len(),
     })
+}
+
+/// `warns.append` after the call that it was given to, for the one written as
+/// `before`. What that call added is in the order of the texts, as in the
+/// recording: SymPy warns about the items of a set.
+fn appended(given: &Obj, before: &Json) -> Option<Json> {
+    let list = |o: &Obj| match o {
+        Obj::Method(m) => match &m.0 {
+            Obj::List(v) => Some(v.borrow().clone()),
+            _ => None,
+        },
+        _ => None,
+    };
+    let mut items = list(given)?;
+    let old = list(&decode(before))?.len();
+    items[old..].sort_by_cached_key(|o| format!("{o:?}"));
+    let method = (Obj::list(items), "append".to_string());
+    Some(encode(&Obj::Method(Rc::new(method))))
 }
 
 fn replay(line: &str) -> Outcome {

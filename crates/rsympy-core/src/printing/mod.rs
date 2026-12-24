@@ -15,6 +15,7 @@
 //! `Printer._as_ordered_terms`.
 
 mod c;
+pub mod code_lists;
 mod code_matrices;
 pub mod codeprinter;
 pub mod conventions;
@@ -32,14 +33,17 @@ pub mod precedence;
 pub mod pretty;
 mod pretty_matrices;
 pub mod pretty_symbology;
+mod printer_objects;
 mod python;
 pub mod python_printer;
+mod registered;
 pub mod repr;
 pub(crate) mod rust;
 pub mod smtlib;
 pub mod str;
 mod str_polys;
 pub mod stringpict;
+mod user_functions;
 
 pub use matrices::matrix_str;
 
@@ -131,7 +135,10 @@ pub fn setting_from_py(name: &str, o: &crate::parsing::Obj) -> Obj {
     use crate::parsing::Obj as Py;
     fn with_functions(o: &Py) -> Obj {
         match o {
-            Py::Lambda(_) => Obj::Other(o.clone()),
+            Py::Lambda(_) | Py::Run(_) => Obj::Other(o.clone()),
+            Py::Entry(_) if crate::parsing::eval::application_class(o).is_none() => {
+                Obj::Other(o.clone())
+            }
             Py::List(v) => Obj::List(v.borrow().iter().map(with_functions).collect()),
             Py::Tuple(v) => Obj::Tuple(v.iter().map(with_functions).collect()),
             o => obj_from_py(o),

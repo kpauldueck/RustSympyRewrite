@@ -283,6 +283,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                         ),
                     })
                     .collect(),
+                Obj::Inst(i)
+                    if i.is("collections.defaultdict") && matches!(i.base(), Obj::Dict(_)) =>
+                {
+                    items(&dispatch::method(&i.base(), "items", vec![], vec![]))
+                        .map(|p| match dispatch::iterate(&p).as_slice() {
+                            [k, v] => (k.clone(), v.clone()),
+                            _ => unreachable!("pairs"),
+                        })
+                        .collect()
+                }
                 o if matches!(&*type_name(o), "PolyElement" | "SDM") => {
                     let pairs = dispatch::method(o, "items", vec![], vec![]);
                     dispatch::iterate(&pairs)

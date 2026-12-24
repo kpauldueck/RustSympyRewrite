@@ -38,6 +38,15 @@ pub struct PrinterObj {
     pub(crate) attributes: RefCell<Vec<(String, Obj)>>,
     /// The printer at work, while it calls Python code.
     pub(crate) running: RefCell<Option<Rc<crate::printing::codeprinter::CodePrinter>>>,
+    /// `module_imports`, a `defaultdict`.
+    pub modules: Obj,
+    /// `reserved_words` of a `CodePrinter`, which has its own set.
+    pub reserved: RefCell<Vec<String>>,
+    /// Whether `doprint` was called: it makes `_not_supported` and
+    /// `_number_symbols`.
+    pub printed: Cell<bool>,
+    /// Whether `doprint` is running a method of a Python object.
+    pub inside: Cell<bool>,
 }
 
 /// A Python object.

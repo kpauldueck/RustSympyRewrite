@@ -7,10 +7,11 @@
 //! [`CodePrinter::call`] goes to the module holding that class's methods.
 //! A `StrPrinter` is part of every code printer; it dispatches back to it.
 
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
 use super::precedence::prec;
+use super::registered::Registered;
 use super::str::{Derived, FullPrec, StrPrinter, StrSettings};
 use super::{Obj, lt_zero, neg, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -95,15 +96,9 @@ fn lookup<T: Copy>(table: &[(&'static str, T)], key: &str) -> Option<T> {
 pub(crate) enum KnownFunction {
     Table(Known),
     User(String),
-    /// The user's functions, each with its condition on the arguments and
-    /// its style (see [`super::rust`]).
-    UserConds(Vec<(Py, String, u8)>),
-}
-
-/// `cond(*args)` of a user's function.
-fn user_holds(cond: &Py, args: &[Expr]) -> bool {
-    let args = args.iter().cloned().map(Py::Expr).collect();
-    crate::parsing::eval::call(cond, args, vec![]).truthy()
+    /// A list with conditions on the arguments, by the user (see
+    /// [`super::user_functions`]).
+    UserConds(Obj),
 }
 
 /// The value of a Piecewise printed as statements: an expression, or an
@@ -149,11 +144,18 @@ pub struct CodePrinter {
     /// `math_macros` of the C printers.
     pub(super) math_macros: Vec<(Expr, String)>,
     /// `_number_symbols`, a set.
-    number_symbols: RefCell<Vec<(Expr, Expr)>>,
+    pub(super) number_symbols: RefCell<Vec<(Expr, Expr)>>,
     /// `_not_supported`, a set.
-    not_supported: RefCell<Vec<Expr>>,
+    pub(super) not_supported: RefCell<Vec<Expr>>,
     /// `mangled_symbols` of the Fortran printer.
     pub(super) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
+    /// `module_imports` of the Python printers.
+    pub(super) registered: RefCell<Registered>,
+    /// `reserved_words` that the class does not have.
+    pub(super) reserved: RefCell<Vec<String>>,
+    /// Whether `doprint` has not made `_not_supported` and
+    /// `_number_symbols` yet.
+    pub(super) bare: Cell<bool>,
 }
 
 /// The error of the methods that a subclass must have.
@@ -331,6 +333,9 @@ impl CodePrinter {
             number_symbols: RefCell::default(),
             not_supported: RefCell::default(),
             mangled_symbols: RefCell::default(),
+            registered: RefCell::default(),
+            reserved: RefCell::default(),
+            bare: Cell::new(false),
         });
         p.check_settings();
         p
@@ -358,14 +363,7 @@ impl CodePrinter {
         // dict(self._kf, **user_functions)
         match self.setting("user_functions") {
             None => {}
-            Some(Obj::Dict(d)) => {
-                for (k, v) in d {
-                    if !matches!(k, Obj::Str(_)) || self.user_function(v).is_none() {
-                        not_ported("user_functions of this kind");
-                    }
-                }
-            }
-            Some(_) => not_ported("user_functions that are not a dict"),
+            Some(d) => super::user_functions::check(self.language(), d),
         }
     }
 
@@ -376,7 +374,6 @@ impl CodePrinter {
         self.info.language
     }
 
-    /// `self._settings.get(name)`.
     /// Whether there is a code printer called `class`.
     pub fn exists(class: &str) -> bool {
         PRINTERS.iter().any(|p| p.name == class)
@@ -402,12 +399,21 @@ impl CodePrinter {
         }
         s
     }
+    /// The class, and all that the constructor would have to be given.
+    pub(crate) fn given(&self) -> (&'static str, Vec<(String, Obj)>) {
+        let mut given = self.settings.clone();
+        let macros = self.math_macros.iter();
+        let macros = macros.map(|(k, v)| (Obj::Expr(k.clone()), Obj::Str(v.clone())));
+        given.push(("math_macros".to_string(), Obj::Dict(macros.collect())));
+        (self.info.name, given)
+    }
 
     /// `self._settings`.
     pub fn settings(&self) -> &[(String, Obj)] {
         &self.settings
     }
 
+    /// `self._settings.get(name)`.
     pub(super) fn setting(&self, name: &str) -> Option<&Obj> {
         self.settings
             .iter()
@@ -455,36 +461,15 @@ impl CodePrinter {
         }
     }
 
-    /// A value of `user_functions`: a name, or a list of conditions and
-    /// names (with the style of the call, for Rust).
-    fn user_function(&self, v: &Obj) -> Option<KnownFunction> {
-        let styles = self.language() == "Rust";
-        match v {
-            Obj::Str(s) => Some(KnownFunction::User(s.clone())),
-            Obj::List(v) if !v.is_empty() => v
-                .iter()
-                .map(|o| match o {
-                    Obj::Tuple(t) => match t.as_slice() {
-                        [Obj::Other(c), Obj::Str(f)] if !styles => Some((c.clone(), f.clone(), 1)),
-                        [Obj::Other(c), Obj::Str(f), Obj::Int(style)] if styles => {
-                            Some((c.clone(), f.clone(), style.as_i64()?.try_into().ok()?))
-                        }
-                        _ => None,
-                    },
-                    _ => None,
-                })
-                .collect::<Option<_>>()
-                .map(KnownFunction::UserConds),
-            _ => None,
-        }
-    }
-
     /// `self.known_functions.get(name)`.
     pub(super) fn known_function(&self, name: &str) -> Option<KnownFunction> {
         if let Some(Obj::Dict(d)) = self.setting("user_functions") {
             for (k, v) in d {
                 if matches!(k, Obj::Str(k) if k == name) {
-                    return self.user_function(v);
+                    return Some(match v {
+                        Obj::Str(s) => KnownFunction::User(s.clone()),
+                        v => KnownFunction::UserConds(v.clone()),
+                    });
                 }
             }
         }
@@ -507,9 +492,11 @@ impl CodePrinter {
         match known {
             KnownFunction::User(s) => (s.clone(), 1),
             KnownFunction::UserConds(v) => {
-                let found = v.iter().find(|c| user_holds(&c.0, args));
-                let c = found.or(v.last()).expect("a condition");
-                (c.1.clone(), c.2)
+                let c = self.user_choice(v, args);
+                let Obj::Str(name) = c.func else {
+                    not_ported("a function of user_functions that is no name here")
+                };
+                (name, c.style.try_into().unwrap_or(4))
             }
             KnownFunction::Table(Known::Name(s)) => (s.to_string(), 1),
             KnownFunction::Table(Known::Conds(v)) => {
@@ -520,11 +507,17 @@ impl CodePrinter {
         }
     }
 
+    /// The entry of a list of the user's for these arguments.
+    pub(super) fn user_choice(&self, v: &Obj, args: &[Expr]) -> super::user_functions::Chosen {
+        let args: Vec<Py> = args.iter().cloned().map(Py::Expr).collect();
+        super::user_functions::choose(v, &args, self.language() == "Rust")
+    }
+
     /// Whether one of the conditions of `known` holds.
     pub(super) fn applies(&self, known: &KnownFunction, args: &[Expr]) -> bool {
         match known {
             KnownFunction::Table(Known::Conds(v)) => v.iter().any(|c| c.0.holds(args)),
-            KnownFunction::UserConds(v) => v.iter().any(|c| user_holds(&c.0, args)),
+            KnownFunction::UserConds(v) => self.user_choice(v, args).holds,
             _ => true,
         }
     }
@@ -554,11 +547,6 @@ impl CodePrinter {
             Some(c) => c.0.clone(),
             None => PrinterObj::of_code(self.info.name, &self.settings),
         }
-    }
-
-    /// `self._print(o)` inside another method.
-    pub(crate) fn print_any(&self, o: &Obj) -> String {
-        self.base.print_obj(o)
     }
 
     /// `self._print_<name>(e)` outside `doprint`, as [`CodePrinter::bare_print`].
@@ -740,7 +728,8 @@ impl CodePrinter {
     }
 
     /// `doprint` from where the lines are printed.
-    fn finish(&self, print: impl FnOnce() -> String) -> Obj {
+    pub(super) fn finish(&self, print: impl FnOnce() -> String) -> Obj {
+        self.bare.set(false);
         self.not_supported.take();
         self.number_symbols.take();
         let text = print();
@@ -785,7 +774,7 @@ impl CodePrinter {
     // ----- what depends on the language -----
 
     /// `self._get_comment(text)`.
-    fn comment(&self, text: &str) -> String {
+    pub(super) fn comment(&self, text: &str) -> String {
         match self.language() {
             "C" | "C++" => format!("/* {text} */"),
             "Fortran" => format!("! {text}"),
@@ -799,7 +788,7 @@ impl CodePrinter {
     }
 
     /// `self._get_statement(codestring)`.
-    pub(super) fn statement(&self, code: String) -> String {
+    pub fn statement(&self, code: String) -> String {
         match self.language() {
             "C" | "C++" if code.ends_with(';') => code,
             "Fortran" | "Julia" => code,
@@ -812,7 +801,7 @@ impl CodePrinter {
     }
 
     /// `self._declare_number_const(name, value)`.
-    fn declare_number_const(&self, name: &Expr, value: &Expr) -> String {
+    pub fn declare_number_const(&self, name: &Expr, value: &Expr) -> String {
         // "{}".format(value)
         let format = super::str::format_of;
         let (n, v) = (str_of(name), || str_of(value));
@@ -839,7 +828,7 @@ impl CodePrinter {
     }
 
     /// `self._format_code(lines)`.
-    pub(super) fn format_code(&self, lines: Vec<String>) -> Vec<String> {
+    pub fn format_code(&self, lines: Vec<String>) -> Vec<String> {
         match self.language() {
             "C" | "C++" | "JavaScript" | "R" | "GLSL" => indent_braces(lines, "   "),
             "Rust" => indent_braces(lines, "    "),
@@ -848,6 +837,7 @@ impl CodePrinter {
             "Fortran" => self.format_fortran(lines),
             "Julia" => super::julia::indent_matlab(lines, "    "),
             "Octave" => super::julia::indent_matlab(lines, "  "),
+            "" => subclass_responsibility(),
             l => not_ported(format!("formatting {l} code")),
         }
     }
@@ -855,11 +845,15 @@ impl CodePrinter {
     /// `self.indent_code(code)` for a string.
     pub fn indent_code(&self, code: &str) -> String {
         let lines = code.split_inclusive('\n').map(String::from).collect();
+        self.indent_lines(lines).concat()
+    }
+
+    /// `self.indent_code(code)` for a list of lines.
+    pub fn indent_lines(&self, lines: Vec<String>) -> Vec<String> {
         match self.language() {
             "Fortran" => self.indent_fortran(lines),
             _ => self.format_code(lines),
         }
-        .concat()
     }
 
     /// Runs `f` on this printer with other `_settings`
@@ -934,7 +928,7 @@ impl CodePrinter {
 
     /// The name, changed if the language reserves it.
     pub(super) fn reserved_name(&self, name: String) -> String {
-        if !self.info.reserved_words.contains(&&*name) {
+        if !self.info.reserved_words.contains(&&*name) && !self.reserved.borrow().contains(&name) {
             return name;
         }
         if self.flag("error_on_reserved") {
@@ -950,7 +944,7 @@ impl CodePrinter {
     }
 
     /// `self._can_print(name)`.
-    pub(super) fn can_print(&self, name: &str) -> bool {
+    pub fn can_print(&self, name: &str) -> bool {
         self.known_function(name).is_some() || self.find_method(name).is_some()
     }
 
@@ -975,14 +969,25 @@ impl CodePrinter {
 
     /// `CodePrinter._print_Function` (and `_print_Expr`).
     pub(super) fn print_Function(&self, e: &Expr) -> String {
+        if self.info.name == "CodePrinter" {
+            raise(
+                ErrorKind::AttributeError,
+                "'CodePrinter' object has no attribute 'known_functions'",
+            );
+        }
         if let Some(known) = self.known_function(e.class_name()) {
-            let (f, _) = self.choose(&known, e.args());
-            return format!("{f}({})", self.stringify(e.args()));
-        }
-        if let Some(new) = inlined(e) {
+            if let KnownFunction::UserConds(v) = &known {
+                if let Some(text) = self.print_user_conditions(v, e) {
+                    return text;
+                }
+                // (`None` instead of a function is as good as no function)
+            } else {
+                let (f, _) = self.choose(&known, e.args());
+                return format!("{f}({})", self.stringify(e.args()));
+            }
+        } else if let Some(new) = inlined(e) {
             return self.print(&new);
-        }
-        if let Some(new) = self.rewritten(e) {
+        } else if let Some(new) = self.rewritten(e) {
             return format!("({})", self.print(&new));
         }
         if e.is_Function() && self.flag("allow_unknown_functions") {
@@ -1070,6 +1075,7 @@ impl CodePrinter {
     /// A Number symbol that is not implemented here or with _printmethod is
     /// registered and evaluated.
     pub(super) fn register_number_symbol(&self, e: &Expr) -> String {
+        self.need_sets("_number_symbols");
         let value = float_of(e, self.precision());
         let mut set = self.number_symbols.borrow_mut();
         if !set.iter().any(|(k, _)| k == e) {
@@ -1161,6 +1167,7 @@ impl CodePrinter {
                 ),
             );
         }
+        self.need_sets("_not_supported");
         insert(&self.not_supported, e);
         self.empty_printer(e)
     }
@@ -1201,7 +1208,12 @@ impl CodePrinter {
                         return self.doprint_loops(rhs, lhs);
                     }
                 }
-                "RCodePrinter._print_Assignment" | "RustCodePrinter._print_Assignment" => {
+                "RustCodePrinter._print_Assignment" => {
+                    if looped() {
+                        return self.doprint_loops(rhs, lhs);
+                    }
+                }
+                "RCodePrinter._print_Assignment" => {
                     if lhs.is_cls(C::MatrixSymbol) {
                         return self.print_matrix_assignment(lhs, rhs);
                     }
@@ -1262,6 +1274,9 @@ impl CodePrinter {
 
     /// `self._module_format(fqn)` of the Python printers.
     pub(super) fn module_format(&self, fqn: &str) -> String {
+        if let Some((module, name)) = fqn.rsplit_once('.') {
+            self.use_module(module, name);
+        }
         if self.flag("fully_qualified_modules") {
             return fqn.to_string();
         }
@@ -1286,9 +1301,6 @@ impl Derived for CodePrinter {
             let o = crate::parsing::pyrun::nodes::object(e).expect("it stands for one");
             if let Some(v) = printers::own_method(&self.object(), &o, self.me.upgrade()) {
                 return printers::as_text(v);
-            }
-            if let Some(t) = crate::parsing::pyrun::nodes::code(self.info.name, &self.settings, e) {
-                return t;
             }
         }
         let names = PRINT_NAMES[e.cls() as usize];
@@ -1316,6 +1328,20 @@ impl Derived for CodePrinter {
                     .parenthesize(&curve, super::precedence::PREC_ATOM, false);
             }
             not_ported(format!("{}.{}", e.class_name(), self.info.printmethod));
+        }
+        if self.info.name == "CodePrinter"
+            && let Some(first) = match e.cls() {
+                C::Indexed => Some(e.arg(1)),
+                C::IndexedBase | C::Idx => Some(e.arg(0)),
+                _ => None,
+            }
+        {
+            // Their _sympystr calls self.doprint, which ends in _format_code.
+            self.print(first);
+            raise(
+                ErrorKind::NotImplementedError,
+                "This function must be implemented by subclass of CodePrinter.",
+            );
         }
         // An undefined function's own class comes first; it is named by the
         // user but only looked for from `AppliedUndef` on.
@@ -1463,7 +1489,7 @@ pub(super) fn inlined(e: &Expr) -> Option<Expr> {
 }
 
 /// `Assignment._check_args`: what can be assigned to.
-fn check_assignable(lhs: &Expr, rhs: &Expr) {
+pub(super) fn check_assignable(lhs: &Expr, rhs: &Expr) {
     if !(lhs.is_a(Tag::Symbol)
         || matches!(lhs.cls(), C::Indexed | C::MatrixSymbol | C::MatrixElement))
     {
@@ -1476,7 +1502,7 @@ fn check_assignable(lhs: &Expr, rhs: &Expr) {
 }
 
 /// `CodePrinter._handle_UnevaluatedExpr`: evaluates every `re(...)` again.
-fn handle_unevaluated_expr(e: &Expr) -> Expr {
+pub(super) fn handle_unevaluated_expr(e: &Expr) -> Expr {
     use crate::basic::Pattern;
     use crate::matching::{ReplaceQuery, ReplaceValue};
     if !e.has_cls(C::Re) {
