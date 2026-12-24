@@ -363,6 +363,8 @@ fn ordered_into(out: &mut Vec<Obj>, seq: Vec<Obj>, keys: &Obj, default: bool, wa
 /// `iterable(o)`, with the default exclude of strings and dicts.
 pub(crate) fn iterable(o: &Obj) -> bool {
     match o {
+        // (an mpf holds its tuple, and has no `__iter__`)
+        o if super::core::mpnum::is_ours(o) => false,
         // a `Force` is a tuple
         Obj::Inst(i) if matches!(i.base(), Obj::Tuple(_) | Obj::List(_)) => true,
         Obj::Inst(i) if super::protocol::handles(o).is_some() => ["__iter__", "__getitem__"]
