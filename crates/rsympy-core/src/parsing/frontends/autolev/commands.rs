@@ -164,7 +164,11 @@ impl Listener {
         let vec = text.replace('>', "");
         let [kind, v1, v2] = three(&vec)?;
         let (v1, v2) = (self.sym2(v1)?, self.sym2(v2)?);
-        let (of, from) = if explicit || kind == "p" { (v2, v1) } else { (v1, v2) };
+        let (of, from) = if explicit || kind == "p" {
+            (v2, v1)
+        } else {
+            (v1, v2)
+        };
         Ok(match kind {
             "p" => Some(format!("{of}.set_pos({from}, ")),
             "v" => Some(format!("{of}.set_vel({from}, ")),

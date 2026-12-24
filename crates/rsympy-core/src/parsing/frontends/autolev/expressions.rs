@@ -10,7 +10,9 @@ impl Listener {
     /// The Python source for `Matrix([<item> for i in expr])` in the shape
     /// of `expr`; `item` comes with all that is before the `for`.
     pub(super) fn each(item: &str, expr: &str) -> String {
-        format!("_sm.Matrix([{item} for i in {expr}]).reshape(({expr}).shape[0], ({expr}).shape[1])")
+        format!(
+            "_sm.Matrix([{item} for i in {expr}]).reshape(({expr}).shape[0], ({expr}).shape[1])"
+        )
     }
 
     /// `node in self.matrix_expr or (expr in self.type.keys() and
@@ -328,9 +330,7 @@ impl Listener {
                 "d" => Self::each(&format!("i.diff({})", self.val(ch, 1)?), expr),
                 "dt" if is_vector => Self::each("i.dt()", expr),
                 "dt" => Self::each("i.diff(_sm.Symbol('t'))", expr),
-                "evaluate" | "replace" => {
-                    Self::each(&format!("i.subs({{{}}})", l.join(",")), expr)
-                }
+                "evaluate" | "replace" => Self::each(&format!("i.subs({{{}}})", l.join(",")), expr),
                 "arrange" => {
                     // (without a blank before `for`)
                     let x = self.val(ch, 2)?;
@@ -480,7 +480,11 @@ impl Listener {
             // CM(O), CM(O, P1, R)
             "cm" => {
                 let point = low(0)?;
-                let text = if self.ty2(&point)? == "point" { "" } else { ".point" };
+                let text = if self.ty2(&point)? == "point" {
+                    ""
+                } else {
+                    ".point"
+                };
                 let (point, bodies) = if items == 4 {
                     let all: Vec<_> = self.bodies.values().cloned().collect();
                     (self.sym2(&point)?, all)
@@ -514,7 +518,11 @@ impl Listener {
             "units" => {
                 let first = low(0)?;
                 // (the second is read only after `deg` and `rad`)
-                let second = if first == "deg" || first == "rad" { low(1)? } else { String::new() };
+                let second = if first == "deg" || first == "rad" {
+                    low(1)?
+                } else {
+                    String::new()
+                };
                 match (first.as_str(), second.as_str()) {
                     ("deg", "rad") => "0.0174533".to_string(),
                     ("rad", "deg") => "57.2958".to_string(),
@@ -551,7 +559,11 @@ impl Listener {
                     Some(n) if n < 10_000_000 => usize::try_from(n).unwrap_or(0),
                     _ => not_ported("parse_autolev: Diagmat of more than ten million"),
                 };
-                let l = if n == 0 { vec![] } else { vec![self.val(ch, 1)?; n] };
+                let l = if n == 0 {
+                    vec![]
+                } else {
+                    vec![self.val(ch, 1)?; n]
+                };
                 Some(format!("_sm.diag({})", l.join(",")))
             }
             8 => {
@@ -567,7 +579,11 @@ impl Listener {
 
     /// `Cols(A)`, `Cols(A, 1)`, `Cols(A, 1, 2:4, 3)`, and `Rows`
     fn cols(&self, ch: N, items: usize, name: &str) -> Py<String> {
-        let (e1, e2) = if name == "cols" { ("col", ".T.") } else { ("row", ".") };
+        let (e1, e2) = if name == "cols" {
+            ("col", ".T.")
+        } else {
+            ("row", ".")
+        };
         Ok(match items {
             4 => format!("({}).{e1}s", self.val(ch, 0)?),
             6 => format!(
@@ -680,7 +696,11 @@ impl Listener {
             return sum(&bodies, &v2);
         }
         // (a body is not turned into its frame)
-        Ok(format!("({}).express({})", self.value(e)?, self.sym2(&name)?))
+        Ok(format!(
+            "({}).express({})",
+            self.value(e)?,
+            self.sym2(&name)?
+        ))
     }
 
     /// `Fr() + FrStar()`: writes Kane's equations before the statement.

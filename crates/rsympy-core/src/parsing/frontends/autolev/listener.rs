@@ -2,7 +2,6 @@
 
 use rsympy_num::{Int, PyDict};
 
-
 use super::tree::{N, Py, Tree};
 use crate::error::ErrorKind;
 use crate::parsing::pyrepr::str_repr;
@@ -361,8 +360,7 @@ impl Listener {
             self.symbol_table.insert(a.clone(), a.clone());
         }
         if let Ok([e1, e2]) = split(&a) {
-            let is_frame =
-                |e: &str| matches!(self.type2.get(e).copied(), Some("frame" | "bodies"));
+            let is_frame = |e: &str| matches!(self.type2.get(e).copied(), Some("frame" | "bodies"));
             if is_frame(e1) && is_frame(e2) {
                 let line = format!(
                     "{}.orient({}, 'DCM', {})\n",

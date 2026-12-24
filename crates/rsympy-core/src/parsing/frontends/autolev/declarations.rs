@@ -7,12 +7,7 @@ use super::tree::{N, Py};
 use crate::error::{ErrorKind, not_ported};
 
 /// The kinds that `processVariables` keeps in `self.type`.
-const VARIABLES: [&str; 4] = [
-    "variable",
-    "specified",
-    "motionvariable",
-    "motionvariable'",
-];
+const VARIABLES: [&str; 4] = ["variable", "specified", "motionvariable", "motionvariable'"];
 
 /// `strfunc(z)`
 fn strfunc(z: usize) -> String {
@@ -88,7 +83,8 @@ impl Listener {
                         Ok((a..b).collect())
                     };
                     let mut declare = |j| self.declare_phy_entities(n, &kind, i, j);
-                    let done = all().and_then(|js| js.into_iter().try_for_each(|j| declare(Some(j))));
+                    let done =
+                        all().and_then(|js| js.into_iter().try_for_each(|j| declare(Some(j))));
                     // except Exception:
                     if done.is_err() {
                         declare(None)?;
@@ -113,10 +109,7 @@ impl Listener {
         Ok(match (text.contains(':'), text.contains(',')) {
             (true, false) => ((int(0)?, int(1)? + 1), None),
             (false, true) => ((1, int(0)? + 1), Some((1, int(1)? + 1))),
-            (true, true) => (
-                (int(0)?, int(1)? + 1),
-                Some((int(2)?, int(3)? + 1)),
-            ),
+            (true, true) => ((int(0)?, int(1)? + 1), Some((int(2)?, int(3)? + 1))),
             (false, false) => ((1, int(0)? + 1), None),
         })
     }
@@ -272,12 +265,20 @@ impl Listener {
         let pair = text.contains(',');
         Ok(if text.contains(':') {
             let first = (int(0)?, int(1)? + 1);
-            let second = if pair { Some((int(2)?, int(3)? + 1)) } else { None };
+            let second = if pair {
+                Some((int(2)?, int(3)? + 1))
+            } else {
+                None
+            };
             (first, second)
         } else {
             let first = (1, int(0)? + 1);
             // INT(1) is read in the loop over the first index
-            let second = if pair && first.1 > 1 { Some((1, int(1)? + 1)) } else { None };
+            let second = if pair && first.1 > 1 {
+                Some((1, int(1)? + 1))
+            } else {
+                None
+            };
             (first, second)
         })
     }
@@ -412,7 +413,11 @@ impl Listener {
                     .iter()
                     .map(|k| &k[..k.len().saturating_sub(cut)])
                     .collect();
-                let order = if i == 0 { String::new() } else { format!(", {i}") };
+                let order = if i == 0 {
+                    String::new()
+                } else {
+                    format!(", {i}")
+                };
                 self.write(&format!(
                     "{} = _me.dynamicsymbols('{}'{order})\n",
                     names.join(", "),

@@ -233,6 +233,7 @@ their indices; new ones in an answer get 1000000, 1000001, ... in the order
 they appear. Both sides are numbered the same way before comparing.
 Objects that no constructor rebuilds (a `ReferenceFrame`, a `FreeGroup`) are
 written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
+An open text file is written as all that is left to read of it (`{"file": text}`).
 
 **Working with it.**
 
