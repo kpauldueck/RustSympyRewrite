@@ -250,6 +250,17 @@ pub(crate) fn method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj>
     Some(out.0)
 }
 
+/// The functions of the module.
+pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
+    if name != "_check_dyadic" {
+        return None;
+    }
+    let [other] = args.bind(["other"], 1);
+    let other = other.expect("required");
+    check_dyadic(&other);
+    Some(other)
+}
+
 pub(crate) fn property(name: &str) -> Option<Obj> {
     (name == "func").then(|| class(DYADIC).0)
 }
