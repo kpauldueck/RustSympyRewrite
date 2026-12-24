@@ -130,7 +130,7 @@ def perform(ev):
         if after != before:
             out["m"] = after
     if "error" not in out.get("r", {}):
-        changed = codec.changed_arguments(c, ev, args)
+        changed = codec.changed_arguments(c, ev, args, kwargs)
         if changed:
             out["ma"] = changed
     if warned:

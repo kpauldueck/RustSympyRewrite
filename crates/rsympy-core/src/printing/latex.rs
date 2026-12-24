@@ -521,10 +521,21 @@ impl LatexPrinter {
                 }
                 self.print(e.arg(0))
             }
+            "_print_RandomDomain" if e.is_cls(C::RandomDomain) => {
+                // (the class itself has no `as_boolean`, but a `set`)
+                format!(
+                    r"\text{{Domain: }}{} \in {}",
+                    self.print(e.arg(0)),
+                    self.print(e.arg(1))
+                )
+            }
             "_print_RandomDomain" => format!(
                 r"\text{{Domain: }}{}",
                 self.print(&crate::stats::rv::as_boolean(e))
             ),
+            "_print_DFT" | "_print_IDFT" => {
+                format!(r"\text{{{}}}_{{{}}}", e.class_name(), e.arg(0))
+            }
             "_print_Expectation" => {
                 format!(r"\operatorname{{E}}\left[{}\right]", self.print(e.arg(0)))
             }

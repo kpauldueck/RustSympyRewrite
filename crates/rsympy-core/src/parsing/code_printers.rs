@@ -76,7 +76,7 @@ impl PrinterObj {
     }
 
     /// `self.module_imports[module].add(name)` for what `p` has registered.
-    fn keep_modules(&self, p: &CodePrinter) {
+    pub(super) fn keep_modules(&self, p: &CodePrinter) {
         let dict = self.module_imports();
         let mut dict = dict.borrow_mut();
         for (module, names) in p.modules() {
@@ -164,6 +164,7 @@ pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
                 None => raise(ErrorKind::AttributeError, "No order defined."),
             };
         }
+        "_module" if !code.module().is_empty() => return Obj::str(code.module()),
         "standard" if code.is_python() => return Obj::str("python3"),
         "module_imports" if code.is_python() => return p.modules.clone(),
         "module_imports" => no_attribute(p, name),
