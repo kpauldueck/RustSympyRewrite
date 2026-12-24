@@ -1387,6 +1387,13 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
         (Obj::Run(x), Obj::Run(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        // the same method of the same function
+        (Obj::Method(x), Obj::Method(y))
+            if x.1 == y.1
+                && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g)) if std::rc::Rc::ptr_eq(f, g)) =>
+        {
+            true
+        }
         (Obj::Run(x), Obj::Run(y))
             if let (PyObj::Closure(f), PyObj::Closure(g)) = (&**x, &**y)
                 && (&f.module, &f.name, f.index) == (&g.module, &g.name, g.index) =>

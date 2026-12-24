@@ -6442,6 +6442,86 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // ContinuousDomain
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RandomDomain",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FiniteDomain
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RandomDomain",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ConditionalDomain
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RandomDomain",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // StochasticProcess
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiscreteTimeStochasticProcess
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ContinuousTimeStochasticProcess
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MarkovProcess
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CountingProcess
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RandomMatrixEnsembleModel
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatrixDistribution
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CoordSys3D
     PrintInfo {
         repr_print: "emptyPrinter",

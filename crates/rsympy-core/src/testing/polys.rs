@@ -897,6 +897,11 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             out = p.text();
             p.class()
         }
+        // (the text of a bound method)
+        Obj::Method(m) if matches!(m.0, Obj::Inst(_)) => {
+            out = crate::parsing::instance::encode(o);
+            "builtins.method"
+        }
         Obj::Options(o) => {
             out.push_str("New_(1, 'sympy.polys.polyoptions.Options', {");
             for (i, (k, v)) in o.items().into_iter().enumerate() {
