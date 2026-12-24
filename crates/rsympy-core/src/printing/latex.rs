@@ -1158,6 +1158,7 @@ impl LatexPrinter {
                     _ => self.hprint_Function(&c.name),
                 }
             }
+            Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
             Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),
