@@ -2600,6 +2600,15 @@ fn new_node(cls: C, args: Args) -> Expr {
                         ErrorKind::AttributeError,
                         "'list' object has no attribute 'func'",
                     ),
+                    C::FiniteSet => {
+                        // (`ordered` comes first, which cannot compare `nan`)
+                        let others = args.pos.iter().filter(|o| !matches!(o, Obj::List(_)));
+                        crate::compare::ordered(others.map(sympify_expr).collect());
+                        raise(
+                            ErrorKind::AttributeError,
+                            "'list' object has no attribute 'is_Symbol'",
+                        )
+                    }
                     _ => raise(ErrorKind::TypeError, "unhashable type: 'list'"),
                 }
             }

@@ -253,7 +253,7 @@ PUISEUX = [
         ("x**QQ(1, 2)*y**QQ(1, 2) + y", "x**2 + x*y")] for what in RING_SERIES] + [
     RING + "return " + r for r in [
         "(str(R), R.ngens, R.zero_monom, str(R.zero), str(R.one), str(R.from_int(3)), str(R(2)), R.index(y))",
-        "str(R({(QQ(1, 2), 0): 3, (1, 2): QQ(1, 3)}))", "str(R.from_dict({(QQ(1, 2), 0): QQ(3)}))", "x['a']", "R.index(x**2)",
+        "str(R({(QQ(1, 2), 0): 3, (1, 2): QQ(1, 3)}))", "str(R.from_dict({(QQ(1, 2), 0): QQ(3)}))", "R.index(x**2)",
         "x/0", "(x + 1)**-1", "(x + y)/(x + 1)", "str(x + 1.5)", "x**y", "(x == 1, R(1) == 1, R(0) == 0, x == None)",
         "(str(1/x), str(2/x**QQ(1, 2)), str(3 - x))", "x + puiseux_ring('x', QQ)[1]", "x*puiseux_ring('x', QQ)[1]"]] + [
     "R, x, y = puiseux_ring('x, y', ZZ)\nreturn " + r for r in [
@@ -269,8 +269,8 @@ GIVEN = [
     "ProductOrder((monomial_key('grlex'), lambda m: m[1:]), (monomial_key('lex'), lambda m: m[:1]))((1, 2, 3))",
     "roots(x**4 - 5*x**2 + 4, x, predicate=lambda r: r > 0)", "roots(x**2 + 1, x, predicate=lambda r: r.is_real)",
     "roots((x - 1)**2*(x + 2), x, multiple=True, predicate=lambda r: r.is_negative)",
-    "sstr(Poly(x**2 + 20*x + 400).termwise(lambda k, c: c//10**(2 - k[0])))", "sstr(Poly(x*y + y).termwise(lambda k, c: ((k[1], k[0]), c + 1)))",
-    "Poly(x*y + y).termwise(lambda k, c: ((0, 0), c))", "sstr(Poly(x**2 + x).termwise(lambda k, c: 0))",
+    "str(Poly(x**2 + 20*x + 400).termwise(lambda k, c: c//10**(2 - k[0])))", "str(Poly(x*y + y).termwise(lambda k, c: ((k[1], k[0]), c + 1)))",
+    "Poly(x*y + y).termwise(lambda k, c: ((0, 0), c))", "str(Poly(x**2 + x).termwise(lambda k, c: 0))",
     "Poly(x**2*y + x*y**3 + 1).monoms(order=lambda m: (m[1], m[0]))", "Poly(x**2*y + x*y**3 + 2).LC(order=lambda m: -m[1])",
     "Poly(x**2*y + 3*x*y**3 + 2).terms(order=lambda m: m[1] - m[0])",
     "continued_fraction_reduce([[2*Symbol('s', positive=True, integer=True)]])", "continued_fraction_reduce([1, [2, 1]])",

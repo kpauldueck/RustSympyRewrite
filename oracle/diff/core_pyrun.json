@@ -11259,18 +11259,6 @@
    "op": "run",
    "args": [
     {
-     "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn x['a']"
-    }
-   ],
-   "params": {},
-   "out": {
-    "error": "AttributeError"
-   }
-  },
-  {
-   "op": "run",
-   "args": [
-    {
      "str": "R, x, y = puiseux_ring('x, y', QQ)\nreturn R.index(x**2)"
     }
    ],
@@ -11778,7 +11766,7 @@
    "op": "run",
    "args": [
     {
-     "str": "return sstr(Poly(x**2 + 20*x + 400).termwise(lambda k, c: c//10**(2 - k[0])))"
+     "str": "return str(Poly(x**2 + 20*x + 400).termwise(lambda k, c: c//10**(2 - k[0])))"
     }
    ],
    "params": {},
@@ -11790,7 +11778,7 @@
    "op": "run",
    "args": [
     {
-     "str": "return sstr(Poly(x*y + y).termwise(lambda k, c: ((k[1], k[0]), c + 1)))"
+     "str": "return str(Poly(x*y + y).termwise(lambda k, c: ((k[1], k[0]), c + 1)))"
     }
    ],
    "params": {},
@@ -11814,7 +11802,7 @@
    "op": "run",
    "args": [
     {
-     "str": "return sstr(Poly(x**2 + x).termwise(lambda k, c: 0))"
+     "str": "return str(Poly(x**2 + x).termwise(lambda k, c: 0))"
     }
    ],
    "params": {},

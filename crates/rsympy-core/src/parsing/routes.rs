@@ -13,7 +13,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
-use rsympy_poly::El;
 
 use crate::basic::{self, Pattern};
 use crate::compare;
@@ -1568,12 +1567,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
-            }
-            if let Obj::Elem(e) = &o
-                && let El::Rat(q) = &e.1
-                && name == "repr"
-            {
-                return Ok(Obj::str(&format!("MPQ({},{})", q.numer(), q.denom())));
             }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)

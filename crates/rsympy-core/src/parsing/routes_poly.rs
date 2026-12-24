@@ -454,6 +454,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     continue;
                 }
                 if terms.iter().any(|(k, _)| super::eval::py_eq(k, &m)) {
+                    // (`"%s monomial was generated twice" % monom`)
+                    if matches!(&m, Obj::Tuple(v) if v.len() != 1) {
+                        type_error("not all arguments converted during string formatting");
+                    }
                     raise(ErrorKind::PolynomialError, "monomial was generated twice");
                 }
                 terms.push((m, c));

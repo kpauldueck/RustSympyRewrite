@@ -215,8 +215,13 @@ impl PuiseuxPoly {
                 (Some(_), None) => m1.clone(),
                 _ => m2.clone(),
             };
-            a.poly = shifted(&a.poly, &zip(&monom, &m1, |a, b| a - b));
-            b.poly = shifted(&b.poly, &zip(&monom, &m2, |a, b| a - b));
+            // (the one that has the only `monom` keeps the order of its terms)
+            if self.monom.is_none() || other.monom.is_some() {
+                a.poly = shifted(&a.poly, &zip(&monom, &m1, |a, b| a - b));
+            }
+            if other.monom.is_none() || self.monom.is_some() {
+                b.poly = shifted(&b.poly, &zip(&monom, &m2, |a, b| a - b));
+            }
             a.monom = Some(monom);
         }
         (a.poly, b.poly, a.monom, a.ns)
