@@ -1921,8 +1921,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         ("subsets", "ksubsets") => {
             let [v, k] = a.bind(["superset", "k"], 2);
             // (`itertools.combinations`)
-            let k = usize::try_from(point(&required(k)))
-                .unwrap_or_else(|_| value_error("r must be non-negative"));
+            let k = point(&required(k));
             let v = items(&required(v));
             let v = crate::parsing::utilities::iterables::combinations(&v, k, false);
             Obj::iter(v.into_iter().map(Obj::tuple))
