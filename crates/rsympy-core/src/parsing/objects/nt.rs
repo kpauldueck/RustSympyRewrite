@@ -2067,7 +2067,11 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
 }
 
 fn reduce(mut terms: Vec<Expr>, mut period: Vec<Expr>) -> Expr {
-    let last = |terms: &[Expr]| convergents(terms.iter().cloned()).last().unwrap_or_else(s::zero);
+    let last = |terms: &[Expr]| {
+        convergents(terms.iter().cloned())
+            .last()
+            .unwrap_or_else(s::zero)
+    };
     if period.is_empty() {
         return without_minus(last(&terms));
     }

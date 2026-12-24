@@ -11,8 +11,8 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::Args;
 use crate::parsing::ext::PyObject;
 use crate::parsing::pyobj::Obj;
-use crate::relational::CmpOp;
 use crate::parsing::{ast::Kind, lambdify};
+use crate::relational::CmpOp;
 
 use super::{int, mpnum, required};
 
@@ -105,7 +105,11 @@ fn almosteq(s: &Obj, mut args: Args) -> Obj {
         return Obj::Bool(true);
     }
     let (abss, abst) = (size(s), size(&t));
-    let largest = if holds(CmpOp::Lt, &abss, &abst) { abst } else { abss };
+    let largest = if holds(CmpOp::Lt, &abss, &abst) {
+        abst
+    } else {
+        abss
+    };
     Obj::Bool(holds(CmpOp::Le, &op(Kind::Div, &diff, &largest), &rel))
 }
 

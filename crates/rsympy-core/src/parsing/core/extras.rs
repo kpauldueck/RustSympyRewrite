@@ -69,10 +69,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             [Obj::Float(x)] if args.kw.is_empty() => Ok(mpnum::from_value(&Value::Mpf(
                 from_float(*x, mp::prec(), Rnd::Nearest),
             ))),
-            [Obj::Str(text)] if args.kw.is_empty() => match from_str(text, mp::prec(), Rnd::Nearest) {
-                Ok(x) => Ok(mpnum::from_value(&Value::Mpf(x))),
-                Err(_) => Err(args),
-            },
+            [Obj::Str(text)] if args.kw.is_empty() => {
+                match from_str(text, mp::prec(), Rnd::Nearest) {
+                    Ok(x) => Ok(mpnum::from_value(&Value::Mpf(x))),
+                    Err(_) => Err(args),
+                }
+            }
             _ => Err(args),
         },
         _ => Err(args),
