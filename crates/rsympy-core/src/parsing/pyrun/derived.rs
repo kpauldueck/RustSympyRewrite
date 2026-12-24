@@ -22,6 +22,7 @@ use crate::parsing::routes_printing;
 use crate::printing::codeprinter::CodePrinter;
 
 use super::classes::{self, PyClass};
+use super::predicates::{PREDICATE, RELATION};
 use super::{Native, PyObj, class_nodes, multidispatch, nodes};
 
 const FUNCTION: &str = "sympy.core.function.Function";
@@ -30,7 +31,6 @@ const EXPR: &str = "sympy.core.expr.Expr";
 const TOKEN: &str = "sympy.codegen.ast.Token";
 const STRING: &str = "sympy.codegen.ast.String";
 const ELEMENT: &str = "sympy.codegen.ast.Element";
-const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
 const BOOLEAN: &str = "sympy.logic.boolalg.Boolean";
 pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
@@ -113,7 +113,7 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         TOKEN | STRING => Some(new_token(target, &c, class, args)),
         ELEMENT => Some(new_element(&c, class, args)),
         // (what Boolean's class gives: Basic.__new__)
-        PREDICATE | BOOLEAN => Some(Obj::Inst(Instance::of(
+        PREDICATE | RELATION | BOOLEAN => Some(Obj::Inst(Instance::of(
             class.clone(),
             Obj::tuple(std::mem::take(&mut args.pos)),
             vec![],
@@ -209,17 +209,9 @@ fn new_element(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
     Obj::Inst(Instance::of(class.clone(), Obj::tuple(items), fields))
 }
 
-/// The attribute `name` of an object, for the bases that keep some with the
-/// class.
-pub(super) fn attribute(c: &Rc<PyClass>, base_class: &Obj, name: &str) -> Option<Obj> {
-    let Obj::Entry(b) = base_class else {
-        return None;
-    };
-    // PredicateMeta gives each class a handler of its own
-    if b.target != PREDICATE || name != "handler" {
-        return None;
-    }
-    let handler = match c.own(name) {
+/// The handler that `PredicateMeta` gives each class.
+pub(super) fn handler(c: &Rc<PyClass>) -> Obj {
+    match c.own("handler") {
         Some(made) => made,
         None => {
             // clsname.capitalize()
@@ -242,8 +234,7 @@ pub(super) fn attribute(c: &Rc<PyClass>, base_class: &Obj, name: &str) -> Option
             classes::set_attribute(&classes::object(c), "handler", handler.clone());
             handler
         }
-    };
-    Some(handler)
+    }
 }
 
 /// `Symbol.__new__(cls, name, **assumptions)`.
@@ -365,7 +356,15 @@ pub(super) fn nargs(c: &Rc<PyClass>) -> Option<Vec<i64>> {
         return None;
     }
     let Some(n) = f.arity() else {
-        not_ported("the nargs of this eval");
+        // (the arguments without and with a default value, and `cls`)
+        let numbers = match f.sympy_arity() {
+            Obj::Tuple(t) => t.iter().map(int).collect::<Option<Vec<i64>>>(),
+            _ => None,
+        };
+        let Some(numbers) = numbers.filter(|v| v[0] > 0) else {
+            not_ported("the nargs of this eval");
+        };
+        return Some(numbers.iter().map(|n| n - 1).collect());
     };
     Some(vec![n as i64])
 }
@@ -712,6 +711,10 @@ pub(super) fn print(printer: &str, method: &str, o: &Obj) -> Option<String> {
         let p = PrinterObj::with_settings(printer, vec![]);
         p.level.set(1);
         return own_text(p, method, o);
+    }
+    if super::predicates::is_predicate(&c) {
+        // _print_Predicate
+        return Some(crate::assumptions::name(&nodes::node(o)?)).map(|n| format!("Q.{n}"));
     }
     if method != "_sympystr" {
         return None;

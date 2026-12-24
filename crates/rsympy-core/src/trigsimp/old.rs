@@ -139,7 +139,7 @@ pub fn trigsimp_old(expr: &Expr, options: &OldOptions) -> Expr {
     if options.compare.unwrap_or(false) {
         let f = futrig(&old, true);
         if f != result {
-            println!("\tfutrig: {f}");
+            crate::ctx::print_out(&format!("\tfutrig: {f}"));
         }
     }
     result

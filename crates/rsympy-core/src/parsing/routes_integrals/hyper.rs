@@ -250,6 +250,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, b] = args.bind(["a", "b"], 2);
             operator(Operator::meijer_plus(&sympified(a), &sympified(b)))
         }
+        "Operator" => objects::base_operator(args),
         "MultOperator" => {
             let [p] = args.bind(["p"], 1);
             operator(Some(Operator::mult(&sympified(p))))

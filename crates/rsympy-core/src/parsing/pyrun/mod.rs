@@ -20,6 +20,7 @@ pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
+pub(crate) mod predicates;
 mod values;
 
 pub(crate) use classes::singleton;

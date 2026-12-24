@@ -25,7 +25,7 @@ use crate::printing::str::StrPrinter;
 use crate::relational::CmpOp;
 
 use super::classes::{self, PyClass};
-use super::derived;
+use super::{derived, predicates};
 
 pub(in crate::parsing) const LATEX_PRINTER: &str = "sympy.printing.latex.LatexPrinter";
 
@@ -46,6 +46,7 @@ thread_local! {
 /// Lets go of the objects of the expressions made so far.
 pub(in crate::parsing) fn forget() {
     NUMBERS.set(false);
+    predicates::forget();
     let named = NAMED.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(named);
     let properties = PROPERTIES.with(|t| std::mem::take(&mut *t.borrow_mut()));
@@ -140,6 +141,7 @@ fn node_class(c: &Rc<PyClass>) -> Option<C> {
         "sympy.core.function.Function" => C::FunctionBase,
         "sympy.core.function.DefinedFunction" => C::DefinedFunction,
         "sympy.core.symbol.Symbol" => C::Symbol,
+        predicates::PREDICATE | predicates::RELATION => C::UndefinedPredicate,
         t => derived::function_class(t)?,
     })
 }
