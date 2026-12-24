@@ -35,7 +35,9 @@ pub struct SatSolver {
     var_settings: PyIntSet,
     is_set: Vec<bool>,
     variable_set: Vec<bool>,
-    sentinels: Vec<Vec<usize>>,
+    /// The clauses each literal watches. Their order decides what is
+    /// propagated first, and is that of SymPy's set of clause numbers.
+    sentinels: Vec<PyIntSet>,
     lit_scores: Vec<i64>,
     lit_heap: BinaryHeap<Reverse<(i64, i32)>>,
     unit_prop_queue: Vec<i32>,
@@ -58,12 +60,6 @@ fn literals(set: &PyIntSet) -> Vec<i32> {
         .collect()
 }
 
-fn add(set: &mut Vec<usize>, x: usize) {
-    if !set.contains(&x) {
-        set.push(x);
-    }
-}
-
 impl SatSolver {
     pub fn new(clauses: Vec<Vec<i32>>, variables: usize, lra: Option<LraSolver>) -> SatSolver {
         let n = 2 * (variables + 1);
@@ -72,7 +68,7 @@ impl SatSolver {
             var_settings: PyIntSet::new(),
             is_set: vec![false; n],
             variable_set: vec![false; variables + 1],
-            sentinels: vec![Vec::new(); n],
+            sentinels: vec![PyIntSet::new(); n],
             lit_scores: vec![0; n],
             lit_heap: BinaryHeap::with_capacity(n),
             unit_prop_queue: Vec::new(),
@@ -89,8 +85,8 @@ impl SatSolver {
                 solver.unit_prop_queue.push(lit);
                 continue;
             }
-            add(&mut solver.sentinels[at(clause[0])], i);
-            add(&mut solver.sentinels[at(clause[clause.len() - 1])], i);
+            solver.sentinels[at(clause[0])].add(i.into());
+            solver.sentinels[at(clause[clause.len() - 1])].add(i.into());
             for lit in clause {
                 solver.lit_scores[at(*lit)] -= 1;
             }
@@ -226,7 +222,11 @@ impl SatSolver {
             level.var_settings.push(lit);
         }
         self.variable_set[lit.unsigned_abs() as usize] = true;
-        for cls in self.sentinels[at(-lit)].clone() {
+        let sentinel_list: Vec<usize> = self.sentinels[at(-lit)]
+            .iter()
+            .map(|c| c.as_i64().expect("a clause number") as usize)
+            .collect();
+        for cls in sentinel_list {
             if self.clauses[cls].iter().any(|l| self.is_set[at(*l)]) {
                 continue;
             }
@@ -236,11 +236,11 @@ impl SatSolver {
                 if newlit == -lit {
                     continue;
                 }
-                if self.sentinels[at(newlit)].contains(&cls) {
+                if self.sentinels[at(newlit)].contains(&cls.into()) {
                     other_sentinel = newlit;
                 } else if !self.variable_set[newlit.unsigned_abs() as usize] {
-                    self.sentinels[at(-lit)].retain(|c| *c != cls);
-                    add(&mut self.sentinels[at(newlit)], cls);
+                    self.sentinels[at(-lit)].discard(&cls.into());
+                    self.sentinels[at(newlit)].add(cls.into());
                     other_sentinel = 0;
                     break;
                 }
@@ -285,8 +285,8 @@ impl SatSolver {
 
     fn simple_add_learned_clause(&mut self, cls: Vec<i32>) {
         let n = self.clauses.len();
-        add(&mut self.sentinels[at(cls[0])], n);
-        add(&mut self.sentinels[at(cls[cls.len() - 1])], n);
+        self.sentinels[at(cls[0])].add(n.into());
+        self.sentinels[at(cls[cls.len() - 1])].add(n.into());
         for lit in &cls {
             self.lit_scores[at(*lit)] += 1;
         }
