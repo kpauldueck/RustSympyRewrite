@@ -119,6 +119,7 @@ fn classes(o: &Obj) -> Vec<String> {
     match o {
         Obj::Inst(i) => i.class.mro().map(short).collect(),
         Obj::Py(p) => ObjClass::of_path(p.class()).mro().map(short).collect(),
+        Obj::Entry(e) if e.kind == NsKind::Type => vec!["type".to_string()],
         o => vec![short(&type_name(o))],
     }
 }

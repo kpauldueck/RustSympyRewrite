@@ -197,7 +197,10 @@ def encoded(value):
 
 def changes(node, used):
     """Whether this statement at the top of a file is a call that changes one
-    of the `used` names (`v.append(..)`, `exec(.., ENV)`) or some setting."""
+    of the `used` names (`v.append(..)`, `exec(.., ENV)`) or some setting, or
+    a loop with one."""
+    if isinstance(node, ast.For):
+        return any(changes(n, used) for n in node.body)
     if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)):
         return False
     call = node.value
