@@ -831,9 +831,10 @@ pub(crate) fn equation3(l: &Expr, x: &Expr, y: &Expr, z: &Expr) -> Expr {
     // eliminate k from equations by solving first eq with k for k
     let i = eqs.iter().position(|e| e.has(&k)).expect("two points");
     let e = eqs.remove(i);
-    let Some(kk) = deps::solve_linear(&[e], std::slice::from_ref(&k)) else {
-        not_ported("Line3D.equation");
-    };
+    let kk = deps::solve_single(&e, &k);
+    if kk.is_empty() {
+        raise(ErrorKind::IndexError, "list index out of range");
+    }
     tuple(
         eqs.iter()
             .map(|i| i.subs(&k, &kk[0]).as_numer_denom().0)

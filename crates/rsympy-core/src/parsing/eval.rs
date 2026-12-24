@@ -1917,6 +1917,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+            if let Some(v) = super::pyrun::predicates::q_attribute(name) {
+                return v;
+            }
             match crate::assumptions::q_attribute(name) {
                 Some(p) => Obj::Expr(p),
                 None if name == "__class__" => {

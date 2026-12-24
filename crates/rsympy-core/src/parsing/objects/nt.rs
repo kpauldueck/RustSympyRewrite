@@ -1292,14 +1292,27 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         "pollard_rho" => {
             let names = ["n", "s", "a", "retries", "seed", "max_steps", "F"];
             let [n, s, a, retries, seed, steps, f] = args.bind(names, 1);
-            if given(f).is_some() {
-                not_ported("pollard_rho with F");
-            }
             let n = whole(n);
             check_seed(&n, 5, [&retries, &seed]);
             let (s, a) = (maybe(s, 2), maybe(a, 1));
             let (retries, seed) = (maybe(retries, 5), maybe(seed, 1234));
             let steps = given(steps).map(|o| whole(Some(o)));
+            if let Some(f) = given(f).filter(Obj::truthy) {
+                let f = |x: &Int| {
+                    as_int(&crate::parsing::eval::call(
+                        &f,
+                        vec![Obj::Int(x.clone())],
+                        vec![],
+                    ))
+                };
+                let starts = ok(with_nt(|c| {
+                    nt::pollard_rho_starts(c, &n, s, size(&retries) as u64, &seed)
+                }));
+                let mut starts = starts.into_iter();
+                return Ok(option(
+                    starts.find_map(|v| nt::pollard_rho_round(&n, v, steps.as_ref(), &f)),
+                ));
+            }
             option(ok(with_nt(|c| {
                 nt::pollard_rho_from(c, &n, (s, a), size(&retries) as u64, &seed, steps.as_ref())
             })))

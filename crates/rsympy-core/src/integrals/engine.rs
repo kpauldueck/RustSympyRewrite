@@ -168,6 +168,16 @@ fn undone(e: &Expr, function: &Expr, xab: &Expr) -> Expr {
 
 /// `Integral.doit(**hints)`.
 pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
+    if concrete::limits(e).iter().all(|l| l.args().len() == 3) {
+        // Antiderivatives that differ by a constant give the same value.
+        super::set_order::in_both_orders(|| doit_ordered(e, hints), |a, b| a == b)
+    } else {
+        doit_ordered(e, hints)
+    }
+}
+
+/// [`doit_separate`], with the order of sets that is asked for.
+fn doit_ordered(e: &Expr, hints: &Hints) -> Integrated {
     let done = |e: Expr| Integrated::Expr(e);
     if hints.get("integrals").is_some() && !hints.is_set("integrals") {
         return done(e.clone());

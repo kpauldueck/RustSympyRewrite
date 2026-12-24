@@ -378,14 +378,22 @@ pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr>
 /// (Without `dict=True` SymPy returns one dict for a linear system, a list
 /// of tuples for others; the callers here read either as dicts.)
 pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
+    solve_dicts_for(fs, Syms::Seq(symbols.to_vec()))
+}
+
+/// `solve(fs, symbols, dict=True)` for these symbols, or a set of them.
+pub(crate) fn solve_dicts_for(fs: &[Expr], symbols: Syms) -> Vec<PyDict<Expr, Expr>> {
     if !recorded::active() {
         let flags = solvers::Flags {
             dict: Some(true),
             ..Default::default()
         };
-        let symbols = Syms::Seq(symbols.to_vec());
         return solvers::solve(Eqs::Many(fs.to_vec()), symbols, flags).into_dicts();
     }
+    let symbols = match symbols {
+        Syms::Free => vec![],
+        Syms::Seq(v) | Syms::Set(v) => v,
+    };
     // (sorted only to find the recorded answer: a real solve takes them in the
     // order given, which decides what stays free)
     let mut symbols: Vec<&Expr> = symbols.iter().collect();

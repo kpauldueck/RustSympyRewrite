@@ -10,6 +10,8 @@
 #                           can be stopped and continued)
 #   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings and pages, such
 #                           as sympy.series or doc/src/tutorials (all: two minutes)
+#   ./ci.sh api [MODULE..]  call SymPy's public functions, classes, methods and
+#                           properties, and compare (all: a minute)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -113,6 +115,17 @@ docs() {
         || fail "SymPy's documentation: more examples than before are not the same"
 }
 
+# Like `docs` (oracle/api_baseline.json).
+api() {
+    local py
+    py="$(python_env)"
+    need_antlr "$py"
+    step "comparing SymPy's public names"
+    cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/api.py "$@" \
+        || fail "SymPy's public names: more than before are not answered alike"
+}
+
 suite_record() {
     local py="${SUITE_PYTHON:-}"
     if [[ -z "$py" ]]; then
@@ -141,8 +154,9 @@ case "${1:-all}" in
     suite) suite "${@:2}" ;;
     suite-record) suite_record "${@:2}" ;;
     docs) docs "${@:2}" ;;
+    api) api "${@:2}" ;;
     install-hook) install_hook; exit 0 ;;
-    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, docs, install-hook)" ;;
+    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, docs, api, install-hook)" ;;
 esac
 
 printf '\n\033[32mAll checks passed.\033[0m\n'
