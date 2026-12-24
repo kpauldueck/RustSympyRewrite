@@ -14464,6 +14464,1030 @@
    }
   },
   {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic()"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Integer(1))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Integer(0), Integer(0))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Integer(3), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Integer(2), Basic(Integer(5), Integer(3)), Integer(8))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Symbol('x'), Symbol('y'), Basic(Symbol('x'), Symbol('z')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Symbol('x'), Basic(Basic(Symbol('y')), Integer(0)), Integer(0))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Integer(1), Str('a'), Basic(Integer(2), Str('b')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Basic(Integer(5), Integer(6)), Integer(1))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(2), Integer(3))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(3), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(3), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Integer(3), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Integer(3), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(3), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(3), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Integer(3), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Integer(3), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(3), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(3), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Integer(3), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Integer(3), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(2), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(2), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Integer(2), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Integer(2), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(2), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(2), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Integer(2), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Integer(2), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(2), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(2), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Integer(2), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Integer(2), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Integer(0), Symbol('x'), Integer(1))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(0), Add(Symbol('x'), Integer(1)))"
+     },
+     {
+      "expr": "Pow(Integer(0), Add(Integer(1), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(0), Integer(1)), Symbol('x'))"
+     },
+     {
+      "expr": "Pow(Integer(1), Add(Integer(0), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(1), Integer(0)), Symbol('x'))"
+     },
+     {
+      "expr": "Pow(Integer(1), Add(Symbol('x'), Integer(0)))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Mul(Integer(1), Symbol('x'), Add(Symbol('y'), Symbol('z'), Integer(0)))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Symbol('y'), Symbol('z')), Add(Integer(1), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(1), Symbol('x'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Symbol('k', integer=True))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Symbol('k', integer=True), Symbol('x'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Integer(2), Symbol('k', integer=True))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(2), Symbol('k', integer=True))"
+     },
+     {
+      "expr": "Pow(Symbol('k', integer=True), Integer(2))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Basic(Symbol('x'), Basic(Symbol('y'), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Add(Symbol('y'), Symbol('z')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic()"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Integer(1))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Integer(0), Integer(0))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Integer(3), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Integer(2), Basic(Integer(5), Integer(3)), Integer(8))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Symbol('x'), Symbol('y'), Basic(Symbol('x'), Symbol('z')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Symbol('x'), Basic(Basic(Symbol('y')), Integer(0)), Integer(0))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Integer(1), Str('a'), Basic(Integer(2), Str('b')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Basic(Integer(5), Integer(6)), Integer(1))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(2), Integer(3))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(3), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(3), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Integer(3), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Symbol('x'), Integer(3), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(3), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(3), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Integer(3), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(-1), Symbol('x')), Integer(3), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(3), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(3)))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(3), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Integer(3), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Mul(Integer(3), Symbol('x')), Integer(3), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(2), Add(Integer(3), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(2), Integer(3)), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(2), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(2), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Integer(2), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Symbol('x'), Integer(2), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(2), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Integer(2), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Integer(2), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(-1), Symbol('x')), Integer(2), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x')), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Integer(2), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x'), Integer(2)))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Integer(2), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Integer(2), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Mul(Integer(3), Symbol('x')), Integer(2), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Symbol('x'), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(-1), Symbol('x')), Symbol('x'), Mul(Integer(3), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(3), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(3), Symbol('x')), Symbol('x'), Mul(Integer(-1), Symbol('x'))))"
+     },
+     {
+      "expr": "Pow(Integer(3), Add(Integer(2), Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(3), Integer(2)), Add(Mul(Integer(3), Symbol('x')), Mul(Integer(-1), Symbol('x')), Symbol('x')))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Integer(0), Symbol('x'), Integer(1))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(0), Add(Symbol('x'), Integer(1)))"
+     },
+     {
+      "expr": "Pow(Integer(0), Add(Integer(1), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(0), Integer(1)), Symbol('x'))"
+     },
+     {
+      "expr": "Pow(Integer(1), Add(Integer(0), Symbol('x')))"
+     },
+     {
+      "expr": "Pow(Add(Integer(1), Integer(0)), Symbol('x'))"
+     },
+     {
+      "expr": "Pow(Integer(1), Add(Symbol('x'), Integer(0)))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Mul(Integer(1), Symbol('x'), Add(Symbol('y'), Symbol('z'), Integer(0)))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Symbol('y'), Symbol('z')), Add(Integer(1), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(1), Symbol('x'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Symbol('k', integer=True))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Symbol('k', integer=True), Symbol('x'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Integer(2), Symbol('k', integer=True))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "expr": "Pow(Integer(2), Symbol('k', integer=True))"
+     },
+     {
+      "expr": "Pow(Symbol('k', integer=True), Integer(2))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Basic(Symbol('x'), Basic(Symbol('y'), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "rewrite_assume_given",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Add(Symbol('y'), Symbol('z')))"
+    }
+   ],
+   "out": {
+    "list": []
+   }
+  },
+  {
    "op": "rewrite_square",
    "args": [
     {

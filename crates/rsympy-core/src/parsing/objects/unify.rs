@@ -347,3 +347,8 @@ pub(super) fn eq(a: &Instance, b: &Instance) -> Option<bool> {
         _ => None,
     }
 }
+
+/// Is this an object of `sympy.unify.core`?
+pub(super) fn ours(i: &Instance) -> bool {
+    matches!(i.path().as_str(), COMPOUND | VARIABLE)
+}

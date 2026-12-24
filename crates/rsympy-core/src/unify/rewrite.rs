@@ -2,7 +2,8 @@
 
 use std::rc::Rc;
 
-use crate::error::not_ported;
+use crate::assumptions::ask;
+use crate::basic::xreplace;
 use crate::expr::Expr;
 use crate::generated::Tag;
 use crate::py::PyDict;
@@ -16,14 +17,15 @@ pub type Condition = Rc<dyn Fn(&[Expr]) -> bool>;
 
 /// `rewriterule(source, target, variables, condition, assume)`: a
 /// branching rule that turns what matches `source` into `target`. The
-/// `variables` match anything (that `condition` and the assumptions
-/// `assume` allow).
+/// `variables` match anything that `condition` and `assume` allow. `assume`
+/// is SymPy's `assume` and the `assumptions` that its rule takes when it
+/// runs (`true` by default).
 pub fn rewriterule(
     source: &Expr,
     target: &Expr,
     variables: &[Expr],
     condition: Option<Condition>,
-    assume: Option<Expr>,
+    assume: Option<(Expr, Expr)>,
 ) -> BRule<Expr> {
     let (source, target) = (source.clone(), target.clone());
     let variables = variables.to_vec();
@@ -41,8 +43,11 @@ pub fn rewriterule(
                     return None;
                 }
             }
-            if assume.is_some() {
-                not_ported("rewriterule with assume: sympy.assumptions.ask");
+            if let Some((assume, assumptions)) = &assume {
+                let proposition = xreplace(assume, &m);
+                if ask(&proposition, assumptions) != Some(true) {
+                    return None;
+                }
             }
             let expr2 = subs(&m)(&target);
             Some(if expr2.is_a(Tag::Expr) {

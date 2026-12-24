@@ -11,8 +11,8 @@ build under the same name; the args of a vector are what it is applied to.
 
 from io import StringIO
 
-from sympy import (Add, Basic, Integer, Mul, Pow, S, Symbol, SympifyError,
-                   cos, preorder_traversal, sin, symbols)
+from sympy import (Add, Basic, Integer, Mul, Pow, Q, S, Symbol,
+                   SympifyError, cos, preorder_traversal, sin, symbols)
 from sympy.core.symbol import Str
 from sympy.strategies import branch, core, rl, tools, traverse, tree
 from sympy.strategies.branch import traverse as btraverse
@@ -243,6 +243,9 @@ EXPR_BRANCHES = {
     "b_canon": branch.canon(bbranch5_id),
     "rewrite": rewriterule(p + q, p**q, (p, q)),
     "rewrite_int": rewriterule(p + q, p**q, (p, q), lambda a, b: a.is_integer),
+    "rewrite_assume": rewriterule(p + q, p**q, (p, q), assume=Q.integer(p)),
+    "rewrite_assume_given": lambda e: rewriterule(
+        p + q, p**q, (p, q), assume=Q.integer(p))(e, Q.integer(z)),
     "rewrite_square": rewriterule(p**2, p**3, (p,)),
     "rewrite_free": rewriterule(sin(p)**2 + cos(p)**2, S.One, (p,)),
 }

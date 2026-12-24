@@ -15,7 +15,7 @@ use rsympy_core::strategies::util::{basic_fns, expr_fns};
 use rsympy_core::strategies::{Rule, core, rl, rule, tools, traverse};
 use rsympy_core::unify::core::{self as ucore, Seq, Subst, Term, Valid};
 use rsympy_core::unify::{rewrite, usympy};
-use rsympy_core::{ClassId, ErrorKind, Expr, error, functions, ops};
+use rsympy_core::{ClassId, ErrorKind, Expr, assumptions, error, functions, numbers, ops};
 use rsympy_num::Int;
 
 fn int(i: i64) -> Value {
@@ -257,6 +257,11 @@ fn expr_rule(op: &str) -> Option<Rule<Expr>> {
     })
 }
 
+/// `Q.integer(x)`.
+fn integer(x: &Expr) -> Expr {
+    assumptions::q(ClassId::IntegerPredicate, x)
+}
+
 fn expr_brule(op: &str) -> Option<BRule<Expr>> {
     use branch::traverse::{sall, top_down};
     let (p, q) = (symbol("p"), symbol("q"));
@@ -283,6 +288,19 @@ fn expr_brule(op: &str) -> Option<BRule<Expr>> {
             &[p.clone(), q.clone()],
             Some(Rc::new(|v: &[Expr]| v[0].is_integer() == Some(true))),
         ),
+        "rewrite_assume" | "rewrite_assume_given" => {
+            let given = match op {
+                "rewrite_assume" => numbers::s::true_(),
+                _ => integer(&symbol("z")),
+            };
+            rewrite::rewriterule(
+                &sum(&p, &q),
+                &ops::pow(&p, &q),
+                &[p.clone(), q.clone()],
+                None,
+                Some((integer(&p), given)),
+            )
+        }
         "rewrite_square" => rewrite(
             &ops::pow(&p, &two),
             &ops::pow(&p, &Expr::integer(3)),

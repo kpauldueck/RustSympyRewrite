@@ -418,12 +418,13 @@ pub(super) fn str(i: &Instance) -> Option<String> {
             let Obj::Inst(grid) = i.get("_grid") else {
                 raise(ErrorKind::AttributeError, "'_grid'");
             };
-            let repr = dispatch::object("builtins.repr", false);
-            match eval::call(&repr, vec![grid.get("_array")], vec![]) {
-                Obj::Str(s) => Some(s.to_string()),
-                _ => unreachable!("repr gives a string"),
-            }
+            Some(crate::printing::obj_from_py(&grid.get("_array")).to_string())
         }
         _ => None,
     }
+}
+
+/// The rows of a DiagramGrid, for the printers.
+pub(crate) fn cells(i: &Instance) -> Option<Vec<Vec<Option<Expr>>>> {
+    i.is(GRID).then(|| read_diagram_grid(i).grid.array)
 }

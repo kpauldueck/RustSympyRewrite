@@ -493,6 +493,15 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
         }
     }
+    // Compound.__eq__, Variable.__eq__: `type(self) is type(other) and ...`
+    for (x, y) in [(a, b), (b, a)] {
+        if let Obj::Inst(x) = x
+            && unify::ours(x)
+            && !matches!(y, Obj::Inst(_))
+        {
+            return false;
+        }
+    }
     // Basic.__eq__ and PermutationGroup.__eq__ of a number, string or None
     if let (Obj::Inst(i), o) | (o, Obj::Inst(i)) = (a, b)
         && is_basic(&i.path())

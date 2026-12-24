@@ -6,12 +6,12 @@ Writes oracle/diff/core_categories.json, replayed by
 crates/rsympy-core/tests/diff_categories.rs: random diagrams, laid out and
 drawn. A diagram is written as the list of its morphisms `[domain,
 codomain, name]` and the list of its conclusions `[names of the components,
-names of the properties]`; a grid as the names of its objects, by rows.
+names of the properties]`; a grid as the names of its objects, by rows. "print" prints the diagram and its morphisms.
 """
 
 import random
 
-from sympy import FiniteSet
+from sympy import FiniteSet, latex, pretty
 from sympy.categories import (CompositeMorphism, Diagram, DiagramGrid, IdentityMorphism,
                               NamedMorphism, Object, XypicDiagramDrawer)
 from sympy.categories.diagram_drawing import ArrowStringDescription
@@ -47,6 +47,15 @@ def layout(morphisms, conclusions, groups, hints, one_hint):
 def grid(morphisms, conclusions, groups, hints, one_hint):
     g = layout(morphisms, conclusions, groups, hints, one_hint)[2]
     return [[g[i, j] and g[i, j].name for j in range(g.width)] for i in range(g.height)]
+
+
+def printed(morphisms, conclusions, *_):
+    diagram, _, by_name = build(morphisms, conclusions)
+    composites = [CompositeMorphism(*[by_name[n] for n in names]) for names, _ in conclusions]
+    out = []
+    for o in [diagram, *by_name.values(), *composites]:
+        out += [str(o), latex(o), pretty(o, use_unicode=False), pretty(o, use_unicode=True)]
+    return out
 
 
 def dashed(arrow):
@@ -89,6 +98,7 @@ def vectors():
     def add(morphisms, conclusions, groups=None, hints=None, one_hint=False, masked=()):
         args = [morphisms, conclusions, groups, hints or {}, one_hint]
         out.append(vector("grid", args, grid))
+        out.append(vector("print", args, printed))
         out.append(vector("draw", [*args, list(masked), rng.choice(["", "@+1cm"])], draw))
 
     for n in range(1, 9):

@@ -12,6 +12,12 @@ use rsympy_core::categories::baseclasses::{
 use rsympy_core::categories::diagram_drawing::{
     ArrowStringDescription, DiagramGrid, Group, Hints, Layout, XypicDiagramDrawer,
 };
+use rsympy_core::printing::{
+    Obj,
+    latex::latex,
+    pretty::{PrettySettings, pretty},
+    str::sstr,
+};
 use rsympy_core::{Expr, numbers::s, sets, symbol};
 
 fn list(v: &Value) -> &[Value] {
@@ -104,6 +110,30 @@ fn case(v: &Vector) -> Case {
     }
 }
 
+fn printed(v: &Vector) -> Value {
+    let c = case(v);
+    let find = |n: &Value| {
+        let found = c.by_name.iter().find(|(m, _)| m == text(n));
+        found.expect("a morphism").1.clone()
+    };
+    let composites = list(&v.args[1]).iter().map(|c| {
+        let components: Vec<Expr> = list(&list(c)[0]).iter().map(find).collect();
+        composite_morphism(&components)
+    });
+    let mut all = vec![c.diagram.clone()];
+    all.extend(c.by_name.iter().map(|(_, m)| m.clone()));
+    all.extend(composites);
+    let pretty = |e: &Expr, unicode| {
+        let settings = PrettySettings {
+            use_unicode: Some(unicode),
+            ..PrettySettings::default()
+        };
+        pretty(&Obj::Expr(e.clone()), settings)
+    };
+    let print = |e: &Expr| [sstr(e), latex(e), pretty(e, false), pretty(e, true)];
+    Value::List(all.iter().flat_map(print).map(Value::Str).collect())
+}
+
 fn grid(c: &Case) -> Value {
     let name = |o: &Option<Expr>| match o {
         Some(o) if *o == s::empty_set() => panic!("an empty group"),
@@ -158,6 +188,7 @@ fn categories_match_sympy() {
     common::run("categories", |v| match v.op.as_str() {
         "grid" => grid(&case(v)),
         "draw" => draw(v),
+        "print" => printed(v),
         "arrow" => arrow(v),
         _ => v.unknown_op(),
     });
