@@ -472,6 +472,7 @@ fn factors_product(factors: &Symbolic) -> Expr {
     )
 }
 
+/// `hasattr(e, '_eval_factor')`.
 fn has_eval_factor(e: &Expr) -> bool {
     e.is_cls(C::Integral) || e.is_cls(C::Sum)
 }
@@ -491,9 +492,11 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
         mul_args(e)
     };
     for arg in args {
-        if has_eval_factor(&arg) {
-            not_ported(format!("{}._eval_factor", arg.class_name()));
-        }
+        let arg = if has_eval_factor(&arg) {
+            crate::concrete::eval_factor(&arg)
+        } else {
+            arg
+        };
         let is_expr = arg.is_a(Tag::Expr);
         if arg.is_Number() || is_expr && pure_complex(&arg, false).is_some() {
             coeff = ops::mul(&coeff, &arg);
@@ -592,7 +595,7 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
 fn symbolic_factor(e: &Expr, opt: &Options, method: Method) -> Expr {
     if e.is_a(Tag::Expr) {
         if has_eval_factor(e) {
-            not_ported(format!("{}._eval_factor", e.class_name()));
+            return crate::concrete::eval_factor(e);
         }
         let e = together(e, false, opt.fraction.unwrap_or(true));
         let (c, v) = symbolic_factor_list(&e, opt, method);
