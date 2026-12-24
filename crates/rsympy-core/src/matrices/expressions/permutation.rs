@@ -113,7 +113,7 @@ pub(crate) fn as_block_diag(e: &Expr) -> Expr {
 }
 
 /// `MatrixPermute(mat, perm, axis)`.
-pub(super) fn permute(mat: &Expr, p: &Expr, axis: &Expr) -> Expr {
+pub(crate) fn permute(mat: &Expr, p: &Expr, axis: &Expr) -> Expr {
     let bad = |m: String| -> ! { raise(ErrorKind::ValueError, m) };
     if !mat.is_Matrix() {
         bad(format!("{p} must be a SymPy matrix instance."));

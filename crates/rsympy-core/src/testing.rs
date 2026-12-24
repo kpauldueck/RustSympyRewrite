@@ -29,13 +29,13 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
-use crate::facts::Fact;
 use crate::functions::implementation::Implementation;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::core::mpnum;
 use crate::parsing::frontends::pattern;
 use crate::parsing::instance::{self, Inst, ObjClass};
-use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun};
+use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun, strategies};
 use crate::plotting::{array, numeric};
 use crate::polys::options::Options;
 use crate::py::PyDict;
@@ -239,7 +239,7 @@ type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 /// `_imp_=`.
 type FunctionArgs = (
     String,
-    Vec<(Fact, bool)>,
+    Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
     Option<Implementation>,
 );
@@ -562,6 +562,17 @@ impl Parser<'_> {
             _ => {
                 let save = self.pos;
                 if self.peek().is_some_and(|c| c.is_ascii_alphabetic()) {
+                    if let Some(o) = self.poly_object() {
+                        return Val::Obj(o);
+                    }
+                    if let Some((t, path)) = std::str::from_utf8(&self.src[self.pos..])
+                        .ok()
+                        .and_then(mpnum::written)
+                    {
+                        self.pos += t.len() - 1;
+                        let args = self.objects();
+                        return Val::Obj(mpnum::read(path, args));
+                    }
                     match self.ident().as_str() {
                         "True" => return Val::Bool(true),
                         "False" => return Val::Bool(false),
@@ -611,6 +622,16 @@ impl Parser<'_> {
                             let cycle = Inst::with_base(objects::CYCLE, self.object(v));
                             return Val::Obj(Obj::Inst(cycle));
                         }
+                        "range" => {
+                            let v: Vec<i64> = (self.objects().iter())
+                                .map(|n| match n {
+                                    Obj::Int(n) => n.as_i64().expect("a small number"),
+                                    _ => self.fail("a range"),
+                                })
+                                .collect();
+                            let step = v.get(2).copied().unwrap_or(1);
+                            return Val::Obj(Obj::PyRange(v[0], v[1], step));
+                        }
                         "ImmutableDenseNDimArray" if self.peek() == Some(b'(') => {
                             let args = self.objects();
                             return Val::Obj(Obj::Inst(Inst::plain(objects::NDARRAY, args)));
@@ -620,6 +641,13 @@ impl Parser<'_> {
                         {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
+                        }
+                        "Static_" => {
+                            self.expect(b'(');
+                            let v = self.value();
+                            let f = self.object(v);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Run(Rc::new(pyrun::PyObj::Static(f))));
                         }
                         numeric::LAMBDIFIED => {
                             let args = self.objects();
@@ -640,13 +668,6 @@ impl Parser<'_> {
                                 Obj::Expr(e) => Val::Expr(e),
                                 o => Val::Obj(o),
                             };
-                        }
-                        // (only inside of Function(...))
-                        "Static_" => {
-                            self.expect(b'(');
-                            let f = self.value();
-                            self.expect(b')');
-                            return f;
                         }
                         "Array_" => {
                             self.expect(b'(');
@@ -1209,8 +1230,30 @@ impl Parser<'_> {
         let name = self.string();
         self.expect(b',');
         // (which of the function objects made there it is)
-        self.int();
+        let index = self.int();
         self.expect(b',');
+        let native =
+            pyrun::Native::is_returned(&module, &name) || pyrun::inner(&module, &name).is_some();
+        if !native && (name.contains('<') || strategies::shared(&module, &name, 0).is_some()) {
+            let index = index.as_i64().expect("a small number");
+            let o = strategies::shared(&module, &name, index)
+                .unwrap_or_else(|| pyrun::Closure::object(&module, &name, index, vec![]));
+            // (it may refer to itself)
+            if first {
+                instance::set_decoded(n, o.clone());
+            }
+            let captured = self.attributes();
+            if let Obj::Run(p) = &o
+                && let pyrun::PyObj::Closure(f) = &**p
+                && !captured.is_empty()
+            {
+                *f.captured.borrow_mut() = captured;
+            }
+            while self.eat(b',') {
+                self.value();
+            }
+            return o;
+        }
         let captured = self.attributes();
         while self.eat(b',') {
             self.value();
@@ -1567,12 +1610,10 @@ impl Parser<'_> {
                     nargs = Some(NargsArg::Tuple(v));
                 }
                 (Some(k), Val::Bool(b)) => {
-                    let f = fact(k);
-                    facts.push((f, *b));
+                    facts.push((AssumptionKey::new(k), *b));
                 }
-                (Some("_imp_"), Val::Obj(f)) => implementation = Some(Implementation::new(f)),
-                (Some("_imp_"), Val::Expr(f)) => {
-                    implementation = Some(Implementation::Expr(f.clone()));
+                (Some("_imp_"), Val::Obj(Obj::Run(p))) if let pyrun::PyObj::Static(f) = &**p => {
+                    implementation = Some(Implementation::new(f));
                 }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
@@ -1585,7 +1626,7 @@ impl Parser<'_> {
     fn function(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
         use crate::functions::application;
         let (name, facts, nargs, implementation) = self.function_args(args);
-        let f = application::undefined_function(&name, &facts, nargs);
+        let f = application::undefined_function_with(&name, &facts, nargs);
         match implementation {
             Some(i) => application::implemented(&f, i),
             None => f,
@@ -1824,7 +1865,11 @@ fn write_expr(out: &mut String, e: &Expr) {
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)
-    if !(e.is_Atom() && e.args().is_empty() && !e.is_cls(C::AtomBase) || number_set(e.cls())) {
+    if !(e.is_Atom()
+        && e.args().is_empty()
+        && !matches!(e.cls(), C::AtomBase | C::AtomicExpr | C::NumberSymbol)
+        || number_set(e.cls()))
+    {
         write_args(out, e.args());
     }
 }
@@ -1953,12 +1998,6 @@ fn write_area_node(out: &mut String, e: &Expr) {
     }
     out.push_str(&items.join(", "));
     out.push(')');
-}
-
-/// `below_fermi` and other keywords that no rule knows are not ported for
-/// functions.
-fn fact(name: &str) -> Fact {
-    Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
 }
 
 /// `Function('f', fact=bool, ...)`.

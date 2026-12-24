@@ -21,7 +21,7 @@ use super::Method;
 use objects::{operator, operator_list};
 
 #[path = "hyper_objects.rs"]
-pub(super) mod objects;
+pub(in super::super) mod objects;
 
 const MODULE: &str = "sympy.simplify.hyperexpand.";
 const PARAMETERS: &str = "hypergeometric parameters";
@@ -224,6 +224,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [] = args.bind([], 0);
             objects::collection()
         }
+        "MeijerFormulaCollection" => {
+            let [] = args.bind([], 0);
+            objects::meijer_collection()
+        }
+        "make_derivative_operator" => objects::derivative_operator(args),
+        "apply_operators" => objects::apply_operators(args),
         "hyperexpand_special" => {
             let [ap, bq, z] = args.bind(["ap", "bq", "z"], 3);
             expr(recognize::hyperexpand_special(

@@ -4,7 +4,10 @@
 //! `__slots__`; [`extension_of`] and [`instance`] go between that and the
 //! struct.
 
+use std::cell::RefCell;
 use std::rc::Rc;
+
+use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -13,11 +16,10 @@ use crate::integrals::risch::{self, BuildOptions, DifferentialExtension, First, 
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, sympify_expr};
 use crate::parsing::instance::Instance;
-use crate::parsing::pyobj::{Obj, PyIter};
+use crate::parsing::pyobj::{Numbered, Obj};
 use crate::parsing::routes::expr;
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
-use crate::symbol::{dummy, symbol};
 
 use super::Method;
 
@@ -77,12 +79,20 @@ fn slots(de: &DifferentialExtension) -> Vec<(&'static str, Obj)> {
     let ts = if de.fa.is_none() {
         Obj::None
     } else {
-        let make = if de.dummy {
-            |i: usize| Obj::Expr(dummy(Some(&format!("t{i}")), &[]))
-        } else {
-            |i: usize| Obj::Expr(symbol(&format!("t{i}")))
-        };
-        Obj::Iter(Rc::new(PyIter::new((de.T.len() - 1..).map(make))))
+        let class = |name| dispatch::object(&format!("sympy.core.symbol.{name}"), true);
+        crate::parsing::utilities::iterables::numbered(Numbered {
+            prefix: "t".to_string(),
+            // (the generator fills in Symbol when it starts)
+            cls: match (de.dummy, de.T.len()) {
+                (true, _) => class("Dummy"),
+                (false, 1) => Obj::None,
+                (false, _) => class("Symbol"),
+            },
+            next: Rc::new(RefCell::new(Int::from(de.T.len() as i64 - 1))),
+            exclude: vec![],
+            args: vec![],
+            assumptions: vec![],
+        })
     };
     vec![
         ("f", or_none(de.f.clone(), expr)),

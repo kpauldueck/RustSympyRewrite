@@ -38,7 +38,7 @@ pub(super) fn ps_obj(v: &[P]) -> Obj {
 }
 
 /// The object for a group; it keeps what was computed.
-pub(super) fn obj(g: &Group) -> Obj {
+pub(in crate::parsing) fn obj(g: &Group) -> Obj {
     let i = Instance::plain(GROUP, g.gens.iter().map(p_obj).collect());
     i.cached(|| g.clone());
     Obj::Inst(i)

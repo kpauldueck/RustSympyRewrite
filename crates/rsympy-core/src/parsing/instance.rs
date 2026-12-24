@@ -453,9 +453,11 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Random_(")
+        || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
+        || text.starts_with("ImmutableDenseNDimArray(")
         || text
             .split_once('(')
             .is_some_and(|(p, _)| super::objects::PLAIN.contains(&p) || numeric::is_plain(p))
@@ -481,6 +483,8 @@ struct Writer {
     fields: super::numberfields::Instances,
     kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
+    /// What the text at hand added to `numbers`.
+    added: Vec<(u8, u64)>,
     /// Written in the text at hand.
     written: HashSet<u64>,
     /// How often each list, dict and set comes in the text at hand; with
@@ -503,6 +507,9 @@ impl Writer {
     fn number(&mut self, kind: u8, id: u64) -> (u64, bool) {
         let next = self.numbers.len() as u64 + 1;
         let n = *self.numbers.entry((kind, id)).or_insert(next);
+        if n == next {
+            self.added.push((kind, id));
+        }
         (n, !self.written.insert(n))
     }
 }
@@ -529,20 +536,22 @@ pub(crate) fn one_text(f: &dyn Fn() -> String) -> String {
         }
     }
     let _leave = Leave;
-    let numbers = writer(|w| {
+    writer(|w| {
         w.depth = 1;
         w.sharing = false;
         w.blank = false;
         w.places.clear();
         w.written.clear();
-        w.numbers.len() as u64
+        w.added.clear();
     });
     let text = f();
     if !writer(|w| w.places.values().any(|n| *n > 1)) {
         return text;
     }
     writer(|w| {
-        w.numbers.retain(|_, n| *n <= numbers);
+        for k in std::mem::take(&mut w.added) {
+            w.numbers.remove(&k);
+        }
         w.written.clear();
         w.sharing = true;
     });
@@ -687,6 +696,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::Run(p) => match &**p {
             PyObj::Class(c) => write_python_class(out, c),
             PyObj::Native(n) => write_native(out, p, n),
+            PyObj::Closure(f) => write_closure(out, p, f),
             _ => not_ported(format!("writing a {}", type_name(o))),
         },
         Obj::Method(m) => {
@@ -706,6 +716,26 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
                 _ => out.push_str(e.target),
             }
         }
+        Obj::Iter(it) if let Some(of) = &it.numbered => {
+            let assumptions: Vec<(Obj, Obj)> = (of.assumptions.iter())
+                .map(|(k, v)| (Obj::str(k), v.clone()))
+                .collect();
+            let next = Obj::Int(of.next.borrow().clone());
+            out.push_str("numbered_symbols_(");
+            for o in [
+                Obj::str(&of.prefix),
+                of.cls.clone(),
+                next,
+                Obj::Set(of.exclude.clone().into()),
+                Obj::tuple(of.args.clone()),
+            ] {
+                write(out, &o);
+                out.push_str(", ");
+            }
+            write_dict(out, &assumptions);
+            out.push(')');
+        }
+        Obj::PyRange(..) => out.push_str(&format!("{o:?}")),
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
@@ -734,6 +764,10 @@ fn anonymous(o: &Obj) -> String {
 }
 
 fn write_instance(out: &mut String, i: &Rc<Instance>) {
+    if let Some((_, t)) = crate::testing::encode_obj(&Obj::Inst(i.clone())) {
+        out.push_str(&t);
+        return;
+    }
     let path = i.path();
     if path == super::objects::CYCLE {
         out.push_str("Cycle_(");
@@ -759,7 +793,7 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         });
         return;
     }
-    if let Some(text) = super::frontends::pattern::text(i) {
+    if let Some(text) = super::core::mpnum::text(i).or_else(|| super::frontends::pattern::text(i)) {
         out.push_str(&text);
         return;
     }
@@ -944,6 +978,14 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
     }
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
         out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+    }
+}
+
+fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
+    if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
+        out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
+        write_names(out, &f.captured.borrow());
+        out.push(')');
     }
 }
 

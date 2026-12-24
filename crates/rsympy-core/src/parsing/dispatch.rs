@@ -199,7 +199,14 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 
 /// `obj[index] = value`.
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
-    if matobj::is_matrix(obj) {
+    super::core::basics::set_subscript(obj);
+    if let Obj::Dict(d) = obj {
+        let mut d = d.borrow_mut();
+        match d.iter_mut().find(|(k, _)| eval::py_eq(k, index)) {
+            Some((_, v)) => *v = value.clone(),
+            None => d.push((index.clone(), value.clone())),
+        }
+    } else if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
     } else if super::routes_roots::set_subscript(obj, index, value) {
         // (done)

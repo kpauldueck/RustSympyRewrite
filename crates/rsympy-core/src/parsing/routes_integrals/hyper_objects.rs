@@ -8,20 +8,24 @@ use std::rc::Rc;
 use crate::containers::tuple;
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::eval::{Args, sympify_expr};
+use crate::parsing::dispatch;
+use crate::parsing::eval::{self, Args, sympify_expr};
 use crate::parsing::instance::Instance;
 use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::{expr, expr_items, given, sympified};
-use crate::simplify::hyperexpand::formula::{Formula, FormulaCollection};
+use crate::simplify::hyperexpand::formula::{Formula, FormulaCollection, MeijerFormulaCollection};
 use crate::simplify::hyperexpand::matrix::Mat;
-use crate::simplify::hyperexpand::operators::{HyperParams, Kind, MeijerParams, Operator};
+use crate::simplify::hyperexpand::operators::{self, HyperParams, Kind, MeijerParams, Operator};
 
 use super::{MODULE, count, counts, hyper_function};
 
 const CLASSES: &[&str] = &[
     "Formula",
     "FormulaCollection",
+    "MeijerFormula",
+    "MeijerFormulaCollection",
     "MultOperator",
     "ShiftA",
     "ShiftB",
@@ -248,9 +252,138 @@ pub(super) fn collection() -> Obj {
     Obj::Inst(i)
 }
 
+/// A function that `function` of this module makes.
+fn closure(function: &str, name: &str, captured: Vec<(&str, Obj)>) -> Obj {
+    let captured = captured
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+    let name = format!("{function}.<locals>.{name}");
+    Closure::object(MODULE.trim_end_matches('.'), &name, 0, captured)
+}
+
+/// `MeijerFormulaCollection()`.
+pub(super) fn meijer_collection() -> Obj {
+    let c = MeijerFormulaCollection::new();
+    let formulae = c.formulae().into_iter().zip(c.matchers());
+    let mut by_sizes: Pairs = vec![];
+    for (f, (matcher, captured)) in formulae {
+        let (n, p, m, q) = f.func.signature();
+        let sizes = Obj::tuple([n, p, m, q].into_iter().map(count).collect());
+        let captured = captured
+            .into_iter()
+            .map(|(name, e)| (name, expr(e)))
+            .collect();
+        let i = instance(
+            "MeijerFormula",
+            vec![
+                ("func", expr(f.func.to_expr())),
+                ("z", expr(f.z.clone())),
+                ("symbols", list(&f.symbols)),
+                (
+                    "_matcher",
+                    closure("add_meijerg_formulae", matcher, captured),
+                ),
+                ("B", matrix(&f.b)),
+                ("C", matrix(&f.c)),
+                ("M", matrix(&f.m)),
+            ],
+        );
+        // (each has sizes of its own)
+        by_sizes.push((sizes, Obj::list(vec![Obj::Inst(i)])));
+    }
+    let i = instance(
+        "MeijerFormulaCollection",
+        vec![("formulae", dict(by_sizes))],
+    );
+    Obj::Inst(i)
+}
+
+const DERIVATIVE: (&str, &str) = ("make_derivative_operator", "doit");
+
+/// `make_derivative_operator(M, z)`.
+pub(super) fn derivative_operator(mut args: Args) -> Obj {
+    let [m, z] = args.bind(["M", "z"], 2);
+    let captured = vec![("M", m.expect("required")), ("z", z.expect("required"))];
+    closure(DERIVATIVE.0, DERIVATIVE.1, captured)
+}
+
+/// Calls what `make_derivative_operator` returned.
+pub(in crate::parsing) fn call_closure(f: &Closure, c: &Obj) -> Option<Obj> {
+    let (function, name) = DERIVATIVE;
+    if !f.module.starts_with(MODULE.trim_end_matches('.'))
+        || f.name != format!("{function}.<locals>.{name}")
+    {
+        return None;
+    }
+    let captured = f.captured.borrow();
+    let get = |name| {
+        &captured
+            .iter()
+            .find(|(k, _)| k == name)
+            .expect("captured")
+            .1
+    };
+    let part = |o: &Obj| match matobj::matrix(o) {
+        Some(m) => Mat::from_matrix(&m),
+        None => not_ported("make_derivative_operator without matrices"),
+    };
+    let (m, z) = (part(get("M")), sympify_expr(get("z")));
+    let doit = operators::derivative_operator(&m, &z);
+    Some(matrix(&doit(&part(c))))
+}
+
+/// `operator.apply(obj, op)`: the polynomial of the operator, with `op` for
+/// its variable, on `obj`.
+fn apply(operator: &Instance, obj: &Obj, op: &Obj) -> Obj {
+    let poly = operator.get("_poly");
+    let coeffs = dispatch::method(&poly, "all_coeffs", vec![], vec![]);
+    let mut coeffs = dispatch::iterate(&coeffs);
+    coeffs.reverse();
+    let mut coeffs = coeffs.into_iter();
+    let first = coeffs.next().expect("a polynomial has a coefficient");
+    let mut power = obj.clone();
+    let mut r = dispatch::binary("*", &first, obj);
+    for c in coeffs {
+        power = eval::call(op, vec![power], vec![]);
+        r = dispatch::binary("+", &r, &dispatch::binary("*", &c, &power));
+    }
+    r
+}
+
+/// `apply_operators(obj, ops, op)`.
+pub(super) fn apply_operators(mut args: Args) -> Obj {
+    let [obj, ops, op] = args
+        .bind(["obj", "ops", "op"], 3)
+        .map(|o| o.expect("required"));
+    let ops = dispatch::iterate(&ops);
+    ops.iter().rev().fold(obj, |res, o| match o {
+        Obj::Inst(o) if known(o.path()) => apply(o, &res, &op),
+        _ => not_ported("apply_operators with other operators"),
+    })
+}
+
+/// The methods of these classes.
+pub(in super::super) fn method(i: &Rc<Instance>, name: &str, args: &Args) -> Option<Obj> {
+    if name != "apply" || !known(i.path()) || i.find("_poly").is_none() {
+        return None;
+    }
+    let mut args = Args {
+        name: args.name.clone(),
+        pos: args.pos.clone(),
+        kw: args.kw.clone(),
+    };
+    let [obj, op] = args.bind(["obj", "op"], 2).map(|o| o.expect("required"));
+    Some(apply(i, &obj, &op))
+}
+
 /// The properties of these classes.
 pub(in super::super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
-    if name != "closed_form" || i.path().strip_prefix(MODULE) != Some("Formula") {
+    let of_class = matches!(
+        i.path().strip_prefix(MODULE),
+        Some("Formula" | "MeijerFormula")
+    );
+    if name != "closed_form" || !of_class {
         return None;
     }
     let part = |name: &str| match matobj::matrix(&i.get(name)) {

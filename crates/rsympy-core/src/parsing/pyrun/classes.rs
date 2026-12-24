@@ -407,7 +407,7 @@ fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
             PyObj::Static(f) => f.clone(),
             PyObj::ClassMethod(f) => Obj::Run(Rc::new(PyObj::Bound(f.clone(), class.clone()))),
             PyObj::Property(f) => eval::call(f, vec![me.clone()], vec![]),
-            PyObj::Native(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
+            PyObj::Native(_) | PyObj::Closure(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
             _ => v,
         },
         _ => v,
@@ -679,6 +679,7 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
         },
         PyObj::Static(g) => eval::call(g, args.pos, args.kw),
         PyObj::Native(n) => derived::call_native(n, args),
+        PyObj::Closure(f) => crate::parsing::strategies::call_closure(f, args),
         _ => type_error(format!("'{}' object is not callable", p.type_name())),
     })
 }

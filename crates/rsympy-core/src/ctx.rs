@@ -28,6 +28,21 @@ pub fn evaluate() -> bool {
     EVALUATE.with(Cell::get)
 }
 
+thread_local! {
+    /// `sympy.core.numbers._errdict["divide"]`.
+    static DIVIDE_ERROR: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether `seterr(divide=True)` was called.
+pub fn divide_error() -> bool {
+    DIVIDE_ERROR.with(Cell::get)
+}
+
+/// `seterr(divide)`.
+pub fn seterr(divide: bool) {
+    DIVIDE_ERROR.with(|c| c.set(divide));
+}
+
 /// `global_parameters.distribute`.
 pub fn distribute() -> bool {
     DISTRIBUTE.with(Cell::get)
@@ -145,6 +160,7 @@ pub fn reset() {
     rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
+    seterr(false);
     crate::assume::clear_shared_nodes();
     crate::compare::clear_sort_keys();
     crate::functions::complexes::clear_parts();

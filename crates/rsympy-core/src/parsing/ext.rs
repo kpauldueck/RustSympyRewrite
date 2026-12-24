@@ -302,8 +302,8 @@ impl DefaultDict {
     }
 
     fn read(text: &str) -> Option<Obj> {
-        // (others are an `Instance`)
-        if !text.contains("'default_factory': builtins.int}") {
+        // (others are read as an [`super::instance::Instance`])
+        if !text.ends_with("{'default_factory': builtins.int})") || text.contains("float(") {
             return None;
         }
         let (_, base, attributes) = parse_new(text)?;
