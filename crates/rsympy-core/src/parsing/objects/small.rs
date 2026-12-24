@@ -1819,7 +1819,13 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
                 })
                 .collect();
             let coset = |t: &Obj| match t {
-                Obj::Dict(d) => (d.borrow().iter()).map(|(_, p)| af(p)).collect(),
+                // (array forms, as `get_transversals` makes them)
+                Obj::Dict(d) => (d.borrow().iter())
+                    .map(|(_, p)| match p {
+                        Obj::Expr(_) => af(p),
+                        p => usizes(p),
+                    })
+                    .collect(),
                 o => not_ported(format!("a transversal that is a {}", type_name(o))),
             };
             let transversals: Vec<_> = dispatch::iterate(&transversals).iter().map(coset).collect();
