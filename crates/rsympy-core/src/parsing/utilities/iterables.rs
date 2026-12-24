@@ -2078,7 +2078,14 @@ fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
             let m = small_or_none(m, "a number of parts");
             let ms = match ms.expect("required") {
                 // (a slice of a range would be one, the parts are lists)
-                o @ Obj::PyRange(..) if m != Some(1) => Obj::list(items(&o)),
+                o @ Obj::PyRange(..) if m != Some(1) => {
+                    let v = items(&o);
+                    if v.len() == 1 && m.is_none_or(|m| m == 0) {
+                        // (`x*k`, x the range)
+                        type_error("unsupported operand type(s) for *: 'range' and 'int'");
+                    }
+                    Obj::list(v)
+                }
                 o => o,
             };
             generator(multiset_partitions(&ms, m))

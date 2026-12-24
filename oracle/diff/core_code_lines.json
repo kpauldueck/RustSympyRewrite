@@ -1371,6 +1371,28 @@
    "op": "ask",
    "args": [
     {
+     "str": "function sympy.utilities.iterables.multiset_partitions as f\\nclass builtins.range as range\\nclass builtins.list as list\\nlist(f(range(3, 1, -2)))"
+    }
+   ],
+   "out": {
+    "error": "SympifyError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.utilities.iterables.multiset_partitions as f\\nclass builtins.range as range\\nclass builtins.list as list\\nlist(f(range(5, 1, -2)))"
+    }
+   ],
+   "out": {
+    "error": "SympifyError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
      "str": "function sympy.ntheory.ecm.ecm as f\\nf(9804659461513846513)"
     }
    ],
