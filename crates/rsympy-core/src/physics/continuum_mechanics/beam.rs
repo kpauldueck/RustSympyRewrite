@@ -215,7 +215,7 @@ pub(super) fn method(me: &V, name: &str, args: &mut Args) -> Option<V> {
                 "point_cflexure" => point_cflexure,
                 "max_deflection" => max_deflection,
                 "shear_stress" => |me| me.m("shear_force", vec![]) / me.attr("_area"),
-                _ => return None,
+                _ => return super::plots::method(me, name, args),
             };
             let [] = args.bind([], 0);
             compute(me)

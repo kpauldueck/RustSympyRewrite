@@ -14,6 +14,7 @@
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(super) mod derived;
+mod generators;
 pub(crate) mod glue;
 pub(super) mod matrices;
 mod methods;
@@ -30,6 +31,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
+use crate::generated::{ClassId, Tag};
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
 use crate::plotting::numeric;
 
@@ -1363,6 +1365,22 @@ impl Names for Code {
         ev.names.expression(n)
     }
 
+    fn result(f: &Obj, v: Obj) -> Obj {
+        generators::result(f, v)
+    }
+
+    fn change(&mut self, id: &str, value: Obj) -> bool {
+        let mut at = Some(self.0.clone());
+        while let Some(s) = at {
+            if s.names.borrow().iter().any(|(n, _)| n == id) {
+                s.set(id, value);
+                return true;
+            }
+            at = s.outer.clone();
+        }
+        false
+    }
+
     /// `super()`: the class whose body defines the running function, and
     /// the function's first argument.
     fn call_super(&mut self) -> Option<Obj> {
@@ -1971,6 +1989,17 @@ fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
         }
         Obj::PyRange(a, b, c) => {
             Box::new(super::pyobj::py_range(*a, *b, *c).map(|i| Obj::Int(Int::from(i))))
+        }
+        Obj::Expr(e) if e.is_a(Tag::Set) && crate::sets::is_iterable(e) == Some(true) => {
+            Box::new(super::routes_sets::iterate(e))
+        }
+        Obj::Expr(e) if e.is_cls(ClassId::RecursiveSeq) => {
+            let (e, mut at) = (e.clone(), e.arg(4).clone());
+            Box::new(std::iter::from_fn(move || {
+                let v = crate::series::sequences::coeff(&e, &at);
+                at = crate::ops::add(&at, &crate::numbers::s::one());
+                Some(Obj::Expr(v))
+            }))
         }
         o => Box::new(dispatch::iterate(o).into_iter()),
     }
