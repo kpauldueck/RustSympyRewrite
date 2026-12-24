@@ -319,8 +319,18 @@ fn eval_stirling(kind: i64, n: i64, k: i64) -> Int {
         return Int::ZERO;
     }
     // (k is negative for stirling(n, k, d) with a large d)
+    if n > 0 && k < 0 {
+        // row[k] of `[0, 1] + [0]*(k - 1)`, after the special values of
+        // kind 1: a product with binomial(1, 3) or binomial(2, 4)
+        return match k {
+            _ if kind == 1 && (k == n - 2 || k == n - 3) => Int::ZERO,
+            -1 => Int::ONE,
+            -2 => Int::ZERO,
+            _ => raise(ErrorKind::IndexError, "list index out of range"),
+        };
+    }
     if k < 0 && k != n - 1 {
-        raise(ErrorKind::IndexError, "list index out of range");
+        not_ported("Stirling numbers of negative numbers");
     }
     stirling_row(kind, n, k)
 }

@@ -1167,6 +1167,83 @@
    "out": {
     "str": "{\"latex\": \"5\", \"pretty\": \"5\", \"printed\": \"\", \"repr\": \"Integer(5)\", \"str\": \"5\"}"
    }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "cos(x).rewrite(sqrt, exp)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\cos{\\\\left(x \\\\right)}\", \"pretty\": \"cos(x)\", \"printed\": \"\", \"repr\": \"cos(Symbol('x'))\", \"str\": \"cos(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "cos(x).rewrite((sqrt, cos), exp)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\frac{e^{i x}}{2} + \\\\frac{e^{- i x}}{2}\", \"pretty\": \" ⅈ⋅x    -ⅈ⋅x\\nℯ      ℯ    \\n──── + ─────\\n 2       2  \", \"printed\": \"\", \"repr\": \"Add(Mul(Rational(1, 2), exp(Mul(I, Symbol('x')))), Mul(Rational(1, 2), exp(Mul(Integer(-1), I, Symbol('x')))))\", \"str\": \"exp(I*x)/2 + exp(-I*x)/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 7 as int_7\nint 1 as int_1\nint 3 as int_3\nstirling(int_7, int_1, int_3)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"1\", \"pretty\": \"1\", \"printed\": \"\", \"repr\": \"Integer(1)\", \"str\": \"1\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 4 as int_4\nint 1 as int_1\nstirling(int_4, int_1, int_4)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"0\", \"pretty\": \"0\", \"printed\": \"\", \"repr\": \"Integer(0)\", \"str\": \"0\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 4 as int_4\nint 1 as int_1\nint 5 as int_5\nstirling(int_4, int_1, int_5)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"0\", \"pretty\": \"0\", \"printed\": \"\", \"repr\": \"Integer(0)\", \"str\": \"0\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 1 as int_1\nstirling(int_1, -int_1, kind=int_1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"0\", \"pretty\": \"0\", \"printed\": \"\", \"repr\": \"Integer(0)\", \"str\": \"0\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 5 as int_5\nint 1 as int_1\nstirling(int_5, -int_1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"1\", \"pretty\": \"1\", \"printed\": \"\", \"repr\": \"Integer(1)\", \"str\": \"1\"}"
+   }
   }
  ]
 }

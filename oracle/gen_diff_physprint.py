@@ -150,6 +150,13 @@ Symbol('B', commutative=int_2)
 Symbol('B', commutative=int_1)
 Lambda(x, x)(int_4)
 Lambda(x, x + 1)(int_4)
+cos(x).rewrite(sqrt, exp)
+cos(x).rewrite((sqrt, cos), exp)
+stirling(int_7, int_1, int_3)
+stirling(int_4, int_1, int_4)
+stirling(int_4, int_1, int_5)
+stirling(int_1, -int_1, kind=int_1)
+stirling(int_5, -int_1)
 """.strip().splitlines()
 
 
