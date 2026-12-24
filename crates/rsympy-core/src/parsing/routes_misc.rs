@@ -182,7 +182,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.kw = own;
             let [lhs, rhs, terms, environment, dots] = args.bind(names, 2);
             Obj::str(&latex::multiline_latex(
-                &sympify_expr(&required(lhs)),
+                &crate::printing::obj_from_py(&required(lhs)),
                 &sympify_expr(&required(rhs)),
                 terms.map_or(1, |n| small(&n, target)),
                 &environment.map_or("align*".to_string(), |v| text(Some(v), target)),

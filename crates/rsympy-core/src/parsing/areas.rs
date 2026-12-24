@@ -89,6 +89,7 @@ impl Area {
 static AREAS: &[&Area] = &[
     &super::ext::AREA,
     &super::routes_core::AREA,
+    &crate::printing::rust::AREA,
     &super::routes_puiseux::AREA,
     &super::minidom::AREA,
     &super::routes_groebner::AREA,

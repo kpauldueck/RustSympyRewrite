@@ -35,10 +35,10 @@ pub(crate) fn commutator(a: &Expr, b: &Expr) -> Expr {
 
 /// The two args of `Commutator(A, B)` or `AntiCommutator(A, B)`, or `None`
 /// if one is falsy.
-pub(super) fn two_args(name: &str, a: &Args) -> Option<(Expr, Expr)> {
+fn two_args(class: &str, name: &str, names: [&str; 2], a: &Args) -> Option<(Expr, Expr)> {
     let mut a = a.clone();
-    a.name = format!("{name}.__new__");
-    let [Some(x), Some(y)] = a.bind(["A", "B"], 2) else {
+    a.name = format!("{class}.{name}");
+    let [Some(x), Some(y)] = a.bind(names, 2) else {
         unreachable!("required")
     };
     if !(x.truthy() && y.truthy()) {
@@ -46,7 +46,17 @@ pub(super) fn two_args(name: &str, a: &Args) -> Option<(Expr, Expr)> {
     }
     match (x, y) {
         (Obj::Expr(x), Obj::Expr(y)) => Some((x, y)),
-        _ => not_ported(format!("{name} of a Python object")),
+        // (an int has no `is_commutative`, which is asked of the first only
+        // if that one is commutative)
+        (Obj::Expr(x), y @ Obj::Int(_)) if x.is_commutative() == Some(true) => {
+            Some((x, crate::parsing::eval::sympify_expr(&y)))
+        }
+        // (equal ones answer at once)
+        (Obj::Int(x), Obj::Int(y)) if name == "eval" && x == y => {
+            let x = crate::parsing::eval::sympify_expr(&Obj::Int(x));
+            Some((x.clone(), x))
+        }
+        _ => not_ported(format!("{class} of a Python object")),
     }
 }
 
@@ -67,23 +77,46 @@ pub(super) fn commutes(a: &Expr, b: &Expr) -> bool {
 }
 
 fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
-    if (class, name) != ("Commutator", "__new__") {
+    if class != "Commutator" {
         return None;
     }
-    let Some((x, y)) = two_args(class, a) else {
+    new_or_eval(class, name, cls, a, |x, y| {
+        if x == y || commutes(x, y) {
+            return Some(s::zero());
+        }
+        // [xA,yB]  ->  xy*[A,B]
+        pull_out(cls, x, y).or_else(|| {
+            // Canonical ordering of arguments: [A, B] -> -[B, A] if A > B
+            (crate::compare::compare_method(x, y) == Ordering::Greater).then(|| {
+                let swapped = construct(cls, &[y.clone(), x.clone()]);
+                ops::mul(&s::negative_one(), &swapped)
+            })
+        })
+    })
+}
+
+/// `cls(A, B)` or `cls.eval(a, b)`, where `eval` answers for two args that
+/// are not falsy.
+pub(super) fn new_or_eval(
+    class: &str,
+    name: &str,
+    cls: C,
+    a: &Args,
+    eval: impl Fn(&Expr, &Expr) -> Option<Expr>,
+) -> Option<Obj> {
+    let names = match name {
+        "__new__" => ["A", "B"],
+        "eval" => ["a", "b"],
+        _ => return None,
+    };
+    let Some((x, y)) = two_args(class, name, names, a) else {
         return Some(Obj::Expr(s::zero()));
     };
-    Some(Obj::Expr(if x == y || commutes(&x, &y) {
-        s::zero()
-    } else if let Some(v) = pull_out(cls, &x, &y) {
-        // [xA,yB]  ->  xy*[A,B]
-        v
-    } else if crate::compare::compare_method(&x, &y) == Ordering::Greater {
-        // Canonical ordering of arguments: [A, B] -> -[B, A] if A > B
-        ops::mul(&s::negative_one(), &construct(cls, &[y, x]))
-    } else {
-        crate::construct::raw(cls, vec![x, y])
-    }))
+    Some(match eval(&x, &y) {
+        Some(v) => Obj::Expr(v),
+        None if name == "eval" => Obj::None,
+        None => Obj::Expr(crate::construct::raw(cls, vec![x, y])),
+    })
 }
 
 /// `[op, op]` and the like: the kind of the args if it is the same operator

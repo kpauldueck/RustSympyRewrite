@@ -36,6 +36,9 @@ fn helper(o: &Obj) -> Expr {
         Obj::List(v) => tuple(qsympify_sequence(&v.borrow())),
         Obj::Expr(e) if is_qexpr(e) => e.clone(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => tuple(qsympify_sequence(&objs(e.args()))),
+        // (`is_sequence` holds for a matrix)
+        Obj::Matrix(m) => tuple(m.borrow().flat()),
+        Obj::Expr(e) if e.as_mat().is_some() => tuple(e.as_mat().expect("just seen").flat()),
         Obj::None
         | Obj::Bool(_)
         | Obj::Int(_)
