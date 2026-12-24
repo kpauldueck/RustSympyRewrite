@@ -15,6 +15,7 @@ use rsympy_num::{Int, Rational};
 
 use crate::facts::{Fact, FactCell, Kb};
 use crate::generated::{CLASSES, ClassId, ClassInfo, Flag, Method, NUM_CLASSES, Tag};
+use crate::parsing::Obj;
 
 /// A SymPy expression (any `Basic`).
 #[derive(Clone)]
@@ -75,6 +76,45 @@ pub(crate) enum Data {
     Matrix(crate::matrices::MatData),
 }
 
+/// The name of an assumption given to a `Symbol`. SymPy keeps every keyword
+/// (`Symbol('i', below_fermi=True)`), also those that no rule knows.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum AssumptionKey {
+    Fact(Fact),
+    Other(Arc<str>),
+}
+
+impl AssumptionKey {
+    pub fn new(name: &str) -> AssumptionKey {
+        match Fact::from_name(name) {
+            Some(f) => AssumptionKey::Fact(f),
+            None => AssumptionKey::Other(Arc::from(name)),
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        match self {
+            AssumptionKey::Fact(f) => f.name(),
+            AssumptionKey::Other(name) => name,
+        }
+    }
+}
+
+impl SymbolData {
+    /// `_assumptions0`: the items of `assumptions0`, sorted by name.
+    pub fn assumptions0_items(&self) -> Vec<(&str, bool)> {
+        let mut items: Vec<(&str, bool)> = self
+            .assumptions0
+            .items(false)
+            .into_iter()
+            .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
+            .chain(self.other_assumptions.iter().map(|(k, v)| (&**k, *v)))
+            .collect();
+        items.sort();
+        items
+    }
+}
+
 /// A `Symbol`, `Dummy` or `Wild`. Two are equal when their
 /// `_hashable_content` is: the deduced assumptions count, not the way they
 /// were given (`Symbol('x', even=True) == Symbol('x', integer=True,
@@ -85,19 +125,36 @@ pub struct SymbolData {
     /// `_assumptions0`: the deduced assumptions, as stored for hashing.
     pub assumptions0: Kb,
     /// `_assumptions_orig`: the assumptions as passed, for `srepr`.
-    pub assumptions_orig: Vec<(Fact, bool)>,
+    pub assumptions_orig: Vec<(AssumptionKey, bool)>,
+    /// The items of `_assumptions0` that are not facts, sorted by name.
+    pub other_assumptions: Vec<(Arc<str>, bool)>,
     /// `Dummy.dummy_index`.
     pub dummy_index: Option<u64>,
     /// A `Wild`'s `exclude` and `properties` (`None` when both are empty).
     pub wild: Option<Arc<WildData>>,
+    /// What an object of a subclass of `Symbol` holds besides.
+    pub extra: Option<Arc<SymbolExtra>>,
+}
+
+/// The attributes of the classes that derive from `Symbol`, which are part
+/// of what makes two of them equal.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum SymbolExtra {
+    /// `CoordinateSym._id`: its `ReferenceFrame`, by
+    /// [`crate::parsing::instance::Inst::id`], and 0, 1 or 2.
+    Coordinate { frame: u64, index: i64 },
+    /// `Pauli.i` and `Pauli.label`.
+    Pauli { i: i64, label: Arc<str> },
 }
 
 impl PartialEq for SymbolData {
     fn eq(&self, other: &SymbolData) -> bool {
         self.name == other.name
             && self.assumptions0 == other.assumptions0
+            && self.other_assumptions == other.other_assumptions
             && self.dummy_index == other.dummy_index
             && self.wild == other.wild
+            && self.extra == other.extra
     }
 }
 
@@ -107,8 +164,10 @@ impl Hash for SymbolData {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.name.hash(state);
         self.assumptions0.hash(state);
+        self.other_assumptions.hash(state);
         self.dummy_index.hash(state);
         self.wild.hash(state);
+        self.extra.hash(state);
     }
 }
 
@@ -201,6 +260,46 @@ pub enum AttrValue {
     Dict(Vec<(AttrValue, AttrValue)>),
 }
 
+impl AttrValue {
+    /// The Python object.
+    pub fn to_obj(&self) -> Obj {
+        let all = |v: &[AttrValue]| v.iter().map(AttrValue::to_obj).collect();
+        match self {
+            AttrValue::None => Obj::None,
+            AttrValue::Bool(b) => Obj::Bool(*b),
+            AttrValue::Int(i) => Obj::Int(i.clone()),
+            AttrValue::Str(s) => Obj::str(s),
+            AttrValue::Expr(e) => Obj::Expr(e.clone()),
+            AttrValue::Tuple(v) => Obj::tuple(all(v)),
+            AttrValue::List(v) => Obj::list(all(v)),
+            AttrValue::Dict(v) => {
+                Obj::dict(v.iter().map(|(k, v)| (k.to_obj(), v.to_obj())).collect())
+            }
+        }
+    }
+
+    /// The inverse of [`AttrValue::to_obj`], for the values an expression
+    /// can hold.
+    pub fn from_obj(o: &Obj) -> AttrValue {
+        match o {
+            Obj::None => AttrValue::None,
+            Obj::Bool(b) => AttrValue::Bool(*b),
+            Obj::Int(i) => AttrValue::Int(i.clone()),
+            Obj::Str(s) => AttrValue::Str(Arc::from(&**s)),
+            Obj::Expr(e) => AttrValue::Expr(e.clone()),
+            Obj::Tuple(v) => AttrValue::Tuple(v.iter().map(AttrValue::from_obj).collect()),
+            Obj::List(v) => AttrValue::List(v.borrow().iter().map(AttrValue::from_obj).collect()),
+            Obj::Dict(v) => AttrValue::Dict(
+                v.borrow()
+                    .iter()
+                    .map(|(k, v)| (AttrValue::from_obj(k), AttrValue::from_obj(v)))
+                    .collect(),
+            ),
+            o => crate::error::not_ported(format!("{o:?} as an attribute of an expression")),
+        }
+    }
+}
+
 /// Attributes set on an object, by name, in the order they were set. They
 /// never make two objects unequal: `Basic.__eq__` does not see them.
 #[derive(Clone, Debug, Default)]
@@ -266,7 +365,11 @@ impl Node {
             h.write_u64(crate::geometry::polygon::ring_hash(args));
             return h.finish();
         }
-        data.hash(&mut h);
+        // the Attrs are no part of the hash
+        match &data {
+            Data::Attrs(_) => Data::None.hash(&mut h),
+            data => data.hash(&mut h),
+        }
         if !matches!(
             data,
             Data::Subs(_) | Data::SubsUnknown | Data::Root(_) | Data::RootSum(_)
@@ -374,6 +477,7 @@ impl Expr {
     pub fn class_name(&self) -> &str {
         match &self.0.data {
             Data::Undef(u) if self.0.cls == ClassId::AppliedUndef => &u.name,
+            _ if self.0.cls == ClassId::Adjoint && crate::ctx::adjoint_is_dagger() => "Dagger",
             _ => self.info().name,
         }
     }
@@ -418,6 +522,11 @@ impl Expr {
     /// `a is b`: the same node.
     pub fn ptr_eq(&self, other: &Expr) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// `id(self)`.
+    pub(crate) fn address(&self) -> usize {
+        Arc::as_ptr(&self.0) as *const u8 as usize
     }
 
     pub(crate) fn hash_value(&self) -> u64 {
@@ -487,6 +596,14 @@ impl Expr {
         Expr::make(cls, Data::Attrs(Arc::new(Attrs(attrs))), args)
     }
 
+    /// All the [`Attrs`], if it is a node that can have them.
+    pub(crate) fn attrs(&self) -> Option<&[(&'static str, AttrValue)]> {
+        match &self.0.data {
+            Data::Attrs(a) => Some(&a.0),
+            _ => None,
+        }
+    }
+
     /// The [`Attrs`] entry `name`, if the object has it.
     pub fn attr(&self, name: &str) -> Option<&AttrValue> {
         match &self.0.data {
@@ -501,6 +618,13 @@ impl Expr {
             AttrValue::Str(s) => Some(s),
             _ => None,
         }
+    }
+
+    /// `self.assumptions0.get(name)` for a `name` that is no fact
+    /// (`below_fermi`).
+    pub fn other_assumption(&self, name: &str) -> Option<bool> {
+        let other = &self.symbol_data()?.other_assumptions;
+        other.iter().find(|(k, _)| **k == *name).map(|(_, v)| *v)
     }
 
     pub fn symbol_data(&self) -> Option<&SymbolData> {
@@ -675,7 +799,11 @@ impl PartialEq for Expr {
             return *other == crate::sets::whole_interval();
         }
         a.cls == b.cls
-            && a.data == b.data
+            && (a.data == b.data
+                || matches!(
+                    (&a.data, &b.data),
+                    (Data::None, Data::Attrs(_)) | (Data::Attrs(_), Data::None)
+                ))
             && (matches!(a.data, Data::Subs(_) | Data::Root(_) | Data::RootSum(_))
                 || a.args == b.args
                     && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)

@@ -13,7 +13,7 @@ use rsympy_num::Int;
 use crate::construct::raw;
 use crate::containers;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::Expr;
+use crate::expr::{AssumptionKey, Expr};
 use crate::facts::Fact;
 use crate::functions::{self, head};
 use crate::generated::{CLASSES, ClassId as C, Tag};
@@ -399,6 +399,19 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             Obj::Expr(e) => e,
             _ => unreachable!("FiniteSet makes a set"),
         },
+        Obj::Inst(i)
+            if super::protocol::handles(o).is_some() && i.class.lookup("_sympy_").is_some() =>
+        {
+            match objects::call_method(o, "_sympy_", no_arguments()) {
+                Obj::Expr(e) => e,
+                _ => not_ported("a _sympy_ method that gives no SymPy object"),
+            }
+        }
+        // converter[dict], found along the __mro__
+        Obj::Inst(i) if i.is("collections.defaultdict") => return convert(&i.base()),
+        Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
+            not_ported(format!("sympify of a {}", i.class.name()))
+        }
         Obj::Elem(_) => return polyobj::sympified(o),
         Obj::PyRange(a, b, c) => {
             crate::sets::range::new(&[Expr::integer(*a), Expr::integer(*b), Expr::integer(*c)])
@@ -435,6 +448,15 @@ pub fn sympify(o: &Obj) -> Obj {
             None => not_ported(format!("sympify of the class {}", e.target)),
         },
         Obj::Entry(e) if e.kind == NsKind::Other => not_ported(format!("sympify of {}", e.target)),
+        // type(a)([sympify(x) for x in a])
+        Obj::Inst(i)
+            if i.class
+                .lookup("__iter__")
+                .or(i.class.lookup("__getitem__"))
+                .is_some() =>
+        {
+            not_ported(format!("sympify of a {}", i.class.name()))
+        }
         _ => sympify_error(o),
     }
 }
@@ -491,7 +513,7 @@ pub fn num(o: &Obj) -> Option<Num> {
     })
 }
 
-fn op_symbol(op: Kind) -> &'static str {
+pub(super) fn op_symbol(op: Kind) -> &'static str {
     match op {
         Kind::Add => "+",
         Kind::Sub => "-",
@@ -517,6 +539,14 @@ pub(super) fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
         type_name(a),
         type_name(b)
     ))
+}
+
+fn no_arguments() -> Args {
+    Args {
+        name: String::new(),
+        pos: vec![],
+        kw: vec![],
+    }
 }
 
 /// `a op b`.
@@ -1052,6 +1082,13 @@ pub fn unary(op: Kind, a: &Obj) -> Obj {
 pub fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
         Kind::Eq => Obj::Bool(py_eq(a, b)),
+        Kind::NotEq
+            if super::protocol::handles(a)
+                .or(super::protocol::handles(b))
+                .is_some() =>
+        {
+            Obj::Bool(super::protocol::ne(a, b))
+        }
         Kind::NotEq => Obj::Bool(!py_eq(a, b)),
         Kind::Is => Obj::Bool(is_same_object(a, b)),
         Kind::IsNot => Obj::Bool(!is_same_object(a, b)),
@@ -1071,6 +1108,16 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         return v;
     }
     if matobj::is_matrix(a) || matobj::is_matrix(b) {
+        let plain = |o: &Obj| match o {
+            Obj::Inst(i) => super::protocol::matrix_of(i),
+            _ => None,
+        };
+        if let Some(m) = plain(a) {
+            return matobj::eq(&m, b);
+        }
+        if let Some(m) = plain(b) {
+            return matobj::eq(a, &m);
+        }
         return matobj::eq(a, b);
     }
     if objects::involved(a) || objects::involved(b) {
@@ -1216,6 +1263,8 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
             x == y
         }
         (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
+        (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Int(x), Obj::Int(y)) if x != y => false,
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
         (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
@@ -1238,6 +1287,10 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         return polyobj::contains(container, item);
     }
     match container {
+        Obj::Dict(d) => {
+            check_hashable(item);
+            d.borrow().iter().any(|(k, _)| py_eq(k, item))
+        }
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
         Obj::Set(v) | Obj::FrozenSet(v) => {
@@ -1260,10 +1313,6 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
         }
         Obj::Expr(e) if e.is_Order() => crate::order::is_in(&sympify_expr(item), e),
         Obj::Expr(e) if e.is_a(Tag::Set) => crate::sets::is_in(&sympify_strict(item), e),
-        Obj::Dict(d) => {
-            check_hashable(item);
-            d.borrow().iter().any(|(k, _)| py_eq(k, item))
-        }
         Obj::Expr(e)
             if !is_plain(e)
                 || matches!(e.cls(), C::AccumulationBounds | C::Indexed | C::IndexedBase) =>
@@ -1699,6 +1748,7 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
 // calls
 
 /// The arguments of a call.
+#[derive(Clone)]
 pub struct Args {
     /// What is called, for messages.
     pub name: String,
@@ -1796,7 +1846,15 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             super::routes_polys::call_method(&m.0, &m.1, args)
         }
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
-            call_entry(e, args)
+            let args = if e.kind == NsKind::Type {
+                super::protocol::call_class(e.target, args)
+            } else {
+                objects::call_function(e.target, args)
+            };
+            match args {
+                Ok(v) => v,
+                Err(args) => call_entry(e, args),
+            }
         }
         Obj::Entry(e) if e.kind == NsKind::Other => not_ported(format!("calling {}", e.target)),
         Obj::UndefFunction(f) => {
@@ -2159,6 +2217,10 @@ fn new_node(cls: C, args: Args) -> Expr {
     }
     let mut unknown = !args.kw.is_empty();
     match cls {
+        C::UnevaluatedExpr => {
+            let [e] = args.bind(["arg"], 1);
+            return raw(cls, vec![sympify_strict(&e.expect("required"))]);
+        }
         // (LatticeOp ignores its options)
         C::And | C::Or => return boolalg::new_boolfunc(cls, args.sympify_strict(), None),
         C::Not => {
@@ -2366,33 +2428,43 @@ fn new_symbol(mut args: Args) -> Expr {
     };
     if !matches!(name, Obj::Str(_)) {
         // (the assumptions that are there are looked at first)
-        let known = |(k, _): &&(String, Obj)| Fact::from_name(k).is_some();
-        assumptions(&args.kw.iter().filter(known).cloned().collect::<Vec<_>>());
+        assumptions(&args.kw);
         type_error(format!("name should be a string, not {}", type_name(&name)));
     }
     let assumptions = assumptions(&args.kw);
     match name {
-        Obj::Str(n) => crate::symbol::symbol_with(&n, &assumptions),
+        Obj::Str(n) => crate::symbol::symbol_keys(&n, &assumptions),
         _ => unreachable!("a string"),
     }
 }
 
 /// `Symbol._sanitize(assumptions)`.
-pub fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
-    let kw: Vec<(&str, Option<bool>)> = kw
-        .iter()
-        .map(|(k, v)| {
-            if Fact::from_name(k).is_none() {
-                not_ported(format!("a Symbol or Function with the keyword {k}"));
-            }
-            let v = match v {
-                Obj::None => None,
-                v => Some(v.truthy()),
-            };
-            (k.as_str(), v)
-        })
-        .collect();
-    crate::symbol::parse_assumptions(&kw)
+pub fn assumptions(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
+    let mut out = vec![];
+    for (k, v) in kw {
+        match v {
+            Obj::None if k == "commutative" => raise(
+                ErrorKind::ValueError,
+                "commutativity must be True or False.",
+            ),
+            Obj::None => {}
+            v => out.push((AssumptionKey::new(k), v.truthy())),
+        }
+    }
+    out
+}
+
+/// The assumptions of a `Function`, which can only be facts so far.
+pub(super) fn function_assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
+    // (nargs=None is not the same as no nargs)
+    if let Some((k, _)) = kw.iter().find(|(k, _)| Fact::from_name(k).is_none()) {
+        not_ported(format!("a Function with the keyword {k}"));
+    }
+    let fact = |(k, v)| match k {
+        AssumptionKey::Fact(f) => Some((f, v)),
+        AssumptionKey::Other(_) => None,
+    };
+    assumptions(kw).into_iter().filter_map(fact).collect()
 }
 
 /// `Function(name, **assumptions)`.
@@ -2424,7 +2496,7 @@ fn new_function(args: Args) -> Obj {
         Obj::Int(_) => NargsArg::Int(small(n)),
         _ => not_ported("Function with these nargs"),
     });
-    let assumptions = assumptions(&kw);
+    let assumptions = function_assumptions(&kw);
     Obj::UndefFunction(match name {
         Obj::Str(n) => undefined_function(n, &assumptions, nargs),
         Obj::Expr(e) if e.symbol_data().is_some() => {

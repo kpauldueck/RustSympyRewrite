@@ -53,6 +53,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     if let Some(e) = known {
         return Obj::from_entry(e);
     }
+    if let Some(o) = crate::physics::units::module_object(target) {
+        return o;
+    }
     let mut others = OTHERS.lock().expect("no panic while it is held");
     if let Some(e) = others.get(target) {
         return Obj::Entry(e);
@@ -60,10 +63,10 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     let name: &'static str = Box::leak(target.to_string().into_boxed_str());
     let entry: &'static NsEntry = Box::leak(Box::new(NsEntry {
         name: name.rsplit('.').next().expect("a name"),
-        kind: if is_class {
-            NsKind::Type
-        } else if enum_member(name) {
+        kind: if enum_member(name) {
             NsKind::Other
+        } else if is_class {
+            NsKind::Type
         } else {
             NsKind::Callable
         },

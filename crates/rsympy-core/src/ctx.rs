@@ -18,6 +18,7 @@ thread_local! {
     static EXP_IS_POW: Cell<bool> = const { Cell::new(false) };
     static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
         RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
+    static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
@@ -75,6 +76,17 @@ pub fn with_exp_is_pow<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EXP_IS_POW, value, f)
 }
 
+/// Whether `sympy.physics.quantum.dagger` has been imported, which renames
+/// the class `adjoint` to `Dagger` and has it print itself so.
+pub fn adjoint_is_dagger() -> bool {
+    ADJOINT_IS_DAGGER.with(Cell::get)
+}
+
+/// `with` the modules of `sympy.physics.quantum` imported or not: `f()`.
+pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
+    with_flag(&ADJOINT_IS_DAGGER, value, f)
+}
+
 /// Runs `f` on the generator of Python's `random` module, which a few
 /// functions of `combinatorics` use instead of SymPy's own.
 pub fn with_py_random<T>(f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
@@ -102,6 +114,13 @@ pub fn warned() -> bool {
 /// Sets `Dummy._count`, which names the next `Dummy()` (`Dummy_7`).
 pub fn set_dummy_count(n: u64) {
     DUMMY_COUNT.with(|c| c.set(n));
+}
+
+/// Sets an attribute that SymPy's code sets on one of its classes as it runs
+/// (`FockStateFermionKet.fermi_level = 4`), given as text; false if this
+/// attribute is not ported.
+pub fn set_class_attribute(name: &str, value: &str) -> bool {
+    crate::physics::secondquant::set_class_attribute(name, value)
 }
 
 /// The next `Dummy.dummy_index` (`Dummy._count += 1`).
@@ -133,5 +152,15 @@ pub fn reset() {
     crate::series::gruntz::clear_cache();
     crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
+    crate::parsing::instance::reset();
+    crate::physics::paulialgebra::reset();
+    crate::physics::secondquant::reset();
     crate::integrals::manual::reset();
+}
+
+/// Undoes what earlier calls changed in SymPy's modules and classes, which
+/// [`reset`] keeps as `fresh_state()` does: the scale factors and unit
+/// systems of `sympy.physics.units`. As in a new process.
+pub fn reset_modules() {
+    crate::physics::units::state::reset();
 }

@@ -35,7 +35,7 @@ use rsympy_core::error::{ErrorKind, SympyError, catch, catch_kind, not_ported, r
 use rsympy_core::expand::{
     expand_complex, expand_log, expand_mul, expand_multinomial, expand_trig,
 };
-use rsympy_core::expr::Expr;
+use rsympy_core::expr::{AssumptionKey, Expr};
 use rsympy_core::exprtools::fraction;
 use rsympy_core::facts::Fact;
 use rsympy_core::functions::lambda::{self, lambda};
@@ -1048,11 +1048,11 @@ pub fn solveset(f: &Expr, symbol: Option<&Expr>, domain: &Expr) -> Expr {
     let orig = &symbol.symbol_data().expect("a Symbol").assumptions_orig;
     let mut newsym = None;
     if in_reals(domain) {
-        if orig.as_slice() != [(Fact::Real, true)] {
+        if orig.as_slice() != [(AssumptionKey::Fact(Fact::Real), true)] {
             newsym = Some(dummy(Some("R"), &[(Fact::Real, true)]));
         }
     } else if sets::is_subset(domain, &complexes()) == Some(true)
-        && orig.as_slice() != [(Fact::Complex, true)]
+        && orig.as_slice() != [(AssumptionKey::Fact(Fact::Complex), true)]
     {
         newsym = Some(dummy(Some("C"), &[(Fact::Complex, true)]));
     }

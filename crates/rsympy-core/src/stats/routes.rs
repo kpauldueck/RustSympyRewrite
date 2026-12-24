@@ -82,6 +82,7 @@ pub(crate) static AREA: Area = Area {
             |args| call_object(obj, args),
         )
     },
+    ..Area::NONE
 };
 
 /// The methods of the classes of `sympy.stats`.

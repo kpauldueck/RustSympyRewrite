@@ -24,6 +24,9 @@ fn args(e: &Expr, hints: &Hints) -> Vec<Expr> {
 }
 
 fn doit(e: &Expr, hints: &Hints) -> Expr {
+    if let Some(v) = crate::parsing::areas::overridden(e, "doit", vec![], hints) {
+        return crate::parsing::areas::optional(v, "doit").expect("doit gives an object");
+    }
     let matrices = [
         C::MatTrace,
         C::MatDeterminant,

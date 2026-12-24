@@ -4,14 +4,14 @@
 use crate::basic::SubsArgs;
 use crate::concrete::{self, Limit, limits, variables};
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::Expr;
+use crate::expr::{AssumptionKey, Expr};
 use crate::exprtools::factor_terms;
 use crate::functions::{Hints, sign};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
-use crate::symbol::dummy;
+use crate::symbol::{dummy, dummy_keys};
 use crate::{Fact, basic};
 
 use super::engine::{IntegrateHints, integrate_1};
@@ -171,8 +171,8 @@ fn posify(eq: &Expr) -> (Expr, Vec<(Expr, Expr)>) {
             let mut facts = v
                 .symbol_data()
                 .map_or_else(Vec::new, |d| d.assumptions_orig.clone());
-            facts.push((Fact::Positive, true));
-            let d = dummy(v.name(), &facts);
+            facts.push((AssumptionKey::Fact(Fact::Positive), true));
+            let d = dummy_keys(v.name(), None, &facts);
             reps.push((v, d));
         }
     }

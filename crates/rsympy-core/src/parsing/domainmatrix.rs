@@ -109,7 +109,7 @@ pub fn is_class(path: &str) -> bool {
 /// The object that `New_(n, class, base, attributes)` stands for.
 pub fn from_instance(i: &Instance) -> Obj {
     let domain = || domain_of(&i.get("domain"));
-    match &*i.path() {
+    match i.path() {
         DOMAIN_MATRIX => class_from_rep(&i.get("rep")),
         DOMAIN_SCALAR => wrap_scalar(element(&domain(), &i.get("element")), &domain()),
         DDM => wrap_rep(new_dense(&i.base(), &i.get("shape"), &domain())),

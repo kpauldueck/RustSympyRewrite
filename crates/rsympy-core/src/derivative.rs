@@ -75,12 +75,21 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
-        C::AppliedUndef | C::Indexed | C::Idx | C::MatrixSymbol | C::MatrixElement => true,
-        C::BaseScalar | C::RandomSymbol => true,
+        C::AppliedUndef
+        | C::Indexed
+        | C::Idx
+        | C::MatrixSymbol
+        | C::MatrixElement
+        | C::BaseScalar
+        | C::RandomSymbol => true,
+        C::Quantity | C::PhysicalConstant => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative => diff_wrt(e.arg(0)) && doit(e, &Hints::default()).is_cls(C::Derivative),
         _ if e.is_Symbol() || e.is_a(Tag::RandomSymbol) || e.as_mat().is_some() => true,
+        _ if e.info().area && e.info().own.contains(&"_diff_wrt") => {
+            not_ported(format!("{}._diff_wrt", e.class_name()))
+        }
         _ if e.is_a(Tag::Expr) => false,
         _ => attribute_error(e, "_diff_wrt"),
     }
@@ -688,6 +697,9 @@ fn mul_n_times(e: &Expr, v: &Expr, n: &Expr) -> Expr {
 pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_derivative(e, v);
+    }
+    if let Some(d) = crate::parsing::areas::overridden_expr(e, "_eval_derivative", &[v]) {
+        return d;
     }
     if e.is_a(Tag::MatrixExpr)
         || matches!(

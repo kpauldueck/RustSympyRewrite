@@ -17,6 +17,7 @@ use crate::polys::options::Options;
 use crate::polys::{DMP, Poly};
 
 use super::generated_namespace::CALLABLE_CLASSES;
+use super::instance::Inst;
 use super::namespace::{NsEntry, NsKind, Truth};
 
 /// A Python object.
@@ -175,6 +176,10 @@ impl Obj {
         Obj::Tuple(Rc::new(v))
     }
 
+    pub fn dict(v: Vec<(Obj, Obj)>) -> Obj {
+        Obj::Dict(Rc::new(RefCell::new(v)))
+    }
+
     /// The namespace entry's object: a Basic instance rsympy models is
     /// built from its encoding.
     pub fn from_entry(e: &'static NsEntry) -> Obj {
@@ -271,8 +276,15 @@ impl Obj {
     pub fn is_type(&self) -> bool {
         match self {
             Obj::Entry(e) => e.kind == NsKind::Type,
-            Obj::UndefFunction(_) => true,
+            Obj::UndefFunction(_) | Obj::MadeClass(_) => true,
             _ => false,
+        }
+    }
+
+    pub fn as_inst(&self) -> Option<&Rc<Inst>> {
+        match self {
+            Obj::Inst(i) => Some(i),
+            _ => None,
         }
     }
 

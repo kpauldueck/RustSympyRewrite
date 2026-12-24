@@ -246,6 +246,9 @@ class _Text(exprenc._Encoder):
             return f"Method_({self._print(v.__self__)}, {v.__name__!r})"
         if isinstance(v, type):
             return self._class(v, why)
+        if isinstance(v, enum.Enum) and (t.__module__ or "").startswith("sympy.") \
+                and not is_test_module(t.__module__):
+            return f"{path}.{v.name}"
         if (t.__module__ or "").split(".")[0] not in ("sympy", "collections") \
                 or is_test_module(t.__module__) or isinstance(v, enum.Enum):
             raise why

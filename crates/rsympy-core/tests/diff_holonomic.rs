@@ -14,13 +14,13 @@ use serde_json::Value as Json;
 fn text(o: &Obj) -> String {
     match o {
         Obj::Expr(e) => testing::encode(e),
-        o => instance::text(o),
+        o => instance::encode(o),
     }
 }
 
 /// The value of such a text.
 fn read(j: &Json) -> Obj {
-    instance::parse(j.as_str().expect("a text"))
+    rsympy_core::testing::parse_object(j.as_str().expect("a text"))
 }
 
 fn perform(v: &Json) -> String {

@@ -28,7 +28,7 @@ from sympy import Rational
 from sympy.core.function import AppliedUndef, Function, UndefinedFunction
 from sympy.core.numbers import equal_valued
 from sympy.external.gmpy import GROUND_TYPES
-from gen_core_tables import CLASSES
+from gen_core_tables import CLASSES, CORE_CLASSES
 from gen_tables_compare import rust_str
 
 assert sp.__version__ == "1.14.0", sp.__version__
@@ -89,11 +89,15 @@ def condition(f):
     return names[0]
 
 
+CORE = {cls for _, cls in CORE_CLASSES}
+
+
 def print_names(cls):
     """The classes `Printer._print` goes through for an instance of `cls`."""
     for p in PRINTERS:
-        # A class printing itself for a code printer would need more.
-        assert not hasattr(cls, p().printmethod), (cls, p)
+        # A class printing itself for a code printer would need more. (Those
+        # of the areas do that in `parsing/areas.rs`.)
+        assert cls not in CORE or not hasattr(cls, p().printmethod), (cls, p)
     classes = cls.__mro__
     if AppliedUndef in classes:
         classes = classes[classes.index(AppliedUndef):]
@@ -209,6 +213,7 @@ def main():
         infos.append(f"""PrinterInfo {{
             name: {rust_str(name)},
             language: {rust_str(p.language)},
+            printmethod: {rust_str(p.printmethod)},
             standard: {rust_str(p.standard if isinstance(getattr(p, 'standard', None), str) else '')},
             module: {rust_str(getattr(cls, '_module', ''))},
             ns: {rust_str(getattr(cls, '_ns', ''))},
