@@ -6,7 +6,7 @@ use super::obj_from_py;
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::repr::ReprPrinter;
 use super::stringpict::Pict;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::parsing::pyop::P;
 use crate::parsing::{Obj, numberfields, routes_agca, routes_modules};
 
@@ -189,13 +189,13 @@ impl PrettyPrinter {
         match kind {
             Kind::FreeModule => part("ring").pow(self.sym, &part("rank")),
             Kind::FreeModuleElement => between(o.items(), "[", "]"),
-            Kind::SubModule => {
+            // (the gens of a SubQuotientModule are not iterable)
+            Kind::SubModule | Kind::SubQuotientModule => {
                 let ring = o.a("ring");
                 let gens = o.a("gens").items();
                 let gens = gens.iter().map(|g| P::from(sympy_items(&ring, g)));
                 between(gens.collect(), "<", ">")
             }
-            Kind::SubQuotientModule => not_ported("PrettyPrinter for a SubQuotientModule"),
             Kind::Ideal => between(ideal_gens(&o), "<", ">"),
             Kind::QuotientRing => part("ring").div(self.sym, &part("base_ideal")),
             Kind::QuotientRingElement => {

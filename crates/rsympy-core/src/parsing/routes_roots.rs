@@ -285,6 +285,20 @@ fn interval_of(o: &Obj) -> Option<Interval> {
     })
 }
 
+/// `str(o)` and `repr(o)` of an interval.
+pub(super) fn text(o: &Obj) -> Option<String> {
+    Some(match interval_of(o)? {
+        Interval::Real(r) => {
+            let (a, b) = r.as_tuple();
+            format!("({a}, {b})")
+        }
+        Interval::Complex(c) => {
+            let ((ax, ay), (bx, by)) = c.as_tuple();
+            format!("({ax}, {bx}) x ({ay}, {by})")
+        }
+    })
+}
+
 fn interval_attribute(o: &Obj, name: &str) -> Option<Obj> {
     let i = interval_of(o)?;
     let Obj::Inst(inst) = o else { return None };
@@ -374,6 +388,14 @@ fn interval_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             Ok(match &i {
                 Interval::Real(r) => real_obj(&r.refine()),
                 Interval::Complex(c) => complex_obj(&c.refine()),
+            })
+        }
+        "refine_step" => {
+            let [steps] = args.bind(["steps"], 0);
+            let steps = given(steps).map_or(1, |n| small(&n));
+            Ok(match i {
+                Interval::Real(r) => real_obj(&(0..steps).fold(r, |r, _| r.refine())),
+                Interval::Complex(c) => complex_obj(&(0..steps).fold(c, |c, _| c.refine())),
             })
         }
         "refine_size" => match &i {

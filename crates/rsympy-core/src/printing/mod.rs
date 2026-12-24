@@ -58,6 +58,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s as S;
 use crate::parsing::objects::perm::cycle_text;
 use crate::parsing::protocol::handles;
+use crate::polys::domains;
 
 /// A Python object handed to a printer: `sstr`, `srepr` and `latex` also
 /// print Python's containers and numbers, and classes.
@@ -188,13 +189,7 @@ impl Obj {
                     .collect();
                 format!("{{{}}}", items.join(", "))
             }
-            Obj::Other(crate::parsing::Obj::Elem(e)) if e.0.is_ff() => {
-                not_ported("repr() of an element of GF(p)")
-            }
-            // GaussianElement.__str__
-            Obj::Other(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {
-                str_of(&crate::polys::domains::to_sympy(&e.0, &e.1))
-            }
+            Obj::Other(crate::parsing::Obj::Elem(e)) => domains::elem_text(&e.0, &e.1, false),
             Obj::Other(o) if handles(o).is_some() => crate::physics::py::str(o),
             Obj::Other(o) => str::StrPrinter::new(str::StrSettings::default()).print_polys(o),
             Obj::Set(_) => not_ported("str() of a set: Python's set order"),
@@ -205,6 +200,7 @@ impl Obj {
     pub(crate) fn py_repr(&self) -> String {
         match self {
             Obj::Str(s) => crate::py::repr_str(s),
+            Obj::Other(crate::parsing::Obj::Elem(e)) => domains::elem_text(&e.0, &e.1, true),
             Obj::Other(o) if handles(o).is_some() => crate::physics::py::repr(o),
             Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             Obj::Other(o @ (crate::parsing::Obj::Inst(_) | crate::parsing::Obj::Py(_))) => {
@@ -224,6 +220,11 @@ fn comma_reprs(v: &[Obj]) -> String {
 /// `str(e)`: `sstr(e, order=None)` with a printer of its own.
 pub(crate) fn str_of(e: &Expr) -> String {
     str::sstr(e)
+}
+
+/// `StrPrinter()._print(c)` for an element of `k`.
+pub(crate) fn elem_str(k: &Dom, c: &rsympy_poly::El) -> String {
+    str::StrPrinter::new(str::StrSettings::default()).print_elem(k, c)
 }
 
 /// `default_sort_key(item)` for a Python object.

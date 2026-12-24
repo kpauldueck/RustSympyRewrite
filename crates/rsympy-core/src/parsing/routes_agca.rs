@@ -1602,16 +1602,11 @@ impl PyObject for Dmf {
     }
 }
 
-/// `repr` of a nested list of elements of `k`.
-fn nested_repr(k: &Dom, v: &[El]) -> String {
-    let item = |c: &El| match (k, c) {
-        (_, El::List(v)) => nested_repr(k, v),
-        (Dom::ZZ, El::Int(n)) => n.to_string(),
-        (Dom::QQ, El::Rat(q)) => format!("MPQ({},{})", q.numer(), q.denom()),
-        (Dom::FF(f), El::Ff(n)) => domains::modular_repr(f, n),
-        _ => not_ported("repr() of a DMP over this domain"),
-    };
-    format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))
+/// The parts of a `DMF` as lists: `num`, `den` and `dom`.
+pub(crate) fn dmf_parts(o: &Obj) -> Option<[Obj; 3]> {
+    let f = as_dmf(o)?;
+    let part = |v| super::routes_roots::dense(&f.dom, v);
+    Some([part(&f.num), part(&f.den), Obj::Domain(f.dom.clone())])
 }
 
 /// `str(o)` and `repr(o)`, which are the same for what is here.
@@ -1620,11 +1615,14 @@ pub(super) fn text(o: &Obj) -> Option<String> {
         return Some(r.name());
     }
     if let Some(f) = as_dmf(o) {
-        let (p, q) = (nested_repr(&f.dom, &f.num), nested_repr(&f.dom, &f.den));
+        let (p, q) = (
+            domains::nested_repr(&f.dom, &f.num),
+            domains::nested_repr(&f.dom, &f.den),
+        );
         return Some(format!("DMF(({p}, {q}), {})", domains::name(&f.dom)));
     }
     if let Obj::Dmp(p) = o {
-        let rep = nested_repr(&p.dom, &p.rep);
+        let rep = domains::nested_repr(&p.dom, &p.rep);
         return Some(format!("DMP_Python({rep}, {})", domains::name(&p.dom)));
     }
     routes_modules::text(o)

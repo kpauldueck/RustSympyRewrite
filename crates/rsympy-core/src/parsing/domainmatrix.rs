@@ -11,7 +11,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::matrices::{Mat, MatClass, sdm as storage};
 use crate::polys::constructor::construct_domain;
-use crate::polys::domains::{ex, ex_el, exraw_domain, to_sympy};
+use crate::polys::domains::{elem_text, ex, ex_el, exraw_domain, to_sympy};
 use crate::polys::matrices::ddm::{self, Ddm, Rows};
 use crate::polys::matrices::sdm::{self, Map, Row, Sdm};
 use crate::polys::matrices::{
@@ -1401,16 +1401,10 @@ fn unary(op: Kind, a: &Obj) -> Option<Obj> {
 
 /// `str(o)` and `repr(o)`.
 pub(super) fn py_str(o: &Obj, repr: bool) -> Option<String> {
-    let text = |e: &El, k: &Dom| match (k, e) {
-        (Dom::ZZ, El::Int(n)) => n.to_string(),
-        _ if repr => not_ported("repr() of a matrix over this domain"),
-        _ => crate::printing::obj_from_py(&item(k, e)).to_string(),
-    };
+    let whole = as_matrix(o).is_some_and(|m| !m.raw());
+    let text = |e: &El, k: &Dom| elem_text(k, e, repr && !whole);
     if let Some(s) = as_scalar(o) {
-        return Some(match &s.element {
-            El::Int(n) => n.to_string(),
-            _ => not_ported("repr() of a DomainScalar over this domain"),
-        });
+        return Some(elem_text(&s.domain, &s.element, true));
     }
     let m = as_matrix(o)?;
     let (whole, m) = (!m.raw(), m.m.borrow());

@@ -13,13 +13,13 @@ use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
 use crate::combinatorics::perm;
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::objects::perm::{cycle_array, cycle_text};
 use crate::parsing::protocol::{self, handles};
 use crate::parsing::pyop::P;
+use crate::parsing::routes_agca;
 use crate::physics::py;
 use crate::polys::domains::{self, to_sympy, unwrap_all};
 use crate::polys::groebner::GroebnerBasis;
@@ -117,34 +117,16 @@ impl StrPrinter {
     }
 
     /// `self._print(c)` for an element of `k`.
-    fn print_elem(&self, k: &Dom, c: &El) -> String {
+    pub(super) fn print_elem(&self, k: &Dom, c: &El) -> String {
         match c {
-            El::Int(n) => n.to_string(),
-            El::Ff(n) => {
-                let Dom::FF(f) = k else {
-                    unreachable!("an element of GF(p)")
-                };
-                format!("{n} mod {}", f.modulus)
-            }
-            El::Rat(q) if q.denom().is_one() => q.numer().to_string(),
-            El::Rat(q) => format!("{}/{}", q.numer(), q.denom()),
+            // _print_GaussianElement
             El::GaussZ(z) => format!("({} + {}*I)", z.0, z.1),
-            El::GaussQ(z) => {
-                let part = |q| self.print_elem(&Dom::QQ, &El::Rat(q));
-                format!("({} + {}*I)", part(z.0.clone()), part(z.1.clone()))
-            }
+            El::GaussQ(z) => format!("({} + {}*I)", z.0, z.1),
             El::Ex(_) if k.is_ex() => format!("EX({})", domains::ex(c)),
-            El::Ex(_) => self.print(&to_sympy(k, c)),
+            El::Ex(_) | El::Ext(_) => self.print(&to_sympy(k, c)),
             El::Poly(p) => self.print_PolyElement(p),
             El::Frac(f) => self.print_FracElement(f),
-            El::Real(x) if let Dom::RR(prec) = k => {
-                // `str(mpf)`, with the digits of the element's context
-                let digits = rsympy_mpf::prec_to_dps(*prec);
-                rsympy_mpf::to_str(x, digits, true, None, None, false)
-            }
-            El::Real(_) | El::Cplx(_) => not_ported("str() of an mpmath number"),
-            El::Ext(_) => self.print(&to_sympy(k, c)),
-            El::Alg(_) | El::List(_) => not_ported("str() of an ANP"),
+            c => domains::elem_text(k, c, false),
         }
     }
 
@@ -212,6 +194,11 @@ impl StrPrinter {
             Obj::Inst(i) if handles(o).is_some() => {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_sympystr", &print).unwrap_or_else(|| py::str(o))
+            }
+            // _print_DMF
+            o if let Some(parts) = routes_agca::dmf_parts(o) => {
+                let parts = parts.map(|x| self.print_obj(&obj_from_py(&x)));
+                format!("DMF({})", parts.join(", "))
             }
             o if modules::is_ours(o) => P(o.clone()).text(false),
             // _print_Cycle
@@ -310,6 +297,11 @@ fn elem_precedence(k: &Dom, c: &El) -> f64 {
 /// The objects of `sympy.polys` in LaTeX.
 #[allow(non_snake_case)]
 impl LatexPrinter {
+    /// `emptyPrinter(o)` for an object whose `str` this is.
+    fn empty_printer(&self, text: String) -> String {
+        self.print_obj(&super::Obj::Str(text))
+    }
+
     fn latex_elem(&self, k: &Dom, c: &El) -> String {
         match c {
             El::Int(n) => n.to_string(),
@@ -332,9 +324,7 @@ impl LatexPrinter {
                     false => format!(r"\frac{{{}}}{{{}}}", part(&f.numer), part(&f.denom)),
                 }
             }
-            // emptyPrinter
-            El::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", super::str_of(&to_sympy(k, c))),
-            _ => not_ported("LatexPrinter for this element of a domain"),
+            c => self.empty_printer(domains::elem_text(k, c, false)),
         }
     }
 
@@ -359,9 +349,7 @@ impl LatexPrinter {
                 let (k, v) = over(r);
                 format!(r"{k}\left({v}\right)")
             }
-            // emptyPrinter
-            Dom::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", domains::name(k)),
-            _ => not_ported("LatexPrinter for this domain"),
+            k => self.empty_printer(domains::name(k)),
         }
     }
 
@@ -495,7 +483,7 @@ impl PrettyPrinter {
             Dom::CC(p) => float("Complexes", "CC", *p),
             Dom::Poly(r) => over(r, "[", "]"),
             Dom::Frac(r) => over(r, "(", ")"),
-            _ => not_ported("PrettyPrinter for this domain"),
+            k => Pict::from(domains::name(k)),
         }
     }
 
@@ -520,6 +508,10 @@ impl PrettyPrinter {
     pub(super) fn print_other(&self, o: &Obj) -> Pict {
         match o {
             Obj::Domain(k) => self.pretty_domain(k),
+            // (only the elements of rings and fields have a method)
+            Obj::Elem(e) if !matches!(e.1, El::Poly(_) | El::Frac(_)) => {
+                Pict::from(domains::elem_text(&e.0, &e.1, false))
+            }
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
             }
