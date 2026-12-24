@@ -345785,6 +345785,2022 @@
    }
   },
   {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2)))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4)))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4)))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4)))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "exp(Symbol('x'))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "cos(Symbol('x'))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(-1, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6)))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6)))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "-1"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(-1, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4)))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.8243606353500641', precision=53), Mul(Float('1.6487212707001282', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('1.1172953311924743', precision=53), Mul(Float('-0.47942553860420301', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Float('0.8243606353500641', precision=53), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), Mul(Float('5.4365636569180902', precision=53), Symbol('x')), Mul(Float('5.4365636569180902', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('0.8243606353500641', precision=53), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('1.1172953311924743', precision=53), Mul(Float('-0.47942553860420301', precision=53), Symbol('x'))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.8243606353500641', precision=53), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('1.1172953311924743', precision=53), Mul(Float('-0.43879128094518638', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('-0.47942553860420301', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Float('0.8243606353500641', precision=53), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), Mul(Float('1.8121878856393634', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(4))), Mul(Float('3.6243757712787268', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(3))), Mul(Float('5.4365636569180902', precision=53), Symbol('x')), Mul(Float('5.4365636569180902', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('0.8243606353500641', precision=53), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('1.1172953311924743', precision=53), Mul(Float('-0.43879128094518638', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('-0.47942553860420301', precision=53), Symbol('x'))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.8243606353500641', precision=53), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('1.1172953311924743', precision=53), Mul(Float('-0.43879128094518638', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('-0.47942553860420301', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Float('0.8243606353500641', precision=53), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('0.8243606353500641', precision=53), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('1.1172953311924743', precision=53), Mul(Float('-0.43879128094518638', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('-0.47942553860420301', precision=53), Symbol('x'))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.8243606353500641', precision=53), Mul(Float('0.068696719612505341', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.27478687845002137', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(3))), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('1.1172953311924743', precision=53), Mul(Float('0.036565940078765527', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.07990425643403383', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(3))), Mul(Float('-0.43879128094518638', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('-0.47942553860420301', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Float('0.8243606353500641', precision=53), Mul(Float('0.068696719612505341', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.27478687845002137', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(3))), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), Mul(Float('1.8121878856393634', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(4))), Mul(Float('3.6243757712787268', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(3))), Mul(Float('5.4365636569180902', precision=53), Symbol('x')), Mul(Float('5.4365636569180902', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.72487515425574534', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(5))), Mul(Float('0.24162505141858179', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(6))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('0.8243606353500641', precision=53), Mul(Float('0.068696719612505341', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.27478687845002137', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(3))), Mul(Float('0.8243606353500641', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('1.6487212707001282', precision=53), Symbol('x'))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "int": "0"
+    },
+    {
+     "int": "1"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('1.1172953311924743', precision=53), Mul(Float('0.036565940078765527', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.07990425643403383', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(3))), Mul(Float('-0.43879128094518638', precision=53), Pow(Add(Float('-0.5', precision=53), Symbol('x')), Integer(2))), Mul(Float('-0.47942553860420301', precision=53), Symbol('x'))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Float('0.88249690258459546', precision=53)"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Float('0.99219766722932901', precision=53)"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Float('0.88249690258459546', precision=53), Symbol('y'))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.97350097883925613', precision=53), Symbol('y'), Mul(Float('1.5576015661428098', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Float('0.88249690258459546', precision=53), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.5"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Float('0.99219766722932901', precision=53), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('1.0077820089024825', precision=53), Mul(Float('0.12467473338522769', precision=53), Symbol('x')), Mul(Float('-0.4960988336146645', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.97350097883925613', precision=53), Symbol('y'), Mul(Float('1.0384010440952065', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(3))), Mul(Float('1.5576015661428098', precision=53), Symbol('x')), Mul(Float('1.5576015661428098', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x'))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "4",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('1.0077820089024825', precision=53), Mul(Float('0.12467473338522769', precision=53), Symbol('x')), Mul(Float('-0.4960988336146645', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2)))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('1.0077820089024825', precision=53), Mul(Float('0.12467473338522769', precision=53), Symbol('x')), Mul(Float('-0.4960988336146645', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x'))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.05"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('1.0077820089024825', precision=53), Mul(Float('0.12467473338522769', precision=53), Symbol('x')), Mul(Float('-0.4960988336146645', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2)))), sin(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x')), Mul(Float('0.036770704274358142', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.14708281709743257', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(3))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('1.0077820089024825', precision=53), Mul(Float('0.12467473338522769', precision=53), Symbol('x')), Mul(Float('-0.020779122230871281', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(3))), Mul(Float('-0.4960988336146645', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), exp(Symbol('x')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Symbol('y'), Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x')), Mul(Float('0.036770704274358142', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.14708281709743257', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(3)))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Add(Symbol('y'), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Float('0.97350097883925613', precision=53), Symbol('y'), Mul(Float('0.51920052204760325', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(4))), Mul(Float('1.0384010440952065', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(3))), Mul(Float('1.5576015661428098', precision=53), Symbol('x')), Mul(Float('1.5576015661428098', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.20768020881904128', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(5))))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('0.99280901540766986', precision=53), Mul(Float('0.44124845129229773', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2))), Mul(Float('0.88249690258459546', precision=53), Symbol('x')), Mul(Float('0.036770704274358142', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(4))), Mul(Float('0.14708281709743257', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(3)))), exp(Symbol('y')))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(3), Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "series_approx",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('y')))"
+    },
+    {
+     "float": "-0.5"
+    },
+    {
+     "float": "0.25"
+    },
+    {
+     "float": "0.001"
+    }
+   ],
+   "params": {
+    "target": "6",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Add(Float('1.0077820089024825', precision=53), Mul(Float('0.12467473338522769', precision=53), Symbol('x')), Mul(Float('-0.020779122230871281', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(3))), Mul(Float('-0.4960988336146645', precision=53), Pow(Add(Float('0.125', precision=53), Symbol('x')), Integer(2)))), sin(Symbol('y')))"
+   }
+  },
+  {
    "op": "call",
    "args": [],
    "params": {
@@ -382624,7 +384640,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_sp(l_sp('3.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_sp('3.0', precision=53)"
    }
   },
   {
@@ -382639,7 +384655,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_sp(l_sp('-1.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_sp('-1.0', precision=53)"
    }
   },
   {
@@ -382654,7 +384670,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.5', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_sp('2.5', precision=53)"
    }
   },
   {
@@ -382809,7 +384825,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_sp(l_sp('-1.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_sp('-1.0', precision=53)"
    }
   },
   {
@@ -382845,7 +384861,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_sp(l_sp('-1.0', precision=1)"
+    "expr": "sympy.codegen.fnodes.literal_sp('-1.0', precision=1)"
    }
   },
   {
@@ -382970,7 +384986,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_dp(l_dp('3.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_dp('3.0', precision=53)"
    }
   },
   {
@@ -382985,7 +385001,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_dp(l_dp('-1.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_dp('-1.0', precision=53)"
    }
   },
   {
@@ -383000,7 +385016,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_dp(l_dp('2.5', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_dp('2.5', precision=53)"
    }
   },
   {
@@ -383155,7 +385171,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_dp(l_dp('-1.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_dp('-1.0', precision=53)"
    }
   },
   {
@@ -383191,7 +385207,7 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_dp(l_dp('-1.0', precision=1)"
+    "expr": "sympy.codegen.fnodes.literal_dp('-1.0', precision=1)"
    }
   },
   {
@@ -411933,7 +413949,7 @@
    "op": "text",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -411948,7 +413964,7 @@
    "op": "text",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -411963,7 +413979,7 @@
    "op": "getattr",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -411978,7 +413994,7 @@
    "op": "getattr",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -411993,7 +414009,7 @@
    "op": "method",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     },
     {
      "expr": "Symbol('x')"
@@ -412007,14 +414023,14 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
    }
   },
   {
    "op": "method",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     },
     {
      "dict": [
@@ -412034,14 +414050,14 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
    }
   },
   {
    "op": "method",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     },
     {
      "expr": "Symbol('x')"
@@ -412059,7 +414075,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     },
     {
      "none": null
@@ -412077,7 +414093,7 @@
    "op": "text",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -412092,7 +414108,7 @@
    "op": "text",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -412107,7 +414123,7 @@
    "op": "getattr",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -412122,7 +414138,7 @@
    "op": "getattr",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -412137,7 +414153,7 @@
    "op": "method",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "Symbol('x')"
@@ -412151,14 +414167,14 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
    }
   },
   {
    "op": "method",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "dict": [
@@ -412178,14 +414194,14 @@
     "names": ""
    },
    "out": {
-    "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+    "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
    }
   },
   {
    "op": "method",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "Symbol('x')"
@@ -412203,7 +414219,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "none": null
@@ -415128,7 +417144,7 @@
      "expr": "sympy.codegen.ast.BreakToken()"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -415146,7 +417162,7 @@
      "expr": "sympy.codegen.ast.BreakToken()"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -416766,7 +418782,7 @@
      "expr": "sympy.codegen.ast.Assignment(Symbol('x'), Symbol('y'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -416784,7 +418800,7 @@
      "expr": "sympy.codegen.ast.Assignment(Symbol('x'), Symbol('y'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -418404,7 +420420,7 @@
      "expr": "sympy.codegen.ast.CodeBlock()"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -418422,7 +420438,7 @@
      "expr": "sympy.codegen.ast.CodeBlock()"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -420042,7 +422058,7 @@
      "expr": "sympy.codegen.ast.For(Symbol('n', integer=True), Tuple(Integer(1), Integer(2)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.While(StrictLessThan(Symbol('x'), Integer(3)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1)), sympy.codegen.ast.BreakToken())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z')))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -420060,7 +422076,7 @@
      "expr": "sympy.codegen.ast.For(Symbol('n', integer=True), Tuple(Integer(1), Integer(2)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.While(StrictLessThan(Symbol('x'), Integer(3)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1)), sympy.codegen.ast.BreakToken())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z')))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -421680,7 +423696,7 @@
      "expr": "sympy.codegen.ast.QuotedString('a\\nb')"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -421698,7 +423714,7 @@
      "expr": "sympy.codegen.ast.QuotedString('a\\nb')"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -423318,7 +425334,7 @@
      "expr": "sympy.codegen.ast.Node(Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -423336,7 +425352,7 @@
      "expr": "sympy.codegen.ast.Node(Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -424956,7 +426972,7 @@
      "expr": "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -424974,7 +426990,7 @@
      "expr": "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -426594,7 +428610,7 @@
      "expr": "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -426612,7 +428628,7 @@
      "expr": "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -428232,7 +430248,7 @@
      "expr": "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -428250,7 +430266,7 @@
      "expr": "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -429870,7 +431886,7 @@
      "expr": "sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -429888,7 +431904,7 @@
      "expr": "sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -431508,7 +433524,7 @@
      "expr": "sympy.codegen.ast.Variable(Symbol('i'), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), Integer(3), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -431526,7 +433542,7 @@
      "expr": "sympy.codegen.ast.Variable(Symbol('i'), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), Integer(3), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -433146,7 +435162,7 @@
      "expr": "sympy.codegen.ast.Variable(Symbol('y'), sympy.codegen.ast.Type(sympy.codegen.ast.String('untyped')), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple()), sympy.codegen.ast.Attribute(sympy.codegen.ast.String('pointer_const'), Tuple())))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -433164,7 +435180,7 @@
      "expr": "sympy.codegen.ast.Variable(Symbol('y'), sympy.codegen.ast.Type(sympy.codegen.ast.String('untyped')), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple()), sympy.codegen.ast.Attribute(sympy.codegen.ast.String('pointer_const'), Tuple())))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -434784,7 +436800,7 @@
      "expr": "sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple()))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -434802,7 +436818,7 @@
      "expr": "sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple()))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -436422,7 +438438,7 @@
      "expr": "sympy.codegen.ast.While(true, sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z'))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -436440,7 +438456,7 @@
      "expr": "sympy.codegen.ast.While(true, sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z'))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -438060,7 +440076,7 @@
      "expr": "sympy.codegen.ast.Stream(sympy.codegen.ast.String('stdout'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -438078,7 +440094,7 @@
      "expr": "sympy.codegen.ast.Stream(sympy.codegen.ast.String('stdout'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -439698,7 +441714,7 @@
      "expr": "sympy.codegen.ast.FunctionPrototype(sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.String('foo'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -439716,7 +441732,7 @@
      "expr": "sympy.codegen.ast.FunctionPrototype(sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.String('foo'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -441336,7 +443352,7 @@
      "expr": "sympy.codegen.ast.Return(Integer(0))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -441354,7 +443370,7 @@
      "expr": "sympy.codegen.ast.Return(Integer(0))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -442974,7 +444990,7 @@
      "expr": "sympy.codegen.ast.FunctionCall(sympy.codegen.ast.String('f'), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -442992,7 +445008,7 @@
      "expr": "sympy.codegen.ast.FunctionCall(sympy.codegen.ast.String('f'), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -444612,7 +446628,7 @@
      "expr": "sympy.codegen.cnodes.Label(sympy.codegen.ast.String('l'), sympy.codegen.ast.NoneToken())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -444630,7 +446646,7 @@
      "expr": "sympy.codegen.cnodes.Label(sympy.codegen.ast.String('l'), sympy.codegen.ast.NoneToken())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -446250,7 +448266,7 @@
      "expr": "sympy.codegen.cnodes.struct(sympy.codegen.ast.String('s'), Tuple(sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))), sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('i'), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), Integer(3), Tuple()))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -446268,7 +448284,7 @@
      "expr": "sympy.codegen.cnodes.struct(sympy.codegen.ast.String('s'), Tuple(sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))), sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('i'), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), Integer(3), Tuple()))))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -447888,7 +449904,7 @@
      "expr": "sympy.codegen.cnodes.CommaOperator(sympy.codegen.cnodes.PreIncrement(Symbol('x')), Symbol('y'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -447906,7 +449922,7 @@
      "expr": "sympy.codegen.cnodes.CommaOperator(sympy.codegen.cnodes.PreIncrement(Symbol('x')), Symbol('y'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -449526,7 +451542,7 @@
      "expr": "sympy.codegen.fnodes.use_rename(sympy.codegen.ast.String('a'), sympy.codegen.ast.String('b'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -449544,7 +451560,7 @@
      "expr": "sympy.codegen.fnodes.use_rename(sympy.codegen.ast.String('a'), sympy.codegen.ast.String('b'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -451164,7 +453180,7 @@
      "expr": "sympy.codegen.fnodes.Subroutine(sympy.codegen.ast.String('s'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1))), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -451182,7 +453198,7 @@
      "expr": "sympy.codegen.fnodes.Subroutine(sympy.codegen.ast.String('s'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1))), Tuple())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -452802,7 +454818,7 @@
      "expr": "sympy.codegen.fnodes.Do(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z')))), Symbol('n', integer=True), Integer(1), Integer(10), Integer(2), true)"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -452820,7 +454836,7 @@
      "expr": "sympy.codegen.fnodes.Do(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z')))), Symbol('n', integer=True), Integer(1), Integer(10), Integer(2), true)"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -454440,7 +456456,7 @@
      "expr": "sympy.codegen.fnodes.Extent()"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -454458,7 +456474,7 @@
      "expr": "sympy.codegen.fnodes.Extent()"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -456078,7 +458094,7 @@
      "expr": "sympy.codegen.fnodes.GoTo(Tuple(Integer(1), Integer(2)), Symbol('x'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -456096,7 +458112,7 @@
      "expr": "sympy.codegen.fnodes.GoTo(Tuple(Integer(1), Integer(2)), Symbol('x'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -457716,7 +459732,7 @@
      "expr": "sympy.codegen.fnodes.sum_(Symbol('x'), sympy.codegen.ast.NoneToken(), sympy.codegen.ast.NoneToken())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -457734,7 +459750,7 @@
      "expr": "sympy.codegen.fnodes.sum_(Symbol('x'), sympy.codegen.ast.NoneToken(), sympy.codegen.ast.NoneToken())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -459354,7 +461370,7 @@
      "expr": "sympy.codegen.fnodes.isign(Symbol('x'), Symbol('y'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -459372,7 +461388,7 @@
      "expr": "sympy.codegen.fnodes.isign(Symbol('x'), Symbol('y'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -459495,7 +461511,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.BreakToken()"
@@ -459513,7 +461529,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.ContinueToken()"
@@ -459531,7 +461547,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.NoneToken()"
@@ -459549,7 +461565,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Assignment(Symbol('x'), Symbol('y'))"
@@ -459567,7 +461583,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.MulAugmentedAssignment(Symbol('x'), Add(Integer(1), Symbol('y')))"
@@ -459585,7 +461601,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z')))"
@@ -459603,7 +461619,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.CodeBlock()"
@@ -459621,7 +461637,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.CodeBlock(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z'))), sympy.codegen.ast.While(StrictLessThan(Symbol('x'), Integer(3)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1)), sympy.codegen.ast.BreakToken())))"
@@ -459639,7 +461655,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.For(Symbol('n', integer=True), Range(Integer(0), Integer(3), Integer(1)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('n', integer=True))))"
@@ -459657,7 +461673,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.For(Symbol('n', integer=True), Tuple(Integer(1), Integer(2)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.While(StrictLessThan(Symbol('x'), Integer(3)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1)), sympy.codegen.ast.BreakToken())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z')))))"
@@ -459675,7 +461691,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.String('foo')"
@@ -459693,7 +461709,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.String(\"it's\")"
@@ -459711,7 +461727,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.QuotedString('a\\nb')"
@@ -459729,7 +461745,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Comment('c')"
@@ -459747,7 +461763,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Node(Tuple())"
@@ -459765,7 +461781,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Node(Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))"
@@ -459783,7 +461799,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Type(sympy.codegen.ast.String('foo::bar'))"
@@ -459801,7 +461817,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Type(sympy.codegen.ast.String('untyped'))"
@@ -459819,7 +461835,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))"
@@ -459837,7 +461853,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))"
@@ -459855,7 +461871,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))"
@@ -459873,7 +461889,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))"
@@ -459891,7 +461907,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))"
@@ -459909,7 +461925,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float80'), Integer(80), Integer(63), Integer(15))"
@@ -459927,7 +461943,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))"
@@ -459945,7 +461961,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))"
@@ -459963,7 +461979,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))"
@@ -459981,7 +461997,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())"
@@ -459999,7 +462015,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Attribute(sympy.codegen.ast.String('foo'), Tuple(Integer(1), Symbol('x'), sympy.codegen.ast.String('a')))"
@@ -460017,7 +462033,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))"
@@ -460035,7 +462051,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Variable(Symbol('i'), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), Integer(3), Tuple())"
@@ -460053,7 +462069,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Pointer(Symbol('p'), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('pointer_const'), Tuple()), sympy.codegen.ast.Attribute(sympy.codegen.ast.String('dimension'), Tuple(Integer(3), sympy.codegen.ast.String('n')))))"
@@ -460071,7 +462087,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.Type(sympy.codegen.ast.String('untyped')), Float('2.5', precision=53), Tuple())"
@@ -460089,7 +462105,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Variable(Symbol('y'), sympy.codegen.ast.Type(sympy.codegen.ast.String('untyped')), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple()), sympy.codegen.ast.Attribute(sympy.codegen.ast.String('pointer_const'), Tuple())))"
@@ -460107,7 +462123,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Element(Symbol('a'), Tuple(Symbol('i'), Symbol('j')), sympy.codegen.ast.NoneToken(), sympy.codegen.ast.NoneToken())"
@@ -460125,7 +462141,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Element(Symbol('a'), Tuple(Add(Integer(1), Symbol('n', integer=True))), Tuple(Integer(2)), Symbol('y'))"
@@ -460143,7 +462159,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple()))))"
@@ -460161,7 +462177,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Declaration(sympy.codegen.ast.Pointer(Symbol('p'), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('pointer_const'), Tuple()), sympy.codegen.ast.Attribute(sympy.codegen.ast.String('dimension'), Tuple(Integer(3), sympy.codegen.ast.String('n'))))))"
@@ -460179,7 +462195,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.While(StrictLessThan(Symbol('x'), Integer(3)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1)), sympy.codegen.ast.BreakToken()))"
@@ -460197,7 +462213,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.While(true, sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z'))))"
@@ -460215,7 +462231,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Scope(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z'))))"
@@ -460233,7 +462249,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Scope(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.While(StrictLessThan(Symbol('x'), Integer(3)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1)), sympy.codegen.ast.BreakToken()))))"
@@ -460251,7 +462267,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Stream(sympy.codegen.ast.String('stdout'))"
@@ -460269,7 +462285,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Print(Tuple(Symbol('x'), sympy.codegen.ast.String('foo')), sympy.codegen.ast.NoneToken(), sympy.codegen.ast.NoneToken())"
@@ -460287,7 +462303,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Print(Tuple(Symbol('x')), sympy.codegen.ast.QuotedString('%d\\n'), sympy.codegen.ast.Stream(sympy.codegen.ast.String('stderr')))"
@@ -460305,7 +462321,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FunctionPrototype(sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.String('foo'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), Tuple())"
@@ -460323,7 +462339,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FunctionDefinition(sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.String('foo'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Return(Mul(Symbol('r', real=True), Symbol('n', integer=True)))), Tuple())"
@@ -460341,7 +462357,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Return(Symbol('x'))"
@@ -460359,7 +462375,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Return(Integer(0))"
@@ -460377,7 +462393,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FunctionCall(sympy.codegen.ast.String('f'), Tuple(Symbol('x'), Integer(2)))"
@@ -460395,7 +462411,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FunctionCall(sympy.codegen.ast.String('f'), Tuple(Symbol('x')))"
@@ -460413,7 +462429,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FunctionCall(sympy.codegen.ast.String('f'), Tuple())"
@@ -460431,7 +462447,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Raise(sympy.codegen.ast.RuntimeError_(sympy.codegen.ast.String('no')))"
@@ -460449,7 +462465,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.RuntimeError_(sympy.codegen.ast.String('no'))"
@@ -460467,7 +462483,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cnodes.Label(sympy.codegen.ast.String('l'), sympy.codegen.ast.NoneToken())"
@@ -460485,7 +462501,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cnodes.Label(sympy.codegen.ast.String('l'), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Integer(1))))"
@@ -460503,7 +462519,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cnodes.goto(sympy.codegen.cnodes.Label(sympy.codegen.ast.String('l'), sympy.codegen.ast.NoneToken()))"
@@ -460521,7 +462537,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cnodes.struct(sympy.codegen.ast.String('s'), Tuple(sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))), sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('i'), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), Integer(3), Tuple()))))"
@@ -460539,7 +462555,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cnodes.union(sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple()))))))"
@@ -460557,7 +462573,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cnodes.PreIncrement(Symbol('x'))"
@@ -460575,7 +462591,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cnodes.CommaOperator(sympy.codegen.cnodes.PreIncrement(Symbol('x')), Symbol('y'))"
@@ -460593,7 +462609,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.FunctionCall(sympy.codegen.ast.String('sizeof'), Tuple(sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))))"
@@ -460611,7 +462627,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.Program(sympy.codegen.ast.String('p'), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Declaration(sympy.codegen.ast.Variable(Symbol('x'), sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.NoneToken(), Tuple(sympy.codegen.ast.Attribute(sympy.codegen.ast.String('value_const'), Tuple())))), sympy.codegen.ast.While(StrictLessThan(Symbol('x'), Integer(3)), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1)), sympy.codegen.ast.BreakToken()))))"
@@ -460629,7 +462645,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.use_rename(sympy.codegen.ast.String('a'), sympy.codegen.ast.String('b'))"
@@ -460647,7 +462663,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.use(sympy.codegen.ast.String('m'), Tuple(sympy.codegen.fnodes.use_rename(sympy.codegen.ast.String('a'), sympy.codegen.ast.String('b'))), Tuple(sympy.codegen.ast.String('c'), sympy.codegen.fnodes.use_rename(sympy.codegen.ast.String('d'), sympy.codegen.ast.String('e'))))"
@@ -460665,7 +462681,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.Module(sympy.codegen.ast.String('m'), sympy.codegen.ast.CodeBlock(sympy.codegen.fnodes.FortranReturn(Symbol('x'))), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.FunctionDefinition(sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.String('foo'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Return(Mul(Symbol('r', real=True), Symbol('n', integer=True)))), Tuple())))"
@@ -460683,7 +462699,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.Subroutine(sympy.codegen.ast.String('s'), Tuple(sympy.codegen.ast.Variable(Symbol('r', real=True), sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real')), sympy.codegen.ast.NoneToken(), Tuple()), sympy.codegen.ast.Variable(Symbol('n', integer=True), sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer')), sympy.codegen.ast.NoneToken(), Tuple())), sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Integer(1))), Tuple())"
@@ -460701,7 +462717,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.SubroutineCall(sympy.codegen.ast.String('s'), Tuple(Symbol('x'), sympy.codegen.ast.String('y')))"
@@ -460719,7 +462735,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.Do(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('n', integer=True))), Symbol('n', integer=True), Integer(1), Integer(10), Integer(1), false)"
@@ -460737,7 +462753,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.Do(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.CodeBlock(sympy.codegen.ast.Assignment(Symbol('x'), Add(Integer(1), Symbol('y'))), sympy.codegen.ast.Assignment(Symbol('y'), Symbol('z')), sympy.codegen.ast.AddAugmentedAssignment(Symbol('x'), Symbol('z')))), Symbol('n', integer=True), Integer(1), Integer(10), Integer(2), true)"
@@ -460755,7 +462771,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.ArrayConstructor(Tuple(Integer(1), Integer(2), Symbol('x')))"
@@ -460773,7 +462789,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.ArrayConstructor(Tuple(sympy.codegen.fnodes.ImpliedDoLoop(Mul(Integer(-1), Symbol('n', integer=True)), Symbol('n', integer=True), Integer(1), Integer(5), Integer(2))))"
@@ -460791,7 +462807,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.Extent()"
@@ -460809,7 +462825,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.Extent(Integer(1), Symbol('n', integer=True))"
@@ -460827,7 +462843,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Attribute(sympy.codegen.ast.String('dimension'), Tuple(sympy.codegen.ast.String('*')))"
@@ -460845,7 +462861,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.GoTo(Tuple(Integer(1), Integer(2)), Symbol('x'))"
@@ -460863,7 +462879,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.FortranReturn(Symbol('x'))"
@@ -460881,7 +462897,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.FortranReturn(sympy.codegen.ast.NoneToken())"
@@ -460899,7 +462915,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.sum_(Symbol('x'), sympy.codegen.ast.NoneToken(), sympy.codegen.ast.NoneToken())"
@@ -460917,7 +462933,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.sum_(Symbol('x'), Integer(1), sympy.codegen.ast.NoneToken())"
@@ -460935,7 +462951,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.product_(Symbol('x'), Integer(2), StrictGreaterThan(Symbol('y'), Integer(1)))"
@@ -460953,7 +462969,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.isign(Symbol('x'), Symbol('y'))"
@@ -460971,7 +462987,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.fnodes.merge(Symbol('x'), Symbol('y'), StrictGreaterThan(Symbol('x'), Symbol('y')))"
@@ -460989,10 +463005,10 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -461007,10 +463023,10 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -461025,7 +463041,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Attribute(sympy.codegen.ast.String('bind_C'), Tuple(sympy.codegen.ast.String('n')))"
@@ -461043,7 +463059,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.ast.Attribute(sympy.codegen.ast.String('bind_C'), Tuple())"
@@ -461061,7 +463077,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.numpy_nodes.amin(Symbol('x'), sympy.codegen.ast.NoneToken())"
@@ -461079,7 +463095,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.numpy_nodes.amax(Symbol('x'), Integer(0))"
@@ -461097,7 +463113,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.pynodes.List(Integer(1), Symbol('x'))"
@@ -461115,7 +463131,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     },
     {
      "expr": "sympy.codegen.cxxnodes.using(sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.String('f'))"
@@ -462630,7 +464646,7 @@
      "expr": "sympy.codegen.numpy_nodes.amin(Symbol('x'), sympy.codegen.ast.NoneToken())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -462648,7 +464664,7 @@
      "expr": "sympy.codegen.numpy_nodes.amin(Symbol('x'), sympy.codegen.ast.NoneToken())"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -464268,7 +466284,7 @@
      "expr": "sympy.codegen.cxxnodes.using(sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.String('f'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.5', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.5', precision=53)"
     }
    ],
    "params": {
@@ -464286,7 +466302,7 @@
      "expr": "sympy.codegen.cxxnodes.using(sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8)), sympy.codegen.ast.String('f'))"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('2.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('2.0', precision=53)"
     }
    ],
    "params": {
@@ -464535,7 +466551,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.0', precision=53)"
     },
     {
      "expr": "Float('1.0', precision=53)"
@@ -464556,7 +466572,7 @@
      "expr": "Float('1.0', precision=53)"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.0', precision=53)"
     }
    ],
    "params": {
@@ -464574,7 +466590,7 @@
      "expr": "Float('1.0', precision=53)"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('1.0', precision=53)"
     }
    ],
    "params": {
@@ -464589,7 +466605,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_sp(l_sp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_sp('1.0', precision=53)"
     },
     {
      "expr": "Float('1.0', precision=53)"
@@ -464607,7 +466623,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.0', precision=53)"
     },
     {
      "int": "1"
@@ -464628,7 +466644,7 @@
      "int": "1"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.0', precision=53)"
     }
    ],
    "params": {
@@ -464643,7 +466659,7 @@
    "op": "cmp",
    "args": [
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.0', precision=53)"
     },
     {
      "float": "1.0"
@@ -464664,7 +466680,7 @@
      "float": "1.0"
     },
     {
-     "expr": "sympy.codegen.fnodes.literal_dp(l_dp('1.0', precision=53)"
+     "expr": "sympy.codegen.fnodes.literal_dp('1.0', precision=53)"
     }
    ],
    "params": {
@@ -482446,36 +484462,6 @@
     }
    ],
    "params": {
-    "target": "max",
-    "names": ""
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "getattr",
-   "args": [
-    {
-     "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float80'), Integer(80), Integer(63), Integer(15))"
-    }
-   ],
-   "params": {
-    "target": "tiny",
-    "names": ""
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "getattr",
-   "args": [
-    {
-     "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float80'), Integer(80), Integer(63), Integer(15))"
-    }
-   ],
-   "params": {
     "target": "eps",
     "names": ""
    },
@@ -483784,36 +485770,6 @@
     }
    ],
    "params": {
-    "target": "max",
-    "names": ""
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "getattr",
-   "args": [
-    {
-     "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float128'), Integer(128), Integer(112), Integer(15))"
-    }
-   ],
-   "params": {
-    "target": "tiny",
-    "names": ""
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "getattr",
-   "args": [
-    {
-     "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float128'), Integer(128), Integer(112), Integer(15))"
-    }
-   ],
-   "params": {
     "target": "eps",
     "names": ""
    },
@@ -485112,36 +487068,6 @@
    },
    "out": {
     "expr": "Float('12345.6789399999997840495780110359192002', precision=123)"
-   }
-  },
-  {
-   "op": "getattr",
-   "args": [
-    {
-     "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float256'), Integer(256), Integer(236), Integer(19))"
-    }
-   ],
-   "params": {
-    "target": "max",
-    "names": ""
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "getattr",
-   "args": [
-    {
-     "expr": "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float256'), Integer(256), Integer(236), Integer(19))"
-    }
-   ],
-   "params": {
-    "target": "tiny",
-    "names": ""
-   },
-   "out": {
-    "error": "ValueError"
    }
   },
   {

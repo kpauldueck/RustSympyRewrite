@@ -104,5 +104,5 @@ fn dispatch_op(v: &Vector) -> Value {
 
 #[test]
 fn codegen_matches_sympy() {
-    run_partial("codegen", 0, dispatch_op);
+    run_partial("codegen", 396, dispatch_op);
 }
