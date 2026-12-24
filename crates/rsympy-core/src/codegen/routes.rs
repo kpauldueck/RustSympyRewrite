@@ -19,6 +19,7 @@ use crate::parsing::ast::Kind;
 use crate::parsing::calls;
 use crate::parsing::eval::{Args, sympify_expr, type_name};
 use crate::parsing::instance::Instance;
+use crate::parsing::pyrun::{self, Origin};
 use crate::parsing::routes;
 use crate::printing::codeprinter::CodePrinter;
 
@@ -38,6 +39,13 @@ pub(crate) static AREA: Area = Area {
 pub(crate) const SUM_APPROX: &str = "sympy.codegen.approximations.SumApprox";
 pub(crate) const SERIES_APPROX: &str = "sympy.codegen.approximations.SeriesApprox";
 pub(crate) const REPLACE_OPTIM: &str = "sympy.codegen.rewriting.ReplaceOptim";
+pub(crate) const MINUS_ONE_OPTIM: &str = "sympy.codegen.rewriting.FuncMinusOneOptim";
+
+const REWRITING: &str = "sympy.codegen.rewriting";
+/// Where the functions of a `FuncMinusOneOptim` are defined.
+const MINUS_ONE: &str = "FuncMinusOneOptim.__init__.<locals>.<lambda>";
+/// Where the functions that `create_expand_pow_optimization` makes are.
+const EXPAND_POW: &str = "create_expand_pow_optimization.<locals>.<lambda>";
 
 /// A Python number as a float.
 fn number(o: &Obj) -> f64 {
@@ -242,6 +250,50 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let new = Instance::new(SERIES_APPROX, Obj::None, attributes);
             return Ok(Obj::Inst(new));
         }
+        "rewriting.FuncMinusOneOptim" => {
+            let names = ["func", "func_m_1", "opportunistic"];
+            let [func, func_m_1, opportunistic] = args.bind(names, 2);
+            let (func, func_m_1) = (required(func), required(func_m_1));
+            let captured = vec![
+                ("func_m_1".to_string(), func_m_1.clone()),
+                ("weight".to_string(), Obj::Int(10.into())),
+            ];
+            let new = Instance::new(MINUS_ONE_OPTIM, Obj::None, vec![]);
+            let replace = Obj::Method(Rc::new((
+                Obj::Inst(new.clone()),
+                "replace_in_Add".to_string(),
+            )));
+            for (name, value) in [
+                ("cost_function", closure(MINUS_ONE, 1, captured)),
+                ("priority", Obj::Int(1.into())),
+                ("query", closure(MINUS_ONE, 0, vec![])),
+                ("value", replace),
+                ("func", func),
+                ("func_m_1", func_m_1),
+                ("opportunistic", opportunistic.unwrap_or(Obj::Bool(true))),
+            ] {
+                new.set(name, value);
+            }
+            return Ok(Obj::Inst(new));
+        }
+        "rewriting.create_expand_pow_optimization" => {
+            let base_req = args.take("base_req");
+            let [limit] = args.bind(["limit"], 1).map(required);
+            let captured = vec![
+                (
+                    "base_req".to_string(),
+                    base_req.unwrap_or_else(|| closure("<lambda>", 10, vec![])),
+                ),
+                ("limit".to_string(), limit),
+            ];
+            let attributes = vec![
+                ("cost_function", Obj::None),
+                ("priority", Obj::Int(1.into())),
+                ("query", closure(EXPAND_POW, 0, captured)),
+                ("value", closure(EXPAND_POW, 1, vec![])),
+            ];
+            return Ok(Obj::Inst(Instance::new(REPLACE_OPTIM, Obj::None, attributes)));
+        }
         "pyutils.render_as_module" => {
             let [content, standard] = args.bind(["content", "standard"], 1);
             if standard.is_some_and(|s| !matches!(s, Obj::Str(s) if &*s == "python3")) {
@@ -354,6 +406,70 @@ impl rewriting::Optimization for KeptSumApprox {
     }
 }
 
+/// The function at this place in `sympy.codegen.rewriting`.
+fn closure(name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
+    pyrun::inner(REWRITING, name, index, captured).expect("one of them")
+}
+
+/// The place in `sympy.codegen.rewriting` that `o` is the function of, and
+/// what it captured.
+fn place(o: &Obj) -> Option<(&'static str, i64, Vec<(String, Obj)>)> {
+    match o {
+        Obj::Lambda(f) => match f.origin {
+            Origin::SymPy(at) if at.module == REWRITING => Some((at.name, at.index, f.captured())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// A `ReplaceOptim` object as the optimization it is.
+fn replace_optim(i: &Rc<Instance>) -> Option<Vec<Optim>> {
+    let (query, value) = (i.get("query"), i.get("value"));
+    let first = matches!(i.get("priority"), Obj::Int(p) if p.is_one());
+    let cost = match i.get("cost_function") {
+        Obj::None => None,
+        // (log2_opt's)
+        f if matches!(place(&f)?, ("<lambda>", 5, _)) => Some(rewriting::log2_cost as fn(&Expr) -> i64),
+        _ => return None,
+    };
+    if let (Obj::Expr(query), Obj::Expr(value)) = (&query, &value) {
+        return first.then(|| {
+            vec![Rc::new(rewriting::ReplaceOptim {
+                rule: rewriting::Rule::Exprs(query.clone(), value.clone()),
+                cost_function: cost,
+                priority: 1,
+            }) as Optim]
+        });
+    }
+    if !first || cost.is_some() {
+        return None;
+    }
+    let (at, index, captured) = place(&query)?;
+    let (at_value, index_value, _) = place(&value)?;
+    if at_value != at || index_value != index + 1 {
+        return None;
+    }
+    match (at, index) {
+        ("<lambda>", 0) => rewriting::named("exp2_opt"),
+        ("<lambda>", 8) => rewriting::named("log1p_opt"),
+        (EXPAND_POW, 0) => {
+            let [(_, base_req), (_, limit)] = <[_; 2]>::try_from(captured).ok()?;
+            let Obj::Int(limit) = limit else { return None };
+            let base_req: rewriting::BaseReq = if let Some(("<lambda>", 10, _)) = place(&base_req) {
+                Rc::new(|b| b.is_symbol())
+            } else {
+                Rc::new(move |b| {
+                    crate::parsing::eval::call(&base_req, vec![Obj::Expr(b.clone())], vec![]).truthy()
+                })
+            };
+            let limit = limit.as_i64()?;
+            Some(vec![rewriting::create_expand_pow_optimization(limit, base_req)])
+        }
+        _ => None,
+    }
+}
+
 /// `optimizations`: the name of a tuple of the module, or a list.
 fn optims(o: &Obj) -> Vec<Optim> {
     match o {
@@ -402,15 +518,21 @@ fn optims(o: &Obj) -> Vec<Optim> {
             })]
         }
         Obj::Inst(i) if i.is(REPLACE_OPTIM) => {
-            let plain = matches!(i.get("cost_function"), Obj::None)
-                && matches!(i.get("priority"), Obj::Int(p) if p.is_one());
-            match (i.get("query"), i.get("value")) {
-                (Obj::Expr(query), Obj::Expr(value)) if plain => {
-                    let rule = rewriting::Rule::Exprs(query, value);
-                    vec![Rc::new(rewriting::replace_optim(rule))]
-                }
-                _ => not_ported("this ReplaceOptim"),
-            }
+            replace_optim(i).unwrap_or_else(|| not_ported("this ReplaceOptim"))
+        }
+        Obj::Inst(i) if i.is(MINUS_ONE_OPTIM) => {
+            let class = |name: &str| match i.get(name) {
+                Obj::Entry(e) => crate::testing::class_by_path(e.target),
+                _ => None,
+            };
+            let (Some(func), Some(func_m_1)) = (class("func"), class("func_m_1")) else {
+                not_ported("FuncMinusOneOptim of these functions")
+            };
+            vec![Rc::new(rewriting::FuncMinusOneOptim {
+                func,
+                func_m_1,
+                opportunistic: i.get("opportunistic").truthy(),
+            })]
         }
         o => not_ported(format!("optimize with a {}", type_name(o))),
     }

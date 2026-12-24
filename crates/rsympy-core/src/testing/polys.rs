@@ -79,6 +79,12 @@ impl Parser<'_> {
         self.pos = start;
         let o = match name.as_str() {
             "PolyRing_" => Obj::Ring(self.ring("PolyRing_")),
+            "MutableDenseNDimArray" | "MutableSparseNDimArray" => {
+                self.ident();
+                let class = super::array_class(&name).expect("one of the arrays");
+                let args = self.args();
+                self.array(class, args).into_obj()
+            }
             "FracField_" => Obj::Field(self.ring("FracField_")),
             "DMP_" => {
                 self.ident();

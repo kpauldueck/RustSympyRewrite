@@ -387,6 +387,17 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             }
             crate::symbol::of_class(C::CategoryObject, name, &[])
         }
+        // (`elements` is the frozenset of the args)
+        ("sympy.core.containers.Dict", _) => {
+            let Some(Obj::Dict(d)) = get("_dict") else {
+                unknown()
+            };
+            let expr = |o: &Obj| o.as_expr().cloned().unwrap_or_else(|| unknown());
+            let pairs = d.borrow().iter().map(|(k, v)| (expr(k), expr(v))).collect();
+            crate::containers::with_dict(args, pairs)
+        }
+        // (`_args_set` is the set of the args)
+        ("sympy.sets.sets.FiniteSet", _) => raw(C::FiniteSet, args),
         _ => {
             let Some(cls) = crate::testing::class_by_path(path) else {
                 unknown()
