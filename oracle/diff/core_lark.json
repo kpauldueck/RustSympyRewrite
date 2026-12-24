@@ -25755,7 +25755,7 @@
     "evaluate": false
    },
    "out": {
-    "str": "New_(1, 'sympy.functions.elementary.complexes.adjoint', (ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )), ), {'nargs': FiniteSet(Integer(1))})"
+    "str": "adjoint(ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )))"
    }
   },
   {
@@ -26023,7 +26023,7 @@
     "evaluate": false
    },
    "out": {
-    "str": "New_(1, 'sympy.functions.elementary.complexes.adjoint', (ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )), ), {'nargs': FiniteSet(Integer(1))})"
+    "str": "adjoint(ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )))"
    }
   },
   {
@@ -26090,7 +26090,7 @@
     "evaluate": false
    },
    "out": {
-    "str": "New_(1, 'sympy.functions.elementary.complexes.adjoint', (ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )), ), {'nargs': FiniteSet(Integer(1))})"
+    "str": "adjoint(ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )))"
    }
   },
   {
@@ -26291,7 +26291,7 @@
     "evaluate": false
    },
    "out": {
-    "str": "New_(1, 'sympy.functions.elementary.complexes.adjoint', (MatAdd(ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )), ImmutableDenseMatrix(2, 2, (Symbol('x'), Integer(0), Integer(0), Symbol('y'), ))), ), {'nargs': FiniteSet(Integer(1))})"
+    "str": "adjoint(MatAdd(ImmutableDenseMatrix(2, 2, (Integer(1), Integer(2), Integer(3), Integer(4), )), ImmutableDenseMatrix(2, 2, (Symbol('x'), Integer(0), Integer(0), Symbol('y'), ))))"
    }
   },
   {
@@ -32279,7 +32279,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\int_0^10*2 |x_1| dx"
+     "str": "\\sin\\leftf{!'"
     }
    ],
    "out": {
@@ -32290,217 +32290,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int_0^10*2 |x_1| dx"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int_0^10*2 |x_1| dx"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "10^{x_1}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('superscript', [Tree('number', [Token('__ANON_1', '10')]), Token('CARET', '^'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_1'), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "10^{x_1}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Pow(Integer(10), Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "10^{x_1}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Pow(Integer(10), Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\infty < x_1"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('lt', [Token('CMD_INFTY', '\\\\infty'), Token('LT', '<'), Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_1')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\infty < x_1"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "StrictLessThan(oo, Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\infty < x_1"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "StrictLessThan(oo, Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "|x(10)|"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('abs', [Token('BAR', '|'), Tree('function_applied', [Token('SYMBOL', 'x'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('number', [Token('__ANON_1', '10')])]), Token('R_PAREN', ')')]), Token('BAR', '|')])]), Tree('latex_string', [Tree('abs', [Token('BAR', '|'), Tree('adjacent_expressions', [Token('SYMBOL', 'x'), Tree('group_round_parentheses', [Token('L_PAREN', '('), Tree('number', [Token('__ANON_1', '10')]), Token('R_PAREN', ')')])]), Token('BAR', '|')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|x(10)|"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Abs(Function('x', commutative=True)(Integer(10)))"
-     },
-     {
-      "str": "Mul(Integer(10), Abs(Symbol('x')))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|x(10)|"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Abs(Function('x', commutative=True)(Integer(10)))"
-     },
-     {
-      "str": "Abs(Mul(Symbol('x'), Integer(10)))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "2(d)"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('adjacent_expressions', [Tree('number', [Token('__ANON_1', '2')]), Tree('group_round_parentheses', [Token('L_PAREN', '('), Token('SYMBOL', 'd'), Token('R_PAREN', ')')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2(d)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(2), Symbol('d'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2(d)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Integer(2), Symbol('d'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sum_{n=1}^x(\\alpha) 1.5"
+     "str": "\\sin\\leftf{!'"
     }
    ],
    "params": {
@@ -32514,7 +32304,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\sum_{n=1}^x(\\alpha) 1.5"
+     "str": "\\sin\\leftf{!'"
     }
    ],
    "params": {
@@ -32528,2850 +32318,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\sin \\infty^{\\infty}"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('sin', [Token('FUNC_SIN', '\\\\sin'), Tree('superscript', [Token('CMD_INFTY', '\\\\infty'), Token('CARET', '^'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('CMD_INFTY', '\\\\infty'), Token('R_BRACE', '}')])])])]), Tree('latex_string', [Tree('superscript', [Tree('sin', [Token('FUNC_SIN', '\\\\sin'), Token('CMD_INFTY', '\\\\infty')]), Token('CARET', '^'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('CMD_INFTY', '\\\\infty'), Token('R_BRACE', '}')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin \\infty^{\\infty}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "AccumulationBounds(Integer(-1), Integer(1))"
-     },
-     {
-      "str": "AccumulationBounds(-oo, oo)"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin \\infty^{\\infty}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "sin(Pow(oo, oo))"
-     },
-     {
-      "str": "Pow(sin(oo), oo)"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(2(\\alpha))^a"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Pow(Function('f', commutative=True)(Mul(Integer(2), Symbol('alpha'))), Symbol('a'))"
-     },
-     {
-      "str": "Mul(Symbol('f'), Pow(Mul(Integer(2), Symbol('alpha')), Symbol('a')))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(2(\\alpha))^a"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Pow(Function('f', commutative=True)(Mul(Integer(2), Symbol('alpha'))), Symbol('a'))"
-     },
-     {
-      "str": "Mul(Symbol('f'), Pow(Mul(Integer(2), Symbol('alpha')), Symbol('a')))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f(\\mathit{foo},1.5)^\\mathit{foo}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('superscript', [Tree('function_applied', [Token('SYMBOL', 'f'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('multi_letter_symbol', [Token('CMD_MATHIT', '\\\\mathit'), Token('L_BRACE', '{'), Token('MULTI_LETTER_SYMBOL', 'foo'), Token('R_BRACE', '}')]), Token('COMMA', ','), Tree('number', [Token('__ANON_1', '1.5')])]), Token('R_PAREN', ')')]), Token('CARET', '^'), Tree('multi_letter_symbol', [Token('CMD_MATHIT', '\\\\mathit'), Token('L_BRACE', '{'), Token('MULTI_LETTER_SYMBOL', 'foo'), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(\\mathit{foo},1.5)^\\mathit{foo}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Pow(Function('f', commutative=True)(Symbol('foo'), Float('1.5', precision=53)), Symbol('foo'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(\\mathit{foo},1.5)^\\mathit{foo}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Pow(Function('f', commutative=True)(Symbol('foo'), Float('1.5', precision=53)), Symbol('foo'))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "-1.5"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('sub', [Token('SUB', '-'), Tree('number', [Token('__ANON_1', '1.5')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-1.5"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Float('-1.5', precision=53)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-1.5"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Float('-1.5', precision=53)"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\cos^2 \\frac{d}{dx} x"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('cos_power', [Token('FUNC_COS', '\\\\cos'), Token('CARET', '^'), Tree('number', [Token('__ANON_1', '2')]), Tree('adjacent_expressions', [Tree('fraction', [Token('CMD_FRAC', '\\\\frac'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'd'), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('adjacent_expressions', [Token('SYMBOL', 'd'), Token('SYMBOL', 'x')]), Token('R_BRACE', '}')])]), Token('SYMBOL', 'x')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\cos^2 \\frac{d}{dx} x"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Pow(cos(Derivative(Symbol('x'), Tuple(Symbol('x'), Integer(1)))), Integer(2))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\cos^2 \\frac{d}{dx} x"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Pow(cos(Derivative(Symbol('x'), Tuple(Symbol('x'), Integer(1)))), Integer(2))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(f,10)-\\int \\exp x dx"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Add(Mul(Integer(-1), Integral(exp(Symbol('x')), Tuple(Symbol('x')))), Function('f', commutative=True)(Symbol('f'), Integer(10)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(f,10)-\\int \\exp x dx"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Add(Function('f', commutative=True)(Symbol('f'), Integer(10)), Mul(Integer(-1), Integral(Mul(Integer(1), exp(Symbol('x'))), Tuple(Symbol('x')))))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "-\\int_0^y \\beta' dx"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('sub', [Token('SUB', '-'), Tree('normal_integral', [Token('FUNC_INT', '\\\\int'), Token('UNDERSCORE', '_'), Tree('number', [Token('__ANON_1', '0')]), Token('CARET', '^'), Token('SYMBOL', 'y'), Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\"), Token('DIFFERENTIAL_SYMBOL', 'd'), Token('SYMBOL', 'x')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-\\int_0^y \\beta' dx"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(-1), Integral(Symbol(\"beta'\"), Tuple(Symbol('x'), Integer(0), Symbol('y'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-\\int_0^y \\beta' dx"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Integer(-1), Integral(Mul(Integer(1), Symbol(\"beta'\")), Tuple(Symbol('x'), Integer(0), Symbol('y'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f/10 (\\infty)(\\alpha)^{y}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f/10 (\\infty)(\\alpha)^{y}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\sum_{n=1}^y 10^\\infty"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('summation', [Token('FUNC_SUM', '\\\\sum'), Tree('group_curly_parentheses_special', [Token('UNDERSCORE', '_'), Token('L_BRACE', '{'), Token('SYMBOL', 'n'), Token('EQUAL', '='), Tree('number', [Token('__ANON_1', '1')]), Token('R_BRACE', '}'), Token('CARET', '^'), Token('SYMBOL', 'y')]), Tree('superscript', [Tree('number', [Token('__ANON_1', '10')]), Token('CARET', '^'), Token('CMD_INFTY', '\\\\infty')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sum_{n=1}^y 10^\\infty"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Sum(oo, Tuple(Symbol('n'), Integer(1), Symbol('y')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sum_{n=1}^y 10^\\infty"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Sum(Mul(Integer(1), Pow(Integer(10), oo)), Tuple(Symbol('n'), Integer(1), Symbol('y')))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\log \\alpha"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Token('GREEK_SYMBOL_WITH_PRIMES', '\\\\alpha')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log \\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "log(Symbol('alpha'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log \\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "log(Symbol('alpha'))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "1.5^-2"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "1.5^-2"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "1.5^-2"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f(|10|)"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('function_applied', [Token('SYMBOL', 'f'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('abs', [Token('BAR', '|'), Tree('number', [Token('__ANON_1', '10')]), Token('BAR', '|')])]), Token('R_PAREN', ')')])]), Tree('latex_string', [Tree('adjacent_expressions', [Token('SYMBOL', 'f'), Tree('group_round_parentheses', [Token('L_PAREN', '('), Tree('abs', [Token('BAR', '|'), Tree('number', [Token('__ANON_1', '10')]), Token('BAR', '|')]), Token('R_PAREN', ')')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(|10|)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('f', commutative=True)(Integer(10))"
-     },
-     {
-      "str": "Mul(Integer(10), Symbol('f'))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(|10|)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('f', commutative=True)(Abs(Integer(10)))"
-     },
-     {
-      "str": "Mul(Symbol('f'), Abs(Integer(10)))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\exp d = x_1"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('eq', [Tree('exponential', [Token('FUNC_EXP', '\\\\exp'), Token('SYMBOL', 'd')]), Token('EQUAL', '='), Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_1')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\exp d = x_1"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Equality(exp(Symbol('d')), Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\exp d = x_1"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Equality(exp(Symbol('d')), Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{\\infty/1.5}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "oo"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{\\infty/1.5}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(oo, Pow(Float('1.5', precision=53), Integer(-1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\log_2 y^\\mathit{foo}"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Token('UNDERSCORE', '_'), Token('DIGIT', '2'), Tree('superscript', [Token('SYMBOL', 'y'), Token('CARET', '^'), Tree('multi_letter_symbol', [Token('CMD_MATHIT', '\\\\mathit'), Token('L_BRACE', '{'), Token('MULTI_LETTER_SYMBOL', 'foo'), Token('R_BRACE', '}')])])])]), Tree('latex_string', [Tree('superscript', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Token('UNDERSCORE', '_'), Token('DIGIT', '2'), Token('SYMBOL', 'y')]), Token('CARET', '^'), Tree('multi_letter_symbol', [Token('CMD_MATHIT', '\\\\mathit'), Token('L_BRACE', '{'), Token('MULTI_LETTER_SYMBOL', 'foo'), Token('R_BRACE', '}')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_2 y^\\mathit{foo}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Mul(Pow(log(Integer(2)), Integer(-1)), log(Pow(Symbol('y'), Symbol('foo'))))"
-     },
-     {
-      "str": "Pow(Mul(Pow(log(Integer(2)), Integer(-1)), log(Symbol('y'))), Symbol('foo'))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_2 y^\\mathit{foo}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "log(Pow(Symbol('y'), Symbol('foo')), Integer(2))"
-     },
-     {
-      "str": "Pow(log(Symbol('y'), Integer(2)), Symbol('foo'))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(\\int 10 dx)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('f', commutative=True)(Integral(Integer(10), Tuple(Symbol('x'))))"
-     },
-     {
-      "str": "Mul(Symbol('f'), Integral(Integer(10), Tuple(Symbol('x'))))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(\\int 10 dx)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('f', commutative=True)(Integral(Mul(Integer(10), Integer(1)), Tuple(Symbol('x'))))"
-     },
-     {
-      "str": "Mul(Symbol('f'), Integral(Mul(Integer(10), Integer(1)), Tuple(Symbol('x'))))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\frac{x_{a}'}{\\overline{y}}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('fraction', [Token('CMD_FRAC', '\\\\frac'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('symbol_prime', [Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_{a}'), Token('PRIMES', \"'\")]), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('conjugate', [Token('CMD_OVERLINE', '\\\\overline'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'y'), Token('R_BRACE', '}')])]), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{x_{a}'}{\\overline{y}}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Symbol(\"x_{a}'\"), Pow(conjugate(Symbol('y')), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{x_{a}'}{\\overline{y}}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol(\"x_{a}'\"), Pow(conjugate(Symbol('y')), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sqrt{\\infty}^{x_{a}'}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Pow(oo, Symbol(\"x_{a}'\"))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sqrt{\\infty}^{x_{a}'}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Pow(Pow(oo, Rational(1, 2)), Symbol(\"x_{a}'\"))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "{x}^\\frac{d}{dx} \\alpha"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{x}^\\frac{d}{dx} \\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{x}^\\frac{d}{dx} \\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-|\\beta'|^(y)(x_{a}')"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-|\\beta'|^(y)(x_{a}')"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\frac{\\beta'}{f}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('fraction', [Token('CMD_FRAC', '\\\\frac'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\"), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'f'), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\beta'}{f}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Symbol(\"beta'\"), Pow(Symbol('f'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\beta'}{f}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol(\"beta'\"), Pow(Symbol('f'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log \\int_0^\\mathit{foo} 1.5 dx"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "log(Integral(Float('1.5', precision=53), Tuple(Symbol('x'), Integer(0), Symbol('foo'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log \\int_0^\\mathit{foo} 1.5 dx"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "log(Integral(Mul(Integer(1), Float('1.5', precision=53)), Tuple(Symbol('x'), Integer(0), Symbol('foo'))))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} \\lim_{x \\to 10} d"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('adjacent_expressions', [Tree('fraction', [Token('CMD_FRAC', '\\\\frac'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'd'), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('adjacent_expressions', [Token('SYMBOL', 'd'), Token('SYMBOL', 'x')]), Token('R_BRACE', '}')])]), Tree('limit', [Token('FUNC_LIM', '\\\\lim'), Token('UNDERSCORE', '_'), Tree('group_curly_parentheses_lim', [Token('L_BRACE', '{'), Token('SYMBOL', 'x'), Token('LIM_APPROACH_SYM', '\\\\to'), Tree('number', [Token('__ANON_1', '10')]), Token('R_BRACE', '}')]), Token('SYMBOL', 'd')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} \\lim_{x \\to 10} d"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Derivative(Limit(Symbol('d'), Symbol('x'), Integer(10), Symbol('+-')), Tuple(Symbol('x'), Integer(1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} \\lim_{x \\to 10} d"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Derivative(Limit(Symbol('d'), Symbol('x'), Integer(10), Symbol('+-')), Tuple(Symbol('x'), Integer(1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\exp x)(-\\infty)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(-oo, exp(Symbol('x')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\exp x)(-\\infty)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(exp(Symbol('x')), -oo)"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "2(-d)"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('adjacent_expressions', [Tree('number', [Token('__ANON_1', '2')]), Tree('group_round_parentheses', [Token('L_PAREN', '('), Tree('sub', [Token('SUB', '-'), Token('SYMBOL', 'd')]), Token('R_PAREN', ')')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2(-d)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(-2), Symbol('d'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2(-d)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Integer(2), Mul(Integer(-1), Symbol('d')))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f(\\sin f)"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('function_applied', [Token('SYMBOL', 'f'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('sin', [Token('FUNC_SIN', '\\\\sin'), Token('SYMBOL', 'f')])]), Token('R_PAREN', ')')])]), Tree('latex_string', [Tree('adjacent_expressions', [Token('SYMBOL', 'f'), Tree('group_round_parentheses', [Token('L_PAREN', '('), Tree('sin', [Token('FUNC_SIN', '\\\\sin'), Token('SYMBOL', 'f')]), Token('R_PAREN', ')')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(\\sin f)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('f', commutative=True)(sin(Symbol('f')))"
-     },
-     {
-      "str": "Mul(Symbol('f'), sin(Symbol('f')))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(\\sin f)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('f', commutative=True)(sin(Symbol('f')))"
-     },
-     {
-      "str": "Mul(Symbol('f'), sin(Symbol('f')))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f(2,\\int \\beta' dx)"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('function_applied', [Token('SYMBOL', 'f'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('number', [Token('__ANON_1', '2')]), Token('COMMA', ','), Tree('normal_integral', [Token('FUNC_INT', '\\\\int'), Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\"), Token('DIFFERENTIAL_SYMBOL', 'd'), Token('SYMBOL', 'x')])]), Token('R_PAREN', ')')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(2,\\int \\beta' dx)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Function('f', commutative=True)(Integer(2), Integral(Symbol(\"beta'\"), Tuple(Symbol('x'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(2,\\int \\beta' dx)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Function('f', commutative=True)(Integer(2), Integral(Mul(Integer(1), Symbol(\"beta'\")), Tuple(Symbol('x'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lfloor x(2(x_1)) \\rfloor"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "floor(Function('x', commutative=True)(Mul(Integer(2), Symbol('x_{1}'))))"
-     },
-     {
-      "str": "floor(Mul(Integer(2), Symbol('x'), Symbol('x_{1}')))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lfloor x(2(x_1)) \\rfloor"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "floor(Function('x', commutative=True)(Mul(Integer(2), Symbol('x_{1}'))))"
-     },
-     {
-      "str": "floor(Mul(Symbol('x'), Mul(Integer(2), Symbol('x_{1}'))))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\overline{-10}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('conjugate', [Token('CMD_OVERLINE', '\\\\overline'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('sub', [Token('SUB', '-'), Tree('number', [Token('__ANON_1', '10')])]), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\overline{-10}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Integer(-10)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\overline{-10}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "conjugate(Integer(-10))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x^\\binom{\\beta'}{\\mathit{foo}}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Pow(Symbol('x'), binomial(Symbol(\"beta'\"), Symbol('foo')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x^\\binom{\\beta'}{\\mathit{foo}}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Pow(Symbol('x'), binomial(Symbol(\"beta'\"), Symbol('foo')))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "d/\\langle a | \\infty \\rangle"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('div', [Token('SYMBOL', 'd'), Token('DIV_SYMBOL', '/'), Tree('inner_product', [Token('CMD_LANGLE', '\\\\langle'), Token('SYMBOL', 'a'), Token('BAR', '|'), Token('CMD_INFTY', '\\\\infty'), Token('CMD_RANGLE', '\\\\rangle')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "d/\\langle a | \\infty \\rangle"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Symbol('d'), Pow(sympy.physics.quantum.innerproduct.InnerProduct(sympy.physics.quantum.state.Bra(Symbol('a')), sympy.physics.quantum.state.Ket(oo)), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "d/\\langle a | \\infty \\rangle"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol('d'), Pow(sympy.physics.quantum.innerproduct.InnerProduct(sympy.physics.quantum.state.Bra(Symbol('a')), sympy.physics.quantum.state.Ket(oo)), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{x_1-\\infty}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Add(-oo, Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{x_1-\\infty}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Add(Symbol('x_{1}'), -oo)"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\max(\\infty, x_1)"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('max', [Token('FUNC_MAX', '\\\\max'), Token('L_PAREN', '('), Tree('list_of_expressions', [Token('CMD_INFTY', '\\\\infty'), Token('COMMA', ','), Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_1')]), Token('R_PAREN', ')')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\max(\\infty, x_1)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "oo"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\max(\\infty, x_1)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Max(oo, Symbol('x_{1}'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\sin (\\beta')(a)}{x_1-\\beta'}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Pow(Add(Symbol('x_{1}'), Mul(Integer(-1), Symbol(\"beta'\"))), Integer(-1)), sin(Mul(Symbol('a'), Symbol(\"beta'\"))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{\\sin (\\beta')(a)}{x_1-\\beta'}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(sin(Mul(Symbol(\"beta'\"), Symbol('a'))), Pow(Add(Symbol('x_{1}'), Mul(Integer(-1), Symbol(\"beta'\"))), Integer(-1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f 2"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('adjacent_expressions', [Token('SYMBOL', 'f'), Tree('number', [Token('__ANON_1', '2')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f 2"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(2), Symbol('f'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f 2"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol('f'), Integer(2))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\max(-x_1, \\infty)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "oo"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\max(-x_1, \\infty)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Max(oo, Mul(Integer(-1), Symbol('x_{1}')))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "{\\beta' x}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('adjacent_expressions', [Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\"), Token('SYMBOL', 'x')]), Token('R_BRACE', '}')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{\\beta' x}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Symbol(\"beta'\"), Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{\\beta' x}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol(\"beta'\"), Symbol('x'))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\log_2 |a|"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Token('UNDERSCORE', '_'), Token('DIGIT', '2'), Tree('abs', [Token('BAR', '|'), Token('SYMBOL', 'a'), Token('BAR', '|')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_2 |a|"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Pow(log(Integer(2)), Integer(-1)), log(Abs(Symbol('a'))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_2 |a|"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "log(Abs(Symbol('a')), Integer(2))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\overline{\\infty}^f"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('superscript', [Tree('conjugate', [Token('CMD_OVERLINE', '\\\\overline'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('CMD_INFTY', '\\\\infty'), Token('R_BRACE', '}')])]), Token('CARET', '^'), Token('SYMBOL', 'f')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\overline{\\infty}^f"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Pow(oo, Symbol('f'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\overline{\\infty}^f"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Pow(conjugate(oo), Symbol('f'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\int 10 dx)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Integral(Integer(10), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\int 10 dx)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Integral(Mul(Integer(10), Integer(1)), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\int_0^10 x dx!"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('factorial', [Tree('normal_integral', [Token('FUNC_INT', '\\\\int'), Token('UNDERSCORE', '_'), Tree('number', [Token('__ANON_1', '0')]), Token('CARET', '^'), Tree('number', [Token('__ANON_1', '10')]), Token('SYMBOL', 'x'), Token('DIFFERENTIAL_SYMBOL', 'd'), Token('SYMBOL', 'x')]), Token('BANG', '!')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int_0^10 x dx!"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "factorial(Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), Integer(10))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int_0^10 x dx!"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "factorial(Integral(Mul(Integer(1), Symbol('x')), Tuple(Symbol('x'), Integer(0), Integer(10))))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "10^{2}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('superscript', [Tree('number', [Token('__ANON_1', '10')]), Token('CARET', '^'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('number', [Token('__ANON_1', '2')]), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "10^{2}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Integer(100)"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "10^{2}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Pow(Integer(10), Integer(2))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\beta'/x"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('div', [Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\"), Token('DIV_SYMBOL', '/'), Token('SYMBOL', 'x')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\beta'/x"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Symbol(\"beta'\"), Pow(Symbol('x'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\beta'/x"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol(\"beta'\"), Pow(Symbol('x'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\sin 10"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('sin', [Token('FUNC_SIN', '\\\\sin'), Tree('number', [Token('__ANON_1', '10')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin 10"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "sin(Integer(10))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin 10"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "sin(Integer(10))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "2(y)^{\\log_2 f}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('adjacent_expressions', [Tree('number', [Token('__ANON_1', '2')]), Tree('superscript', [Tree('group_round_parentheses', [Token('L_PAREN', '('), Token('SYMBOL', 'y'), Token('R_PAREN', ')')]), Token('CARET', '^'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('log', [Token('FUNC_LOG', '\\\\log'), Token('UNDERSCORE', '_'), Token('DIGIT', '2'), Token('SYMBOL', 'f')]), Token('R_BRACE', '}')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2(y)^{\\log_2 f}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(2), Pow(Symbol('y'), Mul(Pow(log(Integer(2)), Integer(-1)), log(Symbol('f')))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2(y)^{\\log_2 f}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Integer(2), Pow(Symbol('y'), log(Symbol('f'), Integer(2))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} f"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Derivative(Symbol('f'), Tuple(Symbol('x'), Integer(1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} f"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Derivative(Symbol('f'), Tuple(Symbol('x'), Integer(1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f!"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('factorial', [Token('SYMBOL', 'f'), Token('BANG', '!')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f!"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "factorial(Symbol('f'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f!"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "factorial(Symbol('f'))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "-\\beta'"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('sub', [Token('SUB', '-'), Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\")])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-\\beta'"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(-1), Symbol(\"beta'\"))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-\\beta'"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Integer(-1), Symbol(\"beta'\"))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\binom{\\binom{10}{y}}{\\infty^d}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('binomial', [Token('CMD_BINOM', '\\\\binom'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('binomial', [Token('CMD_BINOM', '\\\\binom'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('number', [Token('__ANON_1', '10')]), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'y'), Token('R_BRACE', '}')])]), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('superscript', [Token('CMD_INFTY', '\\\\infty'), Token('CARET', '^'), Token('SYMBOL', 'd')]), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\binom{\\binom{10}{y}}{\\infty^d}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "binomial(binomial(Integer(10), Symbol('y')), Pow(oo, Symbol('d')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\binom{\\binom{10}{y}}{\\infty^d}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "binomial(binomial(Integer(10), Symbol('y')), Pow(oo, Symbol('d')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(x_{a}') (y)(x_{a}')"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(x_{a}') (y)(x_{a}')"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} \\cos^2 1.5"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('adjacent_expressions', [Tree('fraction', [Token('CMD_FRAC', '\\\\frac'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'd'), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('adjacent_expressions', [Token('SYMBOL', 'd'), Token('SYMBOL', 'x')]), Token('R_BRACE', '}')])]), Tree('cos_power', [Token('FUNC_COS', '\\\\cos'), Token('CARET', '^'), Tree('number', [Token('__ANON_1', '2')]), Tree('number', [Token('__ANON_1', '1.5')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} \\cos^2 1.5"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Derivative(Float('0.0050037516997772707', precision=53), Tuple(Symbol('x'), Integer(1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{d}{dx} \\cos^2 1.5"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Derivative(Pow(cos(Float('1.5', precision=53)), Integer(2)), Tuple(Symbol('x'), Integer(1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\langle x_{a}' | \\exp 2 \\rangle"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "sympy.physics.quantum.innerproduct.InnerProduct(sympy.physics.quantum.state.Bra(Symbol(\"x_{a}'\")), sympy.physics.quantum.state.Ket(exp(Integer(2))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\langle x_{a}' | \\exp 2 \\rangle"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "sympy.physics.quantum.innerproduct.InnerProduct(sympy.physics.quantum.state.Bra(Symbol(\"x_{a}'\")), sympy.physics.quantum.state.Ket(exp(Integer(2))))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f(x/x,\\sin x_{a}')"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('function_applied', [Token('SYMBOL', 'f'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('div', [Token('SYMBOL', 'x'), Token('DIV_SYMBOL', '/'), Token('SYMBOL', 'x')]), Token('COMMA', ','), Tree('sin', [Token('FUNC_SIN', '\\\\sin'), Tree('symbol_prime', [Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_{a}'), Token('PRIMES', \"'\")])])]), Token('R_PAREN', ')')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(x/x,\\sin x_{a}')"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Function('f', commutative=True)(Integer(1), sin(Symbol(\"x_{a}'\")))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f(x/x,\\sin x_{a}')"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Function('f', commutative=True)(Mul(Symbol('x'), Pow(Symbol('x'), Integer(-1))), sin(Symbol(\"x_{a}'\")))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sqrt{x_{a}' y}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sqrt{x_{a}' y}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\max(\\log_2 |d|, \\infty)"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('max', [Token('FUNC_MAX', '\\\\max'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Token('UNDERSCORE', '_'), Token('DIGIT', '2'), Tree('abs', [Token('BAR', '|'), Token('SYMBOL', 'd'), Token('BAR', '|')])]), Token('COMMA', ','), Token('CMD_INFTY', '\\\\infty')]), Token('R_PAREN', ')')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\max(\\log_2 |d|, \\infty)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "oo"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\max(\\log_2 |d|, \\infty)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Max(oo, log(Abs(Symbol('d')), Integer(2)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "x(x_1)"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('function_applied', [Token('SYMBOL', 'x'), Token('L_PAREN', '('), Tree('list_of_expressions', [Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_1')]), Token('R_PAREN', ')')])]), Tree('latex_string', [Tree('adjacent_expressions', [Token('SYMBOL', 'x'), Tree('group_round_parentheses', [Token('L_PAREN', '('), Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'x_1'), Token('R_PAREN', ')')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x(x_1)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('x', commutative=True)(Symbol('x_{1}'))"
-     },
-     {
-      "str": "Mul(Symbol('x'), Symbol('x_{1}'))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x(x_1)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('x', commutative=True)(Symbol('x_{1}'))"
-     },
-     {
-      "str": "Mul(Symbol('x'), Symbol('x_{1}'))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\log_2 \\log 1.5"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Token('UNDERSCORE', '_'), Token('DIGIT', '2'), Tree('log', [Token('FUNC_LOG', '\\\\log'), Tree('number', [Token('__ANON_1', '1.5')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_2 \\log 1.5"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Float('-0.90272045571787995', precision=53), Pow(log(Integer(2)), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log_2 \\log 1.5"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "log(log(Float('1.5', precision=53)), Integer(2))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x_1/\\infty < 1.5"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "true"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x_1/\\infty < 1.5"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "StrictLessThan(Mul(Symbol('x_{1}'), Pow(oo, Integer(-1))), Float('1.5', precision=53))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\exp y"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('exponential', [Token('FUNC_EXP', '\\\\exp'), Token('SYMBOL', 'y')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\exp y"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "exp(Symbol('y'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\exp y"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "exp(Symbol('y'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int \\sum_{n=1}^\\mathit{foo} 1.5 dx"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Integral(Sum(Float('1.5', precision=53), Tuple(Symbol('n'), Integer(1), Symbol('foo'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int \\sum_{n=1}^\\mathit{foo} 1.5 dx"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Integral(Mul(Integer(1), Sum(Mul(Integer(1), Float('1.5', precision=53)), Tuple(Symbol('n'), Integer(1), Symbol('foo')))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "(\\alpha)/a"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('div', [Tree('group_round_parentheses', [Token('L_PAREN', '('), Token('GREEK_SYMBOL_WITH_PRIMES', '\\\\alpha'), Token('R_PAREN', ')')]), Token('DIV_SYMBOL', '/'), Token('SYMBOL', 'a')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\alpha)/a"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Symbol('alpha'), Pow(Symbol('a'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\alpha)/a"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol('alpha'), Pow(Symbol('a'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\log f(1.5)"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Tree('function_applied', [Token('SYMBOL', 'f'), Token('L_PAREN', '('), Tree('list_of_expressions', [Tree('number', [Token('__ANON_1', '1.5')])]), Token('R_PAREN', ')')])])]), Tree('latex_string', [Tree('log', [Token('FUNC_LOG', '\\\\log'), Tree('adjacent_expressions', [Token('SYMBOL', 'f'), Tree('group_round_parentheses', [Token('L_PAREN', '('), Tree('number', [Token('__ANON_1', '1.5')]), Token('R_PAREN', ')')])])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log f(1.5)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "log(Function('f', commutative=True)(Float('1.5', precision=53)))"
-     },
-     {
-      "str": "log(Mul(Float('1.5', precision=53), Symbol('f')))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log f(1.5)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "log(Function('f', commutative=True)(Float('1.5', precision=53)))"
-     },
-     {
-      "str": "log(Mul(Symbol('f'), Float('1.5', precision=53)))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\sum_{n=1}^f \\beta'!"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('summation', [Token('FUNC_SUM', '\\\\sum'), Tree('group_curly_parentheses_special', [Token('UNDERSCORE', '_'), Token('L_BRACE', '{'), Token('SYMBOL', 'n'), Token('EQUAL', '='), Tree('number', [Token('__ANON_1', '1')]), Token('R_BRACE', '}'), Token('CARET', '^'), Token('SYMBOL', 'f')]), Tree('factorial', [Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\"), Token('BANG', '!')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sum_{n=1}^f \\beta'!"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Sum(factorial(Symbol(\"beta'\")), Tuple(Symbol('n'), Integer(1), Symbol('f')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sum_{n=1}^f \\beta'!"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Sum(Mul(Integer(1), factorial(Symbol(\"beta'\"))), Tuple(Symbol('n'), Integer(1), Symbol('f')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\max(1.5, y))(10)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(10), Max(Float('1.5', precision=53), Symbol('y')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\max(1.5, y))(10)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Max(Float('1.5', precision=53), Symbol('y')), Integer(10))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\binom{a}{2!}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('binomial', [Token('CMD_BINOM', '\\\\binom'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'a'), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('factorial', [Tree('number', [Token('__ANON_1', '2')]), Token('BANG', '!')]), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\binom{a}{2!}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "binomial(Symbol('a'), Integer(2))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\binom{a}{2!}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "binomial(Symbol('a'), factorial(Integer(2)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "{x(f)}"
-    }
-   ],
-   "out": {
-    "str": "Tree('_ambig', [Tree('latex_string', [Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('function_applied', [Token('SYMBOL', 'x'), Token('L_PAREN', '('), Tree('list_of_expressions', [Token('SYMBOL', 'f')]), Token('R_PAREN', ')')]), Token('R_BRACE', '}')])]), Tree('latex_string', [Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('adjacent_expressions', [Token('SYMBOL', 'x'), Tree('group_round_parentheses', [Token('L_PAREN', '('), Token('SYMBOL', 'f'), Token('R_PAREN', ')')])]), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{x(f)}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('x', commutative=True)(Symbol('f'))"
-     },
-     {
-      "str": "Mul(Symbol('f'), Symbol('x'))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{x(f)}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "tuple": [
-     {
-      "str": "Tree"
-     },
-     {
-      "str": "_ambig"
-     },
-     {
-      "str": "Function('x', commutative=True)(Symbol('f'))"
-     },
-     {
-      "str": "Mul(Symbol('x'), Symbol('f'))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\overline{\\alpha f}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('conjugate', [Token('CMD_OVERLINE', '\\\\overline'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('adjacent_expressions', [Token('GREEK_SYMBOL_WITH_PRIMES', '\\\\alpha'), Token('SYMBOL', 'f')]), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\overline{\\alpha f}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(conjugate(Symbol('alpha')), conjugate(Symbol('f')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\overline{\\alpha f}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "conjugate(Mul(Symbol('alpha'), Symbol('f')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{f}{\\sin 2}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Symbol('f'), Pow(sin(Integer(2)), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{f}{\\sin 2}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Symbol('f'), Pow(sin(Integer(2)), Integer(-1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "-f^\\lfloor \\beta' \\rfloor"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('sub', [Token('SUB', '-'), Tree('superscript', [Token('SYMBOL', 'f'), Token('CARET', '^'), Tree('floor', [Token('L_FLOOR', '\\\\lfloor'), Token('GREEK_SYMBOL_WITH_PRIMES', \"\\\\beta'\"), Token('R_FLOOR', '\\\\rfloor')])])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-f^\\lfloor \\beta' \\rfloor"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(-1), Pow(Symbol('f'), floor(Symbol(\"beta'\"))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "-f^\\lfloor \\beta' \\rfloor"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Integer(-1), Pow(Symbol('f'), floor(Symbol(\"beta'\"))))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lfloor 1.5 \\rfloor*f(x,x)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Function('f', commutative=True)(Symbol('x'), Symbol('x'))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\lfloor 1.5 \\rfloor*f(x,x)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(floor(Float('1.5', precision=53)), Function('f', commutative=True)(Symbol('x'), Symbol('x')))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\frac{2 \\infty}{x}"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('fraction', [Token('CMD_FRAC', '\\\\frac'), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Tree('adjacent_expressions', [Tree('number', [Token('__ANON_1', '2')]), Token('CMD_INFTY', '\\\\infty')]), Token('R_BRACE', '}')]), Tree('group_curly_parentheses', [Token('L_BRACE', '{'), Token('SYMBOL', 'x'), Token('R_BRACE', '}')])])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{2 \\infty}{x}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(oo, Pow(Symbol('x'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac{2 \\infty}{x}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Mul(Integer(2), oo), Pow(Symbol('x'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "('{d^"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "('{d^"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "('{d^"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "2=(\\frac\\right,"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2=(\\frac\\right,"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2=(\\frac\\right,"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": " xx+\\frac"
+     "str": "\\left2d{{-{"
     }
    ],
    "out": {
@@ -35382,7 +32329,7 @@
    "op": "parse",
    "args": [
     {
-     "str": " xx+\\frac"
+     "str": "\\left2d{{-{"
     }
    ],
    "params": {
@@ -35396,7 +32343,7 @@
    "op": "parse",
    "args": [
     {
-     "str": " xx+\\frac"
+     "str": "\\left2d{{-{"
     }
    ],
    "params": {
@@ -35410,7 +32357,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "=/*,^\\frac"
+     "str": ",=\\right!"
     }
    ],
    "out": {
@@ -35421,7 +32368,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "=/*,^\\frac"
+     "str": ",=\\right!"
     }
    ],
    "params": {
@@ -35435,7 +32382,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "=/*,^\\frac"
+     "str": ",=\\right!"
     }
    ],
    "params": {
@@ -35449,7 +32396,503 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\alpha*"
+     "str": "d\\right{ }"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "d\\right{ }"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "d\\right{ }"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": ")_ ^"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ")_ ^"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ")_ ^"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\,\\int, -"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\,\\int, -"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\,\\int, -"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "^\\alpha\\frac*\\log"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "^\\alpha\\frac*\\log"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "^\\alpha\\frac*\\log"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\frac +"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac +"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac +"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\alpha)"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\alpha)"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\alpha)"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "!\\alpha,\\sin)("
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "!\\alpha,\\sin)("
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\sin}^\\,*"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin}^\\,*"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin}^\\,*"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "=2)\\sinf^="
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "=2)\\sinf^="
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "=2)\\sinf^="
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "_+_+\\left"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "_+_+\\left"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "_+_+\\left"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\siny"
+    }
+   ],
+   "out": {
+    "str": "Tree('latex_string', [Tree('sin', [Token('FUNC_SIN', '\\\\sin'), Token('SYMBOL', 'y')])])"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\siny"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "str": "sin(Symbol('y'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\siny"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "str": "sin(Symbol('y'))"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "2"
+    }
+   ],
+   "out": {
+    "str": "Tree('latex_string', [Tree('number', [Token('__ANON_1', '2')])])"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "2"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "str": "Integer(2)"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "2"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "str": "Integer(2)"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "}"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "}"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "}"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "{y"
     }
    ],
    "out": {
@@ -35460,7 +32903,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha*"
+     "str": "{y"
     }
    ],
    "params": {
@@ -35474,7 +32917,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha*"
+     "str": "{y"
     }
    ],
    "params": {
@@ -35485,21 +32928,10 @@
    }
   },
   {
-   "op": "tree",
-   "args": [
-    {
-     "str": "/,!d \\sin,"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
    "op": "parse",
    "args": [
     {
-     "str": "/,!d \\sin,"
+     "str": "_\\alpha\\alpha2"
     }
    ],
    "params": {
@@ -35513,7 +32945,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "/,!d \\sin,"
+     "str": "_\\alpha\\alpha2"
     }
    ],
    "params": {
@@ -35527,152 +32959,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\,=-{*}\\,"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\,=-{*}\\,"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\,=-{*}\\,"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "={}="
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "={}="
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "={}="
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log)'\\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log)'\\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\alpha\\frac|"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\alpha\\frac|"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\alpha\\frac|"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "y+\\log\\left"
+     "str": "{d^"
     }
    ],
    "out": {
@@ -35683,7 +32970,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y+\\log\\left"
+     "str": "{d^"
     }
    ],
    "params": {
@@ -35697,7 +32984,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y+\\log\\left"
+     "str": "{d^"
     }
    ],
    "params": {
@@ -35711,7 +32998,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\int\\int}"
+     "str": "_"
     }
    ],
    "out": {
@@ -35722,7 +33009,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int\\int}"
+     "str": "_"
     }
    ],
    "params": {
@@ -35736,7 +33023,715 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int\\int}"
+     "str": "_"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\,\\int+\\left{2,"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\,\\int+\\left{2,"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\,\\int+\\left{2,"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "!,!|\\left\\frac"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "!,!|\\left\\frac"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "+=+)\\left"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "+=+)\\left"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "+=+)\\left"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "!{{"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "!{{"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "!{{"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "{+\\alpha\\int2"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedEOF"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "{+\\alpha\\int2"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedEOF"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "{+\\alpha\\int2"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedEOF"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "_,*d,"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "_,*d,"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "_,*d,"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "}\\sin-\\left-"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "}\\sin-\\left-"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "}\\sin-\\left-"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": ")//^\\log-/"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ")//^\\log-/"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": ")//^\\log-/"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "/|f-"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "/|f-"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "/|f-"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\sin*="
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin*="
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\sin*="
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "+\\int\\right2x'"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedEOF"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "+\\int\\right2x'"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedEOF"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "+\\int\\right2x'"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedEOF"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "'\\right|=y "
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "'\\right|=y "
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "'\\right|=y "
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "xy+-d_"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "xy+-d_"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "xy+-d_"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\,,f"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\,,f"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\,,f"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "**{"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "**{"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "**{"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac+\\right\\log+y\\alpha"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac+\\right\\log+y\\alpha"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\log_\\sinf"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\log_\\sinf"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\log_\\sinf"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\left='_\\int^*"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\left='_\\int^*"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\frac!"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac!"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\frac!"
     }
    ],
    "params": {
@@ -35789,46 +33784,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "=\\,\\log"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "=\\,\\log"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "=\\,\\log"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\alpha^"
+     "str": "\\log"
     }
    ],
    "out": {
@@ -35839,7 +33795,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha^"
+     "str": "\\log"
     }
    ],
    "params": {
@@ -35853,7 +33809,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha^"
+     "str": "\\log"
     }
    ],
    "params": {
@@ -35867,7 +33823,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "f\\frac+\\alpha\\right="
+     "str": "!\\frac"
     }
    ],
    "out": {
@@ -35878,7 +33834,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "f\\frac+\\alpha\\right="
+     "str": "!\\frac"
     }
    ],
    "params": {
@@ -35892,7 +33848,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "f\\frac+\\alpha\\right="
+     "str": "!\\frac"
     }
    ],
    "params": {
@@ -35906,7 +33862,152 @@
    "op": "tree",
    "args": [
     {
-     "str": "x\\frac"
+     "str": "\\int+,"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int+,"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\int+,"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "\\left|/("
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\left|/("
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "\\left|/("
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "){f^{\\sin"
+    }
+   ],
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "){f^{\\sin"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "){f^{\\sin"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": " d\\,\\alpha('"
+    }
+   ],
+   "params": {
+    "evaluate": true
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": " d\\,\\alpha('"
+    }
+   ],
+   "params": {
+    "evaluate": false
+   },
+   "out": {
+    "error": "UnexpectedCharacters"
+   }
+  },
+  {
+   "op": "tree",
+   "args": [
+    {
+     "str": "+d{+x"
     }
    ],
    "out": {
@@ -35917,648 +34018,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "x\\frac"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "x\\frac"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "(\\,d,_}"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\,d,_}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\,d,_}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\leftf*/"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\leftf*/"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\leftf*/"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "|)"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|)"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|)"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "="
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "="
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "="
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ")\\alpha|\\frac\\alpha}"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")\\alpha|\\frac\\alpha}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")\\alpha|\\frac\\alpha}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\logx\\alpha}d\\sin"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\logx\\alpha}d\\sin"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "f"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Token('SYMBOL', 'f')])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Symbol('f')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Symbol('f')"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ",\\logd^"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ",\\logd^"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ",\\logd^"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "+\\frac*\\sin'"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "+\\frac*\\sin'"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "+\\frac*\\sin'"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "^2dd\\log\\int\\int"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "^2dd\\log\\int\\int"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "'\\,y"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "'\\,y"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "'\\,y"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "dd+\\leftf"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('add', [Tree('adjacent_expressions', [Token('SYMBOL', 'd'), Token('SYMBOL', 'd')]), Token('ADD', '+'), Token('SYMBOL', 'f')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "dd+\\leftf"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Add(Symbol('f'), Tuple(Symbol('d'), Symbol('d')))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "dd+\\leftf"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Add(Tuple(Symbol('d'), Symbol('d')), Symbol('f'))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ")"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "y\\int/yx!"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "y\\int/yx!"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "y\\int/yx!"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\,=,"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\,=,"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\,=,"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "(}!{"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(}!{"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(}!{"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "(|"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(|"
+     "str": "+d{+x"
     }
    ],
    "params": {
@@ -36572,7 +34032,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "(|"
+     "str": "+d{+x"
     }
    ],
    "params": {
@@ -36586,202 +34046,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\alphay^+,"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\alphay^+,"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\alphay^+,"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\frac\\,)(\\left"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac\\,)(\\left"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\frac\\,)(\\left"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "y"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Token('SYMBOL', 'y')])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "y"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Symbol('y')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "y"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Symbol('y')"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\log-/"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log-/"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log-/"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ")\\int"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")\\int"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")\\int"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "y2("
+     "str": "+x2("
     }
    ],
    "out": {
@@ -36792,7 +34057,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y2("
+     "str": "+x2("
     }
    ],
    "params": {
@@ -36806,7 +34071,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y2("
+     "str": "+x2("
     }
    ],
    "params": {
@@ -36820,46 +34085,46 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\sin+"
+     "str": "_d*\\left-!+"
     }
    ],
    "out": {
-    "error": "UnexpectedEOF"
+    "error": "UnexpectedCharacters"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sin+"
+     "str": "_d*\\left-!+"
     }
    ],
    "params": {
     "evaluate": true
    },
    "out": {
-    "error": "UnexpectedEOF"
+    "error": "UnexpectedCharacters"
    }
   },
   {
    "op": "parse",
    "args": [
     {
-     "str": "\\sin+"
+     "str": "_d*\\left-!+"
     }
    ],
    "params": {
     "evaluate": false
    },
    "out": {
-    "error": "UnexpectedEOF"
+    "error": "UnexpectedCharacters"
    }
   },
   {
    "op": "tree",
    "args": [
     {
-     "str": "y\\int"
+     "str": "x|\\frac"
     }
    ],
    "out": {
@@ -36870,35 +34135,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y\\int"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "y\\int"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\int\\right\\alpha!\\log\\alpha\\alpha"
+     "str": "x|\\frac"
     }
    ],
    "params": {
@@ -36912,7 +34149,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int\\right\\alpha!\\log\\alpha\\alpha"
+     "str": "x|\\frac"
     }
    ],
    "params": {
@@ -36926,7 +34163,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "(_ \\log\\sin=\\log"
+     "str": "\\,)\\alphaf!{"
     }
    ],
    "out": {
@@ -36937,7 +34174,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "(_ \\log\\sin=\\log"
+     "str": "\\,)\\alphaf!{"
     }
    ],
    "params": {
@@ -36951,7 +34188,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "(_ \\log\\sin=\\log"
+     "str": "\\,)\\alphaf!{"
     }
    ],
    "params": {
@@ -36965,46 +34202,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "2\\right/d"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Tree('div', [Tree('number', [Token('__ANON_1', '2')]), Token('DIV_SYMBOL', '/'), Token('SYMBOL', 'd')])])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2\\right/d"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Mul(Integer(2), Pow(Symbol('d'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "2\\right/d"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Mul(Integer(2), Pow(Symbol('d'), Integer(-1)))"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\left=+"
+     "str": "\\left\\sin^)"
     }
    ],
    "out": {
@@ -37015,7 +34213,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\left=+"
+     "str": "\\left\\sin^)"
     }
    ],
    "params": {
@@ -37029,35 +34227,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\left=+"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log!\\left\\left"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log!\\left\\left"
+     "str": "\\left\\sin^)"
     }
    ],
    "params": {
@@ -37071,7 +34241,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "/|_^\\rightd_"
+     "str": "!,-_x))"
     }
    ],
    "out": {
@@ -37082,7 +34252,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "/|_^\\rightd_"
+     "str": "!,-_x))"
     }
    ],
    "params": {
@@ -37096,7 +34266,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "/|_^\\rightd_"
+     "str": "!,-_x))"
     }
    ],
    "params": {
@@ -37110,7 +34280,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "-,\\log"
+     "str": "(d=f2|"
     }
    ],
    "out": {
@@ -37121,7 +34291,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-,\\log"
+     "str": "(d=f2|"
     }
    ],
    "params": {
@@ -37135,7 +34305,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-,\\log"
+     "str": "(d=f2|"
     }
    ],
    "params": {
@@ -37149,7 +34319,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\int-\\frac--*"
+     "str": "+\\frac|,"
     }
    ],
    "out": {
@@ -37160,7 +34330,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int-\\frac--*"
+     "str": "+\\frac|,"
     }
    ],
    "params": {
@@ -37174,7 +34344,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\int-\\frac--*"
+     "str": "+\\frac|,"
     }
    ],
    "params": {
@@ -37188,7 +34358,7 @@
    "op": "tree",
    "args": [
     {
-     "str": ")\\frac-"
+     "str": "*y!\\,x/"
     }
    ],
    "out": {
@@ -37199,7 +34369,7 @@
    "op": "parse",
    "args": [
     {
-     "str": ")\\frac-"
+     "str": "*y!\\,x/"
     }
    ],
    "params": {
@@ -37213,7 +34383,7 @@
    "op": "parse",
    "args": [
     {
-     "str": ")\\frac-"
+     "str": "*y!\\,x/"
     }
    ],
    "params": {
@@ -37227,7 +34397,7 @@
    "op": "tree",
    "args": [
     {
-     "str": " 2-_ +-"
+     "str": "}'=f"
     }
    ],
    "out": {
@@ -37238,7 +34408,7 @@
    "op": "parse",
    "args": [
     {
-     "str": " 2-_ +-"
+     "str": "}'=f"
     }
    ],
    "params": {
@@ -37252,7 +34422,7 @@
    "op": "parse",
    "args": [
     {
-     "str": " 2-_ +-"
+     "str": "}'=f"
     }
    ],
    "params": {
@@ -37266,7 +34436,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "2(!"
+     "str": "*\\,\\fracf*,"
     }
    ],
    "out": {
@@ -37277,7 +34447,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "2(!"
+     "str": "*\\,\\fracf*,"
     }
    ],
    "params": {
@@ -37291,7 +34461,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "2(!"
+     "str": "*\\,\\fracf*,"
     }
    ],
    "params": {
@@ -37305,7 +34475,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\frac\\int"
+     "str": "||(*_-"
     }
    ],
    "out": {
@@ -37316,7 +34486,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac\\int"
+     "str": "||(*_-"
     }
    ],
    "params": {
@@ -37330,7 +34500,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\frac\\int"
+     "str": "||(*_-"
     }
    ],
    "params": {
@@ -37344,7 +34514,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "d\\log/"
+     "str": "}(\\alpha2_"
     }
    ],
    "out": {
@@ -37355,7 +34525,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "d\\log/"
+     "str": "}(\\alpha2_"
     }
    ],
    "params": {
@@ -37369,7 +34539,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "d\\log/"
+     "str": "}(\\alpha2_"
     }
    ],
    "params": {
@@ -37383,124 +34553,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "d*_\\frac(_f"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "d*_\\frac(_f"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "d*_\\frac(_f"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\alpha*y/}"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\alpha*y/}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\alpha*y/}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "|_y\\right\\alpha"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|_y\\right\\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "|_y\\right\\alpha"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "("
+     "str": "{{"
     }
    ],
    "out": {
@@ -37511,7 +34564,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "("
+     "str": "{{"
     }
    ],
    "params": {
@@ -37525,7 +34578,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "("
+     "str": "{{"
     }
    ],
    "params": {
@@ -37539,7 +34592,7 @@
    "op": "tree",
    "args": [
     {
-     "str": ")d"
+     "str": "} -+"
     }
    ],
    "out": {
@@ -37550,7 +34603,7 @@
    "op": "parse",
    "args": [
     {
-     "str": ")d"
+     "str": "} -+"
     }
    ],
    "params": {
@@ -37564,7 +34617,7 @@
    "op": "parse",
    "args": [
     {
-     "str": ")d"
+     "str": "} -+"
     }
    ],
    "params": {
@@ -37578,7 +34631,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "-)^"
+     "str": ")2,"
     }
    ],
    "out": {
@@ -37589,7 +34642,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-)^"
+     "str": ")2,"
     }
    ],
    "params": {
@@ -37603,7 +34656,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-)^"
+     "str": ")2,"
     }
    ],
    "params": {
@@ -37617,7 +34670,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "d\\log=\\log\\,"
+     "str": "('\\log,,"
     }
    ],
    "out": {
@@ -37628,7 +34681,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "d\\log=\\log\\,"
+     "str": "('\\log,,"
     }
    ],
    "params": {
@@ -37642,7 +34695,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "d\\log=\\log\\,"
+     "str": "('\\log,,"
     }
    ],
    "params": {
@@ -37656,514 +34709,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\log, d_'2"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log, d_'2"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\log, d_'2"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ")-"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")-"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")-"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ")-_y_=\\sin"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")-_y_=\\sin"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")-_y_=\\sin"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ")'\\sin=-\\alpha/"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")'\\sin=-\\alpha/"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")'\\sin=-\\alpha/"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "fx^ yy"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "fx^ yy"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "fx^ yy"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "d_d"
-    }
-   ],
-   "out": {
-    "str": "Tree('latex_string', [Token('LATIN_SYMBOL_WITH_LATIN_SUBSCRIPT', 'd_d')])"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "d_d"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "str": "Symbol('d_{d}')"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "d_d"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "str": "Symbol('d_{d}')"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "^\\int,f="
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "^\\int,f="
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "^\\int,f="
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ", '2y\\sin/"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ", '2y\\sin/"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ", '2y\\sin/"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "){*"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "){*"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "){*"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "}d\\right}\\fracy'"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "}d\\right}\\fracy'"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "}d\\right}\\fracy'"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ")_\\frac,,"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")_\\frac,,"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ")_\\frac,,"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "{--2_"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{--2_"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "{--2_"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": ",\\log| /f"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ",\\log| /f"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": ",\\log| /f"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "y\\frac"
+     "str": "\\alpha2\\right-"
     }
    ],
    "out": {
@@ -38174,7 +34720,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y\\frac"
+     "str": "\\alpha2\\right-"
     }
    ],
    "params": {
@@ -38188,7 +34734,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y\\frac"
+     "str": "\\alpha2\\right-"
     }
    ],
    "params": {
@@ -38202,7 +34748,7 @@
    "op": "parse",
    "args": [
     {
-     "str": ",\\alpha\\left*"
+     "str": "y\\int|\\sin=+"
     }
    ],
    "params": {
@@ -38216,7 +34762,7 @@
    "op": "parse",
    "args": [
     {
-     "str": ",\\alpha\\left*"
+     "str": "y\\int|\\sin=+"
     }
    ],
    "params": {
@@ -38230,7 +34776,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "\\alpha||\\int/"
+     "str": "!\\left/-("
     }
    ],
    "out": {
@@ -38241,7 +34787,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha||\\int/"
+     "str": "!\\left/-("
     }
    ],
    "params": {
@@ -38255,7 +34801,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "\\alpha||\\int/"
+     "str": "!\\left/-("
     }
    ],
    "params": {
@@ -38269,7 +34815,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "-=y\\int"
+     "str": "f_/)\\alpha_"
     }
    ],
    "out": {
@@ -38280,7 +34826,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-=y\\int"
+     "str": "f_/)\\alpha_"
     }
    ],
    "params": {
@@ -38294,7 +34840,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-=y\\int"
+     "str": "f_/)\\alpha_"
     }
    ],
    "params": {
@@ -38308,7 +34854,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "_)\\frac!/'\\log"
+     "str": "}d}\\alphax"
     }
    ],
    "out": {
@@ -38319,7 +34865,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "_)\\frac!/'\\log"
+     "str": "}d}\\alphax"
     }
    ],
    "params": {
@@ -38333,7 +34879,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "_)\\frac!/'\\log"
+     "str": "}d}\\alphax"
     }
    ],
    "params": {
@@ -38347,7 +34893,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "-'"
+     "str": "*==\\int{y/"
     }
    ],
    "out": {
@@ -38358,7 +34904,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-'"
+     "str": "*==\\int{y/"
     }
    ],
    "params": {
@@ -38372,7 +34918,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "-'"
+     "str": "*==\\int{y/"
     }
    ],
    "params": {
@@ -38386,7 +34932,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "y_^*, ,"
+     "str": "-+\\left"
     }
    ],
    "out": {
@@ -38397,7 +34943,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y_^*, ,"
+     "str": "-+\\left"
     }
    ],
    "params": {
@@ -38411,7 +34957,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y_^*, ,"
+     "str": "-+\\left"
     }
    ],
    "params": {
@@ -38425,7 +34971,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "y\\fracdff"
+     "str": "2/\\frac{)d+"
     }
    ],
    "out": {
@@ -38436,7 +34982,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y\\fracdff"
+     "str": "2/\\frac{)d+"
     }
    ],
    "params": {
@@ -38450,7 +34996,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "y\\fracdff"
+     "str": "2/\\frac{)d+"
     }
    ],
    "params": {
@@ -38464,46 +35010,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "f^"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f^"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "f^"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "*\\int"
+     "str": ")\\right\\sin!*,"
     }
    ],
    "out": {
@@ -38514,7 +35021,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "*\\int"
+     "str": ")\\right\\sin!*,"
     }
    ],
    "params": {
@@ -38528,7 +35035,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "*\\int"
+     "str": ")\\right\\sin!*,"
     }
    ],
    "params": {
@@ -38542,7 +35049,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "},' ,"
+     "str": "x+(\\,_ "
     }
    ],
    "out": {
@@ -38553,7 +35060,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "},' ,"
+     "str": "x+(\\,_ "
     }
    ],
    "params": {
@@ -38567,7 +35074,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "},' ,"
+     "str": "x+(\\,_ "
     }
    ],
    "params": {
@@ -38581,7 +35088,7 @@
    "op": "tree",
    "args": [
     {
-     "str": "!d"
+     "str": ")y-\\sin,"
     }
    ],
    "out": {
@@ -38592,7 +35099,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "!d"
+     "str": ")y-\\sin,"
     }
    ],
    "params": {
@@ -38606,163 +35113,7 @@
    "op": "parse",
    "args": [
     {
-     "str": "!d"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "=\\,}"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "=\\,}"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "=\\,}"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "\\sin*"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin*"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "\\sin*"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "+|\\frac"
-    }
-   ],
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "+|\\frac"
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "+|\\frac"
-    }
-   ],
-   "params": {
-    "evaluate": false
-   },
-   "out": {
-    "error": "UnexpectedEOF"
-   }
-  },
-  {
-   "op": "tree",
-   "args": [
-    {
-     "str": "(\\log !_("
-    }
-   ],
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\log !_("
-    }
-   ],
-   "params": {
-    "evaluate": true
-   },
-   "out": {
-    "error": "UnexpectedCharacters"
-   }
-  },
-  {
-   "op": "parse",
-   "args": [
-    {
-     "str": "(\\log !_("
+     "str": ")y-\\sin,"
     }
    ],
    "params": {

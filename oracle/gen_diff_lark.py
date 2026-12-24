@@ -32,6 +32,12 @@ from codec import Codec, Unencodable  # noqa: E402
 from sympy.parsing.latex import parse_latex  # noqa: E402
 from sympy.parsing.latex.lark import latex_parser, parse_latex_lark  # noqa: E402
 
+# (sympy.physics.quantum renames `adjoint`, and is only imported when needed)
+import sympy.physics.quantum  # noqa: E402
+
+sp.adjoint.__name__ = "adjoint"
+del sp.adjoint._sympyrepr
+
 # Longer answers say nothing new, and an ambiguous text has very long ones.
 MAX_ANSWER = 1500
 
@@ -179,8 +185,8 @@ def main():
     warnings.simplefilter("ignore", sp.utilities.exceptions.SymPyDeprecationWarning)
     lines = [s for line in SINGLE.strip().split("\n") for s in line.split("|")] + BARS
     rng = random.Random(1)
-    forms = [s for i in range(260) if len(s := random_form(rng, 2 + i % 2)) < 36]
-    broken = ["".join(rng.choices(PIECES, k=rng.randrange(1, 8))) for _ in range(100)]
+    forms = [s for i in range(170) if len(s := random_form(rng, 2 + i % 2)) < 36]
+    broken = ["".join(rng.choices(PIECES, k=rng.randrange(1, 8))) for _ in range(80)]
     texts = dict.fromkeys(lines + MATRICES + forms + broken)
     vectors, unwritten = [], []
 

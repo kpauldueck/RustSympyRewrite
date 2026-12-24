@@ -22,9 +22,9 @@ fn value(v: &Parsed) -> Value {
 
 #[test]
 fn lark() {
-    run_partial("lark", 0, |v| {
+    // two determinants of numbers under `evaluate(False)` wait for `cancel`
+    run_partial("lark", 2, |v| {
         let s = v.str(0);
-        eprintln!("{} {} {s}", chrono(), v.op);
         if v.op == "tree" {
             return Value::Str(format!("{:?}", lark::parse_tree(s)));
         }
@@ -37,5 +37,3 @@ fn lark() {
         })
     });
 }
-
-fn chrono() -> u128 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() }

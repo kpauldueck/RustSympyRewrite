@@ -305,7 +305,8 @@ pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
         match crate::polys::Poly::of(&function) {
             Some(_) if orientation == 1 => function,
             Some(p) => p.neg().expr(),
-            None => ops::mul(&Expr::integer(orientation), &function),
+            // (`orientation` is an int, so it has no `__mul__` for this)
+            None => ops::reflected::mul(&Expr::integer(orientation), &function),
         }
     });
     args.extend(limits.into_iter().map(tuple));
