@@ -974,8 +974,13 @@ pub(crate) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
     }
 }
 
-/// `text % value` for conversions without flags, a width or a precision:
-/// `%s`, `%r`, `%d`, `%i` and `%%`. Every value must be used, unless it is
+/// Whether the text after `%.` is a number and `e` or `f`.
+fn precise(text: &str) -> bool {
+    let rest = text.trim_start_matches(|c: char| c.is_ascii_digit());
+    rest.len() < text.len() && rest.starts_with(['e', 'f'])
+}
+
+/// `text % value`. Every value must be used, unless it is
 /// a mapping.
 pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
     let mut values = match value {
@@ -1024,6 +1029,24 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         }
         if conversion.is_none() {
             raise(ErrorKind::ValueError, "incomplete format");
+        }
+        // flags, a width, or a conversion that the code below has not
+        if matches!(conversion, Some(c) if c.is_ascii_digit() || "-+ #gGEFxXoc".contains(c))
+            || conversion == Some('.') && !precise(chars.as_str())
+        {
+            let rest = &text[text.len() - chars.as_str().len() - 1..];
+            let end = rest.find(|c: char| c.is_ascii_alphabetic());
+            let Some(end) = end else {
+                not_ported("Python string formatting");
+            };
+            let is_named = named.is_some();
+            let Some(v) = named.or_else(|| values.next()) else {
+                type_error("not enough arguments for format string")
+            };
+            used += usize::from(!is_named);
+            out += &super::pyrun::converted(&rest[..end], &rest[end..=end], &v);
+            chars = rest[end + 1..].chars();
+            continue;
         }
         // %.3e and %.3f
         let mut digits = None;

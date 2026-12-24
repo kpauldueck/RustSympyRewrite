@@ -35,6 +35,7 @@ import warnings
 import sympy
 import antlr_runtime  # noqa: F401
 import docs_examples
+from sympy.combinatorics import Permutation
 from sympy.physics.units.dimensions import Dimension
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "crates/rsympy-core/src/parsing/generated_modules.txt"
@@ -71,6 +72,8 @@ def code(o, places):
     if type(o) is dict:
         pairs = [(code(k, places), code(v, places)) for k, v in list(o.items())]
         return "{%s}" % ", ".join(f"{k}: {v}" for k, v in pairs) if all(k and v for k, v in pairs) else None
+    if isinstance(o, Permutation):
+        return f"Permutation({o.array_form})"
     what = docs_examples.recorded(o)
     if type(o) not in (tuple, list, set) and isinstance(what, dict) and "expr" in what:
         text = what["expr"]

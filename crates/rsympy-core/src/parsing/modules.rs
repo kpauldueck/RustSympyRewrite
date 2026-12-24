@@ -120,7 +120,14 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
                 .flatten()
                 .unwrap_or_else(|| dispatch::object(path, false)),
         },
-        "?" => not_ported(format!("{module}.{name}")),
+        "?" => match own_text(&path) {
+            Some(text) => constant(path, ":", text),
+            None if path == "sympy.tensor.tensor.TensorType" => dispatch::object(&path, true),
+            None if path.starts_with("sympy.strategies.") && name == "basic_fns" => {
+                super::strategies::basic_fns()
+            }
+            None => not_ported(path),
+        },
         "." => {
             let path = at(rest);
             let name = path.strip_prefix("sympy.testing.pytest.");
@@ -142,6 +149,24 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
             member(module, name).expect("a constant")
         }
         _ => return Some(constant(path, kind, rest)),
+    })
+}
+
+/// Python code for a constant that the table has not.
+fn own_text(path: &str) -> Option<&'static str> {
+    Some(match path {
+        "sympy.codegen.rewriting.optims_numpy" => {
+            "sympy.codegen.rewriting.optims_c99 + (sympy.codegen.rewriting.logaddexp_opt, \
+             sympy.codegen.rewriting.logaddexp2_opt) + sympy.codegen.rewriting.sinc_opts"
+        }
+        "sympy.codegen.rewriting.optims_scipy" => {
+            "(sympy.codegen.rewriting.cosm1_opt, sympy.codegen.rewriting.powm1_opt)"
+        }
+        "sympy.strategies.util.expr_fns" => {
+            "sympy.strategies.util.assoc(sympy.strategies.util.basic_fns, 'new', \
+             lambda op, *args: op(*args))"
+        }
+        _ => return None,
     })
 }
 
@@ -178,6 +203,11 @@ fn constant(path: String, kind: &str, text: &str) -> Obj {
         (":", _) => {
             let mut code = super::pyrun::Session::default();
             code.import_all();
+            if text.contains("Permutation(") {
+                let import = "from sympy.combinatorics import Permutation";
+                code.run(import)
+                    .unwrap_or_else(|e| crate::error::reraise(e));
+            }
             for root in ["sympy", "math", "cmath", "operator", "itertools", "mpmath"] {
                 code.bind(root, objects::module(root));
             }
@@ -195,9 +225,10 @@ fn constant(path: String, kind: &str, text: &str) -> Obj {
             o
         }
     });
-    let Ok(o) = made else {
-        not_ported(format!("the constant {path}"));
-    };
+    let o = made.unwrap_or_else(|e| match e.kind {
+        crate::error::ErrorKind::NotPortedYet => crate::error::reraise(e),
+        _ => not_ported(format!("the constant {path}: {e}")),
+    });
     // (its text has no `latex_repr`)
     let o = match o {
         Obj::Expr(e) if e.is_cls(C::Prefix) => {

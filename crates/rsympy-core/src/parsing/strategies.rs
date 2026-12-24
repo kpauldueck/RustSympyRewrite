@@ -57,7 +57,7 @@ fn basic_new() -> Obj {
 }
 
 /// `util.basic_fns`.
-fn basic_fns() -> Obj {
+pub(super) fn basic_fns() -> Obj {
     let lambda = |i| shared("sympy.strategies.util", "<lambda>", i).expect("known");
     let fns = [
         ("op", dispatch::object("builtins.type", true)),
@@ -757,7 +757,13 @@ fn log(file: &Obj, rule: &Obj, (label, before, out): (&str, &Obj, &str), after: 
         let f = dispatch::attribute(file, "write");
         eval::call(&f, vec![Obj::Str(text.into())], vec![]);
     };
-    let text = |o: &Obj| super::objects::py_str(o, false);
+    let text = |o: &Obj| {
+        let str = dispatch::object("builtins.str", true);
+        match eval::call(&str, vec![o.clone()], vec![]) {
+            Obj::Str(s) => s.to_string(),
+            _ => unreachable!("str() gives a str"),
+        }
+    };
     write(format!(
         "Rule: {}\n",
         text(&dispatch::attribute(rule, "__name__"))

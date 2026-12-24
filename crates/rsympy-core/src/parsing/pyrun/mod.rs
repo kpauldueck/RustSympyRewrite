@@ -15,6 +15,7 @@ pub(crate) mod class_nodes;
 pub mod classes;
 pub(crate) mod derived;
 mod format;
+pub(super) use format::converted;
 mod generators;
 pub(crate) mod glue;
 mod itertools;
