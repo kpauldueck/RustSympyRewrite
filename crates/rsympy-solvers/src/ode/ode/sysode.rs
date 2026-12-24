@@ -686,6 +686,9 @@ fn _linear_2eq_order1_type6(xt: &X, yt: &X, t: &Expr, r: &Linear, eq: &[Expr]) -
             raise(ErrorKind::IndexError, "tuple index out of range");
         };
         let hint = format!("{hint1}_Integral");
+        // (the vectors hold only the outer call of this `dsolve`)
+        #[cfg(test)]
+        let _paused = crate::recorded::pause();
         X(solution_rhs(&super::dsolve_hint(equ, None, &hint)))
     };
     let e = |g: X| &c1 * X(exp(&(-s * integral(&g, t))));
