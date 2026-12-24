@@ -124,6 +124,7 @@ fn of_poly(p: &Poly, opt: &Options, pure: bool) -> Poly {
 fn construct(rep: &Obj, opt: &Options, pure: bool) -> Poly {
     let domain_element = match rep {
         Obj::Dmp(_) => true,
+        Obj::Py(p) => p.class() == super::numberfields::ANP,
         Obj::Elem(e) => !matches!(e.0, Dom::QQ | Dom::RR(_) | Dom::CC(_)),
         _ => false,
     };
@@ -804,21 +805,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "nth_power_roots_poly" => node(nth_power_roots_poly(p, one())),
         "make_monic_over_integers_by_scaling_roots" => {
             none();
-            if p.gens.len() != 1 || !(p.dom().is_zz() || p.dom().is_qq()) {
-                raise(
-                    ErrorKind::ValueError,
-                    "Polynomial must be univariate over ZZ or QQ.",
-                );
-            }
-            if p.rep.is_monic() && p.dom().is_zz() {
-                return pair(x(e.clone()), int(1));
-            }
-            let fm = p.monic(true);
-            let (c, _) = fm.clear_denoms(false);
-            let gen_poly = Poly::with_gens(&fm.gens[0], &[]);
-            let u = gen_poly.unify_expr(&c);
-            let t = fm.transform(&u.per(u.f.clone()), &u.per(u.g.clone()));
-            pair(node(t.to_ring()), x(c))
+            let (t, c) = p.make_monic_over_integers_by_scaling_roots();
+            // (a polynomial that is monic already comes with `ZZ.one`)
+            let same = p.rep.is_monic() && p.dom().is_zz();
+            pair(node(t), if same { int(1) } else { x(c) })
         }
         "copy" => x(e.clone()),
         _ => not_ported(format!("the method Poly.{name}")),

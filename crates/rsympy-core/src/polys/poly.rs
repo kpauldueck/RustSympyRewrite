@@ -965,6 +965,26 @@ impl Poly {
         (v, self.per(g), self.per(r))
     }
 
+    /// `make_monic_over_integers_by_scaling_roots()`: the polynomial and the
+    /// factor.
+    pub fn make_monic_over_integers_by_scaling_roots(&self) -> (Poly, Expr) {
+        if self.gens.len() != 1 || !(self.dom().is_zz() || self.dom().is_qq()) {
+            raise(
+                ErrorKind::ValueError,
+                "Polynomial must be univariate over ZZ or QQ.",
+            );
+        }
+        if self.rep.is_monic() && self.dom().is_zz() {
+            return (self.clone(), s::one());
+        }
+        let fm = self.monic(true);
+        let (c, _) = fm.clear_denoms(false);
+        let gen_poly = Poly::with_gens(&fm.gens[0], &[]);
+        let u = gen_poly.unify_expr(&c);
+        let t = fm.transform(&u.per(u.f.clone()), &u.per(u.g.clone()));
+        (t.to_ring(), c)
+    }
+
     pub fn sqf_part(&self) -> Poly {
         self.per(self.rep.sqf_part())
     }
