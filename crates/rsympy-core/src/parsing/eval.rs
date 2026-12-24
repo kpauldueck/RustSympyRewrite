@@ -2264,8 +2264,12 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
         }
-        Obj::Expr(e) if matches!(e.cls(), C::Lambda | C::IdentityFunction) => {
+        Obj::Expr(e) if e.is_cls(C::IdentityFunction) => {
             args.no_more_keywords();
+            // (xreplace gives the very object)
+            if let [o] = args.pos.as_slice() {
+                return o.clone();
+            }
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
@@ -2852,8 +2856,10 @@ fn new_symbol(mut args: Args) -> Expr {
 pub fn assumptions(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
     let mut out = vec![];
     for (k, v) in kw {
+        // fuzzy_bool: None for what is not equal to True or False
+        let fuzzy = [true, false].iter().any(|b| py_eq(v, &Obj::Bool(*b)));
         match v {
-            Obj::None if k == "commutative" => raise(
+            _ if k == "commutative" && !fuzzy => raise(
                 ErrorKind::ValueError,
                 "commutativity must be True or False.",
             ),

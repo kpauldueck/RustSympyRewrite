@@ -1032,6 +1032,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             return super::routes_monomials::py_str(i);
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
+        Obj::Inst(i) if factors::py_str(i).is_some() => {
+            return factors::py_str(i).unwrap_or_default();
+        }
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
         }
