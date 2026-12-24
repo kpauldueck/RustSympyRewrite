@@ -20,5 +20,5 @@ const PRELUDE: [(&str, &str); 7] = [
 
 #[test]
 fn mats_match_sympy() {
-    run_partial("mats", 54, |v| matrices::answer(v, &PRELUDE));
+    run_partial("mats", 54, |v| matrices::answer(v, &PRELUDE, &[]));
 }

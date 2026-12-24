@@ -1919,7 +1919,8 @@ fn assoc_eval_evalf(x: &Expr, prec: i64) -> Expr {
         // if x is an AssocOp Function then the _evalf below will
         // call _eval_evalf (here) so we must break the recursion
         // (no modelled class is one)
-        let is_identity = |e: &Expr| e.is_cls(identity.cls());
+        // (a MatMul's or MatAdd's identity is never what as_independent gives)
+        let is_identity = |e: &Expr| e.is_cls(identity.cls()) && !x.is_a(Tag::MatrixExpr);
         if !(is_identity(&tail) || is_identity(&n) && (tail.is_Add() || tail.is_Mul())) {
             // here, we have a number so we just call to _evalf with prec;
             // prec is not the same as n, it is the binary precision so

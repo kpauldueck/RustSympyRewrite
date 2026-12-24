@@ -177,6 +177,7 @@ pub(super) fn convert(k: &Dom, o: &Obj) -> El {
         Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Dmp(_) => {
             coercion_failed(k, o)
         }
+        o if let Some(e) = super::numberfields::in_field(k, o) => e,
         o => not_ported(format!("converting a {} to a domain", eval::type_name(o))),
     }
 }
@@ -209,6 +210,17 @@ fn int_of(o: &Obj) -> Int {
             "int() argument must be a string or a real number, not '{}'",
             eval::type_name(o)
         )),
+    }
+}
+
+/// The number that a `PythonMPQ` is.
+pub(super) fn rational(o: &Obj) -> Option<Rational> {
+    match o {
+        Obj::Elem(e) if e.0.is_qq() => match &e.1 {
+            El::Rat(q) => Some(q.clone()),
+            _ => None,
+        },
+        _ => None,
     }
 }
 

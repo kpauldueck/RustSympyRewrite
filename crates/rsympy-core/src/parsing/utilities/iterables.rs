@@ -1,5 +1,6 @@
 //! `sympy.utilities.iterables`.
 
+use super::super::instance::{self, Instance};
 use super::*;
 
 // ---------------------------------------------------------------------------
@@ -185,6 +186,8 @@ fn flatten(v: Vec<Obj>, levels: Option<i64>, cls: Option<&Obj>) -> Vec<Obj> {
             let inner = match &el {
                 Obj::Expr(e) => e.args().iter().cloned().map(Obj::Expr).collect(),
                 Obj::Set(_) => not_ported("flatten of a set"),
+                // (`el.args`, of a Basic whose class is Python code's)
+                o @ Obj::Inst(i) if instance::is_basic(i) => items(&eval::getattr(o, "args")),
                 el => items(el),
             };
             out.extend(flatten(inner, levels, cls));
@@ -1368,6 +1371,10 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
     let int_tuple = |v: Vec<i64>| Obj::tuple(v.into_iter().map(int).collect());
     let int_list = |v: Vec<i64>| Obj::list(v.into_iter().map(int).collect());
     Ok(match name {
+        "capture" => {
+            let [f] = args.bind(["func"], 1);
+            Obj::str(&super::super::pyrun::capture(&f.expect("required")))
+        }
         "is_palindromic" => {
             let [s, i, j] = args.bind(["s", "i", "j"], 1);
             let s = Seq::new(&s.expect("required"));
@@ -1534,7 +1541,11 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "subsets" => {
             let [seq, k, repetition] = args.bind(["seq", "k", "repetition"], 1);
-            let v = items(&seq.expect("required"));
+            let seq = seq.expect("required");
+            if matches!(&seq, Obj::Set(v) | Obj::FrozenSet(v) if v.len() > 1) {
+                not_ported("the subsets of a set, in the order of its hash table");
+            }
+            let v = items(&seq);
             let repeat = repetition.is_some_and(|r| r.truthy());
             let sizes = match small_or_none(k, "a size") {
                 None => 0..=v.len(),
@@ -1593,7 +1604,11 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                         None => m.push((k, vec![o])),
                     }
                 }
-                dict(m.into_iter().map(|(k, l)| (k, Obj::list(l))).collect())
+                Obj::Inst(Instance::new(
+                    "collections.defaultdict",
+                    dict(m.into_iter().map(|(k, l)| (k, Obj::list(l))).collect()),
+                    vec![("default_factory", dispatch::object("builtins.list", true))],
+                ))
             }
         }
         "take" => {

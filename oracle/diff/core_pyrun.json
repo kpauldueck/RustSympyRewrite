@@ -1,0 +1,3320 @@
+{
+ "doc": "Differential vectors for the interpreter that runs the Python functions and classes given to SymPy.",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return 1"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "pass"
+    }
+   ],
+   "params": {},
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = b = 3\nreturn a + b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "6"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a, b = 1, 2\na, b = b, a\nreturn (a, b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "2"
+     },
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a, *b = [1, 2, 3]\nreturn b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "2"
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "*a, b = (1, 2, 3)\nreturn (a, b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "list": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "2"
+       }
+      ]
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "(a, b), c = (1, 2), 3\nreturn a + b + c"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "6"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a, b = 1, 2, 3"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a, b = [1]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = 1\na += 2\na *= 5\na -= 1\na **= 2\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "196"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [1]\nb = a\na += [2]\nreturn b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = (1,)\nb = a\na += (2,)\nreturn b"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [1, 2, 3]\na[0] = 7\na[-1] += 1\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "7"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "d = {}\nd['k'] = 1\nd['k'] += 4\nreturn d"
+    }
+   ],
+   "params": {},
+   "out": {
+    "dict": [
+     [
+      {
+       "str": "k"
+      },
+      {
+       "int": "5"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "d = {'a': 1, 'b': 2}\ndel d['a']\nreturn d"
+    }
+   ],
+   "params": {},
+   "out": {
+    "dict": [
+     [
+      {
+       "str": "b"
+      },
+      {
+       "int": "2"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = 1\ndel a\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "UnboundLocalError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return undefined"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NameError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "if x == y: return 1"
+    }
+   ],
+   "params": {},
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return 1 if x == x else 2"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (1 < 2 < 3, 1 < 3 < 2, 1 is None, None is None, not 0, 1 not in [1])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (0 or 5, 0 and 5, '' or 'x', [] and 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "5"
+     },
+     {
+      "int": "0"
+     },
+     {
+      "str": "x"
+     },
+     {
+      "list": []
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "assert 1 == 2"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "AssertionError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "assert 1 == 1, 'no'\nreturn 'ok'"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "ok"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "raise ValueError('x')"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "raise KeyError"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "KeyError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [i*j for i in range(3) for j in range(i) if i != j]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "0"
+     },
+     {
+      "int": "0"
+     },
+     {
+      "int": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {i: i**2 for i in range(3)}"
+    }
+   ],
+   "params": {},
+   "out": {
+    "dict": [
+     [
+      {
+       "int": "0"
+      },
+      {
+       "int": "0"
+      }
+     ],
+     [
+      {
+       "int": "1"
+      },
+      {
+       "int": "1"
+      }
+     ],
+     [
+      {
+       "int": "2"
+      },
+      {
+       "int": "4"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {i % 2 for i in range(5)}"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "set {'int': '0'}; {'int': '1'}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return sum(i for i in range(5) if i % 2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "4"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [(i, j) for i, j in zip([1, 2], 'ab')]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "str": "a"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "2"
+       },
+       {
+        "str": "b"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "i = 9\nv = [i for i in range(3)]\nreturn i"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "9"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (lambda a, b=2, *c, d=4, **e: (a, b, c, d))(1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "tuple": []
+     },
+     {
+      "int": "4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (lambda a, b=2, *c, d=4: (a, b, c, d))(1, 5, 6, 7, d=8)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "5"
+     },
+     {
+      "tuple": [
+       {
+        "int": "6"
+       },
+       {
+        "int": "7"
+       }
+      ]
+     },
+     {
+      "int": "8"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (lambda **e: e)(q=1, r=x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "dict": [
+     [
+      {
+       "str": "q"
+      },
+      {
+       "int": "1"
+      }
+     ],
+     [
+      {
+       "str": "r"
+      },
+      {
+       "expr": "Symbol('x')"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (lambda a: a)()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (lambda a: a)(1, 2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (lambda a: a)(b=2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return f\"{1 + 1} and {x!r} {'q'}\""
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2 and x q"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return '%s-%d' % ('a', 3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "a-3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return '{} {b}'.format(1, b=x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "1 x"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "global q\nq = 1\nreturn q"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "for i in range(5):\n    if i == 3: break\nelse:\n    return 'none'\nreturn i"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "for i in range(3):\n    continue\nelse:\n    return 'all'"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "all"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "n = 0\nwhile n < 10:\n    n += 3\n    if n % 2: continue\n    n += 1\nreturn n"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "11"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "n = 0\nwhile True:\n    n += 1\n    if n > 4: break\nreturn n"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "5"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "out = []\nfor a, (b, c) in [(1, (2, 3)), (4, (5, 6))]:\n    out.append(a*b + c)\nreturn out"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "5"
+     },
+     {
+      "int": "26"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "try:\n    1/0\nexcept ZeroDivisionError:\n    return 'zero'"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "zero"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "try:\n    [][1]\nexcept (KeyError, IndexError) as e:\n    return type(e).__name__"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "IndexError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "try:\n    raise ValueError('a')\nexcept KeyError:\n    return 1\nfinally:\n    pass"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = []\ntry:\n    a.append(1)\nexcept ValueError:\n    a.append(2)\nelse:\n    a.append(3)\nfinally:\n    a.append(4)\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "3"
+     },
+     {
+      "int": "4"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def g(n):\n    return 1 if n == 0 else n*g(n - 1)\nreturn g(6)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "720"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def make(n):\n    def add(m):\n        return m + n\n    return add\nreturn [make(i)(10) for i in range(3)]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "10"
+     },
+     {
+      "int": "11"
+     },
+     {
+      "int": "12"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "v = [lambda: i for i in range(3)]\nreturn [g() for g in v]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "2"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "n = 0\ndef g():\n    nonlocal n\n    n += 1\n    return n\ng(); g()\nreturn n"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "n = 0\ndef g():\n    n += 1\ng()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "UnboundLocalError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def g(a, v=[]):\n    v.append(a)\n    return v\ng(1)\nreturn g(2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def g(*a, **k):\n    return len(a), sorted(k.items())\nreturn g(*[1, 2], 3, **{'z': 4})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "3"
+     },
+     {
+      "list": [
+       {
+        "tuple": [
+         {
+          "str": "z"
+         },
+         {
+          "int": "4"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def g():\n    yield 1\n    yield from [2, 3]\n    for i in range(2):\n        yield i*x\nreturn list(g())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "3"
+     },
+     {
+      "expr": "Integer(0)"
+     },
+     {
+      "expr": "Symbol('x')"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def g(n):\n    '''Doc.'''\n    if n: return 'yes'\nreturn (g(1), g(0))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "yes"
+     },
+     {
+      "none": null
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def g(a, /, b, *, c): return (a, b, c)\nreturn g(1, 2, c=3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "def g(a, /, b): return (a, b)\nreturn g(a=1, b=2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return sorted([3, 1, 2], key=lambda a: -a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "3"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return sorted(['bb', 'a', 'ccc'], key=len, reverse=True)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "ccc"
+     },
+     {
+      "str": "bb"
+     },
+     {
+      "str": "a"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return sorted([(1, 'b'), (0, 'z'), (1, 'a')], key=lambda t: t[0])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "int": "0"
+       },
+       {
+        "str": "z"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "str": "b"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "str": "a"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return max([1, 5, 3], key=lambda a: -a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return min(3, 1, 2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "1"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return max([], default=7)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "7"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return max([])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return list(map(lambda a, b: a + b, [1, 2], [3, 4, 5]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "6"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return list(filter(None, [0, 1, '', 'a']))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "str": "a"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return list(filter(lambda a: a > 1, [1, 2, 3]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "2"
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return list(zip([1, 2, 3], 'ab'))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "str": "a"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "2"
+       },
+       {
+        "str": "b"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return list(enumerate('ab', 1))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "str": "a"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "int": "2"
+       },
+       {
+        "str": "b"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return list(reversed([1, 2, 3]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "3"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return any([0, 0]), all([]), any(a > 2 for a in [1, 3])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": false
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return next(iter([5, 6]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "5"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return next(iter([]), 'end')"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "end"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return next(iter([]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "StopIteration"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return list(range(10, 0, -3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "10"
+     },
+     {
+      "int": "7"
+     },
+     {
+      "int": "4"
+     },
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return range(1, 2, 0)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return len('abc'), len([1]), len({1: 2}), len((1, 2, 3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "3"
+     },
+     {
+      "int": "1"
+     },
+     {
+      "int": "1"
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return int('12'), int(3.9), int(True), float(2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "12"
+     },
+     {
+      "int": "3"
+     },
+     {
+      "int": "1"
+     },
+     {
+      "float": "2.0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return isinstance(x, Symbol), isinstance(x, (Function, Expr)), isinstance(1, Symbol)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return getattr(x, 'name'), getattr(x, 'nope', 3), hasattr(x, 'nope')"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "x"
+     },
+     {
+      "int": "3"
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [list(d.items()) for d in (dict(a=1), dict([(1, 2)]), dict({3: 4}, b=5))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "tuple": [
+         {
+          "str": "a"
+         },
+         {
+          "int": "1"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "tuple": [
+         {
+          "int": "1"
+         },
+         {
+          "int": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "tuple": [
+         {
+          "int": "3"
+         },
+         {
+          "int": "4"
+         }
+        ]
+       },
+       {
+        "tuple": [
+         {
+          "str": "b"
+         },
+         {
+          "int": "5"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return sum([1, 2], 10), sum([x, y])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "13"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(1), str(x + 1), str([1, x]), repr('a')"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "x + 1"
+     },
+     {
+      "str": "[1, x]"
+     },
+     {
+      "str": "'a'"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return abs(-3), abs(x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "3"
+     },
+     {
+      "expr": "Abs(Symbol('x'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return callable(len), callable(1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [1, 2, 3][::-1], [1, 2, 3][1:], 'abc'[-2:], (1, 2, 3)[:2]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "list": [
+       {
+        "int": "3"
+       },
+       {
+        "int": "2"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "int": "2"
+       },
+       {
+        "int": "3"
+       }
+      ]
+     },
+     {
+      "str": "bc"
+     },
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "2"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [1, 2, 2].count(2), [1, 2].index(2), [1].index(5)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return 'a,b'.split(','), '-'.join(['a', 'b']), ' a '.strip(), 'aXb'.lower(), 'ab'.upper()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "list": [
+       {
+        "str": "a"
+       },
+       {
+        "str": "b"
+       }
+      ]
+     },
+     {
+      "str": "a-b"
+     },
+     {
+      "str": "a"
+     },
+     {
+      "str": "axb"
+     },
+     {
+      "str": "AB"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return 'abc'.startswith('a'), 'abc'.endswith('b'), 'abc'.replace('b', 'q'), 'abc'.find('c')"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "str": "aqc"
+     },
+     {
+      "int": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {1: 2}.get(1), {1: 2}.get(3), {1: 2}.get(3, 4), list({1: 2}.items()), list({1: 2}.keys())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "2"
+     },
+     {
+      "none": null
+     },
+     {
+      "int": "4"
+     },
+     {
+      "list": [
+       {
+        "tuple": [
+         {
+          "int": "1"
+         },
+         {
+          "int": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {1, 2} | {3}"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "set {'int': '1'}; {'int': '2'}; {'int': '3'}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {1, 2} & {2}"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "set {'int': '2'}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {1, 2} - {2}"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "set {'int': '1'}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {1} <= {1, 2}"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return set([1, 1]).union({2})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "set {'int': '1'}; {'int': '2'}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [3, 1, 2]\na.sort()\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [3, 1, 2]\na.sort(key=lambda t: -t)\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "3"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [1, 2, 3]\nreturn (a.pop(), a.pop(0), a)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "3"
+     },
+     {
+      "int": "1"
+     },
+     {
+      "list": [
+       {
+        "int": "2"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [1]\na.extend((2, 3))\na.insert(0, 0)\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "0"
+     },
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [1, 2]\na.reverse()\na.remove(1)\nreturn a"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [1]\na.remove(2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [].pop()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "a = [1]\nb = a.copy()\nb.append(2)\nreturn (a, b)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "list": [
+       {
+        "int": "1"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "2"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "d = {}\nd.setdefault('a', []).append(1)\nd.setdefault('a', []).append(2)\nreturn d"
+    }
+   ],
+   "params": {},
+   "out": {
+    "dict": [
+     [
+      {
+       "str": "a"
+      },
+      {
+       "list": [
+        {
+         "int": "1"
+        },
+        {
+         "int": "2"
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "d = {1: 2}\nd.update({3: 4})\nreturn (d.pop(1), d.pop(9, 0), list(d))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "2"
+     },
+     {
+      "int": "0"
+     },
+     {
+      "list": [
+       {
+        "int": "3"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {}.pop(1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "KeyError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return {}[1]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "KeyError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    n = 1\n    def __init__(self, v): self.v = v\n    def get(self): return self.v + self.n\nA.n = 5\nreturn A(2).get()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "7"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    pass\nreturn A().nope"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    pass\nreturn A(1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def f(self): return 'A'\nclass B(A):\n    def f(self): return super().f() + 'B'\nreturn B().f()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "AB"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def f(self): return 'A'\nclass B(A):\n    def f(self): return 'B' + super().f()\nclass C(A):\n    def f(self): return 'C' + super().f()\nclass D(B, C):\n    pass\nreturn D().f()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "BCA"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nclass C(A, B): pass"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    @staticmethod\n    def s(a): return a\n    @classmethod\n    def c(cls): return cls.__name__\nclass B(A): pass\nreturn (A.s(1), A().s(2), B.c(), B().c())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "2"
+     },
+     {
+      "str": "B"
+     },
+     {
+      "str": "B"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    @property\n    def p(self): return 7\nreturn A().p"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "7"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    @property\n    def p(self): return 7\na = A()\na.q = 1\nreturn a.q + a.p"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "8"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __add__(self, o): return ('add', o)\n    def __radd__(self, o): return ('radd', o)\nreturn (A() + 1, 1 + A())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "tuple": [
+       {
+        "str": "add"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "radd"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __add__(self, o): return NotImplemented\nreturn A() + 1"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __eq__(self, o): return True\nreturn (A() == 1, 1 == A(), A() != 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\na = A()\nreturn (a == a, a == A(), a != A(), a == 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __lt__(self, o): return 'lt'\nreturn (A() < 1, 1 > A())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "lt"
+     },
+     {
+      "str": "lt"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nreturn A() < A()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __getitem__(self, i):\n        if i > 2: raise IndexError\n        return i*i\nreturn (A()[2], list(A()), 4 in A())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "list": [
+       {
+        "int": "0"
+       },
+       {
+        "int": "1"
+       },
+       {
+        "int": "4"
+       }
+      ]
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __iter__(self): return iter([1, 2])\n    def __len__(self): return 5\nreturn (list(A()), len(A()), sum(A()))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "list": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "2"
+       }
+      ]
+     },
+     {
+      "int": "5"
+     },
+     {
+      "int": "3"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __call__(self, a, b=2): return a*b\nreturn A()(4)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "8"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __getattr__(self, n): return n + '!'\nreturn A().foo"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "foo!"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __str__(self): return 'S'\nreturn (str(A()), f'{A()}', '%s' % A())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "S"
+     },
+     {
+      "str": "S"
+     },
+     {
+      "str": "S"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __repr__(self): return 'R'\nreturn (str(A()), repr(A()), str([A()]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "R"
+     },
+     {
+      "str": "R"
+     },
+     {
+      "str": "[R]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __bool__(self): return False\nreturn 1 if A() else 2"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __len__(self): return 0\nreturn not A()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __neg__(self): return 'neg'\n    def __abs__(self): return 'abs'\nreturn (-A(), abs(A()))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "neg"
+     },
+     {
+      "str": "abs"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __new__(cls, a): return a + 1\nreturn A(2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "3"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nreturn (isinstance(B(), A), isinstance(A(), B), isinstance(1, A))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    x = 1\n    y = x + 1\n    def f(self): return x\nreturn (A.y, A().f())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "2"
+     },
+     {
+      "expr": "Symbol('x')"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    v = []\nA().v.append(1)\nreturn A.v"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    n = 0\n    @cached_property\n    def p(self):\n        self.n += 1\n        return self.n\na = A()\nreturn (a.p, a.p, a.n)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "int": "1"
+     },
+     {
+      "int": "1"
+     },
+     {
+      "int": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def _sympy_(self): return x + 1\nreturn (sympify(A()), y + A(), A() == x + 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Integer(1), Symbol('x'))"
+     },
+     {
+      "expr": "Add(Integer(1), Symbol('x'), Symbol('y'))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A:\n    def __float__(self): return 1.5\nreturn sympify(A())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Float('1.5', precision=53)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nreturn (Basic() == A(), A() == Basic(), x == A(), Symbol == A())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Function):\n    pass\nreturn (F(x).args, F(x).func == F, F(x) == F(x), F(x) == F(y), str(F(x, y)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "tuple": [
+       {
+        "expr": "Symbol('x')"
+       }
+      ]
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "str": "F(x, y)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Function):\n    @classmethod\n    def eval(cls, a):\n        if a == 0: return S.One\nreturn (F(0), F(1).args, F(x).args)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "tuple": [
+       {
+        "expr": "Integer(1)"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "expr": "Symbol('x')"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Function):\n    @classmethod\n    def eval(cls, a): pass\nreturn F(1, 2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Function):\n    nargs = (3, 1, 1)\nclass G(F):\n    pass\nclass H(G):\n    nargs = None\nreturn (F.nargs, G.nargs, H.nargs, F(x).nargs, G(x).nargs, H(x, y).nargs, F(x) == F(x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "FiniteSet(Integer(1), Integer(3))"
+     },
+     {
+      "expr": "FiniteSet(Integer(1), Integer(3))"
+     },
+     {
+      "expr": "Naturals0"
+     },
+     {
+      "expr": "FiniteSet(Integer(1), Integer(3))"
+     },
+     {
+      "expr": "FiniteSet(Integer(1), Integer(3))"
+     },
+     {
+      "expr": "Naturals0"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Function):\n    nargs = 2\nreturn F(x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Function):\n    @classmethod\n    def eval(cls, *a): return S(len(a))\nreturn (F.nargs, F(x, y), F())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Naturals0"
+     },
+     {
+      "expr": "Integer(2)"
+     },
+     {
+      "expr": "Integer(0)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Function):\n    @classmethod\n    def eval(cls, a): pass\nclass G(Abs): pass\nreturn (F.nargs, F(x).nargs, G.nargs)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "FiniteSet(Integer(1))"
+     },
+     {
+      "expr": "FiniteSet(Integer(1))"
+     },
+     {
+      "expr": "FiniteSet(Integer(1))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Abs):\n    def _sympystr(self, p): return 'F<%s>' % p._print(self.args[0])\nreturn (F(-3), F(x + 1).args, sstr(F(x + 1)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(3)"
+     },
+     {
+      "tuple": [
+       {
+        "expr": "Add(Integer(1), Symbol('x'))"
+       }
+      ]
+     },
+     {
+      "str": "F<x + 1>"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Abs):\n    def _sympyrepr(self, p): return 'F<%s>' % p._print(self.args[0])\nreturn srepr(F(x + 1))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "F<Add(Symbol('x'), Integer(1))>"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class F(Abs):\n    pass\nreturn F(x, y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class E(Expr):\n    pass\nreturn (E(1, x).args, E() == E(), E(x) == E(x), E(x) == x, x == 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "tuple": [
+       {
+        "int": "1"
+       },
+       {
+        "expr": "Symbol('x')"
+       }
+      ]
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class E(Expr):\n    def _eval_refine(self, a): return S.One\nreturn refine(E(x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class E(Expr):\n    pass\nreturn refine(E(Abs(x))).args"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Abs(Symbol('x'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class J(LatticeOp):\n    zero = Integer(0)\n    identity = Integer(1)\nreturn (J(2, 0), J(), J(4), J(1, 4, 2, 3, 1).args, str(J(5, 4)), J(J(2, 3), 4) == J(2, J(3, 4)), list(J.make_args(7)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(0)"
+     },
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Integer(4)"
+     },
+     {
+      "tuple": [
+       {
+        "expr": "Integer(2)"
+       },
+       {
+        "expr": "Integer(3)"
+       },
+       {
+        "expr": "Integer(4)"
+       }
+      ]
+     },
+     {
+      "str": "J(4, 5)"
+     },
+     {
+      "bool": true
+     },
+     {
+      "list": [
+       {
+        "expr": "Integer(7)"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class J(LatticeOp):\n    zero = Integer(0)\n    identity = Integer(1)\nreturn J(0, object)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class M(AssocOp):\n    identity = S.One\nreturn (M(x, M(y, 2)).args, M(), M(x), M(x, 1), M(M(x, y), 3, evaluate=False).args[1])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "tuple": [
+       {
+        "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
+       },
+       {
+        "expr": "Integer(2)"
+       }
+      ]
+     },
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "expr": "Symbol('x')"
+     },
+     {
+      "expr": "Symbol('x')"
+     },
+     {
+      "expr": "Integer(3)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class H(Integer):\n    _op_priority = 20.0\n    def __new__(cls):\n        o = Expr.__new__(cls)\n        o.p = 1\n        return o\n    @call_highest_priority('__rmul__')\n    def __mul__(self, o): return 'mul'\n    @call_highest_priority('__mul__')\n    def __rmul__(self, o): return 'rmul'\nreturn (H()*x, x*H(), H()*H())"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "str": "mul"
+     },
+     {
+      "str": "rmul"
+     },
+     {
+      "str": "mul"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class H(Integer):\n    _op_priority = 5.0\n    def __new__(cls):\n        o = Expr.__new__(cls)\n        o.p = -1\n        return o\n    @call_highest_priority('__rmul__')\n    def __mul__(self, o): return 'mul'\n    @call_highest_priority('__radd__')\n    def __add__(self, o): return 'add'\nreturn (H()*x, x*H(), x + H(), H() + x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "expr": "Mul(Integer(-1), Symbol('x'))"
+     },
+     {
+      "expr": "Mul(Integer(-1), Symbol('x'))"
+     },
+     {
+      "expr": "Add(Integer(-1), Symbol('x'))"
+     },
+     {
+      "expr": "Add(Integer(-1), Symbol('x'))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Matrix(2, 2, lambda i, j: i + 2*j).applyfunc(lambda e: e + x).tolist()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Add(Integer(2), Symbol('x'))"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "expr": "Add(Integer(1), Symbol('x'))"
+       },
+       {
+        "expr": "Add(Integer(3), Symbol('x'))"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return (sin(x) + cos(x)).replace(lambda e: e.func == sin, lambda e: e.args[0])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Symbol('x'), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nclass C: pass\nreturn (supercedes([B], [A]), supercedes([A], [B]), supercedes([B, A], [A, A]), supercedes([A], [A, A]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nclass C: pass\nreturn (consistent([A], [A]), consistent([A, B], [B, A]), consistent([A, C], [C, A]), consistent([int], [float]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nclass C: pass\nreturn (ambiguous([A, B], [B, A]), ambiguous([A], [B]), ambiguous([A, A], [B, B]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nclass C: pass\nv = super_signature([[A, B], [B, A]])\nreturn (v[0] == B, v[1] == B)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "tuple": [
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nclass C: pass\nv = ordering([[A, A], [A, B], [B, B], [A, C]])\nreturn [[c.__name__ for c in s] for s in v]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "str": "A"
+       },
+       {
+        "str": "C"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "B"
+       },
+       {
+        "str": "B"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "A"
+       },
+       {
+        "str": "B"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "A"
+       },
+       {
+        "str": "A"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class A: pass\nclass B(A): pass\nclass C: pass\nv = ordering([(int,), (object,), (bool,)])\nreturn [s[0].__name__ for s in v]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "bool"
+     },
+     {
+      "str": "int"
+     },
+     {
+      "str": "object"
+     }
+    ]
+   }
+  }
+ ]
+}

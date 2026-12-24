@@ -10,7 +10,7 @@ use rsympy_core::printing::str::{StrSettings, sstr_obj};
 use rsympy_core::py::PyDict;
 use rsympy_core::testing::{encode, encode_matrix};
 
-use super::common::{Value, Vector};
+use crate::common::{Value, Vector};
 
 /// `PRELUDE` in the generator.
 const PRELUDE: [(&str, &str); 20] = [
@@ -64,8 +64,9 @@ fn text(o: &Obj) -> Value {
     }
 }
 
-/// The answer to a vector, with the names of `more` after those of `PRELUDE`.
-pub fn answer(v: &Vector, more: &[(&str, &str)]) -> Value {
+/// The names of a vector's source: those of `imports`, `PRELUDE` and
+/// `sources`, of `more`, and its own.
+fn names_of(v: &Vector, sources: &[(&str, &str)], more: &[(&str, Obj)]) -> PyDict<String, Obj> {
     let mut names: PyDict<String, Obj> = PyDict::new();
     for path in v.params["imports"].as_array().into_iter().flatten() {
         let path = path.as_str().expect("a path");
@@ -73,18 +74,28 @@ pub fn answer(v: &Vector, more: &[(&str, &str)]) -> Value {
         let is_class = name.starts_with(char::is_uppercase);
         names.insert(name.to_string(), dispatch::object(path, is_class));
     }
-    let eval = |source: &str, names: &PyDict<String, Obj>| {
-        parse_expr_with(source, Some(names.clone()), &[], None, true)
-    };
-    for (name, source) in PRELUDE.iter().chain(more) {
-        let value = eval(source, &names);
+    for (name, source) in PRELUDE.iter().chain(sources) {
+        let value = value(source, &names);
         names.insert(name.to_string(), value);
     }
+    for (name, value) in more {
+        names.insert(name.to_string(), value.clone());
+    }
     for pair in v.params["names"].as_array().expect("names") {
-        let value = eval(pair[1].as_str().expect("a source"), &names);
+        let value = value(pair[1].as_str().expect("a source"), &names);
         names.insert(pair[0].as_str().expect("a name").to_string(), value);
     }
-    let o = eval(v.str(0), &names);
+    names
+}
+
+fn value(source: &str, names: &PyDict<String, Obj>) -> Obj {
+    parse_expr_with(source, Some(names.clone()), &[], None, true)
+}
+
+/// The answer to a vector, with the names of `sources` and `more` after those
+/// of `PRELUDE`.
+pub fn answer(v: &Vector, sources: &[(&str, &str)], more: &[(&str, Obj)]) -> Value {
+    let o = value(v.str(0), &names_of(v, sources, more));
     let printed = || obj_from_py(&o);
     match v.op.as_str() {
         "eval" => text(&o),

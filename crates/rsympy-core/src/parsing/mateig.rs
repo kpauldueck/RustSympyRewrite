@@ -72,7 +72,10 @@ fn pair(a: Mat, b: Mat) -> Obj {
 }
 
 fn is_function(o: &Obj) -> bool {
-    matches!(o, Obj::Entry(_) | Obj::Lambda(_) | Obj::Method(_))
+    matches!(
+        o,
+        Obj::Entry(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Run(_)
+    )
 }
 
 /// A Python function of one expression.

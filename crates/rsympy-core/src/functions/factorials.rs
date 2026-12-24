@@ -980,22 +980,23 @@ pub(crate) fn binomial_rewrite_ff(_e: &Expr, args: &[Expr], _h: &Hints) -> Optio
     yes(k.is_integer()).then(|| ff(n, k) / factorial(k))
 }
 
-/// `_eval_rewrite_as_tractable` of `RisingFactorial` and `FallingFactorial`.
+/// `_eval_rewrite_as_tractable(x, k, limitvar)` of `RisingFactorial` and
+/// `FallingFactorial`.
 pub(crate) fn via_gamma_rewrite_tractable(e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
-    let tractable = |g: &Expr| rewrite(g, "tractable", true, &Hints::default());
+    let tractable = |e: &Expr| rewrite(e, "tractable", true, &Hints::default());
     if let Some(HintValue::Expr(limitvar)) = h.get("limitvar") {
         let (x, k) = (&args[0], &args[1]);
         let k_lim = k.subs(limitvar, &s::infinity());
-        let rising = e.is_cls(C::RisingFactorial);
         let sign = || s::negative_one().pow(k);
-        if k_lim == s::infinity() {
+        let rising = e.is_cls(C::RisingFactorial);
+        if k_lim.is_cls(C::Infinity) {
             return Some(if rising {
                 tractable(&gamma(&(x + k))) / gamma(x)
             } else {
                 sign() * tractable(&gamma(&(k - x))) / gamma(&-x)
             });
         }
-        if k_lim == s::negative_infinity() {
+        if k_lim.is_cls(C::NegativeInfinity) {
             return Some(if rising {
                 sign() * gamma(&(s::one() - x)) / tractable(&gamma(&(-k - x + 1)))
             } else {
