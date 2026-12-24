@@ -293,11 +293,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "MatrixElement" => {
             let [n, r, c] = args.bind(["name", "n", "m"], 3);
             let (r, c) = (strict(r), strict(c));
-            let n = match n.expect("a name") {
-                Obj::Str(t) => crate::symbol::symbol(&t),
-                o => sympify_strict(&o),
-            };
-            mex::matrix_element(&n, &r, &c)
+            match n.expect("a name") {
+                // (the only name whose kind it does not ask)
+                Obj::Str(t) => {
+                    crate::construct::raw(C::MatrixElement, vec![crate::symbol::symbol(&t), r, c])
+                }
+                o => mex::matrix_element(&sympify_strict(&o), &r, &c),
+            }
         }
         "MatAdd" | "MatMul" | "HadamardProduct" => {
             let evaluate = args.take("evaluate").is_some_and(|v| v.truthy());

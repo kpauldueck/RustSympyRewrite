@@ -367,6 +367,11 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.core.decorators" if name == "_sympifyit" => OBJECTS,
         "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
         "sympy.strategies.util" if name == "expr_fns" => OBJECTS,
+        "sympy.testing.quality_unicode" => include_str!("quality_unicode.py"),
+        "fnmatch" if name != "translate" => STANDARD,
+        "sympy.integrals.meijerint" if matches!(name, "_create_lookup_table" | "_mytype") => {
+            include_str!("meijerint.py")
+        }
         "sympy.utilities.memoization" => OBJECTS,
         "sympy.utilities.decorator" if name == "deprecated" => OBJECTS,
         _ => return None,

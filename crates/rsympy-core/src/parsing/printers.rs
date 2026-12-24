@@ -1347,6 +1347,17 @@ pub(crate) fn text(
         {
             print(&obj_from_py(&v))
         }
+        Some("_print_Basic")
+            if p.class == LATEX
+                && own_name
+                && let Some(name) = crate::printing::latex::plain_name(&c.name) =>
+        {
+            if args_of(o).is_empty() {
+                format!(r"\text{{{name}}}")
+            } else {
+                format!(r"\operatorname{{{name}}}\left({}\right)", comma())
+            }
+        }
         // (its name, as the class is an attribute of no module)
         Some("_print_Function") if p.class == REPR && own_name => {
             format!("{}({})", c.name, comma())

@@ -2941,6 +2941,13 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             whole.unwrap_or_else(|| expr(e.xreplace(&rule(&r, name))))
         }
+        "_eval_subs" if args.kw.is_empty() && e.python().is_none() => {
+            let [old, new] = args.bind(["old", "new"], 2).map(|o| o.expect("required"));
+            let (Obj::Expr(old), Obj::Expr(new)) = (&old, &new) else {
+                not_ported("_eval_subs of these objects");
+            };
+            crate::basic::eval_subs(e, old, new).map_or(Obj::None, expr)
+        }
         _ if super::routes_special::is_method_of(e, name) => {
             super::routes_special::call_method(e, name, &mut args)
         }

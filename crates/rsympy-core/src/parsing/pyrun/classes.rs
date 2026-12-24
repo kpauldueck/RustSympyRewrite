@@ -825,6 +825,14 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
                 (_, Found::Own(v)) => unbound(v, o),
+                ("__module__", _) if let Some(name) = c.outer.module_name() => Obj::Str(name),
+                // `cls.__dict__.items()` without what Python adds, for the
+                // decorators in `glue.rs`
+                ("(own attributes)", _) => {
+                    let own = c.attributes.borrow();
+                    let pair = |(k, v): &(String, Obj)| Obj::tuple(vec![Obj::str(k), v.clone()]);
+                    Obj::list(own.iter().map(pair).collect())
+                }
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
                 ("__mro__", _) => Obj::tuple(mro(c)),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),

@@ -37,6 +37,12 @@ pub(crate) fn monospace(s: &str) -> String {
     format!(r"\mathtt{{\text{{{}}}}}", latex_escape(s))
 }
 
+/// `LatexPrinter._deal_with_super_sub(name)` for a name without anything to
+/// raise or lower.
+pub(crate) fn plain_name(name: &str) -> Option<String> {
+    (name.chars().all(|c| c.is_ascii_alphabetic())).then(|| translate(name))
+}
+
 /// `latex_escape(s)`: escapes a string so that LaTeX reads it as plain text.
 pub fn latex_escape(s: &str) -> String {
     let mut s = s.replace('\\', r"\textbackslash");

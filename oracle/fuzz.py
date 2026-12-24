@@ -761,7 +761,7 @@ class Problems:
         h = self.p("exp(-x**2)", "exp(-Abs(x))", "Heaviside(x)*exp(-x)", "1/(x**2 + 1)", "DiracDelta(x)", "exp(-a*x**2)", "x*exp(-x**2)", "1", "sin(x)")
         return self.p(f"laplace_transform({e}, t, s{no})", f"laplace_transform({e}, t, s{no})", f"inverse_laplace_transform({g}, s, t)", f"inverse_laplace_transform({g}, s, t)",
                       f"fourier_transform({h}, x, k)", f"inverse_fourier_transform({h}, x, k)", f"{self.p('sine', 'cosine')}_transform({h}, x, k)", f"mellin_transform({h}, x, s)",
-                      f"hankel_transform({self.p('exp(-r)', '1/r')}, r, k, 0)".replace("r", "x"))
+                      f"hankel_transform({self.p('exp(-x)', '1/x', 'exp(-x)/x', 'x')}, x, k, {self.p('0', '1')})")
 
     def assume(self):
         c = self.p("Q.positive(x)", "Q.real(x)", "Q.integer(x)", "Q.negative(x)", "Q.even(x)", "Q.odd(x)", "Q.positive(x) & Q.real(y)", "Q.imaginary(x)", "Q.nonzero(x)", "Q.rational(x)", "Q.prime(x)", "~Q.zero(x)")
@@ -934,6 +934,15 @@ class Problems:
             f"singularities({e}, x)", f"is_increasing({self.poly('x', 3)}, Interval(0, 2))", f"stationary_points({self.poly('x', 3)}, x)",
             f"maximum({self.poly('x', 3)}, x, Interval(-1, 2))", f"continuous_domain({e}, x, S.Reals)", f"function_range({self.poly('x', 2)}, x, S.Reals)",
             f"periodicity({e}, x)", f"euler_equations(f(x).diff(x)**2/2 - {self.p('f(x)**2', 'x*f(x)', 'f(x)')}, f(x), x)")
+
+    def typed(self):
+        """A problem of calculus whose symbols have assumptions."""
+        line = getattr(self, self.p("integrals", "integral", "limits", "limit", "series", "sums", "summing", "transforms"))()
+        x = self.p("positive", "positive", "real", "negative", "integer", "nonnegative")
+        n = self.p("integer", "integer", "positive", "even")
+        kinds = {"x": f"{x}=True", "a": self.p("positive=True", "real=True", "negative=True"), "n": f"{n}=True{', positive=True' if n != 'positive' else ''}",
+                 "b": "positive=True", "t": self.p("positive=True", "real=True"), "s": self.p("positive=True", "complex=True")}
+        return re.sub(r"\b([xansbt])\b(?!['=])", lambda m: f"Symbol('{m[1]}', {kinds[m[1]]})", line)
 
     def summing(self):
         t = self.p(self.poly("k", 3), f"{self.num()}**k", "1/k", "1/k**2", "1/k**3", "x**k", "x**k/factorial(k)", "k*x**k", "(-1)**k/k", "1/(k*(k + 1))",
@@ -1139,7 +1148,7 @@ KINDS = {
     "sets": 3, "transforms": 2, "assume": 3,
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "functions": 5, "matrices": 5,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "printers": 6, "printers_exotic": 6,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "typed": 4, "printers": 6, "printers_exotic": 6,
 }
 # where the names are that `from sympy import *` does not give
 HOMES = {

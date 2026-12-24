@@ -566,6 +566,9 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
     if name == "from_real" && entry.target == "sympy.sets.fancysets.ComplexRegion" {
         return routes_misc::class_method(C::CartesianComplexRegion, name, args);
     }
+    if name == "convert" && entry.target == "sympy.sets.ordinals.Ordinal" {
+        return routes_classes::function("sympy.sets.ordinals.Ordinal.convert", args);
+    }
     if let Some(class) = entry
         .target
         .strip_prefix("sympy.functions.combinatorial.numbers.")
