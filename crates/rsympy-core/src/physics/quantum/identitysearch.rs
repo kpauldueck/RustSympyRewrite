@@ -92,7 +92,7 @@ impl Unitary {
         } else {
             (right, left)
         };
-        let first = op.ends_with('l');
+        let first = op[1..].starts_with('l');
         let gate = if first { from.first() } else { from.last() }?;
         let d = self.dagger(gate)?;
         let mut new_to = to.to_vec();
@@ -258,6 +258,14 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
                 &expr(nqubits?),
                 truthy(only),
             ))
+        }
+        "ll_op" | "lr_op" | "rl_op" | "rr_op" => {
+            let [left, right] = a.bind(["left", "right"], 2);
+            let (left, right) = (circuit(&left?), circuit(&right?));
+            match Unitary(HashMap::new()).step(name, &left, &right) {
+                Some((left, right)) => Obj::tuple(vec![tuple(&left), tuple(&right)]),
+                None => Obj::None,
+            }
         }
         "generate_gate_rules" => {
             let [seq, muls] = a.bind(["gate_seq", "return_as_muls"], 1);

@@ -290,7 +290,20 @@ impl<T: Names> Evaluator<'_, T> {
 
     fn call(&mut self, n: &N) -> Obj {
         let node = n.borrow();
-        let func = self.eval(&node.child("func"));
+        let target = node.child("func");
+        let func = if super::ast::kind(&target) == Kind::Attribute {
+            let target = target.borrow();
+            let obj = self.eval(&target.child("value"));
+            let name = target.get("attr").str().expect("Attribute.attr");
+            // (called at once, it need not be known whether it is a method)
+            if areas::may_be_method(&obj, name) {
+                Obj::Method(std::rc::Rc::new((obj, name.to_string())))
+            } else {
+                getattr(&obj, name)
+            }
+        } else {
+            self.eval(&target)
+        };
         let args = self.eval_all(&node.children("args"));
         let mut kwargs: Vec<(String, Obj)> = Vec::new();
         for k in node.children("keywords") {
@@ -1740,6 +1753,14 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         }
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
+        // (what is no method is not called either: the call says so)
+        Obj::Entry(e)
+            if basic_class(e).is_some_and(|c| {
+                crate::generated::CLASSES[c as usize].area && calls::class_has(c, name)
+            }) =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         _ => routes_gaps::class_attribute(obj, name)
             .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
     }

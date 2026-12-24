@@ -280,6 +280,13 @@ pub(crate) fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     v
 }
 
+/// Whether an area's class defines `name` in its own way and the area gives
+/// no such attribute: a method, as a rule.
+pub(crate) fn may_be_method(obj: &Obj, name: &str) -> bool {
+    matches!(obj, Obj::Expr(e) if e.info().area && !in_core(e) && e.has_own(name))
+        && AREAS.iter().all(|a| (a.attribute)(obj, name).is_none())
+}
+
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let v = AREAS.iter().find_map(|r| (r.binop)(op, a, b));
     if v.is_none() {

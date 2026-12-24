@@ -595,6 +595,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        o if let Some(i) = protocol::handles(o) => protocol::setattr(i, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)

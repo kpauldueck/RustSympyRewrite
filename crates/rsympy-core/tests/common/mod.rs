@@ -55,7 +55,7 @@ pub struct Vector {
     pub args: Vec<Value>,
     /// Extra settings the generator recorded (`vector(..., **params)`).
     pub params: Json,
-    out: Json,
+    pub out: Json,
 }
 
 impl Vector {
