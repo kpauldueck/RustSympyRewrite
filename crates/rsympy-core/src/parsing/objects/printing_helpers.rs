@@ -3,13 +3,16 @@
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated_printing::Precedence;
 use crate::printing::dot::{self, Look};
+use crate::printing::precedence::{PREC_ATOM, PREC_MUL, by_entry, prec_traditional};
 use crate::printing::{conventions, pretty_symbology, setting_from_py};
 
 use super::super::eval::{self, Args, index, py_eq, sympify_expr, type_error, type_name};
 use super::super::protocol::ObjectArea;
 use super::super::pyobj::Obj;
 use super::super::{dispatch, routes};
+use super::stringpict;
 
 pub(crate) const DOT: ObjectArea = ObjectArea {
     prefix: "sympy.printing.dot.",
@@ -22,6 +25,56 @@ pub(crate) const SYMBOLOGY: ObjectArea = ObjectArea {
     function: symbology,
     ..ObjectArea::NONE
 };
+
+pub(crate) const PRECEDENCE: ObjectArea = ObjectArea {
+    prefix: "sympy.printing.precedence.",
+    function: precedence,
+    ..ObjectArea::NONE
+};
+
+/// The number a `precedence` is: an int, but for an `UnevaluatedExpr`.
+pub(crate) fn number(p: f64) -> Obj {
+    match p.fract() == 0.0 {
+        true => Obj::Int((p as i64).into()),
+        false => Obj::Float(p),
+    }
+}
+
+/// The functions of `sympy.printing.precedence` but `precedence` itself.
+fn precedence(path: &str, args: &mut Args) -> Option<Obj> {
+    let entry = match path.rsplit('.').next().expect("a name") {
+        "precedence_traditional" => None,
+        "precedence_Mul" => Some(Precedence::Mul),
+        "precedence_Rational" => Some(Precedence::Rational),
+        "precedence_Integer" => Some(Precedence::Integer),
+        "precedence_Float" => Some(Precedence::Float),
+        "precedence_UnevaluatedExpr" => Some(Precedence::UnevaluatedExpr),
+        "precedence_FracElement" => Some(Precedence::FracElement),
+        _ => return None,
+    };
+    let [item] = args.bind(["item"], 1);
+    let item = item.expect("required");
+    if matches!(entry, Some(Precedence::FracElement)) {
+        // (`denom` of a domain is a method, which is not 1)
+        if !matches!(item, Obj::Domain(_))
+            && py_eq(&dispatch::attribute(&item, "denom"), &Obj::Int(1.into()))
+        {
+            not_ported("precedence_PolyElement");
+        }
+        return Some(number(f64::from(PREC_MUL)));
+    }
+    Some(match (&item, entry) {
+        (Obj::Expr(e), None) => number(prec_traditional(e)),
+        (Obj::Expr(e), Some(entry)) => number(by_entry(e, entry)),
+        // no class of its MRO is in a table
+        (Obj::Domain(_), None) => number(f64::from(PREC_ATOM)),
+        (Obj::Bool(_), Some(Precedence::Float)) => number(f64::from(PREC_ATOM)),
+        (Obj::Int(_) | Obj::Float(_), Some(Precedence::Float)) => {
+            number(by_entry(&sympify_expr(&item), Precedence::Float))
+        }
+        _ => not_ported(format!("{path} of a {}", type_name(&item))),
+    })
+}
 
 pub(crate) const CONVENTIONS: ObjectArea = ObjectArea {
     prefix: "sympy.printing.conventions.",
@@ -83,8 +136,11 @@ fn pairs(o: &Obj) -> Vec<(Obj, Obj)> {
 fn attributes(d: &[(Obj, Obj)]) -> Vec<(String, String)> {
     let item = |(k, v): &(Obj, Obj)| match k {
         Obj::Str(k) => (k.to_string(), str_of(v)),
-        k => not_ported(format!("a {} as an attribute", type_name(k))),
+        k => (str_of(k), str_of(v)),
     };
+    if d.len() > 1 && d.iter().any(|(k, _)| !matches!(k, Obj::Str(_))) {
+        not_ported("sorting attributes that are no strings");
+    }
     d.iter().map(item).collect()
 }
 
@@ -238,7 +294,10 @@ fn symbology(path: &str, args: &mut Args) -> Option<Obj> {
         },
     };
     let number = |o: Option<Obj>| {
-        let n = index(&o.expect("required")).and_then(|i| usize::try_from(i.as_i64()?).ok());
+        let n = match o.expect("required") {
+            Obj::Bool(b) => Some(usize::from(b)),
+            o => index(&o).and_then(|i| usize::try_from(i.as_i64()?).ok()),
+        };
         n.unwrap_or_else(|| not_ported("this width"))
     };
     let int = |n: usize| Obj::Int((n as i64).into());
@@ -260,6 +319,29 @@ fn symbology(path: &str, args: &mut Args) -> Option<Obj> {
         "center_accent" => {
             let [s, accent] = args.bind(["string", "accent"], 2);
             Obj::str(&pretty_symbology::center_accent(&text(s), &text(accent)))
+        }
+        "pretty_symbol" => {
+            let [name, bold] = args.bind(["symb_name", "bold_name"], 1);
+            let bold = bold.is_some_and(|b| b.truthy());
+            Obj::str(&stringpict::symbology().pretty_symbol(&text(name), bold))
+        }
+        "pretty_use_unicode" => {
+            let [flag] = args.bind(["flag"], 0);
+            let now = stringpict::symbology().unicode;
+            match flag {
+                None | Some(Obj::None) => {}
+                Some(flag) if flag.truthy() == now => {}
+                Some(_) => not_ported("another alphabet for all that is printed from now on"),
+            }
+            Obj::Bool(now)
+        }
+        // (all characters can be written, and that is what is so anyway)
+        "pretty_try_use_unicode" => {
+            args.bind::<0>([], 0);
+            if !stringpict::symbology().unicode {
+                not_ported("another alphabet for all that is printed from now on");
+            }
+            Obj::None
         }
         "is_combining" => {
             let [s] = args.bind(["sym"], 1);
@@ -284,6 +366,7 @@ fn symbology(path: &str, args: &mut Args) -> Option<Obj> {
         "xstr" => {
             crate::ctx::warn_deprecated();
             match &args.pos[..] {
+                [] => Obj::str(""),
                 [o] => Obj::str(&str_of(o)),
                 _ => not_ported("xstr with more than one argument"),
             }

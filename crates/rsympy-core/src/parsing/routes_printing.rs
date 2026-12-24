@@ -599,10 +599,19 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Str(s) => s.to_string(),
                 _ => not_ported("pprint_nodes of other than strings"),
             };
-            let subtrees = dispatch::iterate(&subtrees.expect("required"));
+            let subtrees = subtrees.expect("required");
+            if !subtrees.truthy() {
+                return Ok(Obj::str(""));
+            }
+            let subtrees = dispatch::iterate(&subtrees);
             Obj::str(&dot::pprint_nodes(
                 &subtrees.iter().map(text).collect::<Vec<_>>(),
             ))
+        }
+        "sympy.printing.tree.print_node" => {
+            let [e, assumptions] = args.bind(["node", "assumptions"], 1);
+            let e = obj_from_py(&e.expect("required"));
+            Obj::str(&dot::print_node(&e, assumptions.is_none_or(|a| a.truthy())))
         }
         "sympy.printing.tree.tree" => {
             let [e, assumptions] = args.bind(["node", "assumptions"], 1);
