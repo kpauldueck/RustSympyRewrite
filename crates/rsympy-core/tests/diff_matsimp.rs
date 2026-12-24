@@ -7,8 +7,8 @@ mod common;
 mod source;
 
 use common::run_partial;
-use source::{eval, text};
 use rsympy_core::parsing::{Obj, dispatch};
+use source::{eval, text};
 
 /// `FUNCTIONS` in the generator.
 const FUNCTIONS: [&str; 7] = [
@@ -30,7 +30,10 @@ fn matsimp_matches_sympy() {
     run_partial("matsimp", 13, |v| {
         let mut names: Vec<(&str, Obj)> = FUNCTIONS.into_iter().map(function).collect();
         let f = "Function('f')";
-        names.push(("f", rsympy_core::parsing::parse_expr_with(f, None, &[], None, true)));
+        names.push((
+            "f",
+            rsympy_core::parsing::parse_expr_with(f, None, &[], None, true),
+        ));
         text(&eval(v, &names))
     });
 }

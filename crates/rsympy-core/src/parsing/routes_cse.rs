@@ -2,8 +2,8 @@
 
 use std::rc::Rc;
 
-use crate::cse_diff::{self, ReducedJacobian};
 use crate::cse::{self, CseOptions, Optimization, Order, Replacement, Transformation};
+use crate::cse_diff::{self, ReducedJacobian};
 use crate::epathtools::{EPath, PathValue, ordered_args};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
@@ -351,11 +351,7 @@ fn call_cse(mut args: Args) -> Obj {
             },
             ignore: ignore.as_ref().map_or_else(Vec::new, expressions),
         };
-        let (r, e) = cse_list(
-            e,
-            options,
-            matches!(&optimizations, Some(Obj::Str(_))),
-        );
+        let (r, e) = cse_list(e, options, matches!(&optimizations, Some(Obj::Str(_))));
         match given(postprocess.clone()) {
             None => Obj::tuple(vec![r, e]),
             Some(f) => dispatch::call(&f, vec![r, e], vec![]),

@@ -632,8 +632,8 @@ pub fn find_linear_recurrence(
     let mut d = ops::sub(&s::one(), &ops::mul(&coeffs[l - 1], &power(l)));
     for i in 0..l - 1 {
         n = ops::add(&n, &ops::mul(&x[i], &power(i)));
-        for j in 0..l - i - 1 {
-            let product = ops::mul(&coeffs[i], &x[j]);
+        for (j, xj) in x.iter().enumerate().take(l - i - 1) {
+            let product = ops::mul(&coeffs[i], xj);
             n = ops::sub(&n, &ops::mul(&product, &power(i + j + 1)));
         }
         d = ops::sub(&d, &ops::mul(&coeffs[i], &power(i + 1)));

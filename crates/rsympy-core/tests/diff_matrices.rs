@@ -7,11 +7,11 @@ mod common;
 mod source;
 
 use common::{Value, run_partial};
-use source::{eval, text};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};
 use rsympy_core::printing::obj_from_py;
 use rsympy_core::printing::repr::{ReprSettings, srepr_obj};
 use rsympy_core::printing::str::{StrSettings, sstr_obj};
+use source::{eval, text};
 
 #[test]
 fn matrices_match_sympy() {

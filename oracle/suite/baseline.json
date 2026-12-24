@@ -57,7 +57,7 @@
   ],
   "calculus/tests/test_util.py": [
     2,
-    885
+    887
   ],
   "categories/tests/test_baseclasses.py": [
     0,
@@ -808,8 +808,8 @@
     44
   ],
   "matrices/tests/test_eigen.py": [
-    1,
-    638
+    2,
+    679
   ],
   "matrices/tests/test_graph.py": [
     0,
@@ -1808,8 +1808,8 @@
     196
   ],
   "series/tests/test_sequences.py": [
-    15,
-    402
+    16,
+    414
   ],
   "series/tests/test_series.py": [
     34,
@@ -1852,8 +1852,8 @@
     1164
   ],
   "simplify/tests/test_cse_diff.py": [
-    0,
-    217
+    9,
+    251
   ],
   "simplify/tests/test_epathtools.py": [
     1,
