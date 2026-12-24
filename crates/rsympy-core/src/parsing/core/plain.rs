@@ -27,6 +27,9 @@ const PYTHON_ZZ: &str = "sympy.polys.domains.pythonintegerring.PythonIntegerRing
 const PYTHON_QQ: &str = "sympy.polys.domains.pythonrationalfield.PythonRationalField";
 const WARNING: &str = "sympy.utilities.exceptions.SymPyDeprecationWarning";
 
+/// The one that derives from `Basic`.
+pub(super) const BASIC: &[&str] = &[LINEAR_ENTITY];
+
 pub(super) const CLASSES: &[&str] = &[LOGIC, MONOMIAL_OPS, PYTHON_ZZ, PYTHON_QQ];
 
 /// Whether the objects of this class of exceptions are no more than their
@@ -49,6 +52,15 @@ fn is_plain_error(path: &str) -> bool {
         && ["__init__", "__new__", "__str__", "__repr__"]
             .into_iter()
             .all(pythons)
+}
+
+/// How the recordings write the domains.
+pub(in crate::parsing) fn domain_text(i: &Instance) -> Option<&'static str> {
+    match i.path() {
+        PYTHON_ZZ => Some("ZZ"),
+        PYTHON_QQ => Some("QQ"),
+        _ => None,
+    }
 }
 
 /// `SymPyDeprecationWarning(message, *, deprecated_since_version,

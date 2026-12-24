@@ -1115,6 +1115,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
         Obj::Inst(i)
             if [
                 EXCEPTION_INFO,
+                RANDOM,
                 logic::CNF,
                 logic::ENCODED_CNF,
                 logic::LITERAL,

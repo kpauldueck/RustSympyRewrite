@@ -387,6 +387,17 @@ fn own(o: &Obj, name: &str) -> Option<Obj> {
             (_, Obj::Printer(p)) if p.python.is_some() => return None,
             _ => dispatch::object(&path_of(o)?, true),
         }),
+        "__module__" => {
+            let mut module = match (class, o) {
+                (Some(row), _) => row.0.to_string(),
+                _ => path_of(o)?,
+            };
+            row(&module)?;
+            while is_class(&module) {
+                module.truncate(module.rfind('.')?);
+            }
+            Some(Obj::str(&module))
+        }
         "_kwargs" if let Obj::UndefFunction(f) = o => {
             let facts = f.kwargs.items(false).into_iter();
             let mut kw: Vec<_> = facts

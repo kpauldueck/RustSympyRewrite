@@ -17,7 +17,7 @@ pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
 pub(super) mod pickle;
-mod plain;
+pub(super) mod plain;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
@@ -180,7 +180,7 @@ pub(super) fn known(path: &str) -> bool {
 
 /// The classes of the instances known here that derive from `Basic`.
 pub(super) fn is_basic(path: &str) -> bool {
-    [args::CLASSES, held::CLASSES, sandbox::CLASSES]
+    [args::CLASSES, held::CLASSES, plain::BASIC, sandbox::CLASSES]
         .iter()
         .any(|c| c.contains(&path))
 }
