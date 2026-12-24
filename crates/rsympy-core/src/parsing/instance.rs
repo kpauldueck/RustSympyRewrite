@@ -520,6 +520,11 @@ impl Reader<'_> {
                     Err(_) => not_ported("a Python number in an object"),
                 }
             }
+            _ if text.starts_with("builtins.") && !text.contains('(') => {
+                dispatch::object(text, crate::multipledispatch::classes::is_known(text))
+            }
+            // a class of `from sympy import *`
+            _ if short_class(text).is_some() => short_class(text).expect("one"),
             // a class or a function by its name
             _ if text.starts_with("sympy.") && !text.contains('(') => {
                 let last = text.rsplit('.').next().unwrap_or_default();
@@ -538,6 +543,15 @@ impl Reader<'_> {
             },
         }
     }
+}
+
+/// The class that `from sympy import *` calls `name`, unless the name is
+/// written for its one object (`EmptySet`).
+fn short_class(name: &str) -> Option<Obj> {
+    let one = |c| crate::sets::singleton(c).is_some();
+    let entry = default_global(name).filter(|e| e.kind == NsKind::Type)?;
+    let object = crate::testing::class_by_name(name).is_some_and(one);
+    (!object).then(|| Obj::from_entry(entry))
 }
 
 /// The value of a Python string literal.

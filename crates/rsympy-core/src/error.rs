@@ -124,6 +124,11 @@ pub enum ErrorKind {
     NonPositiveDefiniteMatrixError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
+    /// `sympy.multipledispatch.dispatcher.MDNotImplementedError` (a
+    /// `NotImplementedError` subclass).
+    MDNotImplementedError,
+    /// `next()` of an iterator that is at its end.
+    StopIteration,
     NotPortedYet,
 }
 
@@ -203,6 +208,8 @@ impl ErrorKind {
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::PoleError => "PoleError",
+            ErrorKind::MDNotImplementedError => "MDNotImplementedError",
+            ErrorKind::StopIteration => "StopIteration",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -216,6 +223,10 @@ impl ErrorKind {
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
                     | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
+                    | (
+                        ErrorKind::MDNotImplementedError,
+                        ErrorKind::NotImplementedError | ErrorKind::RuntimeError
+                    )
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)

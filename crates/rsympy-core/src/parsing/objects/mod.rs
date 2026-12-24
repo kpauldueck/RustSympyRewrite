@@ -92,6 +92,7 @@ pub(super) fn known(path: &str) -> bool {
         || path.starts_with(crate::diffgeom::DEPRECATED)
         || crate::categories::grids::CLASSES.contains(&path)
         || arrays::OURS.contains(&path)
+        || crate::multipledispatch::routes::CLASSES.contains(&path)
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
 }

@@ -127,6 +127,7 @@ pub fn reset() {
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
     crate::diffgeom::coords::reset();
+    crate::multipledispatch::routes::reset();
     crate::basic::clear_subs_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
 }

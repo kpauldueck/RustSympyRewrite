@@ -112,6 +112,7 @@ pub mod matching;
 pub mod matrices;
 pub mod methods;
 pub mod mul;
+pub mod multipledispatch;
 pub mod number_methods;
 pub mod numbers;
 pub mod numerically;
