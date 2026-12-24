@@ -23,6 +23,7 @@ pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
+use std::sync::RwLock;
 
 use rsympy_num::Int;
 
@@ -86,12 +87,24 @@ thread_local! {
     static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Writes to `sys.stdout`, which only `capture` puts anywhere.
-pub(in crate::parsing) fn print(text: &str) {
-    PRINTED.with_borrow_mut(|p| match p.last_mut() {
-        Some(p) => p.push_str(text),
-        None => not_ported("printing to the terminal"),
-    });
+/// Where `sys.stdout` goes outside `capture`.
+static TERMINAL: RwLock<fn(&str)> = RwLock::new(|text| {
+    std::print!("{text}");
+});
+
+/// Makes `print` call `write`, for a program whose standard output is no
+/// place for what SymPy's functions print.
+pub fn set_terminal(write: fn(&str)) {
+    *TERMINAL.write().expect("no panic while it is held") = write;
+}
+
+/// Writes to `sys.stdout`.
+pub(crate) fn print(text: &str) {
+    let captured = PRINTED.with_borrow_mut(|p| p.last_mut().map(|p| p.push_str(text)));
+    if captured.is_none() {
+        let write = *TERMINAL.read().expect("no panic while it is held");
+        write(text);
+    }
 }
 
 /// `sympy.utilities.iterables.capture(func)`.

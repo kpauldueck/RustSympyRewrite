@@ -171,9 +171,21 @@ impl CodePrinter {
         }
     }
 
+    /// The module whose `sqrt` the printer's `_print_Pow(expr, rational)`
+    /// uses, for those that have this method.
+    pub(crate) fn pow_module(&self) -> Option<&'static str> {
+        match self.find_method("Pow")?.split_once('.')?.0 {
+            "PythonCodePrinter" => Some("math"),
+            "CmathPrinter" => Some("cmath"),
+            "MpmathPrinter" => Some("mpmath"),
+            "SymPyPrinter" => Some("sympy"),
+            _ => None,
+        }
+    }
+
     /// `AbstractPythonCodePrinter._hprint_Pow(expr, rational, sqrt)`: this
     /// preprocesses the `sqrt` as math formatter and prints division.
-    fn print_python_Pow(&self, e: &Expr, rational: bool, sqrt: &str) -> String {
+    pub(crate) fn print_python_Pow(&self, e: &Expr, rational: bool, sqrt: &str) -> String {
         let (base, exp) = (e.arg(0), e.arg(1));
         if exp.is_cls(C::Half) && !rational {
             return self.python_call(sqrt, std::slice::from_ref(base));

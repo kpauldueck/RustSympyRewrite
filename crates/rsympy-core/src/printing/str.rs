@@ -136,6 +136,14 @@ impl StrPrinter {
         }
     }
 
+    /// `StrReprPrinter` instead of `StrPrinter`.
+    pub fn with_repr_strings(self) -> StrPrinter {
+        StrPrinter {
+            repr_strings: true,
+            ..self
+        }
+    }
+
     /// The `StrPrinter` part of `derived`.
     pub(super) fn of_derived(settings: StrSettings, derived: Weak<dyn Derived>) -> Self {
         StrPrinter {

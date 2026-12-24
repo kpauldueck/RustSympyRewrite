@@ -7,7 +7,9 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval::type_name;
+use crate::expr::Expr;
 use crate::parsing::instance::{Instance, ObjClass, is_basic};
+use crate::parsing::protocol::matrix_of;
 use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
 
 /// The classes `StrPrinter`, `LatexPrinter` and `PrettyPrinter` have methods
@@ -239,6 +241,16 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
         }
         Obj::Inst(i) if i.class_name() == "Prufer" => {
             not_ported("ReprPrinter of the arrays of a Prufer")
+        }
+        Obj::Inst(i) if let Some(Obj::Matrix(m)) = matrix_of(i) => {
+            // _print_MatrixBase
+            let m = m.borrow();
+            if (m.rows() == 0) != (m.cols() == 0) {
+                return format!("{}({}, {}, [])", i.class_name(), m.rows(), m.cols());
+            }
+            let row = |r: &Vec<Expr>| Obj::list(r.iter().cloned().map(Obj::Expr).collect());
+            let rows = Obj::list(m.tolist().iter().map(row).collect());
+            return format!("{}({})", i.class_name(), print(&rows));
         }
         // (those of these classes with `args`)
         Obj::Inst(i)

@@ -454,6 +454,21 @@ pub(crate) fn str_settings(args: &mut Args) -> StrSettings {
     st
 }
 
+/// The settings of `srepr`.
+pub(crate) fn repr_settings(args: &mut Args) -> ReprSettings {
+    let mut st = ReprSettings::default();
+    for (k, v) in std::mem::take(&mut args.kw) {
+        match (k.as_str(), &v) {
+            ("order", Obj::None) => st.order = None,
+            ("order", Obj::Str(t)) => st.order = Some(t.to_string()),
+            ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
+            ("order", _) => not_ported("srepr with this order"),
+            _ => type_error(format!("Unknown setting '{k}'.")),
+        }
+    }
+    st
+}
+
 /// The `min` and `max` settings.
 fn fixed(v: &Obj, what: &str) -> Option<i64> {
     match v {
@@ -1288,16 +1303,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::str(&latex_obj(&printed(&args), st))
         }
         "sympy.srepr" | "sympy.printing.repr.srepr" => {
-            let mut st = ReprSettings::default();
-            for (k, v) in std::mem::take(&mut args.kw) {
-                match (k.as_str(), &v) {
-                    ("order", Obj::None) => st.order = None,
-                    ("order", Obj::Str(t)) => st.order = Some(t.to_string()),
-                    ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
-                    ("order", _) => not_ported("srepr with this order"),
-                    _ => type_error(format!("Unknown setting '{k}'.")),
-                }
-            }
+            let st = repr_settings(&mut args);
             Obj::str(&srepr_obj(&printed(&args), st))
         }
         "sympy.printing.precedence.precedence" => {

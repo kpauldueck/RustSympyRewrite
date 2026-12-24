@@ -259,6 +259,16 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
                 truthy(only),
             ))
         }
+        "ll_op" | "lr_op" | "rl_op" | "rr_op" => {
+            let [left, right] = a.bind(["left", "right"], 2);
+            let (Obj::Tuple(left), Obj::Tuple(right)) = (left?, right?) else {
+                return None;
+            };
+            let gates = |v: &[Obj]| -> Circuit { v.iter().cloned().map(expr).collect() };
+            let step =
+                Unitary(HashMap::new()).step(name.trim_end_matches("_op"), &gates(&left), &gates(&right));
+            step.map_or(Obj::None, |(l, r)| Obj::tuple(vec![tuple(&l), tuple(&r)]))
+        }
         "generate_gate_rules" => {
             let [seq, muls] = a.bind(["gate_seq", "return_as_muls"], 1);
             let rules = match gates(&seq?) {

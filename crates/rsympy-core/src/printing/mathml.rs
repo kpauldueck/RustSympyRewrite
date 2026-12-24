@@ -88,6 +88,44 @@ impl Node {
             }
         }
     }
+
+    /// `self.toprettyxml()`, `depth` tabs deep.
+    fn write_pretty(&self, depth: usize, out: &mut String) {
+        let indent = "\t".repeat(depth);
+        match self {
+            Node::Text(s) => *out += &format!("{indent}{s}\n"),
+            Node::Element { children, .. }
+                if children.is_empty() || matches!(children[..], [Node::Text(_)]) =>
+            {
+                *out += &indent;
+                self.write(out);
+                out.push('\n');
+            }
+            Node::Element { tag, children, .. } => {
+                let mut open = String::new();
+                self.start_tag(&mut open);
+                *out += &format!("{indent}{open}\n");
+                for x in children {
+                    x.write_pretty(depth + 1, out);
+                }
+                *out += &format!("{indent}</{tag}>\n");
+            }
+        }
+    }
+
+    /// The start tag.
+    fn start_tag(&self, out: &mut String) {
+        if let Node::Element {
+            tag, attributes, ..
+        } = self
+        {
+            *out += &format!("<{tag}");
+            for (k, v) in attributes {
+                *out += &format!(" {k}=\"{v}\"");
+            }
+            out.push('>');
+        }
+    }
 }
 
 // ===========================================================================
@@ -121,8 +159,8 @@ struct MathMlPrinter {
     level: std::cell::Cell<usize>,
 }
 
-/// `mathml(expr, printer, **settings)`.
-pub fn mathml(o: &Obj, presentation: bool, given: Vec<(String, Obj)>) -> String {
+/// The printer's `_print(expr)`.
+fn tree(o: &Obj, presentation: bool, given: Vec<(String, Obj)>) -> Node {
     let mut settings = default_settings();
     for (k, v) in given {
         match settings.iter_mut().find(|(name, _)| *name == k) {
@@ -135,8 +173,21 @@ pub fn mathml(o: &Obj, presentation: bool, given: Vec<(String, Obj)>) -> String 
         settings,
         level: std::cell::Cell::new(0),
     };
+    p.print_obj(o)
+}
+
+/// What `print_mathml(expr, printer, **settings)` prints:
+/// `printer._print(expr).toprettyxml()`.
+pub fn pretty_xml(o: &Obj, presentation: bool, given: Vec<(String, Obj)>) -> String {
     let mut xml = String::new();
-    p.print_obj(o).write(&mut xml);
+    tree(o, presentation, given).write_pretty(0, &mut xml);
+    xml
+}
+
+/// `mathml(expr, printer, **settings)`.
+pub fn mathml(o: &Obj, presentation: bool, given: Vec<(String, Obj)>) -> String {
+    let mut xml = String::new();
+    tree(o, presentation, given).write(&mut xml);
     // unistr.encode('ascii', 'xmlcharrefreplace')
     let mut out = String::new();
     for c in xml.chars() {

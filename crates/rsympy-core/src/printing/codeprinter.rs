@@ -530,6 +530,11 @@ impl CodePrinter {
         m.binary_search_by(|x| x.0.cmp(name)).ok().map(|i| m[i].1)
     }
 
+    /// Whether `self._print(e)` calls the method `name`.
+    pub(crate) fn is_method_for(&self, e: &Expr, name: &str) -> bool {
+        super::objects::is_method_for(e, name, |c| self.find_method(c).is_some())
+    }
+
     /// `self._print(e)`.
     pub(super) fn print(&self, e: &Expr) -> String {
         self.base.print(e)

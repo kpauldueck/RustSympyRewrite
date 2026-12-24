@@ -23,8 +23,11 @@ pub fn purestr(x: &Expr) -> (String, Vec<String>) {
     (format!("{}({})", x.class_name(), args.join(", ")), args)
 }
 
+/// What `styleof(expr, styles)` gives.
+pub type Styles<'a> = &'a dyn Fn(&Expr) -> Vec<(String, String)>;
+
 /// `styleof(expr)` with the default styles.
-fn styleof(e: &Expr) -> Vec<(String, String)> {
+pub fn styleof(e: &Expr) -> Vec<(String, String)> {
     // (Basic, {'color': 'blue', 'shape': 'ellipse'}),
     // (Expr,  {'color': 'black'})
     let color = if e.is_a(Tag::Expr) { "black" } else { "blue" };
@@ -35,7 +38,7 @@ fn styleof(e: &Expr) -> Vec<(String, String)> {
 }
 
 /// `attrprint(d, delimiter)`: prints a dictionary of attributes.
-fn attrprint(mut d: Vec<(String, String)>, delimiter: &str) -> String {
+pub fn attrprint(mut d: Vec<(String, String)>, delimiter: &str) -> String {
     d.sort();
     let items: Vec<String> = d.iter().map(|(k, v)| format!("\"{k}\"=\"{v}\"")).collect();
     items.join(delimiter)
@@ -52,10 +55,15 @@ fn position(pos: &[i64]) -> String {
     }
 }
 
-/// `dotnode(expr, labelfunc=labelfunc, pos=pos, repeat=repeat)`: string
-/// defining a node.
-pub fn dotnode(e: &Expr, labelfunc: LabelFunc, pos: &[i64], repeat: bool) -> String {
-    let mut style = styleof(e);
+/// `dotnode(expr, styles, labelfunc, pos, repeat)`: string defining a node.
+pub fn dotnode(
+    e: &Expr,
+    styles: Styles,
+    labelfunc: LabelFunc,
+    pos: &[i64],
+    repeat: bool,
+) -> String {
+    let mut style = styles(e);
     let label = if !e.is_Atom() {
         e.class_name().to_string()
     } else if labelfunc == LabelFunc::Srepr {
@@ -63,6 +71,7 @@ pub fn dotnode(e: &Expr, labelfunc: LabelFunc, pos: &[i64], repeat: bool) -> Str
     } else {
         str_of(e)
     };
+    style.retain(|(k, _)| k != "label");
     style.push(("label".into(), label));
     let mut name = purestr(e).0;
     if repeat {
@@ -71,9 +80,14 @@ pub fn dotnode(e: &Expr, labelfunc: LabelFunc, pos: &[i64], repeat: bool) -> Str
     format!("\"{name}\" [{}];", attrprint(style, ", "))
 }
 
-/// `dotedges(expr, pos=pos, repeat=repeat)`: strings for all
-/// expr->expr.arg pairs.
-pub fn dotedges(e: &Expr, pos: &[i64], repeat: bool) -> Vec<String> {
+/// `atom`: whether an expression is a leaf.
+pub type Atom<'a> = &'a dyn Fn(&Expr) -> bool;
+
+/// `dotedges(expr, atom, pos, repeat)`: strings for all expr->expr.arg pairs.
+pub fn dotedges(e: &Expr, atom: Atom, pos: &[i64], repeat: bool) -> Vec<String> {
+    if atom(e) {
+        return vec![];
+    }
     let (mut name, args) = purestr(e);
     if repeat {
         name += &format!("_{}", position(pos));
@@ -88,10 +102,11 @@ pub fn dotedges(e: &Expr, pos: &[i64], repeat: bool) -> Vec<String> {
     args.iter().enumerate().map(edge).collect()
 }
 
-/// `dotprint(expr, maxdepth, repeat, labelfunc, **kwargs)`: DOT description
-/// of a SymPy expression tree.
+/// `dotprint(expr, styles, atom, maxdepth, repeat, labelfunc, **kwargs)`: DOT
+/// description of a SymPy expression tree.
 pub fn dotprint(
     e: &Expr,
+    (styles, atom): (Styles, Atom),
     maxdepth: Option<i64>,
     repeat: bool,
     labelfunc: LabelFunc,
@@ -109,23 +124,28 @@ pub fn dotprint(
     }
     let (mut nodes, mut edges) = (Vec::new(), Vec::new());
     let mut traverse = |e: &Expr, pos: &[i64]| {
-        nodes.push(dotnode(e, labelfunc, pos, repeat));
+        nodes.push(dotnode(e, styles, labelfunc, pos, repeat));
         if maxdepth.is_some_and(|d| d != 0 && pos.len() as i64 >= d) {
             return false;
         }
-        edges.extend(dotedges(e, pos, repeat));
+        edges.extend(dotedges(e, atom, pos, repeat));
         true
     };
-    fn walk(e: &Expr, pos: &mut Vec<i64>, visit: &mut impl FnMut(&Expr, &[i64]) -> bool) {
+    fn walk(
+        e: &Expr,
+        atom: Atom,
+        pos: &mut Vec<i64>,
+        visit: &mut impl FnMut(&Expr, &[i64]) -> bool,
+    ) {
         if visit(e, pos) {
-            for (i, a) in e.args().iter().enumerate() {
+            for (i, a) in e.args().iter().enumerate().filter(|(_, a)| !atom(a)) {
                 pos.push(i as i64);
-                walk(a, pos, visit);
+                walk(a, atom, pos, visit);
                 pos.pop();
             }
         }
     }
-    walk(e, &mut Vec::new(), &mut traverse);
+    walk(e, atom, &mut Vec::new(), &mut traverse);
     format!(
         "digraph{{\n\n# Graph style\n{}\n\n#########\n# Nodes #\n#########\n\n{}\n\n\
          #########\n# Edges #\n#########\n\n{}\n}}",

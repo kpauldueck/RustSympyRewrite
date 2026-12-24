@@ -10,7 +10,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
-use crate::printing::mathml::mathml;
+use crate::printing::mathml::{mathml, pretty_xml};
 use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::python_printer::python;
 use crate::printing::smtlib::smtlib_code;
@@ -195,8 +195,30 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
             let assign_to = assign_to.unwrap_or(Obj::None);
             return doprint_with(&printer, &expr.expect("required"), &assign_to);
         }
+        if let "_hprint_Pow" | "_print_Pow" = name
+            && let Some(module) = printer.pow_module()
+        {
+            // AbstractPythonCodePrinter._hprint_Pow
+            let [expr, rational, sqrt] = args.bind(["expr", "rational", "sqrt"], 1);
+            let sqrt = match sqrt {
+                None if name == "_print_Pow" => format!("{module}.sqrt"),
+                None => "math.sqrt".to_string(),
+                Some(s) => printed_text(&s),
+            };
+            return match expr.expect("required") {
+                Obj::Expr(e) if e.is_Pow() => {
+                    let rational = rational.is_some_and(|r| r.truthy());
+                    Obj::str(&printer.print_python_Pow(&e, rational, &sqrt))
+                }
+                o => not_ported(format!("{name} of {o:?}")),
+            };
+        }
         let [expr] = args.bind(["expr"], 1);
         match expr.expect("required") {
+            Obj::Expr(e) if name != "_print" => match printer.is_method_for(&e, name) {
+                true => Obj::str(&printer.bare_print(&e)),
+                false => not_ported(format!("{class}.{name} of {e:?}")),
+            },
             Obj::Expr(e) => Obj::str(&printer.bare_print(&e)),
             o => not_ported(format!("_print of {o:?}")),
         }
@@ -365,6 +387,121 @@ fn dot_expr(o: Option<&Obj>) -> Expr {
     }
 }
 
+/// `str(o)`.
+fn printed_text(o: &Obj) -> String {
+    obj_from_py(o).to_string()
+}
+
+/// The keys and values of a dict as texts.
+fn texts(d: &[(Obj, Obj)]) -> Vec<(String, String)> {
+    let text = |(k, v): &(Obj, Obj)| (printed_text(k), printed_text(v));
+    d.iter().map(text).collect()
+}
+
+/// `styleof(expr, styles)`: merges style dictionaries in order.
+fn styleof(e: &Obj, styles: &Obj) -> Vec<(Obj, Obj)> {
+    let style = Rc::new(RefCell::new(vec![]));
+    for pair in super::dispatch::iterate(styles) {
+        let [typ, sty] = &super::dispatch::iterate(&pair)[..] else {
+            raise(ErrorKind::ValueError, "not enough values to unpack")
+        };
+        if super::routes::isinstance(e, typ) {
+            for (k, v) in sty.as_dict().borrow().iter() {
+                super::protocol::dict_set(&style, k, v.clone());
+            }
+        }
+    }
+    style.take()
+}
+
+/// `lambda e: styleof(e, styles)`.
+fn style_function(styles: Option<Obj>) -> impl Fn(&Expr) -> Vec<(String, String)> {
+    move |e| match &styles {
+        Some(styles) => texts(&styleof(&Obj::Expr(e.clone()), styles)),
+        None => dot::styleof(e),
+    }
+}
+
+/// `atom`, by default `lambda x: not isinstance(x, Basic)`.
+fn atom_function(atom: Option<Obj>) -> impl Fn(&Expr) -> bool {
+    move |e| match &atom {
+        Some(f) => super::dispatch::call(f, vec![Obj::Expr(e.clone())], vec![]).truthy(),
+        None => false,
+    }
+}
+
+/// The functions that print what another gives: `print(f(expr, **settings))`.
+const PRINTING: &[(&str, &str)] = &[
+    (
+        "sympy.printing.pretty.pretty.pretty_print",
+        "sympy.printing.pretty.pretty.pretty",
+    ),
+    (
+        "sympy.printing.latex.print_latex",
+        "sympy.printing.latex.latex",
+    ),
+    (
+        "sympy.printing.python.print_python",
+        "sympy.printing.python.python",
+    ),
+    ("sympy.printing.tree.print_tree", "sympy.printing.tree.tree"),
+    (
+        "sympy.printing.codeprinter.print_ccode",
+        "sympy.printing.codeprinter.ccode",
+    ),
+    (
+        "sympy.printing.codeprinter.print_fcode",
+        "sympy.printing.codeprinter.fcode",
+    ),
+    (
+        "sympy.printing.codeprinter.print_rust_code",
+        "sympy.printing.codeprinter.rust_code",
+    ),
+    (
+        "sympy.printing.julia.print_julia_code",
+        "sympy.printing.julia.julia_code",
+    ),
+    (
+        "sympy.printing.octave.print_octave_code",
+        "sympy.printing.octave.octave_code",
+    ),
+    (
+        "sympy.printing.maple.print_maple_code",
+        "sympy.printing.maple.maple_code",
+    ),
+    (
+        "sympy.printing.jscode.print_jscode",
+        "sympy.printing.jscode.jscode",
+    ),
+    (
+        "sympy.printing.rcode.print_rcode",
+        "sympy.printing.rcode.rcode",
+    ),
+    (
+        "sympy.printing.glsl.print_glsl",
+        "sympy.printing.glsl.glsl_code",
+    ),
+];
+
+/// The settings of `mathml(expr, printer='content', **settings)` and
+/// `print_mathml`, and whether the printer is the one for presentation.
+fn mathml_settings(args: &mut Args) -> (bool, Vec<(String, crate::printing::Obj)>) {
+    let mut settings = Vec::new();
+    let mut printer = args.pos.get(1).cloned();
+    for (k, v) in std::mem::take(&mut args.kw) {
+        match k.as_str() {
+            "printer" => printer = Some(v),
+            _ => {
+                let v = setting_from_py(&k, &v);
+                settings.push((k, v));
+            }
+        }
+    }
+    args.pos.truncate(1);
+    let presentation = matches!(printer, Some(Obj::Str(s)) if &*s == "presentation");
+    (presentation, settings)
+}
+
 /// `labelfunc`: `str` or `srepr`.
 fn label_function(f: Option<Obj>) -> LabelFunc {
     match f {
@@ -463,20 +600,21 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::str(&pretty(&printed(&args), st))
         }
         "sympy.mathml" | "sympy.printing.mathml.mathml" => {
-            let mut settings = Vec::new();
-            let mut printer = args.pos.get(1).cloned();
-            for (k, v) in std::mem::take(&mut args.kw) {
-                match k.as_str() {
-                    "printer" => printer = Some(v),
-                    _ => {
-                        let v = setting_from_py(&k, &v);
-                        settings.push((k, v));
-                    }
-                }
-            }
-            args.pos.truncate(1);
-            let presentation = matches!(printer, Some(Obj::Str(s)) if &*s == "presentation");
+            let (presentation, settings) = mathml_settings(&mut args);
             Obj::str(&mathml(&printed(&args), presentation, settings))
+        }
+        "sympy.printing.mathml.print_mathml" => {
+            let (presentation, settings) = mathml_settings(&mut args);
+            let [e] = args.bind(["expr"], 1);
+            let e = obj_from_py(&sympify(&e.expect("required")));
+            super::pyrun::print(&(pretty_xml(&e, presentation, settings) + "\n"));
+            Obj::None
+        }
+        _ if let Some((_, f)) = PRINTING.iter().find(|(name, _)| *name == target) => {
+            let f = super::dispatch::object(f, false);
+            let text = super::dispatch::call(&f, args.pos, args.kw);
+            super::pyrun::print(&(printed_text(&text) + "\n"));
+            Obj::None
         }
         "sympy.printing.python.python" | "sympy.python" => {
             let (mut order, mut perm_cyclic) = (None, true);
@@ -509,7 +647,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let given = ["styles", "atom", "maxdepth", "repeat", "labelfunc"].map(&mut take);
             let kwargs = std::mem::take(&mut args.kw);
-            let mut kwargs: Vec<_> = kwargs
+            let kwargs = kwargs
                 .iter()
                 .map(|(k, v)| (k.clone(), setting_from_py(k, v)))
                 .collect();
@@ -517,31 +655,27 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("dotprint with positional options");
             }
             let [styles, atom, maxdepth, repeat, labelfunc] = given;
-            if styles.is_some() || atom.is_some() {
-                not_ported("dotprint with styles or atom");
-            }
             let maxdepth = maxdepth.filter(|d| !matches!(d, Obj::None)).map(|d| {
                 let d = index(&d).and_then(|i| i.as_i64());
                 d.unwrap_or_else(|| not_ported("this maxdepth"))
             });
             Obj::str(&dot::dotprint(
                 &dot_expr(args.pos.first()),
+                (&style_function(styles), &atom_function(atom)),
                 maxdepth,
                 repeat.is_none_or(|r| r.truthy()),
                 label_function(labelfunc),
-                std::mem::take(&mut kwargs),
+                kwargs,
             ))
         }
         "sympy.printing.dot.dotnode" => {
             let [e, styles, labelfunc, pos, repeat] =
                 args.bind(["expr", "styles", "labelfunc", "pos", "repeat"], 1);
-            if styles.is_some() {
-                not_ported("dotnode with styles");
-            }
             let repeat = repeat.is_none_or(|r| r.truthy());
             let e = dot_expr(e.as_ref());
             Obj::str(&dot::dotnode(
                 &e,
+                &style_function(styles),
                 label_function(labelfunc),
                 &position(pos),
                 repeat,
@@ -549,12 +683,34 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.printing.dot.dotedges" => {
             let [e, atom, pos, repeat] = args.bind(["expr", "atom", "pos", "repeat"], 1);
-            if atom.is_some() {
-                not_ported("dotedges with atom");
-            }
             let repeat = repeat.is_none_or(|r| r.truthy());
-            let edges = dot::dotedges(&dot_expr(e.as_ref()), &position(pos), repeat);
+            let edges = dot::dotedges(
+                &dot_expr(e.as_ref()),
+                &atom_function(atom),
+                &position(pos),
+                repeat,
+            );
             Obj::list(edges.iter().map(|s| Obj::str(s)).collect())
+        }
+        "sympy.printing.dot.styleof" => {
+            let [e, styles] = args.bind(["expr", "styles"], 1);
+            let e = e.expect("required");
+            match styles {
+                Some(styles) => Obj::dict(styleof(&e, &styles)),
+                None => {
+                    let text = |(k, v): &(String, String)| (Obj::str(k), Obj::str(v));
+                    let style = dot::styleof(&dot_expr(Some(&e)));
+                    Obj::dict(style.iter().map(text).collect())
+                }
+            }
+        }
+        "sympy.printing.dot.attrprint" => {
+            let [d, delimiter] = args.bind(["d", "delimiter"], 1);
+            let Some(Obj::Dict(d)) = d else {
+                raise(ErrorKind::AttributeError, "no attribute 'items'")
+            };
+            let delimiter = delimiter.map_or(", ".to_string(), |d| printed_text(&d));
+            Obj::str(&dot::attrprint(texts(&d.borrow()), &delimiter))
         }
         "sympy.printing.dot.purestr" => {
             let [e, with_args] = args.bind(["x", "with_args"], 1);

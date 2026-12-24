@@ -20,6 +20,7 @@ use crate::parsing::routes_printing::pretty_settings;
 use crate::physics::pyval::{V, dict};
 use crate::printing::latex::LatexPrinter;
 use crate::printing::obj_from_py;
+use crate::printing::objects::{has_method, is_method_for};
 use crate::printing::precedence::PREC_POW;
 use crate::printing::pretty::PrettyPrinter;
 use crate::printing::pretty_symbology::center_accent;
@@ -158,6 +159,14 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
             let settings = latex_settings(args);
             LatexPrinter::vector(settings).doprint_obj(&printed(args))
         }
+        "vprint" => {
+            let settings = str_settings(args);
+            let text = StrPrinter::vector(settings, false).print_obj(&printed(args));
+            if text != "None" {
+                crate::parsing::pyrun::print(&(text + "\n"));
+            }
+            return Some(Obj::None);
+        }
         "vpprint" => {
             let settings = pretty_settings(args);
             PrettyPrinter::vector(settings).doprint(&printed(args))
@@ -284,8 +293,26 @@ pub(crate) fn latex_printer(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Opti
             obj.set("_delim_dict", dict([("(", ")"), ("[", "]")]).0);
             Some(Obj::None)
         }
-        "doprint" => {
+        "doprint" | "_print" => {
             let [expr] = args.bind(["expr"], 1);
+            let (printer, expr) = (printer_of(obj), obj_from_py(&expr?));
+            Some(Obj::str(&match name {
+                "doprint" => printer.doprint_obj(&expr),
+                _ => printer.print_obj(&expr),
+            }))
+        }
+        name if name.starts_with("_print_") => {
+            let [expr] = args.bind(["expr"], 1);
+            let Obj::Expr(e) = expr? else { return None };
+            is_method_for(&e, name, |c| has_method(obj, c))
+                .then(|| Obj::str(&printer_of(obj).print(&e)))
+        }
+        _ => None,
+    }
+}
+
+/// The printer that the object `obj` is.
+fn printer_of(obj: &Rc<Inst>) -> LatexPrinter {
             let mut kw = vec![];
             for (k, x) in V(obj.attr("_settings")).pairs() {
                 let k = k.str();
@@ -304,13 +331,8 @@ pub(crate) fn latex_printer(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Opti
                 pos: vec![],
                 kw,
             });
-            let printer = match obj.path() == VECTOR_LATEX {
-                true => LatexPrinter::vector(settings),
-                false => LatexPrinter::new(settings),
-            };
-            let text = printer.doprint_obj(&obj_from_py(&expr.expect("required")));
-            Some(Obj::str(&text))
-        }
-        _ => None,
+    match obj.path() == VECTOR_LATEX {
+        true => LatexPrinter::vector(settings),
+        false => LatexPrinter::new(settings),
     }
 }

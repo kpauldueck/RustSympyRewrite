@@ -29,6 +29,7 @@ mod mathematica;
 pub mod mathml;
 mod matrices;
 mod modules;
+pub(crate) mod objects;
 mod others;
 pub mod precedence;
 pub mod pretty;

@@ -1852,7 +1852,8 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             ErrorKind::AttributeError,
             format!("'NoneType' object has no attribute '{name}'"),
         ),
-        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
+        Obj::Printer(_) if matches!(name, "doprint" | "_print" | "_hprint_Pow")
+                || name.starts_with("_print_") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         // (a property of the metaclass)
@@ -2444,6 +2445,13 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                     match routes::call_function(target, args) {
                         Ok(v) => return v,
                         Err(_) => not_ported(format!("calling {target}")),
+                    }
+                }
+                // (`latex`, `srepr`, ... with their settings in the signature)
+                None if e.target == "object:_PrintFunction" => {
+                    match routes::call_function(&format!("sympy.{}", e.name), args) {
+                        Ok(v) => return v,
+                        Err(_) => not_ported(format!("calling {}", e.name)),
                     }
                 }
                 None => not_ported(format!("calling {}", e.target)),
