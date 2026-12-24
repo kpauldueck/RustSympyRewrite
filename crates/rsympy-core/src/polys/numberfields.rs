@@ -500,6 +500,13 @@ fn minpoly_exp(ex: &Expr, x: &Expr) -> Expr {
     choose_factor(&factors, x, ex, &Dom::QQ).as_expr()
 }
 
+/// `_minpoly_rootof(ex, x)`.
+fn minpoly_rootof(ex: &Expr, r: &super::rootoftools::RootOf, x: &Expr) -> Expr {
+    let p = r.poly.as_expr_in(std::slice::from_ref(x));
+    let factors = factor_list(&p, std::slice::from_ref(x), None);
+    choose_factor(&factors, x, ex, &Dom::QQ).as_expr()
+}
+
 /// `_minpoly_compose(ex, x, dom)`.
 fn minpoly_compose(ex: &Expr, x: &Expr, dom: &Dom) -> Expr {
     let gens = std::slice::from_ref(x);
@@ -554,6 +561,8 @@ fn minpoly_compose(ex: &Expr, x: &Expr, dom: &Dom) -> Expr {
         minpoly_tan(ex, x)
     } else if exponential::is_exp(ex) {
         minpoly_exp(ex, x)
+    } else if let Some(r) = super::rootoftools::RootOf::of(ex) {
+        minpoly_rootof(ex, r, x)
     } else {
         not_algebraic(ex)
     }
@@ -888,25 +897,22 @@ pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec
 
 /// `f.same_root(a, b)`.
 pub fn same_root(f: &Poly, a: &Expr, b: &Expr) -> bool {
-    // dup_mignotte_sep_bound_squared, over 9
-    let f = f.to_field();
-    let n = f.degree(0).expect("not zero") as u64;
-    let k = &Dom::QQ;
-    let disc = match f.discriminant() {
-        PolyOr::Expr(d) => domains::from_sympy(k, &d),
-        PolyOr::Poly(_) => unreachable!("univariate"),
-    };
-    let square = k.pow(&f.rep.l2_norm_squared(), n as i64 - 1);
-    let bound = k.mul(&k.pow(&k.from_i64(n as i64), n as i64 + 1), &square);
-    let eps_sq = k.truediv(&k.abs(&disc), &k.mul(&k.from_i64(3), &bound));
-    let El::Rat(eps_sq) = eps_sq else {
-        unreachable!("an element of QQ")
-    };
-    // enough digits to see eps
-    let bits = eps_sq.denom().bit_length() as i64;
-    let digits = bits / 6 + 15;
-    let d = pow(&ops::abs(&(evalf(a, digits) - evalf(b, digits))), 2);
-    ops::lt(&evalf(&d, digits), &Expr::from_rational(&eps_sq)).truthy()
+    if !f.is_univariate() {
+        raise(
+            ErrorKind::MultivariatePolynomialError,
+            "Must be a univariate polynomial",
+        );
+    }
+    let delta_sq = rsympy_poly::rootisolation::dup_mignotte_sep_bound_squared(&f.rep.rep, f.dom());
+    // delta_sq = delta**2, where delta is a lower bound on the minimum
+    // separation between any two roots of this polynomial; eps = delta/3
+    let eps_sq = Expr::from_rational(&delta_sq) / 9;
+    let m = crate::evalf::log_bound(&(s::one() / &eps_sq));
+    // Then 2^m > 1/eps**2, and with n = ceiling(m/2), 2^(-n) < eps.
+    let m = m.div_euclid(2) + m.rem_euclid(2);
+    // for any complex numbers a, b: |a - ev(a)| < eps and |b - ev(b)| < eps.
+    // So if |ev(a) - ev(b)|**2 < eps**2, then |a - b| < 3*eps = delta.
+    crate::evalf::close_with_bounded_error(a, b, m, &eps_sq)
 }
 
 /// `powers` of `_make_converter(K)` for an extension that is an Add: the

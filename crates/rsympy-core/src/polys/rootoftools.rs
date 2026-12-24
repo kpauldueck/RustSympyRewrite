@@ -730,7 +730,7 @@ impl RootOf {
             },
             Interval::Complex(mut r) => loop {
                 let (lo, hi) = r.as_tuple();
-                if lo == hi {
+                if mpf(&lo.0) == mpf(&hi.0) && mpf(&lo.1) == mpf(&hi.1) {
                     break (Interval::Complex(r), mpc(&lo));
                 }
                 let x0 = mpc(&r.center());

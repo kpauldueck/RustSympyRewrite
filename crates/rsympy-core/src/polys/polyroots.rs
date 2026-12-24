@@ -88,10 +88,8 @@ fn q(p: i64, q: i64) -> Expr {
 fn simplified(e: &Expr, dom: &Dom) -> Expr {
     if dom.is_composite() {
         polytools::factor(e)
-    } else if e.is_Atom() {
-        e.clone()
     } else {
-        not_ported("simplify(expr)")
+        crate::polyhooks::simplify(e)
     }
 }
 
@@ -646,12 +644,191 @@ impl Finder<'_> {
             _ if f.rep.is_cyclotomic() => roots_cyclotomic(&f),
             3 if o.cubics => roots_cubic(&f, o.trig),
             4 if o.quartics => roots_quartic(&f),
-            5 if o.quintics => not_ported("roots_quintic"),
+            5 if o.quintics => roots_quintic(&f),
             _ => vec![],
         };
         result.extend(more);
         result
     }
+}
+
+/// `roots_quintic(f)`: the roots of a solvable irreducible quintic.
+pub fn roots_quintic(_f: &Poly) -> Vec<Expr> {
+    not_ported("roots_quintic")
+}
+
+/// What [`to_rational_coeffs`] finds.
+pub enum RationalCoeffs {
+    /// `(lc, r, None, g)`: with `y = x/r`, `f(x) = lc*r**n*g(y)`.
+    Rescaled(Expr, Expr, Poly),
+    /// `(None, None, t, g)`: `f(x) = g(x - t)`.
+    Translated(Expr, Poly),
+}
+
+/// `to_rational_coeffs(f)`: a transformation of a polynomial with square
+/// roots in its coefficients to one with rational coefficients.
+pub fn to_rational_coeffs(f: &Poly) -> Option<RationalCoeffs> {
+    if !f.dom().is_ex() || !has_square_roots(f) {
+        return None;
+    }
+    let f1 = f.monic(true);
+    if f.gens.len() != 1 || !f.gens[0].is_Atom() {
+        raise(ErrorKind::IndexError, "tuple index out of range");
+    }
+    try_rescale(f, &f1).or_else(|| try_translate(&f1))
+}
+
+/// `_try_rescale(f, f1)`: tries `x -> alpha*x` with a real `alpha`.
+fn try_rescale(f: &Poly, f1: &Poly) -> Option<RationalCoeffs> {
+    let simplify = crate::polyhooks::simplify;
+    let coeffs: Vec<Expr> = f1.all_coeffs()[1..].iter().map(simplify).collect();
+    let [.., a, b] = &coeffs[..] else { return None };
+    if !a.truthy() {
+        return None;
+    }
+    let scale = simplify(&(a / b));
+    let x = f.generator();
+    let n = f.degree(0).unwrap_or(-1);
+    let mut terms = vec![ops::pow(x, &Expr::integer(n))];
+    for (c, i) in coeffs.iter().zip(1..) {
+        let c = simplify(&(c * ops::pow(&scale, &Expr::integer(i))));
+        if c.is_rational() != Some(true) {
+            return None;
+        }
+        terms.push(c * ops::pow(x, &Expr::integer(n - i)));
+    }
+    let back = simplify(&(s::one() / scale));
+    let g = Poly::with_gens(&crate::add::add(terms), &[]);
+    Some(RationalCoeffs::Rescaled(f.lc(), back, g))
+}
+
+/// `_try_translate(f, f1)`: tries `x -> x + alpha` with a real `alpha`.
+fn try_translate(f1: &Poly) -> Option<RationalCoeffs> {
+    let c = crate::polyhooks::simplify(&f1.all_coeffs()[1]);
+    if !c.is_Add() || c.is_rational() == Some(true) {
+        return None;
+    }
+    let other = c.args().iter().filter(|z| z.is_rational() != Some(true));
+    let n = f1.degree(0).unwrap_or(-1);
+    let alpha = -c.func(other.cloned().collect()) / n;
+    let shift = super::domains::from_sympy(f1.dom(), &alpha);
+    let g = f1.per(f1.rep.shift(&shift));
+    Some(RationalCoeffs::Translated(alpha, g))
+}
+
+/// `_has_square_roots(p)`: whether the coefficients have square roots, but
+/// no roots of a higher order.
+fn has_square_roots(p: &Poly) -> bool {
+    use crate::exprtools::{Exponent, Factors};
+    let mut has_sq = false;
+    for y in p.coeffs(None) {
+        let terms = if y.is_Add() {
+            y.args().to_vec()
+        } else {
+            vec![y]
+        };
+        for x in terms {
+            let factors = Factors::from_expr(&x).factors;
+            let q = factors.iter().filter_map(|(b, w)| match w {
+                Exponent::Expr(w) if b.is_number() && w.is_Rational() => Some(w.q()),
+                _ => None,
+            });
+            let two = Int::from(2);
+            let q: Vec<Int> = q.filter(|q| *q >= two).collect();
+            has_sq |= q.contains(&two);
+            if q.iter().any(|q| *q > two) {
+                return false;
+            }
+        }
+    }
+    has_sq
+}
+
+/// `_torational_factor_list(p, x)`: factors by [`to_rational_coeffs`].
+pub fn torational_factor_list(p: &Expr, x: &Expr) -> Option<(Expr, Vec<(Expr, i64)>)> {
+    let simplify = crate::polyhooks::simplify;
+    let opt = Options {
+        domain: Some(super::domains::ex_domain()),
+        ..Options::with_gens(std::slice::from_ref(x))
+    };
+    let p1 = Poly::from_basic(p, &opt);
+    let n = p1.degree(0).unwrap_or(-1);
+    let found = to_rational_coeffs(&p1)?;
+    let (RationalCoeffs::Rescaled(_, _, g) | RationalCoeffs::Translated(_, g)) = &found;
+    let opt = Options::default();
+    let lists = polytools::generic_factor_list(&g.as_expr(), &opt, polytools::Method::Factor);
+    let c = lists.coeff;
+    let factors: Vec<(Expr, i64)> = (lists.numer.iter())
+        .map(|(f, k)| {
+            let k = k.value.as_int().and_then(|k| k.as_i64());
+            (f.as_expr(), k.expect("a multiplicity"))
+        })
+        .collect();
+    let subs = |f: &Expr, new: Expr| f.subs(x, &new);
+    Some(match &found {
+        RationalCoeffs::Rescaled(lc, r, _) => {
+            let c = simplify(&(c * lc * ops::pow(r, &Expr::integer(n))));
+            let r1 = simplify(&(s::one() / r));
+            let own = |(f, k): (Expr, i64)| (simplify(&subs(&f, x * &r1)), k);
+            (c, factors.into_iter().map(own).collect())
+        }
+        RationalCoeffs::Translated(t, _) => {
+            let own = |(f, k): (Expr, i64)| (subs(&f, x - t), k);
+            (c, factors.into_iter().map(own).collect())
+        }
+    })
+}
+
+/// `_nsort(roots, separated=True)`: the numerical roots that are real and
+/// those that are not, each by real then imaginary part.
+pub fn nsort(roots: &[Expr]) -> (Vec<Expr>, Vec<Expr>) {
+    if roots.iter().any(|r| !r.is_number()) {
+        raise(ErrorKind::NotImplementedError, "");
+    }
+    // see issue 6137:
+    // the real part of the evaluated real and imaginary parts of each root
+    let part = |i: Expr| {
+        let n = crate::evalf::n_with(&i, 2, &Default::default());
+        n.as_real_imag().0
+    };
+    let mut keyed: Vec<(Expr, Expr, Expr)> = roots
+        .iter()
+        .map(|r| {
+            let (re, im) = r.as_real_imag();
+            (part(re), part(im), r.clone())
+        })
+        .collect();
+    // make sure the parts were computed with precision
+    let vague = |x: &Expr| match x.as_float() {
+        Some((_, prec)) => prec == 1,
+        None if x.is_Number() => false,
+        None => raise(ErrorKind::AttributeError, "no attribute '_prec'"),
+    };
+    if roots.len() > 1 && keyed.iter().any(|(re, im, _)| vague(re) || vague(im)) {
+        raise(
+            ErrorKind::NotImplementedError,
+            "could not compute root with precision",
+        );
+    }
+    let cmp = |a: &Expr, b: &Expr| {
+        if a == b {
+            std::cmp::Ordering::Equal
+        } else if ops::lt(a, b).truthy() {
+            std::cmp::Ordering::Less
+        } else {
+            std::cmp::Ordering::Greater
+        }
+    };
+    keyed.sort_by(|a, b| {
+        let (p, q) = (a.1.truthy(), b.1.truthy());
+        (p.cmp(&q))
+            .then_with(|| cmp(&a.0, &b.0))
+            .then_with(|| cmp(&a.1, &b.1))
+            .then_with(|| cmp(&a.2, &b.2))
+    });
+    let (complex, real): (Vec<_>, Vec<_>) = keyed.into_iter().partition(|k| k.1.truthy());
+    let root = |v: Vec<(Expr, Expr, Expr)>| v.into_iter().map(|k| k.2).collect();
+    (root(real), root(complex))
 }
 
 /// `roots(f, *gens, **options)` of an expression or a Poly.
@@ -759,12 +936,15 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
         f = f.per(f.rep.convert(&super::domains::ex_domain()));
     }
 
+    let mut coeffs = None;
     let mut result: Roots = PyDict::new();
     if !f.rep.is_ground() {
         let dom = f.dom().clone();
         let two_terms = f.rep.terms(None).len() == 2;
         if matches!(dom, Dom::RR(_) | Dom::CC(_)) {
-            not_ported("Poly.nroots");
+            for r in f.nroots(15, 50, true) {
+                update(&mut result, &mut zeros, r, 1);
+            }
         } else if f.degree(0) == Some(1) {
             update(&mut result, &mut zeros, roots_linear(&f).remove(0), 1);
         } else if two_terms {
@@ -786,9 +966,22 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
                 }
             } else if single && factors[0].1 == 1 {
                 if dom.is_ex() {
-                    not_ported("to_rational_coeffs");
+                    coeffs = to_rational_coeffs(&f);
                 }
-                for r in find.decompose(&f) {
+                let found = match &coeffs {
+                    Some(RationalCoeffs::Rescaled(_, _, g) | RationalCoeffs::Translated(_, g)) => {
+                        f = g.clone();
+                        result = roots_expr(f.clone(), &RootsOptions::default());
+                        if result.is_empty() {
+                            find.decompose(&f)
+                        } else {
+                            vec![]
+                        }
+                    }
+                    None if dom.is_ex() => find.heuristics(&f),
+                    None => find.decompose(&f),
+                };
+                for r in found {
                     update(&mut result, &mut zeros, r, 1);
                 }
             } else {
@@ -826,6 +1019,17 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
     }
     if let Some(p) = o.predicate {
         result = keep(result, p);
+    }
+    if let Some(back) = coeffs {
+        let mut own = PyDict::new();
+        for (r, k) in result.iter() {
+            let r = match &back {
+                RationalCoeffs::Rescaled(_, scale, _) => r * scale,
+                RationalCoeffs::Translated(t, _) => r + t,
+            };
+            own.insert(r, *k);
+        }
+        result = own;
     }
     // adding zero roots after non-trivial roots have been translated
     for (z, k) in zeros.iter() {

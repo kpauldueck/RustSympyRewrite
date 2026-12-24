@@ -711,7 +711,7 @@ fn isolate_and_disjoin<T: Clone>(factors: &[(Dup, T)], o: &Isolate) -> Vec<Isola
 }
 
 /// `dup_count_real_roots(f, K, inf, sup)`: the number of distinct real roots
-/// in `[inf, sup]`, for ends in the field of K.
+/// in `[inf, sup]`, for rational ends.
 pub fn dup_count_real_roots(f: &[El], k: &Dom, inf: Option<&El>, sup: Option<&El>) -> i64 {
     if dup_degree(f) <= 0 {
         return 0;
@@ -723,6 +723,9 @@ pub fn dup_count_real_roots(f: &[El], k: &Dom, inf: Option<&El>, sup: Option<&El
         dup_convert(f, k, &field)
     };
     let k = &field;
+    let own = |at: Option<&El>| at.map(|a| k.convert_from(a, QQ));
+    let (inf, sup) = (own(inf), own(sup));
+    let (inf, sup) = (inf.as_ref(), sup.as_ref());
     let sturm = dup_sturm(&f, k);
     let signs = |at: Option<&El>, below: bool| {
         let v: Vec<El> = sturm
@@ -1284,6 +1287,9 @@ pub struct RealInterval {
     pub mobius: Mobius,
     pub neg: bool,
     pub f: Dup,
+    /// Made from its two ends, not from a transform: SymPy sets the
+    /// attributes in another order then.
+    pub from_ends: bool,
 }
 
 impl RealInterval {
@@ -1301,7 +1307,12 @@ impl RealInterval {
             mobius = mobius_from_interval(s, t);
             transformed(f, &mobius)
         };
-        RealInterval { mobius, neg, f }
+        RealInterval {
+            mobius,
+            neg,
+            f,
+            from_ends: true,
+        }
     }
 
     /// `as_tuple()`: the ends `a` and `b`.
@@ -1351,6 +1362,7 @@ impl RealInterval {
             mobius,
             neg: self.neg,
             f,
+            from_ends: false,
         }
     }
 

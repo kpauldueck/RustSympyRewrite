@@ -34,6 +34,7 @@ mod routes_domains;
 mod routes_gaps;
 mod routes_groebner;
 mod routes_hooks;
+mod routes_isolation;
 mod routes_limits;
 mod routes_matrices;
 mod routes_misc;

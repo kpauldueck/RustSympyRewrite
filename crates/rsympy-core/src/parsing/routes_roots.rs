@@ -25,6 +25,7 @@ use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::polys::options::{self, Extension, Options};
 use crate::polys::polyfuncs;
+use crate::polys::polyroots::{self, RationalCoeffs};
 use crate::polys::polytools::{parallel_poly_from_expr, poly_from_expr};
 use crate::polys::polyutils::polynomial_error;
 use crate::polys::rootoftools::{self as rot, Interval, RootOf, RootOfOptions, RootSum};
@@ -33,9 +34,13 @@ use crate::polys::{Poly, partfrac};
 use crate::symbol::symbol;
 
 const REAL: &str = "sympy.polys.rootisolation.RealInterval";
+const PURE_KEYS: &str = "sympy.polys.rootoftools._pure_key_dict";
 const COMPLEX: &str = "sympy.polys.rootisolation.ComplexInterval";
 
-fn tuple2(a: Obj, b: Obj) -> Obj {
+/// The classes here whose objects are written with their state.
+pub(super) const OURS: [&str; 3] = [REAL, COMPLEX, PURE_KEYS];
+
+pub(super) fn tuple2(a: Obj, b: Obj) -> Obj {
     Obj::tuple(vec![a, b])
 }
 
@@ -46,20 +51,20 @@ fn rational(q: &Rational) -> Expr {
 // ---------------------------------------------------------------------------
 // the intervals
 
-fn mpq(q: &Rational) -> Obj {
+pub(super) fn mpq(q: &Rational) -> Obj {
     elem(&Dom::QQ, El::Rat(q.clone()))
 }
 
-fn mpq_pair((a, b): &iso::Pair) -> Obj {
+pub(super) fn mpq_pair((a, b): &iso::Pair) -> Obj {
     tuple2(mpq(a), mpq(b))
 }
 
-fn dict_obj(v: Vec<(Obj, Obj)>) -> Obj {
+pub(super) fn dict_obj(v: Vec<(Obj, Obj)>) -> Obj {
     super::routes::dict(v.into_iter(), |k| k)
 }
 
 /// A dense polynomial as the lists SymPy has.
-fn dense(k: &Dom, f: &[El]) -> Obj {
+pub(super) fn dense(k: &Dom, f: &[El]) -> Obj {
     let item = |c: &El| match c {
         El::List(v) => dense(k, v),
         c => elem(k, c.clone()),
@@ -67,18 +72,21 @@ fn dense(k: &Dom, f: &[El]) -> Obj {
     Obj::list(f.iter().map(item).collect())
 }
 
-fn real_obj(r: &RealInterval) -> Obj {
+pub(super) fn real_obj(r: &RealInterval) -> Obj {
     let mobius = r.mobius.iter().cloned().map(Obj::Int).collect();
-    let attributes = vec![
+    let mut attributes = vec![
         ("mobius", Obj::tuple(mobius)),
         ("neg", Obj::Bool(r.neg)),
         ("f", dense(&Dom::ZZ, &r.f)),
         ("dom", Obj::Domain(Dom::ZZ)),
     ];
+    if r.from_ends {
+        attributes.swap(0, 1);
+    }
     Obj::Inst(Instance::new(REAL, Obj::None, attributes))
 }
 
-fn complex_obj(c: &ComplexInterval) -> Obj {
+pub(super) fn complex_obj(c: &ComplexInterval) -> Obj {
     let r = &c.r;
     let critical = |v: &Vec<iso::Critical>| {
         let item = |(ends, indices, h): &iso::Critical| {
@@ -146,19 +154,19 @@ fn four<T>(o: &Obj, f: impl Fn(&Obj) -> T) -> [T; 4] {
     fixed::<4>(o).map(|x| f(&x))
 }
 
-fn ratio(o: &Obj) -> Rational {
+pub(super) fn ratio(o: &Obj) -> Rational {
     match convert(&Dom::QQ, o) {
         El::Rat(q) => q,
         _ => unknown(),
     }
 }
 
-fn pair_of(o: &Obj) -> iso::Pair {
+pub(super) fn pair_of(o: &Obj) -> iso::Pair {
     let [a, b] = fixed(o);
     (ratio(&a), ratio(&b))
 }
 
-fn dense_of(k: &Dom, o: &Obj) -> Vec<El> {
+pub(super) fn dense_of(k: &Dom, o: &Obj) -> Vec<El> {
     let item = |c: &Obj| match c {
         Obj::List(_) => El::List(dense_of(k, c)),
         c => convert(k, c),
@@ -189,6 +197,7 @@ fn new_real(data: &Obj, f: &Obj, dom: &Obj) -> RealInterval {
             mobius: [a, b, c, d].map(super::routes::as_int),
             neg: truth(neg),
             f,
+            from_ends: false,
         },
         _ => unknown(),
     }
@@ -482,12 +491,15 @@ fn poly_method(p: &Poly, name: &str, mut args: Args) -> Result<Obj, Args> {
         "which_real_roots" | "which_all_roots" => {
             let [v] = args.bind(["candidates"], 1);
             let v = items(&v.expect("required")).unwrap_or_else(|| type_error("a list expected"));
-            let v: Vec<Expr> = v.iter().map(sympify_expr).collect();
-            Obj::list(exprs(if name == "which_real_roots" {
-                p.which_real_roots(&v)
+            let e: Vec<Expr> = v.iter().map(sympify_expr).collect();
+            let kept = if name == "which_real_roots" {
+                p.which_real_roots(&e)
             } else {
-                p.which_all_roots(&v)
-            }))
+                p.which_all_roots(&e)
+            };
+            // (the candidates themselves, which may be Python numbers)
+            let own = |r: Expr| v[e.iter().position(|x| *x == r).expect("a candidate")].clone();
+            Obj::list(kept.into_iter().map(own).collect())
         }
         "nroots" => {
             let [n, steps, cleanup] = args.bind(["n", "maxsteps", "cleanup"], 0);
@@ -510,13 +522,43 @@ fn poly_method(p: &Poly, name: &str, mut args: Args) -> Result<Obj, Args> {
         "same_root" => {
             let [a, b] = args.bind(["a", "b"], 2);
             let [a, b] = [a, b].map(|x| sympify_expr(&x.expect("required")));
-            if !p.is_univariate() {
-                raise(
-                    ErrorKind::MultivariatePolynomialError,
-                    "Must be a univariate polynomial",
-                );
-            }
             Obj::Bool(crate::polys::numberfields::same_root(p, &a, &b))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `sympy.polys.polyroots` and `sympy.polys.polyutils._nsort`.
+fn root_formulas(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let mut poly = |args: &mut Args| {
+        let [f] = args.bind(["f"], 1);
+        let f = sympify_expr(&f.expect("required"));
+        Poly::of(&f)
+            .cloned()
+            .unwrap_or_else(|| not_ported(format!("{name} of an expression")))
+    };
+    Ok(match name {
+        "roots_cyclotomic" => {
+            let factor = flag(args.take("factor"), false);
+            if factor {
+                not_ported("roots_cyclotomic(factor=True)");
+            }
+            Obj::list(exprs(polyroots::roots_cyclotomic(&poly(&mut args))))
+        }
+        "roots_quintic" => Obj::list(exprs(polyroots::roots_quintic(&poly(&mut args)))),
+        "preprocess_roots" => {
+            let (c, p) = polyroots::preprocess_roots(&poly(&mut args));
+            tuple2(Obj::Expr(c), node(p))
+        }
+        "_nsort" => {
+            let [roots, separated] = args.bind(["roots", "separated"], 1);
+            let v = sympified(&roots.expect("required"));
+            let (real, complex) = polyroots::nsort(&v);
+            if flag(separated, false) {
+                tuple2(Obj::list(exprs(real)), Obj::list(exprs(complex)))
+            } else {
+                Obj::list(exprs([real, complex].concat()))
+            }
         }
         _ => return Err(args),
     })
@@ -557,6 +599,34 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
             ));
         }
         "intervals" => return Ok(intervals_of(args)),
+        "to_rational_coeffs" => {
+            let [f] = args.bind(["f"], 1);
+            let f = sympify_expr(&f.expect("required"));
+            let Some(f) = Poly::of(&f) else {
+                not_ported("to_rational_coeffs of an expression")
+            };
+            let none = || Obj::None;
+            return Ok(match polyroots::to_rational_coeffs(f) {
+                None => Obj::None,
+                Some(RationalCoeffs::Rescaled(lc, r, g)) => {
+                    Obj::tuple(vec![Obj::Expr(lc), Obj::Expr(r), none(), node(g)])
+                }
+                Some(RationalCoeffs::Translated(t, g)) => {
+                    Obj::tuple(vec![none(), none(), Obj::Expr(t), node(g)])
+                }
+            });
+        }
+        "_torational_factor_list" => {
+            let [p, x] = args.bind(["p", "x"], 2);
+            let [p, x] = [p, x].map(|e| sympify_expr(&e.expect("required")));
+            return Ok(match polyroots::torational_factor_list(&p, &x) {
+                None => Obj::None,
+                Some((c, v)) => {
+                    let factor = |(f, k)| tuple2(Obj::Expr(f), int(k));
+                    tuple2(Obj::Expr(c), Obj::list(v.into_iter().map(factor).collect()))
+                }
+            });
+        }
         "refine_root" => "refine a root of",
         "count_roots" => "count roots of",
         "real_roots" | "all_roots" => "compute real roots of",
@@ -725,6 +795,11 @@ fn root_sum(mut args: Args) -> Obj {
 
 fn rootoftools(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
+        "_pure_key_dict" => {
+            args.bind::<0>([], 0);
+            let own = vec![("_dict", dict_obj(vec![]))];
+            Obj::Inst(Instance::new(PURE_KEYS, Obj::None, own))
+        }
         "rootof" | "RootOf" => rootof(args, true),
         "ComplexRootOf" => rootof(args, false),
         "RootSum" => root_sum(args),
@@ -885,6 +960,13 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
 }
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    if target == "builtins.dict"
+        && let [o] = &args.pos[..]
+        && args.kw.is_empty()
+        && let Some(d) = super::routes_isolation::terms_dict(o)
+    {
+        return Ok(d);
+    }
     let Some((module, name)) = target
         .strip_prefix("sympy.polys.")
         .and_then(|t| t.split_once('.'))
@@ -894,6 +976,8 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     match module {
         "rootoftools" => rootoftools(name, args),
         "polytools" => polytools(name, args),
+        "polyroots" => root_formulas(name, args),
+        "polyutils" if name == "_nsort" => root_formulas(name, args),
         "polyfuncs" => functions(name, args),
         "partfrac" => partial_fractions(name, args),
         "rootisolation" => {
@@ -911,7 +995,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
                     };
                     Ok(complex_obj(&new_complex(&args.pos, flag(conj, false))))
                 }
-                _ => Err(args),
+                _ => super::routes_isolation::function(name, args),
             }
         }
         _ => Err(args),
@@ -1007,6 +1091,13 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             if let Some(r) = RootOf::of(e) {
                 return root_method(r, name, args);
             }
+            if let Some(r) = RootSum::of(e)
+                && name == "doit"
+                && args.pos.is_empty()
+            {
+                let roots = flag(args.take("roots"), true);
+                return Ok(Obj::Expr(r.doit(roots)));
+            }
             Err(args)
         }
         Obj::Entry(c) if c.target == "sympy.polys.rootoftools.ComplexRootOf" => match name {
@@ -1042,7 +1133,63 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let func = sympify_expr(&func.expect("required"));
             Ok(Obj::Expr(RootSum::new(p, func, flag(auto, true))))
         }
+        Obj::Ring(_) => super::routes_isolation::ring_method(o, name, args),
         o => interval_method(o, name, args),
+    }
+}
+
+/// `d[k]` for a `_pure_key_dict`; `None` for its `KeyError`.
+fn pure_get(d: &Instance, k: &Obj) -> Option<Obj> {
+    let Obj::Expr(e) = k else { return None };
+    let key = match Poly::of(e) {
+        Some(p) if p.pure => e.clone(),
+        _ if e.is_a(crate::generated::Tag::Expr) && e.free_symbols().len() == 1 => {
+            let opt = Options {
+                expand: Some(false),
+                ..Options::default()
+            };
+            let p = Poly::from_basic(e, &opt);
+            Poly { pure: true, ..p }.expr()
+        }
+        _ => return None,
+    };
+    let Obj::Dict(d) = d.get("_dict") else {
+        return None;
+    };
+    let d = d.borrow();
+    d.iter()
+        .find(|(k, _)| matches!(k, Obj::Expr(k) if *k == key))
+        .map(|(_, v)| v.clone())
+}
+
+fn pure_keys(o: &Obj) -> Option<&Rc<Instance>> {
+    match o {
+        Obj::Inst(i) if i.is(PURE_KEYS) => Some(i),
+        _ => None,
+    }
+}
+
+fn contains(o: &Obj, k: &Obj) -> Option<bool> {
+    pure_keys(o).map(|d| pure_get(d, k).is_some())
+}
+
+fn subscript(o: &Obj, k: &Obj) -> Option<Obj> {
+    pure_keys(o).map(|d| pure_get(d, k).unwrap_or_else(|| raise(ErrorKind::KeyError, "")))
+}
+
+/// `==` where a root or a sum over roots stands: `Basic.__eq__`, by their
+/// `_hashable_content`.
+fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    let ours =
+        |o: &Obj| matches!(o, Obj::Expr(e) if RootOf::of(e).is_some() || RootSum::of(e).is_some());
+    if !ours(a) && !ours(b) {
+        return None;
+    }
+    match (a, b) {
+        (Obj::Expr(a), Obj::Expr(b)) => Some(a == b),
+        (_, Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::None | Obj::Str(_))
+        | (Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::None | Obj::Str(_), _) => Some(false),
+        _ => None,
     }
 }
 
@@ -1078,5 +1225,8 @@ pub(crate) static AREA: super::areas::Area = super::areas::Area {
     call,
     method,
     attribute,
+    eq,
+    contains,
+    subscript,
     ..super::areas::Area::NONE
 };

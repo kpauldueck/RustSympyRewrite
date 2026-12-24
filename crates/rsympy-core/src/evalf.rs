@@ -1374,6 +1374,39 @@ fn quad_to_mpmath(q: Res) -> Mpm {
     }
 }
 
+/// `fastlog(evalf(x, 1, {})[0])`: `|x| < 2^n`.
+pub fn log_bound(x: &Expr) -> i64 {
+    match evalf_(x, 1, &mut Options::default()) {
+        Res::Quad(q) => to_prec(fastlog(q.re.as_ref())),
+        Res::ComplexInfinity => not_ported("log_bound of zoo"),
+    }
+}
+
+/// `_evalf_with_bounded_error(x, m=m)`: within `2^(-m)` of `x`.
+fn evalf_with_bounded_error(x: &Expr, m: i64) -> Res {
+    let Res::Quad(q) = evalf_(x, 1, &mut Options::default()) else {
+        not_ported("_evalf_with_bounded_error of zoo")
+    };
+    let n = fastlog(q.re.as_ref()).max(fastlog(q.im.as_ref())) + 1;
+    let p = (Acc::from(m) + n + 1).max(1);
+    evalf_(x, to_prec(p), &mut Options::default())
+}
+
+/// `|ev(a) - ev(b)|**2 < bound`, where `ev` evaluates with an error below
+/// `2^(-m)` (`Poly.same_root`).
+pub fn close_with_bounded_error(a: &Expr, b: &Expr, m: i64, bound: &Expr) -> bool {
+    use rsympy_mpf::{ctx, pynum::N as Num};
+    let ev = |x: &Expr| match quad_to_mpmath(evalf_with_bounded_error(x, m)) {
+        Mpm::Mpf(x) => (Num::from(x), Num::from(FZERO)),
+        Mpm::Mpc(x, y) => (Num::from(x), Num::from(y)),
+        Mpm::Int(_) => unreachable!("an evaluated number"),
+    };
+    let ((x, y), (u, v)) = (ev(a), ev(b));
+    // (mpmath's own precision)
+    let d = ctx::workprec(53, || (&x - &u).pow(2) + (&y - &v).pow(2));
+    ops::lt(&float_new(d.raw_mpf(), 53, true), bound).truthy()
+}
+
 /// `x._to_mpmath(prec, allow_ints)`.
 pub fn to_mpmath(x: &Expr, prec: i64, allow_ints: bool) -> Mpm {
     if !matches!(x.method_owner(Method::ToMpmath), "EvalfMixin") {
