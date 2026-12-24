@@ -54,6 +54,7 @@
 
 pub mod accumbounds;
 pub mod add;
+pub(crate) mod arrayexpr;
 pub mod assume;
 pub mod assumptions;
 pub mod basic;

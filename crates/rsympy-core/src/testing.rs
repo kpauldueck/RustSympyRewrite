@@ -888,7 +888,7 @@ impl Parser<'_> {
                 ] => Expr::make(C::Str, Data::Str(Arc::from(t.as_str())), vec![]),
                 _ => self.fail("Str('name')"),
             },
-            "Symbol" | "Dummy" => self.symbol(&name, &args),
+            "Symbol" | "Dummy" | "DeferredVector" => self.symbol(&name, &args),
             "Wild" => self.wild(args),
             "WildFunction" => match args.as_slice() {
                 // WildFunction('F'): the constructor, as the oracle's
@@ -1579,6 +1579,7 @@ impl Parser<'_> {
         let (name, facts, ints) = self.name_and_assumptions(args, &["dummy_index"]);
         match cls {
             "Symbol" => symbol::symbol_keys(&name, &facts),
+            "DeferredVector" => symbol::deferred_vector(&name, &facts),
             _ => {
                 let [(_, index)] = ints.as_slice() else {
                     self.fail("Dummy needs dummy_index")
@@ -1621,7 +1622,7 @@ fn write_expr(out: &mut String, e: &Expr) {
         C::Pi => "pi",
         C::BooleanTrue => "true",
         C::BooleanFalse => "false",
-        C::Symbol | C::Dummy | C::Wild | C::CoordinateSym | C::Pauli => {
+        C::Symbol | C::Dummy | C::Wild | C::DeferredVector | C::CoordinateSym | C::Pauli => {
             let d = e.symbol_data().expect("a symbol");
             if let Some(x) = &d.extra {
                 write_symbol_state(out, e, d, x);

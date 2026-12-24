@@ -6,6 +6,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{self, ExpandFn, Hints, RewriteFn};
 use crate::generated::{ClassId as C, Tag};
+use crate::matrices::expressions::{self as mex, permutation};
 use crate::numbers::s;
 use crate::ops;
 use crate::sets;
@@ -21,6 +22,13 @@ pub(crate) static REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("factorial", "Product", factorial_as_product),
     ("catalan", "Product", catalan_as_product),
     ("Product", "Sum", product_as_sum),
+    ("Trace", "Sum", trace_as_sum),
+    ("PermutationMatrix", "BlockDiagMatrix", |e, _, _| {
+        Some(permutation::as_block_diag(e))
+    }),
+    ("MatrixPermute", "MatMul", |e, _, _| {
+        Some(permutation::as_mat_mul(e, e.arg(0).rewrite("MatMul")))
+    }),
     ("PowerSet", "FiniteSet", power_set_as_finite_set),
     ("FiniteSet", "PowerSet", finite_set_as_power_set),
     ("DisjointUnion", "Union", |_, args, _| {
@@ -32,6 +40,9 @@ pub(crate) static REWRITES: &[(&str, &str, RewriteFn)] = &[
 pub(crate) static EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("GoldenRatio", "func", |_, _| golden_ratio()),
     ("TribonacciConstant", "func", |_, _| tribonacci_constant()),
+    ("KroneckerProduct", "kroneckerproduct", |e, _| {
+        mex::kronecker::eval_expand(e)
+    }),
 ];
 
 fn sqrt(e: &Expr) -> Expr {
@@ -55,6 +66,16 @@ fn tribonacci_constant() -> Expr {
 fn series(cls: C, f: &Expr, k: &Expr, from: i64, to: &Expr) -> Expr {
     let limits = crate::containers::tuple(vec![k.clone(), Expr::integer(from), to.clone()]);
     crate::concrete::with_limits(cls, f, &[limits])
+}
+
+/// `Trace._eval_rewrite_as_Sum(expr)`.
+fn trace_as_sum(e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
+    let _ = h;
+    let i = crate::symbol::symbol(&functions::special::fresh_name("i", args));
+    let arg = e.arg(0);
+    let to = ops::sub(&mex::rows(arg), &s::one());
+    let sum = series(C::Sum, &mex::getitem(arg, &i, &i), &i, 0, &to);
+    Some(mex::doit(&sum))
 }
 
 /// `Catalan._eval_rewrite_as_Sum()`.
