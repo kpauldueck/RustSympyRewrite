@@ -6,7 +6,9 @@ the strings of misc and source.
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_iterables.py
 
 Writes oracle/diff/core_iterables.json, replayed by
-crates/rsympy-core/tests/diff_iterables.rs. Every vector is a piece of Python
+crates/rsympy-core/tests/diff_iterables.rs, and core_iterables_continued.json
+(continued_fraction_reduce, which calls solve), replayed by
+crates/rsympy-solvers/tests/diff_continued.rs. Every vector is a piece of Python
 as in oracle/pycode.py (ITERABLES_SEED and ITERABLES_COUNT change the
 generator, ITERABLES_OUT names another area, for a throwaway comparison).
 """
