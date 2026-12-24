@@ -5,10 +5,14 @@
 //! `r - x0`).
 
 use rsympy_num::{Int, Rational};
+use rsympy_poly::Dom;
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::polys::options::Options;
+use crate::polys::poly::Poly;
+use crate::polys::polyroots::preprocess_roots;
 
 /// The coefficients of a univariate polynomial, constant term first, with
 /// no zero leading coefficient (empty for 0).
@@ -232,13 +236,66 @@ pub struct RootSides {
 /// `(r - x0).is_nonnegative` does.
 pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
     let Some(p) = coeffs(d, x) else {
-        not_ported("real_roots of a polynomial with coefficients that are not rational");
+        return other_root_sides(d, x, x0);
     };
+    sturm_sides(&p, x0)
+}
+
+/// [`root_sides`] of a polynomial whose coefficients are not all rational
+/// (or are Floats of many digits).
+fn other_root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
+    // `CRootOf._get_roots_qq(method, Poly(d, greedy=False), radicals)`
+    let isolated = catch_any(
+        &[ErrorKind::PolynomialError, ErrorKind::NotImplementedError],
+        || {
+            let options = Options {
+                greedy: Some(false),
+                ..Options::default()
+            };
+            let poly = Poly::from_expr(d, &options);
+            if !poly.is_univariate() || !poly.gens[0].is_Symbol() {
+                raise(ErrorKind::PolynomialError, "not one Symbol");
+            }
+            let (coeff, poly) = preprocess_roots(&poly.to_exact());
+            if !matches!(poly.dom(), Dom::ZZ) {
+                raise(
+                    ErrorKind::NotImplementedError,
+                    "sorted roots not supported over this domain",
+                );
+            }
+            (coeff, poly)
+        },
+    );
+    if let Ok((coeff, poly)) = isolated {
+        // a root is `coeff` times one of `poly`
+        let point = x0 / &coeff;
+        if coeff.is_positive() != Some(true) || !point.is_Rational() {
+            not_ported("real_roots of a polynomial with coefficients that are not rational");
+        }
+        let p = poly.all_coeffs();
+        let rational = |c: &Expr| Rational::new(c.p(), c.q()).expect("a nonzero denominator");
+        return sturm_sides(&p.iter().rev().map(rational).collect(), &point);
+    }
+    // `[r for r in roots(d, x) if r.is_extended_real]`
+    let found = crate::polyhooks::roots(d, x);
+    let distances: Vec<Expr> = found
+        .iter()
+        .filter(|(r, _)| r.is_extended_real() == Some(true))
+        .map(|(r, _)| r - x0)
+        .collect();
+    RootSides {
+        none_above: distances.iter().all(|r| r.is_nonpositive() == Some(true)),
+        none_below: distances.iter().all(|r| r.is_nonnegative() == Some(true)),
+    }
+}
+
+/// [`root_sides`] from the coefficients.
+fn sturm_sides(p: &Coeffs, x0: &Expr) -> RootSides {
     if p.len() < 2 || !x0.is_Rational() {
         not_ported("real_roots of a constant, or about a point that is not rational");
     }
     let x0 = Rational::new(x0.p(), x0.q()).expect("a nonzero denominator");
-    let seq = sturm(&p);
+    let seq = sturm(p);
     let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
     let at_inf = sign_changes(seq.iter().map(lead));
     let at_neg_inf = sign_changes(

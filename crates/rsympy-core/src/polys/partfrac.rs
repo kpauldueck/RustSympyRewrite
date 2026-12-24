@@ -10,6 +10,7 @@ use super::solvers::{Row, sdm_irref};
 use crate::add::add;
 use crate::error::{ErrorKind, catch_any, not_ported, raise, reraise};
 use crate::expr::Expr;
+use crate::generated::{ClassId as C, Tag};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
@@ -26,7 +27,20 @@ pub struct Apart {
 
 impl Apart {
     /// `apart(f, x, full, **options)`.
+    ///
+    /// It is `@xthreaded`: a matrix, an iterable or a relation is taken
+    /// apart item by item.
     pub fn apart(&self, f: &Expr) -> Expr {
+        if let Some(m) = f.as_mat() {
+            return m.applyfunc(&mut |e| self.apart(e)).to_expr();
+        }
+        if f.is_cls(C::Tuple) || f.is_a(Tag::Relational) {
+            return f.func(f.args().iter().map(|e| self.apart(e)).collect());
+        }
+        self.apart_one(f)
+    }
+
+    fn apart_one(&self, f: &Expr) -> Expr {
         if f.is_Atom() {
             return f.clone();
         }
@@ -83,6 +97,21 @@ impl Apart {
 
     /// Where `f` is no rational function: its parts.
     fn non_commutative(&self, f: &Expr) -> Expr {
+        if f.is_cls(C::MatMul) {
+            // (is_Mul, and all of it is in the second part)
+            if f.args().iter().any(|a| a.is_commutative() == Some(true)) {
+                not_ported("apart of a matrix product with a coefficient");
+            }
+            return f.clone();
+        }
+        if f.is_cls(C::MatAdd) {
+            // (is_Add; the terms with commutative factors are an empty sum)
+            let tried = |e: &Expr| {
+                catch_any(&[ErrorKind::NotImplementedError], || self.apart(e))
+                    .unwrap_or_else(|_| e.clone())
+            };
+            return f.func(f.args().iter().map(tried).collect());
+        }
         if f.is_Mul() {
             let (c, nc) = f.args_cnc(false);
             let nc = mul(nc);

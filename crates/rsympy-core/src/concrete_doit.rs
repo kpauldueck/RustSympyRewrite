@@ -2,8 +2,7 @@
 //! `products.py`), and the methods of `ExprWithIntLimits`.
 //!
 //! Summing term by term, polynomials (Faulhaber's formula) and geometric
-//! terms work; `gosper_sum`, hypergeometric sums and residues need polys,
-//! and `apart` is only what leaves a polynomial or `1/(i + k)**n` alone.
+//! terms work; `gosper_sum`, hypergeometric sums and residues need polys.
 
 use rsympy_num::Int;
 
@@ -12,7 +11,7 @@ use crate::basic::Pattern;
 use crate::concrete::{self, Limit};
 use crate::delta::{self, Range};
 use crate::derivative::is_deep;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::py_gt;
 use crate::facts::Fact;
@@ -328,65 +327,9 @@ fn eval_sum_direct(e: &Expr, r: &Range, dif: i64) -> Expr {
 
 /// `apart(f, i)`, or `None` for a `PolynomialError`.
 fn apart(f: &Expr, i: &Expr) -> Option<Expr> {
-    if f.is_Atom() {
-        return Some(f.clone());
-    }
-    let (n, d) = f.as_numer_denom();
-    let no_poly = |e: &Expr| {
-        // a factor with `i` that is no power of it
-        let factors = |t: &Expr| t.mul_args();
-        let foreign = |x: &Expr| {
-            let (b, p) = x.as_base_exp();
-            let plain = b == *i && p.is_Integer();
-            has(x, i) && !plain
-        };
-        let e = e.expand(true, &Hints::default());
-        e.add_args().iter().flat_map(factors).any(|x| foreign(&x))
-    };
-    if no_poly(&n) || no_poly(&d) {
-        if !yes(f.is_commutative()) {
-            // non-commutative
-            if f.is_Mul() {
-                let (c, nc) = f.args_cnc(false);
-                let nc = mul(nc);
-                if c.is_empty() {
-                    return Some(nc);
-                }
-                let c = apart(&crate::mul::from_args(c, None), i)?;
-                return Some(ops::mul(&c, &nc));
-            }
-            not_ported("apart of a noncommutative sum");
-        }
-        return None;
-    }
-    let numbers = |e: &Expr| {
-        let atoms = crate::basic::atoms(e, &[]);
-        atoms.iter().all(|a| !a.is_number() || a.is_Rational())
-    };
-    if !yes(f.is_commutative()) || !numbers(f) {
-        not_ported("apart: coefficients that are not rational");
-    }
-    if d.is_Integer() {
-        let coeffs = symbolic_coeffs(f, i)?;
-        // coefficients in a polynomial ring come back expanded
-        let plain = |x: &Expr| {
-            x.is_Rational() || !x.is_Pow() || (x.arg(1).is_Integer() && yes(x.arg(1).is_positive()))
-        };
-        let factors = coeffs.iter().flat_map(Expr::add_args);
-        if !factors.flat_map(|t| t.mul_args()).all(|x| plain(&x)) {
-            not_ported("apart: coefficients in a field of fractions");
-        }
-        let term =
-            |(n, c): (usize, &Expr)| mul(vec![c.clone(), ops::pow(i, &Expr::integer(n as i64))]);
-        return Some(add(coeffs.iter().enumerate().map(term).collect()));
-    }
-    // 1/(i + k)**n has nothing to take apart
-    let (b, p) = d.as_base_exp();
-    let simple = b == *i || (b.is_Add() && independent(&b, i).1 == *i);
-    if n == s::one() && p.is_Integer() && simple {
-        return Some(f.clone());
-    }
-    not_ported("apart (needs polys)")
+    catch_kind(ErrorKind::PolynomialError, || {
+        crate::polyhooks::apart(f, Some(i))
+    })
 }
 
 /// `eval_sum_symbolic(f, limits)`.

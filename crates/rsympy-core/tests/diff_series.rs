@@ -48,7 +48,7 @@ fn series() {
             "as_leading_term_cdir" => sp::as_leading_term(&e, &v.expr(1), None, &v.expr(2)),
             "leadterm" => return pair(sp::leadterm(&e, &v.expr(1), None, &zero)),
             "nseries" => sp::nseries(&e, &v.expr(1), small(v, 2), opt(v, 3).as_ref(), &zero),
-            "nseries_to" => sp::nseries_to(&e, &v.expr(1), &v.expr(2), None, &zero),
+            "nseries_to" => sp::nseries(&e, &v.expr(1), &v.expr(2), None, &zero),
             "dir" => sp::dir(&e, &v.expr(1), &v.expr(2)),
             "taylor_term" => sp::taylor_term(&e, small(v, 1), &v.expr(2), &[]),
             "series" => {

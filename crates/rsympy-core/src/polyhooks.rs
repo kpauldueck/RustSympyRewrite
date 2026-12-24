@@ -467,6 +467,14 @@ pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
         return None;
     };
     let (rest, one) = (add(rest), s::one());
+    // (`solveset` starts with `together(e)`, which rewrites a constant with a
+    // sum in a denominator)
+    if crate::exprtools::fraction(&together(&rest), false)
+        .1
+        .has_cls(C::Add)
+    {
+        return None;
+    }
     let (a, power) = term.as_coeff_Mul(false);
     if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
         return Some(ops::mul(&ops::neg(&a), &rest));

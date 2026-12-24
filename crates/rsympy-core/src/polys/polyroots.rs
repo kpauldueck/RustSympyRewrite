@@ -91,7 +91,7 @@ fn simplified(e: &Expr, dom: &Dom) -> Expr {
     } else if e.is_Atom() {
         e.clone()
     } else {
-        not_ported("simplify(expr)")
+        crate::polyhooks::simplify(e)
     }
 }
 
@@ -521,7 +521,7 @@ fn integer_basis(f: &Poly) -> Option<Int> {
 
 /// `preprocess_roots(poly)`: takes symbolic coefficients and a common
 /// integer basis out.
-fn preprocess_roots(f: &Poly) -> (Expr, Poly) {
+pub(crate) fn preprocess_roots(f: &Poly) -> (Expr, Poly) {
     let mut coeff = s::one();
     let f = match catch_any(&[ErrorKind::DomainError], || f.clear_denoms(true)) {
         Ok((_, f)) => f,

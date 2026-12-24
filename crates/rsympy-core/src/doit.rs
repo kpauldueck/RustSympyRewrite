@@ -57,6 +57,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         }
         "Derivative" => crate::derivative::doit(e, hints),
         "Subs" => crate::subs_node::doit(e, hints),
+        "LeviCivita" => crate::functions::tensor::eval_levicivita(e.args()),
         "beta" => crate::functions::special::betas::beta_doit(e, hints),
         "sign" => {
             // super().doit(): without the hints

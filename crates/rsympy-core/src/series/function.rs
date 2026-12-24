@@ -4,8 +4,9 @@
 use crate::add::add;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::{Hints, Nargs, ceiling, head_of};
+use crate::functions::{Hints, Nargs, ceiling, head_of, hook_owner};
 use crate::generated::ClassId as C;
+use crate::generated_function::Hook;
 use crate::numbers::s;
 use crate::ops;
 use crate::order::{contains, order};
@@ -14,7 +15,7 @@ use crate::symbol::dummy;
 
 use super::expr::{as_leading_term, get_o, getn, order_term, remove_o};
 use super::outside::limit_at_zero;
-use super::protocol::{eval_nseries_to, nseries_to, taylor_term};
+use super::protocol::{eval_nseries as own_nseries, nseries, taylor_term};
 
 /// The end of `range(.., n)`, which takes an int or an Integer.
 pub(crate) fn range_stop(n: &Expr) -> i64 {
@@ -70,6 +71,11 @@ pub(crate) fn eval_nseries(
         };
         if a0.iter().any(infinite) {
             let Some(n) = n.as_int().and_then(|n| n.as_i64()) else {
+                let head = head_of(slf);
+                if hook_owner(head, Hook::EvalAseries) == "Function" {
+                    // (it has no use for n)
+                    super::protocol::function_eval_aseries(slf, &args0)
+                }
                 not_ported("_eval_aseries with an n that is no int")
             };
             return head_of(slf).eval_aseries(slf, n, &args0, x, logx);
@@ -93,7 +99,7 @@ pub(crate) fn eval_nseries(
             // let's try the general algorithm
             return taylor(slf, x, n);
         }
-        return nseries_to(&e1, x, n, logx, &zero);
+        return nseries(&e1, x, n, logx, &zero);
     }
 
     let arg = &args[0];
@@ -115,7 +121,7 @@ pub(crate) fn eval_nseries(
     }
     for i in 0..range_stop(&nterms) {
         let g = taylor_term(slf, i, arg, previous.as_slice());
-        let g = nseries_to(&g, x, n, logx, &zero);
+        let g = nseries(&g, x, n, logx, &zero);
         l.push(g.clone());
         previous = Some(g);
     }
@@ -141,7 +147,7 @@ fn expand_around_logarithm(
         .args()
         .iter()
         .zip(a0)
-        .map(|(t, r0)| ops::sub(&eval_nseries_to(t, x, n, logx, &zero), r0))
+        .map(|(t, r0)| ops::sub(&own_nseries(t, x, n, logx, &zero), r0))
         .collect();
     let p: Vec<Expr> = z.iter().map(|_| dummy(None, &[])).collect();
     let mut last = None;
@@ -163,7 +169,7 @@ fn expand_around_logarithm(
     };
     // (`zi` is the loop variable: the last argument's, as in SymPy)
     let zi = last.expect("an argument");
-    let series = eval_nseries_to(&e1, &v, n, logx, &zero);
+    let series = own_nseries(&e1, &v, n, logx, &zero);
     let Some(o) = get_o(&series) else {
         raise(
             ErrorKind::AttributeError,
