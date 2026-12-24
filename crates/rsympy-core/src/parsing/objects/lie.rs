@@ -667,11 +667,11 @@ impl Square {
 }
 
 /// `delete_doubles(reflections)`: the list changes while it is read.
-fn delete_doubles(v: &[String]) -> Vec<String> {
+fn delete_doubles<T: Clone>(v: &[T], eq: fn(&T, &T) -> bool) -> Vec<T> {
     let mut v = v.to_vec();
     let mut i = 0;
     while i < v.len() {
-        if i + 1 < v.len() && v[i + 1] == v[i] {
+        if i + 1 < v.len() && eq(&v[i + 1], &v[i]) {
             v.drain(i..i + 2);
         }
         i += 1;
@@ -748,9 +748,10 @@ fn element_order(c: Cartan, elt: &Obj) -> Obj {
     let r = reflections(elt);
     if c.series == 'G' {
         let mut r = r;
-        let mut m = delete_doubles(&r);
-        while delete_doubles(&m) != m {
-            m = delete_doubles(&m);
+        let same = |a: &String, b: &String| a == b;
+        let mut m = delete_doubles(&r, same);
+        while delete_doubles(&m, same) != m {
+            m = delete_doubles(&m, same);
             r = m.clone();
         }
         return match r.len() {
@@ -780,6 +781,12 @@ fn element_order(c: Cartan, elt: &Obj) -> Obj {
 }
 
 fn weyl_group(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
+    if name == "delete_doubles" {
+        // (does not use the Cartan type)
+        let [v] = args.bind(["reflections"], 1);
+        let v = crate::parsing::dispatch::iterate(&required(v));
+        return Some(Obj::list(delete_doubles(&v, crate::parsing::eval::py_eq)));
+    }
     let c = Cartan::read(t);
     let n = c.n;
     Some(match name {
@@ -817,16 +824,6 @@ fn weyl_group(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
         "element_order" => {
             let [w] = args.bind(["weylelt"], 1);
             element_order(c, &required(w))
-        }
-        "delete_doubles" => {
-            let [v] = args.bind(["reflections"], 1);
-            let v: Vec<String> = (items(&required(v)).iter())
-                .map(|x| match x {
-                    Obj::Str(s) => s.to_string(),
-                    _ => not_ported("reflections that are no text"),
-                })
-                .collect();
-            Obj::list(delete_doubles(&v).iter().map(|s| Obj::str(s)).collect())
         }
         "matrix_form" => {
             let [w] = args.bind(["weylelt"], 1);

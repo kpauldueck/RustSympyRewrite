@@ -1806,6 +1806,13 @@ impl Code {
                 let index = self.eval(&node.child("slice"));
                 methods::delete_item(&o, &index);
             }
+            Kind::Attribute => {
+                let o = self.eval(&node.child("value"));
+                let name = node.get("attr").str().expect("Attribute.attr");
+                if name != "data" || !crate::tensor::data::delete(&o) {
+                    not_ported(format!("deleting the attribute {name}"));
+                }
+            }
             k => not_ported(format!("deleting {}", k.name())),
         }
     }

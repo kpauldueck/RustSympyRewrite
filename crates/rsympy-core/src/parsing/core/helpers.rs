@@ -2,6 +2,7 @@
 //! uses and that anyone can call: `cos_257`, `check_convergence`,
 //! `transitive_closure`, `bottom_up`, ...
 
+use crate::concrete::summations;
 use crate::ctx;
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -300,6 +301,85 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 b => b,
             };
             super::dict(pairs.into_iter().map(|(a, b)| (a, float(b))).collect())
+        }
+        ("sympy.concrete.summations", "eval_sum" | "eval_sum_direct" | "eval_sum_symbolic") => {
+            let f = if name == "eval_sum_direct" {
+                "expr"
+            } else {
+                "f"
+            };
+            let [f, limits] = args.bind([f, "limits"], 2);
+            let limits: Vec<Expr> = (dispatch::iterate(&required(limits)).iter())
+                .map(sympify_expr)
+                .collect();
+            if limits.len() != 3 {
+                not_ported(format!("{name} without two bounds"));
+            }
+            let (f, limits) = (sympify_expr(&required(f)), crate::containers::tuple(limits));
+            match name {
+                "eval_sum" => summations::eval_sum(&f, &limits).map_or(Obj::None, expr),
+                "eval_sum_direct" => expr(summations::eval_sum_direct(&f, &limits)),
+                _ => summations::eval_sum_symbolic(&f, &limits).map_or(Obj::None, expr),
+            }
+        }
+        ("sympy.strategies.util", "assoc") => {
+            let [d, k, v] = args.bind(["d", "k", "v"], 3);
+            crate::parsing::objects::assoc(&required(d), required(k), required(v))
+        }
+        ("sympy.tensor.array.array_comprehension", "isLambda") => {
+            let [v] = args.bind(["v"], 1);
+            Obj::Bool(match required(v) {
+                Obj::Lambda(f) => f.name == "<lambda>",
+                Obj::Expr(_) | Obj::Int(_) | Obj::Str(_) | Obj::None | Obj::Entry(_) => false,
+                _ => not_ported("isLambda of this object"),
+            })
+        }
+        (
+            "sympy.tensor.tensor",
+            "deprecate_call" | "deprecate_data" | "deprecate_fun_eval" | "deprecate_TensorType",
+        ) => {
+            args.bind::<0>([], 0);
+            ctx::warn_deprecated();
+            Obj::None
+        }
+        ("sympy.diffgeom.diffgeom", "dummyfy") => {
+            let [symbols, exprs] = args.bind(["args", "exprs"], 2);
+            let symbols: Vec<Expr> = (dispatch::iterate(&required(symbols)).iter())
+                .map(sympify_expr)
+                .collect();
+            let dummies: Vec<Expr> = (symbols.iter())
+                .map(
+                    |a| match dispatch::method(&expr(a.clone()), "as_dummy", vec![], vec![]) {
+                        Obj::Expr(e) => e,
+                        _ => not_ported("as_dummy of this object"),
+                    },
+                )
+                .collect();
+            let reps: Vec<(Expr, Expr)> = symbols
+                .iter()
+                .cloned()
+                .zip(dummies.iter().cloned())
+                .collect();
+            let exprs = dispatch::iterate(&required(exprs));
+            let exprs = exprs.iter().map(|e| {
+                let d = super::dict(
+                    (reps.iter())
+                        .map(|(a, b)| (expr(a.clone()), expr(b.clone())))
+                        .collect(),
+                );
+                dispatch::method(&expr(sympify_expr(e)), "subs", vec![d], vec![])
+            });
+            let matrix = |v: Vec<Obj>| {
+                class(
+                    "sympy.matrices.immutable.ImmutableDenseMatrix",
+                    vec![Obj::list(v)],
+                )
+            };
+            let exprs = exprs.collect();
+            Obj::tuple(vec![
+                matrix(dummies.into_iter().map(expr).collect()),
+                matrix(exprs),
+            ])
         }
         ("sympy.core.evalf", "iszero") => {
             let [mpf, scaled] = args.bind(["mpf", "scaled"], 1);

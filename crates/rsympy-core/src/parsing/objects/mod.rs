@@ -23,6 +23,7 @@ mod small;
 pub(crate) mod stringpict;
 pub(crate) mod tableform;
 pub(super) mod unify;
+pub(super) use unify::assoc;
 
 pub(super) use factors::divmod;
 pub(super) use logic::{clauses, to_encoded};
@@ -1161,6 +1162,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             return super::routes_monomials::py_str(i);
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
+        Obj::Inst(i) if !repr && let Some(t) = unify::py_str(i) => return t,
+        // (Atoms without args)
+        Obj::Inst(i) if lie::ours(i) => return format!("{}()", i.class_name()),
         Obj::Inst(i) if factors::py_str(i).is_some() => {
             return factors::py_str(i).unwrap_or_default();
         }

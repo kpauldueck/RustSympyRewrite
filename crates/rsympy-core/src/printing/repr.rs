@@ -142,7 +142,7 @@ impl ReprPrinter {
             "_print_Float" => {
                 let (m, prec) = e.as_float().expect("a Float");
                 let r = mlib::to_str(m, mlib::repr_dps(prec), true, None, None, false);
-                format!("Float('{r}', precision={prec})")
+                format!("{}('{r}', precision={prec})", e.class_name())
             }
             "_print_NaN" => "nan".to_string(),
             "_print_AtomicExpr" | "_print_NumberSymbol" => str_of(e),

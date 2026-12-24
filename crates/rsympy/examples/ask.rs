@@ -147,10 +147,14 @@ fn session(steps: &[Json]) -> Vec<Json> {
         };
         next();
         match (kind, code) {
-            ("value", name) => match attempt(|| decode::decode(&step[2])) {
-                Ok(object) => session.bind(name, object),
-                Err(e) => out.push(e),
-            },
+            ("value", name) => {
+                // (each value numbers its objects from 1)
+                instance::forget();
+                match attempt(|| decode::decode(&step[2])) {
+                    Ok(object) => session.bind(name, object),
+                    Err(e) => out.push(e),
+                }
+            }
             ("import", "*") => session.import_all(),
             ("import", line) => {
                 let (name, object) = import(line);

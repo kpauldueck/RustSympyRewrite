@@ -104,6 +104,7 @@ const REPR: &[&str] = &[
 /// The classes, no `Basic`, whose objects have `args`, which `srepr` shows.
 const WITH_ARGS: &[&str] = &[
     "AND",
+    "Compound",
     "ComplexInterval",
     "Dyadic",
     "GenericDataSeries",
@@ -298,10 +299,17 @@ pub(super) fn partition(o: &Obj) -> Option<Expr> {
 /// is the printer.
 pub(super) fn latex_basic(o: &Obj, print: &dyn Fn(&Obj) -> String) -> Option<String> {
     let Obj::Inst(i) = o else { return None };
+    let name = i.class_name();
+    if is_basic(i) && i.path().starts_with("sympy.liealgebras.") {
+        // (all are Atoms)
+        return Some(match name.split_once('_') {
+            Some((a, b)) => format!(r"\text{{{a}_{{{b}}}}}"),
+            None => format!(r"\text{{{name}}}"),
+        });
+    }
     if !is_basic(i) || !i.path().starts_with("sympy.combinatorics.") {
         return None;
     }
-    let name = i.class_name();
     let args = dispatch::iterate(&dispatch::attribute(o, "args"));
     let args: Vec<String> = args.iter().map(print).collect();
     Some(if args.is_empty() {
