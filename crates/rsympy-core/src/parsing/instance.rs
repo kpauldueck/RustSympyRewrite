@@ -676,6 +676,7 @@ fn write(out: &mut String, o: &Obj) {
             }
         }
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
+        Obj::Py(p) if !p.text().starts_with("New_(") => out.push_str(&p.text()),
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),

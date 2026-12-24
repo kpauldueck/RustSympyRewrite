@@ -276,6 +276,9 @@ fn run<T>(i: &Inst, f: impl FnOnce(&CodePrinter) -> T) -> T {
 
 /// `printer.doprint(expr, assign_to=assign_to)`.
 pub(crate) fn doprint(printer: &Inst, expr: &Obj, assign_to: &Obj) -> Obj {
+    if super::HashName::of(expr).is_some() {
+        super::HashName::hidden();
+    }
     let result = run(printer, |p| match assign_to {
         Obj::None => p.doprint(&sympified(expr)),
         Obj::List(_) | Obj::Tuple(_) => not_ported("a CodeGen that assigns to a list"),

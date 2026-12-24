@@ -797,7 +797,7 @@ fn autowrap(args: &mut Args) -> Obj {
             Some(Obj::List(v)) => v.borrow().clone(),
             _ => type_error("unsupported operand type(s) for +"),
         };
-        args.extend(missing.iter().map(|m| m.attr("name")));
+        args.extend(missing.iter().map(|m| m.attr("_name")));
         generators::routine(&code_gen, name, &expr, Some(&Obj::list(args)), None)
     });
     files(&w, &[routine], &helps, "");

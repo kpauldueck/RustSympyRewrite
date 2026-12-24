@@ -323,7 +323,7 @@ pub fn routine(
 
 /// The `CodeGenArgumentListError` of these arguments.
 pub(crate) fn missing_arguments(missing: &[Rc<Inst>]) -> ! {
-    let names = missing.iter().map(|m| text_of(&m.attr("name")));
+    let names = missing.iter().map(|m| text_of(&m.attr("_name")));
     let names: Vec<String> = names.collect();
     raise(
         ErrorKind::CodeGenArgumentListError,
