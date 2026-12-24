@@ -125,7 +125,8 @@ docs() {
 direct() {
     local py
     py="$(python_env)"
-    need_antlr "$py"
+    beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
+    beside_sympy "$py" numpy numpy==2.5.5
     step "running the source of SymPy's own tests"
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/direct.py "$@" \

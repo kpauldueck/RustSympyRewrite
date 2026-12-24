@@ -33,6 +33,7 @@ import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import docs_examples
 import fuzz
 
+del sys.modules["pytest"]  # (docs_examples hides it)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "suite"))
 import codec  # noqa: E402
 
@@ -273,6 +274,7 @@ def main(args):
     prefixes = [a for a in args if a not in options] or ["sympy"]
     import sympy
 
+    fuzz.Numpy.show_to("")
     root = pathlib.Path(sympy.__file__).parent
     if "--explain" in options:
         for name in prefixes:

@@ -6,7 +6,7 @@ own, and calls with arguments that do not fit.
 
 Writes oracle/diff/core_polydocs.json, replayed by
 crates/rsympy-core/tests/diff_polydocs.rs. A vector is the code of one line
-as `oracle/docs_examples.py` writes it (the lines before the last one say
+as `oracle/example_lines.py` writes it (the lines before the last one say
 what its names are), and SymPy's srepr, str, latex and pretty of the answer.
 """
 
@@ -14,7 +14,7 @@ import collections
 import random
 
 import sympy
-import docs_examples
+import example_lines
 import fuzz
 from exprenc import vector, write
 
@@ -239,7 +239,7 @@ def main():
     source = head + list(levels(r)) + list(matrices(r))
     line = collections.namedtuple("Line", "source")
     vectors = []
-    for code in dict.fromkeys(docs_examples.lines([line(s) for s in source], known)):
+    for code in dict.fromkeys(example_lines.lines([line(s) for s in source], known)):
         *imports, last = code.split("\n")
         given = dict(map(fuzz.imported, imports))
 
