@@ -24,7 +24,7 @@
  "parsing": 2,
  "physics": 85,
  "plotting": 39,
- "polys": 26,
+ "polys": 23,
  "printing": 41,
  "sandbox": 2,
  "series": 2,
@@ -33,9 +33,9 @@
  "solvers": 22,
  "stats": 13,
  "strategies": 0,
- "tensor": 14,
+ "tensor": 12,
  "testing": 5,
- "unify": 4,
+ "unify": 1,
  "utilities": 26,
  "vector": 3
 }
