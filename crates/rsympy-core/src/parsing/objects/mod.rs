@@ -598,6 +598,11 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
     {
         return facts::item(d, i);
     }
+    if let Obj::Inst(r) = o
+        && r.is(logic::CLASS_FACT_REGISTRY)
+    {
+        return logic::facts_of_class(r, i);
+    }
     if groups::is_group(o) {
         return super::eval::subscript(&Obj::list(items(o)), i);
     }

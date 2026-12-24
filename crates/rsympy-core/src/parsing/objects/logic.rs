@@ -45,6 +45,26 @@ fn exprs(v: &[Obj]) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // conversions
 
+/// `ClassFactRegistry.__getitem__(key)`: the functions registered for the
+/// class and for those it derives from.
+pub(super) fn facts_of_class(registry: &Instance, key: &Obj) -> Obj {
+    let both = ["singlefacts", "multifacts"].map(|name| {
+        let Obj::Inst(table) = registry.get(name) else {
+            not_ported("a ClassFactRegistry without its tables");
+        };
+        let mut found = items(&super::facts::item(&table, key));
+        for (class, functions) in super::facts::pairs_of(&table.base()).unwrap_or_default() {
+            if crate::parsing::pyrun::issubclass(key, &class) {
+                for f in items(&functions) {
+                    add(&mut found, f);
+                }
+            }
+        }
+        Obj::FrozenSet(Rc::new(found))
+    });
+    Obj::tuple(both.into())
+}
+
 fn literal(o: &Obj) -> Literal {
     match o {
         Obj::Inst(i) if i.is(LITERAL) => Literal {
@@ -325,6 +345,25 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             args.bind([], 0);
             i.set_base(set(vec![]));
             Obj::None
+        }
+        // (decorators)
+        (CLASS_FACT_REGISTRY, "register" | "multiregister") => {
+            let given = match name {
+                "register" => {
+                    let [class] = args.bind(["cls"], 1).map(required);
+                    ("cls", class)
+                }
+                _ => ("classes", Obj::tuple(std::mem::take(&mut args.pos))),
+            };
+            args.bind([], 0);
+            let captured = [given, ("self", Obj::Inst(i.clone()))];
+            crate::parsing::pyrun::inner(
+                "sympy.assumptions.sathandlers",
+                &format!("ClassFactRegistry.{name}.<locals>._"),
+                0,
+                captured.map(|(k, v)| (k.to_string(), v)).into(),
+            )
+            .expect("one of them")
         }
         _ => return None,
     })

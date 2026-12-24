@@ -277,6 +277,28 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     let adds: Option<(bool, &[&str])> = match e.target {
         "sympy.core.expr.Expr" => Some((true, &[])),
         "sympy.core.function.Application" => Some((false, &["_nargs", "eval"])),
+        "sympy.assumptions.assume.Predicate" => Some((
+            false,
+            &[
+                "__and__",
+                "__call__",
+                "__invert__",
+                "__lshift__",
+                "__or__",
+                "__rshift__",
+                "__xor__",
+                "_eval_refine",
+                "as_set",
+                "binary_symbols",
+                "equals",
+                "eval",
+                "handler",
+                "name",
+                "register",
+                "register_many",
+                "to_nnf",
+            ],
+        )),
         "sympy.core.function.Function" => Some((
             true,
             &[
@@ -445,6 +467,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             Found::Outside(_) if name == "__class__" => class,
             Found::Outside(_) if name == "args" && c.is_basic() => i.base(),
             Found::Outside(_) if name == "func" && c.is_basic() => class,
+            Found::Outside(b) if let Some(v) = derived::attribute(&c, &b, name) => v,
             Found::Outside(b) => match super::nodes::node(o) {
                 Some(e) => eval::getattr(&Obj::Expr(e), name),
                 None => not_ported(format!(
