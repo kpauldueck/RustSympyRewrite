@@ -1010,7 +1010,10 @@ def _namespace():
     ns.update(Wild=wild, Tuple=lambda *args, new=ns["Tuple"]: new(*map(_undot, args)))
     for cls in (sp.MutableDenseMatrix, sp.ImmutableDenseMatrix,
                 sp.MutableSparseMatrix, sp.ImmutableSparseMatrix):
-        ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
+        ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, (
+            # (from a list, SparseMatrix takes a matrix as a block)
+            lambda i, j: flat[int(i * c + j)])
+            if any(isinstance(x, sp.MatrixBase) for x in flat) else list(flat))
     for name in ("ImmutableDenseNDimArray", "MutableDenseNDimArray",
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = nd_array(getattr(sp, name))
