@@ -16,6 +16,7 @@ import os
 import re
 import signal
 import sys
+from itertools import chain
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "suite"))
@@ -46,6 +47,15 @@ def equations():
     if not BUDGET:
         seen = [(eq, func) for eq, func in seen if sp.count_ops(eq) <= 40][::7]
     return seen
+
+
+def float_equations():
+    """The exponent (1 - c4)/2 of 2nd_linear_bessel as a Float."""
+    x, f = sp.Symbol("x"), sp.Function("f")
+    for eq in (x**2*f(x).diff(x, 2) + 0.5*x*f(x).diff(x) + (x**2 - 1)*f(x),
+               x**2*f(x).diff(x, 2) + 1.7*x*f(x).diff(x) + (4*x**2 - 9)*f(x),
+               x**2*f(x).diff(x, 2) + x*f(x).diff(x) + (x**2 - 0.25)*f(x)):
+        yield eq, f(x), ("2nd_linear_bessel",)
 
 
 def numbered(text):
@@ -119,8 +129,8 @@ def bessel_vectors():
 def main():
     signal.signal(signal.SIGALRM, alarm)
     vectors = list(bessel_vectors())
-    for eq, func in equations():
-        for hint in single.solver_map:
+    for eq, func, hints in chain(((*e, single.solver_map) for e in equations()), float_equations()):
+        for hint in hints:
             for solve in (False, True):
                 if not BUDGET and hint in (NO_SOLUTION if solve else SLOW):
                     continue

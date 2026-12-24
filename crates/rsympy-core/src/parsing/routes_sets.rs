@@ -115,7 +115,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 && !matches!(one, Obj::Expr(e) if e.is_a(Tag::Set))
                 && !matches!(one, Obj::Set(_))
             {
-                not_ported("ProductSet of one iterable");
+                // (deprecated) ProductSet(iterable)
+                let Obj::Iter(_) = one else {
+                    not_ported("ProductSet of one iterable");
+                };
+                crate::ctx::warn_deprecated();
+                args.pos = super::dispatch::iterate(one);
             }
             sets::product_set(args.sympify())
         }
@@ -150,7 +155,8 @@ fn as_lambda(f: &Obj) -> Expr {
             Some(c) => FunctionClass::Defined(c),
             None => not_ported(format!("imageset of {}", e.target)),
         },
-        _ => not_ported("imageset of a Python function"),
+        Obj::Lambda(g) => return python_lambda(f, &g.parameters()),
+        _ => not_ported("imageset of a Python object"),
     };
     let counts: Vec<usize> = (0..8).filter(|&n| class.head().valid_nargs(n)).collect();
     // (x is a name that f(Dummy()) does not have)
@@ -168,6 +174,26 @@ fn as_lambda(f: &Obj) -> Expr {
     let variables: Vec<Expr> = names.iter().map(|n| symbol::symbol(n)).collect();
     let value = class.call(variables.clone());
     lambda::lambda(&crate::containers::tuple(variables), &value)
+}
+
+/// `Lambda` of a Python function with these parameters.
+fn python_lambda(f: &Obj, parameters: &[String]) -> Expr {
+    let call = |v: Vec<Expr>| {
+        let v = v.into_iter().map(Obj::Expr).collect();
+        sympify_strict(&crate::parsing::eval::call(f, v, vec![]))
+    };
+    let value = call(
+        parameters
+            .iter()
+            .map(|_| symbol::dummy(None, &[]))
+            .collect(),
+    );
+    let variables: Vec<Expr> = parameters
+        .iter()
+        .map(|n| symbol::uniquely_named_symbol(n, &value))
+        .collect();
+    let body = call(variables.clone());
+    lambda::lambda(&crate::containers::tuple(variables), &body)
 }
 
 /// The methods of [`call_method`].

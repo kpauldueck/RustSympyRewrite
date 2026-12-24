@@ -14,8 +14,8 @@ use rsympy_num::Int;
 
 use super::ode::{expand, get_o, items, remove_o};
 use crate::deutils::{
-    _preprocess, applied_undefs, applied_undefs_of, derivatives, doit, expr_arg, ode_order,
-    optional_expr,
+    _preprocess, applied_undefs, applied_undefs_of, checked_equation_arg, derivatives, doit,
+    expr_arg, ode_order, optional_expr,
 };
 use crate::need::{self, SolveFlags};
 
@@ -485,7 +485,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             if items(&ode).is_some() {
                 return Ok(system_route(&ode, &sol, func));
             }
-            let ode = expr_arg(Some(ode), name);
+            let ode = checked_equation_arg(Some(ode), name);
             let func = optional_expr(func);
             let order = match order {
                 None => None,

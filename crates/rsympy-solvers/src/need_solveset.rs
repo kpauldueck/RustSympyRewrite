@@ -8,7 +8,7 @@ use rsympy_core::ops;
 use rsympy_core::parsing::eval::sympify_expr;
 use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::polys::constructor::construct_domain;
-use rsympy_core::polys::domains::{ex_domain, to_sympy};
+use rsympy_core::polys::domains::to_sympy;
 use rsympy_core::polys::options::{Extension, Options};
 use rsympy_core::polys::poly::Poly as CorePoly;
 use rsympy_core::polys::solvers::{self as lin, Row};
@@ -374,31 +374,7 @@ pub(crate) fn linsolve_sparse(
 
 /// `solve_lin_sys(*sympy_eqs_to_ring(eqs, symbols), _raw=False)`
 pub(crate) fn solve_lin_sys(eqs: &[Expr], symbols: &[Expr]) -> Option<PyDict<Expr, Expr>> {
-    // sympy_eqs_to_ring(eqs, symbols)
-    let opt = Options {
-        field: Some(true),
-        extension: Some(Extension::True),
-        ..Options::with_gens(symbols)
-    };
-    let (ring, eqs, _) = match catch(|| polytools::sring(eqs, &opt)) {
-        Ok(v) => v,
-        // https://github.com/sympy/sympy/issues/18874
-        Err(e) if e.kind.is_subclass_of(ErrorKind::NotInvertible) => {
-            let opt = Options {
-                domain: Some(ex_domain()),
-                ..Options::with_gens(symbols)
-            };
-            polytools::sring(eqs, &opt)
-        }
-        Err(e) => rsympy_core::error::reraise(e),
-    };
-    let found = lin::solve_lin_sys(&eqs, &ring)?;
-    let value = |v| match v {
-        lin::Value::Ground(c) => to_sympy(&ring.domain, &c),
-        lin::Value::Poly(p) => rsympy_core::polys::domains::poly_as_expr(&p, None),
-    };
-    let pairs = found.into_iter();
-    Some(pairs.map(|(i, v)| (symbols[i].clone(), value(v))).collect())
+    crate::need_solve::solvers::solve_lin_sys_exprs(eqs, symbols)
 }
 
 /// A dense matrix with `cols` columns, given by its rows, as the

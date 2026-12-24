@@ -7,8 +7,7 @@
 
 use super::arith::{quadratic_roots, rational_coeffs};
 use super::{
-    as_relational, complement, finite_set, intersection, interval_with, reals, union,
-    universal_set, whole_interval,
+    as_relational, complement, finite_set, intersection, interval_with, reals, union, universal_set,
 };
 use crate::basic::{Pattern, SubsArgs, atoms, subs};
 use crate::calculus::util::periodicity;
@@ -145,11 +144,10 @@ fn relational(e: &Expr, gen_: &Expr) -> Expr {
     }
     let (a, b) = (lhs(&expr), rhs(&expr));
     if is_oo(&a) || is_oo(&b) {
-        return match expr.cls() {
-            C::Equality => s::empty_set(),
-            C::Unequality => reals(),
-            _ => whole_interval(),
-        };
+        // (which set stands for all the numbers, and whether a relation
+        // that no finite number fulfils is false, hangs on what the
+        // difference simplifies to)
+        return other_relational(e, gen_);
     }
     let diff = ops::sub(&a, &b);
     let zero = s::zero();

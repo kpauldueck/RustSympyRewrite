@@ -1,6 +1,6 @@
 //! `DiophantineEquationType` and its subclasses.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ops::ControlFlow;
 use std::rc::Rc;
 
@@ -29,6 +29,38 @@ use super::{
     diop_solve, diophantine, expand_force, integer_roots, integer_symbols, is_solution_quad,
     mexpand, total_degree,
 };
+
+thread_local! {
+    static SOLVE_LEVELS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// One level of `solve` calling itself with the variables interchanged, to
+/// have a coefficient that isn't zero in front. When they all are (for
+/// `x/y - 3`, whose terms no solver looks for), SymPy goes on until Python
+/// gives up with a RecursionError; else a few levels are enough.
+struct SolveLevel;
+
+impl SolveLevel {
+    const LIMIT: u32 = 40;
+
+    fn enter() -> SolveLevel {
+        let level = SOLVE_LEVELS.get() + 1;
+        if level > Self::LIMIT {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        SOLVE_LEVELS.set(level);
+        SolveLevel
+    }
+}
+
+impl Drop for SolveLevel {
+    fn drop(&mut self) {
+        SOLVE_LEVELS.set(SOLVE_LEVELS.get() - 1);
+    }
+}
 
 /// The classes, in the order of `all_diop_classes`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -337,6 +369,7 @@ impl Equation {
 
     /// `self.solve(parameters, limit)`
     pub fn solve(&self, parameters: Option<Obj>, limit: Option<V>) -> Rc<SolutionSet> {
+        let _level = SolveLevel::enter();
         Rc::new(match self.kind {
             Kind::Univariate => self.solve_univariate(parameters),
             Kind::Linear => self.solve_linear(parameters),

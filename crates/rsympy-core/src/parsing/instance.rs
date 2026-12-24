@@ -595,7 +595,7 @@ fn write_dict(out: &mut String, items: &[(Obj, Obj)]) {
     out.push('}');
 }
 
-fn write(out: &mut String, o: &Obj) {
+pub(crate) fn write(out: &mut String, o: &Obj) {
     match o {
         Obj::None => out.push_str("None"),
         Obj::Bool(b) => out.push_str(if *b { "True" } else { "False" }),

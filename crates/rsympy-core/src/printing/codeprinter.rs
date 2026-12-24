@@ -901,7 +901,9 @@ impl CodePrinter {
             let (f, _) = self.choose(&known, e.args());
             return format!("{f}({})", self.stringify(e.args()));
         }
-        // (an `implemented_function`'s `_imp_` would be inlined here)
+        if let Some(new) = inlined(e) {
+            return self.print(&new);
+        }
         if let Some(new) = self.rewritten(e) {
             return format!("({})", self.print(&new));
         }
@@ -1312,6 +1314,15 @@ impl Fraction {
             }
         }
         b_str
+    }
+}
+
+/// What an `implemented_function`'s `Lambda` gives for the args of `e`.
+pub(super) fn inlined(e: &Expr) -> Option<Expr> {
+    let f = e.undef_data()?.implementation.as_ref()?;
+    match f.inlined(e.args())? {
+        Py::Expr(e) => Some(e),
+        _ => not_ported("printing a Python object inline"),
     }
 }
 

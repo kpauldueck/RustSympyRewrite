@@ -1353,7 +1353,7 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 }
 
 /// `a is b`, where that can be told.
-pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
+pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
@@ -1373,6 +1373,11 @@ pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::UndefFunction(x), Obj::UndefFunction(y)) if x == y => {
+            std::sync::Arc::ptr_eq(x, y)
+                || not_ported("whether two equal functions are the same object")
+        }
         (Obj::Int(x), Obj::Int(y)) if x != y => false,
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
         (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
