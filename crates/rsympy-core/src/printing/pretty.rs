@@ -266,9 +266,8 @@ impl PrettyPrinter {
             return p;
         }
         match PRETTY_PRINT[e.cls() as usize] {
-            "_print_Symbol" | "_print_RandomSymbol" => {
-                Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false))
-            }
+            "_print_RandomSymbol" => Pict::from(sym.pretty_symbol(&super::str_of(e.arg(0)), false)),
+            "_print_Symbol" => Pict::from(sym.pretty_symbol(e.name().expect("a Symbol"), false)),
             "_print_Float" => {
                 // we will use StrPrinter's Float printer, but we need to
                 // handle the full_prec ourselves, according to the
@@ -619,7 +618,30 @@ impl PrettyPrinter {
                     let columns = a.iter().enumerate().map(column);
                     return columns.reduce(row).unwrap_or(Pict::from("")).parens(sym);
                 }
-                self.pretty_cycle(a)
+                // self._print_Cycle(Cycle(expr)): nothing is left of an identity
+                match crate::combinatorics::perm::cyclic_form(a).is_empty() {
+                    true => Pict::from("").parens(sym),
+                    false => self.pretty_cycle(a),
+                }
+            }
+            // sympy.stats
+            "_print_Expectation" => {
+                let func = Pict::from(self.sym.pretty_symbol("E", false));
+                let args = self.print_seq(exprs(e.args()), &SEQ);
+                self.application(func, args.brackets(self.sym, "[", "]", true))
+            }
+            "_print_Variance" => self.print_named(e, "Var"),
+            "_print_Covariance" => self.print_named(e, "Cov"),
+            "_print_Probability" => self.print_named(e, "P"),
+            "_print_RandomDomain" => {
+                Pict::from("Domain: ").right(self.print(&crate::stats::rv::as_boolean(e)))
+            }
+            "_print_ElementwiseApplyFunction" => {
+                let func = self.print(e.arg(0)).parens(self.sym);
+                let ring = if self.unicode() { "\u{02f3}" } else { "." };
+                let func = Pict::next(vec![func, Pict::from(ring)]);
+                let args = self.print_seq(exprs(&e.args()[1..]), &SEQ).parens(self.sym);
+                self.application(func, args)
             }
             m => self
                 .matrix_method(m, e)

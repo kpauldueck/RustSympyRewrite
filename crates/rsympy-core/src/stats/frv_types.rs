@@ -205,7 +205,15 @@ pub(crate) fn set_items(d: &Expr) -> Vec<Expr> {
         C::DieDistribution | C::IdealSolitonDistribution | C::RobustSolitonDistribution => {
             range_to(1, d.arg(0))
         }
-        C::BernoulliDistribution => sets::unique([d.arg(1).clone(), d.arg(2).clone()]),
+        C::BernoulliDistribution => {
+            let mut v = sets::unique([d.arg(1).clone(), d.arg(2).clone()]);
+            // (a Python set of two small ints has them by their last bits)
+            let slot = |e: &Expr| e.as_int().and_then(Int::as_i64).filter(|i| *i >= 0);
+            if v.iter().all(|e| slot(e).is_some()) {
+                v.sort_by_key(|e| slot(e).map(|i| i % 8));
+            }
+            v
+        }
         C::BinomialDistribution => match dict(d) {
             Answer::Dict(v) => v.keys().cloned().collect(),
             _ => unreachable!("the size is known"),
@@ -223,7 +231,7 @@ pub(crate) fn set_items(d: &Expr) -> Vec<Expr> {
             };
             range(start, &n.min(m))
         }
-        C::RademacherDistribution => vec![int(-1), int(1)],
+        C::RademacherDistribution => vec![int(1), int(-1)],
         _ => raise(ErrorKind::NotImplementedError, ""),
     }
 }

@@ -12,7 +12,7 @@ use crate::functions::chebyshev::chebyshevt;
 use crate::rewrite::rewrite;
 
 /// `migcdex(*x)`: the extended gcd of several integers.
-fn migcdex(x: &[Int]) -> (Vec<Int>, Int) {
+pub fn migcdex(x: &[Int]) -> (Vec<Int>, Int) {
     match x {
         [] => (Vec::new(), Int::ZERO),
         [a] => (vec![Int::ONE], a.clone()),
@@ -32,7 +32,7 @@ fn migcdex(x: &[Int]) -> (Vec<Int>, Int) {
 
 /// `ipartfrac(*denoms)`: the numerators of the partial fractions of
 /// `1/prod(denoms)`.
-fn ipartfrac(denoms: &[Int]) -> Vec<Int> {
+pub fn ipartfrac(denoms: &[Int]) -> Vec<Int> {
     let denom = denoms.iter().fold(Int::ONE, |a, b| &a * b);
     let a: Vec<Int> = denoms
         .iter()

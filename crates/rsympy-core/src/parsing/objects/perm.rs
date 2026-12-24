@@ -9,6 +9,7 @@ use crate::generated::ClassId as C;
 use crate::numbers;
 
 use super::super::calls;
+use super::super::dispatch;
 use super::super::eval::{Args, index, sympify_strict, type_error};
 use super::super::routes::{as_int, expr, given};
 use super::*;
@@ -494,7 +495,7 @@ fn static_method(name: &str, args: &mut Args) -> Option<Obj> {
             let mut order: Vec<usize> = (0..i.len()).collect();
             // (equal items go by their places, which are in order)
             crate::compare::py_sort_by(&mut order, |&a, &b| {
-                super::super::dispatch::binary("<", &keys[a], &keys[b]).truthy()
+                dispatch::binary("<", &keys[a], &keys[b]).truthy()
             });
             af_obj(pm::invert(&order))
         }
@@ -639,7 +640,21 @@ pub(super) fn perm_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             af_obj(pm::resize(a, whole(n)))
         }
         "get_precedence_matrix" | "get_adjacency_matrix" => {
-            not_ported("matrices from permutations")
+            // zeros(self.size), then a one for each pair in order
+            let mut m = vec![vec![Obj::Int(Int::ZERO); a.len()]; a.len()];
+            for i in 0..a.len() {
+                let last = if name == "get_adjacency_matrix" {
+                    i + 1
+                } else {
+                    a.len() - 1
+                };
+                for j in (i + 1)..=last.min(a.len() - 1) {
+                    m[a[i]][a[j]] = Obj::Int(Int::ONE);
+                }
+            }
+            let rows = Obj::list(m.into_iter().map(Obj::list).collect());
+            let class = "sympy.matrices.dense.MutableDenseMatrix";
+            dispatch::call(&dispatch::object(class, true), vec![rows], vec![])
         }
         _ => {
             if !calls::has_method(name) {

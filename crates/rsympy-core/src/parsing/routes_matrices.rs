@@ -659,6 +659,25 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     Ok(match name {
         // Basic's and Expr's, which look at what these are made of
         "doit" | "has" | "could_extract_minus_sign" | "diff" => return Err(args),
+        "structurally_equal" if mex::is_block(e) => {
+            let o = other(args);
+            Obj::Bool(mex::is_block(&o) && blockmatrix::structurally_equal(e, &o))
+        }
+        "has_matching_shape" | "structurally_equal" => {
+            let o = other(args);
+            // the columns of one are the rows of the other, or both are alike
+            let matching = name == "has_matching_shape";
+            let fits = |a: &Expr, b: &Expr| {
+                let (a, b) = (mex::shape(a), mex::shape(b));
+                if matching { a.1 == b.0 } else { a == b }
+            };
+            Obj::Bool(
+                o.is_cls(C::KroneckerProduct)
+                    && fits(e, &o)
+                    && e.args().len() == o.args().len()
+                    && e.args().iter().zip(o.args()).all(|(a, b)| fits(a, b)),
+            )
+        }
         "_normalize" => {
             plain(args);
             expr(others::trace_normalize(e))
@@ -776,10 +795,6 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "applyfunc" => {
             let [f] = args.bind(["func"], 1);
             expr(applyfunc(&f.expect("a function"), e))
-        }
-        "structurally_equal" | "has_matching_shape" => {
-            other(args);
-            not_ported(format!("the method {name}"))
         }
         "get_diag_blocks" => {
             plain(args);

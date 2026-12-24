@@ -988,16 +988,6 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         };
     }
     if let Obj::Inst(i) = o
-        && i.is(small::PARTITION)
-    {
-        let parts = items(&i.base());
-        let parts: Vec<String> = parts
-            .iter()
-            .map(|x| super::eval::sympify_expr(x).to_string())
-            .collect();
-        return format!("Partition({})", parts.join(", "));
-    }
-    if let Obj::Inst(i) = o
         && let Some(t) = logic::text(i).or_else(|| crate::holonomic::text(i))
     {
         return t;

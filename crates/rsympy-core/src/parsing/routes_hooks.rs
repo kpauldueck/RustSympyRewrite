@@ -240,10 +240,11 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::KroneckerDelta, "killable_index") => return Some(expr(e.arg(1).clone())),
         _ => {}
     }
-    if name == "nargs" && e.is_a(Tag::Function) && !e.is_cls(C::WildFunction) {
+    if name == "nargs" && e.is_a(Tag::Function) {
         // Application.__new__
-        return Some(match crate::functions::head_of(e).instance_nargs() {
-            Nargs::Finite(v) if !v.is_empty() => {
+        let wild = e.is_cls(C::WildFunction);
+        return Some(match crate::functions::application::nargs_of(e) {
+            Nargs::Finite(v) if wild || !v.is_empty() => {
                 let counts = v.iter().map(|&n| Expr::integer(n));
                 expr(crate::sets::finite_set(counts.collect()))
             }

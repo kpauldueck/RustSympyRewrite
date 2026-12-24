@@ -62,7 +62,7 @@ pub fn fourier_sin_seq(func: &Expr, limits: &Expr, n: &Expr) -> Expr {
 
 /// `_process_limits(func, limits)`: `(x, start, stop)`, by default from
 /// `-pi` to `pi`.
-fn process_limits(func: &Expr, limits: Limits) -> Expr {
+pub fn process_limits(func: &Expr, limits: Limits) -> Expr {
     let find_x = || {
         let mut free = func.free_symbols();
         match free.len() {

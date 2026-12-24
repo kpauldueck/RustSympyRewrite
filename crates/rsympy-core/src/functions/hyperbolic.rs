@@ -93,7 +93,7 @@ fn coth(x: &Expr) -> Expr {
 
 /// `_peeloff_ipi(arg)`: `(rest, m)` with `arg = rest + m*I*pi`, `m` a
 /// Rational multiple of 1/2.
-fn peeloff_ipi(arg: &Expr) -> (Expr, Expr) {
+pub fn peeloff_ipi(arg: &Expr) -> (Expr, Expr) {
     let ipi = i_pi();
     let mut found = None;
     for a in arg.add_args() {

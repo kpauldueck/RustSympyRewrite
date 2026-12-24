@@ -663,23 +663,35 @@ pub fn pollard_rho_from(
 
 /// `pollard_pm1(n, B, a=2, retries=0, seed)`.
 pub fn pollard_pm1(nt: &mut NtCtx, n: &Int, b: &Int, seed: &Int) -> NtResult<Option<Int>> {
+    pollard_pm1_from(nt, n, b, Int::from(2), 0, seed)
+}
+
+/// `pollard_pm1(n, B, a, retries, seed)`.
+pub fn pollard_pm1_from(
+    nt: &mut NtCtx,
+    n: &Int,
+    b: &Int,
+    mut a: Int,
+    retries: i64,
+    seed: &Int,
+) -> NtResult<Option<Int>> {
     if *n < 4 || *b < 3 {
         return crate::external::value_err("pollard_pm1 should receive n > 3 and B > 2");
     }
     nt.rng.seed(&(seed + b));
-    let a = Int::from(2);
-    // retries = 0: one pass.
-    let mut am = a.clone();
-    for p in primerange(&Int::from(2), &(b + 1)) {
-        let e = log_base(b, &p) as u64;
-        am = am.pow_mod(&p.pow(e), n).expect("n > 0");
+    for _ in 0..=retries {
+        let mut am = a;
+        for p in primerange(&Int::from(2), &(b + 1)) {
+            let e = log_base(b, &p) as u64;
+            am = am.pow_mod(&p.pow(e), n).expect("n > 0");
+        }
+        let g = gcd(&(&am - 1), n);
+        if g > 1 && g < *n {
+            return Ok(Some(g));
+        }
+        // (SymPy draws a new `a` even if no retry follows)
+        a = (nt.rng.randint(&Int::from(2), &(n - 2))).unwrap_or(Int::from(2));
     }
-    let g = gcd(&(&am - 1), n);
-    if g > 1 && g < *n {
-        return Ok(Some(g));
-    }
-    // SymPy draws a new `a` here even though no retry follows.
-    let _ = nt.rng.randint(&Int::from(2), &(n - 2));
     Ok(None)
 }
 
