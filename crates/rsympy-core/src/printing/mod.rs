@@ -124,6 +124,10 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             None => Obj::Other(o.clone()),
         },
         Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
+        // (derived from a namedtuple)
+        Py::Inst(i) if i.path().starts_with("sympy.physics.mechanics.loads.") => {
+            Obj::Tuple(all(&crate::parsing::dispatch::iterate(o)))
+        }
         Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
         Py::Array(_)
         | Py::Domain(_)
@@ -133,10 +137,6 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         | Py::Elem(_)
         | Py::Dmp(_)
         | Py::Kind(_) => Obj::Other(o.clone()),
-        // (derived from a namedtuple)
-        Py::Inst(i) if i.path().starts_with("sympy.physics.mechanics.loads.") => {
-            Obj::Tuple(all(&crate::parsing::dispatch::iterate(o)))
-        }
         _ if handles(o).is_some()
             || python_class(o).is_some()
             || cycle_text(o).is_some()
