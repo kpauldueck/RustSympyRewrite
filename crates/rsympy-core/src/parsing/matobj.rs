@@ -2622,16 +2622,27 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 0,
             );
             let set = |o: &Option<Obj>| o.as_ref().is_some_and(Obj::truthy);
-            if set(&simplify) || incomplete.is_some() || rational.is_some() {
+            let known = |o: &Option<Obj>| matches!(o, None | Some(Obj::None | Obj::Bool(_)));
+            if !known(&simplify) || incomplete.is_some() || rational.is_some() {
                 not_ported("eigenvals with these arguments");
             }
+            let simplified = |e: &Expr| {
+                if set(&simplify) {
+                    crate::simplify::simplify(e)
+                } else {
+                    e.clone()
+                }
+            };
             if set(&list) {
-                return Obj::list(m.eigenvals_list().into_iter().map(Obj::Expr).collect());
+                let eigs = m.eigenvals_list();
+                return Obj::list(eigs.iter().map(|e| Obj::Expr(simplified(e))).collect());
             }
-            let items = m.eigenvals();
-            let items = items
-                .iter()
-                .map(|(k, n)| (Obj::Expr(k.clone()), Obj::Int((*n).into())));
+            let mut items: crate::py::PyDict<Expr, i64> = crate::py::PyDict::new();
+            for (k, n) in m.eigenvals().iter() {
+                items.insert(simplified(k), *n);
+            }
+            let items = items.iter();
+            let items = items.map(|(k, n)| (Obj::Expr(k.clone()), Obj::Int((*n).into())));
             Obj::dict(items.collect())
         }
         "eigenvects" => {
