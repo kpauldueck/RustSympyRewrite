@@ -201,6 +201,7 @@ pub fn reset() {
     crate::assume::clear_shared_nodes();
     crate::diffgeom::coords::reset();
     crate::basic::clear_subs_cache();
+    crate::derivative::clear_cache();
     crate::compare::clear_sort_keys();
     crate::functions::complexes::clear_parts();
     crate::functions::application::clear_eval_memo();
