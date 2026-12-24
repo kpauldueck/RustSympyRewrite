@@ -15,6 +15,7 @@ use crate::polys::domains::{self, from_sympy, to_sympy, unwrap_all, wrap_all};
 use crate::polys::options;
 
 use super::ast::Kind;
+use super::dispatch;
 use super::eval::{self, Args, index, py_eq, sympify_expr, type_error, type_name};
 use super::polyobj::{
     self, convert, elem, frac_elem, monom, monom_obj, own_domain, poly_elem, ring_index,
@@ -87,6 +88,11 @@ pub(super) fn items(o: &Obj) -> Option<Vec<Obj>> {
 }
 
 /// `PolyRing(symbols, domain, order)`.
+/// `PolyRing(symbols, domain)`.
+pub(super) fn ring_of(symbols: &Obj, domain: &Obj) -> Arc<PolyRing> {
+    new_ring(symbols, domain, None)
+}
+
 fn new_ring(symbols: &Obj, domain: &Obj, order: Option<Obj>) -> Arc<PolyRing> {
     let symbols = parse_symbols(symbols);
     let order = order.map_or(Order::Lex, |o| options::monomial_key(&o));
@@ -157,12 +163,19 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let gens = Obj::tuple(field_gens(&r));
             Obj::tuple(vec![Obj::Field(r), gens])
         }
+        "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression" => {
+            polyobj::call_domain(&domains::ex_domain(), &args.pos)
+        }
         "sympy.polys.fields.FracField" => Obj::Field(ring_args(args)),
         "sympy.polys.domains.finitefield.FiniteField"
         | "sympy.polys.domains.pythonfinitefield.PythonFiniteField" => {
             let [m, symmetric] = args.bind(["mod", "symmetric"], 1);
             let m = m.expect("required");
             let Some(n) = index(&m) else {
+                if matches!(m, Obj::Float(_)) {
+                    // (`ZZ.convert(2.1)` in the arithmetic's constructor)
+                    raise(ErrorKind::ValueError, "modulus must be an integer");
+                }
                 not_ported("a modulus that is no integer")
             };
             if !n.is_positive() {
@@ -355,6 +368,10 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             match (name, k) {
                 ("zero", _) => elem(k, k.zero()),
                 ("one", _) => elem(k, k.one()),
+                ("Expression", k) if k.is_ex() => dispatch::object(
+                    "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression",
+                    true,
+                ),
                 ("dom" | "domain", Dom::Alg(_)) => Obj::Domain(Dom::QQ),
                 ("dom" | "domain", _) if k.is_composite() || k.is_gaussian() => {
                     Obj::Domain(k.dom())
@@ -609,6 +626,12 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 };
                 return Obj::Bool(ops::le(&(diff / larger), &eps).truthy());
             }
+            if (k.is_rr() || k.is_cc())
+                && matches!((&a, &b), (Obj::Elem(x), Obj::Elem(y)) if x == y)
+                && given(tol.clone()).is_none_or(|t| matches!(t, Obj::Float(t) if t >= 0.0))
+            {
+                return Obj::Bool(true);
+            }
             if given(tol).is_some() || k.is_rr() || k.is_cc() {
                 not_ported("almosteq with a tolerance");
             }
@@ -651,6 +674,7 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                     type_name(one(pos))
                 ),
             ),
+            o if k.is_exraw() => polyobj::coercion_failed(k, o),
             o => not_ported(format!("from_sympy of a {}", type_name(o))),
         },
         "to_sympy" => Obj::Expr(to_sympy(k, &a())),

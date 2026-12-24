@@ -99,6 +99,7 @@ static AREAS: &[&Area] = &[
     &super::routes_modules::AREA,
     &super::routes_agca::AREA,
     &super::routes_polyrings::AREA,
+    &super::routes_puiseux::AREA,
     &super::routes_ring_series::AREA,
     &super::routes_subresultants::AREA,
     &super::pyrun::AREA,

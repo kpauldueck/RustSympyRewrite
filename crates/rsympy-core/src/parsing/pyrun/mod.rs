@@ -160,6 +160,8 @@ impl Native {
     pub const SPLIT: &'static str = "sympy.parsing.sympy_parser.split_symbols_custom";
     /// What it returned is `lambda A, b: Matrix.solve(A, b, method=...)`.
     pub const SOLVER: &'static str = "sympy.physics.mechanics.functions._parse_linear_solver";
+    /// What it returned sorts expressions as polynomials in the generators.
+    pub const MONOMIAL_KEY: &'static str = "sympy.polys.orderings.monomial_key";
     /// What it returned adds a function to the dispatcher.
     pub const REGISTER: &'static str = "sympy.multipledispatch.dispatcher.Dispatcher.register";
     pub const DISPATCH: &'static str = "sympy.multipledispatch.core.dispatch";
@@ -170,7 +172,7 @@ impl Native {
         &'static str,
         &'static str,
         &'static [&'static str],
-    ); 4] = [
+    ); 5] = [
         (
             "sympy.parsing.sympy_parser",
             Self::SPLIT,
@@ -182,6 +184,12 @@ impl Native {
             Self::SOLVER,
             "<lambda>",
             &["linear_solver"],
+        ),
+        (
+            "sympy.polys.orderings",
+            Self::MONOMIAL_KEY,
+            "_order",
+            &["gens", "order"],
         ),
         (
             "sympy.multipledispatch.dispatcher",

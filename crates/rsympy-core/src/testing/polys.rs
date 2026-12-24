@@ -92,6 +92,16 @@ impl Parser<'_> {
         self.pos = start;
         let o = match name.as_str() {
             "PolyRing_" => Obj::Ring(self.ring("PolyRing_")),
+            "PuiseuxRing_" => {
+                self.ident();
+                self.expect(b'(');
+                let symbols = wrap_all(&self.tuple_of(Self::expr));
+                self.expect(b',');
+                let domain = self.domain();
+                self.expect(b')');
+                let r = PolyRing::new(symbols, domain, Order::Lex);
+                crate::parsing::routes_puiseux::ring_obj(&r)
+            }
             "FracField_" => Obj::Field(self.ring("FracField_")),
             "DMP_" => {
                 self.ident();
@@ -478,6 +488,36 @@ fn write_ring(out: &mut String, name: &str, r: &PolyRing) {
     let _ = write!(out, ", 'sympy.{}')", r.order.name());
 }
 
+/// The text of the `PuiseuxRing` with these symbols and this domain.
+pub(crate) fn puiseux_ring_text(r: &PolyRing) -> String {
+    let mut out = "PuiseuxRing_(".to_string();
+    write_symbols(&mut out, r);
+    out.push_str(", ");
+    write_domain(&mut out, &r.domain);
+    out.push(')');
+    out
+}
+
+/// The text of a `PuiseuxPoly`.
+pub(crate) fn puiseux_text(p: &crate::polys::puiseux::PuiseuxPoly) -> String {
+    let ints = |m: &Option<Vec<i64>>| match m {
+        None => "None".to_string(),
+        Some(m) => {
+            let v: Vec<String> = m.iter().map(|e| format!("{e}, ")).collect();
+            format!("({})", v.concat())
+        }
+    };
+    let mut poly = String::new();
+    write_poly_elem(&mut poly, &p.poly);
+    format!(
+        "New_(1, 'sympy.polys.puiseux.PuiseuxPoly', None, {{'ring': {}, 'poly': {poly}, \
+         'monom': {}, 'ns': {}}})",
+        puiseux_ring_text(p.ring()),
+        ints(&p.monom),
+        ints(&p.ns),
+    )
+}
+
 fn write_domain(out: &mut String, k: &Dom) {
     match k {
         Dom::ZZ => out.push_str("ZZ"),
@@ -795,6 +835,7 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
         }
         Obj::Py(p)
             if domainmatrix::is_ours(o)
+                || crate::parsing::routes_puiseux::is_ours(o)
                 || [numberfields::ANP, routes_agca::DMF].contains(&p.class()) =>
         {
             out = p.text();

@@ -1520,7 +1520,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&crate::printing::matrix_str(&m)));
             }
-            if let Some(text) = super::routes_agca::text(&o) {
+            if let Some(text) =
+                super::routes_puiseux::text(&o).or_else(|| super::routes_agca::text(&o))
+            {
                 return Ok(Obj::str(&text));
             }
             if super::objects::involved(&o) || super::objects::holds(&o) {

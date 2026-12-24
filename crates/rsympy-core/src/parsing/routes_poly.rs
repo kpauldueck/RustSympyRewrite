@@ -634,7 +634,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let u = p.unify_expr(&g);
             pair(node(u.per(u.f.clone())), node(u.per(u.g.clone())))
         }
-        "_unify" => not_ported("Poly._unify"),
+        "_unify" => {
+            p.unify_expr(&sympify_expr(one()));
+            not_ported("the functions that Poly._unify returns")
+        }
         "exclude" => node(p.exclude()),
         "ltrim" => node(p.ltrim(level(p, one()))),
         "has_only_gens" => Obj::Bool(p.has_only_gens(&exprs(pos))),

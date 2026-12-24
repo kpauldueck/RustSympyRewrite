@@ -44,7 +44,7 @@ fn int(i: i64) -> Obj {
 }
 
 /// What a generator function yields.
-fn generator(items: Vec<Obj>) -> Obj {
+pub(super) fn generator(items: Vec<Obj>) -> Obj {
     Obj::Iter(Rc::new(PyIter::new(items.into_iter())))
 }
 

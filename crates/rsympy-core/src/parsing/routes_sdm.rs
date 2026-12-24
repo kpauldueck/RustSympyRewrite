@@ -12,6 +12,7 @@ use super::eval::{self, Args, sympify_expr, type_error, type_name};
 use super::instance::Instance;
 use super::polyobj::{convert, elem, monom_obj, own_domain};
 use super::pyobj::Obj;
+use super::pyrun::Native;
 use super::routes::{flag, given};
 use super::routes_domains::items;
 use super::routes_poly::{int, small};
@@ -144,7 +145,7 @@ fn key(o: &Obj, m: &Obj) -> Obj {
                     key(o, &Obj::tuple(m))
                 }
                 Obj::None => type_error("'NoneType' object is not callable"),
-                _ => not_ported("a ProductOrder with this callable"),
+                l => key(o, &eval::call(l, vec![m.clone()], vec![])),
             };
             Obj::tuple(pairs(&what).iter().map(part).collect())
         }
@@ -232,10 +233,10 @@ pub(super) fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
             ),
         );
     }
-    if gens.is_some() {
-        not_ported("monomial_key with generators, which is a function");
+    match gens {
+        Some(gens) => Native::returned(Native::MONOMIAL_KEY, vec![gens, o]),
+        None => o,
     }
-    o
 }
 
 /// The [`Instance`] of an order that SymPy has no name for.

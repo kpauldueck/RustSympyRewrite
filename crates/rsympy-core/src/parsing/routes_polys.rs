@@ -935,8 +935,13 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 ..RootsOptions::default()
             };
             o.filter = filter(args.take("filter"));
-            if given(args.take("predicate")).is_some() {
-                not_ported("roots with a predicate");
+            let predicate = given(args.take("predicate"));
+            let holds = |r: &Expr| {
+                let f = predicate.as_ref().expect("given");
+                super::eval::call(f, vec![Obj::Expr(r.clone())], vec![]).truthy()
+            };
+            if predicate.is_some() {
+                o.predicate = Some(&holds);
             }
             let [f, gens @ ..] = args.pos.as_slice() else {
                 type_error("roots() missing 1 required positional argument: 'f'");
@@ -1125,8 +1130,11 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
         "polyclasses.DMP" | "polyclasses.DMP_Python" => rp::dmp_new(args),
         "orderings.monomial_key" => {
             let [order, gens] = args.bind(["order", "gens"], 0);
-            if given(gens).is_some() {
-                not_ported("monomial_key with generators");
+            if given(gens.clone()).is_some() {
+                return Err(Args::new(
+                    vec![order.unwrap_or(Obj::None), gens.expect("given")],
+                    vec![],
+                ));
             }
             Obj::Order(given(order).map_or(Order::Lex, |o| options::monomial_key(&o)))
         }

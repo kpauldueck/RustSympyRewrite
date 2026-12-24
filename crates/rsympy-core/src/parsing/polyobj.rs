@@ -131,7 +131,7 @@ fn precision(k: &Dom) -> i64 {
     }
 }
 
-fn coercion_failed(k: &Dom, o: &Obj) -> ! {
+pub(super) fn coercion_failed(k: &Dom, o: &Obj) -> ! {
     raise(
         ErrorKind::CoercionFailed,
         format!(
@@ -146,6 +146,10 @@ fn coercion_failed(k: &Dom, o: &Obj) -> ! {
 pub(crate) fn convert(k: &Dom, o: &Obj) -> El {
     if k.is_ext() {
         return super::routes_agca::ext_convert(k, o);
+    }
+    if matches!(o, Obj::Float(x) if !x.is_finite()) {
+        // _not_a_coeff
+        coercion_failed(k, o);
     }
     if let Obj::Expr(e) = o {
         if let Some(p) = Poly::of(e)

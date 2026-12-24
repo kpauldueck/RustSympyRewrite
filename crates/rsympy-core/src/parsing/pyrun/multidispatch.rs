@@ -35,8 +35,17 @@ thread_local! {
     static RESOLVE: Cell<bool> = const { Cell::new(true) };
     /// The dispatchers that wait for it.
     static UNRESOLVED: RefCell<Vec<Rc<Instance>>> = const { RefCell::new(Vec::new()) };
-    /// `sympy.multipledispatch.core.global_namespace`.
-    static NAMESPACE: Obj = Obj::dict(vec![]);
+    /// `sympy.multipledispatch.core.global_namespace`, with what importing
+    /// SymPy leaves in it.
+    static NAMESPACE: Obj = Obj::dict(
+        [
+            ("_eval_is_ge", "sympy.tensor.indexed._eval_is_ge"),
+            ("_eval_is_eq", "sympy.sets._eval_is_eq"),
+            ("_eval_is_le", "sympy.calculus.accumulationbounds._eval_is_le"),
+        ]
+        .map(|(k, v)| (Obj::str(k), dispatch::object(v, false)))
+        .to_vec(),
+    );
 }
 
 type Signature = Vec<Obj>;
@@ -321,6 +330,9 @@ pub(super) fn decorate(n: &Native, f: Obj) -> Obj {
                 dict_set(namespace, &name, d.clone());
                 d
             });
+            if dispatcher(&d).is_none() {
+                not_ported(format!("a new case of SymPy's {}", function.name));
+            }
             let on = vec![("on_ambiguity".into(), callback.clone())];
             dispatch::method(&d, "add", vec![types.clone(), f.clone()], on);
             d
