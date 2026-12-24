@@ -354,6 +354,22 @@ impl<T: Names> Evaluator<'_, T> {
                 }
                 not_ported(format!("set.{name}() here"));
             }
+            // printer.reserved_words.add(...)
+            if place.kind == Kind::Attribute
+                && place.get("attr").str() == Some("reserved_words")
+                && matches!(name.as_str(), "add" | "update")
+                && place.child("value").borrow().kind == Kind::Name
+                && let Obj::Printer(p) = self.eval(&place.child("value"))
+            {
+                let (all, answer) = change_set(items, name, &args);
+                let words = all.iter().filter(|w| !items.iter().any(|x| py_eq(x, w)));
+                let words = words.map(|w| match w {
+                    Obj::Str(w) => w.to_string(),
+                    _ => not_ported("a reserved word that is no string"),
+                });
+                p.reserved.borrow_mut().extend(words);
+                return answer;
+            }
         }
         if let [Obj::Str(source)] = args.as_slice()
             && kwargs.is_empty()
@@ -1438,6 +1454,13 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         (Obj::Method(x), Obj::Method(y))
             if x.1 == y.1
                 && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g)) if std::rc::Rc::ptr_eq(f, g)) =>
+        {
+            true
+        }
+        // the functions of classes, `Matrix.det`
+        (Obj::Method(x), Obj::Method(y))
+            if x.1 == y.1
+                && matches!((&x.0, &y.0), (Obj::Entry(f), Obj::Entry(g)) if f.target == g.target) =>
         {
             true
         }

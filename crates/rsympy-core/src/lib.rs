@@ -168,6 +168,7 @@ pub mod unify;
 pub mod univariate;
 pub mod utilities;
 pub mod vector;
+pub mod warnings;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};
 pub use expr::Expr;

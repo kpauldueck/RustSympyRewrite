@@ -628,6 +628,16 @@ pub(crate) fn text_value(e: &Expr, name: &str) -> &'static str {
     }
 }
 
+/// `gate_name` or `gate_name_latex` of a gate, which Python code's classes
+/// define too.
+pub(crate) fn gate_text(e: &Expr, name: &str) -> String {
+    match class_nodes::own(e, name) {
+        Some(Obj::Str(s)) => s.to_string(),
+        Some(o) => not_ported(format!("a gate whose {name} is a {}", type_name(&o))),
+        None => text_value(e, name).to_string(),
+    }
+}
+
 /// The printer's method `name` if the package defines it for `e`.
 fn printed(e: &Expr, name: &str, p: Printer) -> Option<String> {
     (is_quantum(e) && lookup(e.cls(), name).is_some()).then(|| print(e, name, &p))

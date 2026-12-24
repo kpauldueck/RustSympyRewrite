@@ -619,6 +619,10 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
 /// The functions of `builtins` that look at the object itself get it; the
 /// functions of SymPy get the node.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    let args = match super::warns::call(target, args) {
+        Err(args) => args,
+        done => return done,
+    };
     if target == "sympy.assumptions.ask.register_handler" {
         return Ok(register_handler(&args));
     }

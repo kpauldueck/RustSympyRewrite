@@ -713,8 +713,12 @@ pub fn do_poly_distance(e1: &Expr, e2: &Expr) -> Expr {
     let e1_max_radius = max_radius(e1, &e1_center);
     let e2_max_radius = max_radius(e2, &e2_center);
     let center_dist = point::distance(&e1_center, &e2_center);
-    // (a warning if they may intersect)
-    let _ = le(&center_dist, &(e1_max_radius + e2_max_radius));
+    if le(&center_dist, &(e1_max_radius + e2_max_radius)) {
+        crate::warnings::warn(
+            ErrorKind::UserWarning,
+            "Polygons may intersect producing erroneous output",
+        );
+    }
 
     // Find the upper rightmost vertex of e1 and the lowest leftmost vertex of e2
     let extreme = |e: &Expr, start: Expr, beyond: fn(&Expr, &Expr) -> bool| {

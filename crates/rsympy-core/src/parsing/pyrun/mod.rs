@@ -22,6 +22,7 @@ mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
 mod values;
+pub(super) mod warns;
 
 pub(crate) use classes::singleton;
 pub(crate) use multidispatch::own_case;
@@ -1859,7 +1860,8 @@ impl Code {
         let first = first.borrow();
         let call = first.child("context_expr");
         let call = call.borrow();
-        if first.get("optional_vars").node().is_some() || call.kind != Kind::Call {
+        let name = first.get("optional_vars").node().cloned();
+        if call.kind != Kind::Call {
             not_ported("this with statement");
         }
         let manager = self.eval(&call.child("func"));
@@ -1873,8 +1875,26 @@ impl Code {
                 _ => args.push(self.eval(&a)),
             }
         }
+        let kw = call.children("keywords");
+        let kw = kw.iter().map(|k| {
+            let k = k.borrow();
+            let name = k.get("arg").str().map(String::from);
+            let name = name.unwrap_or_else(|| not_ported("this with statement"));
+            (name, self.eval(&k.child("value")))
+        });
+        let mut args = Args::new(args, kw.collect());
+        if let Some(m) = warns::Manager::new(manager.target, &mut args) {
+            if let Some(name) = name {
+                self.assign(&name, m.entered());
+            }
+            return m.run(|| self.with(rest, body));
+        }
+        if name.is_some() || !args.kw.is_empty() {
+            not_ported("this with statement");
+        }
+        let args = args.pos;
         let flag = || args.first().is_none_or(Obj::truthy);
-        let mut run = || self.with(rest, body);
+        let run = || self.with(rest, body);
         match manager.target {
             "sympy.assumptions.assume.assuming" => {
                 let facts = args.iter().map(eval::sympify_expr).collect();
@@ -1886,10 +1906,8 @@ impl Code {
             "sympy.matrices.utilities.dotprodsimp" => {
                 crate::matrices::simp::with_dotprodsimp(Some(flag()), run)
             }
-            // (rsympy has no warnings)
-            "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
             "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
-                Ok(_) => not_ported("sympy.testing.pytest.Failed"),
+                Ok(_) => raise(ErrorKind::Failed, "DID NOT RAISE"),
                 Err(e) if is_caught(&e, &args[0]) => Flow::Next,
                 Err(e) => reraise(e),
             },
@@ -1932,6 +1950,7 @@ impl Code {
                 ErrorKind::PrintMethodNotImplementedError => {
                     "sympy.printing.codeprinter.PrintMethodNotImplementedError".to_string()
                 }
+                ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
                 kind => format!("builtins.{}", kind.python_name()),
             };
             let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
@@ -1980,6 +1999,9 @@ fn raise_object(i: &Instance) -> ! {
 fn is_caught(e: &SympyError, class: &Obj) -> bool {
     if let Obj::Tuple(t) = class {
         return t.iter().any(|c| is_caught(e, c));
+    }
+    if matches!(class, Obj::Str(_) | Obj::Int(_)) {
+        type_error("catching classes that do not inherit from BaseException is not allowed");
     }
     if let Obj::Entry(c) = class
         && matches!(c.target, "builtins.Exception" | "builtins.BaseException")

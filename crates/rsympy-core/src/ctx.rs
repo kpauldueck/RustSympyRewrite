@@ -163,12 +163,17 @@ pub fn perm_cyclic(setting: bool) -> bool {
 /// `sympy_deprecation_warning(...)`: only that there was one is kept.
 pub fn warn_deprecated() {
     WARNED.with(|w| w.set(true));
+    crate::warnings::give(crate::warnings::Warning {
+        category: crate::error::ErrorKind::SymPyDeprecationWarning,
+        message: None,
+        of_user: true,
+    });
 }
 
 /// Runs `f`, which stands for no Python call: its warnings do not count.
 pub fn without_warnings<T>(f: impl FnOnce() -> T) -> T {
     let before = warned();
-    let answer = f();
+    let answer = crate::warnings::muted(f);
     WARNED.with(|w| w.set(before));
     answer
 }
@@ -208,6 +213,7 @@ pub fn reset() {
     EXP_IS_POW.with(|c| c.set(false));
     WARNED.with(|w| w.set(false));
     PRINT_CYCLIC.set(None);
+    crate::warnings::reset();
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();
     rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());

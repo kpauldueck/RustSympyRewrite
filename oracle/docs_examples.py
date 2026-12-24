@@ -76,7 +76,7 @@ def importable(module, name):
 
 
 # modules of Python's own whose functions rsympy may know
-MODULES = {"math", "cmath", "itertools", "functools", "operator"}
+MODULES = {"math", "cmath", "itertools", "functools", "operator", "warnings"}
 
 
 def described(o):
