@@ -78,15 +78,25 @@ pub struct StrPrinter {
     pub settings: StrSettings,
     /// Whether this is a `StrReprPrinter` (see [`sstrrepr`]).
     repr_strings: bool,
-    /// Whether Dummies print with their index (the `CustomStrPrinter` in
-    /// `Subs.__new__`).
-    dummy_index: bool,
+    /// How Dummies print, which SymPy's subclasses of `StrPrinter` change.
+    dummies: DummyStyle,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
     /// `_context['indent_level']`, which the nodes of `sympy.codegen` set.
     pub(crate) indent_level: Cell<i64>,
     /// The printer this is the `StrPrinter` part of: its methods come first.
     derived: Option<Weak<dyn Derived>>,
+}
+
+/// `_print_Dummy` of the printer.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum DummyStyle {
+    /// `_x`
+    Name,
+    /// `_x7`: the `CustomStrPrinter` in `Subs.__new__`.
+    Index,
+    /// `(x_7)`: `sympy.physics.secondquant.KeyPrinter`.
+    Key,
 }
 
 /// Restores `_print_level` when a `_print` call ends (the `finally:`).
@@ -104,10 +114,18 @@ impl StrPrinter {
         StrPrinter {
             settings,
             repr_strings: false,
-            dummy_index: false,
+            dummies: DummyStyle::Name,
             print_level: Cell::new(0),
             indent_level: Cell::new(0),
             derived: None,
+        }
+    }
+
+    /// `sympy.physics.secondquant.KeyPrinter()`.
+    pub(crate) fn key_printer() -> StrPrinter {
+        StrPrinter {
+            dummies: DummyStyle::Key,
+            ..StrPrinter::new(StrSettings::default())
         }
     }
 
@@ -245,8 +263,18 @@ impl StrPrinter {
 
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::sympystr(self, e)
+        {
+            return t;
+        }
         match self.derived() {
             Some(p) => p.dispatch(e),
+            None if e.info().area
+                && let Some(s) = crate::parsing::areas::sympystr(self, e) =>
+            {
+                s
+            }
             None => self.method(COMPARE_INFO[e.cls() as usize].str_print, e),
         }
     }
@@ -280,6 +308,10 @@ impl StrPrinter {
             ),
             "_print_Category" => {
                 format!("Category(\"{}\")", e.arg(0).name().expect("a Str"))
+            }
+            "_print_RandomSymbol" => self.print(e.arg(0)),
+            "_print_RandomDomain" => {
+                format!("Domain: {}", self.print(&crate::stats::rv::as_boolean(e)))
             }
             "_print_Dummy" => self.print_Dummy(e),
             "_print_Wild" => self.print_Wild(e),
@@ -325,7 +357,6 @@ impl StrPrinter {
             "_print_Order" => self.print_Order(e),
             "_print_Lambda" => self.print_Lambda(e),
             "_print_Ordinal" => crate::sets::ordinals::text(e),
-            "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Interval" => self.print_Interval(e),
             "_print_AccumulationBounds" => {
                 format!(
@@ -337,6 +368,7 @@ impl StrPrinter {
             "_print_FiniteSet" => self.print_FiniteSet(e),
             "_print_EmptySet"
             | "_print_UniversalSet"
+            | "_print_EmptySequence"
             | "_print_Naturals"
             | "_print_Naturals0"
             | "_print_Integers"
@@ -368,8 +400,21 @@ impl StrPrinter {
                     format!("d({})", self.print(field))
                 }
             }
+            "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
+            "_print_GroebnerBasis" => self.print_GroebnerBasis(e),
+            "_print_ComplexRootOf" => {
+                let f = self.print_Add(e.arg(0), Some("lex"));
+                format!("CRootOf({f}, {})", self.print(e.arg(1)))
+            }
+            "_print_RootSum" => {
+                let mut args = vec![self.print_Add(e.arg(0), Some("lex"))];
+                if !crate::functions::lambda::is_identity(e.arg(1)) {
+                    args.push(self.print(e.arg(1)));
+                }
+                format!("RootSum({})", args.join(", "))
+            }
             // An object printing itself.
             "Indexed._sympystr" => {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();
@@ -529,7 +574,8 @@ impl StrPrinter {
     pub fn print_Dummy(&self, e: &Expr) -> String {
         let name = format!("_{}", e.name().expect("a Dummy"));
         match e.symbol_data().and_then(|d| d.dummy_index) {
-            Some(i) if self.dummy_index => format!("{name}{i}"),
+            Some(i) if self.dummies == DummyStyle::Index => format!("{name}{i}"),
+            Some(i) if self.dummies == DummyStyle::Key => format!("({}_{i})", &name[1..]),
             _ => name,
         }
     }
@@ -1050,7 +1096,7 @@ pub fn sstr(e: &Expr) -> String {
 /// `str(expr)` with the index of each Dummy after its name.
 pub(crate) fn sstr_dummy_index(e: &Expr) -> String {
     let mut p = StrPrinter::new(StrSettings::default());
-    p.dummy_index = true;
+    p.dummies = DummyStyle::Index;
     p.doprint(e)
 }
 

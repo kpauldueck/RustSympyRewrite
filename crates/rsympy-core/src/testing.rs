@@ -20,55 +20,102 @@
 //! is the inverse; `Debug` for [`Expr`] uses it. The oracle side is
 //! `oracle/exprenc.py`.
 
-use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::{Arc, LazyLock};
 
 use rsympy_num::Int;
 
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{AttrValue, Data, Expr, WildData, WildProperty};
+use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
-use crate::parsing::pyobj::Obj;
+use crate::parsing::instance::{self, Inst, ObjClass};
+use crate::parsing::{Obj, dispatch, matobj, namespace, objects};
+use crate::py::PyDict;
+use crate::series::gruntz::SubsSet;
 use crate::symbol;
 use crate::tensor::array::{Class, NDimArray};
 
 mod polys;
-pub use polys::{domain_type, element_type, encode_obj, parse_obj, with_sorted_terms};
+pub use polys::{
+    domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
+};
 
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
 ///
 /// Raises `ValueError` for malformed text and `NotPortedYet` for classes
 /// rsympy does not have yet.
 pub fn parse(text: &str) -> Expr {
-    parse_part(text, 0, text.len(), &mut HashMap::new())
-}
-
-/// The expression at `text[start..end]`, which names `objects` by their
-/// numbers (`Ref_(7)`) and may add to them. An object of `sympy.diffgeom`
-/// that it refers to may be written elsewhere in `text`.
-pub(crate) fn parse_part(
-    text: &str,
-    start: usize,
-    end: usize,
-    objects: &mut HashMap<String, Expr>,
-) -> Expr {
     let mut p = Parser {
         src: text.as_bytes(),
-        pos: start,
-        objects: std::mem::take(objects),
+        pos: 0,
+        unmade: Vec::new(),
     };
     let v = p.expr();
-    if p.pos != end {
-        p.skip_ws();
-    }
-    if p.pos != end {
+    p.skip_ws();
+    if p.pos != p.src.len() {
         p.fail("trailing text");
     }
-    *objects = p.objects;
     v
+}
+
+/// Parses the text of any Python object in the recorder's form
+/// (`oracle/suite/codec.py`): what [`parse`] reads, containers, and objects
+/// written with their state.
+pub fn parse_object(text: &str) -> Obj {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+        unmade: Vec::new(),
+    };
+    let v = p.value();
+    p.skip_ws();
+    if p.pos != p.src.len() {
+        p.fail("trailing text");
+    }
+    p.object(v)
+}
+
+const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";
+
+/// Parses the recorded form of a `gruntz.SubsSet`:
+/// `New_(1, 'sympy.series.gruntz.SubsSet', {...}, {'rewrites': {...}})`.
+pub fn parse_subs_set(text: &str) -> SubsSet {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+        unmade: Vec::new(),
+    };
+    p.literal("New_(");
+    p.int();
+    p.literal(",");
+    p.literal(SUBS_SET);
+    p.literal(",");
+    let vars = p.expr_dict();
+    p.literal(",");
+    p.literal("{'rewrites':");
+    let rewrites = p.expr_dict();
+    p.literal("})");
+    SubsSet { vars, rewrites }
+}
+
+/// The text [`parse_subs_set`] reads.
+pub fn encode_subs_set(s: &SubsSet) -> String {
+    let dict = |d: &PyDict<Expr, Expr>| {
+        let items: Vec<String> = d
+            .iter()
+            .map(|(k, v)| format!("{}: {}", encode(k), encode(v)))
+            .collect();
+        format!("{{{}}}", items.join(", "))
+    };
+    format!(
+        "New_(1, {SUBS_SET}, {}, {{'rewrites': {}}})",
+        dict(&s.vars),
+        dict(&s.rewrites)
+    )
 }
 
 /// Parses `Function('f', ...)` on its own: the undefined function itself.
@@ -77,7 +124,7 @@ pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
-        objects: HashMap::new(),
+        unmade: Vec::new(),
     };
     match p.value() {
         Val::Class(Pattern::Undef(f)) => Some(f),
@@ -90,7 +137,7 @@ pub fn parse_matrix(text: &str) -> crate::matrices::Mat {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
-        objects: HashMap::new(),
+        unmade: Vec::new(),
     };
     let name = p.ident();
     let args = p.args();
@@ -122,10 +169,27 @@ pub fn class_by_name(name: &str) -> Option<C> {
 
 /// Encodes `e` the way the oracle does (see the module docs).
 pub fn encode(e: &Expr) -> String {
-    let mut out = String::new();
-    write_expr(&mut out, e);
-    out
+    if e.is_Atom() && e.symbol_data().is_none_or(|d| d.extra.is_none()) {
+        let mut out = String::new();
+        write_expr(&mut out, e);
+        return out;
+    }
+    instance::one_text(&|| {
+        let mut out = String::new();
+        write_expr(&mut out, e);
+        out
+    })
 }
+
+/// The modelled classes outside `from sympy import *`, which an encoding
+/// names with their module.
+const DOTTED: [(C, &str); 2] = [
+    (
+        C::HyperFunction,
+        "sympy.simplify.hyperexpand.Hyper_Function",
+    ),
+    (C::GFunction, "sympy.simplify.hyperexpand.G_Function"),
+];
 
 // ---------------------------------------------------------------------------
 // parsing
@@ -159,8 +223,8 @@ pub fn class_by_path(path: &str) -> Option<C> {
     CLASS_BY_PATH.get(path).copied()
 }
 
-/// A name, its `fact=bool` keywords and its integer keywords.
-type NamedArgs = (String, Vec<(Fact, bool)>, Vec<(String, Int)>);
+/// A name, its `assumption=bool` keywords and its integer keywords.
+type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
 /// A `Function`'s name, its `fact=bool` keywords and its `nargs=`.
 type FunctionArgs = (
@@ -178,9 +242,9 @@ fn constant(c: C) -> bool {
     ) || number_set(c)
 }
 
-/// A set that is a singleton and prints as its name.
+/// A set (or `EmptySequence`) that is a singleton and prints as its name.
 fn number_set(c: C) -> bool {
-    crate::sets::singleton(c).is_some()
+    crate::sets::singleton(c).is_some() || c == C::EmptySequence
 }
 
 /// The functions `oracle/exprenc.py` can put in a Wild's `properties`
@@ -210,71 +274,11 @@ enum Val {
     Property(WildProperty),
     /// A Python tuple, `(1,)` or `(1, 2)`.
     Tuple(Vec<Val>),
+    /// Any other Python object: a list, a dict, or an object written with
+    /// its state ([`crate::parsing::instance`]).
+    Obj(Obj),
     /// A Python list.
     List(Vec<Val>),
-    /// A Python dict.
-    Dict(Vec<(Val, Val)>),
-}
-
-/// `name` as the attribute names are kept: one copy for each.
-fn attribute_name(name: &str) -> &'static str {
-    static NAMES: LazyLock<Mutex<HashSet<&'static str>>> = LazyLock::new(Mutex::default);
-    let mut names = NAMES.lock().expect("no panic while it is held");
-    if let Some(n) = names.get(name) {
-        return n;
-    }
-    let n: &'static str = Box::leak(name.to_string().into_boxed_str());
-    names.insert(n);
-    n
-}
-
-fn attr_value(v: Val) -> AttrValue {
-    let all = |v: Vec<Val>| v.into_iter().map(attr_value).collect();
-    match v {
-        Val::Expr(e) => AttrValue::Expr(e),
-        Val::Int(i) => AttrValue::Int(i),
-        Val::Str(t) => AttrValue::Str(Arc::from(t.as_str())),
-        Val::Bool(b) => AttrValue::Bool(b),
-        Val::None => AttrValue::None,
-        Val::Tuple(v) => AttrValue::Tuple(all(v)),
-        Val::List(v) => AttrValue::List(all(v)),
-        Val::Dict(d) => AttrValue::Dict(
-            d.into_iter()
-                .map(|(k, v)| (attr_value(k), attr_value(v)))
-                .collect(),
-        ),
-        Val::Class(_) | Val::Property(_) => not_ported("a class as an attribute"),
-    }
-}
-
-fn write_attr(out: &mut String, v: &AttrValue) {
-    let mut all = |v: &[AttrValue], open: char, close: char| {
-        out.push(open);
-        for x in v {
-            write_attr(out, x);
-            out.push_str(", ");
-        }
-        out.push(close);
-    };
-    match v {
-        AttrValue::None => out.push_str("None"),
-        AttrValue::Bool(b) => out.push_str(py_bool(*b)),
-        AttrValue::Int(i) => out.push_str(&i.to_string()),
-        AttrValue::Str(t) => out.push_str(&crate::py::repr_str(t)),
-        AttrValue::Expr(e) => write_expr(out, e),
-        AttrValue::Tuple(v) => all(v, '(', ')'),
-        AttrValue::List(v) => all(v, '[', ']'),
-        AttrValue::Dict(d) => {
-            out.push('{');
-            for (k, v) in d {
-                write_attr(out, k);
-                out.push_str(": ");
-                write_attr(out, v);
-                out.push_str(", ");
-            }
-            out.push('}');
-        }
-    }
 }
 
 struct Arg {
@@ -285,8 +289,9 @@ struct Arg {
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
-    /// The objects written with a number, `New_(number, ...)`.
-    objects: HashMap<String, Expr>,
+    /// The objects whose class is being read, by number, and where the
+    /// class's text starts: its attributes can hold the object itself.
+    unmade: Vec<(u64, usize)>,
 }
 
 impl Parser<'_> {
@@ -327,6 +332,27 @@ impl Parser<'_> {
         }
     }
 
+    fn literal(&mut self, text: &str) {
+        self.skip_ws();
+        if !self.src[self.pos..].starts_with(text.as_bytes()) {
+            self.fail(&format!("expected {text}"));
+        }
+        self.pos += text.len();
+    }
+
+    /// `{expr: expr, ...}`.
+    fn expr_dict(&mut self) -> PyDict<Expr, Expr> {
+        let mut out = PyDict::new();
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let k = self.expr();
+            self.expect(b':');
+            out.insert(k, self.expr());
+            self.eat(b',');
+        }
+        out
+    }
+
     fn ident(&mut self) -> String {
         self.skip_ws();
         let start = self.pos;
@@ -339,6 +365,12 @@ impl Parser<'_> {
             self.fail("expected a name");
         }
         String::from_utf8_lossy(&self.src[start..self.pos]).into_owned()
+    }
+
+    /// `(a, b, ...)`.
+    fn objects(&mut self) -> Vec<Obj> {
+        let args = self.args();
+        args.into_iter().map(|a| self.object(a.val)).collect()
     }
 
     /// `([1, 0, 2], 3)` after `Permutation`.
@@ -507,18 +539,9 @@ impl Parser<'_> {
                 Val::List(items)
             }
             Some(b'{') => {
-                self.pos += 1;
-                let mut items = Vec::new();
-                while !self.eat(b'}') {
-                    let k = self.value();
-                    self.expect(b':');
-                    items.push((k, self.value()));
-                    if !self.eat(b',') {
-                        self.expect(b'}');
-                        break;
-                    }
-                }
-                Val::Dict(items)
+                let dict = Obj::dict(vec![]);
+                self.dict_items(&dict);
+                Val::Obj(dict)
             }
             Some(b'\'' | b'"') => Val::Str(self.string()),
             Some(c) if c.is_ascii_digit() => Val::Int(self.int()),
@@ -532,6 +555,98 @@ impl Parser<'_> {
                         "True" => return Val::Bool(true),
                         "False" => return Val::Bool(false),
                         "None" => return Val::None,
+                        "float" => {
+                            self.expect(b'(');
+                            let x = self.string();
+                            self.expect(b')');
+                            let x = x.parse().unwrap_or_else(|_| self.fail("a float"));
+                            return Val::Obj(Obj::Float(x));
+                        }
+                        "Count_" => {
+                            self.expect(b'(');
+                            let n = self.int();
+                            self.expect(b')');
+                            return Val::Int(n);
+                        }
+                        "Set_" => {
+                            self.expect(b'(');
+                            let Obj::List(items) = self.list() else {
+                                unreachable!("a list")
+                            };
+                            self.expect(b')');
+                            return Val::Obj(Obj::Set(Rc::new(items.borrow().clone())));
+                        }
+                        "FrozenSet_" => {
+                            self.expect(b'(');
+                            let Obj::List(items) = self.list() else {
+                                unreachable!("a list")
+                            };
+                            self.expect(b')');
+                            return Val::Obj(Obj::FrozenSet(Rc::new(items.borrow().clone())));
+                        }
+                        "Cycle_" => {
+                            self.expect(b'(');
+                            let v = self.value();
+                            self.expect(b')');
+                            let cycle = Inst::with_base(objects::CYCLE, self.object(v));
+                            return Val::Obj(Obj::Inst(cycle));
+                        }
+                        name if array_class(name).is_some() => {
+                            let class = array_class(name).expect("checked above");
+                            let args = self.args();
+                            return match self.array(class, args).into_obj() {
+                                Obj::Expr(e) => Val::Expr(e),
+                                o => Val::Obj(o),
+                            };
+                        }
+                        name @ ("MutableDenseMatrix" | "MutableSparseMatrix") => {
+                            let args = self.args();
+                            return Val::Obj(matobj::wrap(self.matrix(name, args)));
+                        }
+                        "Method_" => {
+                            self.expect(b'(');
+                            let v = self.value();
+                            let of = self.object(v);
+                            self.expect(b',');
+                            let name = self.string();
+                            self.expect(b')');
+                            return Val::Obj(Obj::Method(Rc::new((of, name))));
+                        }
+                        name @ ("New_" | "Ref_" | "Shared_" | "Class_") => {
+                            return match self.numbered(name) {
+                                Obj::Expr(e) => Val::Expr(e),
+                                o => Val::Obj(o),
+                            };
+                        }
+                        "sympy" | "builtins" if self.src.get(self.pos) == Some(&b'.') => {
+                            // a class or function by its dotted name, unless
+                            // it is called
+                            while self.src.get(self.pos) == Some(&b'.') {
+                                self.pos += 1;
+                                self.ident();
+                            }
+                            if self.peek() != Some(b'(') {
+                                let path = std::str::from_utf8(&self.src[save..self.pos])
+                                    .expect("ascii")
+                                    .trim();
+                                if let "sympy.lex" | "sympy.grlex" | "sympy.grevlex" = path {
+                                    let order = rsympy_poly::Order::from_name(&path[6..]);
+                                    return Val::Obj(Obj::Order(order));
+                                }
+                                let name = path.rsplit('.').next().expect("a name");
+                                let class = name
+                                    .trim_start_matches('_')
+                                    .starts_with(|c: char| c.is_ascii_uppercase());
+                                return Val::Obj(dispatch::object(path, class));
+                            }
+                            let path = std::str::from_utf8(&self.src[save..self.pos]);
+                            let path = path.expect("ascii").trim();
+                            if let Some(path) = objects::PLAIN.iter().find(|p| **p == path) {
+                                let args = self.objects();
+                                return Val::Obj(Obj::Inst(Inst::plain(path, args)));
+                            }
+                            self.pos = save;
+                        }
                         "Function" => {
                             let args = self.args();
                             if self.peek() != Some(b'(') {
@@ -558,6 +673,9 @@ impl Parser<'_> {
                                 return Val::Class(Pattern::Class(c));
                             }
                             self.pos = save;
+                            if let Some(o) = self.poly_object() {
+                                return Val::Obj(o);
+                            }
                         }
                     }
                 }
@@ -591,7 +709,7 @@ impl Parser<'_> {
             _ => {}
         }
         if self.src.get(self.pos) == Some(&b'.') {
-            // sympy.physics.units.quantities.Quantity(...): a class outside
+            // sympy.series.sequences.SeqExpr(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
             let mut path = name;
             while self.eat(b'.') {
@@ -616,6 +734,9 @@ impl Parser<'_> {
             }
         }
         if self.peek() != Some(b'(') {
+            if name == "EmptySequence" {
+                return crate::series::sequences::empty_sequence();
+            }
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
                 return e;
             }
@@ -624,40 +745,10 @@ impl Parser<'_> {
         if name == "Permutation" {
             return self.permutation();
         }
-        if name == "New_" {
-            // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
-            let start = self.pos;
-            self.expect(b'(');
-            let number = self.int();
-            self.expect(b',');
-            let path = match self.peek() {
-                Some(b'\'') => self.string(),
-                _ => "an object of a class made at run time".to_string(),
-            };
-            let Some(cls) = class_by_path(&path).filter(|c| CLASSES[*c as usize].area) else {
-                let class = path.rsplit('.').next().unwrap_or_default();
-                not_ported(format!("class {class} in an encoded expression"));
-            };
-            if path.starts_with("sympy.diffgeom.") {
-                self.pos = start;
-                return self.diffgeom_object();
-            }
-            self.expect(b',');
-            let args = self.value();
-            self.expect(b',');
-            let attributes = self.value();
-            self.expect(b')');
-            let e = self.object_with_state(cls, args, attributes);
-            self.objects.insert(number.to_string(), e.clone());
-            return e;
-        }
-        if name == "Ref_" {
-            self.expect(b'(');
-            let number = self.int().to_string();
-            self.expect(b')');
-            return match self.objects.get(&number) {
-                Some(e) => e.clone(),
-                None => self.later_object(&number),
+        if matches!(name.as_str(), "New_" | "Ref_") {
+            return match self.numbered(&name) {
+                Obj::Expr(e) => e,
+                o => not_ported(format!("{o:?} among the args of an expression")),
             };
         }
         if let "Poly" | "PurePoly" = name.as_str() {
@@ -754,6 +845,21 @@ impl Parser<'_> {
                 let kb = f.assumptions;
                 Expr::make_with_kb(C::AppliedUndef, Data::Undef(f), applied, kb)
             }
+            // TEMPORARY (vector::tmp_matrix)
+            "ImmutableDenseMatrix" => {
+                let mut vals = args.into_iter().map(|a| a.val);
+                let (Some(Val::Int(r)), Some(Val::Int(c)), Some(Val::Tuple(flat))) =
+                    (vals.next(), vals.next(), vals.next())
+                else {
+                    self.fail("ImmutableDenseMatrix(rows, cols, (...))")
+                };
+                let flat = flat.into_iter().map(|v| match v {
+                    Val::Expr(e) => e,
+                    _ => not_ported("a Python object in an encoded matrix"),
+                });
+                let size = |i: Int| i.as_i64().unwrap_or_else(|| self.fail("a size")) as usize;
+                crate::vector::tmp_matrix::matrix(size(r), size(c), flat.collect())
+            }
             _ => {
                 let Some(&cls) = CLASS_BY_NAME.get(name.as_str()) else {
                     not_ported(format!("class {name} in an encoded expression"))
@@ -767,20 +873,356 @@ impl Parser<'_> {
                     });
                     return crate::construct::assoc_from_args(cls, args, Some(Some(c)));
                 }
+                if cls == C::GroebnerBasis {
+                    return crate::polys::groebner::GroebnerBasis::from_args(&args).expr();
+                }
+                if cls == C::ComplexRootOf {
+                    return crate::polys::rootoftools::RootOf::from_args(&args);
+                }
+                if cls == C::RootSum {
+                    return crate::polys::rootoftools::RootSum::from_args(&args);
+                }
                 crate::construct::raw(cls, args)
             }
         }
     }
 
-    /// `(7, 'sympy.diffgeom.diffgeom.Manifold', (arg, ...), {'attribute':
-    /// value, ...})`: only some of its attributes are read, as they can
-    /// refer to the object itself.
-    fn diffgeom_object(&mut self) -> Expr {
+    /// `[a, b]`.
+    fn list(&mut self) -> Obj {
+        let list = Obj::list(vec![]);
+        self.list_items(&list);
+        list
+    }
+
+    fn list_items(&mut self, list: &Obj) {
+        let Obj::List(items) = list else {
+            unreachable!("a list")
+        };
+        self.expect(b'[');
+        while !self.eat(b']') {
+            let v = self.value();
+            let v = self.object(v);
+            items.borrow_mut().push(v);
+            self.eat(b',');
+        }
+    }
+
+    fn dict_items(&mut self, dict: &Obj) {
+        let Obj::Dict(items) = dict else {
+            unreachable!("a dict")
+        };
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let k = self.value();
+            let k = self.object(k);
+            self.expect(b':');
+            let v = self.value();
+            let v = self.object(v);
+            items.borrow_mut().push((k, v));
+            self.eat(b',');
+        }
+    }
+
+    fn object(&self, v: Val) -> Obj {
+        match v {
+            Val::Expr(e) => Obj::Expr(e),
+            Val::Int(i) => Obj::Int(i),
+            Val::Str(t) => Obj::str(&t),
+            Val::Bool(b) => Obj::Bool(b),
+            Val::None => Obj::None,
+            Val::Class(Pattern::Undef(f)) => Obj::UndefFunction(f),
+            Val::Class(Pattern::Class(c)) => {
+                let name = CLASSES[c as usize].name;
+                namespace::default_global_obj(name)
+                    .unwrap_or_else(|| not_ported(format!("the class {name} as a value")))
+            }
+            Val::Class(_) | Val::Property(_) => not_ported("a class or function as a value"),
+            Val::Tuple(items) => Obj::tuple(items.into_iter().map(|x| self.object(x)).collect()),
+            Val::Obj(o) => o,
+            Val::List(items) => Obj::list(items.into_iter().map(|x| self.object(x)).collect()),
+        }
+    }
+
+    /// `New_(...)`, `Ref_(...)`, `Shared_(...)` or `Class_(...)`, after the
+    /// name. An object must exist before its attributes are read, since they
+    /// can refer to it.
+    fn numbered(&mut self, name: &str) -> Obj {
         self.expect(b'(');
-        let id = self.int().to_string();
+        let n = self
+            .int()
+            .as_i64()
+            .and_then(|n| u64::try_from(n).ok())
+            .unwrap_or_else(|| self.fail("an object's number"));
+        let known = instance::decoded(n);
+        if name == "Ref_" {
+            self.expect(b')');
+            return known
+                .or_else(|| self.later_object(n))
+                .or_else(|| self.make_early(n))
+                .unwrap_or_else(|| self.fail("a number without an object"));
+        }
         self.expect(b',');
-        let class = self.string();
-        let cls = class_by_path(&class).expect("the caller knows it");
+        let out = match name {
+            "Shared_" => {
+                let o = match self.peek() {
+                    Some(b'[') => Obj::list(vec![]),
+                    Some(b'{') => Obj::dict(vec![]),
+                    _ => {
+                        let v = self.value();
+                        let o = self.object(v);
+                        self.expect(b')');
+                        instance::set_decoded(n, o.clone());
+                        return known.unwrap_or(o);
+                    }
+                };
+                if known.is_none() {
+                    instance::set_decoded(n, o.clone());
+                }
+                match &o {
+                    Obj::List(_) => self.list_items(&o),
+                    _ => self.dict_items(&o),
+                }
+                o
+            }
+            "Class_" => {
+                let class = self.string();
+                self.expect(b',');
+                let Val::Tuple(bases) = self.value() else {
+                    self.fail("a tuple of bases")
+                };
+                let bases: Vec<String> = bases
+                    .into_iter()
+                    .map(|b| match b {
+                        Val::Str(b) => b,
+                        _ => self.fail("a class's name"),
+                    })
+                    .collect();
+                self.expect(b',');
+                let made = instance::made_class(&class, &bases);
+                let o = Obj::MadeClass(made.clone());
+                if known.is_none() {
+                    instance::set_decoded(n, o.clone());
+                }
+                for (k, v) in self.attributes() {
+                    made.attributes.borrow_mut().push((k, v));
+                }
+                o
+            }
+            _ => match self.new_object(n, known.is_none()) {
+                Obj::Inst(i) if crate::parsing::domainmatrix::is_class(i.path()) => {
+                    let made = crate::parsing::domainmatrix::from_instance(&i);
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
+                o => o,
+            },
+        };
+        self.expect(b')');
+        known.unwrap_or(out)
+    }
+
+    /// `{'name': value, ...}`.
+    fn attributes(&mut self) -> Vec<(String, Obj)> {
+        let mut out = Vec::new();
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let k = self.string();
+            self.expect(b':');
+            let v = self.value();
+            out.push((k, self.object(v)));
+            self.eat(b',');
+        }
+        out
+    }
+
+    /// `New_`'s class, base and attributes.
+    fn new_object(&mut self, n: u64, first: bool) -> Obj {
+        let class = match self.peek() {
+            Some(b'\'') => {
+                let path = self.string();
+                match instance::class_row(&path) {
+                    Some(row) => ObjClass::Known(row),
+                    None if crate::parsing::objects::known(&path)
+                        || crate::parsing::domainmatrix::is_class(&path) =>
+                    {
+                        ObjClass::of_path(&path)
+                    }
+                    None if path.starts_with("sympy.diffgeom.") => {
+                        self.unmade.push((n, usize::MAX));
+                        let e = self.diffgeom_object(n, &path);
+                        self.unmade.pop();
+                        return Obj::Expr(e);
+                    }
+                    None => {
+                        // a Basic that its args do not rebuild
+                        self.expect(b',');
+                        let Val::Tuple(args) = self.value() else {
+                            not_ported(format!("objects of {path}"))
+                        };
+                        let args = args
+                            .into_iter()
+                            .map(|a| match self.object(a) {
+                                Obj::Expr(e) => e,
+                                Obj::None => Expr::py_none(),
+                                o => not_ported(format!("{o:?} among the args of an expression")),
+                            })
+                            .collect();
+                        self.expect(b',');
+                        let coordinate = path == "sympy.physics.vector.frame.CoordinateSym";
+                        let start = if coordinate { self.pos } else { usize::MAX };
+                        self.unmade.push((n, start));
+                        let attrs = self.attributes();
+                        self.unmade.pop();
+                        if let Some(e) = instance::decoded(n).filter(|_| first) {
+                            return e; // made early
+                        }
+                        let e = crate::construct::with_state(&path, args, &attrs);
+                        if first {
+                            instance::set_decoded(n, Obj::Expr(e.clone()));
+                        }
+                        return Obj::Expr(e);
+                    }
+                }
+            }
+            _ => {
+                self.unmade.push((n, self.pos));
+                let v = self.value();
+                self.unmade.pop();
+                match self.object(v) {
+                    Obj::MadeClass(c) => ObjClass::Made(c),
+                    _ => self.fail("a class"),
+                }
+            }
+        };
+        // (a class's attributes can hold an object of the class itself)
+        if let Some(o) = instance::decoded(n).filter(|_| first) {
+            return self.skip_state(o);
+        }
+        self.expect(b',');
+        // lists and dicts are filled later, like the attributes
+        let base = match self.peek() {
+            Some(b'[') => Obj::list(vec![]),
+            Some(b'{') => Obj::dict(vec![]),
+            _ => {
+                let v = self.value();
+                self.object(v)
+            }
+        };
+        let inst = Inst::of_class(class, base.clone());
+        if first {
+            instance::set_decoded(n, Obj::Inst(inst.clone()));
+        }
+        match &base {
+            Obj::List(l) if l.borrow().is_empty() => self.list_items(&base),
+            Obj::Dict(d) if d.borrow().is_empty() => self.dict_items(&base),
+            _ => {}
+        }
+        self.expect(b',');
+        for (k, v) in self.attributes() {
+            inst.set(&k, v);
+        }
+        Obj::Inst(inst)
+    }
+
+    /// Reads past a base and attributes that are known already.
+    fn skip_state(&mut self, known: Obj) -> Obj {
+        self.expect(b',');
+        self.value();
+        self.expect(b',');
+        for (k, v) in self.attributes() {
+            if let Obj::Inst(i) = &known {
+                i.set(&k, v);
+            }
+        }
+        known
+    }
+
+    /// Makes an object that its own class refers to, from the base that its
+    /// text gives after the class.
+    fn make_early(&mut self, n: u64) -> Option<Obj> {
+        let (_, start) = *self.unmade.iter().find(|(m, _)| *m == n)?;
+        if start == usize::MAX {
+            not_ported("an object that its own attributes refer to");
+        }
+        let back = std::mem::replace(&mut self.pos, start);
+        if self.peek() == Some(b'{') {
+            let e = self.coordinate_early();
+            self.pos = back;
+            instance::set_decoded(n, Obj::Expr(e.clone()));
+            return Some(Obj::Expr(e));
+        }
+        // Class_(2, ...): made already, since its attributes are being read
+        let class = self.ident();
+        self.expect(b'(');
+        let number = self.int().as_i64().and_then(|n| u64::try_from(n).ok());
+        let Some(Obj::MadeClass(c)) = number.and_then(instance::decoded) else {
+            self.fail(&format!("the class {class}"))
+        };
+        self.skip_to_close();
+        self.expect(b',');
+        let base = self.value();
+        let base = self.object(base);
+        self.pos = back;
+        let o = Obj::Inst(Inst::of_class(ObjClass::Made(c), base));
+        instance::set_decoded(n, o.clone());
+        Some(o)
+    }
+
+    /// Reads past the bracket that closes the one just read.
+    fn skip_to_close(&mut self) {
+        let mut open = 1;
+        while open > 0 {
+            match self.src.get(self.pos) {
+                Some(b'(' | b'[' | b'{') => open += 1,
+                Some(b')' | b']' | b'}') => open -= 1,
+                Some(b'\'' | b'"') => {
+                    self.string();
+                    continue;
+                }
+                None => self.fail("an open bracket"),
+                _ => {}
+            }
+            self.pos += 1;
+        }
+    }
+
+    /// A `CoordinateSym` whose frame's attributes, which hold it, are being
+    /// read: from its own attributes `{'name': ..., '_id': (New_(2, ...), 0, )}`.
+    fn coordinate_early(&mut self) -> Expr {
+        self.expect(b'{');
+        let mut attrs = Vec::new();
+        loop {
+            let k = self.string();
+            self.expect(b':');
+            if k == "_id" {
+                break;
+            }
+            let v = self.value();
+            attrs.push((k, self.object(v)));
+            self.expect(b',');
+        }
+        self.expect(b'(');
+        self.ident();
+        self.expect(b'(');
+        let frame = self.int().as_i64().and_then(|n| u64::try_from(n).ok());
+        let Some(frame) = frame.and_then(instance::decoded) else {
+            self.fail("the frame of a coordinate")
+        };
+        self.skip_to_close();
+        self.expect(b',');
+        let index = Obj::Int(self.int());
+        attrs.push(("_id".to_string(), Obj::tuple(vec![frame, index])));
+        let path = "sympy.physics.vector.frame.CoordinateSym";
+        crate::construct::with_state(path, vec![], &attrs)
+    }
+
+    /// `(arg, ...), {'attribute': value, ...}` of an object of
+    /// `sympy.diffgeom`, after its class: only some of its attributes are
+    /// read, as they can refer to the object itself.
+    fn diffgeom_object(&mut self, number: u64, path: &str) -> Expr {
+        let Some(cls) = class_by_path(path) else {
+            not_ported(format!("class {path} in an encoded expression"))
+        };
         self.expect(b',');
         let Val::Tuple(args) = self.value() else {
             self.fail("expected the args of an object")
@@ -788,20 +1230,18 @@ impl Parser<'_> {
         let args = args.into_iter().map(|val| Arg { key: None, val });
         let args = self.exprs(args.collect());
         let mut attributes = Vec::new();
-        if self.eat(b',') {
-            self.expect(b'{');
-            while !self.eat(b'}') {
-                let name = self.string();
-                self.expect(b':');
-                attributes.push((name, self.pos));
-                self.skip_value();
-                if !self.eat(b',') {
-                    self.expect(b'}');
-                    break;
-                }
+        self.expect(b',');
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let name = self.string();
+            self.expect(b':');
+            attributes.push((name, self.pos));
+            self.skip_value();
+            if !self.eat(b',') {
+                self.expect(b'}');
+                break;
             }
         }
-        self.expect(b')');
         let e = if cls == C::CoordinateSymbol {
             self.coordinate_symbol(&attributes)
         } else {
@@ -813,7 +1253,7 @@ impl Parser<'_> {
                 false => e,
             }
         };
-        self.objects.insert(id, e.clone());
+        instance::set_decoded(number, Obj::Expr(e.clone()));
         e
     }
 
@@ -832,7 +1272,7 @@ impl Parser<'_> {
         self.expect(b'{');
         let mut facts = Vec::new();
         while !self.eat(b'}') {
-            let f = fact(&self.string());
+            let f = AssumptionKey::new(&self.string());
             self.expect(b':');
             match self.value() {
                 Val::Bool(b) => facts.push((f, b)),
@@ -850,19 +1290,16 @@ impl Parser<'_> {
 
     /// The object of `sympy.diffgeom` that `Ref_(number)` stands for, written
     /// elsewhere in the text.
-    fn later_object(&mut self, number: &str) -> Expr {
+    fn later_object(&mut self, number: u64) -> Option<Obj> {
         let start = format!("New_({number}, 'sympy.diffgeom.");
-        let Some(at) = self
+        let at = self
             .src
             .windows(start.len())
-            .position(|w| w == start.as_bytes())
-        else {
-            not_ported("an object that refers to itself")
-        };
-        let save = std::mem::replace(&mut self.pos, at + "New_".len());
-        let e = self.diffgeom_object();
+            .position(|w| w == start.as_bytes())?;
+        let save = std::mem::replace(&mut self.pos, at);
+        let e = self.expr();
         self.pos = save;
-        e
+        Some(Obj::Expr(e))
     }
 
     /// Goes past a value without reading it.
@@ -884,81 +1321,6 @@ impl Parser<'_> {
                     self.pos += 1;
                 }
             }
-        }
-    }
-
-    /// `New_(number, class, args, attributes)`.
-    fn object_with_state(&self, cls: C, args: Val, attributes: Val) -> Expr {
-        let (Val::Tuple(args), Val::Dict(attributes)) = (args, attributes) else {
-            self.fail("New_(number, class, (args), {attributes})");
-        };
-        let args = args.into_iter().map(|a| match a {
-            Val::Expr(e) => e,
-            _ => not_ported("a Python object among the args of an object"),
-        });
-        let args: Vec<Expr> = args.collect();
-        if CLASSES[cls as usize].path.starts_with("sympy.codegen.") {
-            return self.codegen_object(cls, args, attributes);
-        }
-        let attributes: Vec<(&'static str, AttrValue)> = attributes
-            .into_iter()
-            .map(|(k, v)| match k {
-                Val::Str(k) => (attribute_name(&k), attr_value(v)),
-                _ => self.fail("the name of an attribute"),
-            })
-            .collect();
-        if cls == C::CategoryObject {
-            // a Symbol: _assumptions0 follows from _assumptions_orig
-            let get = |name: &str| attributes.iter().find(|(k, _)| *k == name).map(|(_, v)| v);
-            let (Some(AttrValue::Str(name)), Some(AttrValue::Dict(orig))) =
-                (get("name"), get("_assumptions_orig"))
-            else {
-                self.fail("the attributes of an Object");
-            };
-            if !orig.is_empty() {
-                not_ported("an Object with assumptions");
-            }
-            return symbol::of_class(cls, name, &[]);
-        }
-        if attributes.is_empty() {
-            return crate::construct::raw(cls, args);
-        }
-        Expr::make_with_attrs(cls, args, attributes)
-    }
-
-    /// The objects of `sympy.codegen` have nothing in their state that is
-    /// not in their args, but for the text of a `String` and the value of a
-    /// Fortran literal.
-    fn codegen_object(&self, cls: C, args: Vec<Expr>, state: Vec<(Val, Val)>) -> Expr {
-        let state: Vec<(String, Val)> = state
-            .into_iter()
-            .map(|(k, v)| match k {
-                Val::Str(k) => (k.to_string(), v),
-                _ => self.fail("the name of an attribute"),
-            })
-            .collect();
-        match state.as_slice() {
-            [(k, Val::Str(t))] if k == "text" => crate::codegen::ast::string_node(cls, t),
-            [(m, Val::Tuple(mpf)), (p, Val::Int(prec))] if m == "_mpf_" && p == "_prec" => {
-                let [Val::Int(sign), Val::Int(man), Val::Int(exp), Val::Int(_)] = mpf.as_slice()
-                else {
-                    self.fail("the value of a Float");
-                };
-                let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("a small number"));
-                let man = if sign.is_zero() {
-                    man.clone()
-                } else {
-                    -man.clone()
-                };
-                let m = rsympy_mpf::from_man_exp(
-                    &man,
-                    small(exp),
-                    small(prec),
-                    rsympy_mpf::Rnd::Nearest,
-                );
-                Expr::make(cls, Data::Float(m, small(prec)), vec![])
-            }
-            _ => crate::construct::raw(cls, args),
         }
     }
 
@@ -1071,7 +1433,7 @@ impl Parser<'_> {
                 _ => not_ported(format!("an object written with {k}=")),
             });
         }
-        Expr::make_with_attrs(cls, exprs, attrs)
+        crate::vector::raw_with_attrs(cls, exprs, attrs)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -1086,6 +1448,9 @@ impl Parser<'_> {
                     val: Val::Str(_),
                 } => not_ported("a Python string among the args of an object"),
                 Arg { key: Some(k), .. } => not_ported(format!("an object written with {k}=")),
+                Arg {
+                    val: Val::Obj(o), ..
+                } => not_ported(format!("{o:?} among the args of an expression")),
                 _ => self.fail("expected an expression argument"),
             })
             .collect()
@@ -1142,8 +1507,7 @@ impl Parser<'_> {
         for a in &args[1..] {
             match (&a.key, &a.val) {
                 (Some(k), Val::Bool(b)) => {
-                    let f = fact(k);
-                    facts.push((f, *b));
+                    facts.push((AssumptionKey::new(k), *b));
                 }
                 (Some(k), Val::Int(i)) if extra.contains(&k.as_str()) => {
                     ints.push((k.clone(), i.clone()));
@@ -1174,13 +1538,13 @@ impl Parser<'_> {
             false
         });
         let (name, facts, _) = self.name_and_assumptions(&args, &[]);
-        symbol::wild_with(&name, exclude, properties, &facts)
+        symbol::wild_keys(&name, exclude, properties, &facts)
     }
 
     fn symbol(&self, cls: &str, args: &[Arg]) -> Expr {
         let (name, facts, ints) = self.name_and_assumptions(args, &["dummy_index"]);
         match cls {
-            "Symbol" => symbol::symbol_with(&name, &facts),
+            "Symbol" => symbol::symbol_keys(&name, &facts),
             _ => {
                 let [(_, index)] = ints.as_slice() else {
                     self.fail("Dummy needs dummy_index")
@@ -1189,7 +1553,7 @@ impl Parser<'_> {
                     .as_i64()
                     .and_then(|i| u64::try_from(i).ok())
                     .unwrap_or_else(|| self.fail("dummy_index"));
-                symbol::dummy_with_index(&name, index, &facts)
+                symbol::dummy_keys(Some(&name), Some(index), &facts)
             }
         }
     }
@@ -1227,16 +1591,20 @@ fn write_expr(out: &mut String, e: &Expr) {
             write_coordinate_symbol(out, e);
             return;
         }
-        C::Symbol | C::Dummy | C::Wild => {
+        C::Symbol | C::Dummy | C::Wild | C::CoordinateSym | C::Pauli => {
             let d = e.symbol_data().expect("a symbol");
+            if let Some(x) = &d.extra {
+                write_symbol_state(out, e, d, x);
+                return;
+            }
             out.push_str(e.class_name());
             out.push('(');
             out.push_str(&crate::py::repr_str(&d.name));
             if let Some(w) = &d.wild {
                 write_wild_data(out, w);
             }
-            for &(f, v) in &d.assumptions_orig {
-                out.push_str(&format!(", {}={}", f.name(), py_bool(v)));
+            for (f, v) in &d.assumptions_orig {
+                out.push_str(&format!(", {}={}", f.name(), py_bool(*v)));
             }
             if let Some(i) = d.dummy_index {
                 out.push_str(&format!(", dummy_index={i}"));
@@ -1288,8 +1656,40 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&encode_array(&NDimArray::of_expr(e).expect("an array")));
             return;
         }
-        c if by_path_only(c) => {
-            write_area_node(out, e);
+        c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
+            // (a QExpr's hilbert_space is a slot, which the recordings leave out)
+            let attrs = e
+                .attrs()
+                .filter(|a| a.iter().any(|x| x.0 != "hilbert_space"));
+            match attrs {
+                Some(attrs)
+                    if !matches!(
+                        e.cls(),
+                        // (what their text leaves out, the recordings do too)
+                        C::BaseVector
+                            | C::BaseScalar
+                            | C::CoordSys3D
+                            | C::VectorAdd
+                            | C::VectorMul
+                            | C::DyadicAdd
+                            | C::DyadicMul
+                            | C::Dimension
+                            | C::PhysicalConstant
+                            | C::Prefix
+                    ) =>
+                {
+                    // its args alone do not rebuild it
+                    let attrs: Vec<(&str, Obj)> =
+                        attrs.iter().map(|(k, v)| (*k, v.to_obj())).collect();
+                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
+                }
+                // (the recorder writes a node with its state if anything in it
+                // needs that)
+                _ if needs_state(e) => {
+                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+                }
+                _ => write_area_node(out, e),
+            }
             return;
         }
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
@@ -1332,7 +1732,7 @@ pub fn parse_array(text: &str) -> NDimArray {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
-        objects: HashMap::new(),
+        unmade: Vec::new(),
     };
     let name = p.ident();
     let class = array_class(&name).unwrap_or_else(|| p.fail("an array"));
@@ -1357,35 +1757,99 @@ pub fn encode_array(a: &NDimArray) -> String {
     out
 }
 
+/// A symbol of a subclass with attributes of its own: `New_(...)`.
+fn write_symbol_state(
+    out: &mut String,
+    e: &Expr,
+    d: &crate::expr::SymbolData,
+    extra: &crate::expr::SymbolExtra,
+) {
+    use crate::expr::SymbolExtra as X;
+    let py = |v: bool| Obj::Bool(v);
+    let orig = d
+        .assumptions_orig
+        .iter()
+        .map(|(f, v)| (Obj::str(f.name()), py(*v)))
+        .collect();
+    // sorted(assumptions.items()) without the ones that are None
+    let all = d
+        .assumptions0_items()
+        .into_iter()
+        .map(|(k, v)| Obj::tuple(vec![Obj::str(k), py(v)]))
+        .collect();
+    let mut attrs = vec![
+        ("name", Obj::str(&d.name)),
+        ("_assumptions_orig", Obj::dict(orig)),
+        ("_assumptions0", Obj::tuple(all)),
+    ];
+    let path = match extra {
+        X::Coordinate { frame, index } => {
+            let id = vec![instance::obj_by_id(*frame), instance::int(*index)];
+            attrs.push(("_id", Obj::tuple(id)));
+            "sympy.physics.vector.frame.CoordinateSym"
+        }
+        X::Pauli { i, label } => {
+            attrs.push(("i", instance::int(*i)));
+            attrs.push(("label", Obj::str(label)));
+            "sympy.physics.paulialgebra.Pauli"
+        }
+        X::System { .. } => unreachable!("written by write_diffgeom"),
+    };
+    instance::write_expr_state(out, e.address(), path, &[], &attrs);
+}
+
+/// The recorder's `needs_state`: whether the args of `e`, or of something in
+/// it, do not rebuild it.
+fn needs_state(e: &Expr) -> bool {
+    // (what their text leaves out, the recordings do too)
+    let silent = matches!(
+        e.cls(),
+        C::BaseVector
+            | C::BaseScalar
+            | C::CoordSys3D
+            | C::VectorAdd
+            | C::VectorMul
+            | C::DyadicAdd
+            | C::DyadicMul
+            | C::Dimension
+            | C::PhysicalConstant
+            | C::Prefix
+    );
+    let attrs = e
+        .attrs()
+        .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
+    !e.is_cls(C::CoordinateSymbol) && e.symbol_data().is_some_and(|d| d.extra.is_some())
+        || attrs && !silent
+        || matches!(e.cls(), C::CoordinateSym | C::Pauli)
+        // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
+        || e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one()
+        || e.args().iter().any(needs_state)
+}
+
 /// The inverse of `Parser::area_node`.
 fn write_area_node(out: &mut String, e: &Expr) {
-    if let Data::Attrs(a) = e.data()
-        && !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D)
-        && !crate::diffgeom::is_own(e.cls())
-    {
-        // (all have the number 1: nothing refers to them)
-        out.push_str(&format!("New_(1, '{}', (", e.info().path));
-        for x in e.args() {
-            write_expr(out, x);
-            out.push_str(", ");
-        }
-        out.push_str("), {");
-        for (k, v) in &a.0 {
-            out.push_str(&format!("{}: ", crate::py::repr_str(k)));
-            write_attr(out, v);
-            out.push_str(", ");
-        }
-        out.push_str("})");
+    if e.is_cls(C::CategoryObject) {
+        let name = Obj::str(e.name().expect("a symbol"));
+        let commutative = Obj::tuple(vec![Obj::str("commutative"), Obj::Bool(true)]);
+        let attrs = [
+            ("name", name),
+            ("_assumptions_orig", Obj::dict(vec![])),
+            ("_assumptions0", Obj::tuple(vec![commutative])),
+        ];
+        instance::write_expr_state(out, e.address(), e.info().path, &[], &attrs);
         return;
     }
-    if e.is_cls(C::CategoryObject) {
-        let name = crate::py::repr_str(e.name().expect("a symbol"));
-        out.push_str(&format!(
-            "New_(1, '{}', (), {{'name': {name}, '_assumptions_orig': {{}}, \
-             '_assumptions0': (('commutative', True, ), )}})",
-            e.info().path
-        ));
+    let plain = e
+        .attrs()
+        .is_none_or(|a| a.iter().all(|x| x.0 == "hilbert_space"));
+    if plain && e.args().iter().any(needs_state) {
+        // the recorder's rule: no constructor text gives an equal object
+        instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
         return;
+    }
+    if !crate::vector::given_by_args(e) {
+        // (codec.py writes `New_(...)`)
+        not_ported("encoding an object that its args do not give back");
     }
     out.push_str(e.info().path);
     out.push('(');
@@ -1441,8 +1905,8 @@ fn write_area_node(out: &mut String, e: &Expr) {
     out.push(')');
 }
 
-/// `below_fermi` and other keywords that SymPy stores without knowing them as
-/// facts have no place in a [`Fact`] list.
+/// `below_fermi` and other keywords that no rule knows are not ported for
+/// functions.
 fn fact(name: &str) -> Fact {
     Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
 }

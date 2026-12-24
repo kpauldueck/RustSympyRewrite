@@ -28,6 +28,9 @@ use crate::numbers::{self, float_new, s};
 use crate::ops;
 use crate::py::PyDict;
 
+mod sums;
+pub(crate) use sums::nsum;
+
 /// `LG10 = math.log2(10)`.
 const LG10: f64 = std::f64::consts::LOG2_10;
 /// `rnd = round_nearest`.
@@ -51,7 +54,7 @@ fn to_prec(a: Acc) -> i64 {
 }
 
 /// `DEFAULT_MAXPREC` (~= 100 digits. Real men set this to INF.)
-const DEFAULT_MAXPREC: i64 = 333;
+pub(crate) const DEFAULT_MAXPREC: i64 = 333;
 
 /// A finished evaluation: `(re, im, re_acc, im_acc)`, where `None` is an
 /// exact zero and an accuracy counts correct bits.
@@ -126,6 +129,8 @@ pub struct EvalfOptions {
     pub maxn: i64,
     pub chop: Chop,
     pub strict: bool,
+    /// `quad='osc'`: mpmath's `quadosc` for the integrals.
+    pub quadosc: bool,
 }
 
 impl Default for EvalfOptions {
@@ -135,12 +140,13 @@ impl Default for EvalfOptions {
             maxn: 100,
             chop: Chop::No,
             strict: false,
+            quadosc: false,
         }
     }
 }
 
-/// The `options` dict the evaluators pass around (`quad` and `verbose`
-/// change nothing that is ported).
+/// The `options` dict the evaluators pass around (`verbose`
+/// changes nothing).
 #[derive(Clone, Default)]
 pub struct Options {
     /// `options.get('maxprec')`.
@@ -153,6 +159,10 @@ pub struct Options {
     cache: HashMap<Expr, (Res, i64)>,
     /// How many symbols' values are being evaluated inside each other.
     depth: usize,
+    /// The values of `subs` are mpf numbers, not SymPy's.
+    mpf_subs: bool,
+    /// `options.get('quad') == 'osc'`.
+    quadosc: bool,
 }
 
 impl Options {
@@ -184,6 +194,35 @@ fn fastlog(x: Option<&Mpf>) -> Acc {
         Some(x) if *x != FZERO => Acc::from(x.exp) + Acc::from(x.bc),
         _ => MINUS_INF,
     }
+}
+
+/// `_evalf_with_bounded_error(x, eps, m)`: `x` to within `eps`, or within
+/// `2**(-m)` without it.
+pub fn evalf_with_bounded_error(x: &Expr, eps: Option<&Expr>, m: i64) -> Res {
+    let parts = |r: Res| match r {
+        Res::Quad(q) => (q.re, q.im),
+        Res::ComplexInfinity => raise(ErrorKind::TypeError, "cannot unpack ComplexInfinity"),
+    };
+    let mut m = Acc::from(m);
+    if let Some(eps) = eps {
+        if !(eps.is_Rational() || eps.is_Float()) || eps.is_extended_positive() != Some(true) {
+            raise(ErrorKind::ValueError, "eps must be positive");
+        }
+        let inverse = ops::div(&s::one(), eps);
+        m = fastlog(
+            parts(evalf_(&inverse, 1, &mut Options::default()))
+                .0
+                .as_ref(),
+        );
+    }
+    let (c, d) = parts(evalf_(x, 1, &mut Options::default()));
+    let n = fastlog(c.as_ref()).max(fastlog(d.as_ref())) + 1;
+    // If x is 0, then n is MINUS_INF, and p will be 1. Otherwise,
+    // n - 1 bits get us past the integer parts of a and b, and +1 accounts for
+    // the factor of <= sqrt(2) that is |x|/max(|a|, |b|).
+    let p = i64::try_from((m + n + 1).max(1));
+    let p = p.unwrap_or_else(|_| not_ported("evalf to so many bits"));
+    evalf_(x, p, &mut Options::default())
 }
 
 /// `pure_complex(v, or_real)`: `(a, b)` when `v` is `a + I*b` with Numbers
@@ -222,7 +261,7 @@ fn iszero(x: &Mpf) -> bool {
 
 /// `complex_accuracy(result)`: the relative accuracy of a complex number
 /// with given accuracies for the real and imaginary parts.
-fn complex_accuracy(q: &Quad) -> Acc {
+pub fn complex_accuracy(q: &Quad) -> Acc {
     let none = || -> ! {
         raise(
             ErrorKind::TypeError,
@@ -520,7 +559,7 @@ fn calc_part(mut re_im: Expr, mut nexpr: Mpf, no: i32, prec: i64, options: &mut 
             check_target(&re_im, &quad(q.re.clone(), None, q.re_acc, None), 3);
         });
         if checked.is_none() {
-            if crate::rounding::expr_equals(&re_im, &s::zero()) != Some(true) {
+            if crate::simplify::constant::equals(&re_im, &s::zero()) != Some(true) {
                 raise(ErrorKind::PrecisionExhausted, "");
             }
             x = Some(FZERO);
@@ -1211,6 +1250,9 @@ fn evalf_piecewise(expr: &Expr, prec: i64, options: &Options) -> Res {
 fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     let subs = options.subs.as_ref()?;
     let val = subs.get(x)?.clone();
+    if options.mpf_subs && val.is_zero() == Some(true) {
+        return Some(zero());
+    }
     if let Some((cached, cached_prec)) = options.cache.get(x)
         && *cached_prec >= prec
     {
@@ -1228,6 +1270,228 @@ fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     options.depth -= 1;
     options.cache.insert(x.clone(), (v.clone(), prec));
     Some(v)
+}
+
+// ---------------------------------------------------------------------------
+// Integration
+
+/// `as_mpmath(x, prec, options)`.
+fn as_mpmath(x: &Expr, prec: i64, options: &mut Options) -> mlib::ctx::Value {
+    use mlib::ctx::Value;
+    match x.cls() {
+        C::Zero => return Value::Mpf(FZERO),
+        C::Infinity => return Value::Mpf(FINF),
+        C::NegativeInfinity => return Value::Mpf(FNINF),
+        _ => {}
+    }
+    match quad_to_mpmath(evalf_(x, prec, options)) {
+        Mpm::Mpf(m) => Value::Mpf(m),
+        Mpm::Mpc(re, im) => Value::Mpc((re, im)),
+        Mpm::Int(_) => not_ported("quadts: an int as a limit"),
+    }
+}
+
+/// `2*pi/A` for an integrand `cos(A*x + B)*D` or `sin(A*x + B)*D`.
+fn osc_period(func: &Expr, x: &Expr) -> Expr {
+    use crate::symbol::wild_with;
+    let wild = |name: &str| {
+        let exclude = vec![crate::basic::Pattern::Expr(x.clone())];
+        wild_with(name, exclude, vec![], &[])
+    };
+    let (a, b) = (wild("A"), wild("B"));
+    let d = wild_with("D", vec![], vec![], &[]);
+    let arg = ops::add(&ops::mul(&a, x), &b);
+    let found = [C::Cos, C::Sin].into_iter().find_map(|f| {
+        let pattern = ops::mul(&crate::functions::call(f, vec![arg.clone()]), &d);
+        func.match_(&pattern).filter(|m| !m.is_empty())
+    });
+    let Some(m) = found else {
+        raise(
+            ErrorKind::ValueError,
+            "An integrand of the form sin(A*x+B)*f(x) or cos(A*x+B)*f(x) is required for \
+             oscillatory quadrature",
+        )
+    };
+    let two_pi = ops::mul(&Expr::integer(2), &s::pi());
+    ops::div(&two_pi, m.get(&a).expect("a wild of the pattern"))
+}
+
+/// About `log2(abs(e))` where the symbols have the values of `options`, for
+/// numbers that can be too large or too small for an `Mpf`; `None` if that
+/// is not clear.
+fn size_at(e: &Expr, prec: i64, options: &Options) -> Option<f64> {
+    let real = |e: &Expr| {
+        let v = crate::error::catch(|| evalf_(e, prec, &mut options.clone()).unpack());
+        v.ok().filter(|q| q.im.is_none()).and_then(|q| q.re)
+    };
+    if let Some(v) = real(e) {
+        return (!v.man.is_zero()).then(|| (v.exp + v.bc) as f64);
+    }
+    match e.cls() {
+        C::Exp => {
+            let v = mlib::to_float(&real(e.arg(0))?, false, ROUND_FAST)?;
+            Some(v * std::f64::consts::LOG2_E)
+        }
+        C::Mul => e.args().iter().map(|f| size_at(f, prec, options)).sum(),
+        C::Pow if e.arg(1).is_Rational() => {
+            Some(size_at(e.arg(0), prec, options)? * numbers::number_float(e.arg(1)))
+        }
+        C::Add => {
+            let sizes = e.args().iter().map(|f| size_at(f, prec, options));
+            let mut sizes: Vec<f64> = sizes.collect::<Option<_>>()?;
+            sizes.sort_by(f64::total_cmp);
+            let [.., second, first] = sizes.as_slice() else {
+                return None;
+            };
+            (first - second > 1e3).then_some(*first)
+        }
+        _ => None,
+    }
+}
+
+/// `do_integral(expr, prec, options)`.
+fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
+    let func = expr.arg(0);
+    let [x, xlow, xhigh] = expr.arg(1).args() else {
+        unreachable!("checked by evalf_integral")
+    };
+    let (mut xlow, mut xhigh) = (xlow.clone(), xhigh.clone());
+    if xlow == xhigh {
+        (xlow, xhigh) = (s::zero(), s::zero());
+    } else if !func.free_symbols().contains(x) {
+        // only the difference in limits matters in this case
+        // so if there is a symbol in common that will cancel
+        // out when taking the difference, then use that
+        // difference
+        let low = xlow.free_symbols();
+        if xhigh.free_symbols().iter().any(|v| low.contains(v)) {
+            let diff = ops::sub(&xhigh, &xlow);
+            if diff.is_number() {
+                (xlow, xhigh) = (s::zero(), diff);
+            }
+        }
+    }
+
+    let oldmaxprec = options.maxprec();
+    options.maxprec = Some(oldmaxprec.min(2 * prec));
+
+    let period = options.quadosc.then(|| osc_period(func, x));
+    let mut have_part = [false, false];
+    let mut max_term = [MINUS_INF, MINUS_INF];
+    let (result, quadrature_err) = mlib::ctx::workprec(prec + 5, || {
+        let xlow = as_mpmath(&xlow, prec + 15, options);
+        let xhigh = as_mpmath(&xhigh, prec + 15, options);
+
+        // Integration is like summation, and we can phone home from
+        // the integrand function to update accuracy summation style
+        // Note that this accuracy is inaccurate, since it fails
+        // to account for the variable quadrature weights,
+        // but it is better than nothing
+        let mut f = |t: &mlib::ctx::Value| {
+            let p = mlib::ctx::prec();
+            let real = matches!(t, mlib::ctx::Value::Mpf(_));
+            let at = match t {
+                mlib::ctx::Value::Mpf(t) => float_new(t.clone(), p, true),
+                // sympify_mpmath
+                mlib::ctx::Value::Mpc((re, im)) => {
+                    let im = float_new(im.clone(), p, true);
+                    let im = ops::mul(&im, &s::imaginary_unit());
+                    ops::add(&float_new(re.clone(), p, true), &im)
+                }
+            };
+            let mut fresh = Options {
+                subs: Some([(x.clone(), at)].into_iter().collect()),
+                mpf_subs: real,
+                ..Options::default()
+            };
+            // (mpmath's exponents have no bound: a number this small is lost
+            // in the sum with the others, as a zero would be)
+            let q = match crate::error::catch(|| evalf_(func, p, &mut fresh).unpack()) {
+                Ok(q) => q,
+                Err(e) => {
+                    let size = size_at(func, p, &fresh);
+                    if size.is_none_or(|size| size > -1e12) {
+                        crate::error::reraise(e);
+                    }
+                    return mlib::ctx::Value::Mpf(FZERO);
+                }
+            };
+            for (i, part) in [&q.re, &q.im].into_iter().enumerate() {
+                have_part[i] |= part.is_some();
+                max_term[i] = max_term[i].max(fastlog(part.as_ref()));
+            }
+            match (q.re, q.im) {
+                (re, Some(im)) => mlib::ctx::Value::Mpc((re.unwrap_or(FZERO), im)),
+                (re, None) => mlib::ctx::Value::Mpf(re.unwrap_or(FZERO)),
+            }
+        };
+        if let Some(period) = &period {
+            let period = as_mpmath(period, prec + 15, options);
+            let real = |v: &mlib::ctx::Value| match v {
+                mlib::ctx::Value::Mpf(v) => v.clone(),
+                mlib::ctx::Value::Mpc(_) => not_ported("quadosc: a complex limit or period"),
+            };
+            let (low, high) = (real(&xlow), real(&xhigh));
+            let v = crate::integrals::quadts::quadosc(&mut f, &low, &high, &real(&period));
+            // XXX: quadosc does not do error detection yet
+            (v, None)
+        } else {
+            let (v, err) = crate::integrals::quadts::quadts(&mut f, &xlow, &xhigh);
+            (v, Some(err))
+        }
+    });
+    let quadrature_error = quadrature_err.map_or(MINUS_INF, |e| fastlog(Some(&e)));
+
+    options.maxprec = Some(oldmaxprec);
+
+    let p = Acc::from(prec);
+    let part = |i: usize, v: Mpf| {
+        if !have_part[i] {
+            (None, None)
+        } else if v == FZERO {
+            let (v, acc) = scaled_zero(-p.max(max_term[i]).max(quadrature_error));
+            (Some(v), Some(acc)) // handled ok in evalf_integral
+        } else {
+            let acc = -(max_term[i] - fastlog(Some(&v)) - p).max(quadrature_error);
+            (Some(v), Some(acc))
+        }
+    };
+    let (re, re_acc) = part(0, result.real());
+    let (im, im_acc) = part(1, result.imag());
+    Quad {
+        re,
+        im,
+        re_acc,
+        im_acc,
+    }
+}
+
+/// `evalf_integral(expr, prec, options)`.
+fn evalf_integral(expr: &Expr, prec: i64, options: &mut Options) -> Res {
+    if expr.args().len() != 2 || expr.arg(1).args().len() != 3 {
+        not_implemented();
+    }
+    let mut workprec = prec;
+    let mut i = 0u32;
+    let maxprec = options.maxprec.unwrap_or(i64::MAX);
+    loop {
+        let result = do_integral(expr, workprec, options);
+        let accuracy = complex_accuracy(&result);
+        // achieved desired precision, or can't increase accuracy any more
+        if accuracy >= prec.into() || workprec >= maxprec {
+            return Res::Quad(result);
+        }
+        if accuracy == -1 {
+            // maybe the answer really is zero and maybe we just haven't
+            // increased the precision enough. So increase by doubling to
+            // not take too long to get to maxprec.
+            workprec *= 2;
+        } else {
+            workprec += prec.max(1i64 << i.min(62));
+        }
+        workprec = workprec.min(maxprec);
+        i += 1;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1270,7 +1534,9 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Floor => Some(get_integer_part(x.arg(0), -1, options)),
         C::Ceiling => Some(get_integer_part(x.arg(0), 1, options)),
         C::Piecewise => Some(evalf_piecewise(x, prec, options)),
-        // Integral, Sum, Product
+        C::Integral | C::NonElementaryIntegral => Some(evalf_integral(x, prec, options)),
+        C::Sum => Some(sums::evalf_sum(x, prec, options)),
+        C::Product => Some(sums::evalf_prod(x, prec, options)),
         c if FUNCTION_INFO[c as usize].in_evalf_table => {
             not_ported(format!("evalf_table[{}]", x.class_name()))
         }
@@ -1374,6 +1640,29 @@ fn quad_to_mpmath(q: Res) -> Mpm {
     }
 }
 
+/// `fastlog(evalf(x, 1, {})[0])`: `|x| < 2^n`.
+pub fn log_bound(x: &Expr) -> i64 {
+    match evalf_(x, 1, &mut Options::default()) {
+        Res::Quad(q) => to_prec(fastlog(q.re.as_ref())),
+        Res::ComplexInfinity => not_ported("log_bound of zoo"),
+    }
+}
+
+/// `|ev(a) - ev(b)|**2 < bound`, where `ev` evaluates with an error below
+/// `2^(-m)` (`Poly.same_root`).
+pub fn close_with_bounded_error(a: &Expr, b: &Expr, m: i64, bound: &Expr) -> bool {
+    use rsympy_mpf::{ctx, pynum::N as Num};
+    let ev = |x: &Expr| match quad_to_mpmath(evalf_with_bounded_error(x, None, m)) {
+        Mpm::Mpf(x) => (Num::from(x), Num::from(FZERO)),
+        Mpm::Mpc(x, y) => (Num::from(x), Num::from(y)),
+        Mpm::Int(_) => unreachable!("an evaluated number"),
+    };
+    let ((x, y), (u, v)) = (ev(a), ev(b));
+    // (mpmath's own precision)
+    let d = ctx::workprec(53, || (&x - &u).pow(2) + (&y - &v).pow(2));
+    ops::lt(&float_new(d.raw_mpf(), 53, true), bound).truthy()
+}
+
 /// `x._to_mpmath(prec, allow_ints)`.
 pub fn to_mpmath(x: &Expr, prec: i64, allow_ints: bool) -> Mpm {
     if !matches!(x.method_owner(Method::ToMpmath), "EvalfMixin") {
@@ -1440,6 +1729,9 @@ pub fn N(x: &Expr, n: i64) -> Expr {
 
 /// `x.evalf(n, subs=..., maxn=..., chop=..., strict=...)`.
 pub fn evalf_with(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
+    if crate::vector::basisdependent::Family::of(x).is_some() {
+        return crate::vector::basisdependent::evalf(x, n, opts);
+    }
     match x.cls() {
         // Infinity.evalf: self._eval_evalf(prec), Float('inf')
         C::Infinity | C::NegativeInfinity => return x.clone(),
@@ -1499,9 +1791,11 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         maxprec: Some(prec.max((opts.maxn as f64 * LG10) as i64)),
         chop: opts.chop,
         strict: opts.strict,
+        quadosc: opts.quadosc,
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::new(),
         depth: 0,
+        mpf_subs: false,
     };
     let result = catch_kind(ErrorKind::NotImplementedError, || {
         evalf_(x, prec + 4, &mut options)
@@ -1580,12 +1874,23 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
         "AssocOp" => Some(assoc_eval_evalf(x, prec)),
         "Mul" => Some(mul_eval_evalf(x, prec)),
         "Pow" => pow_eval_evalf(x, prec),
+        "ComplexRootOf" => {
+            let r = crate::polys::rootoftools::RootOf::of(x).expect("a CRootOf");
+            Some(r.eval_evalf(prec))
+        }
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(x).expect("a RootSum");
+            Some(r.eval_evalf(prec))
+        }
         "Relational" => Some(x.func(x.args().iter().map(|a| evalf_prec(a, prec)).collect())),
         "Set" | "Interval" | "FiniteSet" => Some(crate::sets::eval_evalf(x, prec)),
         "" => raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute '_eval_evalf'", x.class_name()),
         ),
+        _ if x.is_a(Tag::GeometryEntity) => {
+            Some(crate::geometry::entity::class(x).eval_evalf(x, prec))
+        }
         o => not_ported(format!("{o}._eval_evalf")),
     }
 }

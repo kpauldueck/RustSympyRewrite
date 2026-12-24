@@ -1,18 +1,16 @@
 //! `sympy.functions.special.delta_functions`: `DiracDelta` and `Heaviside`.
-//!
-//! Not ported: `DiracDelta._eval_expand_diracdelta` (polys roots),
-//! `is_simple`, and the rewrites to `SingularityFunction`.
 
 use crate::assume::fuzzy_not;
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::factorials::yes;
 use crate::functions::piecewise::piecewise;
-use crate::functions::{Head, Hints, application, call, call_with, im, sign};
+use crate::functions::{Head, HintValue, Hints, application, call, call_with, im, sign};
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::polyhooks::{poly_all_coeffs, roots};
 use crate::relational::{equality, unequality};
 
 /// `DiracDelta(x)`.
@@ -88,6 +86,46 @@ pub(crate) fn dirac_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> O
     })
 }
 
+/// `DiracDelta._eval_expand_diracdelta(wrt=None)`.
+pub(crate) fn dirac_expand_diracdelta(e: &Expr, h: &Hints) -> Expr {
+    let wrt = match h.get("wrt") {
+        Some(HintValue::Expr(wrt)) => wrt.clone(),
+        None | Some(HintValue::None) => match &e.free_symbols()[..] {
+            [x] => x.clone(),
+            _ => raise(
+                ErrorKind::TypeError,
+                "When there is more than 1 free symbol or variable in the expression, the 'wrt' \
+                 keyword is required as a hint to expand when using the DiracDelta hint.",
+            ),
+        },
+        Some(_) => not_ported("the hint wrt of this type"),
+    };
+    let arg = e.arg(0);
+    if !arg.has(&wrt) || e.args().get(1).is_some_and(|k| *k != s::zero()) {
+        return e.clone();
+    }
+    let expanded = catch_kind(ErrorKind::PolynomialError, || {
+        let mut result = s::zero();
+        let darg = ops::abs(&arg.diff(&wrt));
+        for (r, m) in roots(arg, &wrt).iter() {
+            if r.is_real() == Some(false) || *m != s::one() {
+                // don't handle non-real and if m != 1 then
+                // a polynomial will have a zero in the derivative (darg)
+                // at r
+                return None;
+            }
+            result = result + dirac_delta(&(&wrt - r)) / darg.subs(&wrt, r);
+        }
+        Some(result)
+    });
+    expanded.flatten().unwrap_or_else(|| e.clone())
+}
+
+/// `DiracDelta.is_simple(x)`: whether the argument is linear in `x`.
+pub(crate) fn is_simple(e: &Expr, x: &Expr) -> bool {
+    poly_all_coeffs(e.arg(0), x).is_some_and(|c| c.len() == 2)
+}
+
 /// The head of `Heaviside`.
 pub struct HeavisideHead;
 
@@ -151,6 +189,60 @@ impl Head for HeavisideHead {
         }
         dirac_delta(e.arg(0))
     }
+}
+
+/// `SingularityFunction(x, solve(arg, x)[0], n)` for the one symbol `x` of
+/// `e`.
+fn rewrite_singularity(e: &Expr, arg: &Expr, n: &Expr) -> Expr {
+    let free = e.free_symbols();
+    let [x] = &free[..] else {
+        raise(
+            ErrorKind::TypeError,
+            "\nrewrite(SingularityFunction) does not support arguments with more that\none variable.",
+        );
+    };
+    let solutions = crate::integrals::needs::solve(arg, x, true);
+    let Some(at) = solutions.first() else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    call(
+        C::SingularityFunction,
+        vec![x.clone(), at.clone(), n.clone()],
+    )
+}
+
+/// `DiracDelta._eval_rewrite_as_SingularityFunction(*args)`.
+pub(crate) fn dirac_rewrite_singularity(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let zero = s::zero();
+    let at_zero = |n: i64| {
+        let n = Expr::integer(n);
+        Some(call(
+            C::SingularityFunction,
+            vec![zero.clone(), zero.clone(), n],
+        ))
+    };
+    if *e == dirac_delta(&zero) {
+        return at_zero(-1);
+    }
+    if *e == call(C::DiracDelta, vec![zero.clone(), s::one()]) {
+        return at_zero(-2);
+    }
+    let n = args
+        .get(1)
+        .map_or(s::negative_one(), |k| ops::sub(&ops::neg(k), &s::one()));
+    Some(rewrite_singularity(e, &args[0], &n))
+}
+
+/// `Heaviside._eval_rewrite_as_SingularityFunction(args, H0=S.Half)`.
+pub(crate) fn heaviside_rewrite_singularity(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let zero = s::zero();
+    if *e == call(C::Heaviside, vec![zero.clone()]) {
+        return Some(call(
+            C::SingularityFunction,
+            vec![zero.clone(), zero.clone(), zero],
+        ));
+    }
+    Some(rewrite_singularity(e, &args[0], &zero))
 }
 
 /// `Heaviside._eval_rewrite_as_Piecewise(arg, H0=None)`.

@@ -56,7 +56,7 @@ fn permutation_of(p: Option<Obj>, old: Option<Obj>, new: Option<Obj>, rank: i64)
                 iterate(o)
                     .iter()
                     .map(|o| match o {
-                        Obj::Str(s) => symbol::str_(s),
+                        Obj::Str(s) => symbol::str(s),
                         o => sympify_expr(o),
                     })
                     .collect()

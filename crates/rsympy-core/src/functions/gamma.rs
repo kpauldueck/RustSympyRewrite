@@ -1,7 +1,8 @@
 //! `sympy.functions.special.gamma_functions`: `gamma`, `loggamma`,
-//! `polygamma`, `digamma`, `trigamma`, `lowergamma` and `uppergamma`.
-//!
-//! Not ported: the series methods, `_eval_is_meromorphic`, `multigamma`.
+//! `polygamma`, `digamma`, `trigamma`, `lowergamma`, `uppergamma` and
+//! `multigamma`.
+
+mod series;
 
 use rsympy_num::Int;
 
@@ -159,6 +160,11 @@ impl Head for GammaHead {
             _ => default_eval_is(e, fact),
         }
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::gamma_nseries(e, x, n, logx);
+        leading_term = |e, x, _, _| series::gamma_leading_term(e, x);
+    }
 }
 
 /// `gamma._eval_expand_func()`.
@@ -306,6 +312,10 @@ impl Head for LowergammaHead {
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         Some(evalfs::incomplete_gamma(e, prec))
+    }
+
+    crate::series::hooks::series_hooks! {
+        aseries = |e, n, args0, x, _| series::lowergamma_aseries(e, n, args0, x);
     }
 }
 
@@ -567,6 +577,11 @@ impl Head for PolygammaHead {
         let res = res.unwrap_or_else(|e| crate::error::raise_ctx(e));
         Some(crate::evalf::from_mpmath(&res, prec))
     }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = |e, x, logx, _| series::polygamma_leading_term(e, x, logx);
+        aseries = series::polygamma_aseries;
+    }
 }
 
 /// `x._to_mpmath(prec)` as an mpmath number.
@@ -737,6 +752,11 @@ impl Head for GammaOrderHead {
         let nprec = rsympy_mpf::prec_to_dps(prec);
         Some(crate::evalf::evalf(&as_polygamma(e), nprec))
     }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = |e, x, _, _| series::gamma_order_leading_term(e, x);
+        aseries = series::gamma_order_aseries;
+    }
 }
 
 /// `digamma._eval_expand_func` and `trigamma._eval_expand_func`:
@@ -834,6 +854,11 @@ impl Head for LoggammaHead {
         let z = e.arg(0);
         (!z.is_cls(C::Zero) && !z.is_cls(C::NegativeInfinity)).then(|| loggamma(&conjugate(z)))
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::loggamma_nseries(e, x, n, logx);
+        aseries = series::loggamma_aseries;
+    }
 }
 
 /// `loggamma._eval_expand_func()`.
@@ -865,4 +890,67 @@ pub(crate) fn loggamma_expand_func(e: &Expr, _h: &Hints) -> Expr {
 /// `loggamma._eval_rewrite_as_intractable(z)`: `log(gamma(z))`.
 pub(crate) fn loggamma_rewrite_intractable(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     Some(log(&gamma(&args[0])))
+}
+
+// ---------------------------------------------------------------------------
+// multigamma
+
+/// The head of `multigamma`.
+pub struct MultigammaHead;
+
+impl Head for MultigammaHead {
+    fn class_id(&self) -> C {
+        C::Multigamma
+    }
+
+    fn eval(&self, args: &[Expr]) -> Option<Expr> {
+        let (x, p) = (&args[0], &args[1]);
+        if no(p.is_positive()) || no(p.is_integer()) {
+            raise(
+                ErrorKind::ValueError,
+                "Order parameter p must be positive integer.",
+            );
+        }
+        let k = dummy(Some("k"), &[]);
+        let factor = gamma(&(x + (s::one() - &k) / 2));
+        let limits = crate::containers::tuple(vec![k, s::one(), p.clone()]);
+        let product = crate::concrete::with_limits(C::Product, &factor, &[limits]);
+        let power = ops::pow(&s::pi(), &(p * (p - 1) / 4));
+        Some((power * product).doit(&Hints::default()))
+    }
+
+    fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
+        if argindex != 2 {
+            argument_index_error(e, argindex);
+        }
+        let (x, p) = (e.arg(0), e.arg(1));
+        let k = dummy(Some("k"), &[]);
+        let term = digamma_of(&(x + (s::one() - &k) / 2));
+        call(C::Multigamma, vec![x.clone(), p.clone()]) * sum_over(&term, &k, &s::one(), p)
+    }
+
+    fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
+        if e.handler_owner(fact) != Some("multigamma._eval_is_real") {
+            return default_eval_is(e, fact);
+        }
+        let (x, p) = (e.arg(0), e.arg(1));
+        let y = int(2) * x;
+        // (`(y <= (p - 1)) is True` never holds for a SymPy object, but the
+        // relation is made)
+        let below = || ops::le(&y, &(p - 1));
+        if yes(y.is_integer()) {
+            below();
+        }
+        if intlike(&y) && below().truthy() {
+            return Some(false);
+        }
+        (ops::gt(&y, &(p - 1)).truthy() || yes(y.is_noninteger())).then_some(true)
+    }
+
+    fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
+        Some(call(
+            C::Multigamma,
+            vec![conjugate(e.arg(0)), e.arg(1).clone()],
+        ))
+    }
 }

@@ -18,8 +18,11 @@
 //! | [`ops`] | Python's binary operators on `Expr` (`__add__`, ...) |
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
+//! | [`cse`](mod@cse) | `simplify.cse_main`, `simplify.cse_opts` |
+//! | [`nsimplify`](mod@nsimplify), [`nc_simplify`](mod@nc_simplify) | `simplify.simplify`: these two functions |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`trigsimp`] | `simplify.trigsimp` |
 //! | [`epathtools`] | `simplify.epathtools` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
@@ -35,10 +38,12 @@
 //! | [`algebras`] | `sympy.algebras`: `Quaternion` |
 //! | [`diffgeom`] | `sympy.diffgeom` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
+//! | [`discrete`] | `sympy.discrete` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`tensor`] | `sympy.tensor`: indexed objects |
 //! | [`discrete`] | `sympy.discrete` |
 //! | [`crypto`] | `sympy.crypto.crypto` |
+//! | [`random`] | `core.random`, and `core.numbers.comp` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
@@ -63,16 +68,15 @@ pub mod calculus;
 pub mod categories;
 pub mod codegen;
 pub mod combinatorics;
+mod comp;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;
-pub(crate) mod concrete_doit;
 pub mod construct;
 pub mod containers;
 pub mod crypto;
 pub mod cse;
 pub mod ctx;
-pub(crate) mod delta;
 pub mod derivative;
 pub mod diffgeom;
 pub mod discrete;
@@ -83,6 +87,7 @@ pub mod evalf;
 pub mod expand;
 pub mod expr;
 pub mod exprtools;
+mod factor_nc;
 pub mod facts;
 mod free_symbols;
 pub mod fu;
@@ -94,14 +99,18 @@ mod generated_codeprinters;
 mod generated_compare;
 mod generated_crypto;
 mod generated_function;
+mod generated_hyperexpand;
 mod generated_mathml;
+mod generated_meijerint;
 mod generated_mro;
 mod generated_pretty;
 mod generated_printing;
+mod generated_quintic;
 mod generated_relational;
 mod generated_sets;
+mod generated_stats;
 pub mod geometry;
-pub mod inequalities;
+pub mod holonomic;
 pub mod integrals;
 pub mod kind;
 pub mod liealgebras;
@@ -113,19 +122,24 @@ pub mod matrices;
 pub mod methods;
 pub mod mul;
 pub mod multipledispatch;
+pub mod nc_simplify;
+pub mod nfloat;
+pub mod nsimplify;
 pub mod number_methods;
 pub mod numbers;
-pub mod numerically;
 pub mod ops;
 pub mod order;
 pub mod parsing;
+pub mod physics;
 pub mod polyhooks;
 pub mod polys;
+mod postprocess;
 pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
 pub mod radsimp;
+pub mod random;
 pub mod rcall;
 pub mod relational;
 pub mod rewrite;
@@ -136,6 +150,7 @@ pub mod sets;
 pub mod series;
 pub mod simplify;
 pub mod simptools;
+mod solver_calls;
 pub mod sqrtdenest;
 pub mod stats;
 pub mod strategies;
@@ -146,6 +161,7 @@ pub mod sympify;
 pub mod tensor;
 pub mod testing;
 pub mod traversal;
+pub mod trigsimp;
 pub mod unify;
 pub mod univariate;
 pub mod vector;

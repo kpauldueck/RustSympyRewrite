@@ -21,7 +21,6 @@ import importlib
 import itertools
 import pathlib
 import random
-import signal
 import sys
 
 import sympy as sp
@@ -32,6 +31,7 @@ from sympy.tensor import Idx, IndexedBase
 
 import exprenc
 from exprenc import enc, write
+from slow import Slow, SlowList, text
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "suite"))
 import codec  # noqa: E402
@@ -49,15 +49,7 @@ f, g = Function("f"), Function("g")
 R = random.Random()
 
 
-class Slow(BaseException):
-    pass
-
-
-def alarm(*_):
-    raise Slow
-
-
-signal.signal(signal.SIGALRM, alarm)
+slow = SlowList("util")
 
 
 def vector(op, args, run, params):
@@ -112,14 +104,11 @@ def call(op, *args, post=None, **kw):
         params["kw"] = names
     if post:
         params["post"] = post
-    signal.setitimer(signal.ITIMER_REAL, LIMIT)
     try:
-        v = vector("sympy." + op, [*args, *kw.values()], run, params)
+        with slow.limit(text([op, args, kw]), LIMIT):
+            v = vector("sympy." + op, [*args, *kw.values()], run, params)
     except Slow:
-        print("slow:", op, args, kw, file=sys.stderr)
         return
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
     key = repr(v)
     if key not in SEEN:
         SEEN.add(key)

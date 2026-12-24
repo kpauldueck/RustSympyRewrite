@@ -3,6 +3,8 @@
 //! `Function.class_key`, `Function._eval_evalf`, `UndefinedFunction` and
 //! `AppliedUndef`, and `WildFunction`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -226,13 +228,65 @@ pub fn application_new<H: Head + ?Sized>(h: &H, args: Vec<Expr>, evaluate: Optio
     h.raw(args)
 }
 
+/// A call of `cls.eval`, with the global parameters it can depend on.
+#[derive(PartialEq, Eq, Hash)]
+struct MemoKey {
+    cls: C,
+    args: Vec<Expr>,
+    flags: (bool, bool, bool),
+}
+
+const EVAL_MEMO_SIZE: usize = 1000;
+
+thread_local! {
+    static EVAL_MEMO: RefCell<HashMap<MemoKey, Option<Expr>>> = RefCell::new(HashMap::new());
+}
+
+/// Forgets the values of [`eval_cached`].
+pub(crate) fn clear_eval_memo() {
+    EVAL_MEMO.with(|m| m.borrow_mut().clear());
+}
+
+/// The classes that call each other through `as_real_imag`.
+fn is_memoized(cls: C) -> bool {
+    matches!(
+        cls,
+        C::Abs | C::Re | C::Im | C::Arg | C::Atan2 | C::Sign | C::Log
+    )
+}
+
 /// `cls.eval(*args)` as `Application.__new__` calls it: under `@cacheit`,
 /// whose handler of a `TypeError` looks at `e.args[0].startswith`. The
 /// message of `Relational.__bool__`'s `TypeError` is a
 /// `LazyExceptionMessage`, which has no such method.
+///
+/// The values of the classes in [`is_memoized`] are kept, as they are in
+/// SymPy: evaluating them recurses into each other's arguments, which takes
+/// exponential time without it.
 fn eval_cached<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
+    let key = is_memoized(h.class_id()).then(|| MemoKey {
+        cls: h.class_id(),
+        args: args.to_vec(),
+        flags: (ctx::evaluate(), ctx::distribute(), ctx::exp_is_pow()),
+    });
+    if let Some(key) = &key
+        && let Some(known) = EVAL_MEMO.with(|m| m.borrow().get(key).cloned())
+    {
+        return known;
+    }
     match crate::error::catch(|| h.eval(args)) {
-        Ok(v) => v,
+        Ok(v) => {
+            if let Some(key) = key {
+                EVAL_MEMO.with(|m| {
+                    let mut m = m.borrow_mut();
+                    if m.len() >= EVAL_MEMO_SIZE {
+                        m.clear();
+                    }
+                    m.insert(key, v.clone());
+                });
+            }
+            v
+        }
         Err(e)
             if e.kind == ErrorKind::TypeError
                 && e.message.starts_with("cannot determine truth value") =>
@@ -410,6 +464,9 @@ pub fn undefined_function_from_symbol(
     let Some(d) = sym.symbol_data() else {
         raise(ErrorKind::TypeError, "expecting string or Symbol for name")
     };
+    if let Some((k, _)) = d.other_assumptions.first() {
+        crate::error::not_ported(format!("a Function with the keyword {k}"));
+    }
     // Symbol._merge: base = self.assumptions0, checked against the new ones
     let mut base = d.assumptions0;
     for &(k, v) in assumptions {

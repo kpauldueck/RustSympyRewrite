@@ -38,6 +38,9 @@ pub enum ErrorKind {
     /// `UnicodeDecodeError` (a `ValueError` subclass, through `UnicodeError`).
     UnicodeDecodeError,
     SympifyError,
+    /// `sympy.integrals.meijerint._CoeffExpValueError` (a `ValueError`
+    /// subclass).
+    CoeffExpValueError,
     PrecisionExhausted,
     /// `InconsistentAssumptions` (a `ValueError` subclass in SymPy).
     InconsistentAssumptions,
@@ -64,6 +67,14 @@ pub enum ErrorKind {
     NonCommutativeExpression,
     /// `sympy.tensor.functions.NoShapeError`, a plain `Exception` subclass.
     NoShapeError,
+    ImportError,
+    /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
+    /// subclass.
+    QuantumError,
+    /// `sympy.physics.secondquant.SecondQuantizationError`'s subclasses.
+    ContractionAppliesOnlyToFermions,
+    SubstitutionOfAmbigousOperatorFailed,
+    ViolationOfPauliPrinciple,
     /// `sympy.logic.algorithms.lra_theory.UnhandledInput`.
     UnhandledInput,
     /// `sympy.tensor.indexed.IndexException`.
@@ -112,8 +123,19 @@ pub enum ErrorKind {
     PolyNonlinearError,
     /// `sympy.matrices.exceptions.MatrixError`.
     MatrixError,
-    /// `DMShapeError` of `sympy.polys.matrices`.
+    // sympy.polys.matrices.exceptions: subclasses of `DMError`
+    DMError,
+    DMBadInputError,
+    DMDomainError,
+    /// A `DMDomainError`.
+    DMNotAField,
+    DMFormatError,
+    DMNonInvertibleMatrixError,
+    DMRankError,
     DMShapeError,
+    /// A `DMShapeError`.
+    DMNonSquareMatrixError,
+    DMValueError,
     /// `ShapeError` (a `ValueError` and `MatrixError`).
     ShapeError,
     /// `NonSquareMatrixError` (a `ShapeError`).
@@ -122,6 +144,36 @@ pub enum ErrorKind {
     NonInvertibleMatrixError,
     /// `NonPositiveDefiniteMatrixError` (a `ValueError` and `MatrixError`).
     NonPositiveDefiniteMatrixError,
+    /// `sympy.solvers.ode.single.ODEMatchError` (a `NotImplementedError`
+    /// subclass).
+    ODEMatchError,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
+    /// `sympy.solvers.ode.systems.ODENonlinearError` (a `NonlinearError`
+    /// subclass).
+    ODENonlinearError,
+    /// `sympy.solvers.ode.systems.ODEOrderError` (a `ValueError` subclass).
+    ODEOrderError,
+    /// `sympy.solvers.polysys.SolveFailed`.
+    SolveFailed,
+    /// `sympy.solvers.simplex.UnboundedLPError`.
+    UnboundedLPError,
+    /// `sympy.solvers.simplex.InfeasibleLPError`.
+    InfeasibleLPError,
+    /// `sympy.integrals.transforms.IntegralTransformError` (a
+    /// `NotImplementedError` subclass).
+    IntegralTransformError,
+    /// `sympy.integrals.transforms.MellinTransformStripError` (a
+    /// `ValueError` subclass).
+    MellinTransformStripError,
+    /// `sympy.integrals.risch.NonElementaryIntegralException`, a plain
+    /// `Exception` subclass.
+    NonElementaryIntegralException,
+    // sympy.holonomic.holonomicerrors
+    NotPowerSeriesError,
+    NotHolonomicError,
+    SingularityError,
+    NotHyperSeriesError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
     /// `sympy.multipledispatch.dispatcher.MDNotImplementedError` (a
@@ -129,6 +181,10 @@ pub enum ErrorKind {
     MDNotImplementedError,
     /// `next()` of an iterator that is at its end.
     StopIteration,
+    /// `sympy.geometry.exceptions.GeometryError` (a `ValueError` subclass).
+    GeometryError,
+    /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
+    Undecidable,
     NotPortedYet,
 }
 
@@ -151,6 +207,7 @@ impl ErrorKind {
             ErrorKind::TokenError => "TokenError",
             ErrorKind::UnicodeDecodeError => "UnicodeDecodeError",
             ErrorKind::SympifyError => "SympifyError",
+            ErrorKind::CoeffExpValueError => "_CoeffExpValueError",
             ErrorKind::PrecisionExhausted => "PrecisionExhausted",
             ErrorKind::InconsistentAssumptions => "InconsistentAssumptions",
             ErrorKind::ComplexResult => "ComplexResult",
@@ -167,6 +224,13 @@ impl ErrorKind {
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::NoShapeError => "NoShapeError",
+            ErrorKind::ImportError => "ImportError",
+            ErrorKind::QuantumError => "QuantumError",
+            ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
+            ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
+                "SubstitutionOfAmbigousOperatorFailed"
+            }
+            ErrorKind::ViolationOfPauliPrinciple => "ViolationOfPauliPrinciple",
             ErrorKind::UnhandledInput => "UnhandledInput",
             ErrorKind::IndexException => "IndexException",
             ErrorKind::IndexConformanceException => "IndexConformanceException",
@@ -202,14 +266,39 @@ impl ErrorKind {
             ErrorKind::FlagError => "FlagError",
             ErrorKind::PolyNonlinearError => "PolyNonlinearError",
             ErrorKind::MatrixError => "MatrixError",
+            ErrorKind::DMError => "DMError",
+            ErrorKind::DMBadInputError => "DMBadInputError",
+            ErrorKind::DMDomainError => "DMDomainError",
+            ErrorKind::DMNotAField => "DMNotAField",
+            ErrorKind::DMFormatError => "DMFormatError",
+            ErrorKind::DMNonInvertibleMatrixError => "DMNonInvertibleMatrixError",
+            ErrorKind::DMRankError => "DMRankError",
             ErrorKind::DMShapeError => "DMShapeError",
+            ErrorKind::DMNonSquareMatrixError => "DMNonSquareMatrixError",
+            ErrorKind::DMValueError => "DMValueError",
             ErrorKind::ShapeError => "ShapeError",
             ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
+            ErrorKind::ODEMatchError => "ODEMatchError",
+            ErrorKind::NonlinearError => "NonlinearError",
+            ErrorKind::ODENonlinearError => "ODENonlinearError",
+            ErrorKind::ODEOrderError => "ODEOrderError",
+            ErrorKind::SolveFailed => "SolveFailed",
+            ErrorKind::UnboundedLPError => "UnboundedLPError",
+            ErrorKind::InfeasibleLPError => "InfeasibleLPError",
+            ErrorKind::IntegralTransformError => "IntegralTransformError",
+            ErrorKind::MellinTransformStripError => "MellinTransformStripError",
+            ErrorKind::NonElementaryIntegralException => "NonElementaryIntegralException",
+            ErrorKind::NotPowerSeriesError => "NotPowerSeriesError",
+            ErrorKind::NotHolonomicError => "NotHolonomicError",
+            ErrorKind::SingularityError => "SingularityError",
+            ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::PoleError => "PoleError",
             ErrorKind::MDNotImplementedError => "MDNotImplementedError",
             ErrorKind::StopIteration => "StopIteration",
+            ErrorKind::GeometryError => "GeometryError",
+            ErrorKind::Undecidable => "Undecidable",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -222,6 +311,7 @@ impl ErrorKind {
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
+                    | (ErrorKind::ShapeError, ErrorKind::ValueError)
                     | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
                     | (
                         ErrorKind::MDNotImplementedError,
@@ -229,6 +319,7 @@ impl ErrorKind {
                     )
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
+                    | (ErrorKind::CoeffExpValueError, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
                     | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)
                     | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
@@ -237,7 +328,14 @@ impl ErrorKind {
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
+                    | (ErrorKind::GeometryError, ErrorKind::ValueError)
+                    | (ErrorKind::Undecidable, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
+                    | (ErrorKind::ODENonlinearError, ErrorKind::ValueError)
+                    | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
+                    | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
                     | (
                         ErrorKind::PrintMethodNotImplementedError,
                         ErrorKind::NotImplementedError
@@ -254,6 +352,25 @@ impl ErrorKind {
                         ErrorKind::ValueError | ErrorKind::MatrixError
                     )
                     | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
+                    | (
+                        ErrorKind::IntegralTransformError,
+                        ErrorKind::NotImplementedError
+                    )
+                    | (ErrorKind::MellinTransformStripError, ErrorKind::ValueError)
+                    | (
+                        ErrorKind::DMBadInputError
+                            | ErrorKind::DMDomainError
+                            | ErrorKind::DMNotAField
+                            | ErrorKind::DMFormatError
+                            | ErrorKind::DMNonInvertibleMatrixError
+                            | ErrorKind::DMRankError
+                            | ErrorKind::DMShapeError
+                            | ErrorKind::DMNonSquareMatrixError
+                            | ErrorKind::DMValueError,
+                        ErrorKind::DMError
+                    )
+                    | (ErrorKind::DMNotAField, ErrorKind::DMDomainError)
+                    | (ErrorKind::DMNonSquareMatrixError, ErrorKind::DMShapeError)
             )
     }
 }
@@ -340,6 +457,7 @@ pub fn raise_ctx(e: rsympy_mpf::ctx::CtxError) -> ! {
         X::Type(_) => ErrorKind::TypeError,
         X::Attribute(_) => ErrorKind::AttributeError,
         X::NotImplemented(_) => ErrorKind::NotImplementedError,
+        X::Assertion(_) => ErrorKind::AssertionError,
         X::Recursion => ErrorKind::RecursionError,
         X::NoConvergence(_) => ErrorKind::NoConvergence,
         X::NotPorted(_) => ErrorKind::NotPortedYet,
@@ -434,10 +552,12 @@ fn install_quiet_hook() {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
             let p = info.payload();
-            if !p.is::<SympyError>()
-                && !p.is::<rsympy_mpf::ExponentRange>()
-                && !p.is::<rsympy_poly::error::PolyError>()
-            {
+            let quiet = p.is::<SympyError>()
+                || p.is::<rsympy_mpf::ExponentRange>()
+                || p.is::<rsympy_poly::error::PolyError>();
+            // RSYMPY_TRACE=1 (with RUST_BACKTRACE=1) shows where each error
+            // is raised.
+            if !quiet || std::env::var_os("RSYMPY_TRACE").is_some() {
                 previous(info);
             }
         }));

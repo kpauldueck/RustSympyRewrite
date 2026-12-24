@@ -9,13 +9,10 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools;
-use crate::facts::Fact;
-use crate::functions::Nargs;
 use crate::generated::{ClassId as C, Tag};
 use crate::ops;
 use crate::printing::latex;
 use crate::sets;
-use crate::traversal::{Keys, PreorderTraversal, preorder_traversal};
 
 use super::dispatch;
 use super::eval::{self, Args, index, py_eq, sympify_expr, type_error};
@@ -59,7 +56,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     Ok(match name {
         "normal" => {
             args.bind::<0>([], 0);
-            expr(crate::radsimp::normal(e))
+            expr(e.normal())
         }
         "collect" => {
             // collect(self, syms, func, evaluate, exact, distribute_order_term)
@@ -113,7 +110,6 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             let n = crate::functions::lambda::signature(e).args().len();
             expr(sets::finite_set(vec![Expr::integer(n as i64)]))
         }
-        (C::ExpPolar, "exp") => expr(e.arg(0).clone()),
         _ => return None,
     })
 }
@@ -167,15 +163,7 @@ pub(super) fn class_attribute(cls: C, name: &str) -> Option<Obj> {
     if cls == C::Permutation && name == "print_cyclic" {
         return Some(Obj::None);
     }
-    if name != "nargs"
-        || crate::generated::CLASSES[cls as usize].tags >> Tag::Application as u8 & 1 == 0
-    {
-        return None;
-    }
-    Some(expr(match crate::functions::head(cls).nargs() {
-        Nargs::Naturals0 => sets::naturals0(),
-        Nargs::Finite(v) => sets::finite_set(v.iter().map(|i| Expr::integer(*i)).collect()),
-    }))
+    None
 }
 
 /// Calls the SymPy function called `target`.
@@ -219,6 +207,23 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 x => not_ported(format!("math.isnan of a {}", eval::type_name(&x))),
             }
         }
+        "math.isclose" => {
+            let [a, b, rel_tol, abs_tol] = args.bind(["a", "b", "rel_tol", "abs_tol"], 2);
+            let float = |o: Option<Obj>, default: f64| match o {
+                None => default,
+                Some(Obj::Float(x)) => x,
+                Some(Obj::Expr(e)) if e.is_Number() => crate::numbers::number_float(&e),
+                Some(x) => not_ported(format!("math.isclose of a {}", eval::type_name(&x))),
+            };
+            let (a, b) = (float(a, 0.0), float(b, 0.0));
+            let (rel, abs) = (float(rel_tol, 1e-9), float(abs_tol, 0.0));
+            if rel < 0.0 || abs < 0.0 {
+                raise(ErrorKind::ValueError, "tolerances must be non-negative");
+            }
+            let diff = (b - a).abs();
+            let close = diff <= (rel * b).abs() || diff <= (rel * a).abs() || diff <= abs;
+            Obj::Bool(a == b || a.is_finite() && b.is_finite() && close)
+        }
         "math.trunc" => {
             let [x] = args.bind(["x"], 1);
             match required(x) {
@@ -236,29 +241,9 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.basic._atomic" => {
             let [e, recursive] = args.bind(["e", "recursive"], 1);
             match required(e) {
-                Obj::Expr(e) => set(atomic(&e, flag(recursive, false))),
+                Obj::Expr(e) => set(crate::derivative::atomic(&e, flag(recursive, false))),
                 _ => set(vec![]),
             }
-        }
-        "sympy.core.traversal.use" => {
-            let [e, func, level, a, kw] = args.bind(["expr", "func", "level", "args", "kwargs"], 2);
-            let level = level.map_or(0, |l| small(&l, target));
-            let a = a.map_or(vec![], |a| items(&a, target));
-            let kw = match kw {
-                None => vec![],
-                Some(Obj::Dict(d)) => {
-                    let named = |(k, v): &(Obj, Obj)| (text(Some(k.clone()), target), v.clone());
-                    d.borrow().iter().map(named).collect()
-                }
-                Some(_) => not_ported("use with these kwargs"),
-            };
-            let func = required(func);
-            let call = |e: &Expr| {
-                let mut pos = vec![expr(e.clone())];
-                pos.extend(a.iter().cloned());
-                dispatch::call(&func, pos, kw.clone())
-            };
-            using(&sympify_expr(&required(e)), level, &call)
         }
         "sympy.core.exprtools._mask_nc" => {
             let [e, name] = args.bind(["eq", "name"], 1);
@@ -313,36 +298,10 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         // ------------------------------------------------ sympy.utilities
-        // An endless generator in SymPy: only its first items here.
-        "sympy.utilities.iterables.numbered_symbols" => {
-            let [prefix, cls, start, exclude] = args.bind(["prefix", "cls", "start", "exclude"], 0);
-            if given(cls).is_some() {
-                not_ported("numbered_symbols with a class");
-            }
-            let prefix = prefix.map_or("x".to_string(), |p| text(Some(p), target));
-            let start = start.map_or(0, |n| small(&n, target));
-            let exclude = given(exclude).map_or(vec![], |e| dispatch::iterate(&e));
-            Obj::list(
-                (start..)
-                    .map(|i| expr(crate::symbol::symbol(&format!("{prefix}{i}"))))
-                    .filter(|s| !exclude.iter().any(|x| py_eq(x, s)))
-                    .take(1 << 10)
-                    .collect(),
-            )
-        }
-        "sympy.concrete.summations._dummy_with_inherited_properties_concrete" => {
-            let [limits] = args.bind(["limits"], 1);
-            let limits = items(&required(limits), target);
-            let [x, a, b] = limits.as_slice() else {
-                raise(ErrorKind::ValueError, "not three values to unpack");
-            };
-            inherited_dummy(&sympify_expr(x), &sympify_expr(a), &sympify_expr(b))
-                .map_or(Obj::None, expr)
-        }
         "sympy.simplify.sqrtdenest._sqrt_numeric_denest" => {
             let [a, b, r, d2] = args.bind(["a", "b", "r", "d2"], 4);
             let [a, b, r, d2] = [a, b, r, d2].map(|o| sympify_expr(&required(o)));
-            crate::sqrtdenest::numeric_denest(&a, &b, &r, &d2).map_or(Obj::None, expr)
+            crate::sqrtdenest::sqrt_numeric_denest(&a, &b, &r, &d2).map_or(Obj::None, expr)
         }
         _ => return Err(args),
     })
@@ -358,45 +317,6 @@ fn routes_int(e: Expr) -> Result<Obj, Args> {
         vec![expr(e)],
         vec![],
     ))))
-}
-
-/// `_atomic(e, recursive=recursive)`.
-fn atomic(e: &Expr, recursive: bool) -> Vec<Expr> {
-    let free = e.free_symbols();
-    let mut seen: Vec<Expr> = Vec::new();
-    let mut atoms: Vec<Expr> = Vec::new();
-    let mut pot = preorder_traversal(e, Keys::None);
-    while let Some(p) = Iterator::next(&mut pot) {
-        if seen.contains(&p) {
-            PreorderTraversal::skip(&mut pot);
-            continue;
-        }
-        seen.push(p.clone());
-        if p.is_Symbol() && free.contains(&p) {
-            atoms.push(p);
-        } else if p.is_cls(C::Derivative) || p.is_a(Tag::Function) {
-            if !recursive {
-                PreorderTraversal::skip(&mut pot);
-            }
-            atoms.push(p);
-        }
-    }
-    atoms
-}
-
-/// `use(expr, func, level)`.
-fn using(e: &Expr, level: i64, func: &dyn Fn(&Expr) -> Obj) -> Obj {
-    if level == 0 {
-        return func(e);
-    }
-    if e.is_Atom() {
-        return expr(e.clone());
-    }
-    let args = e
-        .args()
-        .iter()
-        .map(|a| sympify_expr(&using(a, level - 1, func)));
-    expr(e.func(args.collect()))
 }
 
 /// `_nT(n, k)`: the partitions of `n` into `k` parts.
@@ -440,40 +360,6 @@ fn partitions_into(n: i64, k: i64) -> Int {
     // sum(p[1 - k:])
     let from = p.len().saturating_sub(k - 1);
     p[from..].iter().fold(Int::ONE, |a, b| &a + b)
-}
-
-/// `_dummy_with_inherited_properties_concrete((x, a, b))`.
-fn inherited_dummy(x: &Expr, a: &Expr, b: &Expr) -> Option<Expr> {
-    let consider = [
-        Fact::ExtendedNonnegative,
-        Fact::Nonnegative,
-        Fact::ExtendedNonpositive,
-        Fact::Nonpositive,
-        Fact::ExtendedPositive,
-        Fact::Positive,
-        Fact::ExtendedNegative,
-        Fact::Negative,
-        Fact::Integer,
-        Fact::Rational,
-        Fact::Finite,
-        Fact::Zero,
-        Fact::Real,
-        Fact::ExtendedReal,
-    ];
-    let known = x.assumptions_kb().items(false);
-    let (mut keep, mut add) = (vec![], vec![]);
-    for fact in consider {
-        if known.contains(&(fact, Some(true))) {
-            keep.push((fact, true));
-        } else if a.is(fact) == Some(true) && b.is(fact) == Some(true) {
-            add.push((fact, true));
-        }
-    }
-    if add.is_empty() {
-        return None;
-    }
-    keep.extend(add);
-    Some(crate::symbol::dummy(Some("d"), &keep))
 }
 
 /// `isinstance(e, _Inequality)`.

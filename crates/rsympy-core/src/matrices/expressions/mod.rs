@@ -115,6 +115,11 @@ pub(crate) fn diagonal_length(arg: &Expr) -> Option<Expr> {
 
 /// `e.shape`.
 pub fn shape(e: &Expr) -> (Expr, Expr) {
+    if e.info().area
+        && let Some(s) = crate::stats::matrix::shape(e)
+    {
+        return s;
+    }
     // (MatrixSolve, of an area, has its own `shape` below)
     if !e.is_cls(C::MatrixSolve) {
         e.check_own("shape");
@@ -189,6 +194,7 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
             (n.clone(), n)
         }
         C::CompanionMatrix => not_ported("CompanionMatrix.shape: Poly"),
+        _ if e.info().area => not_ported(format!("{}.shape", e.class_name())),
         _ if is_matrix(e) => raise(ErrorKind::NotImplementedError, ""),
         _ => raise(
             ErrorKind::AttributeError,
@@ -912,9 +918,11 @@ pub(crate) fn as_real_imag(e: &Expr) -> (Expr, Expr) {
             };
             (part(C::Re), part(C::Im))
         }
-        C::BlockDiagMatrix | C::FunctionMatrix => {
-            not_ported(format!("{}._eval_as_real_imag", e.class_name()))
+        C::FunctionMatrix => {
+            // (re(Matrix(self)), im(Matrix(self)))
+            as_real_imag(&as_explicit(e).to_expr())
         }
+        C::BlockDiagMatrix => not_ported(format!("{}._eval_as_real_imag", e.class_name())),
         _ => {
             let c = eval_conjugate(e).expect("a matrix");
             let two_i = ops::mul(&Expr::integer(2), &s::imaginary_unit());
@@ -1001,7 +1009,7 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
     }
     let delta = |v: Vec<Expr>| crate::functions::call(C::KroneckerDelta, v);
     match e.cls() {
-        C::MatrixSymbol => matrix_element(e, i, j),
+        C::MatrixSymbol | C::RandomMatrixSymbol => matrix_element(e, i, j),
         C::ZeroMatrix | C::GenericZeroMatrix => s::zero(),
         C::OneMatrix => s::one(),
         C::Identity => {
@@ -1165,18 +1173,6 @@ pub(crate) fn postprocess(e: Expr) -> Expr {
         C::Add => false,
         _ => return e,
     };
-    for a in e.args() {
-        // the classes in Basic._constructor_postprocessor_mapping
-        const OTHERS: [&str; 4] = [
-            "sympy.vector.vector.Vector",
-            "sympy.physics.quantum.state.StateBase",
-            "sympy.physics.quantum.tensorproduct.TensorProduct",
-            "sympy.physics.quantum.operator.Operator",
-        ];
-        if a.info().area && OTHERS.iter().any(|c| a.is_instance(c)) {
-            not_ported(format!("an Add or Mul with a {}", a.class_name()));
-        }
-    }
     // (only Mul has a postprocessor for tensors)
     let tensor = is_mul && e.args().iter().any(crate::tensor::tensor::is_tens_expr);
     if !e.args().iter().any(is_matrix) {

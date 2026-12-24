@@ -43,7 +43,7 @@ pub(super) fn ours(i: &Instance) -> bool {
         GRAY,
         POLYHEDRON,
     ]
-    .contains(&path.as_str())
+    .contains(&path)
 }
 
 fn integer(i: impl Into<Int>) -> Obj {
@@ -110,7 +110,7 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
             (10, type_name(o), args)
         }
         Obj::Inst(i) if i.is(PARTITION) => return partition_sort_key(i, order),
-        Obj::Inst(i) if is_basic(&i.path()) => {
+        Obj::Inst(i) if is_basic(i.path()) => {
             not_ported(format!("the sort key of a {}", i.class_name()))
         }
         Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Dict(_) => {
@@ -1713,7 +1713,7 @@ pub(super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
     if name == "args" && i.path() != SUBSET {
         return Some(Obj::tuple(i.args()));
     }
-    match i.path().as_str() {
+    match i.path() {
         INTEGER_PARTITION => Some(match name {
             "partition" => int_list(parts(i)),
             "integer" => int(parts(i).iter().sum::<i64>()),
@@ -1761,7 +1761,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         let [d] = args.bind(["delta"], 0);
         given(d).map_or(Int::ONE, |d| as_int(&d))
     };
-    match (i.path().as_str(), name) {
+    match (i.path(), name) {
         (INTEGER_PARTITION, "next_lex" | "prev_lex") => {
             Some(integer_partition_step(&parts(i), name == "next_lex"))
         }
@@ -1791,7 +1791,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         (PRUFER, "next") => Some(prufer_step(i, &step(args))),
         (PRUFER, "prev") => Some(prufer_step(i, &-&step(args))),
         (PRUFER, "prufer_rank") => Some(prufer_rank(i)),
-        (PRUFER | PARTITION, _) => static_method(&i.path(), name, args),
+        (PRUFER | PARTITION, _) => static_method(i.path(), name, args),
         (SUBSET, _) => subset_method(i, name, args),
         (SCHUR, "lower_bound") => match &i.args()[0] {
             Obj::Expr(k) => Some(Obj::Expr(schur_bound(k))),

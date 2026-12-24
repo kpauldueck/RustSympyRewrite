@@ -107,6 +107,13 @@ impl Head for InverseHead {
             || yes(real) && yes((z + 1).is_nonnegative()) && yes((z - 1).is_nonpositive()))
         .then_some(r)
     }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        nseries = series::inverse_nseries;
+        leading_term = series::inverse_leading_term;
+        aseries_to = series::inverse_aseries;
+    }
 }
 
 /// `a and b` on fuzzy booleans.

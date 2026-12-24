@@ -1,21 +1,28 @@
-//! `sympy.discrete.transforms`. Each function takes the sequence with its
-//! items sympified (or, for the number theoretic transform, converted by
-//! `as_int`).
+//! `sympy.discrete.transforms`: the discrete Fourier, number theoretic,
+//! Walsh-Hadamard and Möbius transforms.
 
+use rsympy_ntheory::{FactorOpts, factorint, isprime};
 use rsympy_num::Int;
 
-use super::{check_prime, pad, power_of_two};
-use crate::Expr;
+use super::padded_len;
+use crate::basic::{Pattern, has};
 use crate::ctx;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::evalf::evalf;
 use crate::expand::expand_mul;
-use crate::functions::{cos, sin};
-use crate::generated::Tag;
+use crate::expr::Expr;
+use crate::functions::call;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 
-/// Swaps the items of `a` (`2**b` of them) into bit-reversed order.
+/// Pads `a` with `zero` to a power of 2.
+fn pad<T: Clone>(a: &mut Vec<T>, zero: T) {
+    a.resize(padded_len(a.len()), zero);
+}
+
+/// Puts each item where the reversed bits of its index say, for the
+/// butterflies of the Fourier transforms. `a.len()` is a power of 2.
 fn bit_reverse<T>(a: &mut [T]) {
     let b = a.len().trailing_zeros();
     for i in 1..a.len() {
@@ -27,28 +34,29 @@ fn bit_reverse<T>(a: &mut [T]) {
 }
 
 /// `_fourier_transform(seq, dps, inverse)`.
-pub fn fourier_transform(seq: &[Expr], dps: Option<i64>, inverse: bool) -> Vec<Expr> {
+fn fourier_transform(seq: &[Expr], dps: Option<i64>, inverse: bool) -> Vec<Expr> {
     let mut a = seq.to_vec();
-    if a.iter().any(|x| x.has_a(Tag::Symbol)) {
+    if a.iter().any(|x| has(x, &[Pattern::Tag(Tag::Symbol)])) {
         raise(ErrorKind::ValueError, "Expected non-symbolic coefficients");
     }
     if a.len() < 2 {
         return a;
     }
-    let n = power_of_two(a.len());
-    pad(&mut a, n);
+    pad(&mut a, s::zero());
+    let n = a.len();
     bit_reverse(&mut a);
 
-    let n_expr = Expr::integer(n);
-    let two_pi = Expr::integer(if inverse { -2 } else { 2 }) * s::pi();
-    let mut ang = ops::div(&two_pi, &n_expr);
+    let size = Expr::integer(n as i64);
+    let two_pi = ops::mul(&Expr::integer(if inverse { -2 } else { 2 }), &s::pi());
+    let mut ang = ops::div(&two_pi, &size);
     if let Some(dps) = dps {
         ang = evalf(&ang, dps + 2);
     }
     let w: Vec<Expr> = (0..n / 2)
         .map(|i| {
-            let t = ops::mul(&ang, &Expr::integer(i));
-            cos(&t) + ops::mul(&s::imaginary_unit(), &sin(&t))
+            let x = ops::mul(&ang, &Expr::integer(i as i64));
+            let (cos, sin) = (call(C::Cos, vec![x.clone()]), call(C::Sin, vec![x]));
+            ops::add(&cos, &ops::mul(&s::imaginary_unit(), &sin))
         })
         .collect();
 
@@ -68,7 +76,7 @@ pub fn fourier_transform(seq: &[Expr], dps: Option<i64>, inverse: bool) -> Vec<E
 
     if inverse {
         for x in &mut a {
-            *x = ops::div(x, &n_expr);
+            *x = ops::div(x, &size);
             if let Some(dps) = dps {
                 *x = evalf(x, dps);
             }
@@ -87,45 +95,68 @@ pub fn ifft(seq: &[Expr], dps: Option<i64>) -> Vec<Expr> {
     fourier_transform(seq, dps, true)
 }
 
-/// `_number_theoretic_transform(seq, prime, inverse)`. `seq` gives the
-/// items after the modulus was tested, because SymPy converts them there.
-pub fn number_theoretic_transform(
-    seq: impl FnOnce() -> Vec<Int>,
-    p: &Int,
-    inverse: bool,
-) -> Vec<Int> {
-    check_prime(p);
-    let md = |x: &Int| x.py_mod(p).expect("a prime is not 0");
-    let mut a: Vec<Int> = seq().iter().map(md).collect();
+/// `primitive_root(p)` for a prime `p`: `next(_primitive_root_prime_iter(p))`.
+fn primitive_root_of_prime(p: &Int) -> Int {
+    if *p <= Int::from(4) {
+        return p - &Int::ONE;
+    }
+    let small = |i: i64| Int::from(i);
+    let rem8 = p.py_mod(&small(8)).expect("not zero");
+    let g_min = if rem8 == small(1) || rem8 == small(7) {
+        small(3)
+    } else {
+        small(2)
+    };
+    if *p < small(41) {
+        return if *p == small(23) { small(5) } else { g_min };
+    }
+    let order = p - &Int::ONE;
+    let factors = ctx::with_nt(|nt| factorint(nt, &order, &FactorOpts::default()));
+    let v: Vec<Int> = factors.iter().map(|(q, _)| order.div_exact(q)).collect();
+    let mut g = g_min;
+    while v
+        .iter()
+        .any(|pw| g.pow_mod(pw, p).expect("not zero").is_one())
+    {
+        g = &g + &Int::ONE;
+    }
+    g
+}
+
+/// `_number_theoretic_transform(seq, prime, inverse)`.
+fn number_theoretic_transform(seq: &[Int], p: &Int, inverse: bool) -> Vec<Int> {
+    if !isprime(p) {
+        raise(
+            ErrorKind::ValueError,
+            "Expected prime modulus for Number Theoretic Transform",
+        );
+    }
+    let modulo = |x: &Int| x.py_mod(p).expect("p is a prime");
+    let power = |b: &Int, e: &Int| b.pow_mod(e, p).expect("p is a prime");
+    let mut a: Vec<Int> = seq.iter().map(modulo).collect();
     if a.is_empty() {
         return a;
     }
-    let n = power_of_two(a.len());
-    let order = p - 1;
-    let (exponent, rest) = order.div_mod(&Int::from(n)).expect("n is not 0");
+    pad(&mut a, Int::ZERO);
+    let n = a.len();
+    let size = Int::from(n as i64);
+    let (order, rest) = (p - &Int::ONE).div_mod(&size).expect("not zero");
     if !rest.is_zero() {
         raise(
             ErrorKind::ValueError,
             "Expected prime modulus of the form (m*2**k + 1)",
         );
     }
-    a.resize(n, Int::ZERO);
-    if n > 1 {
-        bit_reverse(&mut a);
-    }
+    bit_reverse(&mut a);
 
-    let pow = |b: &Int, e: &Int| b.pow_mod(e, p).expect("a prime is not 0");
-    let pr = match ctx::with_nt(|nt| rsympy_ntheory::residue::primitive_root(nt, p, true)) {
-        Ok(Some(g)) => g,
-        _ => not_ported("ntt: a prime without a primitive root"),
-    };
-    let mut rt = pow(&pr, &exponent);
+    let exponent = p - &Int::from(2);
+    let mut rt = power(&primitive_root_of_prime(p), &order);
     if inverse {
-        rt = pow(&rt, &(p - 2));
+        rt = power(&rt, &exponent);
     }
     let mut w = vec![Int::ONE; n / 2];
     for i in 1..n / 2 {
-        w[i] = md(&(&w[i - 1] * &rt));
+        w[i] = modulo(&(&w[i - 1] * &rt));
     }
 
     let mut h = 2;
@@ -135,30 +166,40 @@ pub fn number_theoretic_transform(
             for j in 0..hf {
                 let u = a[i + j].clone();
                 let v = &a[i + j + hf] * &w[ut * j];
-                a[i + j] = md(&(&u + &v));
-                a[i + j + hf] = md(&(&u - &v));
+                a[i + j] = modulo(&(&u + &v));
+                a[i + j + hf] = modulo(&(&u - &v));
             }
         }
         h *= 2;
     }
 
     if inverse {
-        let rv = pow(&Int::from(n), &(p - 2));
+        let rv = power(&size, &exponent);
         for x in &mut a {
-            *x = md(&(&*x * &rv));
+            *x = modulo(&(&*x * &rv));
         }
     }
     a
 }
 
+/// `ntt(seq, prime)`.
+pub fn ntt(seq: &[Int], prime: &Int) -> Vec<Int> {
+    number_theoretic_transform(seq, prime, false)
+}
+
+/// `intt(seq, prime)`.
+pub fn intt(seq: &[Int], prime: &Int) -> Vec<Int> {
+    number_theoretic_transform(seq, prime, true)
+}
+
 /// `_walsh_hadamard_transform(seq, inverse)`.
-pub fn walsh_hadamard_transform(seq: &[Expr], inverse: bool) -> Vec<Expr> {
+fn walsh_hadamard_transform(seq: &[Expr], inverse: bool) -> Vec<Expr> {
     let mut a = seq.to_vec();
     if a.len() < 2 {
         return a;
     }
-    let n = power_of_two(a.len());
-    pad(&mut a, n);
+    pad(&mut a, s::zero());
+    let n = a.len();
     let mut h = 2;
     while h <= n {
         let hf = h / 2;
@@ -172,9 +213,9 @@ pub fn walsh_hadamard_transform(seq: &[Expr], inverse: bool) -> Vec<Expr> {
         h *= 2;
     }
     if inverse {
-        let n = Expr::integer(n);
+        let size = Expr::integer(n as i64);
         for x in &mut a {
-            *x = ops::div(x, &n);
+            *x = ops::div(x, &size);
         }
     }
     a
@@ -190,21 +231,21 @@ pub fn ifwht(seq: &[Expr]) -> Vec<Expr> {
     walsh_hadamard_transform(seq, true)
 }
 
-/// `_mobius_transform(seq, sgn, subset)`, with `sgn` -1 for `inverse`.
-fn mobius(seq: &[Expr], inverse: bool, subset: bool) -> Vec<Expr> {
+/// `_mobius_transform(seq, sgn, subset)`.
+fn transform_over_subsets(seq: &[Expr], sgn: i64, subset: bool) -> Vec<Expr> {
     let mut a = seq.to_vec();
     if a.len() < 2 {
         return a;
     }
-    let sgn = Expr::integer(if inverse { -1 } else { 1 });
-    let n = power_of_two(a.len());
-    pad(&mut a, n);
+    pad(&mut a, s::zero());
+    let n = a.len();
+    let sgn = Expr::integer(sgn);
     let mut i = 1;
     while i < n {
         for j in 0..n {
             if (j & i != 0) == subset {
-                // a[j] += sgn*a[j ^ i]
-                a[j] = ops::add(&a[j], &ops::reflected::mul(&sgn, &a[j ^ i]));
+                let term = ops::reflected::mul(&sgn, &a[j ^ i]);
+                a[j] = ops::add(&a[j], &term);
             }
         }
         i *= 2;
@@ -214,10 +255,10 @@ fn mobius(seq: &[Expr], inverse: bool, subset: bool) -> Vec<Expr> {
 
 /// `mobius_transform(seq, subset)`.
 pub fn mobius_transform(seq: &[Expr], subset: bool) -> Vec<Expr> {
-    mobius(seq, false, subset)
+    transform_over_subsets(seq, 1, subset)
 }
 
 /// `inverse_mobius_transform(seq, subset)`.
 pub fn inverse_mobius_transform(seq: &[Expr], subset: bool) -> Vec<Expr> {
-    mobius(seq, true, subset)
+    transform_over_subsets(seq, -1, subset)
 }

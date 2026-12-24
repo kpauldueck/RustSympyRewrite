@@ -13,8 +13,11 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::Obj;
+use crate::parsing::{Obj, domainmatrix};
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
+use crate::polys::matrices::ddm::Ddm;
+use crate::polys::matrices::sdm::Sdm;
+use crate::polys::matrices::{DomainMatrix, Rep, Shape};
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
@@ -25,39 +28,9 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
-        objects: std::collections::HashMap::new(),
+        unmade: Vec::new(),
     };
-    let name = p.ident();
-    p.pos = 0;
-    let o = match name.as_str() {
-        "PolyRing_" => Obj::Ring(p.ring("PolyRing_")),
-        "MutableDenseNDimArray" | "MutableSparseNDimArray" => {
-            return Some(super::parse_array(text).into_obj());
-        }
-        "FracField_" => Obj::Field(p.ring("FracField_")),
-        "DMP_" => {
-            p.ident();
-            p.expect(b'(');
-            let rep = p.nested();
-            p.expect(b',');
-            let dom = p.domain();
-            p.expect(b',');
-            let lev = p.int().as_usize().unwrap_or_else(|| p.fail("lev"));
-            p.expect(b')');
-            Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
-        }
-        "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
-        | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" | "ANP_" => {
-            let (d, e) = p.elem();
-            if name == "ANP_" {
-                not_ported("an ANP outside its field");
-            }
-            Obj::Elem(Rc::new((d, e)))
-        }
-        "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_" | "PolyDomain_"
-        | "FracDomain_" | "AlgField_" => Obj::Domain(p.domain()),
-        _ => return None,
-    };
+    let o = p.poly_object()?;
     p.skip_ws();
     if p.pos != p.src.len() {
         p.fail("trailing text");
@@ -87,6 +60,49 @@ fn own(k: &Dom, c: El) -> El {
 }
 
 impl Parser<'_> {
+    /// A polynomial object at this place, or `None` if there is another
+    /// thing.
+    pub(super) fn poly_object(&mut self) -> Option<Obj> {
+        let start = self.pos;
+        let name = self.ident();
+        self.pos = start;
+        let o = match name.as_str() {
+            "PolyRing_" => Obj::Ring(self.ring("PolyRing_")),
+            "FracField_" => Obj::Field(self.ring("FracField_")),
+            "DMP_" => {
+                self.ident();
+                self.expect(b'(');
+                let rep = self.nested();
+                self.expect(b',');
+                let dom = self.domain();
+                self.expect(b',');
+                let lev = self.int().as_usize().unwrap_or_else(|| self.fail("lev"));
+                self.expect(b')');
+                Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
+            }
+            "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
+            | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" | "ANP_" => {
+                let (d, e) = self.elem();
+                if name == "ANP_" {
+                    not_ported("an ANP outside its field");
+                }
+                Obj::Elem(Rc::new((d, e)))
+            }
+            "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_"
+            | "PolyDomain_" | "FracDomain_" | "AlgField_" => Obj::Domain(self.domain()),
+            "DomainMatrix_" => {
+                self.ident();
+                self.expect(b'(');
+                let m = self.domain_matrix();
+                self.expect(b')');
+                domainmatrix::wrap(m)
+            }
+            "DDM_" | "SDM_" => domainmatrix::wrap_rep(self.domain_matrix()),
+            _ => return None,
+        };
+        Some(o)
+    }
+
     fn keyword(&mut self, name: &str) {
         if self.ident() != name {
             self.fail(&format!("expected {name}"));
@@ -327,6 +343,47 @@ impl Parser<'_> {
         r
     }
 
+    /// `DDM_([[..], ..], (m, n), domain)` or `SDM_({i: {j: ..}}, ..)`.
+    fn domain_matrix(&mut self) -> DomainMatrix {
+        let dense = self.ident() == "DDM_";
+        self.expect(b'(');
+        if dense {
+            let rows = self.items(b'[', b']', &mut |p| {
+                p.items(b'[', b']', &mut |p| p.elem().1)
+            });
+            let (shape, k) = self.shape_and_domain();
+            return Ddm::new(rows, shape, &k).into();
+        }
+        let rows = self.items(b'{', b'}', &mut |p| {
+            let i = p.key();
+            let row = p.items(b'{', b'}', &mut |p| (p.key(), p.elem().1));
+            (i, row)
+        });
+        let (shape, k) = self.shape_and_domain();
+        let map = rows
+            .into_iter()
+            .map(|(i, r)| (i, r.into_iter().collect()))
+            .collect();
+        Sdm::new(map, shape, &k).into()
+    }
+
+    /// `i:` in a dict.
+    fn key(&mut self) -> usize {
+        let i = self.int().as_usize();
+        self.expect(b':');
+        i.unwrap_or_else(|| self.fail("an index"))
+    }
+
+    /// `, (m, n), domain)`.
+    fn shape_and_domain(&mut self) -> (Shape, Dom) {
+        self.expect(b',');
+        let shape = self.tuple_of(|p| p.small() as usize);
+        self.expect(b',');
+        let k = self.domain();
+        self.expect(b')');
+        ((shape[0], shape[1]), k)
+    }
+
     fn fraction(&mut self) -> Rational {
         let n = self.int();
         self.expect(b',');
@@ -549,6 +606,92 @@ pub(super) fn write_poly(out: &mut String, e: &Expr) {
     out.push(')');
 }
 
+/// The text of a `DomainMatrix`, or of its `rep`.
+pub fn matrix_text(m: &DomainMatrix, whole: bool) -> String {
+    let mut out = String::new();
+    let k = m.domain();
+    let (rows, cols) = m.shape();
+    // (the codec has no text for the elements of EXRAW)
+    let by_parts = k.is_exraw() && m.nnz() > 0;
+    if whole {
+        out.push_str(if by_parts {
+            "New_(1, 'sympy.polys.matrices.domainmatrix.DomainMatrix', None, {'rep': "
+        } else {
+            "DomainMatrix_("
+        });
+    }
+    let (short, class) = match &m.rep {
+        Rep::Dense(_) => ("DDM_(", domainmatrix::DDM),
+        Rep::Sparse(_) => ("SDM_(", domainmatrix::SDM),
+    };
+    if by_parts {
+        let _ = write!(out, "New_({}, '{class}', ", 1 + i32::from(whole));
+    } else {
+        out.push_str(short);
+    }
+    match &m.rep {
+        Rep::Dense(m) => {
+            let list = |out: &mut String, r: &Vec<El>| write_nested(out, k, r);
+            out.push('[');
+            for (i, r) in m.rows.iter().enumerate() {
+                out.push_str(if i > 0 { ", " } else { "" });
+                list(&mut out, r);
+            }
+            out.push(']');
+        }
+        Rep::Sparse(m) => write_dict(&mut out, m.map.iter(), &mut |out, r| {
+            write_dict(out, r.iter(), &mut |out, e| write_elem(out, k, e));
+        }),
+    }
+    if by_parts {
+        let _ = write!(
+            out,
+            ", {{'shape': ({rows}, {cols}, ), 'rows': {rows}, 'cols': {cols}, 'domain': EXRAW}})"
+        );
+    } else {
+        let _ = write!(out, ", ({rows}, {cols}), ");
+        write_domain(&mut out, k);
+        out.push(')');
+    }
+    if whole && by_parts {
+        let _ = write!(out, ", 'shape': ({rows}, {cols}, ), 'domain': EXRAW}})");
+    } else if whole {
+        out.push(')');
+    }
+    out
+}
+
+/// `{i: item, ...}`.
+fn write_dict<'a, T: 'a>(
+    out: &mut String,
+    items: impl Iterator<Item = (&'a usize, &'a T)>,
+    item: &mut dyn FnMut(&mut String, &T),
+) {
+    let mut items: Vec<_> = items.collect();
+    if DICT_ORDER.get() {
+        items.sort_by_key(|(i, _)| **i);
+    }
+    out.push('{');
+    for (n, (i, x)) in items.into_iter().enumerate() {
+        let _ = write!(out, "{}{i}: ", if n > 0 { ", " } else { "" });
+        item(out, x);
+    }
+    out.push('}');
+}
+
+/// The text of a `DomainScalar`.
+pub fn scalar_text(element: &El, k: &Dom) -> String {
+    let mut out = format!(
+        "New_(1, '{}', None, {{'element': ",
+        domainmatrix::DOMAIN_SCALAR
+    );
+    write_elem(&mut out, k, element);
+    out.push_str(", 'domain': ");
+    write_domain(&mut out, k);
+    out.push_str("})");
+    out
+}
+
 /// The type and the text of an object that is no `Basic`; `None` for the
 /// objects with an encoding of their own.
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
@@ -582,6 +725,10 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             write_domain(&mut out, &p.dom);
             let _ = write!(out, ", {})", p.lev);
             "sympy.polys.polyclasses.DMP_Python"
+        }
+        Obj::Py(p) if domainmatrix::is_ours(o) => {
+            out = p.text();
+            p.class()
         }
         _ => return None,
     };

@@ -35,8 +35,13 @@ def classes():
                 "sympy", "builtins"):
             continue
         for cls in v.__mro__:
-            if found.setdefault(path(cls), cls) is not cls:
+            if found.setdefault(path(cls), cls) is cls:
+                continue
+            # class Inertia(namedtuple("Inertia", ...)): the base has the
+            # same path, and no name leads to it
+            if not issubclass(found[path(cls)], cls) or tuple not in cls.__bases__:
                 raise ValueError(f"two classes are {path(cls)}")
+            found[path(cls) + ".<base>"] = cls
     return dict(sorted(found.items()))
 
 

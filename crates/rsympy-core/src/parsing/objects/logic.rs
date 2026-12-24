@@ -246,7 +246,7 @@ pub(super) fn static_method(name: &str, mut args: Args) -> Obj {
 }
 
 pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj> {
-    Some(match (i.path().as_str(), name) {
+    Some(match (i.path(), name) {
         (PROP_KB, "tell") => {
             let [s] = args.bind(["sentence"], 1).map(required);
             tell(i, &s);
@@ -346,7 +346,7 @@ fn clauses_of(c: &Cnf) -> Obj {
 
 /// `i.name` where it is a property.
 pub(super) fn property(i: &Instance, name: &str) -> Option<Obj> {
-    Some(match (i.path().as_str(), name) {
+    Some(match (i.path(), name) {
         (LITERAL, "arg") => i.get("lit"),
         (ENCODED_CNF, "symbols") => i.get("_symbols"),
         (PROP_KB, "clauses") => {
@@ -368,7 +368,7 @@ pub(super) fn text(i: &Instance) -> Option<String> {
             _ => type_error("__str__ returned non-string"),
         }
     };
-    match i.path().as_str() {
+    match i.path() {
         LITERAL => Some(format!(
             "Literal({}, {})",
             str_of(&i.get("lit")),
@@ -380,7 +380,7 @@ pub(super) fn text(i: &Instance) -> Option<String> {
 
 /// `a == b` for two objects of the same class, if it has an `__eq__`.
 pub(super) fn eq(a: &Instance, b: &Instance) -> Option<bool> {
-    match a.path().as_str() {
+    match a.path() {
         LITERAL => {
             Some(py_eq(&a.get("lit"), &b.get("lit")) && py_eq(&a.get("is_Not"), &b.get("is_Not")))
         }

@@ -1,0 +1,261 @@
+//! The objects of `sympy.simplify.hyperexpand` that are no `Basic`: an
+//! `Operator`, a `Formula` and a `FormulaCollection`, with the attributes
+//! that SymPy's have.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::containers::tuple;
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::parsing::eval::{Args, sympify_expr};
+use crate::parsing::instance::Instance;
+use crate::parsing::matobj;
+use crate::parsing::pyobj::Obj;
+use crate::parsing::routes::{expr, expr_items, given, sympified};
+use crate::simplify::hyperexpand::formula::{Formula, FormulaCollection};
+use crate::simplify::hyperexpand::matrix::Mat;
+use crate::simplify::hyperexpand::operators::{HyperParams, Kind, MeijerParams, Operator};
+
+use super::{MODULE, count, counts, hyper_function};
+
+const CLASSES: &[&str] = &[
+    "Formula",
+    "FormulaCollection",
+    "MultOperator",
+    "ShiftA",
+    "ShiftB",
+    "UnShiftA",
+    "UnShiftB",
+    "MeijerShiftA",
+    "MeijerShiftB",
+    "MeijerShiftC",
+    "MeijerShiftD",
+    "MeijerUnShiftA",
+    "MeijerUnShiftB",
+    "MeijerUnShiftC",
+    "MeijerUnShiftD",
+    "ReduceOrder",
+];
+
+/// Whether `path` is one of these classes.
+pub(in super::super) fn known(path: &str) -> bool {
+    path.strip_prefix(MODULE)
+        .is_some_and(|name| CLASSES.contains(&name))
+}
+
+fn instance(name: &str, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
+    Instance::new(&format!("{MODULE}{name}"), Obj::None, attributes)
+}
+
+fn list(l: &[Expr]) -> Obj {
+    Obj::list(l.iter().cloned().map(expr).collect())
+}
+
+/// `sympify(o)` for a list or tuple of parameters: a list stays one.
+fn sympified_params(o: &Obj) -> Obj {
+    let items = expr_items(o, super::PARAMETERS);
+    match o {
+        Obj::List(_) => list(&items),
+        _ => expr(tuple(items)),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// operators
+
+/// The object of an operator; `None` is Python's.
+pub(super) fn operator(o: Option<Operator>) -> Obj {
+    let Some(o) = o else { return Obj::None };
+    let params = match &o.kind {
+        Kind::UnShiftA(HyperParams { ap, bq, .. }) | Kind::UnShiftB(HyperParams { ap, bq, .. }) => {
+            vec![list(ap), list(bq)]
+        }
+        Kind::MeijerUnShiftA(p)
+        | Kind::MeijerUnShiftB(p)
+        | Kind::MeijerUnShiftC(p)
+        | Kind::MeijerUnShiftD(p) => {
+            let MeijerParams { an, ap, bm, bq, .. } = p;
+            [an, ap, bm, bq].map(|l| list(l)).to_vec()
+        }
+        _ => vec![],
+    };
+    let i = match &o.kind {
+        Kind::UnShiftA(p) | Kind::UnShiftB(p) => p.i,
+        Kind::MeijerUnShiftA(p)
+        | Kind::MeijerUnShiftB(p)
+        | Kind::MeijerUnShiftC(p)
+        | Kind::MeijerUnShiftD(p) => p.i,
+        _ => 0,
+    };
+    made_operator(&o, &params, &count(i))
+}
+
+/// The object of an operator that was made from these parameters, if it
+/// keeps them.
+pub(super) fn made_operator(o: &Operator, params: &[Obj], i: &Obj) -> Obj {
+    let poly = expr(o.poly().expr());
+    let name = match &o.kind {
+        Kind::ReduceOrder { a, b, plus, .. } => {
+            let (a, b) = (("_a", expr(a.clone())), ("_b", expr(b.clone())));
+            let [first, second] = if *plus { [b, a] } else { [a, b] };
+            let attributes = vec![("_poly", poly), first, second];
+            return Obj::Inst(instance("ReduceOrder", attributes));
+        }
+        Kind::Mult(_) => "MultOperator",
+        Kind::ShiftA(_) => "ShiftA",
+        Kind::ShiftB(_) => "ShiftB",
+        Kind::UnShiftA(_) => "UnShiftA",
+        Kind::UnShiftB(_) => "UnShiftB",
+        Kind::MeijerShiftA(_) => "MeijerShiftA",
+        Kind::MeijerShiftB(_) => "MeijerShiftB",
+        Kind::MeijerShiftC(_) => "MeijerShiftC",
+        Kind::MeijerShiftD(_) => "MeijerShiftD",
+        Kind::MeijerUnShiftA(_) => "MeijerUnShiftA",
+        Kind::MeijerUnShiftB(_) => "MeijerUnShiftB",
+        Kind::MeijerUnShiftC(_) => "MeijerUnShiftC",
+        Kind::MeijerUnShiftD(_) => "MeijerUnShiftD",
+        Kind::Inverted(_) => unreachable!("only made inside _meijergexpand"),
+    };
+    let names: &[&str] = match params.len() {
+        0 => &[],
+        2 => &["_ap", "_bq"],
+        _ => &["_an", "_ap", "_bm", "_bq"],
+    };
+    let mut attributes: Vec<_> = names
+        .iter()
+        .zip(params)
+        .map(|(n, p)| (*n, sympified_params(p)))
+        .collect();
+    if !names.is_empty() {
+        attributes.push(("_i", expr(sympify_expr(i))));
+    }
+    attributes.push(("_poly", poly));
+    Obj::Inst(instance(name, attributes))
+}
+
+pub(super) fn operator_list(ops: Vec<Operator>) -> Obj {
+    Obj::list(ops.into_iter().map(|o| operator(Some(o))).collect())
+}
+
+// ---------------------------------------------------------------------------
+// formulae
+
+fn matrix(m: &Mat) -> Obj {
+    matobj::wrap(m.to_matrix())
+}
+
+/// The object of a formula.
+pub(super) fn formula(f: &Formula) -> Obj {
+    let i = instance(
+        "Formula",
+        vec![
+            ("z", expr(f.z.clone())),
+            ("symbols", list(&f.symbols)),
+            ("B", matrix(&f.b)),
+            ("C", matrix(&f.c)),
+            ("M", matrix(&f.m)),
+            ("func", expr(f.func.to_expr())),
+        ],
+    );
+    Obj::Inst(i)
+}
+
+/// `Formula(func, z, res, symbols, B, C, M)`.
+pub(super) fn new_formula(mut args: Args) -> Obj {
+    let [func, z, res, symbols, b, c, m] =
+        args.bind(["func", "z", "res", "symbols", "B", "C", "M"], 4);
+    let func = hyper_function(&func.expect("required"));
+    let z = sympified(z);
+    let symbols = expr_items(&symbols.expect("required"), "the symbols of a Formula");
+    if let Some(res) = given(res) {
+        return formula(&Formula::from_closed_form(
+            func,
+            &z,
+            &sympify_expr(&res),
+            &symbols,
+        ));
+    }
+    let of_func = |x: &Expr| func.ap.iter().chain(&func.bq).any(|e| e.has(x));
+    let symbols: Vec<Expr> = symbols.into_iter().filter(of_func).collect();
+    let attributes = vec![
+        ("z", expr(z)),
+        ("symbols", list(&symbols)),
+        ("B", b.unwrap_or(Obj::None)),
+        ("C", c.unwrap_or(Obj::None)),
+        ("M", m.unwrap_or(Obj::None)),
+        ("func", expr(func.to_expr())),
+    ];
+    Obj::Inst(instance("Formula", attributes))
+}
+
+type Pairs = Vec<(Obj, Obj)>;
+
+fn dict(pairs: Pairs) -> Obj {
+    Obj::Dict(Rc::new(RefCell::new(pairs)))
+}
+
+/// `FormulaCollection()`.
+pub(super) fn collection() -> Obj {
+    let c = FormulaCollection::new();
+    let formulae: Vec<Obj> = c.formulae.iter().map(|e| formula(&c.formula(e))).collect();
+    // by sizes, in the order they come
+    let mut symbolic: Vec<((usize, usize), Vec<Obj>)> = Vec::new();
+    let mut concrete: Vec<((usize, usize), Vec<_>)> = Vec::new();
+    for (e, f) in c.formulae.iter().zip(&formulae) {
+        let sizes = e.func.sizes();
+        if !e.symbols.is_empty() {
+            match symbolic.iter_mut().find(|(s, _)| *s == sizes) {
+                Some((_, l)) => l.push(f.clone()),
+                None => symbolic.push((sizes, vec![f.clone()])),
+            }
+            continue;
+        }
+        if !concrete.iter().any(|(s, _)| *s == sizes) {
+            concrete.push((sizes, vec![]));
+        }
+        let of_size = concrete.iter_mut().find(|(s, _)| *s == sizes);
+        let of_size = &mut of_size.expect("just added").1;
+        let inv = e.func.build_invariants();
+        match of_size.iter_mut().find(|(i, _)| *i == inv) {
+            Some(slot) => slot.1 = f.clone(),
+            None => of_size.push((inv, f.clone())),
+        }
+    }
+    let sizes = |(p, q): (usize, usize)| Obj::tuple(vec![count(p), count(q)]);
+    let symbolic = symbolic
+        .into_iter()
+        .map(|(s, l)| (sizes(s), Obj::list(l)))
+        .collect();
+    let concrete = concrete
+        .into_iter()
+        .map(|(s, l)| {
+            let item = |((gamma, a, b), f)| {
+                let inv = Obj::tuple(vec![count(gamma), counts(a), counts(b)]);
+                (inv, f)
+            };
+            (sizes(s), dict(l.into_iter().map(item).collect()))
+        })
+        .collect();
+    let i = instance(
+        "FormulaCollection",
+        vec![
+            ("symbolic_formulae", dict(symbolic)),
+            ("concrete_formulae", dict(concrete)),
+            ("formulae", Obj::list(formulae)),
+        ],
+    );
+    Obj::Inst(i)
+}
+
+/// The properties of these classes.
+pub(in super::super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
+    if name != "closed_form" || i.path().strip_prefix(MODULE) != Some("Formula") {
+        return None;
+    }
+    let part = |name: &str| match matobj::matrix(&i.get(name)) {
+        Some(m) => Mat::from_matrix(&m),
+        None => not_ported("Formula.closed_form without matrices"),
+    };
+    Some(expr(part("C").dot(&part("B"))))
+}

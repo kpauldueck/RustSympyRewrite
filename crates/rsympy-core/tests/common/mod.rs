@@ -135,6 +135,10 @@ fn decode(j: &Json) -> Value {
 /// Loads `oracle/diff/core_<area>.json`, or the file of that name in
 /// `$RSYMPY_DIFF_DIR` (for throwaway comparisons outside the repository).
 pub fn load(area: &str) -> Vec<Json> {
+    load_field(area, "vectors")
+}
+
+fn load_field(area: &str, field: &str) -> Vec<Json> {
     let dir = std::env::var_os("RSYMPY_DIFF_DIR").map_or_else(
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../oracle/diff"),
         std::path::PathBuf::from,
@@ -167,7 +171,27 @@ pub fn load(area: &str) -> Vec<Json> {
         }
         expand(&mut body["vectors"], &names);
     }
-    body["vectors"].as_array().expect("vectors").clone()
+    // names that stand for long texts (oracle/areaenc.py)
+    if let Some(short) = body["short"].as_object() {
+        let (_, vectors) = text.split_once("\"vectors\":").expect("vectors");
+        let mut vectors = vectors.trim_end().strip_suffix('}').expect("}").to_string();
+        for (name, long) in short {
+            vectors = vectors.replace(name, long.as_str().expect("a text"));
+        }
+        body["vectors"] = serde_json::from_str(&vectors).expect("valid JSON");
+    }
+    body[field].as_array().expect("a list").clone()
+}
+
+/// The answers `oracle/polyrec.py` recorded in `core_<area>.json`, for
+/// `polyhooks::with_answers`.
+pub fn load_answers(area: &str) -> std::rc::Rc<rsympy_core::polyhooks::Answers> {
+    let text = |j: &Json| j.as_str().expect("text").to_string();
+    let answers = load_field(area, "polys").into_iter().map(|j| {
+        let out = j[2].as_array().expect("answers").iter().map(text).collect();
+        ((text(&j[0]), text(&j[1])), out)
+    });
+    std::rc::Rc::new(answers.collect())
 }
 
 /// Replays every vector of `area` through `f` and fails listing the
@@ -177,12 +201,15 @@ pub fn run(area: &str, f: impl Fn(&Vector) -> Value) {
     run_partial(area, 0, f);
 }
 
-/// Like [`run`], but exactly `not_ported` vectors are expected to reach
-/// unported code (`NotPortedYet`). A wrong answer always fails. The count
-/// is a ratchet: when porting makes more vectors pass, the test fails
-/// until the number is lowered to match. `RSYMPY_DIFF_UNPORTED=1` (with
-/// `--nocapture`) lists what the unported vectors wait for.
+/// Like [`run`], but at most `not_ported` vectors may reach unported code
+/// (`NotPortedYet`). A wrong answer always fails. The count is a ratchet:
+/// when it could be lower, a passing test says so (seen with `--nocapture`),
+/// and whoever sees that lowers it. (It does not fail then, because vectors
+/// often start to pass through another area's port.)
+/// `RSYMPY_DIFF_UNPORTED=1` lists what the unported vectors wait for.
 pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) {
+    // (the core calls the solvers by name)
+    rsympy_solvers::install();
     let vectors = load(area);
     let mut failures = Vec::new();
     let mut unported = Vec::new();
@@ -252,11 +279,10 @@ pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) 
             println!("{n:6} {reason}");
         }
     }
-    if unported.len() != not_ported {
+    if unported.len() > not_ported {
         failures.extend(unported.iter().cloned());
         failures.push(format!(
-            "expected exactly {not_ported} vectors to reach unported code, but {} did; \
-             update the count passed to run_partial",
+            "expected at most {not_ported} vectors to reach unported code, but {} did",
             unported.len()
         ));
     }
@@ -286,6 +312,12 @@ pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) 
             vectors.len(),
             summary.join(", "),
             shown.join("\n")
+        );
+    }
+    if unported.len() < not_ported {
+        eprintln!(
+            "core_{area}.json: lower the count of unported vectors to {}",
+            unported.len()
         );
     }
     eprintln!(

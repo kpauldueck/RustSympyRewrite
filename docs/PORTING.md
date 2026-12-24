@@ -109,6 +109,38 @@ the recordings (`sympy.vector.point.Point(...)`) and found by that path.
 Python attributes that are neither args nor part of the hash are `Data::Attrs`
 (`Expr::make_with_attrs`, `Expr::attr`).
 
+The printers ask the hooks `sympystr`, `sympyrepr` and `latex` first;
+`text` answers `str()`/`repr()` for a class with its own `__str__`. What SymPy
+registers in `Basic._constructor_postprocessor_mapping` goes in `MAPPING` of
+`postprocess.rs`.
+
+## Objects: classes that are not `Basic`
+
+`ReferenceFrame`, `FreeGroup`, `TransferFunction`'s helpers, ... are Python
+objects with state. In rsympy each is an `Rc<Instance>` (also called `Inst`)
+(`crates/rsympy-core/src/parsing/instance.rs`): a class, the value of a
+builtin base (`tuple`, `list`, `dict`) or the args of a `Basic`, and
+attributes by name (`i.attr("x")` or an `AttributeError`, `i.find("x")` for an
+`Option`, `i.set("x", v)`). `crate::testing::parse_object` reads the recorded
+texts and `instance::encode` writes them.
+
+- `oracle/gen_tables_objects.py` writes `parsing/generated_objects.rs`: every
+  such class with its MRO and what kind each member is (method, property,
+  static, class attribute).
+- `parsing/protocol.rs` runs Python's protocols on them: `C(...)` finds
+  `__new__` and `__init__`, `a + b` tries `__add__` then `__radd__`, and so
+  on. The code of a method comes from the package's `ObjectArea`
+  (`physics::vector::OBJECTS` is one): `method(owner, name, self, args)` where `owner` is
+  the class that defines it, `property`, `class_method`, `function`, ....
+  Anything not matched there is `NotPortedYet`.
+  (`parsing/objects/` has the classes of the core's own packages, such as
+  `FreeGroup`; it asks `protocol` first.)
+- In the recordings such an object is `New_(number, 'class', base, {attributes})`,
+  and `Ref_(number)` where it comes again. A `Basic` with attributes its args
+  do not give (`Quantity`, `CoordinateSym`) is written the same way.
+  `suite --round-trip <area>` checks that all the texts of an area read and
+  write back the same.
+
 ## The oracle environment
 
 ```
@@ -140,9 +172,10 @@ nobody writes expected values by hand.
   `tests/common/mod.rs` to load the file and compare outcomes. A wrong
   answer (wrong value, wrong exception, Rust panic) always fails.
   `common::run` also fails on `NotPortedYet`; `common::run_partial(area, n,
-  ...)` allows exactly `n` vectors to reach unported code. That count only
-  ever goes down: lower it when your port makes vectors pass, never raise
-  it to hide a regression.
+  ...)` allows at most `n` vectors to reach unported code. That count only
+  ever goes down: lower it when your port makes vectors pass (the test
+  prints the new count with `--nocapture`), never raise it to hide a
+  regression.
 
 ## SymPy's own tests
 

@@ -2,9 +2,13 @@
 
 use crate::assume::fuzzy_and;
 use crate::error::not_ported;
-use crate::expr::{Data, Expr};
+use crate::expr::{AttrValue, Data, Expr, SymbolExtra};
 use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
+use crate::parsing::Obj;
+use crate::parsing::protocol::referred;
+use crate::physics::units;
+use crate::symbol::symbol_subclass;
 
 /// A node with its class's default assumptions and `is_commutative` set
 /// as an attribute, the way `AssocOp` and `Pow` store it (outside
@@ -49,6 +53,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         _ if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::raw(cls, args),
         C::Subs => crate::subs_node::raw(args),
         C::Quaternion => crate::algebras::quaternion::raw(args),
+        C::Tr => crate::physics::quantum::trace::raw(args),
+        // a property, which no assumption changes
+        C::Wavefunction => node_with_commutative(cls, args, Some(false)),
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
             crate::matrices::expressions::explicit_from_args(cls, &args)
                 .unwrap_or_else(|| not_ported("a matrix with these args"))
@@ -56,7 +63,15 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
-        C::ExprCondPair | C::Integral | C::Sum | C::Product if !args.is_empty() => {
+        C::ExprCondPair | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+            if !args.is_empty() =>
+        {
+            let c = args[0].is_commutative();
+            node_with_commutative(cls, args, c)
+        }
+        // RandomSymbol.is_commutative: the symbol's
+        // (a RandomMatrixSymbol has the False of its class)
+        C::RandomSymbol | C::JointRandomSymbol | C::RandomIndexedSymbol if !args.is_empty() => {
             let c = args[0].is_commutative();
             node_with_commutative(cls, args, c)
         }
@@ -75,12 +90,19 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         }
         // those of sympy.diffgeom.rn have attributes
         _ if crate::diffgeom::is_own(cls) => Expr::make_with_attrs(cls, args, vec![]),
+        _ if crate::vector::owns(cls) => crate::vector::raw(cls, args),
         _ => Expr::make(cls, Data::None, args),
     }
 }
 
 /// `e.func(*args)`.
 pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
+    if e.info().area
+        && !crate::parsing::areas::in_core(e)
+        && let Some(v) = crate::parsing::areas::construct(e.info().path, args.clone())
+    {
+        return v;
+    }
     match e.cls() {
         C::Add => crate::add::add(args),
         C::Mul => crate::mul::mul(args),
@@ -97,6 +119,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         | C::StrictGreaterThan
         | C::GreaterThan => crate::relational::new_rel_args(e.cls(), &args, None),
         _ if e.is_a(Tag::CodegenAST) => crate::codegen::ast::rebuild(e, args),
+        cls if crate::vector::owns(cls) => crate::vector::rebuild(e, args),
         _ if e.is_a(Tag::BooleanFunction) => {
             crate::logic::boolalg::new_boolfunc(e.cls(), args, None)
         }
@@ -106,6 +129,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         {
             e.clone()
         }
+        _ if e.is_a(Tag::GeometryEntity) => crate::geometry::entity::class(e).rebuild(e, args),
         // Tuple.__new__: Basic.__new__ of the (sympified) args
         C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
@@ -140,7 +164,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             [expr, variables, point] => crate::subs_node::subs_node(expr, variables, point),
             _ => missing_arguments(e),
         },
-        C::Integral | C::Sum | C::Product => match args.split_first() {
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => match args.split_first() {
             Some((f, limits)) => crate::concrete::with_limits(e.cls(), f, limits),
             None => missing_arguments(e),
         },
@@ -211,6 +235,21 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::tensor::functions::tensor_product(&args, crate::ctx::evaluate())
         }
         cls if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::construct(cls, &args),
+        C::Quantity | C::PhysicalConstant => units::quantities::rebuild(e.cls(), args),
+        C::Dimension => units::dimensions::rebuild(args),
+        C::DimensionSystem => units::dimensions::rebuild_system(args),
+        C::Prefix => units::prefixes::rebuild(args),
+        C::FourierSeries
+        | C::FiniteFormalPowerSeries
+        | C::FormalPowerSeriesProduct
+        | C::FormalPowerSeriesCompose
+        | C::FormalPowerSeriesInverse => raw(e.cls(), args),
+        C::FormalPowerSeries => crate::series::formal::from_args(args),
+        C::FiniteFourierSeries => match args.as_slice() {
+            [f, limits, exprs] => crate::series::fourier::finite_fourier_series(f, limits, exprs),
+            _ => missing_arguments(e),
+        },
+        cls if e.is_a(Tag::SeqBase) => crate::series::sequences::rebuild(cls, &args),
         C::AppliedPredicate | C::AppliedBinaryRelation => {
             crate::assumptions::new_applied(e.cls(), args)
         }
@@ -219,17 +258,22 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         }
         // Basic.__new__(cls, *args)
         C::Basic => raw(C::Basic, args),
-        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
+        C::UnevaluatedExpr | C::SetExpr if args.len() == 1 => raw(e.cls(), args),
         C::Poly | C::PurePoly => {
             // Poly(expr, *gens): the domain is found anew
             let p = crate::polys::poly::Poly::with_gens(&args[0], &args[1..]);
             let pure = e.cls() == C::PurePoly;
             crate::polys::poly::Poly { pure, ..p }.expr()
         }
+        C::GroebnerBasis => crate::polys::groebner::GroebnerBasis::from_args(&args).expr(),
+        C::ComplexRootOf => crate::polys::rootoftools::RootOf::from_args(&args),
+        C::RootSum => crate::polys::rootoftools::RootSum::from_args(&args),
         cls if (C::ImmutableDenseMatrix as u16..=C::VofSVD as u16).contains(&(cls as u16)) => {
             crate::matrices::expressions::construct(e, args)
         }
+        C::SetExpr if args.len() == 1 => raw(e.cls(), args),
         cls => crate::sets::new(cls, &args)
+            .or_else(|| crate::stats::rv::new(cls, &args))
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }
 }
@@ -244,4 +288,76 @@ fn missing_arguments(e: &Expr) -> ! {
             e.class_name()
         ),
     )
+}
+
+/// The object that `New_(n, path, args, attributes)` writes: a `Basic` that
+/// its args do not rebuild.
+pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -> Expr {
+    let class = path.rsplit('.').next().unwrap_or_default();
+    let get = |name: &str| attrs.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+    let unknown = || -> ! { not_ported(format!("class {class} in an encoded expression")) };
+    let assumptions = || -> Vec<(Fact, bool)> {
+        let Some(Obj::Dict(d)) = get("_assumptions_orig") else {
+            unknown()
+        };
+        d.borrow()
+            .iter()
+            .map(|(k, v)| match (k, v) {
+                (Obj::Str(k), Obj::Bool(v)) => {
+                    (Fact::from_name(k).unwrap_or_else(|| unknown()), *v)
+                }
+                _ => unknown(),
+            })
+            .collect()
+    };
+    match (path, get("name")) {
+        ("sympy.physics.vector.frame.CoordinateSym", Some(Obj::Str(name))) if args.is_empty() => {
+            let Some(Obj::Tuple(id)) = get("_id") else {
+                unknown()
+            };
+            let (Obj::Inst(frame), Obj::Int(index)) = (&id[0], &id[1]) else {
+                unknown()
+            };
+            let extra = SymbolExtra::Coordinate {
+                frame: referred(frame),
+                index: index.as_i64().unwrap_or_else(|| unknown()),
+            };
+            symbol_subclass(C::CoordinateSym, name, &assumptions(), extra)
+        }
+        ("sympy.physics.paulialgebra.Pauli", Some(Obj::Str(name))) if args.is_empty() => {
+            let (Some(Obj::Int(i)), Some(Obj::Str(label))) = (get("i"), get("label")) else {
+                unknown()
+            };
+            let extra = SymbolExtra::Pauli {
+                i: i.as_i64().unwrap_or_else(|| unknown()),
+                label: std::sync::Arc::from(&**label),
+            };
+            let e = symbol_subclass(C::Pauli, name, &assumptions(), extra);
+            crate::physics::paulialgebra::remember(&e);
+            e
+        }
+        ("sympy.categories.baseclasses.Object", Some(Obj::Str(name))) => {
+            // a Symbol: _assumptions0 follows from _assumptions_orig
+            if !assumptions().is_empty() {
+                not_ported("an Object with assumptions");
+            }
+            crate::symbol::of_class(C::CategoryObject, name, &[])
+        }
+        _ => {
+            let Some(cls) = crate::testing::class_by_path(path) else {
+                unknown()
+            };
+            if path.starts_with("sympy.codegen.") {
+                return crate::codegen::ast::with_state(cls, args, attrs);
+            }
+            if attrs.is_empty() && !crate::vector::owns(cls) {
+                return raw(cls, args);
+            }
+            let attrs = attrs
+                .iter()
+                .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))
+                .collect();
+            Expr::make_with_attrs(cls, args, attrs)
+        }
+    }
 }

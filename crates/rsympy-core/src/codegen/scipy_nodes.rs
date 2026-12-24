@@ -62,7 +62,7 @@ impl Head for Cosm1Head {
         Some(crate::evalf::evalf(&e.rewrite("cos"), prec))
     }
 
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, _: &crate::simplify::SimplifyOptions) -> Expr {
         let x = e.arg(0);
         let candidate = cosm1(&super::simplify(x), true);
         if candidate != cosm1(x, false) {
@@ -92,7 +92,7 @@ impl Head for Powm1Head {
         Some(crate::evalf::evalf(&e.rewrite("Pow"), prec))
     }
 
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, _: &crate::simplify::SimplifyOptions) -> Expr {
         let (x, y) = (e.arg(0), e.arg(1));
         let candidate = powm1(&super::simplify(x), &super::simplify(y), true);
         if candidate != powm1(x, y, false) {

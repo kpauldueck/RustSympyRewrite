@@ -58,6 +58,7 @@ thread_local! {
 /// Forgets the nodes that share their facts.
 pub(crate) fn clear_shared_nodes() {
     NODES.with(|n| n.borrow_mut().clear());
+    crate::functions::complexes::clear_parts();
 }
 
 /// The node, equal to `e` but not `e` itself, whose KB holds what is known
@@ -121,6 +122,20 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
     None
 }
 
+/// The `_eval_is_<fact>` of a class outside the core, if it has its own.
+fn area_handler(obj: &Expr, fact: Fact) -> Option<Option<bool>> {
+    use crate::parsing::{Obj, areas};
+    if obj.is_a(crate::generated::Tag::Application) {
+        return None; // (has a head)
+    }
+    let name = format!("_eval_is_{}", fact.name());
+    let v = areas::overridden(obj, &name, vec![], &crate::functions::Hints::default())?;
+    Some(match v {
+        Obj::Bool(b) => Some(b),
+        _ => None,
+    })
+}
+
 /// Calls `type(obj)._prop_handler[fact](obj)`. Only reached for facts the
 /// generated table says the class handles.
 pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
@@ -130,10 +145,22 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
             crate::numbers::rational_handler(obj, fact)
         }
         C::Float => crate::numbers::float_handler(obj, fact),
-        C::Add | C::MatAdd => crate::add::handler(obj, fact),
-        C::Mul | C::MatMul => crate::mul::handler(obj, fact),
+        C::Add | C::MatAdd | C::VectorAdd | C::DyadicAdd => crate::add::handler(obj, fact),
+        C::Mul | C::MatMul | C::VectorMul | C::DyadicMul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
         C::Symbol | C::Dummy | C::Wild | C::CoordinateSymbol => None,
+        _ if obj.info().area
+            && let Some(v) = area_handler(obj, fact) =>
+        {
+            v
+        }
+        C::ComplexRootOf if matches!(fact, Fact::Real | Fact::Imaginary) => {
+            let r = crate::polys::rootoftools::RootOf::of(obj).expect("a CRootOf");
+            Some(match fact {
+                Fact::Real => r.is_real(),
+                _ => r.is_imaginary(),
+            })
+        }
         C::AssumptionsWrapper => crate::assumptions::wrapper_handler(obj, fact),
         _ => crate::functions::handler(obj, fact),
     }

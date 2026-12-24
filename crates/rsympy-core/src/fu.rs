@@ -29,7 +29,7 @@ use crate::functions::factorials::binomial;
 use crate::functions::{Hints, call, call_with, cos, sin};
 use crate::generated::{ClassId as C, Tag};
 use crate::matching::{ReplaceQuery, replace_where};
-use crate::mul::{mul, unevaluated_mul};
+use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::polyhooks::factor;
@@ -98,21 +98,9 @@ fn product<'a>(powers: impl IntoIterator<Item = &'a (Expr, Expr)>) -> Expr {
     mul(powers.into_iter().map(|(b, e)| pow(b, e)).collect())
 }
 
-/// `Expr.normal()`: `self` as a fraction.
-fn normal(e: &Expr) -> Expr {
-    let (n, d) = e.as_numer_denom();
-    if d.is_cls(C::One) {
-        n
-    } else if d.is_Number() {
-        unevaluated_mul(vec![n, inverse(&d)])
-    } else {
-        n / d
-    }
-}
-
 /// `TR0(rv)`: collects like terms and factors of a rational expression.
 pub fn tr0(rv: &Expr) -> Expr {
-    factor(&normal(rv)).expand(true, &Hints::default())
+    factor(&rv.normal()).expand(true, &Hints::default())
 }
 
 /// `TR1(rv)`: `sec` and `csc` as `1/cos` and `1/sin`.

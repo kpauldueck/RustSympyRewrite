@@ -2,6 +2,8 @@
 //!
 //! Not ported: the series methods.
 
+mod series;
+
 use super::hyper::{hyper, meijerg};
 use super::*;
 use crate::facts::Fact;
@@ -68,6 +70,10 @@ pub struct EllipticKHead;
 impl Head for EllipticKHead {
     fn class_id(&self) -> C {
         C::EllipticK
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -242,6 +248,10 @@ pub struct EllipticEHead;
 impl Head for EllipticEHead {
     fn class_id(&self) -> C {
         C::EllipticE
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {

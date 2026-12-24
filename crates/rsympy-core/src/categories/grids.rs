@@ -330,7 +330,7 @@ fn own_hints(args: &mut Args, params: &[&str]) -> Vec<(String, Obj)> {
 }
 
 pub(super) fn method(i: &Instance, name: &str, mut args: Args) -> Result<Obj, Args> {
-    match (i.path().as_str(), name) {
+    match (i.path(), name) {
         (GROWABLE, "append_row" | "append_column" | "prepend_row" | "prepend_column") => {
             args.bind::<0>([], 0);
             let mut grid = read_grid(i);
@@ -374,7 +374,7 @@ pub(super) fn method(i: &Instance, name: &str, mut args: Args) -> Result<Obj, Ar
 }
 
 pub(super) fn attribute(i: &Instance, name: &str) -> Option<Obj> {
-    Some(match (i.path().as_str(), name) {
+    Some(match (i.path(), name) {
         (GROWABLE, "width") => i.get("_width"),
         (GROWABLE, "height") => i.get("_height"),
         (GRID, "morphisms") => i.get("_morphisms"),
@@ -388,7 +388,7 @@ pub(super) fn attribute(i: &Instance, name: &str) -> Option<Obj> {
 
 /// `grid[i, j]`.
 pub(super) fn subscript(i: &Instance, at: &Obj) -> Option<Obj> {
-    match i.path().as_str() {
+    match i.path() {
         GROWABLE => Some(read_grid(i).get(cell(at)).cloned().unwrap_or(Obj::None)),
         GRID => match i.get("_grid") {
             Obj::Inst(g) => subscript(&g, at),
@@ -412,7 +412,7 @@ pub(super) fn set_subscript(i: &Instance, at: &Obj, value: &Obj) -> bool {
 
 /// `str(o)` of the classes that have a `__str__`.
 pub(super) fn str(i: &Instance) -> Option<String> {
-    match i.path().as_str() {
+    match i.path() {
         ARROW => Some(read_arrow(i).to_string()),
         GRID => {
             let Obj::Inst(grid) = i.get("_grid") else {

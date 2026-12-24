@@ -10,10 +10,15 @@
 //! `call_highest_priority` hands the operation to the right operand only
 //! when that is one (`accumbounds::binary`).
 
-use crate::error::{ErrorKind, not_ported, raise};
+use std::cell::RefCell;
+
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{self, s};
+use crate::parsing::areas;
+use crate::parsing::ast::Kind;
+use crate::parsing::pyobj::Obj;
 
 /// Python's operator protocol when an operand is not an `Expr`.
 /// `Expr.__add__` and friends (and Number's, which end there) return
@@ -25,7 +30,7 @@ use crate::numbers::{self, s};
 fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
     if [a, b].iter().any(|e| e.is_cls(C::Quaternion)) {
         if !(a.is_a(Tag::Expr) && b.is_a(Tag::Expr)) {
-            not_ported(format!(
+            crate::error::not_ported(format!(
                 "a {} and a {} as operands",
                 a.class_name(),
                 b.class_name()
@@ -40,6 +45,9 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
         return Some(crate::matrices::operators::binary(op, a, b));
     }
     if a.is_a(Tag::Expr) && b.is_a(Tag::Expr) {
+        if let r @ Some(_) = crate::vector::binary(op, a, b) {
+            return r;
+        }
         return crate::accumbounds::binary(op, a, b);
     }
     if let r @ Some(_) = containers_op(a, b, op) {
@@ -85,7 +93,11 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
 /// The operators of `Set` and `Tuple`: `None` for `NotImplemented` (or
 /// where they have none).
 fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    use crate::series::sequences;
     use crate::{containers, sets};
+    if a.is_a(Tag::SeqBase) || b.is_a(Tag::SeqBase) {
+        return sequences::binary(op, a, b);
+    }
     let set = |e: &Expr| e.is_a(Tag::Set);
     if set(a) && set(b) {
         return match op {
@@ -122,7 +134,7 @@ fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
 
 /// Python's unary operators (`-a`, `abs(a)`) on a non-`Expr`: `Expr`
 /// defines `__neg__` and `__abs__`, no other class of the class table does,
-/// so Python raises TypeError.
+/// so Python raises TypeError. (`SeqBase.__neg__` is handled by [`neg`].)
 fn check_unary(a: &Expr, op: &str) {
     if a.is_a(Tag::Expr) {
         return;
@@ -131,6 +143,44 @@ fn check_unary(a: &Expr, op: &str) {
         ErrorKind::TypeError,
         format!("bad operand type for {op}: '{}'", a.class_name()),
     )
+}
+
+thread_local! {
+    /// The operations whose area is being asked.
+    static ASKED: RefCell<Vec<(Kind, Expr, Expr)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `f()`, unless an area being asked for `a op b` calls for the same again:
+/// it then wants the core's answer.
+fn ask_area(op: Kind, a: &Expr, b: &Expr, f: impl FnOnce() -> Option<Obj>) -> Option<Expr> {
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            ASKED.with(|v| v.borrow_mut().pop());
+        }
+    }
+    let again = ASKED.with(|v| {
+        v.borrow()
+            .iter()
+            .any(|(o, x, y)| *o == op && x.ptr_eq(a) && y.ptr_eq(b))
+    });
+    if again {
+        return None;
+    }
+    ASKED.with(|v| v.borrow_mut().push((op, a.clone(), b.clone())));
+    let _done = Done;
+    Some(crate::parsing::eval::sympify_strict(&f()?))
+}
+
+/// The operators that a class outside the core has for itself (`Dimension`,
+/// a quantum operator, ...).
+fn area_op(op: Kind, a: &Expr, b: &Expr) -> Option<Expr> {
+    if !a.info().area && !b.info().area {
+        return None;
+    }
+    ask_area(op, a, b, || {
+        areas::binop(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()))
+    })
 }
 
 /// The classes whose `__add__` etc. are defined in `core.numbers` (Number
@@ -144,6 +194,12 @@ pub fn add(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__add__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if let Some(r) = area_op(Kind::Add, a, b) {
+        return r;
+    }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::add(a, b);
     }
     if let Some(r) = check_operands(a, b, "add") {
         return r;
@@ -160,6 +216,12 @@ pub fn sub(a: &Expr, b: &Expr) -> Expr {
         // NaN.__sub__ returns self for anything sympify takes.
         return a.clone();
     }
+    if let Some(r) = area_op(Kind::Sub, a, b) {
+        return r;
+    }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::sub(a, b);
+    }
     if let Some(r) = check_operands(a, b, "sub") {
         return r;
     }
@@ -174,6 +236,14 @@ pub fn mul(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__mul__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if let Some(r) = area_op(Kind::Mult, a, b) {
+        return r;
+    }
+    if a.is_a(Tag::SeriesBase)
+        && let Some(r) = crate::series::series_class::mul(a, b)
+    {
+        return r;
     }
     if let Some(r) = check_operands(a, b, "mul") {
         return r;
@@ -190,6 +260,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
         // NaN.__truediv__ returns self for anything sympify takes.
         return a.clone();
     }
+    if let Some(r) = area_op(Kind::Div, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "truediv") {
         return r;
     }
@@ -205,6 +278,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
 
 /// `a ** b`.
 pub fn pow(a: &Expr, b: &Expr) -> Expr {
+    if let Some(r) = area_op(Kind::Pow, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "pow") {
         return r;
     }
@@ -216,7 +292,20 @@ pub fn neg(a: &Expr) -> Expr {
     if let Some(r) = crate::tensor::tensor::unary_minus(a) {
         return r;
     }
+    if a.is_a(Tag::SeqBase) {
+        return crate::series::sequences::neg(a);
+    }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::neg(a);
+    }
     check_unary(a, "neg");
+    if a.info().area
+        && let Some(r) = ask_area(Kind::USub, a, a, || {
+            areas::unary(Kind::USub, &Obj::Expr(a.clone()))
+        })
+    {
+        return r;
+    }
     match a.cls() {
         C::Integer
         | C::Zero
@@ -235,6 +324,11 @@ pub fn neg(a: &Expr) -> Expr {
         C::Order => a.clone(),
         C::AccumulationBounds => crate::accumbounds::neg(a),
         C::Quaternion => crate::algebras::quaternion::quaternion_neg(a),
+        _ if a.info().area
+            && let Some(r) = crate::vector::basisdependent::neg(a) =>
+        {
+            r
+        }
         _ if a.is_a(Tag::MatrixExpr) => crate::matrices::operators::neg(a),
         // Expr.__neg__: a 2-arg Mul with -1 in the coefficient slot.
         _ => crate::mul::from_args(vec![s::negative_one(), a.clone()], Some(a.is_commutative())),
@@ -309,6 +403,11 @@ pub mod reflected {
             || e.is_a(Tag::MatrixExpr)
     }
 
+    /// The reflected operators of a FormalPowerSeries.
+    fn series(o: &Expr, e: &Expr, op: &str) -> Option<Expr> {
+        crate::series::series_class::reflected(op, o, e)
+    }
+
     fn infinite(e: &Expr) -> bool {
         matches!(e.cls(), C::Infinity | C::NegativeInfinity)
     }
@@ -317,6 +416,11 @@ pub mod reflected {
     pub fn add(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::add(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "add")
+        {
+            return r;
         }
         // __radd__ = __add__ in Rational and the infinities
         if e.is_Rational() && evaluate() || infinite(e) {
@@ -329,6 +433,11 @@ pub mod reflected {
     pub fn sub(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::sub(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "sub")
+        {
+            return r;
         }
         if e.is_Rational() && evaluate() && o.is_Rational() {
             return numbers::sub(o, e);
@@ -343,6 +452,11 @@ pub mod reflected {
     pub fn mul(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::mul(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "mul")
+        {
+            return r;
         }
         // __rmul__ = __mul__ in Rational and the infinities
         if e.is_Rational() && evaluate() || infinite(e) {

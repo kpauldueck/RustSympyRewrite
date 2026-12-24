@@ -65,6 +65,8 @@ pub(crate) enum Setting {
 pub(crate) struct PrinterInfo {
     pub name: &'static str,
     pub language: &'static str,
+    /// `printmethod`: the method by which an object prints itself.
+    pub printmethod: &'static str,
     pub standard: &'static str,
     /// `_module`: the array module of the NumPy-like printers.
     pub module: &'static str,
@@ -1158,6 +1160,21 @@ impl Derived for CodePrinter {
             return text;
         }
         let names = PRINT_NAMES[e.cls() as usize];
+        if e.info().area && e.info().own.binary_search(&self.info.printmethod).is_ok() {
+            if e.is_instance("sympy.physics.biomechanics.curve.CharacteristicCurveFunction") {
+                // CharacteristicCurveFunction._print_code
+                let curve = crate::physics::biomechanics::curve::doit(
+                    e,
+                    false,
+                    false,
+                    &crate::functions::Hints::default(),
+                );
+                return self
+                    .base
+                    .parenthesize(&curve, super::precedence::PREC_ATOM, false);
+            }
+            not_ported(format!("{}.{}", e.class_name(), self.info.printmethod));
+        }
         // An undefined function's own class comes first; it is named by the
         // user but only looked for from `AppliedUndef` on.
         match names.iter().find_map(|n| self.find_method(n)) {

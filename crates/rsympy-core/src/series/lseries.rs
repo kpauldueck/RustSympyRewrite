@@ -10,7 +10,7 @@ use crate::order::order;
 use crate::polyhooks::cancel;
 
 use super::expr::{Start, only_variable, remove_o, start};
-use super::protocol::eval_nseries_to;
+use super::protocol::eval_nseries;
 
 /// The terms of a series, computed as they are asked for (so an exception
 /// can come out of `next`).
@@ -176,7 +176,7 @@ struct GrowingSeries {
 impl GrowingSeries {
     fn series(&self) -> Expr {
         let n = Expr::integer(self.n);
-        eval_nseries_to(&self.e, &self.x, &n, self.logx.as_ref(), &self.cdir)
+        eval_nseries(&self.e, &self.x, &n, self.logx.as_ref(), &self.cdir)
     }
 }
 

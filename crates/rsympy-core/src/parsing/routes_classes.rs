@@ -205,6 +205,26 @@ fn set_function(f: C, x: &Expr) -> Expr {
             sets::image_set(&l, vec![x.clone()])
         }
         C::FiniteSet | C::EmptySet => sets::finite_set(x.args().iter().map(at).collect()),
+        C::Intersection => {
+            let v = crate::symbol::symbol("x");
+            let l = functions::lambda::lambda(&v, &at(&v));
+            match f {
+                C::Log => crate::error::raise(
+                    crate::error::ErrorKind::NotImplementedError,
+                    "This function can take more than 1 arg",
+                ),
+                // (is_function_invertible_in_set knows the class exp)
+                C::Exp => {
+                    let images = x
+                        .args()
+                        .iter()
+                        .map(|a| sets::arith::imageset(&l, vec![a.clone()]));
+                    return sets::intersection(images.collect());
+                }
+                _ => {}
+            }
+            sets::arith::set_function(&l, x).unwrap_or_else(|| sets::image_set(&l, vec![x.clone()]))
+        }
         _ => crate::error::not_ported("a function of this SetExpr"),
     }
 }

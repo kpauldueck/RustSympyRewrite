@@ -54,6 +54,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["conjugate", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Conjugate
     &["floor", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Floor
     &["ceiling", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Ceiling
+    &["frac", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Frac
     &["factorial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Factorial
     &["binomial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Binomial
     &["Mod", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mod
@@ -176,6 +177,22 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["PowerSet", "Set", "Basic", "Printable", "EvalfMixin", "object"], // PowerSet
     &["Contains", "Boolean", "Basic", "Printable", "object"], // Contains
     &["Dict", "Basic", "Printable", "object"], // Dict
+    &["EmptySequence", "SeqBase", "Basic", "Printable", "object"], // EmptySequence
+    &["SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqExpr
+    &["SeqPer", "SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqPer
+    &["SeqFormula", "SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqFormula
+    &["RecursiveSeq", "SeqBase", "Basic", "Printable", "object"], // RecursiveSeq
+    &["SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqExprOp
+    &["SeqAdd", "SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqAdd
+    &["SeqMul", "SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqMul
+    &["FourierSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FourierSeries
+    &["FiniteFourierSeries", "FourierSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiniteFourierSeries
+    &["FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeries
+    &["FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiniteFormalPowerSeries
+    &["FormalPowerSeriesProduct", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesProduct
+    &["FormalPowerSeriesCompose", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesCompose
+    &["FormalPowerSeriesInverse", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesInverse
+    &["Coeff", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Coeff
     &["Basic", "Printable", "object"], // Basic
     &["AppliedPredicate", "Boolean", "Basic", "Printable", "object"], // AppliedPredicate
     &["AppliedBinaryRelation", "AppliedPredicate", "Boolean", "Basic", "Printable", "object"], // AppliedBinaryRelation
@@ -243,7 +260,6 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Permutation", "Atom", "Basic", "Printable", "object"], // Permutation
     &["AppliedPermutation", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AppliedPermutation
     &["UnevaluatedExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UnevaluatedExpr
-    &["frac", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Frac
     &["udivisor_sigma", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UdivisorSigma
     &["DisjointUnion", "Set", "Basic", "Printable", "EvalfMixin", "object"], // DisjointUnion
     &["Ordinal", "Basic", "Printable", "object"], // Ordinal
@@ -296,6 +312,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["airyaiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airyaiprime
     &["airybiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airybiprime
     &["marcumq", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Marcumq
+    &["multigamma", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Multigamma
     &["jacobi", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Jacobi
     &["gegenbauer", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Gegenbauer
     &["chebyshevt_root", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ChebyshevtRoot
@@ -522,9 +539,13 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["LieDerivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LieDerivative
     &["BaseCovarDerivativeOp", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseCovarDerivativeOp
     &["CovarDerivativeOp", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CovarDerivativeOp
+    &["GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // GeometryEntity
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
     &["Circle", "Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Circle
+    &["Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line
+    &["Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray
+    &["Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment
     &["Line2D", "LinearEntity2D", "Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line2D
     &["Ray2D", "LinearEntity2D", "Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray2D
     &["Segment2D", "LinearEntity2D", "Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment2D
@@ -539,6 +560,215 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Polygon
     &["RegularPolygon", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // RegularPolygon
     &["Triangle", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Triangle
+    &["Hyper_Function", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperFunction
+    &["G_Function", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // GFunction
+    &["_rf", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Rf
+    &["LaplaceTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LaplaceTransform
+    &["InverseLaplaceTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseLaplaceTransform
+    &["MellinTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MellinTransform
+    &["InverseMellinTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseMellinTransform
+    &["FourierTransform", "FourierTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FourierTransform
+    &["InverseFourierTransform", "FourierTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseFourierTransform
+    &["SineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SineTransform
+    &["InverseSineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseSineTransform
+    &["CosineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CosineTransform
+    &["InverseCosineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseCosineTransform
+    &["HankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HankelTransform
+    &["InverseHankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseHankelTransform
+    &["NonElementaryIntegral", "Integral", "AddWithLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NonElementaryIntegral
+    &["CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CharacteristicCurveFunction
+    &["FiberForceLengthActiveDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthActiveDeGroote2016
+    &["FiberForceLengthPassiveDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthPassiveDeGroote2016
+    &["FiberForceLengthPassiveInverseDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthPassiveInverseDeGroote2016
+    &["FiberForceVelocityDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceVelocityDeGroote2016
+    &["FiberForceVelocityInverseDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceVelocityInverseDeGroote2016
+    &["TendonForceLengthDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TendonForceLengthDeGroote2016
+    &["TendonForceLengthInverseDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TendonForceLengthInverseDeGroote2016
+    &["Feedback", "SISOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // Feedback
+    &["LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // LinearTimeInvariant
+    &["MIMOFeedback", "MIMOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // MIMOFeedback
+    &["MIMOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // MIMOLinearTimeInvariant
+    &["MIMOParallel", "MIMOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // MIMOParallel
+    &["MIMOSeries", "MIMOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // MIMOSeries
+    &["PIDController", "TransferFunction", "SISOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // PIDController
+    &["Parallel", "SISOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // Parallel
+    &["SISOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // SISOLinearTimeInvariant
+    &["Series", "SISOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // Series
+    &["StateSpace", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // StateSpace
+    &["TransferFunction", "SISOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // TransferFunction
+    &["TransferFunctionMatrix", "MIMOLinearTimeInvariant", "LinearTimeInvariant", "Basic", "Printable", "EvalfMixin", "object"], // TransferFunctionMatrix
+    &["BeamParameter", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BeamParameter
+    &["Medium", "Basic", "Printable", "object"], // Medium
+    &["MediumN", "Medium", "Basic", "Printable", "object"], // MediumN
+    &["MediumPP", "Medium", "Basic", "Printable", "object"], // MediumPP
+    &["TWave", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TWave
+    &["Pauli", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // Pauli
+    &["AntiCommutator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AntiCommutator
+    &["BosonCoherentBra", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BosonCoherentBra
+    &["BosonCoherentKet", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BosonCoherentKet
+    &["BosonFockBra", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BosonFockBra
+    &["BosonFockKet", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BosonFockKet
+    &["BosonOp", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BosonOp
+    &["PositionBra3D", "Bra", "PositionState3D", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PositionBra3D
+    &["PositionKet3D", "Ket", "PositionState3D", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PositionKet3D
+    &["PositionState3D", "State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PositionState3D
+    &["PxBra", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PxBra
+    &["PxKet", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PxKet
+    &["PxOp", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PxOp
+    &["XBra", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // XBra
+    &["XKet", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // XKet
+    &["XOp", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // XOp
+    &["YOp", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // YOp
+    &["ZOp", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ZOp
+    &["CG", "Wigner3j", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CG
+    &["Wigner3j", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CGWigner3j
+    &["Wigner6j", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Wigner6j
+    &["Wigner9j", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Wigner9j
+    &["Mx", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mx
+    &["Mz", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mz
+    &["Commutator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Commutator
+    &["HBar", "NumberSymbol", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HBar
+    &["Dagger", "adjoint", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Dagger
+    &["Density", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QuantumDensity
+    &["FermionFockBra", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FermionFockBra
+    &["FermionFockKet", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FermionFockKet
+    &["FermionOp", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FermionOp
+    &["CGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CGate
+    &["CGateS", "CGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CGateS
+    &["CNotGate", "HermitianOperator", "CGate", "TwoQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CNotGate
+    &["Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Gate
+    &["HadamardGate", "HermitianOperator", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HadamardGate
+    &["IdentityGate", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IdentityGate
+    &["OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OneQubitGate
+    &["PhaseGate", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PhaseGate
+    &["SwapGate", "TwoQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SwapGate
+    &["TGate", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TGate
+    &["TwoQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TwoQubitGate
+    &["UGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UGate
+    &["XGate", "HermitianOperator", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // XGate
+    &["YGate", "HermitianOperator", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // YGate
+    &["ZGate", "HermitianOperator", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ZGate
+    &["OracleGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OracleGate
+    &["OracleGateFunction", "Atom", "Basic", "Printable", "object"], // OracleGateFunction
+    &["WGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // WGate
+    &["ComplexSpace", "HilbertSpace", "Basic", "Printable", "object"], // ComplexSpace
+    &["DirectSumHilbertSpace", "HilbertSpace", "Basic", "Printable", "object"], // DirectSumHilbertSpace
+    &["FockSpace", "HilbertSpace", "Basic", "Printable", "object"], // FockSpace
+    &["HilbertSpace", "Basic", "Printable", "object"], // HilbertSpace
+    &["L2", "HilbertSpace", "Basic", "Printable", "object"], // L2
+    &["TensorPowerHilbertSpace", "HilbertSpace", "Basic", "Printable", "object"], // TensorPowerHilbertSpace
+    &["TensorProductHilbertSpace", "HilbertSpace", "Basic", "Printable", "object"], // TensorProductHilbertSpace
+    &["GateIdentity", "Basic", "Printable", "object"], // GateIdentity
+    &["InnerProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InnerProduct
+    &["DifferentialOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DifferentialOperator
+    &["HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HermitianOperator
+    &["IdentityOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IdentityOperator
+    &["Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Operator
+    &["OuterProduct", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OuterProduct
+    &["UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UnitaryOperator
+    &["SigmaMinus", "SigmaOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaMinus
+    &["SigmaOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaOpBase
+    &["SigmaPlus", "SigmaOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaPlus
+    &["SigmaX", "SigmaOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaX
+    &["SigmaY", "SigmaOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaY
+    &["SigmaZ", "SigmaOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaZ
+    &["SigmaZBra", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaZBra
+    &["SigmaZKet", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SigmaZKet
+    &["PIABBra", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PIABBra
+    &["PIABHamiltonian", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PIABHamiltonian
+    &["PIABKet", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PIABKet
+    &["QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QExpr
+    &["Fourier", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Fourier
+    &["IQFT", "Fourier", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IQFT
+    &["QFT", "Fourier", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QFT
+    &["RkGate", "OneQubitGate", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RkGate
+    &["IntQubit", "IntQubitState", "Qubit", "QubitState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IntQubit
+    &["IntQubitBra", "IntQubitState", "QubitBra", "QubitState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IntQubitBra
+    &["IntQubitState", "QubitState", "State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // IntQubitState
+    &["Qubit", "QubitState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Qubit
+    &["QubitBra", "QubitState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QubitBra
+    &["QubitState", "State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QubitState
+    &["Hamiltonian", "SHOOp", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Hamiltonian
+    &["LoweringOp", "SHOOp", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LoweringOp
+    &["NumberOp", "SHOOp", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NumberOp
+    &["RaisingOp", "SHOOp", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RaisingOp
+    &["SHOBra", "SHOState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SHOBra
+    &["SHOKet", "SHOState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SHOKet
+    &["SHOOp", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SHOOp
+    &["SHOState", "State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SHOState
+    &["CMod", "Gate", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CMod
+    &["CoupledSpinState", "SpinState", "State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CoupledSpinState
+    &["J2Op", "SpinOpBase", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // J2Op
+    &["JminusOp", "SpinOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JminusOp
+    &["JplusOp", "SpinOpBase", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JplusOp
+    &["JxBra", "SpinState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JxBra
+    &["JxBraCoupled", "CoupledSpinState", "SpinState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JxBraCoupled
+    &["JxKet", "SpinState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JxKet
+    &["JxKetCoupled", "CoupledSpinState", "SpinState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JxKetCoupled
+    &["JxOp", "SpinOpBase", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JxOp
+    &["JyBra", "SpinState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JyBra
+    &["JyBraCoupled", "CoupledSpinState", "SpinState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JyBraCoupled
+    &["JyKet", "SpinState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JyKet
+    &["JyKetCoupled", "CoupledSpinState", "SpinState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JyKetCoupled
+    &["JyOp", "SpinOpBase", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JyOp
+    &["JzBra", "SpinState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JzBra
+    &["JzBraCoupled", "CoupledSpinState", "SpinState", "Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JzBraCoupled
+    &["JzKet", "SpinState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JzKet
+    &["JzKetCoupled", "CoupledSpinState", "SpinState", "Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JzKetCoupled
+    &["JzOp", "SpinOpBase", "HermitianOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // JzOp
+    &["Rotation", "UnitaryOperator", "Operator", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Rotation
+    &["SpinState", "State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SpinState
+    &["WignerD", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // WignerD
+    &["Bra", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Bra
+    &["BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BraBase
+    &["Ket", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Ket
+    &["KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // KetBase
+    &["OrthogonalBra", "OrthogonalState", "State", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OrthogonalBra
+    &["OrthogonalKet", "OrthogonalState", "State", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OrthogonalKet
+    &["OrthogonalState", "State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OrthogonalState
+    &["State", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // State
+    &["StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // StateBase
+    &["TimeDepBra", "TimeDepState", "BraBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TimeDepBra
+    &["TimeDepKet", "TimeDepState", "KetBase", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TimeDepKet
+    &["TimeDepState", "StateBase", "QExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TimeDepState
+    &["Wavefunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Wavefunction
+    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // QuantumTensorProduct
+    &["Tr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Tr
+    &["AnnihilateBoson", "BosonicOperator", "Annihilator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AnnihilateBoson
+    &["AnnihilateFermion", "FermionicOperator", "Annihilator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AnnihilateFermion
+    &["Annihilator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Annihilator
+    &["AntiSymmetricTensor", "TensorSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AntiSymmetricTensor
+    &["BosonState", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BosonState
+    &["BosonicOperator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BosonicOperator
+    &["Commutator", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SqCommutator
+    &["CreateBoson", "BosonicOperator", "Creator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CreateBoson
+    &["CreateFermion", "FermionicOperator", "Creator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CreateFermion
+    &["Creator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Creator
+    &["Dagger", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SqDagger
+    &["FermionState", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FermionState
+    &["FermionicOperator", "SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FermionicOperator
+    &["FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FockState
+    &["FockStateBosonBra", "BosonState", "FockStateBra", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FockStateBosonBra
+    &["FockStateBosonKet", "BosonState", "FockStateKet", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FockStateBosonKet
+    &["FockStateBra", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FockStateBra
+    &["FockStateFermionBra", "FermionState", "FockStateBra", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FockStateFermionBra
+    &["FockStateFermionKet", "FermionState", "FockStateKet", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FockStateFermionKet
+    &["FockStateKet", "FockState", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FockStateKet
+    &["InnerProduct", "Basic", "Printable", "object"], // SqInnerProduct
+    &["NO", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NO
+    &["PermutationOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PermutationOperator
+    &["SqOperator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SqOperator
+    &["TensorSymbol", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TensorSymbol
+    &["Dimension", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Dimension
+    &["DimensionSystem", "Basic", "Printable", "_QuantityMapper", "object"], // DimensionSystem
+    &["Prefix", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Prefix
+    &["PhysicalConstant", "Quantity", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // PhysicalConstant
+    &["Quantity", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Quantity
+    &["CoordinateSym", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // CoordinateSym
+    &["Wigner3j", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Wigner3j
+    &["GroebnerBasis", "Basic", "Printable", "object"], // GroebnerBasis
+    &["ComplexRootOf", "RootOf", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ComplexRootOf
+    &["RootSum", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RootSum
     &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
     &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
     &["SingleContinuousDomain", "ContinuousDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleContinuousDomain
@@ -653,6 +883,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["GaussianUnitaryEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianUnitaryEnsembleModel
     &["GaussianOrthogonalEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianOrthogonalEnsembleModel
     &["GaussianSymplecticEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianSymplecticEnsembleModel
+    &["CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularEnsembleModel
     &["CircularUnitaryEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularUnitaryEnsembleModel
     &["CircularOrthogonalEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularOrthogonalEnsembleModel
     &["CircularSymplecticEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularSymplecticEnsembleModel

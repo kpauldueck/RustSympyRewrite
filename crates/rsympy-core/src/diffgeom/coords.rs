@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr};
+use crate::expr::{AssumptionKey, Data, Expr, SymbolExtra};
 use crate::exprtools::via::subs_list;
 use crate::facts::Fact;
 use crate::generated::ClassId as C;
@@ -102,15 +102,16 @@ pub fn sys_dim(sys: &Expr) -> usize {
 /// `Symbol(s.name, **s._assumptions.generator)`: the generator holds what
 /// `s` was made with, and its commutativity.
 pub(crate) fn canonical_symbol(s: &Expr) -> Expr {
-    crate::symbol::symbol_with(s.name().expect("a Symbol"), &generator(s))
+    crate::symbol::symbol_keys(s.name().expect("a Symbol"), &generator(s))
 }
 
 /// `s._assumptions.generator`.
-pub(crate) fn generator(s: &Expr) -> Vec<(Fact, bool)> {
+pub(crate) fn generator(s: &Expr) -> Vec<(AssumptionKey, bool)> {
     let d = s.symbol_data().expect("a Symbol");
     let mut facts = d.assumptions_orig.clone();
-    if !facts.iter().any(|(f, _)| *f == Fact::Commutative) {
-        facts.push((Fact::Commutative, true));
+    let commutative = AssumptionKey::Fact(Fact::Commutative);
+    if !facts.iter().any(|(f, _)| *f == commutative) {
+        facts.push((commutative, true));
     }
     facts
 }
@@ -371,7 +372,7 @@ pub fn base_oneforms(sys: &Expr) -> Vec<Expr> {
 // CoordinateSymbol
 
 /// What `Symbol.__xnew_cached_` finds a `CoordinateSymbol` by.
-type Key = (Arc<str>, Vec<(Fact, bool)>);
+type Key = (Arc<str>, Vec<(AssumptionKey, bool)>);
 
 thread_local! {
     /// The `_dummy` of each system.
@@ -403,7 +404,7 @@ pub(crate) fn own_dummy(sys: &Expr) -> Expr {
 }
 
 /// `CoordinateSymbol(coord_sys, index, **assumptions)`.
-pub fn coordinate_symbol(sys: &Expr, index: i64, assumptions: &[(Fact, bool)]) -> Expr {
+pub fn coordinate_symbol(sys: &Expr, index: i64, assumptions: &[(AssumptionKey, bool)]) -> Expr {
     let name = symbol_name(sys, &Expr::integer(index));
     let e = crate::symbol::coordinate_symbol(name, assumptions, (sys.clone(), index));
     let key = key(&e);
@@ -434,7 +435,10 @@ pub fn system_and_index(e: &Expr) -> (Expr, i64) {
         })
         .unwrap_or_else(|| {
             let d = e.symbol_data().expect("a CoordinateSymbol");
-            d.coordinate.clone().expect("a CoordinateSymbol has one")
+            match d.extra.as_deref() {
+                Some(SymbolExtra::System { system, index }) => (system.clone(), *index),
+                _ => unreachable!("a CoordinateSymbol has one"),
+            }
         })
 }
 

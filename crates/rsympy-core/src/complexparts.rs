@@ -50,6 +50,7 @@ impl Expr {
             }
             "Mul" => mul_as_real_imag(self, hints),
             "Pow" => pow_as_real_imag(self, deep, hints),
+            "MatrixBase" => Some(crate::matrices::expressions::as_real_imag(self)),
             "" => raise(
                 ErrorKind::AttributeError,
                 format!(
@@ -309,6 +310,10 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
     match owner {
         "Expr" => expr_eval_conjugate(e),
         "Number" => Some(e.clone()),
+        "ComplexRootOf" => {
+            let r = crate::polys::rootoftools::RootOf::of(e).expect("a CRootOf");
+            Some(r.conjugate())
+        }
         "ImaginaryUnit" => Some(ops::neg(&s::imaginary_unit())),
         "Add" | "Mul" => Some(map_args(e, conjugate, false)),
         "Pow" => {
@@ -328,6 +333,7 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
             }
             (e.is(Fact::ExtendedReal) == Some(true)).then(|| e.clone())
         }
+        "BaseVector" => Some(e.clone()),
         "Order" => crate::order::map(e, crate::functions::eval_conjugate_of),
         "Quaternion" => Some(crate::algebras::quaternion::conjugate(e)),
         o => crate::concrete::eval_conjugate(e, o)

@@ -284,7 +284,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         "sympy.functions.special.tensor_functions.Eijk",
     ),
     e("Ellipse", Type, "dc", T, "sympy.geometry.ellipse.Ellipse"),
-    e("EmptySequence", Basic, "d", T, "unmodelled:EmptySequence"),
+    e("EmptySequence", Basic, "d", T, "basic:EmptySequence"),
     e("EmptySet", Basic, "d", F, "basic:EmptySet"),
     e("Eq", Type, "dc", T, "sympy.core.relational.Equality"),
     e("Equality", Type, "dc", T, "sympy.core.relational.Equality"),
@@ -8162,7 +8162,7 @@ pub(crate) static NFKC_UNSAFE_RANGES: &[(u32, u32)] = &[
     (0x2f800, 0x2fa1d),
 ];
 
-/// The modelled classes (`ClassId` names) whose instances are callable.
+/// The modelled classes (by `__name__`) whose instances are callable.
 pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "Lambda",
     "IdentityFunction",
@@ -8228,14 +8228,18 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "PurePoly",
     "BaseScalarField",
     "BaseVectorField",
-    "DiffgeomCommutator",
+    "Commutator",
     "Differential",
-    "DiffgeomTensorProduct",
+    "TensorProduct",
     "WedgeProduct",
     "LieDerivative",
     "BaseCovarDerivativeOp",
     "CovarDerivativeOp",
     "Curve",
+    "Hyper_Function",
+    "G_Function",
+    "OracleGateFunction",
+    "Wavefunction",
     "ContinuousDistributionHandmade",
     "ArcsinDistribution",
     "BeniniDistribution",
@@ -8328,6 +8332,7 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "GaussianUnitaryEnsembleModel",
     "GaussianOrthogonalEnsembleModel",
     "GaussianSymplecticEnsembleModel",
+    "CircularEnsembleModel",
     "CircularUnitaryEnsembleModel",
     "CircularOrthogonalEnsembleModel",
     "CircularSymplecticEnsembleModel",
@@ -8343,6 +8348,6 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "WildTensor",
     "TensMul",
     "TensAdd",
-    "WildTensExpr",
+    "_WildTensExpr",
     "Del",
 ];

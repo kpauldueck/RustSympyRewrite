@@ -1,10 +1,13 @@
 //! `matrices/inverse.py`.
 
 use super::reductions::{ISZERO, SIMPLIFY};
-use super::{Mat, MatClass, non_invertible, non_square, simp, special};
-use crate::error::{ErrorKind, not_ported, raise};
+use super::{Mat, MatClass, non_invertible, simp, special};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
+use crate::parsing::domainmatrix;
+use crate::polys::domains::{ex_domain, to_sympy};
+use crate::polys::matrices::DomainMatrix;
 use rsympy_num::{Int, Rational};
 
 fn not_square() -> ! {
@@ -12,6 +15,31 @@ fn not_square() -> ! {
         ErrorKind::NonSquareMatrixError,
         "A Matrix must be square to invert.",
     )
+}
+
+/// `_inv_DM(dM, cancel)`.
+fn inv_dom(m: &DomainMatrix, cancel: bool) -> Mat {
+    let k = m.domain();
+    // RR[a, b, ...] is computed in QQ[a, b, ...]
+    let exact = (!k.is_rr() && !k.is_cc() && !k.is_exact()).then(|| k.get_exact());
+    let work = exact.as_ref().map(|k| m.convert_to(k));
+    let work = work.as_ref().unwrap_or(m);
+    let inverse = catch_any(&[ErrorKind::DMNonInvertibleMatrixError], || {
+        work.inv_den(None)
+    });
+    let Ok((mut inverse, mut den)) = inverse else {
+        non_invertible()
+    };
+    if let Some(exact) = &exact {
+        inverse = inverse.convert_to(k);
+        den = k.convert_from(&den, exact);
+    }
+    if cancel {
+        let inverse = inverse.to_field();
+        domainmatrix::to_matrix(&inverse.div(&den, k))
+    } else {
+        domainmatrix::to_matrix(&inverse).scalar_div(&to_sympy(k, &den))
+    }
 }
 
 impl Mat {
@@ -31,14 +59,24 @@ impl Mat {
         let rv = match method {
             None => match self.rationals() {
                 Some(_) => self.inv_dm(),
-                // SymPy finds a polynomial domain for the entries
-                None => not_ported("Matrix.inv: DomainMatrix over other domains"),
-            },
-            Some("DM" | "DMNC") => {
-                if self.rationals().is_none() {
-                    not_ported("Matrix.inv: DomainMatrix over other domains");
+                None => {
+                    let m = domainmatrix::to_dm(self, None, None);
+                    if !m.domain().is_exraw() {
+                        inv_dom(&m, true)
+                    } else if self.cls.is_sparse() {
+                        self.inv(Some("LDL"), false)
+                    } else {
+                        self.inv_ge()
+                    }
                 }
-                self.inv_dm()
+            },
+            Some("DM") if self.rationals().is_some() => self.inv_dm(),
+            Some("DM" | "DMNC") => {
+                let mut m = domainmatrix::to_dm(self, None, None);
+                if m.domain().is_exraw() {
+                    m = m.convert_to(&ex_domain());
+                }
+                inv_dom(&m, method == Some("DM"))
             }
             Some("GE") => self.inv_ge(),
             Some("LU") => self.inv_lu(),
@@ -189,7 +227,7 @@ impl Mat {
     /// integers gives the same one.
     pub fn inv_mod(&self, m: Option<&Int>) -> Mat {
         if !self.is_square() {
-            non_square();
+            super::non_square();
         }
         let Some(m) = m else {
             raise(

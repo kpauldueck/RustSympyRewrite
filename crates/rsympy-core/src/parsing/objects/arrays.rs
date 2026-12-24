@@ -39,7 +39,7 @@ const METHODS: &[&str] = &[
 ];
 
 pub(super) fn ours(i: &Instance) -> bool {
-    OURS.contains(&i.path().as_str())
+    OURS.contains(&i.path())
 }
 
 fn inst(i: Rc<Instance>) -> Obj {

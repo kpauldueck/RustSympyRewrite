@@ -11,6 +11,8 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::generated::{ClassId as C, Tag};
+use crate::series::{sequences, series_class};
 
 use super::areas;
 use super::ast::Kind;
@@ -51,6 +53,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     if let Some(e) = known {
         return Obj::from_entry(e);
     }
+    if let Some(o) = crate::physics::units::module_object(target) {
+        return o;
+    }
     let mut others = OTHERS.lock().expect("no panic while it is held");
     if let Some(e) = others.get(target) {
         return Obj::Entry(e);
@@ -58,10 +63,10 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     let name: &'static str = Box::leak(target.to_string().into_boxed_str());
     let entry: &'static NsEntry = Box::leak(Box::new(NsEntry {
         name: name.rsplit('.').next().expect("a name"),
-        kind: if is_class {
-            NsKind::Type
-        } else if enum_member(name) {
+        kind: if enum_member(name) {
             NsKind::Other
+        } else if is_class {
+            NsKind::Type
         } else {
             NsKind::Callable
         },
@@ -83,6 +88,9 @@ pub(super) fn hidden_class(name: &str) -> Option<Obj> {
         | "ComplexInfinity" | "ImaginaryUnit" | "Exp1" | "Pi" | "EulerGamma" | "Catalan"
         | "GoldenRatio" | "TribonacciConstant" => "sympy.core.numbers",
         "Str" => "sympy.core.symbol",
+        "Probability" | "Expectation" | "Variance" | "Covariance" | "Moment" | "CentralMoment" => {
+            "sympy.stats.symbolic_probability"
+        }
         "ExprCondPair" => "sympy.functions.elementary.piecewise",
         "IdentityFunction" => "sympy.functions.elementary.miscellaneous",
         "udivisor_sigma" => "sympy.functions.combinatorial.numbers",
@@ -203,10 +211,62 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
         eval::type_error("immutable N-dim array");
     } else if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
+    } else if super::routes_roots::set_subscript(obj, index, value) {
+        // (done)
+    } else if let Obj::Py(o) = obj {
+        o.set_item(index, value);
     } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }
     Obj::None
+}
+
+/// `sum(items, start)`. From Python 3.12 on the rounding errors of a sum of
+/// floats are collected and added at the end.
+pub fn sum(items: Vec<Obj>, start: Obj) -> Obj {
+    let mut total = start;
+    let mut items = items.into_iter();
+    while let Some(x) = items.next() {
+        if let (Obj::Int(_) | Obj::Bool(_), Obj::Float(_)) = (&total, &x) {
+            // (the ints before the first float)
+            total = binary("+", &total, &x);
+        } else if let (Obj::Float(hi), Obj::Float(_)) = (&total, &x) {
+            let (mut hi, mut lo) = (*hi, 0.0);
+            let mut next = Some(x);
+            while let Some(x) = next.take() {
+                match x {
+                    Obj::Float(x) => {
+                        let t = hi + x;
+                        lo += if f64::abs(hi) >= x.abs() {
+                            (hi - t) + x
+                        } else {
+                            (x - t) + hi
+                        };
+                        hi = t;
+                    }
+                    Obj::Int(i) if i.as_i64().is_some() => {
+                        hi += i.as_i64().expect("a small int") as f64;
+                    }
+                    x => {
+                        next = Some(x);
+                        break;
+                    }
+                }
+                next = items.next();
+            }
+            total = Obj::Float(if lo != 0.0 && lo.is_finite() {
+                hi + lo
+            } else {
+                hi
+            });
+            if let Some(x) = next {
+                total = binary("+", &total, &x);
+            }
+        } else {
+            total = binary("+", &total, &x);
+        }
+    }
+    total
 }
 
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
@@ -257,6 +317,14 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
     eval::unary(op, a)
 }
 
+/// `next(iterator)` for a generator: `None` at its end.
+pub fn next(iterator: &Obj) -> Option<Obj> {
+    match iterator {
+        Obj::Iter(i) => i.next(),
+        o => not_ported(format!("next of a {}", eval::type_name(o))),
+    }
+}
+
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     if let Some(v) = areas::iterate(obj) {
@@ -296,11 +364,18 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
                 }
             }
         }
-        Obj::Expr(e) if !eval::is_plain(e) => match routes_gaps::iterate(e, ENDLESS) {
-            Some((v, true)) => v,
-            Some(_) => not_ported(format!("listing the items of a large {}", e.class_name())),
-            None => not_ported(format!("iterating over a {}", e.class_name())),
-        },
+        Obj::Expr(e) if e.is_cls(C::FiniteFourierSeries) => {
+            series_class::terms(e).map(Obj::Expr).collect()
+        }
+        Obj::Expr(e) if e.is_a(Tag::Set) => super::routes_sets::items(e),
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
+            not_ported("iterating over a series that never ends")
+        }
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) => {
+            sequences::terms(e).into_iter().map(Obj::Expr).collect()
+        }
+        Obj::Expr(e) if !eval::is_plain(e) => routes_gaps::iterate(e)
+            .unwrap_or_else(|| not_ported(format!("iterating over a {}", e.class_name()))),
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
@@ -332,11 +407,17 @@ fn set_order(items: &[Obj]) -> Vec<Obj> {
 /// The first items of `for x in obj`, at most `limit`, and whether there
 /// are no more.
 pub fn iterate_some(obj: &Obj, limit: usize) -> (Vec<Obj>, bool) {
-    if let Obj::Expr(e) = obj
-        && !eval::is_plain(e)
-        && let Some(v) = routes_gaps::iterate(e, limit)
-    {
-        return v;
+    let some = |items: &mut dyn Iterator<Item = Obj>| {
+        let v: Vec<Obj> = items.take(limit).collect();
+        let done = v.len() < limit;
+        (v, done)
+    };
+    match obj {
+        Obj::Expr(e) if e.is_a(Tag::Set) => return some(&mut super::routes_sets::iterate(e)),
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
+            return some(&mut series_class::terms(e).map(Obj::Expr));
+        }
+        _ => {}
     }
     if let Obj::Iter(it) = obj {
         // (it may not end)

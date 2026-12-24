@@ -6,7 +6,7 @@ use rsympy_mpf::{self as mlib, Rnd};
 use rsympy_num::Int;
 
 use crate::basic::Pattern;
-use crate::error::{ErrorKind, not_ported, raise, raise_mpf};
+use crate::error::{ErrorKind, raise, raise_mpf};
 use crate::evalf::{EvalfOptions, evalf, n_with, pure_complex};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -14,6 +14,7 @@ use crate::numbers::{self, s};
 use crate::ops;
 use crate::power::pow;
 use crate::relational;
+use crate::simplify::constant::equals;
 
 fn n(x: &Expr, digits: i64) -> Expr {
     n_with(x, digits, &EvalfOptions::default())
@@ -23,21 +24,6 @@ fn n(x: &Expr, digits: i64) -> Expr {
 /// which raises TypeError for an undecided relation.
 fn truth(rel: Expr) -> bool {
     rel.truthy()
-}
-
-/// `Expr.equals(self, other)`, as far as it needs no simplification: equal
-/// trees, and a difference that is a Number.
-pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
-    if numbers::py_eq(e, other) {
-        return Some(true);
-    }
-    // diff = factor_terms(simplify(self - other), radical=True)
-    let diff = ops::sub(e, other);
-    if diff.is_Number() {
-        // no Add or Mod in it: nonzero means different
-        return Some(!diff.truthy());
-    }
-    not_ported("Expr.equals (needs simplify)")
 }
 
 /// `_mag(x)`: the integer `i` such that `0.1 <= x/10**i < 1`.
@@ -121,19 +107,22 @@ pub fn round(x: &Expr, ndigits: Option<i64>) -> Expr {
     let xr = x.is_extended_real();
     if xr != Some(true) {
         let (r, i) = x.as_real_imag();
-        if r == *x {
-            // SymPy rounds the real part, x itself, again and again
-            raise(
-                ErrorKind::RecursionError,
-                "maximum recursion depth exceeded",
-            );
-        }
+        let part = |part: &Expr| {
+            if part == x {
+                // SymPy rounds the real part, x itself, again and again
+                raise(
+                    ErrorKind::RecursionError,
+                    "maximum recursion depth exceeded",
+                );
+            }
+            round(part, ndigits)
+        };
         if xr == Some(false) {
-            let (r, i) = (round(&r, ndigits), round(&i, ndigits));
+            let (r, i) = (part(&r), round(&i, ndigits));
             return ops::add(&r, &ops::mul(&s::imaginary_unit(), &i));
         }
-        if expr_equals(&i, &s::zero()) == Some(true) {
-            return round(&r, ndigits);
+        if equals(&i, &s::zero()) == Some(true) {
+            return part(&r);
         }
     }
     if !x.truthy() {
@@ -175,7 +164,7 @@ pub fn round(x: &Expr, ndigits: Option<i64>) -> Expr {
     let xf = ops::mul(&n(x, dps + extra), &scale);
     if xf.is_Number() && numbers::num_prec(&xf) == 1 {
         // is x == 0?
-        if expr_equals(x, &s::zero()) == Some(true) {
+        if equals(x, &s::zero()) == Some(true) {
             return numbers::float_from_str("0", None, None);
         }
         raise(ErrorKind::ValueError, "not computing with precision");
@@ -243,7 +232,7 @@ fn is_illegal(x: &Expr) -> bool {
 }
 
 /// `Expr.__int__(self)`.
-pub(crate) fn expr_int(x: &Expr) -> Int {
+pub fn expr_int(x: &Expr) -> Int {
     if !x.is_number() {
         raise(ErrorKind::TypeError, "Cannot convert symbols to int");
     }
@@ -268,7 +257,7 @@ pub(crate) fn expr_int(x: &Expr) -> Int {
         if is_true(relational::lt(x, &ie)) {
             return &i - 1;
         }
-        return match expr_equals(x, &ie) {
+        return match equals(x, &ie) {
             None => raise(ErrorKind::TypeError, "cannot compute int value accurately"),
             Some(true) => i,
             // off by one

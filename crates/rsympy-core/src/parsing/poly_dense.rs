@@ -273,6 +273,20 @@ fn lowered(c: Dmp, u: usize) -> Val {
     }
 }
 
+/// `ring.to_dense(o)` for an element of `ring` or of its domain.
+pub(super) fn ring_poly(ring: &Arc<PolyRing>, o: &Obj) -> Dmp {
+    let u = ring.ngens() - 1;
+    let x = Src {
+        k: ring.domain.clone(),
+        u,
+        pos: &[],
+        extra: &[],
+        kw: &[],
+        ring: Some(ring),
+    };
+    x.poly(o, u)
+}
+
 /// A `dmp_*` or `dup_*` function by the rest of its name; `None` when it is
 /// not in the table.
 fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {

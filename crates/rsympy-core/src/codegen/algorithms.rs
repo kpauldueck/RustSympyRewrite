@@ -78,16 +78,10 @@ pub fn newtons_method(expr: &Expr, wrt: &Expr, options: &NewtonOptions) -> Expr 
     );
     let mut body = Vec::new();
     if o.cse {
-        let options = crate::cse::Options {
-            symbols: crate::cse::Symbols::Numbered(0),
-            optimizations: vec![],
-            canonical: true,
-            ignore: vec![],
-        };
-        let (cses, red) = crate::cse::cse(&[Some(super::factor(&delta_expr))], options);
+        let options = crate::cse::CseOptions::default();
+        let (cses, red) = crate::cse::cse(&[super::factor(&delta_expr)], options);
         body.extend(cses.iter().map(|(dum, e)| ast::assign(dum, e)));
-        let red = red.first().and_then(Option::as_ref);
-        body.push(ast::assign(&delta, red.expect("one expression")));
+        body.push(ast::assign(&delta, &red[0]));
     } else {
         body.push(ast::assign(&delta, &delta_expr));
     }

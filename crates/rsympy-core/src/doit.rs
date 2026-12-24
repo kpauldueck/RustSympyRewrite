@@ -2,8 +2,8 @@
 //!
 //! `Basic.doit` and `AssocOp.doit` rebuild an object from its evaluated
 //! args; `Derivative` and `Subs` have their own, in their modules. The
-//! engines behind `Integral`, `Sum`, `Product` and `Limit` are not ported:
-//! only the answers those methods give before reaching them are.
+//! engines behind `Integral` and `Limit` are not ported: only the answers
+//! those methods give before reaching them are.
 
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -24,6 +24,9 @@ fn args(e: &Expr, hints: &Hints) -> Vec<Expr> {
 }
 
 fn doit(e: &Expr, hints: &Hints) -> Expr {
+    if let Some(v) = crate::parsing::areas::overridden(e, "doit", vec![], hints) {
+        return crate::parsing::areas::optional(v, "doit").expect("doit gives an object");
+    }
     let matrices = [
         C::MatTrace,
         C::MatDeterminant,
@@ -31,7 +34,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         C::DotProduct,
         C::MatrixElement,
     ];
-    if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
+    if e.is_a(Tag::MatrixExpr) && !e.info().area || matrices.contains(&e.cls()) {
         return crate::matrices::expressions::doit_with(e, hints);
     }
     if crate::tensor::array::expressions::is_codegen(e) {
@@ -61,6 +64,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Derivative" => crate::derivative::doit(e, hints),
         "ArrayComprehension" => crate::tensor::array::comprehension::doit(e),
         "Subs" => crate::subs_node::doit(e, hints),
+        "LeviCivita" => crate::functions::tensor::eval_levicivita(e.args()),
         "beta" => crate::functions::special::betas::beta_doit(e, hints),
         "sign" => {
             // super().doit(): without the hints
@@ -85,13 +89,32 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
                 .collect();
             crate::functions::call(C::Piecewise, pairs)
         }
+        "RootSum" => {
+            let roots = crate::derivative::is_on(hints, "roots");
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            r.doit(roots)
+        }
         "Integral" => crate::integrals::doit(e, hints),
-        "Sum" => crate::concrete_doit::sum_doit(e, hints),
-        "Product" => crate::concrete_doit::product_doit(e, hints),
+        "LaplaceTransform"
+        | "InverseLaplaceTransform"
+        | "IntegralTransform"
+        | "HankelTypeTransform" => crate::integrals::transforms::doit_hook(e, hints),
+        "Sum" => crate::concrete::summations::doit(e, hints),
+        "Product" => crate::concrete::products::doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
         "Tensor" | "TensMul" | "TensAdd" | "PartialDerivative" => {
             crate::tensor::tensor::doit(e, hints)
         }
+        "ImageSet" => crate::sets::arith::doit(e),
+        "Probability" | "Expectation" | "Moment" | "CentralMoment" => {
+            crate::stats::symbolic_probability::doit(e, hints)
+        }
+        "Density" => crate::stats::rv::density_doit_hints(e, hints).expr("Density.doit"),
+        "Gradient" | "Divergence" | "Curl" | "Laplacian" => {
+            crate::vector::operators::operator_doit(e)
+        }
+        "BasisDependent" | "Cross" => crate::vector::basisdependent::doit(e, hints),
+        "Dot" => crate::vector::vector::dot_of(e.arg(0), e.arg(1)),
         "UnevaluatedExpr" => {
             if deep {
                 e.arg(0).doit(hints)

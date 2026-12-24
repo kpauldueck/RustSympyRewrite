@@ -593,29 +593,18 @@ pub fn cse(block: &Expr) -> Expr {
         not_implemented("Duplicate assignments to the same variable are not yet supported");
     }
     // Ensure new symbols for subexpressions do not conflict with existing
-    let existing = crate::traversal::preorder_traversal(block, crate::traversal::Keys::None)
-        .filter(Expr::is_Symbol)
-        .collect();
-    let options = crate::cse::Options {
-        symbols: crate::cse::Symbols::NumberedExcept(0, existing),
-        optimizations: vec![],
-        canonical: true,
-        ignore: vec![],
+    let existing: Vec<Expr> =
+        crate::traversal::preorder_traversal(block, crate::traversal::Keys::None)
+            .filter(Expr::is_Symbol)
+            .collect();
+    let symbols = crate::cse::numbered_symbols().filter(move |x| !existing.contains(x));
+    let options = crate::cse::CseOptions {
+        symbols: Some(Box::new(symbols)),
+        ..Default::default()
     };
-    // cse(): a matrix as the Tuple of its elements
-    let rhs = sides(block, 1);
-    let flat = |e: &Expr| e.as_mat().map(|m| containers::tuple(m.flat().to_vec()));
-    let flattened: Vec<Option<Expr>> = rhs.iter().map(|e| flat(e).or(Some(e.clone()))).collect();
-    let (replacements, mut reduced) = crate::cse::cse(&flattened, options);
-    for (new, old) in reduced.iter_mut().zip(&rhs) {
-        if let (Some(m), Some(e)) = (old.as_mat(), new.as_ref()) {
-            let m = crate::matrices::Mat::new(m.cls, m.rows(), m.cols(), e.args().to_vec());
-            *new = Some(m.to_expr());
-        }
-    }
+    let (replacements, reduced) = crate::cse::cse(&sides(block, 1), options);
     let new = replacements.iter().map(|(var, e)| assign(var, e));
-    let reduced = reduced.iter().flatten();
-    let new = new.chain(lhs.iter().zip(reduced).map(|(var, e)| assign(var, e)));
+    let new = new.chain(lhs.iter().zip(&reduced).map(|(var, e)| assign(var, e)));
     topological_sort(&new.collect::<Vec<_>>())
 }
 
@@ -1035,4 +1024,31 @@ pub(crate) fn bound<const K: usize>(
     required: usize,
 ) -> [Option<Obj>; K] {
     args.bind(names, required)
+}
+
+/// The objects of `sympy.codegen` have nothing in their state that is not in
+/// their args, but for the text of a `String` and the value of a Fortran
+/// literal.
+pub(crate) fn with_state(cls: C, args: Vec<Expr>, state: &[(String, Obj)]) -> Expr {
+    let get = |name: &str| state.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+    if let (1, Some(Obj::Str(t))) = (state.len(), get("text")) {
+        return string_node(cls, t);
+    }
+    if let (Some(Obj::Tuple(mpf)), Some(Obj::Int(prec))) = (get("_mpf_"), get("_prec"))
+        && let [Obj::Int(sign), Obj::Int(man), Obj::Int(exp), Obj::Int(_)] = mpf.as_slice()
+    {
+        let small = |i: &Int| {
+            i.as_i64()
+                .unwrap_or_else(|| not_ported("a Float of this size"))
+        };
+        let man = if sign.is_zero() {
+            man.clone()
+        } else {
+            -man.clone()
+        };
+        let prec = small(prec);
+        let m = rsympy_mpf::from_man_exp(&man, small(exp), prec, rsympy_mpf::Rnd::Nearest);
+        return Expr::make(cls, Data::Float(m, prec), vec![]);
+    }
+    crate::construct::raw(cls, args)
 }

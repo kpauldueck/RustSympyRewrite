@@ -372,7 +372,22 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 "LC" if o.is_none() => x(p.lc()),
                 "LC" => coeff(v.first()),
                 "EC" => coeff(v.last()),
-                _ => not_ported("Monomial objects"),
+                _ => {
+                    // LM, EM, LT and ET
+                    let (m, c) = if name.starts_with('L') {
+                        v.first()
+                    } else {
+                        v.last()
+                    }
+                    .expect("a term");
+                    let gens = Obj::tuple(p.gens.iter().cloned().map(Obj::Expr).collect());
+                    let m = super::routes_monomials::new(m, gens);
+                    if name.ends_with('T') {
+                        pair(m, x(c.clone()))
+                    } else {
+                        m
+                    }
+                }
             };
         }
         "div" | "rem" | "quo" | "exquo" | "half_gcdex" | "gcdex" | "invert" => {
@@ -561,10 +576,12 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             return catch_any(&[ErrorKind::PolynomialError], || opt(e)).unwrap_or(Obj::None);
         }
-        "all_roots" | "real_roots" | "root" | "nroots" | "intervals" | "refine_root"
-        | "count_roots" | "galois_group" | "dispersion" | "dispersionset" => {
-            not_ported(format!("Poly.{name}"))
+        "nroots" => {
+            let v = args.bind(["n", "maxsteps", "cleanup"], 0);
+            return numerical_roots(p, v);
         }
+        "all_roots" | "real_roots" | "root" | "intervals" | "refine_root" | "count_roots"
+        | "galois_group" | "dispersion" | "dispersionset" => not_ported(format!("Poly.{name}")),
         "sturm" | "same_root" | "which_real_roots" | "which_all_roots" => {
             not_ported(format!("Poly.{name}"))
         }
@@ -850,26 +867,13 @@ fn monomial(p: &Poly, m: &Obj) -> Vec<i64> {
 
 /// `f.ground_roots()`.
 pub(super) fn ground_roots(p: &Poly) -> Obj {
-    if p.gens.len() != 1 {
-        raise(
-            ErrorKind::MultivariatePolynomialError,
-            "Cannot compute ground roots of a multivariate polynomial",
-        );
-    }
-    let mut d: Vec<(Obj, Obj)> = Vec::new();
-    for (f, k) in p.factor_list().1 {
-        if f.rep.is_of_degree(1) {
-            let v = f.all_coeffs();
-            if v.len() != 2 {
-                raise(ErrorKind::ValueError, "not enough values to unpack");
-            }
-            let r = crate::ops::div(&crate::ops::neg(&v[1]), &v[0]);
-            let r = Obj::Expr(r);
-            d.retain(|(q, _)| !py_eq(q, &r));
-            d.push((r, int(k)));
-        }
-    }
-    dict(d)
+    let roots = p.ground_roots();
+    dict(
+        roots
+            .iter()
+            .map(|(r, k)| (Obj::Expr(r.clone()), int(*k)))
+            .collect(),
+    )
 }
 
 /// `f.nth_power_roots_poly(n)`.
@@ -937,8 +941,10 @@ fn dmp_obj(p: DMP) -> Obj {
 /// `DMP(rep, dom, lev)`.
 pub(super) fn dmp_new(mut args: Args) -> Obj {
     let [rep, dom, lev] = args.bind(["rep", "dom", "lev"], 2);
-    let Some(Obj::Domain(k)) = dom else {
-        type_error("a domain expected")
+    let k = match dom {
+        Some(Obj::Domain(k)) => k,
+        Some(Obj::Inst(_)) => not_ported("a DMP over an old polynomial ring"),
+        _ => type_error("a domain expected"),
     };
     fn walk(k: &Dom, o: &Obj) -> El {
         match o {
@@ -1147,4 +1153,19 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "lift" => dmp_obj(p.lift()),
         _ => not_ported(format!("the method DMP.{name}")),
     }
+}
+
+/// `p.nroots(n=15, maxsteps=50, cleanup=True)`.
+pub(super) fn numerical_roots(p: &Poly, [n, steps, cleanup]: [Option<Obj>; 3]) -> Obj {
+    let int = |o: Option<Obj>, default: i64| match o {
+        None => default,
+        Some(o) => match sympify_expr(&o).as_rational() {
+            Some(q) if q.is_integer() => q.numer().as_i64().expect("a small number"),
+            _ => type_error("nroots() needs integers"),
+        },
+    };
+    let (n, steps) = (int(n, 15), int(steps, 50));
+    let cleanup = cleanup.is_none_or(|c| c.truthy());
+    let v = p.nroots(n, steps, cleanup);
+    Obj::list(v.into_iter().map(Obj::Expr).collect())
 }

@@ -111,5 +111,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn evalf_matches_sympy() {
-    run_partial("evalf", 217, dispatch);
+    run_partial("evalf", 12, dispatch);
 }

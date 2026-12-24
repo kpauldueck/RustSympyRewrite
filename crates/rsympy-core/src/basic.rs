@@ -289,6 +289,13 @@ pub fn atoms(expr: &Expr, types: &[Pattern]) -> Vec<Expr> {
 /// `b` are the same tree, node by node, including each node's class (so
 /// `S.Half` and `Float(0.5)` differ).
 pub fn is_same(a: &Expr, b: &Expr) -> bool {
+    if a.ptr_eq(b) {
+        return true;
+    }
+    // the last pair is the trees themselves
+    if !node_same(a, b) {
+        return false;
+    }
     let pa = postorder_traversal(a, Keys::None);
     let pb = postorder_traversal(b, Keys::None);
     // zip_longest: a missing node (`None in t`) means the trees differ
@@ -609,12 +616,23 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "Order" => crate::order::eval_subs(e, old, new),
         "Quaternion" => Some(crate::algebras::quaternion::eval_subs(e, old, new)),
         "TensMul" => crate::tensor::tensor::eval_subs(e, old, new),
+        // if old.has(self.x): return self
+        "FourierSeries" => has(old, &[Pattern::Expr(e.arg(1).arg(0).clone())]).then(|| e.clone()),
+        "FormalPowerSeries" => has(old, &[Pattern::Expr(e.arg(1).clone())]).then(|| e.clone()),
         "Poly" => {
             let p = crate::polys::poly::Poly::of(e).expect("a Poly");
             Some(crate::polys::poly::eval_subs(p, old, new))
         }
+        // don't allow subs to change anything
+        "ComplexRootOf" => Some(e.clone()),
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
-        _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
+        "Quantity" => crate::physics::units::quantities::eval_subs(e, old, new),
+        _ if e.is_a(Tag::GeometryEntity) => {
+            crate::geometry::entity::class(e).eval_subs(e, old, new)
+        }
+        _ if e.is_a(Tag::Application) || e.info().area => {
+            crate::functions::eval_subs_of(e, old, new)
+        }
         o => not_ported(format!("{o}._eval_subs")),
     }
 }

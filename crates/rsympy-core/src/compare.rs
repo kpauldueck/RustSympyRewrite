@@ -15,10 +15,10 @@
 //! attribute lookup finds for each class.
 
 use std::any::Any;
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::LazyLock;
 
@@ -30,6 +30,7 @@ use crate::expr::{Expr, WildProperty};
 use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
+use crate::polys::rootoftools::{RootOf, RootSum};
 use crate::py::PyDict;
 
 fn info(e: &Expr) -> &'static CompareInfo {
@@ -816,27 +817,23 @@ enum Hc {
     /// `Wild.properties`), which only supports `==`.
     Class(Pattern),
     Function(WildProperty),
+    /// The representation of a `Poly`.
+    Rep(crate::polys::dmp::DMP),
 }
 
-/// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
-/// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
-/// `tuple(sorted(assumptions0.items()))`.
-fn fact_items(kb: crate::facts::Kb) -> impl Iterator<Item = Hc> {
-    let mut items: Vec<(&str, bool)> = kb
-        .items(false)
-        .into_iter()
-        .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
-        .collect();
-    items.sort();
+/// `tuple(sorted(assumptions0.items()))` of the sorted items.
+fn fact_items<'a>(items: Vec<(&'a str, bool)>) -> impl Iterator<Item = Hc> + use<'a> {
     items
         .into_iter()
         .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]))
 }
 
+/// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
+/// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
 fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
     let d = e.symbol_data().expect("a Symbol");
     let mut out = vec![Hc::Str(d.name.to_string())];
-    out.extend(fact_items(d.assumptions0));
+    out.extend(fact_items(d.assumptions0_items()));
     out
 }
 
@@ -850,6 +847,10 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
         | "Expr._hashable_content"
         | "Token._hashable_content"
         | "NoneToken._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
+        "Pauli._hashable_content" => {
+            let (i, label) = crate::physics::paulialgebra::index_and_label(e).expect("a Pauli");
+            vec![Hc::Int(Int::from(i)), Hc::Str(label.to_string())]
+        }
         "Rational._hashable_content" => vec![Hc::Int(e.p()), Hc::Int(e.q())],
         "Float._hashable_content" => {
             let (m, prec) = e.as_float().expect("a Float");
@@ -872,7 +873,11 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
         // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
         "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
             let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
-            out.extend(fact_items(e.assumptions_kb()));
+            let mut items: Vec<(&str, bool)> = (e.assumptions_kb().items(false).into_iter())
+                .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
+                .collect();
+            items.sort();
+            out.extend(fact_items(items));
             out
         }
         "Dummy._hashable_content" => {
@@ -908,12 +913,60 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        "Tr._hashable_content" => match e.subs_content() {
+            Some(v) => v.iter().cloned().map(Hc::Basic).collect(),
+            None => not_ported("Tr._hashable_content"),
+        },
+        "Polygon._hashable_content" => crate::geometry::polygon::hashable_content(e)
+            .into_iter()
+            .map(Hc::Basic)
+            .collect(),
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))
             .collect(),
+        "PurePoly._hashable_content" => {
+            let p = crate::polys::Poly::of(e).expect("a PurePoly");
+            vec![Hc::Rep(p.rep.clone())]
+        }
+        "Poly._hashable_content" => {
+            let p = crate::polys::Poly::of(e).expect("a Poly");
+            let gens = p.gens.iter().cloned().map(Hc::Basic);
+            std::iter::once(Hc::Rep(p.rep.clone()))
+                .chain(gens)
+                .collect()
+        }
+        "ComplexRootOf._hashable_content" => {
+            let r = RootOf::of(e).expect("a ComplexRootOf");
+            vec![Hc::Basic(r.poly.expr()), Hc::Int(Int::from(r.index as i64))]
+        }
+        "RootSum._hashable_content" => {
+            let r = RootSum::of(e).expect("a RootSum");
+            vec![Hc::Basic(r.poly.expr()), Hc::Basic(r.fun.clone())]
+        }
         other => not_ported(other),
     }
+}
+
+/// `f < g` of two `DMP`s: of the nested lists of coefficients.
+fn cmp_reps(f: &crate::polys::dmp::DMP, g: &crate::polys::dmp::DMP) -> Ordering {
+    use rsympy_poly::El;
+    fn lists(f: &[El], g: &[El]) -> Ordering {
+        for (a, b) in f.iter().zip(g) {
+            let c = match (a, b) {
+                (El::Int(a), El::Int(b)) => a.cmp(b),
+                (El::Rat(a), El::Rat(b)) => a.cmp(b),
+                (El::List(a), El::List(b)) => lists(a, b),
+                _ => not_ported("comparing Polys over this domain"),
+            };
+            if c != Ordering::Equal {
+                return c;
+            }
+        }
+        f.len().cmp(&g.len())
+    }
+    let (f, g) = f.unify(g);
+    lists(&f.rep, &g.rep)
 }
 
 /// Python's `(l > r) - (l < r)` on non-Basic hashable-content items.
@@ -927,6 +980,7 @@ fn py_cmp(l: &Hc, r: &Hc) -> Ordering {
     }
     match (l, r) {
         (Hc::Str(a), Hc::Str(b)) => a.cmp(b),
+        (Hc::Rep(a), Hc::Rep(b)) => cmp_reps(a, b),
         (Hc::Tuple(a), Hc::Tuple(b)) => {
             // tuple_richcompare: the first items that differ decide.
             for (x, y) in a.iter().zip(b) {
@@ -1115,6 +1169,11 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         return crate::functions::head_of(e).class_key();
     }
     let (a, b, n) = info(e).class_key;
+    let n = if e.is_cls(C::Adjoint) {
+        e.class_name()
+    } else {
+        n
+    };
     (a, b, n.to_string())
 }
 
@@ -1182,10 +1241,42 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
             ])
         }
         "TypeCast.sort_key" => sort_key(e.arg(0), order),
+        "Expr.sort_key" if order.is_none() && !e.is_Atom() => cached_sort_key(e),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),
     }
+}
+
+thread_local! {
+    static SORT_KEYS: RefCell<HashMap<(Expr, bool), SortKey>> = RefCell::new(HashMap::new());
+}
+
+/// How many keys the cache holds before it starts anew.
+const SORT_KEYS_MAX: usize = 2000;
+
+/// `Expr.sort_key()` under `@cacheit`. It is more than a matter of taste:
+/// the key of a sum evaluates its numeric terms, whose functions sort sums
+/// again, so without the cache the work grows exponentially.
+fn cached_sort_key(e: &Expr) -> SortKey {
+    let key = (e.clone(), crate::ctx::exp_is_pow());
+    if let Some(k) = SORT_KEYS.with(|c| c.borrow().get(&key).cloned()) {
+        return k;
+    }
+    let k = expr_sort_key(e, None);
+    SORT_KEYS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= SORT_KEYS_MAX {
+            c.clear();
+        }
+        c.insert(key, k.clone());
+    });
+    k
+}
+
+/// `clear_cache()`, for the keys of [`sort_key`].
+pub(crate) fn clear_sort_keys() {
+    SORT_KEYS.with(|c| c.borrow_mut().clear());
 }
 
 /// `Expr.sort_key(order)`.

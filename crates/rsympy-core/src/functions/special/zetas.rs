@@ -4,6 +4,8 @@
 //!
 //! Not ported: the series methods.
 
+mod series;
+
 use super::*;
 use crate::add::add;
 use crate::error::not_ported;
@@ -220,26 +222,17 @@ fn dilogtable(z: &Expr) -> Option<Expr> {
 }
 
 /// `z.equals(S.One)` as `polylog.eval` needs it.
-fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
+fn is_one(z: &Expr) -> Option<bool> {
     if let Some((re, im)) = crate::evalf::pure_complex(z, false)
         && (no(re.is_finite()) || no(im.is_finite()))
     {
         return None;
     }
-    let explicit = yes(s_.is_zero()) || s_.is_cls(C::NegativeOne);
-    if !explicit && z.has_a(Tag::AppliedUndef) {
-        // Only `True` matters here, which it is not where some values of
-        // the undefined functions give something else.
-        let calls = crate::basic::atoms(z, &[crate::basic::Pattern::Tag(Tag::AppliedUndef)]);
-        let rule = calls
-            .into_iter()
-            .map(|f| (f, crate::symbol::dummy(None, &[])))
-            .collect();
-        if crate::relational::takes_nonzero_value(&(z.xreplace(&rule) - 1)) {
-            return None;
-        }
+    if *z == crate::functions::complexes::exp_polar(&s::zero()) {
+        // (it is a number, but not known to be one with a value)
+        return None;
     }
-    crate::relational::expr_equals(z, &s::one())
+    crate::relational::equals(z, &s::one())
 }
 
 /// The head of `polylog`.
@@ -248,6 +241,10 @@ pub struct PolylogHead;
 impl Head for PolylogHead {
     fn class_id(&self) -> C {
         C::Polylog
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::polylog_nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -272,7 +269,7 @@ impl Head for PolylogHead {
 
         // Make an effort to determine if z is 1 to avoid replacing into
         // expression with singularity
-        let zone = is_one(s_, z);
+        let zone = is_one(z);
         if yes(zone) {
             return Some(zeta1(s_));
         } else if no(zone) {

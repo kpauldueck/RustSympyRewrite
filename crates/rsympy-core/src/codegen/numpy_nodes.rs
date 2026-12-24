@@ -111,7 +111,7 @@ impl Head for LogaddexpHead {
         Some(crate::evalf::evalf(&e.rewrite("log"), prec))
     }
 
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, _: &crate::simplify::SimplifyOptions) -> Expr {
         let args: Vec<Expr> = e
             .args()
             .iter()

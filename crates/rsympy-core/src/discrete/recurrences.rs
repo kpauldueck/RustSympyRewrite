@@ -1,62 +1,54 @@
-//! `sympy.discrete.recurrences`.
+//! `sympy.discrete.recurrences`: terms of linear recurrences.
 
-use rsympy_num::Int;
-
-use super::pad;
-use crate::Expr;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
+use crate::expr::Expr;
 use crate::numbers::s;
 use crate::ops;
 
-/// `linrec(coeffs, init, n)` for sympified `coeffs` (at least one) and
+/// `linrec(coeffs, init, n)`: `y(n)` where
+/// `y(n) = coeffs[0]*y(n - 1) + coeffs[1]*y(n - 2) + ...` starts from
 /// `init`.
-pub fn linrec(c: &[Expr], init: &[Expr], n: &Int) -> Expr {
-    if n.is_negative() {
-        raise(
-            ErrorKind::ValueError,
-            "Point of evaluation of recurrence must be a non-negative integer",
-        );
+pub fn linrec(coeffs: &[Expr], init: &[Expr], n: u64) -> Expr {
+    if coeffs.is_empty() {
+        return s::zero();
     }
-    let k = c.len();
-    let mut b = init.to_vec();
-    if b.len() > k {
+    let k = coeffs.len();
+    if init.len() > k {
         raise(
             ErrorKind::TypeError,
             "Count of initial values should not exceed the order of the recurrence",
         );
     }
-    pad(&mut b, k);
-    if let Some(i) = n.as_usize().filter(|i| *i < k) {
-        return b[i].clone();
+    // remaining initial values default to zero
+    let mut b = init.to_vec();
+    b.resize(k, s::zero());
+    if n < k as u64 {
+        return b.swap_remove(n as usize);
     }
-    let mut terms: Vec<Expr> = linrec_coeffs(c, n)
+    let mut terms: Vec<Expr> = linrec_coeffs(coeffs, n)
         .iter()
         .zip(&b)
         .map(|(u, v)| ops::mul(u, v))
         .collect();
-    // sum(terms[:-1], terms[-1])
-    let last = terms.pop().expect("k > 0");
-    terms.iter().fold(last, |a, t| ops::add(&a, t))
+    let last = terms.pop().expect("k > 0 terms");
+    terms.iter().fold(last, |sum, t| ops::add(&sum, t))
 }
 
-/// `linrec_coeffs(c, n)`.
-pub fn linrec_coeffs(c: &[Expr], n: &Int) -> Vec<Expr> {
+/// `linrec_coeffs(c, n)`: the coefficients of `y(0)`, ..., `y(k - 1)` in
+/// `y(n)`.
+pub fn linrec_coeffs(c: &[Expr], n: u64) -> Vec<Expr> {
     let k = c.len();
-    if k == 0 || n.is_negative() {
-        not_ported("linrec_coeffs without coefficients or for a negative n");
+    if n < k as u64 {
+        let mut out = vec![s::zero(); k];
+        out[n as usize] = s::one();
+        return out;
     }
-    // _final_coeffs(n)
-    if let Some(i) = n.as_usize().filter(|i| *i < k) {
-        let mut v = vec![s::zero(); k];
-        v[i] = s::one();
-        return v;
-    }
-    let offset = usize::from(n.is_odd());
-    square_and_reduce(&linrec_coeffs(c, &(n >> 1)), offset, c)
+    square_and_reduce(c, &linrec_coeffs(c, n / 2), (n % 2) as usize)
 }
 
-/// `_square_and_reduce(u, offset)`.
-fn square_and_reduce(u: &[Expr], offset: usize, c: &[Expr]) -> Vec<Expr> {
+/// `_square_and_reduce(u, offset)`: squares the polynomial `u` (times `x`
+/// when `offset` is 1) modulo the characteristic polynomial of `c`.
+fn square_and_reduce(c: &[Expr], u: &[Expr], offset: usize) -> Vec<Expr> {
     let k = c.len();
     let mut w = vec![s::zero(); 2 * u.len() - 1 + offset];
     for (i, p) in u.iter().enumerate() {
@@ -66,12 +58,11 @@ fn square_and_reduce(u: &[Expr], offset: usize, c: &[Expr]) -> Vec<Expr> {
         }
     }
     for j in (k..w.len()).rev() {
-        for (i, c) in c.iter().enumerate() {
+        for (i, ci) in c.iter().enumerate() {
             let at = j - i - 1;
-            w[at] = ops::add(&w[at], &ops::mul(&w[j], c));
+            w[at] = ops::add(&w[at], &ops::mul(&w[j], ci));
         }
     }
-    // (k = 1 and an even n: w has one item)
     w.truncate(k);
     w
 }

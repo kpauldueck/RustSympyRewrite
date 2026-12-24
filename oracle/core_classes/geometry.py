@@ -10,9 +10,13 @@ from sympy.geometry import point
 from sympy.geometry import polygon
 
 CLASSES = [
+    ("GeometryEntity", entity.GeometryEntity),
     ("Curve", curve.Curve),
     ("Ellipse", ellipse.Ellipse),
     ("Circle", ellipse.Circle),
+    ("Line", line.Line),
+    ("Ray", line.Ray),
+    ("Segment", line.Segment),
     ("Line2D", line.Line2D),
     ("Ray2D", line.Ray2D),
     ("Segment2D", line.Segment2D),

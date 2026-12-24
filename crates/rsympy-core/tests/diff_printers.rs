@@ -47,5 +47,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn printers_match_sympy() {
-    run_partial("printers", 8, replay);
+    run_partial("printers", 5, replay);
 }
