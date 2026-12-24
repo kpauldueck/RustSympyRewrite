@@ -74,7 +74,10 @@ fn count(expr: &Expr) -> Ops {
         for i in expr.args().iter().flat_map(|kv| kv.args()) {
             out.extend(count(i));
         }
-    } else if matches!(expr.cls(), C::Tuple | C::ExprCondPair | C::FiniteSet | C::EmptySet) {
+    } else if matches!(
+        expr.cls(),
+        C::Tuple | C::ExprCondPair | C::FiniteSet | C::EmptySet
+    ) {
         // iterable(expr)
         for i in expr.args() {
             out.extend(count(i));

@@ -117,10 +117,15 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             expr(nm::limit_denominator(e, &m))
         }
         "invert" => {
-            if matches!(args.pos.first(), Some(Obj::Expr(o)) if o.is_a(Tag::Expr) && !o.is_number()) {
+            if matches!(args.pos.first(), Some(Obj::Expr(o)) if o.is_a(Tag::Expr) && !o.is_number())
+            {
                 let f = "sympy.polys.polytools.invert";
                 args.pos.insert(0, expr(e.clone()));
-                return Ok(super::dispatch::call(&super::dispatch::object(f, false), args.pos, args.kw));
+                return Ok(super::dispatch::call(
+                    &super::dispatch::object(f, false),
+                    args.pos,
+                    args.kw,
+                ));
             }
             // (whatever else is given does not count)
             args.pos.truncate(1);

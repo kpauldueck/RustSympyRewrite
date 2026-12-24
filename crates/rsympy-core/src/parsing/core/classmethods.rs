@@ -57,7 +57,9 @@ pub(in crate::parsing) fn call(cls: C, name: &str, mut args: Args) -> Result<Obj
                 type_error(format!("eval() missing {} required arguments", least - n));
             }
             if most.is_some_and(|most| n > most) {
-                type_error(format!("eval() takes {most:?} arguments but {n} were given"));
+                type_error(format!(
+                    "eval() takes {most:?} arguments but {n} were given"
+                ));
             }
             let mut given = Vec::with_capacity(n);
             for o in &args.pos {

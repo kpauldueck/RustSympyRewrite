@@ -13,7 +13,7 @@ use crate::ops;
 use crate::stats::stochastic;
 use crate::symbol;
 
-use super::super::eval::{Args, type_error, sympify_expr, sympify_strict};
+use super::super::eval::{Args, sympify_expr, sympify_strict, type_error};
 use super::super::instance::{Instance, ObjClass, is_basic};
 use super::super::objects;
 use super::super::pyobj::Obj;

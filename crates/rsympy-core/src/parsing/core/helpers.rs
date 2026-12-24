@@ -24,7 +24,10 @@ fn has_iter(o: &Obj) -> bool {
         Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Dict(_) => true,
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None => false,
         Obj::Expr(e) if e.python().is_none() => members::owner(e.info().path, "__iter__").is_some(),
-        o => not_ported(format!("iter_copy of a {}", crate::parsing::eval::type_name(o))),
+        o => not_ported(format!(
+            "iter_copy of a {}",
+            crate::parsing::eval::type_name(o)
+        )),
     }
 }
 
@@ -179,7 +182,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             if py_eq(&x1, &x2) {
                 return Ok(super::mpnum::read("mpf", vec![int(0)]));
             }
-            let args = vec![required(a), required(b), x1, x2, reg.unwrap_or_else(|| int(0))];
+            let args = vec![
+                required(a),
+                required(b),
+                x1,
+                x2,
+                reg.unwrap_or_else(|| int(0)),
+            ];
             function("mpmath.betainc", args)
         }
         ("sympy.functions.special.error_functions", "real_to_real_as_real_imag") => {
@@ -287,7 +296,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let pairs = d.borrow().iter().cloned().collect::<Vec<_>>();
             let float = |b: Obj| match sympify(&b) {
-                Obj::Expr(b) if b.is_Float() => expr(crate::evalf::float_to_prec(&b, prec as i64)),
+                Obj::Expr(b) if b.is_Float() => expr(crate::evalf::float_to_prec(&b, prec)),
                 b => b,
             };
             super::dict(pairs.into_iter().map(|(a, b)| (a, float(b))).collect())
