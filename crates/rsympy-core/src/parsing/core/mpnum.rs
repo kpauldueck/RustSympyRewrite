@@ -101,9 +101,8 @@ pub(crate) fn raw_mpf(o: &Obj) -> Mpf {
     let v = parts(o);
     let int = |i: usize| v.get(i).and_then(index);
     let small = |i: usize| int(i).and_then(|x| x.as_i64());
-    let (Some(sign), Some(man), Some(exp), Some(bc)) = (small(0), int(1), small(2), small(3))
-    else {
-        not_ported("an mpf exponent past 64 bits")
+    let (Some(sign), Some(man), Some(exp), Some(bc)) = (small(0), int(1), int(2), small(3)) else {
+        not_ported("an mpf with other parts")
     };
     Mpf {
         sign: u8::from(sign != 0),
@@ -118,7 +117,7 @@ pub(crate) fn mpf_tuple(m: &Mpf) -> Obj {
     Obj::tuple(vec![
         small(i64::from(m.sign)),
         Obj::Int(m.man.clone()),
-        small(m.exp),
+        Obj::Int(m.exp.clone()),
         small(m.bc),
     ])
 }

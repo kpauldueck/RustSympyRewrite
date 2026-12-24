@@ -220,7 +220,7 @@ pub fn is_primitive_root(nt: &mut NtCtx, a: &Int, p: &Int) -> NtResult<bool> {
 }
 
 /// `_sqrt_mod_tonelli_shanks(a, p)`.
-fn sqrt_mod_tonelli_shanks(nt: &mut NtCtx, a: &Int, p: &Int) -> NtResult<Int> {
+pub fn sqrt_mod_tonelli_shanks(nt: &mut NtCtx, a: &Int, p: &Int) -> NtResult<Int> {
     let p1 = p - 1;
     let s = bit_scan1(&p1).expect("p > 1");
     let t = p >> s;
@@ -565,7 +565,7 @@ fn is_nthpow_residue_prime_power(a: &Int, n: &Int, p: &Int, k: u64) -> NtResult<
 }
 
 /// `_nthroot_mod1(s, q, p, all_roots=True)`.
-fn nthroot_mod1(nt: &mut NtCtx, s: &Int, q: &Int, p: &Int) -> NtResult<Vec<Int>> {
+pub fn nthroot_mod1(nt: &mut NtCtx, s: &Int, q: &Int, p: &Int) -> NtResult<Vec<Int>> {
     let g = primitive_root_prime_iter(nt, p).next().expect("one root");
     let p1 = p - 1;
     let mut r = s.clone();

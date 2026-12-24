@@ -6,7 +6,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::parsing::eval::type_name;
+use crate::expr::Expr;
+use crate::parsing::eval::{sympify_expr, type_name};
 use crate::parsing::instance::{Instance, ObjClass, is_basic};
 use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
 
@@ -122,11 +123,21 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
+                "sympy.physics.mechanics.loads.Force"
+                | "sympy.physics.mechanics.loads.Torque"
+                | "sympy.physics.mechanics.inertia.Inertia" => {
+                    Some(Obj::tuple(dispatch::iterate(o)))
+                }
                 _ => p.builtin(),
             };
         }
         _ => return None,
     };
+    // (derived from a namedtuple)
+    if i.class_name() == "Inertia" {
+        let items = ["dyadic", "point"].map(|n| dispatch::attribute(o, n));
+        return Some(Obj::tuple(items.to_vec()));
+    }
     // (these have methods of their own in some printers)
     let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
     let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
@@ -160,13 +171,33 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")
         }
+        Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
+            let name = e.target.rsplit('.').next().expect("a name");
+            format!("<function {name} at 0x7f0000000000>")
+        }
         // (a member of an Enum)
         Obj::Entry(e) if e.target.starts_with("sympy.combinatorics.galois.S") => {
             e.target["sympy.combinatorics.galois.".len()..].to_string()
         }
         Obj::Entry(_) => not_ported("printing a function"),
+        Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
         o => crate::physics::py::str(o),
     }
+}
+
+/// `repr(complex(re, im))`.
+fn complex_text(re: f64, im: f64) -> String {
+    // (its parts have no `.0`)
+    let part = |x: f64| {
+        let t = crate::physics::py::str(&Obj::Float(x));
+        t.strip_suffix(".0").map(str::to_string).unwrap_or(t)
+    };
+    let imaginary = part(im);
+    if re == 0.0 && re.is_sign_positive() {
+        return format!("{imaginary}j");
+    }
+    let sign = if imaginary.starts_with('-') { "" } else { "+" };
+    format!("({}{sign}{imaginary}j)", part(re))
 }
 
 /// `emptyPrinter(o)` as text, for a class without a method.
@@ -177,11 +208,17 @@ fn plain(o: &Obj, methods: &[&str], printer: &str) -> String {
     python_text(o)
 }
 
-pub(super) fn str(o: &Obj) -> String {
-    if let Obj::Inst(i) = o
-        && is_basic(i)
+/// The classes of `sympy.combinatorics` that every printer shows as
+/// `Class(args)`.
+fn is_plain_basic(i: &Instance) -> bool {
+    is_basic(i)
         && i.path().starts_with("sympy.combinatorics.")
         && !["Partition", "PermutationGroup"].contains(&i.class_name().as_str())
+}
+
+pub(super) fn str(o: &Obj) -> String {
+    if let Obj::Inst(i) = o
+        && is_plain_basic(i)
     {
         // _print_Basic
         let args = dispatch::iterate(&dispatch::attribute(o, "args"));
@@ -194,11 +231,6 @@ pub(super) fn str(o: &Obj) -> String {
 pub(super) fn latex(o: &Obj) -> String {
     if matches!(o, Obj::Dmp(_)) {
         no_ring();
-    }
-    if let Obj::Inst(i) = o
-        && is_basic(i)
-    {
-        not_ported(format!("LatexPrinter._print_Basic of a {}", i.class_name()));
     }
     plain(o, LATEX, "LatexPrinter")
 }
@@ -215,14 +247,47 @@ pub(super) fn pretty(o: &Obj) -> String {
     if matches!(o, Obj::Dmp(_)) {
         no_ring();
     }
-    if classes(o).iter().any(|c| c == "Partition") {
-        not_ported("PrettyPrinter._print_FiniteSet of a Partition");
+    if matches!(o, Obj::Inst(i) if i.class_name() == "Prufer" && is_plain_basic(i)) {
+        return str(o);
     }
     if classes(o).iter().any(|c| c == "Tree") {
         // (a `lark.Tree` has another method of this name)
         raise(ErrorKind::TypeError, "Tree._pretty() takes 3 arguments");
     }
     plain(o, PRETTY, "PrettyPrinter")
+}
+
+/// The blocks of a `Partition`, a `FiniteSet` for the printers.
+pub(super) fn partition(o: &Obj) -> Option<Expr> {
+    let Obj::Inst(i) = o else { return None };
+    let blocks = || dispatch::iterate(&dispatch::attribute(o, "args"));
+    (i.class_name() == "Partition").then(|| {
+        let blocks = blocks().iter().map(sympify_expr).collect();
+        crate::sets::finite_set(blocks)
+    })
+}
+
+/// `LatexPrinter._print_Basic(o)` for an object that is a `Basic`; `print`
+/// is the printer.
+pub(super) fn latex_basic(o: &Obj, print: &dyn Fn(&Obj) -> String) -> Option<String> {
+    let Obj::Inst(i) = o else { return None };
+    if !is_basic(i) || !i.path().starts_with("sympy.combinatorics.") {
+        return None;
+    }
+    let name = i.class_name();
+    let args = dispatch::iterate(&dispatch::attribute(o, "args"));
+    let args: Vec<String> = args.iter().map(print).collect();
+    Some(if args.is_empty() {
+        format!(r"\text{{{name}}}")
+    } else if name == "SchurNumber" {
+        // _print_Function
+        format!(
+            r"\operatorname{{{name}}}{{\left({} \right)}}",
+            args.join(",")
+        )
+    } else {
+        format!(r"\operatorname{{{name}}}\left({}\right)", args.join(", "))
+    })
 }
 
 /// The `(symbol, exponent)` pairs of a word of a free group, which
@@ -243,9 +308,19 @@ pub(super) fn word_items(word: &Rc<Instance>) -> Vec<Obj> {
 /// `ReprPrinter.emptyPrinter(o)`; `print` is the printer.
 pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
     match o {
-        Obj::Entry(e) if e.kind == NsKind::Type => return format!("<'{}'>", e.target),
+        Obj::Entry(e)
+            if e.kind == NsKind::Type
+                || e.kind == NsKind::Callable && e.target.starts_with("sympy.") =>
+        {
+            return format!("<'{}'>", e.target);
+        }
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();
+            return format!("({})", items.join(", "));
+        }
+        // _print_tuple, for a class derived from a namedtuple
+        Obj::Inst(i) if i.class_name() == "Inertia" => {
+            let items = ["dyadic", "point"].map(|n| print(&dispatch::attribute(o, n)));
             return format!("({})", items.join(", "));
         }
         // _print_MatrixBase
@@ -267,14 +342,18 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
             };
             return format!("{}({args})", i.class_name());
         }
-        Obj::Inst(i) if i.class_name() == "Prufer" => {
-            not_ported("ReprPrinter of the arrays of a Prufer")
-        }
         // (those of these classes with `args`)
         Obj::Inst(i)
             if is_basic(i)
-                || ["Dyadic", "Vector", "ComplexInterval", "RealInterval"]
-                    .contains(&i.class_name().as_str()) =>
+                || [
+                    "AND",
+                    "OR",
+                    "Dyadic",
+                    "Vector",
+                    "ComplexInterval",
+                    "RealInterval",
+                ]
+                .contains(&i.class_name().as_str()) =>
         {
             let args = dispatch::iterate(&dispatch::attribute(o, "args"));
             let args: Vec<String> = args.iter().map(print).collect();

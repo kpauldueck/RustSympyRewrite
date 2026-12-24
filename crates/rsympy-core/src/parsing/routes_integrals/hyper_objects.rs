@@ -8,6 +8,8 @@ use std::rc::Rc;
 use crate::containers::tuple;
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::numbers::s;
+use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, sympify_expr};
 use crate::parsing::instance::Instance;
@@ -15,7 +17,9 @@ use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::{expr, expr_items, given, sympified};
+use crate::py::PyDict;
 use crate::simplify::hyperexpand::formula::{Formula, FormulaCollection, MeijerFormulaCollection};
+use crate::simplify::hyperexpand::functions::HyperFunction;
 use crate::simplify::hyperexpand::matrix::Mat;
 use crate::simplify::hyperexpand::operators::{self, HyperParams, Kind, MeijerParams, Operator};
 
@@ -27,6 +31,7 @@ const CLASSES: &[&str] = &[
     "MeijerFormula",
     "MeijerFormulaCollection",
     "MultOperator",
+    "Operator",
     "ShiftA",
     "ShiftB",
     "UnShiftA",
@@ -46,6 +51,12 @@ const CLASSES: &[&str] = &[
 pub(in super::super) fn known(path: &str) -> bool {
     path.strip_prefix(MODULE)
         .is_some_and(|name| CLASSES.contains(&name))
+}
+
+/// `Operator()`, whose `_poly` is for its user to set.
+pub(super) fn base_operator(mut args: Args) -> Obj {
+    let [] = args.bind([], 0);
+    Obj::Inst(instance("Operator", vec![]))
 }
 
 fn instance(name: &str, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
@@ -364,7 +375,54 @@ pub(super) fn apply_operators(mut args: Args) -> Obj {
 }
 
 /// The methods of these classes.
+/// `str(operator)`; `None` for another object, or one that keeps no text.
+pub(in super::super) fn text(i: &Instance) -> Option<String> {
+    let class = i.path().strip_prefix("sympy.simplify.hyperexpand.")?;
+    let coeff = |k: usize| {
+        let all = dispatch::method(&i.get("_poly"), "all_coeffs", vec![], vec![]);
+        sympify_expr(&dispatch::iterate(&all)[k])
+    };
+    let (one, name) = (s::one(), |n: &str| crate::physics::py::str(&i.get(n)));
+    let inverse = || ops::div(&one, &coeff(0));
+    let of = |what: &str, names: &[&str]| {
+        let lists: Vec<String> = names.iter().map(|n| name(n)).collect();
+        format!("<{what} index #{} of {}.>", name("_i"), lists.join(", "))
+    };
+    let four = ["_an", "_ap", "_bm", "_bq"];
+    Some(match class {
+        "MultOperator" | "Operator" => return None,
+        "ShiftA" => format!("<Increment upper {}.>", inverse()),
+        "ShiftB" => format!("<Decrement lower {}.>", ops::add(&inverse(), &one)),
+        "UnShiftA" => of("Decrement upper", &["_ap", "_bq"]),
+        "UnShiftB" => of("Increment lower", &["_ap", "_bq"]),
+        "MeijerShiftA" => format!("<Increment upper b={}.>", coeff(1)),
+        "MeijerShiftB" => format!("<Decrement upper a={}.>", ops::sub(&one, &coeff(1))),
+        "MeijerShiftC" => format!("<Increment lower b={}.>", ops::neg(&coeff(1))),
+        "MeijerShiftD" => format!("<Decrement lower a={}.>", ops::add(&coeff(1), &one)),
+        "MeijerUnShiftA" => of("Decrement upper b", &four),
+        "MeijerUnShiftB" => of("Increment upper a", &four),
+        "MeijerUnShiftC" => of("Decrement lower b", &four),
+        "MeijerUnShiftD" => of("Increment lower a", &four),
+        "ReduceOrder" => format!(
+            "<Reduce order by cancelling upper {} with lower {}.>",
+            name("_a"),
+            name("_b")
+        ),
+        _ => return None,
+    })
+}
+
 pub(in super::super) fn method(i: &Rc<Instance>, name: &str, args: &Args) -> Option<Obj> {
+    if name == "lookup_origin" && i.path() == format!("{MODULE}FormulaCollection") {
+        let mut args = Args {
+            name: args.name.clone(),
+            pos: args.pos.clone(),
+            kw: args.kw.clone(),
+        };
+        let [func] = args.bind(["func"], 1);
+        let func = hyper_function(&func.expect("required"));
+        return Some(lookup_origin(i, &func));
+    }
     if name != "apply" || !known(i.path()) || i.find("_poly").is_none() {
         return None;
     }
@@ -375,6 +433,29 @@ pub(in super::super) fn method(i: &Rc<Instance>, name: &str, args: &Args) -> Opt
     };
     let [obj, op] = args.bind(["obj", "op"], 2).map(|o| o.expect("required"));
     Some(apply(i, &obj, &op))
+}
+
+/// `FormulaCollection.lookup_origin(func)`.
+fn lookup_origin(i: &Rc<Instance>, func: &HyperFunction) -> Obj {
+    let own = dispatch::iterate(&i.get("formulae"));
+    let c = FormulaCollection::new();
+    let Some(first) = c.candidates(func).into_iter().next() else {
+        return Obj::None;
+    };
+    if first.entry.symbols.is_empty() {
+        let at = c.formulae.iter().position(|e| std::ptr::eq(e, first.entry));
+        return own[at.expect("one of the collection")].clone();
+    }
+    let Some(mut f) = c.lookup_origin(func) else {
+        return Obj::None;
+    };
+    // (all formulae of a collection have the same Dummy)
+    let z = sympify_expr(&dispatch::attribute(&own[0], "z"));
+    let rule: PyDict<Expr, Expr> = [(f.z.clone(), z.clone())].into_iter().collect();
+    let renamed = |m: &Mat| m.applyfunc(|e| e.xreplace(&rule));
+    (f.b, f.c, f.m) = (renamed(&f.b), renamed(&f.c), renamed(&f.m));
+    f.z = z;
+    formula(&f)
 }
 
 /// The properties of these classes.

@@ -394,6 +394,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 }
                 ("mod", Dom::FF(f)) => Obj::Int(f.modulus.clone()),
                 ("precision", Dom::RR(p) | Dom::CC(p)) => int(*p),
+                ("dps", Dom::RR(p) | Dom::CC(p)) => int(rsympy_mpf::prec_to_dps(*p)),
                 ("dtype", Dom::ZZ) => Obj::from_entry(super::namespace::builtin("int")?),
                 ("rep", Dom::FF(_)) => Obj::str("FF"),
                 ("alias", Dom::FF(_)) => Obj::str("FF"),
@@ -684,6 +685,10 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
             o => not_ported(format!("from_sympy of a {}", type_name(o))),
         },
         "to_sympy" => Obj::Expr(to_sympy(k, &a())),
+        "to_int" if matches!(k, Dom::FF(_)) => {
+            let class = dispatch::object("builtins.int", true);
+            dispatch::call(&class, vec![Obj::Expr(to_sympy(k, &a()))], vec![])
+        }
         "of_type" => truth(match (k, one(pos)) {
             (Dom::ZZ, Obj::Bool(_)) => true,
             (k, o) if k.is_exraw() => matches!(o, Obj::Expr(e) if e.is_a(Tag::Expr)),
@@ -1490,6 +1495,15 @@ pub(super) fn call_method(o: &Obj, name: &str, mut args: Args) -> Obj {
         Obj::Ring(r) => ring_method(r, name, args),
         Obj::Field(r) => field_method(r, name, args),
         Obj::Elem(e) => match &e.1 {
+            El::Ff(_) if name == "to_int" => {
+                args.no_more_keywords();
+                if !args.pos.is_empty() {
+                    type_error("ModularInteger.to_int() takes 1 positional argument");
+                }
+                crate::ctx::warn_deprecated();
+                args.pos.push(o.clone());
+                domain_method(&e.0, name, args)
+            }
             El::Poly(p) => poly_method(o, p, name, args),
             El::Frac(f) => frac_method(o, f, name, args),
             El::GaussZ(_) | El::GaussQ(_) if name == "_get_xy" => {

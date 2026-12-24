@@ -428,6 +428,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         // ----------------------------------------------- public-key systems
         "rsa_public_key" => rsa_key(args, true),
         "rsa_private_key" => rsa_key(args, false),
+        "_decipher_rsa_crt" => {
+            let [i, d, factors] = args.bind(["i", "d", "factors"], 3).map(req);
+            let factors = int_items(&factors);
+            let n: Int = factors.iter().cloned().product();
+            Obj::Int(pk::rsa_crt(&int(&i), &int(&d), &n, &factors))
+        }
         "encipher_rsa" | "decipher_rsa" => {
             let [i, key, factors] = args.bind(["i", "key", "factors"], 2);
             let (i, [n, d]) = (int(&req(i)), numbers(&req(key)));

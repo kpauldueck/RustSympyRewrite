@@ -4,7 +4,7 @@
 
 use crate::basic::{Pattern, has, is_illegal};
 use crate::concrete::Limit;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::call;
 use crate::functions::piecewise::{clip, intervals, piecewise, piecewise_fold};
@@ -66,6 +66,10 @@ fn limits_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) 
     e.func(args.collect())
 }
 
+/// How many singularities to add up before giving up on a set of them that
+/// may not end.
+const MOST_POINTS: usize = 1_000;
+
 /// `Expr._eval_interval(self, x, a, b)`.
 fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> Expr {
     if a.is_none() && b.is_none() {
@@ -123,26 +127,36 @@ fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) ->
             (b, a)
         };
         // check the singularities of self within the interval
-        for s in needs::singularities_between(e, x, lo, hi) {
-            if value.is_cls(C::NaN) {
-                // no need to keep adding, it will stay NaN
-                break;
+        let points = needs::singularities_between(e, x, lo, hi);
+        // if singularities is a ConditionSet (not iterable), catch the
+        // exception and pass
+        let jumps = || {
+            for (i, s) in crate::sets::iter::iter(&points).enumerate() {
+                if value.is_cls(C::NaN) {
+                    // no need to keep adding, it will stay NaN
+                    break;
+                }
+                if i == MOST_POINTS {
+                    not_ported("an integral over an interval with endless singularities");
+                }
+                if !s.is_comparable() {
+                    continue;
+                }
+                // (a < s) == (s < b) == True
+                let inside =
+                    |p: &Expr, q: &Expr| is_true(&ops::lt(p, &s)) && is_true(&ops::lt(&s, q));
+                if inside(a, b) {
+                    let right = ops::neg(&needs::limit(e, x, &s, "+"));
+                    let jump = ops::add(&right, &needs::limit(e, x, &s, "-"));
+                    value = ops::add(&value, &jump);
+                } else if inside(b, a) {
+                    let right = needs::limit(e, x, &s, "+");
+                    let jump = ops::sub(&right, &needs::limit(e, x, &s, "-"));
+                    value = ops::add(&value, &jump);
+                }
             }
-            if !s.is_comparable() {
-                continue;
-            }
-            // (a < s) == (s < b) == True
-            let inside = |p: &Expr, q: &Expr| is_true(&ops::lt(p, &s)) && is_true(&ops::lt(&s, q));
-            if inside(a, b) {
-                let right = ops::neg(&needs::limit(e, x, &s, "+"));
-                let jump = ops::add(&right, &needs::limit(e, x, &s, "-"));
-                value = ops::add(&value, &jump);
-            } else if inside(b, a) {
-                let right = needs::limit(e, x, &s, "+");
-                let jump = ops::sub(&right, &needs::limit(e, x, &s, "-"));
-                value = ops::add(&value, &jump);
-            }
-        }
+        };
+        let _ = catch_any(&[ErrorKind::TypeError], jumps);
     }
     value
 }

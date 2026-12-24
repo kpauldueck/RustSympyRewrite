@@ -8,8 +8,10 @@
 #                           (needs the recordings; options: docs/PORTING.md)
 #   ./ci.sh suite-record    record SymPy's own tests (about two hours;
 #                           can be stopped and continued)
-#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings, such as
-#                           those of sympy.series (all of SymPy: a minute)
+#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings and pages, such
+#                           as sympy.series or doc/src/tutorials (all: two minutes)
+#   ./ci.sh api [MODULE..]  call SymPy's public functions, classes, methods and
+#                           properties, and compare (all: a minute)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -58,16 +60,20 @@ python_env() {
     echo .venv/bin/python
 }
 
+# SymPy's ANTLR parsers need their runtime; see oracle/antlr_runtime.py.
+need_antlr() {
+    if ! "$1" -c 'import antlr4' 2>/dev/null && [[ ! -d oracle/.antlr4 ]]; then
+        "$1" -m pip install --quiet --target oracle/.antlr4 antlr4-python3-runtime==4.11.1 \
+            || fail "installing antlr4"
+    fi
+}
+
 oracle_checks() {
     local py
     py="$(python_env)"
     "$py" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version' \
         || fail "the oracle needs Python 3.13 (set PYTHON=/path/to/python3.13)"
-    # Two generators run SymPy's ANTLR parsers; see oracle/antlr_runtime.py.
-    if ! "$py" -c 'import antlr4' 2>/dev/null && [[ ! -d oracle/.antlr4 ]]; then
-        "$py" -m pip install --quiet --target oracle/.antlr4 antlr4-python3-runtime==4.11.1 \
-            || fail "installing antlr4"
-    fi
+    need_antlr "$py"
     export SYMPY_GROUND_TYPES=python
     for seed in 0 1; do
         step "regenerating the answer key (PYTHONHASHSEED=$seed)"
@@ -102,10 +108,22 @@ suite() {
 docs() {
     local py
     py="$(python_env)"
-    step "comparing the examples in SymPy's docstrings"
+    need_antlr "$py"
+    step "comparing the examples in SymPy's documentation"
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/docs_examples.py "$@" \
-        || fail "SymPy's docstrings: more examples than before are not the same"
+        || fail "SymPy's documentation: more examples than before are not the same"
+}
+
+# Like `docs` (oracle/api_baseline.json).
+api() {
+    local py
+    py="$(python_env)"
+    need_antlr "$py"
+    step "comparing SymPy's public names"
+    cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/api.py "$@" \
+        || fail "SymPy's public names: more than before are not answered alike"
 }
 
 suite_record() {
@@ -136,8 +154,9 @@ case "${1:-all}" in
     suite) suite "${@:2}" ;;
     suite-record) suite_record "${@:2}" ;;
     docs) docs "${@:2}" ;;
+    api) api "${@:2}" ;;
     install-hook) install_hook; exit 0 ;;
-    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, docs, install-hook)" ;;
+    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, docs, api, install-hook)" ;;
 esac
 
 printf '\n\033[32mAll checks passed.\033[0m\n'

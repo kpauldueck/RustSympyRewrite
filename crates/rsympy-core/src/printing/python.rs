@@ -3,8 +3,8 @@
 //! is used with.
 
 use super::codeprinter::{CodePrinter, Target};
-use super::{items, str_of};
-use crate::error::{ErrorKind, not_ported, raise};
+use super::{Obj, items, str_of};
+use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::{Hints, piecewise};
 use crate::generated::ClassId as C;
@@ -14,6 +14,7 @@ use crate::generated_codeprinters::{
 use crate::numbers::s;
 use crate::ops;
 use crate::relational::rel_op;
+use crate::tensor::{self, array::expressions as arrays};
 
 fn find(table: &[(&str, &'static str)], key: &str) -> Option<&'static str> {
     table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
@@ -41,6 +42,51 @@ fn unpack_integral_limits(e: &Expr) -> (Vec<Expr>, Vec<&[Expr]>) {
             ),
         })
         .unzip()
+}
+
+/// `ArrayPrinter._get_letter_generator_for_einsum()`.
+fn einsum_letters() -> impl FnMut() -> char {
+    let mut letters = ('a'..='z').chain('A'..='Z');
+    move || {
+        letters
+            .next()
+            .unwrap_or_else(|| raise(ErrorKind::ValueError, "out of letters"))
+    }
+}
+
+/// `ArrayPrinter._get_einsum_string(subranks, contraction_indices)`.
+fn einsum_string(subranks: &[i64], groups: &[Vec<i64>]) -> (String, Vec<char>, Vec<char>) {
+    let mut letters = einsum_letters();
+    let first = |j: i64| {
+        let group = groups.iter().rev().find(|g| g.contains(&j));
+        group.and_then(|g| g.iter().min()).copied()
+    };
+    let mut mapping: Vec<(i64, char)> = Vec::new();
+    let (mut words, mut free, mut dummies) = (Vec::new(), Vec::new(), Vec::new());
+    let mut counter = 0;
+    for rank in subranks {
+        let mut word = String::new();
+        for i in counter..counter + rank {
+            let j = first(i).unwrap_or(i);
+            let l = match mapping.iter().find(|(k, _)| *k == j) {
+                Some((_, l)) => *l,
+                None => {
+                    let l = letters();
+                    mapping.push((j, l));
+                    l
+                }
+            };
+            word.push(l);
+            if first(j).is_none() {
+                free.push(l);
+            } else if !dummies.contains(&l) {
+                dummies.push(l);
+            }
+        }
+        counter += rank;
+        words.push(word);
+    }
+    (words.join(","), free, dummies)
 }
 
 #[allow(non_snake_case)]
@@ -75,6 +121,7 @@ impl CodePrinter {
             },
             "TensorflowPrinter" => self.tensorflow_method(name, e),
             "TorchPrinter" => self.torch_method(name, e),
+            "ArrayPrinter" => self.array_method(name, e),
             _ => not_ported(format!("printing with {class}.{name}")),
         }
     }
@@ -301,6 +348,116 @@ impl CodePrinter {
         limits.join(", ")
     }
 
+    /// The class attributes `_add`, `_einsum`, `_transpose`, `_ones` and
+    /// `_zeros` with the module in front.
+    fn array_operation(&self, name: &'static str) -> String {
+        let name = match (self.info.module, name) {
+            ("tensorflow", "add") => "math.add",
+            ("tensorflow", "einsum") => "linalg.einsum",
+            ("torch", "transpose") => "t",
+            _ => name,
+        };
+        format!("{}.{name}", self.info.module)
+    }
+
+    /// The methods of `ArrayPrinter`.
+    fn array_method(&self, name: &str, e: &Expr) -> String {
+        let f = |name| self.module_format(&self.array_operation(name));
+        let commas = |v: &[Expr]| self.print_all(v).join(",");
+        match name {
+            "_print_ArrayTensorProduct" => {
+                let mut letters = einsum_letters();
+                let words: Vec<String> = (arrays::subranks(e).iter())
+                    .map(|i| (0..*i).map(|_| letters()).collect())
+                    .collect();
+                let args = self.comma(e.args());
+                format!("{}(\"{}\", {args})", f("einsum"), words.join(","))
+            }
+            "_print_ArrayContraction" => {
+                let base = e.arg(0);
+                let (elems, ranks) = match base.is_cls(C::ArrayTensorProduct) {
+                    true => (commas(base.args()), arrays::subranks(base)),
+                    false => {
+                        let n = arrays::shape(base).map_or_else(
+                            || {
+                                raise(
+                                    ErrorKind::TypeError,
+                                    "object of type 'NoneType' has no len()",
+                                )
+                            },
+                            |s| s.len(),
+                        );
+                        (self.print(base), vec![n as i64])
+                    }
+                };
+                let groups = arrays::classes::groups(e);
+                let (text, mut free, _) = einsum_string(&ranks, &groups);
+                if groups.is_empty() {
+                    return self.print(base);
+                }
+                free.sort_unstable();
+                let free: String = free.iter().collect();
+                format!("{}(\"{text}->{free}\", {elems})", f("einsum"))
+            }
+            "_print_ArrayDiagonal" => {
+                let base = e.arg(0);
+                let (elems, ranks) = match base.is_cls(C::ArrayTensorProduct) {
+                    true => (base.args(), arrays::subranks(base)),
+                    false => (std::slice::from_ref(base), arrays::subranks(e)),
+                };
+                let groups = arrays::classes::groups(e);
+                let (text, free, dummies) = einsum_string(&ranks, &groups);
+                let out: String = free.iter().chain(&dummies).collect();
+                let elems = self.comma(elems);
+                format!("{}(\"{text}->{out}\", {elems})", f("einsum"))
+            }
+            "_print_PermuteDims" => {
+                let form = arrays::classes::permutation(e).iter();
+                let form: Vec<Expr> = form.map(|i| Expr::integer(*i as i64)).collect();
+                let base = self.print(e.arg(0));
+                format!("{}({base}, [{}])", f("transpose"), self.comma(&form))
+            }
+            "_print_ArrayAdd" => self.fold_binary(&self.array_operation("add"), e.args()),
+            "_print_OneArray" => format!("{}(({},))", f("ones"), commas(e.args())),
+            "_print_ZeroArray" => format!("{}(({},))", f("zeros"), commas(e.args())),
+            // self._print_ArraySymbol(expr)
+            "_print_IndexedBase" => str_of(e.arg(0)),
+            _ => not_ported(format!("ArrayPrinter.{name}")),
+        }
+    }
+
+    /// `ArrayPrinter._print_Assignment`.
+    pub(super) fn print_array_assignment(&self, lhs: &Expr, rhs: &Expr) -> String {
+        let arrayify = |e: &Expr| match catch(|| arrays::indexed::convert_indexed_to_array(e, &[]))
+        {
+            Err(err) if err.kind == ErrorKind::NotPortedYet => reraise(err),
+            r => r.unwrap_or_else(|_| e.clone()),
+        };
+        let (lhs, rhs) = (self.print(&arrayify(lhs)), self.print(&arrayify(rhs)));
+        format!("{lhs} = {rhs}")
+    }
+
+    /// `NumPyPrinter._print_NDimArray`.
+    fn print_numpy_array(&self, e: &Expr) -> String {
+        let shape = tensor::array::shape(e);
+        let ints = |v: &[i64]| v.iter().map(|i| Obj::Expr(Expr::integer(*i))).collect();
+        if shape.is_empty() {
+            let x = self.print(&tensor::array::getitem(e, &[]));
+            return format!("{}({x})", self.array_function("array"));
+        }
+        if shape.contains(&0) {
+            let shape = self.print_list_item(&Obj::Tuple(ints(&shape)));
+            let f = self.module_format(&self.array_operation("zeros"));
+            return format!("{f}({shape})");
+        }
+        let list = tensor::array::nested_list(e);
+        format!(
+            "{}({})",
+            self.array_function("array"),
+            self.print_list_item(&list)
+        )
+    }
+
     /// `NumPyPrinter`, `SciPyPrinter` and `JaxPrinter`.
     fn numpy_method(&self, class: &str, name: &str, e: &Expr) -> String {
         let of = |f: &str| format!("{}({})", self.array_function(f), self.print(e.arg(0)));
@@ -321,6 +478,12 @@ impl CodePrinter {
             format!("{}.reduce(({args}))", self.array_function(f))
         };
         match name {
+            "_print_NDimArray" => self.print_numpy_array(e),
+            "_print_MatrixSolve" => format!(
+                "{}({})",
+                self.array_function("linalg.solve"),
+                self.comma(e.args())
+            ),
             "_print_NegativeInfinity" => format!("-{}", self.print(&s::infinity())),
             "_print_Piecewise" => {
                 let cond = |c: &Expr| match c.has_cls(C::ITE) {

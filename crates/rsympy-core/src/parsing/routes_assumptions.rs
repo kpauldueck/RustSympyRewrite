@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use crate::assumptions::cnf::Cnf;
+use crate::assumptions::cnf::{Cnf, Composites, to_nnf};
 use crate::assumptions::{self as asm, facts, lra_satask, refine, satask};
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -413,18 +413,30 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 ],
                 1,
             );
-            let iterations = match iterations {
-                None => None,
-                Some(Obj::Int(i)) => Some(i.as_i64().expect("a small number")),
-                Some(Obj::Expr(e)) if e.is_cls(C::Infinity) => None,
-                Some(_) => not_ported("satask with other iterations"),
-            };
             fuzzy(satask::satask_in(
                 &sympify_expr(&p.expect("required")),
                 &assumed(a),
                 &context(c),
                 known.is_none_or(|k| k.truthy()),
-                iterations,
+                iteration_limit(iterations),
+            ))
+        }
+        "satask.get_all_relevant_facts" => {
+            let names = [
+                "proposition",
+                "assumptions",
+                "context",
+                "use_known_facts",
+                "iterations",
+            ];
+            let [p, a, c, known, iterations] = args.bind(names, 3);
+            let [p, a, c] = [p, a, c].map(|o| objects::cnf(&o.expect("required")));
+            objects::from_encoded(&satask::all_relevant_facts(
+                &p,
+                &a,
+                &c,
+                known.is_none_or(|k| k.truthy()),
+                iteration_limit(iterations),
             ))
         }
         "satask.get_relevant_clsfacts" => {
@@ -437,6 +449,37 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Set(Rc::new(new.into_iter().map(Obj::Expr).collect())),
                 objects::from_cnf(&facts),
             ])
+        }
+        "cnf.to_NNF" => {
+            let [e, map] = args.bind(["expr", "composite_map"], 1);
+            let map: Vec<(Expr, Expr)> = match given(map) {
+                None => vec![],
+                Some(Obj::Dict(d)) => (d.borrow().iter())
+                    .map(|(k, v)| (sympify_expr(k), sympify_expr(v)))
+                    .collect(),
+                Some(_) => not_ported("to_NNF with a map that is no dict"),
+            };
+            let e = sympify_expr(&e.expect("required"));
+            super::objects::logic::from_nnf(&to_nnf(&e, Composites::Map(&map)))
+        }
+        "ask._extract_all_facts" => {
+            let [assump, exprs] = (args.bind(["assump", "exprs"], 2)).map(|o| o.expect("required"));
+            let exprs: Vec<Expr> = (super::dispatch::iterate(&exprs).iter())
+                .map(sympify_expr)
+                .collect();
+            objects::from_cnf(&asm::extract_all_facts(&objects::cnf(&assump), &exprs))
+        }
+        "lra_satask.extract_pred_from_old_assum" => {
+            let [exprs] = args.bind(["all_exprs"], 1).map(|o| o.expect("required"));
+            // (what has no free_symbols is passed over)
+            let exprs: Vec<Expr> = (super::dispatch::iterate(&exprs).iter())
+                .filter_map(|o| match o {
+                    Obj::Expr(e) => Some(e.clone()),
+                    Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Bool(_) | Obj::None => None,
+                    _ => not_ported("extract_pred_from_old_assum of these objects"),
+                })
+                .collect();
+            Obj::list(expr_objs(lra_satask::old_assumptions(&exprs)))
         }
         "lra_satask.lra_satask" => {
             let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);
@@ -621,5 +664,15 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "reversedsign" => expr(asm::reversedsign(e)),
         "negated" => expr(asm::negated(e)),
         _ => None,
+    }
+}
+
+/// The `iterations` of `satask`: `None` for `oo`.
+fn iteration_limit(iterations: Option<Obj>) -> Option<i64> {
+    match iterations {
+        None => None,
+        Some(Obj::Int(i)) => Some(i.as_i64().expect("a small number")),
+        Some(Obj::Expr(e)) if e.is_cls(C::Infinity) => None,
+        Some(_) => not_ported("satask with other iterations"),
     }
 }

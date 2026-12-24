@@ -42,10 +42,40 @@ fn optional(e: Option<Expr>) -> Obj {
     e.map_or(Obj::None, expr)
 }
 
+/// The groups of `re.match("([0-9]+)/([1-9][0-9]*)", split)`.
+fn split_numbers(split: &str) -> Option<(Int, Int)> {
+    let (i, rest) = split.split_once('/')?;
+    let end = rest.find(|c: char| !c.is_ascii_digit());
+    let t = &rest[..end.unwrap_or(rest.len())];
+    let digits = !i.is_empty() && i.bytes().all(|c| c.is_ascii_digit());
+    if !digits || t.is_empty() || t.starts_with('0') {
+        return None;
+    }
+    Some((i.parse().ok()?, t.parse().ok()?))
+}
+
 /// All the arguments, as the Basic objects they have to be.
 fn plain(args: &Args) -> Vec<Expr> {
     args.no_more_keywords();
     args.pos.iter().map(sympify_strict).collect()
+}
+
+/// What the handlers of `refine` raise for an expression that is not theirs.
+fn check_refined(handler: &str, e: &Expr) {
+    match handler {
+        "refine_Pow" if !e.is_Pow() => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'base'", e.class_name()),
+        ),
+        "refine_atan2" | "refine_matrixelement" => {
+            let n = if handler == "refine_atan2" { 2 } else { 3 };
+            if e.args().len() != n {
+                raise(ErrorKind::ValueError, format!("{n} values to unpack"));
+            }
+        }
+        _ if e.args().is_empty() => raise(ErrorKind::IndexError, "tuple index out of range"),
+        _ => {}
+    }
 }
 
 /// The functions of this file by module path; gives the arguments back if
@@ -71,7 +101,28 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             .and_then(refine::handler) =>
         {
             let [e, assumptions] = args.bind(["expr", "assumptions"], 2);
-            optional(f(&sympified(e), &sympified(assumptions)))
+            let e = sympified(e);
+            check_refined(&name["assumptions.refine.".len()..], &e);
+            optional(f(&e, &sympified(assumptions)))
+        }
+        // --------------------------------------------------------- testing
+        "testing.runtests.split_list" => {
+            let [l, split, density] = args.bind(["l", "split", "density"], 2);
+            let split = string(&split.expect("required"), "split_list");
+            let (i, t) = split_numbers(&split).unwrap_or_else(|| {
+                raise(
+                    ErrorKind::ValueError,
+                    "split must be a string of the form a/b where a and b are ints",
+                )
+            });
+            if density.is_some_and(|d| d.truthy()) {
+                not_ported("split_list with a density");
+            }
+            let l = l.expect("required");
+            let n = Int::from(items(&l, "split_list").len() as i64);
+            let at = |k: Int| (&k * &n).floor_div(&t).expect("t > 0");
+            let slice = Obj::Slice(Rc::new((int(at(&i - 1)), int(at(i)), Obj::None)));
+            dispatch::subscript(&l, &slice)
         }
         // --------------------------------------------------- combinatorics
         "combinatorics.partitions.RGS_generalized" => {
@@ -99,8 +150,19 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "core.function._coeff_isneg" => Obj::Bool(simptools::coeff_isneg(&one(args))),
         "core.symbol.var" => {
-            // (it only puts the symbols where `sympify` does not look)
-            return super::routes::call_function("sympy.core.symbol.symbols", args);
+            let o = super::routes::call_function("sympy.core.symbol.symbols", args);
+            if let Ok(o) = &o {
+                super::pyrun::inject(o);
+            }
+            return o;
+        }
+        "printing.aesaracode.aesara_function" | "printing.aesaracode.aesara_code" => {
+            let name = target.rsplit('.').next().expect("a name");
+            crate::ctx::warn_deprecated();
+            raise(
+                ErrorKind::ImportError,
+                format!("Aesara is required for {name}"),
+            )
         }
         "core.traversal.walk" => {
             args.no_more_keywords();

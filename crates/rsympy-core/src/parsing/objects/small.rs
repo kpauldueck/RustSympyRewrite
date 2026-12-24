@@ -1028,34 +1028,64 @@ fn gray_rank(i: &Instance) -> Obj {
     }
 }
 
-fn generate_gray(i: &Instance, start: Option<Obj>, rank: Option<Obj>) -> Obj {
-    let n = gray_n(i);
-    match (start, rank) {
-        (Some(s), _) if !is_none(&s) => i.set("_current", s),
-        (None, Some(r)) => i.set("_current", Obj::str(&gray_unrank(n, &as_int(&r)))),
-        _ => {}
-    }
-    let current = gray_current(i);
-    if current.len() > n {
-        value_error("Gray code start is too long");
-    }
-    if n > 22 {
-        not_ported("all Gray codes of this length");
-    }
-    let from = from_bits(&gray_to_bin(&current)).as_i64().expect("small");
-    let mut now = from_bits(&current).as_i64().expect("small");
-    let mut out = Vec::new();
-    for k in from..1 << n {
-        if i.find("_skip").is_some_and(|s| s.truthy()) {
-            i.set("_skip", Obj::Bool(false));
-        } else {
-            out.push(Obj::str(&bits(&Int::from(now), n)));
+/// `gray.generate_gray(start, rank)`: a generator, which `skip` changes while
+/// it runs.
+fn generate_gray(i: &Rc<Instance>, start: Option<Obj>, rank: Option<Obj>) -> Obj {
+    let gray = i.clone();
+    let begin = move |i: &Instance| {
+        let n = gray_n(i);
+        match (&start, &rank) {
+            (Some(s), _) if !is_none(s) => i.set("_current", s.clone()),
+            (None, Some(r)) => i.set("_current", Obj::str(&gray_unrank(n, &as_int(r)))),
+            _ => {}
         }
-        let b = k ^ (k + 1);
-        now ^= b ^ (b >> 1);
-    }
-    i.set("_current", int(0));
-    Obj::list(out)
+        let current = gray_current(i);
+        if current.len() > n {
+            value_error("Gray code start is too long");
+        }
+        i.set("_current", Obj::Int(from_bits(&current)));
+        from_bits(&gray_to_bin(&current))
+    };
+    // the number that comes next, once it runs; whether it was given
+    let mut next: Option<(Int, bool)> = None;
+    let mut done = false;
+    Obj::Iter(Rc::new(crate::parsing::PyIter::new(std::iter::from_fn(
+        move || {
+            while !done {
+                let (k, given) = match next.take() {
+                    Some(at) => at,
+                    None => (begin(&gray), false),
+                };
+                if !given {
+                    if k >= Int::from(2).pow(gray_n(&gray) as u64) {
+                        gray.set("_current", int(0));
+                        done = true;
+                        break;
+                    }
+                    if !gray.find("_skip").is_some_and(|s| s.truthy()) {
+                        next = Some((k, true));
+                        return Some(Obj::str(&gray_current(&gray)));
+                    }
+                    gray.set("_skip", Obj::Bool(false));
+                }
+                let after = &k + &Int::ONE;
+                // (i ^ (i + 1)) ^ ((i ^ (i + 1)) >> 1) is the last bit of i + 1
+                let two = Int::from(2);
+                let mut bit = Int::ONE;
+                while after.py_mod(&(&bit * &two)).expect("not zero").is_zero() {
+                    bit = &bit * &two;
+                }
+                let Some(Obj::Int(now)) = gray.find("_current") else {
+                    not_ported("a GrayCode whose code changed while it was iterated");
+                };
+                let is_set = now.py_mod(&(&bit * &two)).expect("not zero") >= bit;
+                let now = if is_set { &now - &bit } else { &now + &bit };
+                gray.set("_current", Obj::Int(now));
+                next = Some((after, false));
+            }
+            None
+        },
+    ))))
 }
 
 fn subset_of_bits(superset: &Obj, bits: &[Obj]) -> Vec<Obj> {
@@ -1698,6 +1728,15 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
                 tc::canonicalize_naive(&g, &d, &v)
             })
         }
+        "_min_dummies" => {
+            let [d, m, indices] = a.bind(["dummies", "sym", "indices"], 3).map(required);
+            let d: Vec<Vec<usize>> = items(&d).iter().map(usizes).collect();
+            let types = items(&m).len();
+            if types > d.len() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
+            points(&tc::min_dummies(&d[..types], &usizes(&indices)))
+        }
         "graph_certificate" => {
             let [g] = a.bind(["gr"], 1);
             let Some(Obj::Dict(d)) = g else {
@@ -1768,6 +1807,38 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
             sized(tc::tensor_gens(&tensors(&[t])[0]))
         }
         "gens_products" => sized(tc::gens_products(&tensors(&a.pos))),
+        "double_coset_can_rep" => {
+            let names = ["dummies", "sym", "b_S", "sgens", "S_transversals", "g"];
+            let [dummies, sym, b, sgens, transversals, g] = a.bind(names, 6).map(required);
+            let dummies: Vec<Vec<usize>> = dispatch::iterate(&dummies).iter().map(usizes).collect();
+            let sym: Vec<tc::Sym> = dispatch::iterate(&sym)
+                .iter()
+                .map(|s| match s {
+                    Obj::None => None,
+                    s => Some(point(s) as i64),
+                })
+                .collect();
+            let coset = |t: &Obj| match t {
+                // (array forms, as `get_transversals` makes them)
+                Obj::Dict(d) => (d.borrow().iter())
+                    .map(|(_, p)| match p {
+                        Obj::Expr(_) => af(p),
+                        p => usizes(p),
+                    })
+                    .collect(),
+                o => not_ported(format!("a transversal that is a {}", type_name(o))),
+            };
+            let transversals: Vec<_> = dispatch::iterate(&transversals).iter().map(coset).collect();
+            tc::double_coset_can_rep(
+                &dummies,
+                &sym,
+                &usizes(&b),
+                &ps(&sgens),
+                &transversals,
+                &af(&g),
+            )
+            .map_or(int(0), |a| points(&a))
+        }
         "canonical_free" => {
             let [b, gens, g, n] = a.bind(["base", "gens", "g", "num_free"], 4);
             points(&tc::canonical_free(
@@ -2154,4 +2225,47 @@ pub(super) fn py_str(i: &Rc<Instance>) -> Option<String> {
         return Some(format!("Partition({})", sets.join(", ")));
     }
     i.is(INTEGER_PARTITION).then(|| format!("{:?}", parts(i)))
+}
+
+// ---------------------------------------------------------------------------
+// KindDispatcher
+
+const KIND_DISPATCHER: &str = "sympy.core.kind.KindDispatcher";
+
+/// `Mul._kind_dispatcher` once `sympy.vector` is imported.
+const MUL_KINDS: &str = "New_(1, 'sympy.core.kind.KindDispatcher', None, {'name': 'Mul_kind_dispatcher', 'doc': None, 'commutative': True, \
+    '_dispatcher': New_(2, 'sympy.multipledispatch.dispatcher.Dispatcher', None, {'__name__': 'Mul_kind_dispatcher', 'name': 'Mul_kind_dispatcher', \
+    'funcs': {(sympy.core.kind._NumberKind, sympy.matrices.kind.MatrixKind, ): Closure_(3, 'sympy.matrices.kind', 'num_mat_mul', 0, {}), \
+    (sympy.matrices.kind.MatrixKind, sympy.core.kind._NumberKind, ): Ref_(3), \
+    (sympy.matrices.kind.MatrixKind, sympy.matrices.kind.MatrixKind, ): Closure_(4, 'sympy.matrices.kind', 'mat_mat_mul', 0, {}), \
+    (sympy.core.kind._NumberKind, sympy.vector.kind.VectorKind, ): Closure_(5, 'sympy.vector.kind', 'num_vec_mul', 0, {}), \
+    (sympy.vector.kind.VectorKind, sympy.core.kind._NumberKind, ): Ref_(5)}, \
+    'ordering': [(sympy.vector.kind.VectorKind, sympy.core.kind._NumberKind, ), \
+    (sympy.core.kind._NumberKind, sympy.vector.kind.VectorKind, ), \
+    (sympy.matrices.kind.MatrixKind, sympy.matrices.kind.MatrixKind, ), \
+    (sympy.matrices.kind.MatrixKind, sympy.core.kind._NumberKind, ), \
+    (sympy.core.kind._NumberKind, sympy.matrices.kind.MatrixKind, )], \
+    '_cache': {}, 'doc': None})})";
+
+/// `Mul._kind_dispatcher`.
+pub fn kind_dispatcher(target: &str, name: &str) -> Option<Obj> {
+    ((target, name) == ("sympy.core.mul.Mul", "_kind_dispatcher"))
+        .then(|| crate::testing::parse_object(MUL_KINDS))
+}
+
+/// `dispatcher(*kinds)` of a `KindDispatcher`: that of `Mul`, the only one.
+pub fn call_dispatcher(i: &Instance, args: &Args) -> Option<Obj> {
+    if !i.is(KIND_DISPATCHER) {
+        return None;
+    }
+    args.no_more_keywords();
+    let kinds: Vec<_> = (args.pos.iter())
+        .map(|k| {
+            crate::kind::Kind::from_obj(k).unwrap_or_else(|| {
+                let k = crate::parsing::objects::py_str(k, false);
+                raise(ErrorKind::RuntimeError, format!("{k} is not a kind."))
+            })
+        })
+        .collect();
+    Some(crate::kind::product(kinds).to_obj())
 }

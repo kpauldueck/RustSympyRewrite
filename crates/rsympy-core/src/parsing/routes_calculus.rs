@@ -178,6 +178,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.calculus.finite_diff.apply_finite_diff" => {
             let [n, xs, ys, x0] = args.bind(["order", "x_list", "y_list", "x0"], 3);
             let x0 = x0.unwrap_or_else(|| expr(s::zero()));
+            for list in [&xs, &ys] {
+                if matches!(list, Some(Obj::Iter(_))) {
+                    raise(ErrorKind::TypeError, "object of type 'map' has no len()");
+                }
+            }
             finite_diff::apply_finite_diff(order(n), &sequence(xs), &sequence(ys), &x0)
         }
         "sympy.calculus.finite_diff._as_finite_diff" => {

@@ -1039,8 +1039,22 @@ fn dispatch(table: &[&str], impls: &'static [&'static str], a: &Expr, b: &Expr) 
     }
 }
 
+/// The answer of a case that Python code added to one of the two functions.
+fn own_case(name: &str, lhs: &Expr, rhs: &Expr) -> Option<Fuzzy> {
+    use crate::parsing::Obj;
+    Some(match crate::parsing::pyrun::own_case(name, lhs, rhs)? {
+        Obj::None => Fuzzy::Py(None),
+        Obj::Bool(b) => Fuzzy::Py(Some(b)),
+        Obj::Expr(e) => Fuzzy::Sym(e),
+        _ => not_ported(format!("{name} of Python code that gives this")),
+    })
+}
+
 /// `_eval_is_ge(lhs, rhs)` (multipledispatch).
 fn eval_is_ge(lhs: &Expr, rhs: &Expr) -> Fuzzy {
+    if let Some(v) = own_case("_eval_is_ge", lhs, rhs) {
+        return v;
+    }
     match dispatch(&EVAL_IS_GE, EVAL_IS_GE_IMPLS, lhs, rhs) {
         "relational(Expr, Expr)" => Fuzzy::Py(None),
         "accumulationbounds(AccumulationBounds, AccumulationBounds)"
@@ -1057,6 +1071,9 @@ fn eval_is_ge(lhs: &Expr, rhs: &Expr) -> Fuzzy {
 
 /// `_eval_is_eq(lhs, rhs)` (multipledispatch).
 fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
+    if let Some(v) = own_case("_eval_is_eq", lhs, rhs) {
+        return v;
+    }
     match dispatch(&EVAL_IS_EQ, EVAL_IS_EQ_IMPLS, lhs, rhs) {
         "relational(Basic, Basic)"
         | "relational(Tuple, AppliedUndef)"

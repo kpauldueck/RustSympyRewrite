@@ -134,6 +134,8 @@ pub struct PyIter {
     /// Of `numbered_symbols(...)`: the arguments that make a generator that
     /// goes on where this one is.
     numbered: Option<Box<dyn Fn() -> [Obj; 6]>>,
+    /// Of `preorder_traversal(...)`: set by its method `skip`.
+    skips: Option<Rc<Cell<bool>>>,
 }
 
 impl PyIter {
@@ -141,6 +143,7 @@ impl PyIter {
         PyIter {
             items: RefCell::new(Box::new(it)),
             numbered: None,
+            skips: None,
         }
     }
 
@@ -154,6 +157,22 @@ impl PyIter {
             numbered: Some(Box::new(state)),
             ..PyIter::new(it)
         }
+    }
+
+    /// One with a method `skip`, which sets `flag`.
+    pub fn skipping(it: impl Iterator<Item = Obj> + 'static, flag: Rc<Cell<bool>>) -> PyIter {
+        PyIter {
+            skips: Some(flag),
+            ..PyIter::new(it)
+        }
+    }
+
+    /// `it.skip()`; false if it has no such method.
+    pub fn skip(&self) -> bool {
+        if let Some(flag) = &self.skips {
+            flag.set(true);
+        }
+        self.skips.is_some()
     }
 
     /// The six arguments of [`PyIter::numbered`].

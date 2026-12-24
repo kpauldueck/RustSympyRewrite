@@ -289,10 +289,15 @@ fn intersection(e: &Expr, o: &Expr) -> Vec<Expr> {
         let a = new(&entity::arbitrary_point(&o, &t), Some(3), None);
         let n = new(e.arg(1), Some(3), None);
         let eq = point::dot(&point::sub(&a, p1(e)), &n);
-        let Some(c) = deps::solve_linear(&[eq], std::slice::from_ref(&t)) else {
+        let mut c = deps::solve_single(&eq, &t);
+        if c.is_empty() {
             return vec![];
-        };
-        if c[0].is_real() == Some(false) {
+        }
+        c.retain(|i| i.is_real() != Some(false));
+        if c.len() > 1 {
+            c.retain(|i| i.is_real() == Some(true));
+        }
+        if c.len() != 1 {
             raise(ErrorKind::Undecidable, "not sure which point is real");
         }
         let p = a.subs(&t, &c[0]);

@@ -61,11 +61,7 @@ pub fn compile_expression(e: N) -> Compiled {
     if super::ast::kind(&body) == Kind::Starred {
         raise(ErrorKind::SyntaxError, "can't use starred expression here");
     }
-    let mut unported = None;
-    check(&body, &mut unported);
-    if let Some(what) = unported {
-        not_ported(format!("evaluating Python code with {what}"));
-    }
+    check(&body);
     Compiled(body)
 }
 
@@ -85,6 +81,22 @@ pub(super) trait Names: Sized {
 
     /// `super()`, which looks at the function that calls it.
     fn call_super(&mut self) -> Option<Obj> {
+        None
+    }
+
+    /// What the code sees of `v`, which the call of `f` gave.
+    fn result(_f: &Obj, v: Obj) -> Obj {
+        v
+    }
+
+    /// Gives the variable `id` another value, for a method that changes a
+    /// set; false if this can't be done here.
+    fn change(&mut self, _id: &str, _value: Obj) -> bool {
+        false
+    }
+
+    /// `eval(source)`, which sees the names of the code that calls it.
+    fn call_eval(&mut self, _source: &str) -> Option<Obj> {
         None
     }
 }
@@ -112,40 +124,16 @@ impl Names for Namespace {
     }
 }
 
-/// The compiler's own errors, and the first construct the evaluator
-/// cannot run. An error anywhere in the code wins, as it does in Python,
-/// where nothing runs until everything compiles.
-fn check(n: &N, unported: &mut Option<&'static str>) {
+/// The compiler's own errors: nothing runs until everything compiles.
+fn check(n: &N) {
     let node = n.borrow();
-    // `f(*args)` and `[*args]`
-    let starred: &[&str] = match node.kind {
-        Kind::Call => &["args"],
-        Kind::List | Kind::Set | Kind::Tuple => &["elts"],
-        _ => &[],
-    };
-    let starred: Vec<N> = starred
-        .iter()
-        .flat_map(|name| node.children(name))
-        .filter(|c| super::ast::kind(c) == Kind::Starred)
-        .collect();
-    let mut skip = |what| {
-        unported.get_or_insert(what);
-    };
     match node.kind {
         Kind::Await | Kind::Yield | Kind::YieldFrom => raise(
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
-        Kind::Lambda if yields(&node.child("body")) => {
-            // Its body is a function's, where other rules apply.
-            skip("a lambda that yields");
-            return;
-        }
-        Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Comprehension if !assignable(&node.child("target")) => raise(
-            ErrorKind::ValueError,
-            "expression must have Store context but has Load instead",
-        ),
+        // Its body is a function's, where other rules apply.
+        Kind::Lambda => return,
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -165,45 +153,17 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
         }
         _ => {}
     }
-    let mut below = |c: &N| {
-        if super::ast::kind(c) == Kind::Starred {
-            if starred.iter().any(|s| std::rc::Rc::ptr_eq(s, c)) {
-                check(&c.borrow().child("value"), unported);
-                return;
-            }
-            unported.get_or_insert("a starred expression");
-        }
-        check(c, unported);
-    };
     for f in &node.fields {
         match f {
-            V::Node(c) => below(c),
-            V::List(items) => items.iter().filter_map(V::node).for_each(&mut below),
+            V::Node(c) => check(c),
+            V::List(items) => {
+                for c in items.iter().filter_map(V::node) {
+                    check(c);
+                }
+            }
             _ => {}
         }
     }
-}
-
-/// Whether the target of a comprehension is one: `parse_expr` of
-/// `ast_parser` puts calls in the place of names.
-fn assignable(n: &N) -> bool {
-    let node = n.borrow();
-    match node.kind {
-        Kind::Tuple | Kind::List => node.children("elts").iter().all(assignable),
-        Kind::Starred => assignable(&node.child("value")),
-        k => matches!(k, Kind::Name | Kind::Attribute | Kind::Subscript),
-    }
-}
-
-/// Whether there is a `yield` or an `await` in this code.
-fn yields(n: &N) -> bool {
-    let node = n.borrow();
-    matches!(node.kind, Kind::Await | Kind::Yield | Kind::YieldFrom)
-        || node.fields.iter().any(|f| match f {
-            V::Node(c) => yields(c),
-            V::List(items) => items.iter().filter_map(V::node).any(yields),
-            _ => false,
-        })
 }
 
 pub(super) struct Evaluator<'a, T: Names> {
@@ -373,8 +333,37 @@ impl<T: Names> Evaluator<'_, T> {
         {
             return v;
         }
+        let mut of = of;
+        if let Some((Obj::Set(items), name)) = &mut of
+            && kwargs.is_empty()
+            && SET_CHANGES.contains(&name.as_str())
+        {
+            let place = node.child("func").borrow().child("value");
+            let place = place.borrow();
+            if place.kind == Kind::Name {
+                // (it holds the set too)
+                drop(func);
+                // the variable and `of`: nothing else sees the change
+                if std::rc::Rc::strong_count(items) != 2 {
+                    not_ported(format!("set.{name}() of a set with two names"));
+                }
+                let (left, answer) = change_set(items, name, &args);
+                let id = place.get("id").str().expect("Name.id");
+                if self.names.change(id, Obj::Set(std::rc::Rc::new(left))) {
+                    return answer;
+                }
+                not_ported(format!("set.{name}() here"));
+            }
+        }
+        if let [Obj::Str(source)] = args.as_slice()
+            && kwargs.is_empty()
+            && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.eval")
+            && let Some(v) = self.names.call_eval(source)
+        {
+            return v;
+        }
         let (args, kwargs) = match &of {
-            None => (args, kwargs),
+            None | Some((Obj::Printer(_), _)) => (args, kwargs),
             Some((obj, name)) => {
                 let args = Args {
                     name: name.clone(),
@@ -388,7 +377,7 @@ impl<T: Names> Evaluator<'_, T> {
             }
         };
         match (func, of) {
-            (Ok(func), _) => call(&func, args, kwargs),
+            (Ok(func), _) => T::result(&func, call(&func, args, kwargs)),
             // a method that is not known as an attribute
             (Err(_), Some((obj, name))) => super::dispatch::method(&obj, &name, args, kwargs),
             (Err(e), None) => crate::error::reraise(e),
@@ -1907,6 +1896,11 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e)
+            if name == "_sort_variable_count" && e.target == "sympy.core.function.Derivative" =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e)
             if name == "make_args"
                 && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
         {
@@ -1923,6 +1917,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+            if let Some(v) = super::pyrun::predicates::q_attribute(name) {
+                return v;
+            }
             match crate::assumptions::q_attribute(name) {
                 Some(p) => Obj::Expr(p),
                 None if name == "__class__" => {
@@ -1986,6 +1983,43 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
     }
 }
 
+/// The methods that change a set.
+const SET_CHANGES: [&str; 6] = ["add", "clear", "discard", "pop", "remove", "update"];
+
+/// The items of a set after `s.name(*args)`, and what the call gives.
+fn change_set(items: &[Obj], name: &str, args: &[Obj]) -> (Vec<Obj>, Obj) {
+    let without = |x: &Obj| -> Vec<Obj> {
+        let other = items.iter().filter(|y| !py_eq(x, y));
+        other.cloned().collect()
+    };
+    match (name, args) {
+        ("add", [x]) => {
+            let all = items.iter().chain([x]).cloned().collect();
+            (super::dispatch::iterate(&new_set(all)), Obj::None)
+        }
+        ("clear", []) => (vec![], Obj::None),
+        ("discard", [x]) => (without(x), Obj::None),
+        ("remove", [x]) => {
+            let left = without(x);
+            if left.len() == items.len() {
+                raise(ErrorKind::KeyError, format!("{x:?}"));
+            }
+            (left, Obj::None)
+        }
+        ("pop", []) => match items {
+            [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
+            [x] => (vec![], x.clone()),
+            _ => not_ported("set.pop(): Python's set order"),
+        },
+        ("update", more) => {
+            let more = more.iter().flat_map(super::dispatch::iterate);
+            let all = items.iter().cloned().chain(more).collect();
+            (super::dispatch::iterate(&new_set(all)), Obj::None)
+        }
+        _ => type_error(format!("set.{name}() with another number of arguments")),
+    }
+}
+
 /// `obj.name(*args, **kwargs)` where `obj` is no SymPy object.
 pub(super) fn call_class_method(
     obj: &Obj,
@@ -2006,6 +2040,9 @@ pub(super) fn call_class_method(
 
 /// `S.<name>`.
 fn singleton(name: &str) -> Obj {
+    if let Some(made) = super::pyrun::singleton(name) {
+        return made;
+    }
     Obj::Expr(match name {
         "Zero" => s::zero(),
         "One" => s::one(),
@@ -2180,6 +2217,19 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
             subscript(&super::printers::precedence_table(), idx)
         }
+        Obj::Entry(e) if e.target == crate::printing::smtlib::CALLABLE => match idx {
+            // (its `__args__` are the types of the arguments and of the result)
+            Obj::Tuple(t) if let [Obj::List(of), result] = t.as_slice() => {
+                let mut all = of.borrow().clone();
+                all.push(result.clone());
+                Obj::Inst(super::instance::Instance::new(
+                    e.target,
+                    Obj::tuple(all),
+                    vec![],
+                ))
+            }
+            _ => not_ported("a Callable of other than a list and a type"),
+        },
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
         }
@@ -2277,6 +2327,9 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Err(args) => args,
     };
     let args = match func {
+        Obj::Method(m) if let Obj::Printer(p) = &m.0 => {
+            return super::printers::method(p, &m.1, args);
+        }
         Obj::Method(m) => match areas::method(&m.0, &m.1, args) {
             Ok(v) => return v,
             Err(args) => args,
@@ -2352,7 +2405,6 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
             objects::call_method(&m.0, &m.1, args)
         }
-        Obj::Method(m) if let Obj::Printer(p) = &m.0 => super::printers::method(p, &m.1, args),
         Obj::Method(m) if m.0.as_expr().is_none() => {
             let args = match areas::method(&m.0, &m.1, args) {
                 Ok(v) => return v,
@@ -2361,7 +2413,10 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             // cls(a, b, left_open, right_open)
             let mut args = args;
             let Some((left, right)) = calls::interval_method(&m.1) else {
-                return calls::call_method(&m.0, &m.1, args);
+                return match routes_gaps::class_method(&m.0, &m.1, args) {
+                    Ok(v) => v,
+                    Err(args) => calls::call_method(&m.0, &m.1, args),
+                };
             };
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])

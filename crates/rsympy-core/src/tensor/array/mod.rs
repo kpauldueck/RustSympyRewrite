@@ -1301,6 +1301,31 @@ pub fn shape(a: &Expr) -> Vec<i64> {
     array(a).dims()
 }
 
+/// `a.tolist()`, for a printer.
+pub(crate) fn nested_list(a: &Expr) -> crate::printing::Obj {
+    crate::printing::obj_from_py(&array(a).tolist())
+}
+
+/// `sorted(a._sparse_array.items())`, each position as the numbers of its
+/// axes.
+pub(crate) fn sparse_items(a: &Expr) -> Vec<(Vec<i64>, Expr)> {
+    let a = array(a);
+    let Items::Sparse(d) = &a.items else {
+        raise(ErrorKind::AttributeError, "no attribute '_sparse_array'");
+    };
+    let axis = |i: &Obj| sympify_expr(i).as_int().and_then(|i| i.as_i64());
+    let axis =
+        |i: &Obj| axis(i).unwrap_or_else(|| not_ported("an array of symbolic shape as code"));
+    d.iter()
+        .map(|(k, v)| {
+            (
+                a.tuple_index(*k).iter().map(axis).collect(),
+                sympify_expr(v),
+            )
+        })
+        .collect()
+}
+
 /// The items one after another, zeros included.
 pub fn flat(a: &Expr) -> Vec<Expr> {
     array(a).values().iter().map(sympify_expr).collect()

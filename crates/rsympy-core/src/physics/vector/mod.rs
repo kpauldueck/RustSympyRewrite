@@ -25,7 +25,7 @@ pub(crate) static AREA: Area = Area {
         Obj::Expr(e) => frame::coordinate_attribute(e, name),
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS => match name {
             "_t" => Some(functions::time()),
-            "_str" => Some(Obj::str("'")),
+            "_str" => Some(functions::prime()),
             _ => None,
         },
         _ => None,
@@ -79,7 +79,16 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         (dyadic::DYADIC, "_latex") => Some(dyadic::latex(obj, print)),
         _ => None,
     },
-    pretty: |owner, obj, printer| (owner == vector::VECTOR).then(|| vector::pretty(obj, printer)),
+    pretty: |owner, obj, printer| match owner {
+        vector::VECTOR => Some(vector::pretty(obj, printer)),
+        // (its `_pretty` gives an object that only has a `render`, which
+        // `PrettyPrinter.doprint` asks for)
+        dyadic::DYADIC => crate::error::raise(
+            crate::error::ErrorKind::AttributeError,
+            "'Fake' object has no attribute 'height'",
+        ),
+        _ => None,
+    },
     ..ObjectArea::NONE
 };
 

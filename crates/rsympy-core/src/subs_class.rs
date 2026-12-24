@@ -57,7 +57,7 @@ fn unordered_key(x: &SubsItem) -> (f64, SortKey) {
             // neither a Basic nor iterable: `(0, 0, type(item).__name__),
             // (1, (str(item),)), S.One.sort_key(), S.One`
             let meta = match c {
-                FunctionClass::Defined(_) => "FunctionClass",
+                FunctionClass::Defined(_) | FunctionClass::Python(_) => "FunctionClass",
                 FunctionClass::Undefined(_) => "UndefinedFunction",
             };
             let t = SortKey::tuple;

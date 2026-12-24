@@ -107,7 +107,10 @@ pub(crate) fn base(c: &Rc<PyClass>) -> Option<C> {
         _ => None,
     })?;
     let cls = eval::basic_class(entry)?;
-    (entry.target == FUNCTION || crate::physics::quantum::derivable(cls)).then_some(cls)
+    let known = entry.target == FUNCTION
+        || cls == C::Lowergamma && !c.attributes().iter().any(|(n, _)| !n.starts_with("__"))
+        || crate::physics::quantum::derivable(cls);
+    known.then_some(cls)
 }
 
 /// Whether the code of the package asks for the method of a node's class, so

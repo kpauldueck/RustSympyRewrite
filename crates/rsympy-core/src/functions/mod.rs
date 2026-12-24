@@ -1589,7 +1589,7 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
     if e.has_hooks() {
         use crate::parsing::{Obj, areas};
         let args = args.iter().cloned().map(Obj::Expr).collect();
-        let args = vec![Obj::str(rule), Obj::tuple(args)];
+        let args = vec![crate::rewrite::rule_object(rule), Obj::tuple(args)];
         if let Some(v) = areas::overridden(e, "_eval_rewrite", args, hints) {
             return areas::optional(v, "_eval_rewrite");
         }

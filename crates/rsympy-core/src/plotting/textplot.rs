@@ -2,7 +2,6 @@
 
 use super::numeric::{self, Function, Value};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
-use crate::parsing::dispatch;
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, f};
@@ -10,7 +9,7 @@ use crate::physics::pyval::{V, args, f};
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.plotting.textplot.",
     function: |path, args| match path {
-        "sympy.plotting.textplot.textplot_str" => {
+        "sympy.plotting.textplot.textplot_str" | "sympy.plotting.textplot.textplot" => {
             let [expr, a, b, w, h] = args.bind(["expr", "a", "b", "W", "H"], 3);
             let size = |n: Option<Obj>, default: usize| match n {
                 None => default,
@@ -21,22 +20,14 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
                 Some(_) => not_ported("a plot of this size"),
             };
             let (w, h) = (size(w, 55), size(h, 21));
-            let lines = textplot_str(&V(expr?), &V(a?), &V(b?), w, h);
+            let (expr, a, b) = (V(expr?), V(a?), V(b?));
+            if path.ends_with("textplot") {
+                print(&expr, &a, &b, w, h);
+                return Some(Obj::None);
+            }
+            let lines = textplot_str(&expr, &a, &b, w, h);
             // (a generator in Python)
             Some(Obj::list(lines.iter().map(|x| Obj::str(x)).collect()))
-        }
-        "sympy.plotting.textplot.textplot" => {
-            let lines = dispatch::object("sympy.plotting.textplot.textplot_str", false);
-            let bound: Vec<Obj> = args
-                .bind(["expr", "a", "b", "W", "H"], 3)
-                .into_iter()
-                .enumerate()
-                .filter_map(|(i, o)| o.or_else(|| (i == 3).then(|| Obj::Int(55.into()))))
-                .collect();
-            for line in dispatch::iterate(&dispatch::call(&lines, bound, vec![])) {
-                crate::parsing::pyrun::print(&(crate::physics::py::str(&line) + "\n"));
-            }
-            Some(Obj::None)
         }
         _ => None,
     },
@@ -164,6 +155,13 @@ fn rescale(y: &[Option<Number>], h: usize, mi: Number, ma: Number) -> Vec<Option
             row.expr().as_int()?.as_i64()
         })
         .collect()
+}
+
+/// `textplot(expr, a, b, W, H)`, which prints the plot.
+pub(super) fn print(expr: &V, a: &V, b: &V, w: usize, h: usize) {
+    for line in textplot_str(expr, a, b, w, h) {
+        println!("{line}");
+    }
 }
 
 /// `textplot_str(expr, a, b, W, H)`: the lines of the plot.

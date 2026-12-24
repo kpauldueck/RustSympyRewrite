@@ -383,7 +383,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 if matches!(o, Obj::Inst(i) if i.path() == "sympy.physics.vector.vector.Vector") {
                     raise(ErrorKind::SympifyError, "a Vector");
                 }
-                convert(o).unwrap_or_else(|| not_ported(format!("subs with a {}", type_name(o))))
+                convert(o)
+                    .or_else(|| super::pyrun::nodes::node(o))
+                    .unwrap_or_else(|| not_ported(format!("subs with a {}", type_name(o))))
             };
             let old = |o: &Obj| match o {
                 Obj::Str(s) => crate::basic::sympify_old_str(s),
@@ -559,6 +561,12 @@ pub(crate) fn call_sympify(mut args: Args) -> Obj {
     ];
     let [a, locals, convert_xor, strict, rational, evaluate] = args.bind(names, 1);
     let a = a.expect("required");
+    // (what `_sympy_` returns is the answer, as a matrix that can change)
+    if let Obj::Inst(_) = &a
+        && let Some(v @ Obj::Matrix(_)) = super::pyrun::classes::converted(&a)
+    {
+        return v;
+    }
     if convert(&a).is_some() {
         return sympify(&a);
     }
@@ -752,7 +760,8 @@ fn float_of_mpf(t: &[Obj], precision: i64) -> Expr {
         Some(o) => super::eval::index(o).and_then(|i| i.as_i64()),
         None => Some(0),
     };
-    let (Obj::Int(sign), Some(exp), Some(bc)) = (&t[0], small(t.get(2)), small(t.get(3))) else {
+    let exp = t.get(2).map_or(Some(Int::ZERO), super::eval::index);
+    let (Obj::Int(sign), Some(exp), Some(bc)) = (&t[0], exp, small(t.get(3))) else {
         not_ported("Float of a tuple");
     };
     // (`Float._new` makes the zero S.Zero, but not of a pickled object)
@@ -986,7 +995,19 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         if conversion.is_none() {
             raise(ErrorKind::ValueError, "incomplete format");
         }
-        if !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
+        // %.3e and %.3f
+        let mut digits = None;
+        if conversion == Some('.') {
+            let text = chars.as_str();
+            let n = text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+            digits = text[..n].parse::<usize>().ok();
+            chars = text[n..].chars();
+            conversion = chars.next();
+            if digits.is_none() || !matches!(conversion, Some('e' | 'f')) {
+                not_ported("Python string formatting");
+            }
+        }
+        if digits.is_none() && !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
             not_ported("Python string formatting");
         }
         let is_named = named.is_some();
@@ -995,6 +1016,26 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         };
         used += usize::from(!is_named);
         out += &match (conversion, &v) {
+            (Some(c @ ('e' | 'f')), v) => {
+                let x = match v {
+                    Obj::Float(x) => *x,
+                    Obj::Expr(e) if e.is_cls(C::Float) => crate::numbers::number_float(e),
+                    _ => not_ported("Python string formatting"),
+                };
+                let n = digits.expect("checked above");
+                if !x.is_finite() {
+                    not_ported("Python string formatting");
+                }
+                if c == 'f' {
+                    format!("{x:.n$}")
+                } else {
+                    let text = format!("{x:.n$e}");
+                    let (mantissa, power) = text.split_once('e').expect("an exponent");
+                    let power: i32 = power.parse().expect("a number");
+                    let sign = if power < 0 { '-' } else { '+' };
+                    format!("{mantissa}e{sign}{:02}", power.abs())
+                }
+            }
             (Some('s'), Obj::Str(s)) => s.to_string(),
             (Some('r'), Obj::Str(_)) => format!("{v:?}"),
             (Some('d' | 'i'), Obj::Int(i)) => i.to_string(),

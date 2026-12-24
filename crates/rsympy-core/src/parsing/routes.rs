@@ -626,6 +626,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.numbers.all_close" => crate::comp::all_close(args),
         // ---------------------------------------------- sympy.core.symbol
         "sympy.core.symbol.symbols" => symbols(args),
+        "sympy.core.symbol.var" => {
+            let o = symbols(args);
+            super::pyrun::inject(&o);
+            o
+        }
         "sympy.core.function.WildFunction"
             if matches!(
                 (args.pos.as_slice(), args.kw.is_empty()),
@@ -725,18 +730,14 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         // -------------------------------------------- sympy.core.function
-        "sympy.core.function.WildFunction" => {
+        "sympy.core.function.WildFunction"
+            // (rebuilt from its args, it is a class like the others)
+            if matches!(args.pos.first(), Some(Obj::Str(_))) =>
+        {
             let nargs = args.take("nargs").map(|n| eval::nargs_of(&n));
             let [name] = args.bind(["name"], 1);
-            match name.expect("required") {
-                Obj::Str(n) => expr(functions::application::wild_function(&n, nargs)),
-                // (it keeps the Symbol, and prints the same)
-                Obj::Expr(e) if e.is_cls(C::Symbol) => {
-                    let n = e.name().expect("a Symbol");
-                    expr(functions::application::wild_function(n, nargs))
-                }
-                _ => not_ported("a WildFunction of this name"),
-            }
+            let name = string(&name.expect("required"), "WildFunction");
+            expr(functions::application::wild_function(&name, nargs))
         }
         "sympy.core.function.diff" => {
             if let Some(o) = args.pos.first()
@@ -1562,6 +1563,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
     if let ("hasattr", [Obj::Inst(i), Obj::Str(attribute)]) = (name, args.pos.as_slice())
         && protocol::handles(&args.pos[0]).is_some()
     {
+        // (what every object has, such as `__reduce__`)
+        if attribute.starts_with("__")
+            && super::members::hasattr(&args.pos[0], attribute) == Some(true)
+        {
+            return Ok(Obj::Bool(true));
+        }
         return Ok(Obj::Bool(
             match crate::error::catch(|| protocol::getattr(i, attribute)) {
                 Ok(_) => true,
@@ -1697,6 +1704,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
             Obj::Printer(p) => super::printers::class_of(&p),
+            o @ Obj::Elem(_) if type_name(&o) == "PolyElement" => {
+                super::dispatch::object("sympy.polys.rings.PolyElement", true)
+            }
+            o @ Obj::Elem(_) if type_name(&o) == "FracElement" => {
+                super::dispatch::object("sympy.polys.fields.FracElement", true)
+            }
+            o @ Obj::Elem(_) if type_name(&o) == "PythonMPQ" => {
+                super::dispatch::object("sympy.external.pythonmpq.PythonMPQ", true)
+            }
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),

@@ -58,6 +58,7 @@ fn cached<T: Clone>(
     x: &Expr,
     f: impl FnOnce() -> T,
 ) -> T {
+    let f = || super::sequences::cacheit(f);
     if !crate::ctx::evaluate() || !crate::ctx::distribute() || crate::ctx::exp_is_pow() {
         return f();
     }

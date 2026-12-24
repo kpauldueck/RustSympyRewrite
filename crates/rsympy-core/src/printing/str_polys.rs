@@ -200,22 +200,15 @@ impl StrPrinter {
                 format!("{}[{}]", domains::name(&r.dom), gens.join(","))
             }
             Obj::Array(a) => a.borrow().text(&|o| self.print_obj(&super::obj_from_py(o))),
-            // _print_DiagramGrid
+            // `DiagramGrid.__str__`: the lists of its objects
             Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
-                let columns = "c".repeat(rows.first().map_or(0, Vec::len));
+                let cell = |c: &Option<Expr>| c.as_ref().map_or("None".into(), |c| self.print(c));
                 let row = |r: &Vec<Option<Expr>>| {
-                    let cell = |c: &Option<Expr>| c.as_ref().map(super::latex::latex);
-                    let cells: Vec<String> = r
-                        .iter()
-                        .map(|c| cell(c).unwrap_or_default() + " ")
-                        .collect();
-                    cells.join("& ")
+                    let cells: Vec<String> = r.iter().map(cell).collect();
+                    format!("[{}]", cells.join(", "))
                 };
                 let rows: Vec<String> = rows.iter().map(row).collect();
-                format!(
-                    "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
-                    rows.join("\\\\\n")
-                )
+                format!("[{}]", rows.join(", "))
             }
             Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
                 self.print_obj(&obj_from_py(&m))
@@ -330,6 +323,10 @@ impl LatexPrinter {
     fn latex_elem(&self, k: &Dom, c: &El) -> String {
         match c {
             El::Int(n) => n.to_string(),
+            // emptyPrinter
+            El::Ff(n) if let Dom::FF(f) = k => {
+                format!(r"\mathtt{{\text{{{n} mod {}}}}}", f.modulus)
+            }
             El::Ex(_) if !k.is_ex() => self.print(&to_sympy(k, c)),
             El::Poly(p) => poly_text(
                 p,
@@ -398,6 +395,23 @@ impl LatexPrinter {
                 format!(r"{domain}\left[{}\right]", gens.join(", "))
             }
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
+            // _print_DiagramGrid
+            Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
+                let columns = "c".repeat(rows.first().map_or(0, Vec::len));
+                let row = |r: &Vec<Option<Expr>>| {
+                    let cell = |c: &Option<Expr>| c.as_ref().map(|c| self.print(c));
+                    let cells: Vec<String> = r
+                        .iter()
+                        .map(|c| cell(c).unwrap_or_default() + " ")
+                        .collect();
+                    cells.join("& ")
+                };
+                let rows: Vec<String> = rows.iter().map(row).collect();
+                format!(
+                    "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
+                    rows.join("\\\\\n")
+                )
+            }
             Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
                 self.print_obj(&obj_from_py(&m))
             }
@@ -408,6 +422,8 @@ impl LatexPrinter {
                     .unwrap_or_else(|| self.print_obj(&super::Obj::Str(py::str(o))))
             }
             o if modules::is_ours(o) => self.print_module(o),
+            o if let Some(p) = others::partition(o) => self.print(&p),
+            o if let Some(t) = others::latex_basic(o, &|x| self.print_obj(&obj_from_py(x))) => t,
             Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
                 let items = others::word_items(i);
                 let items: Vec<String> = items
@@ -597,6 +613,7 @@ impl PrettyPrinter {
             Obj::Inst(i) if handles(o).is_some() => {
                 protocol::pretty(i, self).unwrap_or_else(|| Pict::from(py::str(o)))
             }
+            o if let Some(p) = others::partition(o) => self.print(&p),
             o if modules::is_ours(o) => self.print_module(o),
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),

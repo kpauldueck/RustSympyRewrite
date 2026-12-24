@@ -714,7 +714,7 @@ fn sort(v: &mut [W]) {
 }
 
 /// `_simplify_relators(rels)`.
-fn simplify_relators(rels: &[W]) -> Vec<W> {
+pub fn simplify_relators(rels: &[W]) -> Vec<W> {
     let mut rels = rels.to_vec();
     if rels.is_empty() {
         return rels;
@@ -836,15 +836,18 @@ pub fn reidemeister_presentation(c: &mut CosetTable, homomorphism: bool) -> Pres
     }
 }
 
-struct Schreier {
-    free: Free,
+/// What `define_schreier_generators` writes to a table.
+pub struct Schreier {
+    pub free: Free,
     /// `C.P`: the generator of each entry of the table.
-    p: Vec<Vec<Option<W>>>,
-    elements: Vec<W>,
+    pub p: Vec<Vec<Option<W>>>,
+    /// The names of the generators, and what they stand for.
+    pub names: Vec<String>,
+    pub elements: Vec<W>,
 }
 
 /// `define_schreier_generators(C, homomorphism)`.
-fn define_schreier_generators(c: &CosetTable, homomorphism: bool) -> Schreier {
+pub fn define_schreier_generators(c: &CosetTable, homomorphism: bool) -> Schreier {
     let (n, width) = (c.n(), c.width());
     let entry = |a: usize, x: usize| {
         c.table[a][x].unwrap_or_else(|| raise(ErrorKind::TypeError, "a coset is None"))
@@ -894,30 +897,69 @@ fn define_schreier_generators(c: &CosetTable, homomorphism: bool) -> Schreier {
     Schreier {
         free: FreeGroup::named(&names),
         p,
+        names,
         elements,
     }
 }
 
+/// `rewrite(C, alpha, w)`.
+pub fn rewrite(c: &CosetTable, p: &[Vec<Option<W>>], alpha: usize, w: &W) -> W {
+    let (mut alpha, mut v) = (alpha, free::identity());
+    for x in w.letters() {
+        let Some(w) = &p[alpha][x] else {
+            raise(
+                ErrorKind::TypeError,
+                "only FreeGroup elements of same FreeGroup can be multiplied",
+            );
+        };
+        v = free::mul(&v, w);
+        alpha = c.table[alpha][x].unwrap_or_else(|| {
+            raise(
+                ErrorKind::TypeError,
+                "list indices must be integers or slices, not NoneType",
+            )
+        });
+    }
+    v
+}
+
+/// `elimination_technique_2(C)`, for the generators and relators in it.
+pub fn elimination_technique_2(gens: &[W], rels: &[W]) -> (Vec<W>, Vec<W>) {
+    let (mut gens, mut rels) = (gens.to_vec(), rels.to_vec());
+    rels.sort_by(|a, b| free::cmp(b, a));
+    for i in (0..gens.len()).rev() {
+        let Some(rel) = rels.get(i).cloned() else {
+            raise(ErrorKind::IndexError, "list index out of range");
+        };
+        for j in (0..gens.len()).rev() {
+            let r#gen = gens[j].clone();
+            if rel.generator_count(&r#gen) != 1 {
+                continue;
+            }
+            let k = rel.exponent_sum(&r#gen);
+            let at = rel.index(&free::pow(&r#gen, k)) as i64;
+            let bk = rel.subword(at + 1, rel.len() as i64, true);
+            let fw = rel.subword(0, at, true);
+            let by = free::pow(&free::mul(&bk, &fw), -k);
+            rels.remove(i);
+            gens.remove(j);
+            for r in &mut rels {
+                *r = free::eliminate_word(r, &r#gen, &by, false, true);
+            }
+            break;
+        }
+    }
+    (gens, rels)
+}
+
 /// `reidemeister_relators(C)`: the generators that are left, and the
 /// relators.
-fn reidemeister_relators(c: &CosetTable, s: &Schreier) -> (Vec<W>, Vec<W>) {
+pub fn reidemeister_relators(c: &CosetTable, s: &Schreier) -> (Vec<W>, Vec<W>) {
     let n = c.n();
     let mut rels: Vec<W> = Vec::new();
     for word in c.relators.iter() {
         for coset in 0..n {
-            let mut alpha = coset;
-            let mut v = free::identity();
-            for x in word.letters() {
-                let Some(w) = &s.p[alpha][x] else {
-                    raise(
-                        ErrorKind::TypeError,
-                        "only FreeGroup elements of same FreeGroup can be multiplied",
-                    );
-                };
-                v = free::mul(&v, w);
-                alpha = c.table[alpha][x].expect("complete");
-            }
-            rels.push(v);
+            rels.push(rewrite(c, &s.p, coset, word));
         }
     }
     let one = free::distinct(rels.iter().filter(|r| r.len() == 1).cloned());

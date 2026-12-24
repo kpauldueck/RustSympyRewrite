@@ -24,7 +24,7 @@ pub(super) fn raw(v: &[i64]) -> Obj {
     let mpf = |v: &[i64]| Mpf {
         sign: u8::from(v[0] != 0),
         man: Int::from(v[1]),
-        exp: v[2],
+        exp: Int::from(v[2]),
         bc: v[3],
     };
     from_value(&match v.len() {

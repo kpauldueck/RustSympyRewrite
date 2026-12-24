@@ -996,6 +996,11 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
                 .iter()
                 .map(|o| match o {
                     Obj::Expr(e) if operators::is_symbolic(e) => mex::as_explicit(e),
+                    // dat = [i.rows for i in b]
+                    Obj::Int(_) => raise(
+                        ErrorKind::AttributeError,
+                        "'int' object has no attribute 'rows'",
+                    ),
                     o => mat_arg(o, name),
                 })
                 .collect();
@@ -2772,6 +2777,18 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     || e.is_cls(C::Derivative)
                     || e.is_cls(C::Tuple) && e.args().len() == 2 && e.arg(0).is_Symbol()
             };
+            if vars.iter().any(|v| v.as_mat().is_some()) {
+                let d = crate::derivative::construct(
+                    C::ArrayDerivative,
+                    &m.to_expr(),
+                    &vars,
+                    crate::derivative::EVALUATED,
+                );
+                if !m.cls.is_mutable() {
+                    return Obj::Expr(d);
+                }
+                return eval::call(&eval::getattr(&Obj::Expr(d), "as_mutable"), vec![], vec![]);
+            }
             if !vars.iter().all(simple) {
                 return array_derivative(m, args, evaluate);
             }

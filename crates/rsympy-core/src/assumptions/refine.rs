@@ -85,6 +85,13 @@ pub fn handler(name: &str) -> Option<fn(&Expr, &Expr) -> Option<Expr>> {
 
 /// `expr._eval_refine(assumptions)`.
 fn eval_refine(e: &Expr, a: &Expr) -> Option<Expr> {
+    if let Some(r) = crate::parsing::pyrun::nodes::own_expr(
+        e,
+        "_eval_refine",
+        vec![crate::parsing::Obj::Expr(a.clone())],
+    ) {
+        return r;
+    }
     if e.is_a(Tag::Symbol) {
         return Some(e.clone());
     }

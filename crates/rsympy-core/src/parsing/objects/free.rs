@@ -640,13 +640,22 @@ pub(super) fn py_str(i: &Rc<Instance>) -> String {
 /// A function or class of `free_groups`.
 pub(super) fn call(f: &str, a: &mut Args) -> Option<Obj> {
     Some(match f {
-        "FreeGroup" | "free_group" | "xfree_group" => {
+        "FreeGroup" | "free_group" | "xfree_group" | "vfree_group" => {
             let [v] = a.bind(["symbols"], 1);
             let g = group_on(&required(v));
             let gens = g.get("generators");
             let g = Obj::Inst(g);
             match f {
                 "FreeGroup" => g,
+                "vfree_group" => {
+                    // pollute([sym.name for sym in _free_group.symbols], generators)
+                    let names = items(&dispatch::attribute(&g, "symbols"));
+                    for (name, x) in names.iter().zip(items(&gens)) {
+                        let name = name.as_expr().and_then(|e| e.name()).expect("a symbol");
+                        crate::parsing::pyrun::inject_as(name, x);
+                    }
+                    g
+                }
                 "free_group" => {
                     let mut v = vec![g];
                     v.extend(items(&gens));

@@ -288,19 +288,27 @@ pub(crate) fn state(b: &Expr) -> Option<Vec<(&'static str, Obj)>> {
 /// was given need not be its label's.
 pub(crate) fn with_state(args: Vec<Expr>, attrs: &[(String, Obj)]) -> Option<Expr> {
     let get = |name: &str| attrs.iter().find(|(k, _)| k == name).map(|(_, v)| v);
-    let Some(Obj::Dict(given)) = get("_generator") else {
-        return None;
+    let given = match get("_generator") {
+        Some(Obj::Dict(d)) => Some(d.borrow()),
+        Some(_) => return None,
+        // (they are its label's)
+        None => None,
     };
-    let given = given.borrow();
-    let assumptions = given.iter().map(|(k, v)| match (k, v) {
-        (Obj::Str(k), Obj::Bool(v)) => Some((Fact::from_name(k)?, Some(*v))),
-        _ => None,
-    });
+    let assumptions = given
+        .iter()
+        .flat_map(|d| d.iter())
+        .map(|(k, v)| match (k, v) {
+            (Obj::Str(k), Obj::Bool(v)) => Some((Fact::from_name(k)?, Some(*v))),
+            _ => None,
+        });
     let strides = match get("_strides")? {
         Obj::None => Strides::None,
         Obj::Str(s) => Strides::Str(s.to_string()),
         Obj::Tuple(t) => {
-            let items = t.iter().map(|o| o.as_expr().cloned());
+            let items = t.iter().map(|o| match o {
+                Obj::Int(_) => Some(crate::parsing::eval::sympify_expr(o)),
+                o => o.as_expr().cloned(),
+            });
             Strides::Tuple(items.collect::<Option<_>>()?)
         }
         _ => return None,
@@ -311,7 +319,11 @@ pub(crate) fn with_state(args: Vec<Expr>, attrs: &[(String, Obj)]) -> Option<Exp
         offset: Some(get("_offset")?.as_expr()?.clone()),
         strides,
     };
-    Some(new(args.first()?.clone(), options))
+    let label = args.first()?;
+    Some(match given {
+        Some(_) => new(label.clone(), options),
+        None => indexed_base_with(label, options),
+    })
 }
 
 /// `IndexedBase.shape`.

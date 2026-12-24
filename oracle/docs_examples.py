@@ -1,94 +1,55 @@
-"""Compares rsympy with SymPy on the examples in SymPy's own docstrings.
+"""Compares rsympy with SymPy on the examples in SymPy's own docstrings and
+in its written documentation (tutorials, guides, ...).
 
     cargo build --release -p rsympy --example ask
-    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/docs_examples.py [MODULE ...]
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/docs_examples.py [MODULE or FILE ...]
 
-Each `>>>` line that is an expression is made one line for `sympify` (names that
-the example assigned before are put in place, and the classes and functions it
-imported are handed over, as are Python's numbers), and compared as
-`oracle/fuzz.py` compares its random problems. Modules are prefixes, such as `sympy.simplify`; without any, all of SymPy is taken, and
-no area may have more examples that are not answered alike than
-`docs_baseline.json` says (`--update` lowers its numbers).
+The `>>>` lines of a docstring or a page run one after the other on both sides,
+as at Python's prompt: `examples/ask.rs` has a session for it. What an expression
+gives and what a statement prints is compared as `oracle/fuzz.py` compares its
+random problems. Modules of SymPy are not objects in rsympy, so `sm.sin` after
+`import sympy as sm` is handed over as a class or function with a name of its
+own, and lines that need numpy or another package are left out.
+
+Modules are prefixes, such as `sympy.simplify`, and so are files, such as
+`doc/src/tutorials`; without any, all of SymPy is taken, and no area may have more
+statements that are not answered alike than `docs_baseline.json` says (`--update`
+lowers its numbers).
+
+The files of the documentation are not in SymPy's wheel. They are read from its
+source distribution, which is downloaded once into `oracle/.sympy_source`.
 """
 
 import ast
 import collections
-import copy
+import contextlib
 import doctest
+import hashlib
 import importlib
+import io
 import json
 import multiprocessing
+import multiprocessing.pool
 import os
 import pathlib
 import pkgutil
 import re
+import subprocess
 import sys
+import tarfile
 import tempfile
+import types
+import urllib.request
 
+import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 
-LONGEST = 1500
-# (these are new functions to `sympify` unless they are handed over)
-TYPES = {"bool", "complex", "dict", "float", "frozenset", "int", "list", "range", "set", "str", "tuple"}
-
-
-class Inline(ast.NodeTransformer):
-    """Puts what a name was assigned in its place; `bound` are the names of
-    lambdas and comprehensions around."""
-
-    def __init__(self, names):
-        self.names, self.used = names, set()
-
-    def visit_Name(self, node):
-        if node.id in self.names:
-            return copy.deepcopy(self.names[node.id])
-        self.used.add(node.id)
-        return node
-
-    def visit_Lambda(self, node):
-        own = {a.arg for a in node.args.args}
-        inner = Inline({k: v for k, v in self.names.items() if k not in own})
-        node.body = inner.visit(node.body)
-        self.used |= inner.used - own
-        return node
-
-
-def symbols_of(call):
-    """`symbols('x y', positive=True)` as the calls of Symbol it makes."""
-    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
-            and call.func.id == "symbols" and len(call.args) == 1
-            and isinstance(call.args[0], ast.Constant) and isinstance(call.args[0].value, str)
-            and ":" not in call.args[0].value and not any(k.arg == "cls" for k in call.keywords)):
-        return None
-    names = call.args[0].value.replace(",", " ").split()
-    return [ast.Call(ast.Name("Symbol"), [ast.Constant(n)], call.keywords) for n in names]
-
-
-def assign(names, target, value):
-    if isinstance(target, ast.Name):
-        made = symbols_of(value)
-        names[target.id] = made[0] if made and len(made) == 1 else value
-    elif isinstance(target, (ast.Tuple, ast.List)) and all(isinstance(t, ast.Name) for t in target.elts):
-        items = symbols_of(value) or (value.elts if isinstance(value, (ast.Tuple, ast.List)) else None)
-        for i, t in enumerate(target.elts):
-            names[t.id] = (items[i] if items and len(items) == len(target.elts)
-                           else ast.Subscript(value, ast.Constant(i)))
-
-
-class Literals(ast.NodeTransformer):
-    """Python's own numbers, which `sympify` would read as SymPy's: names for
-    them, and what `lines` puts before the code."""
-
-    def __init__(self):
-        self.heads = {}
-
-    def visit_Constant(self, node):
-        if type(node.value) not in (int, float):
-            return node
-        kind = type(node.value).__name__
-        name = f"{kind}_{re.sub(r'[^0-9a-z]', '_', repr(node.value))}"
-        self.heads[name] = f"{kind} {node.value!r} as {name}"
-        return ast.Name(name)
+# (these set how everything prints from then on, or start a prompt)
+PROMPT = ("init_printing", "init_session", "interactive_traversal")
+SOURCE = pathlib.Path(__file__).resolve().parent / ".sympy_source" / "sympy-1.14.0.tar.gz"
+SOURCE_URL = ("https://files.pythonhosted.org/packages/83/d3/"
+              "803453b36afefb7c2bb238361cd4ae6125a569b4db67cd9e79846ba2d68c/sympy-1.14.0.tar.gz")
+SOURCE_SHA256 = "d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517"
 
 
 def importable(module, name):
@@ -103,17 +64,93 @@ def importable(module, name):
     return None
 
 
-def lines(examples, known):
-    """The lines for sympify that these examples give, each behind the lines
-    for what they import (see `fuzz.imported`)."""
-    names, unknown, imports = {}, set(), {}
+# modules of Python's own whose functions rsympy may know
+MODULES = {"math", "cmath", "itertools", "functools", "operator"}
 
-    def shown(value, used):
-        head = [f"{imports[n]} as {n}" for n in sorted(used & set(imports))]
-        head += [importable("builtins", n) + f" as {n}" for n in sorted(used & TYPES - set(imports))]
-        literals = Literals()
-        value = literals.visit(value)
-        return "\n".join([*head, *literals.heads.values(), ast.unparse(value)])
+
+def described(o):
+    """How `ask.rs` names this object in an import, or None."""
+    import sympy
+
+    if isinstance(o, types.ModuleType):
+        return None
+    for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo"):
+        if isinstance(name, str) and name in sympy.__all__ and getattr(sympy, name) is o:
+            return f"sympy {name}"
+    module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
+    return importable(module, name) if module and name and "." not in name else None
+
+
+class Modules(ast.NodeTransformer):
+    """Gives `sm.sin` a name of its own, and collects the imports for it."""
+
+    def __init__(self, modules):
+        self.modules, self.imports, self.unknown = modules, {}, False
+
+    def visit_Attribute(self, node):
+        path, at = [], node
+        while isinstance(at, ast.Attribute):
+            path.append(at.attr)
+            at = at.value
+        if not (isinstance(at, ast.Name) and at.id in self.modules):
+            return self.generic_visit(node)
+        o, name = self.modules[at.id], at.id
+        while path and isinstance(o, types.ModuleType):
+            name += "_" + path[-1]
+            o = getattr(o, path.pop(), None)
+        made = value_of(o)
+        if made is None:
+            if not (what := described(o)):
+                self.unknown = True
+                return node
+            self.imports[name] = what
+            made = ast.Name(name)
+        for a in reversed(path):
+            made = ast.Attribute(made, a)
+        return made
+
+    def visit_Name(self, node):
+        self.unknown |= node.id in self.modules
+        return node
+
+
+def value_of(o):
+    """The code for a number or a symbol of `sympy.abc`."""
+    import sympy
+
+    if type(o) in (int, float):
+        return ast.Constant(o)
+    if type(o) is sympy.Symbol and o == sympy.Symbol(o.name):
+        return ast.Call(ast.Name("Symbol_"), [ast.Constant(o.name)], [])
+    return None
+
+
+def session(examples):
+    """The steps of these examples for `ask.rs`. What needs a module that
+    rsympy has no part of is left out."""
+    steps, modules, unknown = [], {}, set()
+
+    def bind(name, o):
+        unknown.discard(name)
+        modules.pop(name, None)
+        if isinstance(o, types.ModuleType):
+            if o.__name__.split(".")[0] in MODULES | {"sympy"}:
+                modules[name] = o
+            else:
+                unknown.add(name)
+        elif (value := value_of(o)) is not None:
+            add_symbol(value)
+            steps.append(["run", f"{name} = {ast.unparse(value)}"])
+        elif what := described(o):
+            steps.append(["import", f"{what} as {name}"])
+        else:
+            unknown.add(name)
+
+    def add_symbol(tree):
+        if any(isinstance(n, ast.Name) and n.id == "Symbol_" for n in ast.walk(tree)):
+            line = ["import", "class sympy.core.symbol.Symbol as Symbol_"]
+            if line not in steps:
+                steps.append(line)
 
     for e in examples:
         try:
@@ -121,93 +158,172 @@ def lines(examples, known):
         except SyntaxError:
             continue
         for node in body:
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
+            if isinstance(node, ast.Import):
                 for a in node.names:
-                    name = a.asname or a.name
-                    names.pop(name, None)
-                    imports.pop(name, None)
-                    abc = isinstance(node, ast.ImportFrom) and node.module == "sympy.abc"
-                    if abc:
-                        names[name] = ast.Call(ast.Name("Symbol"), [ast.Constant(a.name)], [])
-                    elif name in known:
-                        unknown.discard(name)
-                    elif (isinstance(node, ast.ImportFrom) and not node.level
-                          and (path := importable(node.module, a.name))):
-                        imports[name] = path
-                        unknown.discard(name)
-                    else:
-                        unknown.add(name)
+                    try:
+                        o = importlib.import_module(a.name)
+                    except ImportError:
+                        o = sys  # (a module that is not known here)
+                    bind(a.asname or a.name.split(".")[0],
+                         o if a.asname else sys.modules[o.__name__.split(".")[0]])
                 continue
-            if isinstance(node, (ast.Assign, ast.Expr)):
-                inline = Inline(names)
-                value = inline.visit(copy.deepcopy(node.value))
-                bad = {n for n in inline.used if n in unknown or n not in known and n not in imports}
+            if isinstance(node, ast.ImportFrom):
                 try:
-                    code = ast.unparse(value)
-                except Exception:
-                    code = " " * (LONGEST + 1)
-                if bad or len(code) > LONGEST or "\n" in code:
-                    for t in getattr(node, "targets", []):
-                        for n in ast.walk(t):
-                            if isinstance(n, ast.Name):
-                                names.pop(n.id, None)
-                                imports.pop(n.id, None)
-                                unknown.add(n.id)
-                    continue
-                if isinstance(node, ast.Assign):
-                    if len(node.targets) == 1:
-                        assign(names, node.targets[0], value)
-                        for n in ast.walk(node.targets[0]):
-                            if isinstance(n, ast.Name):
-                                unknown.discard(n.id)
-                    continue
-                call = value
-                if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
-                        and call.func.id in ("print", "pprint", "pretty_print") and call.args):
-                    call = call.args[0]
-                inline = Inline({})
-                inline.visit(copy.deepcopy(call))
-                yield shown(call, inline.used)
-            else:
-                for n in ast.walk(node):
-                    if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
-                        unknown.add(n.id)
+                    module = importlib.import_module(node.module)
+                except (ImportError, TypeError):
+                    module = None
+                for a in node.names:
+                    if a.name == "*" and node.module == "sympy":
+                        steps.append(["import", "*"])
+                    elif a.name == "*":
+                        names = getattr(module, "__all__", [n for n in vars(module or sys) if n[0] != "_"])
+                        for n in names if module else ():
+                            bind(n, getattr(module, n))
+                    else:
+                        if module and not hasattr(module, a.name):
+                            try:
+                                importlib.import_module(f"{node.module}.{a.name}")
+                            except ImportError:
+                                pass
+                        bind(a.asname or a.name, getattr(module, a.name, sys))
+                continue
+            code = ast.unparse(node)
+            stored = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+            stored |= {node.name} if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else set()
+            used = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} - stored
+            inline = Modules(modules)
+            node = inline.visit(node)
+            if used & unknown or inline.unknown or any(n in code for n in PROMPT):
+                unknown |= stored
+                continue
+            unknown -= stored
+            for n in stored:
+                modules.pop(n, None)
+            for name, what in inline.imports.items():
+                steps.append(["import", f"{what} as {name}"])
+            add_symbol(node)
+            steps.append(["run", ast.unparse(ast.fix_missing_locations(node))])
+    return steps
 
 
-def problems(prefixes):
+def ask_session(job):
+    name, steps = job
+    with contextlib.redirect_stderr(io.StringIO()):
+        return name, steps, fuzz.ask_sympy(steps)
+
+
+def compare_step(want, got):
+    """As `fuzz.compare`, for one statement."""
+    def clean(x):
+        return re.sub(r"0x[0-9a-f]+", "0x", x) if isinstance(x, str) else x
+
+    if isinstance(got, str):
+        return got, want, got
+    want, got = [{k: clean(v) for k, v in (a or {}).items()} for a in (want, got)]
+    if "unported" in got:
+        return "unported", got["unported"], None
+    if not any(isinstance(v, dict) and "unported" in v for v in got.values()):
+        if want.get("printed") != got.get("printed"):
+            return "answer" if "error" in want or "error" in got else "printed", want, got
+        if set(want) != set(got):
+            return "answer", want, got
+        if "repr" not in want:
+            return None if want == got else ("answer", want, got)
+    if "error" in want or "error" in got:
+        return fuzz.compare(want, got)
+    return fuzz.compare({k: want.get(k) for k in fuzz.TEXTS}, {k: got.get(k) for k in fuzz.TEXTS})
+
+
+def report_sessions(made, show=True):
+    """Prints what differs; `made` has (name, steps, SymPy's answers).
+    Returns how many statements were compared, and for each area the
+    number that is not the same."""
+    parts = [made[i::fuzz.JOBS] for i in range(fuzz.JOBS)]
+    with multiprocessing.pool.ThreadPool(fuzz.JOBS) as pool:
+        answers = pool.map(lambda p: fuzz.ask_rsympy([s for _, s, _ in p]), parts)
+    found, count, bad = [], 0, collections.Counter()
+    for part, got in zip(parts, answers):
+        for (name, steps, want), g in zip(part, got):
+            count += len(want)
+            runs = [c for k, c in steps if k == "run"]
+            g = [g] * len(want) if isinstance(g, str) else g
+            differs = {i: d for i, w in enumerate(want) if (d := compare_step(w, g[i]))}
+            if differs:
+                found.append((name, steps, want, runs, differs))
+    for hashes in "123" if found else "":
+        r = subprocess.run([sys.executable, "-W", "ignore", str(pathlib.Path(__file__).resolve()), "--recheck"],
+                           env=dict(os.environ, PYTHONHASHSEED=hashes), text=True, check=True,
+                           input=json.dumps([f[1] for f in found]), stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL)
+        for (_, _, want, _, differs), again in zip(found, json.loads(r.stdout)):
+            for i in list(differs):
+                if again and i < len(again) and compare_step(want[i], again[i]):
+                    del differs[i]
+    unported, example = collections.Counter(), {}
+    for name, _, _, runs, differs in sorted(found, key=lambda f: f[0]):
+        bad[name] += len(differs)
+        for i, (what, w, g) in differs.items():
+            if what == "unported":
+                unported[w] += 1
+                example.setdefault(w, f"[{name}] {runs[i]}")
+            elif show:
+                print(f"## [{name}] {what}: {runs[i]}\n  sympy {w}\n  rust  {g}")
+    for why, n in unported.most_common() if show else ():
+        print(f"{n:6} not ported: {why[:150]}: {example[why][:250]}")
+    return count, bad
+
+
+def documentation(prefixes):
+    """The name and the examples of each file of SymPy's documentation."""
+    if not SOURCE.exists():
+        with urllib.request.urlopen(SOURCE_URL) as answer:
+            data = answer.read()
+        if hashlib.sha256(data).hexdigest() != SOURCE_SHA256:
+            sys.exit(f"{SOURCE_URL} is not the file that was expected")
+        SOURCE.parent.mkdir(exist_ok=True)
+        SOURCE.write_bytes(data)
+    parser = doctest.DocTestParser()
+    with tarfile.open(SOURCE) as tar:
+        for member in sorted(tar.getmembers(), key=lambda m: m.name):
+            name = member.name.partition("/")[2]
+            if (not member.isfile() or not name.startswith("doc/src/")
+                    or not name.endswith((".rst", ".md"))
+                    or not any(name.startswith(p) for p in prefixes)):
+                continue
+            text = tar.extractfile(member).read().decode()
+            try:
+                yield name, parser.get_examples(text)
+            except ValueError as e:
+                print(f"{name}: {e}", file=sys.stderr)
+
+
+def docstrings(prefixes):
+    """The name and the examples of each docstring of SymPy."""
     import sympy
 
-    known = {}
-    exec("from sympy import *", known)
-    known = set(known) | TYPES | {"abs", "len", "max", "min", "round", "sorted", "sum"}
     finder = doctest.DocTestFinder(exclude_empty=True)
-    seen, out = set(), []
+    seen = set()
     for info in pkgutil.walk_packages(sympy.__path__, "sympy."):
         name = info.name
-        if name.startswith("sympy.interactive"):
-            continue  # (these set how everything prints from then on, or start a prompt)
-        if ".tests" in name or ".benchmarks" in name or not any(name.startswith(p) for p in prefixes):
+        if (name.startswith("sympy.interactive")  # (see PROMPT)
+                or ".tests" in name or ".benchmarks" in name
+                or not any(name.startswith(p) for p in prefixes)):
             continue
         try:
-            module = importlib.import_module(name)
-            tests = finder.find(module)
+            tests = finder.find(importlib.import_module(name))
         except (Exception, SystemExit):
             continue
         for test in tests:
-            for code in lines(test.examples, known):
-                if code not in seen and "init_printing" not in code:
-                    seen.add(code)
-                    out.append((test.name, code))
-    return out
-
-
-def ask(job):
-    name, code = job
-    return name, code, fuzz.ask_sympy(code)
+            if test.name not in seen:
+                seen.add(test.name)
+                yield test.name, test.examples
 
 
 def area(name):
-    """`core` for `sympy.core.mul.prod`."""
+    """`core` for `sympy.core.mul.prod`, `doc/tutorials` for
+    `doc/src/tutorials/intro-tutorial/calculus.rst`."""
+    if name.startswith("doc/src/"):
+        return "doc/" + name.split("/")[2].removesuffix(".rst").removesuffix(".md")
     return name.split(".")[1]
 
 
@@ -216,17 +332,23 @@ def main(args):
     prefixes = [a for a in args if a != "--update"]
     here = os.getcwd()
     baseline = pathlib.Path(__file__).resolve().parent / "docs_baseline.json"
-    jobs = problems(prefixes or ["sympy"])
+    pages = [p for p in prefixes or ["doc/src/"] if p.startswith("doc/")]
+    modules = [p for p in prefixes or ["sympy"] if not p.startswith("doc/")]
+    found = [*(documentation(pages) if pages else ()), *(docstrings(modules) if modules else ())]
+    jobs = [(n, steps) for n, examples in found if (steps := session(examples))]
     with tempfile.TemporaryDirectory() as scratch:  # (some examples write files)
         os.chdir(scratch)
-        with multiprocessing.Pool(fuzz.JOBS, maxtasksperchild=200) as pool:
-            made = {c: (n, w) for n, c, w in pool.imap(ask, jobs, chunksize=5) if w}
-        missing = fuzz.report(made, len(jobs))
+        made = [m for m in fuzz.alone(ask_session, jobs) if m[2]]
+        count, bad = report_sessions(made)
         os.chdir(here)
+    print(f"{count} statements compared, {sum(bad.values())} not the same")
     if prefixes:
+        for name, n in bad.most_common(40):
+            print(f"{n:6} {name}")
         return
     now = collections.Counter({area(n): 0 for n, _ in jobs})
-    now.update(area(made[c][0]) for c in missing)
+    for name, n in bad.items():
+        now[area(name)] += n
     before = json.loads(baseline.read_text()) if baseline.exists() else {}
     for a, n in sorted(now.items()):
         print(f"{a:20} {n:4} not the same{f' (before: {before[a]})' if a in before else ''}")

@@ -351,20 +351,40 @@ in blocks (`RSYMPY_SUITE_JOBS` sets how many), and an event's limit of 90 s
 is CPU time, so a busy machine changes how long a run takes and not what
 passes.
 
-## The examples in SymPy's docstrings
+## The examples in SymPy's documentation
 
-`./ci.sh docs` asks SymPy and rsympy, both live, every example in SymPy's own
-docstrings (about 11,700; a minute on 4 CPUs) and compares how the answers
-print. `./ci.sh docs sympy.series` takes one package or module.
-`oracle/docs_examples.py` turns each `>>>` line into one expression: what was
-assigned before is put in place, and imports and Python's numbers are handed
-over as names. Each difference is asked again with another hash seed, and is
-left out if SymPy itself changes its answer. `oracle/docs_baseline.json` holds,
-for each package, how many examples are not the same (another answer, or not
-ported yet); these numbers only go down (`./ci.sh docs --update`).
+`./ci.sh docs` runs the `>>>` lines of SymPy's docstrings and of its written
+documentation (tutorials, guides, module pages) in SymPy and rsympy, both live,
+and compares how the answers print: about 28,000 statements, two minutes on 4
+CPUs. `./ci.sh docs sympy.series` takes one package or module, and
+`./ci.sh docs doc/src/tutorials` a directory of the pages, which
+`oracle/docs_examples.py` downloads with SymPy's source.
+
+Each docstring or page is one session, statement by statement
+(`pyrun::Session`): functions, classes, loops, `print` and objects that change
+all count. After a statement that is not ported, what uses the names it would
+have bound counts as not ported too. Each difference is asked again with other
+hash seeds, and is left out if SymPy itself changes its answer.
+`oracle/docs_baseline.json` holds, for each package, how many statements are not
+the same (another answer, or not ported yet); these numbers only go down
+(`./ci.sh docs --update`).
 
 It finds other things than SymPy's tests do: what a function does with
 arguments it is seldom called with, and how unusual objects print.
+
+## Every public name of SymPy
+
+`./ci.sh api` asks SymPy and rsympy, both live, a real call or two for each
+public function, class, method and property of SymPy, also those that no test
+and no example uses. `./ci.sh api sympy.sets --names` lists what is not
+answered alike in one package. The calls are in `oracle/api_calls.json`; one
+that is odd or beside the point may be replaced by hand. A name there without
+a call is one that SymPy could not be made to answer: add a call to the file,
+or an object to `OBJECTS` in `oracle/api.py`, and run `./ci.sh api --find`,
+which looks for the names that have none (up to an hour for all of SymPy).
+`oracle/api_baseline.json` holds how many names of each package are not
+answered alike; these numbers only go down (`./ci.sh api --update`). What only
+makes sense in Python is in `PYTHON_ONLY`, with the reason.
 
 ## Reporting
 

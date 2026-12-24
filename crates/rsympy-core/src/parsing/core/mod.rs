@@ -32,8 +32,6 @@ use super::eval::Args;
 use super::instance::Instance;
 use super::pyobj::Obj;
 
-const VECTORIZE: &str = "sympy.core.multidimensional.vectorize";
-
 pub(crate) const AREA: Area = Area {
     call,
     method,
@@ -54,6 +52,7 @@ pub(crate) const AREA: Area = Area {
             .or_else(|| odd::subscript(o, i))
             .or_else(|| registry::subscript(o, i))
     },
+    call_object: registry::call_object,
     contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
     ..Area::NONE
 };
@@ -160,7 +159,6 @@ pub(super) fn known(path: &str) -> bool {
         sieve::CLASSES,
         small::CLASSES,
         views::CLASSES,
-        &[VECTORIZE],
     ]
     .iter()
     .any(|c| c.contains(&path))

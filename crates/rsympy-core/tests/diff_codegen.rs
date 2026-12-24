@@ -92,7 +92,7 @@ fn dispatch_op(v: &Vector) -> Value {
                 o => panic!("the number {o:?}"),
             };
             let mut bounds = PyDict::new();
-            bounds.insert(symbol("x"), (number(&args[1]), number(&args[2])));
+            bounds.insert(symbol("x"), (args[1].clone(), args[2].clone()));
             let optim = SeriesApprox {
                 bounds,
                 reltol: number(&args[3]),

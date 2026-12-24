@@ -95,6 +95,12 @@ impl CodePrinter {
                 }
             }
             "_print_Relational" => self.print_infix_relational(e),
+            "_print_AugmentedAssignment" => {
+                let (lhs, rhs) = (self.print(e.arg(0)), self.print(e.arg(1)));
+                format!("{lhs} {} {rhs};", crate::codegen::ast::op(e))
+            }
+            "_print_Assignment" => self.print_assignment(e.arg(0), e.arg(1)),
+            "_print_For" => self.print_r_for(e),
             _ => not_ported(format!("RCodePrinter.{name}")),
         }
     }

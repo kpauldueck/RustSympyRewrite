@@ -171,7 +171,7 @@ pub(super) fn attribute(p: &PrinterObj, code: &CodePrinter, name: &str) -> Optio
     let of_c = matches!(language, Some("C" | "C++"));
     match name {
         "standard" if of_c => Some(Obj::str(code.standard())),
-        "_ns" if of_c => Some(Obj::str(code.namespace())),
+        "_ns" if of_c => Some(Obj::str(&code.namespace())),
         "standard" | "_ns" | "headers" | "libraries" | "macros" | "math_macros" if !of_c => {
             missing()
         }

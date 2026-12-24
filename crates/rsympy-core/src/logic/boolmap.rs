@@ -145,10 +145,17 @@ pub fn truth_table(expr: &Expr, variables: &[Expr]) -> Vec<(Vec<i64>, Expr)> {
 /// `(size, number of Nots, count)` of the inner functions with it.
 pub type Finger = ([i64; 4], Vec<(usize, usize, i64)>);
 
+/// The counts of a symbol, and those of inner functions by (size, Nots).
+type Counts = ([i64; 4], PyDict<(usize, usize), i64>);
+
+/// `d[x]`, which raises for the argument of a Not that is no symbol.
+fn count<'a>(d: &'a mut PyDict<Expr, Counts>, x: &Expr) -> &'a mut Counts {
+    d.get_mut(x)
+        .unwrap_or_else(|| raise(ErrorKind::KeyError, x.to_string()))
+}
+
 /// `_finger(eq)`: the symbols of `eq` by fingerprint.
 pub fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
-    // d: the counts, and those of inner functions by (size, Nots)
-    type Counts = ([i64; 4], PyDict<(usize, usize), i64>);
     let mut d: PyDict<Expr, Counts> = eq
         .free_symbols()
         .into_iter()
@@ -156,9 +163,9 @@ pub fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
         .collect();
     for a in eq.args() {
         if a.is_Symbol() {
-            d.get_mut(a).expect("a free symbol").0[0] += 1;
+            count(&mut d, a).0[0] += 1;
         } else if a.cls() == ClassId::Not {
-            d.get_mut(a.arg(0)).expect("a free symbol").0[1] += 1;
+            count(&mut d, a.arg(0)).0[1] += 1;
         } else {
             let nots = a
                 .args()
@@ -168,12 +175,12 @@ pub fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
             let o = (a.args().len(), nots);
             for ai in a.args() {
                 if ai.is_Symbol() {
-                    let v = d.get_mut(ai).expect("a free symbol");
+                    let v = count(&mut d, ai);
                     v.0[2] += 1;
                     let n = v.1.get(&o).copied().unwrap_or(0);
                     v.1.insert(o, n + 1);
                 } else if ai.cls() == ClassId::Not {
-                    d.get_mut(ai.arg(0)).expect("a free symbol").0[3] += 1;
+                    count(&mut d, ai.arg(0)).0[3] += 1;
                 } else {
                     raise(
                         ErrorKind::NotImplementedError,

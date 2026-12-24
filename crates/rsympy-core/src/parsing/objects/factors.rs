@@ -26,6 +26,37 @@ pub(super) fn ours(i: &Instance) -> bool {
     i.is(FACTORS) || i.is(TERM)
 }
 
+/// `Factors.__repr__`.
+fn factors_text(i: &Instance) -> String {
+    let pairs = pairs_of(&i.get("factors")).unwrap_or_default();
+    let pairs = pairs.into_iter().map(|(k, v)| Obj::tuple(vec![k, v]));
+    let items: Vec<String> = dispatch::iterate(&crate::parsing::routes_core::ordered(&Obj::list(
+        pairs.collect(),
+    )))
+    .iter()
+    .map(|kv| match kv {
+        Obj::Tuple(kv) => format!(
+            "{}: {}",
+            super::py_str(&kv[0], false),
+            super::py_str(&kv[1], false)
+        ),
+        _ => unreachable!("made above"),
+    })
+    .collect();
+    format!("Factors({{{}}})", items.join(", "))
+}
+
+/// `str(o)` of a `Factors` or a `Term`.
+pub(super) fn py_str(i: &Instance) -> Option<String> {
+    if i.is(FACTORS) {
+        return Some(factors_text(i));
+    }
+    i.is(TERM).then(|| {
+        let parts = ["coeff", "numer", "denom"].map(|n| super::py_str(&i.get(n), false));
+        format!("Term({})", parts.join(", "))
+    })
+}
+
 fn exponent(o: &Obj) -> Exponent {
     match o {
         Obj::Int(i) => Exponent::Int(i.clone()),
@@ -110,27 +141,6 @@ fn write(f: &Factors) -> Obj {
 
 fn write_pair((a, b): (Factors, Factors)) -> Obj {
     Obj::tuple(vec![write(&a), write(&b)])
-}
-
-/// `Factors.__repr__` and `Term.__repr__`, which are their `str` too.
-pub(super) fn py_str(i: &Instance) -> Option<String> {
-    let str = crate::physics::py::str;
-    if i.is(TERM) {
-        let [coeff, numer, denom] = ["coeff", "numer", "denom"].map(|n| str(&i.get(n)));
-        return Some(format!("Term({coeff}, {numer}, {denom})"));
-    }
-    if !i.is(FACTORS) {
-        return None;
-    }
-    let pairs = pairs_of(&i.get("factors"))?;
-    let pairs = pairs.into_iter().map(|(k, v)| Obj::tuple(vec![k, v]));
-    let pairs = crate::parsing::routes_core::ordered(&Obj::list(pairs.collect()));
-    let item = |p: &Obj| match dispatch::iterate(p).as_slice() {
-        [k, v] => format!("{}: {}", str(k), str(v)),
-        _ => unreachable!("pairs"),
-    };
-    let items: Vec<String> = dispatch::iterate(&pairs).iter().map(item).collect();
-    Some(format!("Factors({{{}}})", items.join(", ")))
 }
 
 /// `Factors(d)` for a dict with Python numbers, which stay in it but for the

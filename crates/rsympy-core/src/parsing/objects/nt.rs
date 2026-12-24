@@ -1292,14 +1292,27 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         "pollard_rho" => {
             let names = ["n", "s", "a", "retries", "seed", "max_steps", "F"];
             let [n, s, a, retries, seed, steps, f] = args.bind(names, 1);
-            if given(f).is_some() {
-                not_ported("pollard_rho with F");
-            }
             let n = whole(n);
             check_seed(&n, 5, [&retries, &seed]);
             let (s, a) = (maybe(s, 2), maybe(a, 1));
             let (retries, seed) = (maybe(retries, 5), maybe(seed, 1234));
             let steps = given(steps).map(|o| whole(Some(o)));
+            if let Some(f) = given(f).filter(Obj::truthy) {
+                let f = |x: &Int| {
+                    as_int(&crate::parsing::eval::call(
+                        &f,
+                        vec![Obj::Int(x.clone())],
+                        vec![],
+                    ))
+                };
+                let starts = ok(with_nt(|c| {
+                    nt::pollard_rho_starts(c, &n, s, size(&retries) as u64, &seed)
+                }));
+                let mut starts = starts.into_iter();
+                return Ok(option(
+                    starts.find_map(|v| nt::pollard_rho_round(&n, v, steps.as_ref(), &f)),
+                ));
+            }
             option(ok(with_nt(|c| {
                 nt::pollard_rho_from(c, &n, (s, a), size(&retries) as u64, &seed, steps.as_ref())
             })))
@@ -1531,6 +1544,19 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, n, m] = args.bind(["a", "n", "m"], 3);
             let (a, n, m) = (residue_of(a, &m), need(n), need(m));
             Obj::Bool(ok(with_nt(|c| residue::is_nthpow_residue(c, &a, &n, &m))))
+        }
+        "_nthroot_mod1" => {
+            let [s, q, p, all] = args.bind(["s", "q", "p", "all_roots"], 4);
+            let [s, q, p] = [s, q, p].map(whole);
+            let roots = ok(with_nt(|c| residue::nthroot_mod1(c, &s, &q, &p)));
+            match flag(all, false) {
+                true => int_list(roots),
+                false => Obj::Int(roots.into_iter().min().expect("a root")),
+            }
+        }
+        "_sqrt_mod_tonelli_shanks" => {
+            let [a, p] = args.bind(["a", "p"], 2).map(whole);
+            Obj::Int(ok(with_nt(|c| residue::sqrt_mod_tonelli_shanks(c, &a, &p))))
         }
         "_nthroot_mod_prime_power" => {
             let [a, n, p, k] = args.bind(["a", "n", "p", "k"], 4).map(whole);

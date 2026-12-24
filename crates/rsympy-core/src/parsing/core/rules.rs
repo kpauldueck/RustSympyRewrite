@@ -17,10 +17,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if target != TRANSFORM {
         return Err(args);
     }
-    let [transform, filter] = args.bind(["transform", "filter"], 2);
+    let [transform, filter] = args.bind(["transform", "filter"], 1);
     let attributes = vec![
         ("_transform", required(transform)),
-        ("_filter", required(filter)),
+        ("_filter", filter.unwrap_or(Obj::None)),
     ];
     Ok(Obj::Inst(Instance::new(TRANSFORM, Obj::None, attributes)))
 }
@@ -33,6 +33,10 @@ fn of(o: &Obj) -> Option<&Rc<Instance>> {
 }
 
 fn apply(t: &Instance, name: &str, x: &Obj) -> Obj {
+    // the filter that is not given: lambda x: True
+    if matches!(t.get(name), Obj::None) {
+        return Obj::Bool(true);
+    }
     eval::call(&t.get(name), vec![x.clone()], vec![])
 }
 

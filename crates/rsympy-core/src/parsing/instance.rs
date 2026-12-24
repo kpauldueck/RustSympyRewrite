@@ -417,6 +417,7 @@ pub fn reset() {
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop((kept, decoded));
     pyrun::class_nodes::reset();
+    pyrun::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
     begin_answer();
@@ -665,6 +666,22 @@ pub fn options_dict(opt: &Options) -> Obj {
     Obj::dict(option_items(opt))
 }
 
+/// Classes that the recordings (`_namespace` in oracle/exprenc.py) write
+/// without their module, although `from sympy import *` does not give them.
+const BARE: [&str; 11] = [
+    "sympy.core.symbol.Str",
+    "sympy.functions.combinatorial.numbers.udivisor_sigma",
+    "sympy.functions.elementary.miscellaneous.IdentityFunction",
+    "sympy.functions.elementary.piecewise.ExprCondPair",
+    "sympy.logic.boolalg.Boolean",
+    "sympy.logic.boolalg.Exclusive",
+    "sympy.logic.boolalg.Xnor",
+    "sympy.sets.fancysets.CartesianComplexRegion",
+    "sympy.sets.fancysets.PolarComplexRegion",
+    "sympy.sets.ordinals.OrdinalOmega",
+    "sympy.sets.setexpr.SetExpr",
+];
+
 pub(crate) fn write(out: &mut String, o: &Obj) {
     match o {
         Obj::None => out.push_str("None"),
@@ -792,6 +809,9 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             // `from sympy import *` has it
             match e.target.rsplit('.').next().and_then(default_global) {
                 Some(g) if e.kind == NsKind::Type && g.target == e.target => out.push_str(g.name),
+                _ if BARE.contains(&e.target) => {
+                    out.push_str(e.target.rsplit('.').next().expect("a name"));
+                }
                 _ => out.push_str(e.target),
             }
         }

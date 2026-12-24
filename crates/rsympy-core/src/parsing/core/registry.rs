@@ -3,10 +3,8 @@
 
 use std::rc::Rc;
 
-use crate::assumptions::cnf::Cnf;
-use crate::assumptions::satask;
 use crate::error::not_ported;
-use crate::parsing::eval::{Args, py_eq, sympify_expr};
+use crate::parsing::eval::{Args, py_eq};
 use crate::parsing::instance::{Inst, Instance};
 use crate::parsing::objects;
 use crate::parsing::pyobj::Obj;
@@ -27,18 +25,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let empty = || objects::facts::default_dict("frozenset", vec![]);
             let attributes = vec![("singlefacts", empty()), ("multifacts", empty())];
             Obj::Inst(Instance::new(REGISTRY, Obj::None, attributes))
-        }
-        "sympy.assumptions.satask.get_relevant_clsfacts" => {
-            let [exprs, facts] = args.bind(["exprs", "relevant_facts"], 1);
-            if facts.is_some_and(|f| !matches!(f, Obj::None)) {
-                not_ported("get_relevant_clsfacts with facts to begin with");
-            }
-            let exprs = dispatch::iterate(&required(exprs));
-            let exprs: Vec<_> = exprs.iter().map(sympify_expr).collect();
-            let mut facts = Cnf::default();
-            let new = satask::relevant_clsfacts(&exprs, &mut facts);
-            let new = Obj::Set(Rc::new(new.into_iter().map(Obj::Expr).collect()));
-            Obj::tuple(vec![new, objects::logic::from_cnf(&facts)])
         }
         _ => return Err(args),
     })
@@ -98,6 +84,21 @@ fn unite(all: &mut Vec<Obj>, more: Vec<Obj>) {
     }
 }
 
+/// `registry(expr)`: the facts that the functions for its class give.
+pub(in crate::parsing) fn call_registry(registry: &Obj, mut args: Args) -> Obj {
+    let e = required(args.bind::<1>(["expr"], 1).into_iter().next().flatten());
+    let class = super::super::eval::getattr(&e, "__class__");
+    let both = subscript(registry, &class).expect("a registry");
+    let both = dispatch::iterate(&both);
+    let call = |h: &Obj| dispatch::call(h, vec![e.clone()], vec![]);
+    let mut found = Vec::new();
+    unite(&mut found, functions(&both[0]).iter().map(call).collect());
+    for h in functions(&both[1]) {
+        unite(&mut found, dispatch::iterate(&call(&h)));
+    }
+    Obj::Set(Rc::new(found))
+}
+
 /// What the functions that `register` and `multiregister` return do.
 pub(crate) fn call_closure(f: &Closure, func: &Obj) -> Option<Obj> {
     if f.module != MODULE {
@@ -115,6 +116,29 @@ pub(crate) fn call_closure(f: &Closure, func: &Obj) -> Option<Obj> {
         }
     }
     Some(func.clone())
+}
+
+/// `registry(expr)`.
+pub(super) fn call_object(o: &Obj, mut args: Args) -> Result<Obj, Args> {
+    let class = match (o, args.pos.as_slice()) {
+        (Obj::Inst(i), [e]) if i.is(REGISTRY) => {
+            let f = dispatch::object("builtins.type", true);
+            dispatch::call(&f, vec![e.clone()], vec![])
+        }
+        _ => return Err(args),
+    };
+    let e = args.bind(["expr"], 1).map(required);
+    let handlers = subscript(o, &class).expect("a registry");
+    let [one, many] = &dispatch::iterate(&handlers)[..] else {
+        unreachable!("a pair")
+    };
+    let call = |h: &Obj| dispatch::call(h, e.to_vec(), vec![]);
+    let mut facts = Vec::new();
+    unite(&mut facts, functions(one).iter().map(call).collect());
+    for h in functions(many) {
+        unite(&mut facts, dispatch::iterate(&call(&h)));
+    }
+    Ok(Obj::Set(Rc::new(facts)))
 }
 
 pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
