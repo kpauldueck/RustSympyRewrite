@@ -121,7 +121,7 @@ fn mpf(v: &[&str]) -> rsympy_mpf::Mpf {
     let n = if v[0] == "1" { -n } else { n };
     rsympy_mpf::from_man_exp(
         &n,
-        v[2].parse().expect("an exponent"),
+        v[2].parse::<i64>().expect("an exponent"),
         100,
         rsympy_mpf::Rnd::Nearest,
     )

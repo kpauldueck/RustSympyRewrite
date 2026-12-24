@@ -280,8 +280,8 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    57,
-    2215
+    58,
+    2217
   ],
   "core/tests/test_expand.py": [
     16,
@@ -476,8 +476,8 @@
     14119
   ],
   "functions/special/tests/test_bessel.py": [
-    30,
-    2618
+    31,
+    2619
   ],
   "functions/special/tests/test_beta_functions.py": [
     3,
@@ -1700,8 +1700,8 @@
     250
   ],
   "printing/pretty/tests/test_pretty.py": [
-    134,
-    2813
+    136,
+    2820
   ],
   "printing/tests/test_c.py": [
     43,
@@ -1756,8 +1756,8 @@
     106
   ],
   "printing/tests/test_latex.py": [
-    158,
-    3537
+    159,
+    3540
   ],
   "printing/tests/test_maple.py": [
     34,
@@ -1812,8 +1812,8 @@
     150
   ],
   "printing/tests/test_str.py": [
-    102,
-    1291
+    103,
+    1295
   ],
   "printing/tests/test_tableform.py": [
     0,
