@@ -3,6 +3,7 @@
 import re
 from functools import wraps
 from sympy import *
+from sympy.combinatorics import Permutation
 from sympy.matrices.expressions.matexpr import MatrixExpr
 from sympy.core.alphabets import greeks
 from sympy.utilities.exceptions import sympy_deprecation_warning
