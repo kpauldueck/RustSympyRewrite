@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use rsympy_core::error::not_ported;
+use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::eval::{Args, sympify_expr, type_name};
@@ -13,7 +13,7 @@ use rsympy_num::Int;
 
 use super::sysode::FuncItem;
 use super::*;
-use crate::deutils::{HintMatch, Hints, Key, MatchDict, expr_arg, optional_expr};
+use crate::deutils::{HintMatch, Hints, Key, MatchDict, equation_arg, expr_arg, optional_expr};
 use crate::ode::single::solver_obj;
 
 /// The items of a list, tuple or set of SymPy objects.
@@ -166,9 +166,12 @@ fn dsolve_route(mut args: Args) -> Obj {
     let ics = given(ics).map(|o| pairs(&o, "ics"));
     if let Some(eqs) = items(&eq) {
         let eqs: Vec<Expr> = eqs.iter().map(sympify_expr).collect();
-        let funcs: Option<Vec<Expr>> = given(func).map(|f| match items(&f) {
-            Some(v) => v.iter().map(sympify_expr).collect(),
-            None => not_ported("dsolve of a system with one function"),
+        let funcs: Option<Vec<Expr>> = given(func).map(|f| match f {
+            Obj::List(v) => v.borrow().iter().map(sympify_expr).collect(),
+            _ => raise(
+                ErrorKind::ValueError,
+                "Input to the funcs should be a list of functions.",
+            ),
         });
         return match dsolve_system_of(&eqs, funcs.as_deref(), ics.as_deref()) {
             SystemSols::List(v) => list(v),
@@ -190,7 +193,7 @@ fn dsolve_route(mut args: Args) -> Obj {
     };
     let simplify = simplify.is_none_or(|o| o.truthy());
     let sol = dsolve_with(
-        &expr_arg(Some(eq), "dsolve"),
+        &equation_arg(Some(eq), "dsolve"),
         optional_expr(func).as_ref(),
         &hint_arg(hint),
         simplify,
@@ -278,7 +281,7 @@ fn classify_route(mut args: Args) -> Obj {
         n: n.map(|o| int(&o, "classify_ode")),
     };
     let hints = classify(
-        &expr_arg(eq, "classify_ode"),
+        &equation_arg(eq, "classify_ode"),
         optional_expr(func).as_ref(),
         as_dict,
         prep,

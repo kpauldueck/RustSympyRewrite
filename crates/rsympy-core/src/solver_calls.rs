@@ -29,7 +29,20 @@ fn solve(eqs: Obj, symbols: &[Expr], kwargs: &[(&str, bool)]) -> Obj {
 
 /// `solve(eqs, *symbols, dict=True)`: each solution's `(symbol, value)`s.
 pub(crate) fn solve_dicts(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr)>> {
-    let found = solve(list(eqs), symbols, &[("dict", true)]);
+    dicts(&solve(list(eqs), symbols, &[("dict", true)]))
+}
+
+/// `solve(eqs, dict=True, exclude=(x,))`
+pub(crate) fn solve_dicts_excluding(eqs: &[Expr], x: &Expr) -> Vec<Vec<(Expr, Expr)>> {
+    let kwargs = vec![
+        ("dict".to_string(), Obj::Bool(true)),
+        ("exclude".to_string(), list(std::slice::from_ref(x))),
+    ];
+    let solve = dispatch::object("sympy.solvers.solvers.solve", false);
+    dicts(&dispatch::call(&solve, vec![list(eqs)], kwargs))
+}
+
+fn dicts(found: &Obj) -> Vec<Vec<(Expr, Expr)>> {
     let pairs = |o: &Obj| match o {
         Obj::Dict(d) => {
             let d = d.borrow();
@@ -39,7 +52,7 @@ pub(crate) fn solve_dicts(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr
         }
         _ => not_ported("solve(dict=True) that gives no dicts"),
     };
-    dispatch::iterate(&found).iter().map(pairs).collect()
+    dispatch::iterate(found).iter().map(pairs).collect()
 }
 
 /// `solve(eqs, *symbols, set=True)[1]`, in any order; every solution must

@@ -455,7 +455,7 @@ impl PolyMatrix {
 
     /// `self.rref()`.
     pub fn rref(&self) -> (PolyMatrix, Vec<usize>) {
-        let (mut m, pivots) = irref(self.domain(), self.ground("rref"));
+        let (mut m, pivots) = irref(self.domain(), self.cols, self.ground("rref"));
         m.resize_with(self.rows, Row::new);
         (self.lift(self.rows, self.cols, m), pivots)
     }
@@ -463,7 +463,7 @@ impl PolyMatrix {
     /// `self.nullspace()`: column vectors.
     pub fn nullspace(&self) -> Vec<PolyMatrix> {
         let k = self.domain();
-        let (m, pivots) = irref(k, self.ground("nullspace"));
+        let (m, pivots) = irref(k, self.cols, self.ground("nullspace"));
         (0..self.cols)
             .filter(|j| !pivots.contains(j))
             .map(|j| {
@@ -512,11 +512,12 @@ fn put(r: &mut Row<PolyElem>, j: usize, e: PolyElem) {
     }
 }
 
-/// `sdm_irref(A)`: the nonzero rows of the reduced row echelon form and the
-/// pivots.
-fn irref(k: &Dom, rows: Vec<Row<El>>) -> (Vec<Row<El>>, Vec<usize>) {
+/// `sdm_irref(A)`, or `ddm_irref(A)` for floating point numbers: the nonzero
+/// rows of the reduced row echelon form and the pivots.
+fn irref(k: &Dom, cols: usize, rows: Vec<Row<El>>) -> (Vec<Row<El>>, Vec<usize>) {
     if k.is_rr() || k.is_cc() {
-        not_ported("PolyMatrix.rref with floating point numbers");
+        let r = crate::polys::solvers::ddm_irref(&rows, cols, k);
+        return (r.rows, r.pivots);
     }
     let lead = |r: &Row<El>| *r.keys().next().expect("a nonzero row");
     let mut rows: Vec<Row<El>> = rows.into_iter().filter(|r| !r.is_empty()).collect();

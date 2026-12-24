@@ -302,9 +302,13 @@ fn solve_one(e: &Expr, symbols: &[Expr], x: &Expr) -> Option<Vec<PyDict<Expr, Ex
     (!found.is_empty()).then_some(found)
 }
 
-/// `solve(eqs, dict=True, exclude=(x,))`: for equations that are linear in
-/// the symbols other than `x`.
+/// `solve(eqs, dict=True, exclude=(x,))`: equations that are linear in the
+/// symbols other than `x` here, the others by the solvers' crate.
 fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
+    let general = || -> Vec<PyDict<Expr, Expr>> {
+        let found = crate::solver_calls::solve_dicts_excluding(eqs, x);
+        found.into_iter().map(|d| d.into_iter().collect()).collect()
+    };
     let excluded = x.free_symbols();
     let mut symbols: Vec<Expr> = Vec::new();
     for e in eqs {
@@ -319,22 +323,22 @@ fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
             let real =
                 |v: &Expr| v.is_extended_real() == Some(true) || v.is_imaginary() == Some(true);
             if free.iter().all(real) && e.as_real_imag().1.is_zero() != Some(true) {
-                not_ported("solve: the real and imaginary parts of an equation");
+                return general();
             }
             let odd = [C::Abs, C::Re, C::Im].map(Pattern::Class);
             if has(e, &odd) || e.has_a(Tag::HyperbolicFunction) {
-                not_ported("solve with Abs, re, im or hyperbolic functions");
+                return general();
             }
             kept.push(e.clone());
         } else if !free.is_empty() {
             // solve leaves out what is not constant and has no unknown
             if crate::simplify::constant::is_constant(e, &[]) != Some(false) {
-                not_ported("solve: is_constant of an equation without unknowns");
+                return general();
             }
         } else if e.is_zero() != Some(true) {
             // a number that is not 0
             if e.is_zero().is_none() {
-                not_ported("solve: a number that may be 0");
+                return general();
             }
             return vec![];
         }
@@ -354,7 +358,7 @@ fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
         p.map_or(true, |p| p.rep.total_degree() > 1)
     };
     if kept.iter().any(nonlinear) {
-        not_ported("solve of an equation that is not linear");
+        return general();
     }
     solve_linear_system(&kept, &symbols)
         .filter(|d| !d.is_empty())
@@ -505,8 +509,11 @@ pub fn heurisch_with(f: &Expr, x: &Expr, o: &HeurischOptions) -> Option<Expr> {
         )
     };
     let (result, choice) = run(false);
-    if choice && run(true).0 != result {
-        not_ported("heurisch: the answer depends on the order of a set");
+    if choice {
+        let other = run(true).0;
+        if other != result && super::set_order::take_reversed("heurisch") {
+            return other;
+        }
     }
     result
 }

@@ -79,7 +79,7 @@ pub fn sdm_irref(rows: Vec<Row>, k: &Dom) -> Rref {
 }
 
 /// `ddm_irref(A)` for rows of `n` columns: over `RR` with partial pivoting.
-fn ddm_irref(rows: &[Row], n: usize, k: &Dom) -> Rref {
+pub(crate) fn ddm_irref(rows: &[Row], n: usize, k: &Dom) -> Rref {
     let partial_pivot = match k {
         Dom::RR(_) => true,
         Dom::CC(_) => crate::error::not_ported("DomainMatrix.rref over CC"),

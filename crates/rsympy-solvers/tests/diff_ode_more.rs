@@ -2,6 +2,9 @@
 //! classify_pde, checkpdesol and the rsolve functions on problems that
 //! SymPy's own tests don't contain.
 //!
+//! By default it asks the quick problems and every fortieth of the others, about
+//! a tenth of the time; `ODE_MORE_ALL=1` asks all.
+//!
 //! `ODE_MORE_DUMP=file` appends each vector's number, time and answer there;
 //! `ODE_MORE_ONLY=text` runs the vectors whose problem contains the text, and
 //! `ODE_MORE_SHARD=i/n` every n-th.
@@ -106,6 +109,7 @@ fn ode_more() {
         (i.parse::<usize>().expect("a number"), n)
     });
     let dump = var("ODE_MORE_DUMP");
+    let all = var("ODE_MORE_ALL").is_some() || only.is_some() || shard.is_some();
     let log = |line: String| {
         if let Some(path) = &dump {
             let mut f = std::fs::File::options()
@@ -117,12 +121,18 @@ fn ode_more() {
         }
     };
     let at = std::cell::Cell::new(0);
-    common::run_waiting("ode_more", if dump.is_some() { 9999 } else { 0 }, |v| {
+    let waiting = match (&dump, all) {
+        (Some(_), _) => usize::MAX - 1,
+        (None, true) => 13,
+        (None, false) => 0,
+    };
+    common::run_waiting("ode_more", waiting, |v| {
         let n = at.replace(at.get() + 1);
         if only
             .as_ref()
             .is_some_and(|t| !v.param_str("text").contains(t.as_str()))
             || shard.is_some_and(|(k, of)| n % of != k)
+            || !(all || n.is_multiple_of(40) || v.params["quick"] == true)
         {
             return v.expected();
         }

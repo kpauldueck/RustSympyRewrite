@@ -21,6 +21,7 @@ use crate::polys::partfrac::Apart;
 use crate::polys::poly::Poly;
 use crate::polys::polyroots::RootsOptions;
 use crate::py::PyDict;
+use crate::solver_calls;
 
 /// `e.as_poly(x)`.
 pub(crate) fn as_poly(e: &Expr, x: &Expr) -> Option<Poly> {
@@ -123,17 +124,17 @@ fn sorted_symbols(eqs: &[Expr]) -> Vec<Expr> {
     symbols
 }
 
-/// `solve(eq, x)` for one Symbol `x`: ported for linear equations with
-/// rational coefficients.
+/// `solve(eq, x)` for one Symbol `x`: linear equations with rational
+/// coefficients here, the others by the solvers' crate.
 pub(crate) fn solve(eq: &Expr, x: &Expr) -> Vec<Expr> {
     let symbols = sorted_symbols(std::slice::from_ref(eq));
     let i = symbols.iter().position(|v| v == x);
     let (Some(i), Some(mut row)) = (i, linear_row(eq, &symbols)) else {
-        not_ported("solve (sympy.solvers)");
+        return solver_calls::solve_one(eq, x);
     };
     let lead = std::mem::replace(&mut row[i], Rational::from(0));
     if lead.is_zero() {
-        not_ported("solve (sympy.solvers)");
+        return solver_calls::solve_one(eq, x);
     }
     for c in &mut row {
         *c = -&c.div(&lead).expect("nonzero");
@@ -145,8 +146,8 @@ pub(crate) fn solve(eq: &Expr, x: &Expr) -> Vec<Expr> {
     }
 }
 
-/// `solve(eqs, dict=True)`: ported for linear equations with rational
-/// coefficients.
+/// `solve(eqs, dict=True)`: linear equations with rational coefficients
+/// here, the others by the solvers' crate.
 pub(crate) fn solve_dict(eqs: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
     let symbols = sorted_symbols(eqs);
     let n = symbols.len();
@@ -155,7 +156,8 @@ pub(crate) fn solve_dict(eqs: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
         // each equation has a symbol
         r.iter().all(|r| r[..n].iter().any(|c| !c.is_zero()))
     }) else {
-        not_ported("solve (sympy.solvers)");
+        let found = solver_calls::solve_dicts(eqs, &[]);
+        return found.into_iter().map(|d| d.into_iter().collect()).collect();
     };
     // the reduced row echelon form, which is unique
     let mut pivots = Vec::new();

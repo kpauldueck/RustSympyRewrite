@@ -9,6 +9,8 @@ use rsympy_num::{Int, Rational};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::polys::poly::Poly;
+use crate::polys::polyroots;
 
 /// The coefficients of a univariate polynomial, constant term first, with
 /// no zero leading coefficient (empty for 0).
@@ -269,12 +271,47 @@ pub struct RootSides {
     pub none_below: bool,
 }
 
+/// The coefficients of a polynomial over `RR`, which `real_roots` makes
+/// exact.
+fn exact_coeffs(d: &Expr, x: &Expr) -> Option<Coeffs> {
+    let p = Poly::with_gens(d, std::slice::from_ref(x));
+    if !p.dom().is_rr() {
+        return None;
+    }
+    let mut v: Vec<Rational> = (p.to_exact().all_coeffs().iter())
+        .map(|c| c.as_rational())
+        .collect::<Option<_>>()?;
+    v.reverse();
+    Some(trim(v))
+}
+
+/// [`root_sides`] over the domains for which `real_roots` raises
+/// `NotImplementedError`, so that the roots are those of `roots(d, x)` with
+/// `r.is_extended_real`.
+fn listed_root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
+    let p = Poly::with_gens(d, std::slice::from_ref(x));
+    let found = polyroots::roots(&p.expr(), &[], &polyroots::RootsOptions::default());
+    // (it knows some polynomials over ZZ[pi])
+    let all = found.iter().map(|(_, k)| *k).sum::<i64>() == p.degree(0).unwrap_or(0);
+    if !all && !p.dom().is_ex() && !p.dom().is_gaussian() {
+        not_ported("real_roots of a polynomial with coefficients that are not rational");
+    }
+    let real: Vec<Expr> = (found.iter().map(|(r, _)| r))
+        .filter(|r| r.is_extended_real() == Some(true))
+        .map(|r| crate::ops::sub(r, x0))
+        .collect();
+    RootSides {
+        none_above: real.iter().all(|r| r.is_nonpositive() == Some(true)),
+        none_below: real.iter().all(|r| r.is_nonnegative() == Some(true)),
+    }
+}
+
 /// For `real_roots(d)`, `d` a nonconstant polynomial in the Symbol `x`:
 /// whether `(r - x0).is_nonpositive` holds for every root `r`, and whether
 /// `(r - x0).is_nonnegative` does.
 pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
-    let Some(p) = coeffs(d, x) else {
-        not_ported("real_roots of a polynomial with coefficients that are not rational");
+    let Some(p) = coeffs(d, x).or_else(|| exact_coeffs(d, x)) else {
+        return listed_root_sides(d, x, x0);
     };
     if p.len() < 2 || !x0.is_Rational() {
         not_ported("real_roots of a constant, or about a point that is not rational");
