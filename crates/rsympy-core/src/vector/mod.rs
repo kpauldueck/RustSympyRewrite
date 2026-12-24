@@ -149,6 +149,9 @@ pub(crate) fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         (C::VectorMul, _) => basisdependent::mul(Family::Vector, args),
         (C::DyadicMul, _) => basisdependent::mul(Family::Dyadic, args),
         (C::VectorZero | C::DyadicZero | C::Del, []) => e.clone(),
+        // A rebuilt one has no name of its own but equals the original, which
+        // SymPy's cache nearly always gives back instead.
+        (C::BaseVector | C::BaseScalar, args) if args == e.args() => e.clone(),
         (C::BaseVector, [i, s]) => vector::base_vector(i, s, None, None),
         (C::BaseScalar, [i, s]) => scalar::base_scalar(i, s, None, None),
         (C::BaseDyadic, [a, b]) => dyadic::base_dyadic(a, b),

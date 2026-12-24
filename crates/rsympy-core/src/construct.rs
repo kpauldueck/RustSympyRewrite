@@ -61,7 +61,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
-        C::ExprCondPair | C::Integral | C::Sum | C::Product if !args.is_empty() => {
+        C::ExprCondPair | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+            if !args.is_empty() =>
+        {
             let c = args[0].is_commutative();
             node_with_commutative(cls, args, c)
         }
@@ -154,7 +156,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             [expr, variables, point] => crate::subs_node::subs_node(expr, variables, point),
             _ => missing_arguments(e),
         },
-        C::Integral | C::Sum | C::Product => match args.split_first() {
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => match args.split_first() {
             Some((f, limits)) => crate::concrete::with_limits(e.cls(), f, limits),
             None => missing_arguments(e),
         },
@@ -199,6 +201,17 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         C::Dimension => units::dimensions::rebuild(args),
         C::DimensionSystem => units::dimensions::rebuild_system(args),
         C::Prefix => units::prefixes::rebuild(args),
+        C::FourierSeries
+        | C::FiniteFormalPowerSeries
+        | C::FormalPowerSeriesProduct
+        | C::FormalPowerSeriesCompose
+        | C::FormalPowerSeriesInverse => raw(e.cls(), args),
+        C::FormalPowerSeries => crate::series::formal::from_args(args),
+        C::FiniteFourierSeries => match args.as_slice() {
+            [f, limits, exprs] => crate::series::fourier::finite_fourier_series(f, limits, exprs),
+            _ => missing_arguments(e),
+        },
+        cls if e.is_a(Tag::SeqBase) => crate::series::sequences::rebuild(cls, &args),
         C::AppliedPredicate | C::AppliedBinaryRelation => {
             crate::assumptions::new_applied(e.cls(), args)
         }
@@ -207,18 +220,22 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         }
         // Basic.__new__(cls, *args)
         C::Basic => raw(C::Basic, args),
-        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
+        C::UnevaluatedExpr | C::SetExpr if args.len() == 1 => raw(e.cls(), args),
         C::Poly | C::PurePoly => {
             // Poly(expr, *gens): the domain is found anew
             let p = crate::polys::poly::Poly::with_gens(&args[0], &args[1..]);
             let pure = e.cls() == C::PurePoly;
             crate::polys::poly::Poly { pure, ..p }.expr()
         }
+        C::GroebnerBasis => crate::polys::groebner::GroebnerBasis::from_args(&args).expr(),
+        C::ComplexRootOf => crate::polys::rootoftools::RootOf::from_args(&args),
+        C::RootSum => crate::polys::rootoftools::RootSum::from_args(&args),
         cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
             .contains(&(cls as u16)) =>
         {
             crate::matrices::expressions::construct(e, args)
         }
+        C::SetExpr if args.len() == 1 => raw(e.cls(), args),
         cls => crate::sets::new(cls, &args)
             .or_else(|| crate::stats::rv::new(cls, &args))
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),

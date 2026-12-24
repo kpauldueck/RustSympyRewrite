@@ -15,6 +15,7 @@ use crate::expr::{Data, Expr};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::py::PyDict;
 
 use super::constructor::construct_domain;
 use super::dmp::{DMP, Value};
@@ -900,6 +901,36 @@ impl Poly {
     pub fn terms_gcd(&self) -> (Monom, Poly) {
         let (j, f) = self.rep.terms_gcd();
         (j, self.per(f))
+    }
+
+    /// `f.one`.
+    pub fn one(&self) -> Poly {
+        self.per(DMP::one(self.rep.lev, self.dom()))
+    }
+
+    /// `f.ground_roots()`: the roots of the linear factors.
+    pub fn ground_roots(&self) -> PyDict<Expr, i64> {
+        if self.gens.len() != 1 {
+            raise(
+                ErrorKind::MultivariatePolynomialError,
+                "Cannot compute ground roots of a multivariate polynomial",
+            );
+        }
+        let mut roots = PyDict::new();
+        for (f, k) in self.factor_list().1 {
+            if f.rep.is_of_degree(1) {
+                let [a, b] = &f.all_coeffs()[..] else {
+                    raise(ErrorKind::ValueError, "not enough values to unpack");
+                };
+                roots.insert(-b / a, k);
+            }
+        }
+        roots
+    }
+
+    /// `f.shift(a)`: `f(x + a)`.
+    pub fn shift(&self, a: &Expr) -> Poly {
+        self.per(self.rep.shift(&convert_expr(self.dom(), a)))
     }
 
     pub fn monic(&self, auto: bool) -> Poly {

@@ -558,6 +558,7 @@ fn state_items(states: &Expr) -> Vec<Expr> {
 pub(crate) fn distribution(p: &Expr, at: Option<&Expr>) -> Expr {
     let time = |k: &Expr| {
         if is_indexed_symbol(k) {
+            crate::ctx::warn_deprecated();
             key(k)
         } else {
             k.clone()
@@ -566,7 +567,10 @@ pub(crate) fn distribution(p: &Expr, at: Option<&Expr>) -> Expr {
     let needed = || at.unwrap_or_else(|| type_error("distribution() misses its argument 'key'"));
     match p.cls() {
         C::BernoulliProcess => match at {
-            None => bernoulli_distribution(p.arg(1), &s::one(), &s::zero()),
+            None => {
+                crate::ctx::warn_deprecated();
+                bernoulli_distribution(p.arg(1), &s::one(), &s::zero())
+            }
             Some(_) => bernoulli_distribution(p.arg(1), p.arg(2), p.arg(3)),
         },
         C::PoissonProcess => raw(
@@ -1424,7 +1428,13 @@ fn substitute_expectation(expr: &Expr, condition: Option<&Expr>, evaluate: bool)
     }
     let space = pspace(&new_expr);
     if let Some(c) = &new_condition {
-        new_expr = given(&new_expr, c);
+        new_expr = match rv::given(&new_expr, Some(c), &Kwargs::default()) {
+            rv::Given::Expr(e) => e,
+            rv::Given::Bool(_) => raise(
+                ErrorKind::AttributeError,
+                "'bool' object has no attribute 'is_Add'",
+            ),
+        };
     }
     if new_expr.is_Add() {
         return add_from(

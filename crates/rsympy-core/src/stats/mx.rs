@@ -14,12 +14,13 @@ use crate::matrices::expressions as mex;
 use crate::matrices::reductions::{ISZERO, SIMPLIFY};
 use crate::matrices::{self, Mat, MatClass, determinant};
 use crate::numbers::s;
-use crate::parsing::matobj;
+use crate::parsing::eval::sympify_expr;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::{dispatch, matobj};
 use crate::polys::poly::Poly;
 use crate::polys::polyroots::{self, RootsOptions};
 use crate::polys::polytools;
-use crate::symbol::{dummy, str_};
+use crate::symbol::dummy;
 use crate::{ops, sets};
 
 fn mat(e: &Expr) -> &Mat {
@@ -98,7 +99,7 @@ pub(crate) fn dense(rows: usize, cols: usize, flat: Vec<Expr>) -> Expr {
 
 /// `MatrixSymbol(name, n, m)`.
 pub(crate) fn matrix_symbol(name: &str, n: &Expr, m: &Expr) -> Expr {
-    mex::matrix_symbol(&str_(name), n, m)
+    mex::matrix_symbol(&crate::symbol::str(name), n, m)
 }
 
 /// `ImmutableMatrix(eye(n))`.
@@ -270,18 +271,22 @@ pub(crate) fn multigamma(x: &Expr, p: &Expr) -> Expr {
 }
 
 /// `a.is_diagonalizable()`.
-pub(crate) fn is_diagonalizable(_a: &Expr) -> bool {
-    not_ported("matrices: is_diagonalizable")
+pub(crate) fn is_diagonalizable(a: &Expr) -> bool {
+    dispatch::method(&Obj::Expr(a.clone()), "is_diagonalizable", vec![], vec![]).truthy()
 }
 
 /// `a.diagonalize()`.
-pub(crate) fn diagonalize(_a: &Expr) -> (Expr, Expr) {
-    not_ported("matrices: diagonalize")
+pub(crate) fn diagonalize(a: &Expr) -> (Expr, Expr) {
+    let pair = dispatch::method(&Obj::Expr(a.clone()), "diagonalize", vec![], vec![]);
+    let pair = dispatch::iterate(&pair);
+    (sympify_expr(&pair[0]), sympify_expr(&pair[1]))
 }
 
 /// `a.eigenvals(multiple=True)`.
-pub(crate) fn eigenvals(_a: &Expr) -> Vec<Expr> {
-    not_ported("matrices: eigenvals")
+pub(crate) fn eigenvals(a: &Expr) -> Vec<Expr> {
+    let multiple = vec![("multiple".to_string(), Obj::Bool(true))];
+    let v = dispatch::method(&Obj::Expr(a.clone()), "eigenvals", vec![], multiple);
+    dispatch::iterate(&v).iter().map(sympify_expr).collect()
 }
 
 /// `M` or `M + M.H`, hermitian; `None` if it is not square.

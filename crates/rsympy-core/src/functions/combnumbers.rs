@@ -827,6 +827,16 @@ fn catalan_gamma(n: &Expr) -> Expr {
     ops::pow(&int(4), n) * gamma(&(n + &half)) / (gamma(&half) * gamma(&(n + 2)))
 }
 
+/// `catalan._eval_rewrite_as_hyper(n)`.
+pub(crate) fn catalan_rewrite_hyper(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let n = &args[0];
+    Some(crate::functions::special::hyper::hyper(
+        &[s::one() - n, -n],
+        &[int(2)],
+        &s::one(),
+    ))
+}
+
 /// `catalan.eval(n)`.
 fn catalan_eval(n: &Expr) -> Option<Expr> {
     if (n.is_Integer() && !n.p().is_negative()) || (yes(n.is_noninteger()) && yes(n.is_negative()))

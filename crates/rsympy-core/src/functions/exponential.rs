@@ -9,6 +9,8 @@
 //! `_eval_refine` and the `AccumBounds`, `SetExpr` and Matrix arguments
 //! are not ported.
 
+mod series;
+
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
@@ -304,11 +306,107 @@ impl Head for ExpHead {
         let (cos, sin) = (cos(&im), sin(&im));
         Some((ops::mul(&exp(&re), &cos), ops::mul(&exp(&re), &sin)))
     }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = |_, n, x, previous| series::exp_taylor_term_after(n, x, previous);
+        nseries = |e, x, n, logx, _| series::exp_nseries(e, x, n, logx);
+        leading_term = series::exp_leading_term;
+    }
 }
 
 /// `coeff in (oo, -oo)`.
 fn is_real_infinity(e: &Expr) -> bool {
     matches!(e.cls(), C::Infinity | C::NegativeInfinity)
+}
+
+/// `Exp1._eval_power_exp_is_pow(arg)`: `E**arg` where `exp` makes powers.
+pub(crate) fn eval_power_exp_is_pow(arg: &Expr) -> Option<Expr> {
+    let (e, i) = (s::exp1(), s::imaginary_unit());
+    if arg.is_cls(C::Infinity) {
+        return Some(s::infinity());
+    } else if arg.is_cls(C::NegativeInfinity) {
+        return Some(s::zero());
+    }
+    if arg.is_cls(C::Log) {
+        return Some(arg.arg(0).clone());
+    }
+    // don't autoexpand Pow or Mul (see the issue 3351):
+    if !arg.is_Add() {
+        let ioo = ops::mul(&i, &s::infinity());
+        if *arg == ioo || *arg == ops::neg(&ioo) {
+            return Some(s::nan());
+        }
+        let coeff = arg.coeff(&ops::mul(&s::pi(), &i), 1, false);
+        if coeff.truthy() {
+            let two = Expr::integer(2);
+            let shifted = ops::add(&coeff, &s::half());
+            if ops::mul(&two, &coeff).is_integer() == Some(true) {
+                if coeff.is_even() == Some(true) {
+                    return Some(s::one());
+                } else if coeff.is_odd() == Some(true) {
+                    return Some(s::negative_one());
+                } else if shifted.is_even() == Some(true) {
+                    return Some(ops::neg(&i));
+                } else if shifted.is_odd() == Some(true) {
+                    return Some(i);
+                }
+            } else if coeff.is_Rational() {
+                let mut ncoeff = ops::rem(&coeff, &two); // restrict to [0, 2pi)
+                if py_gt(&ncoeff, &s::one()) {
+                    // restrict to (-pi, pi]
+                    ncoeff = ops::sub(&ncoeff, &two);
+                }
+                if ncoeff != coeff {
+                    let arg = ops::mul(&ops::mul(&ncoeff, &s::pi()), &i);
+                    return Some(ops::pow(&e, &arg));
+                }
+            }
+        }
+
+        // look for a single log factor
+        let (coeff, terms) = arg.as_coeff_Mul(false);
+
+        // but it can't be multiplied by oo
+        if is_real_infinity(&coeff) {
+            return None;
+        }
+        let mut coeffs = vec![coeff];
+        let mut log_term: Option<Expr> = None;
+        for term in terms.mul_args() {
+            if term.is_cls(C::Log) {
+                if log_term.is_some() {
+                    return None;
+                }
+                log_term = Some(term.arg(0).clone());
+            } else if term.is_comparable() {
+                coeffs.push(term);
+            } else {
+                return None;
+            }
+        }
+        return log_term
+            .filter(Expr::truthy)
+            .map(|l| ops::pow(&l, &mul(coeffs)));
+    }
+    let (mut out, mut add) = (Vec::new(), Vec::new());
+    let mut argchanged = false;
+    for a in arg.args() {
+        if a.is_cls(C::One) {
+            add.push(a.clone());
+            continue;
+        }
+        let newa = ops::pow(&e, a);
+        if newa.is_Pow() && newa.arg(0).is_cls(C::Exp1) {
+            argchanged |= newa.arg(1) != a;
+            add.push(newa.arg(1).clone());
+        } else {
+            out.push(newa);
+        }
+    }
+    (!out.is_empty() || argchanged).then(|| {
+        let rest = crate::power::pow_with(&e, &crate::add::add(add), false);
+        ops::mul(&mul(out), &rest)
+    })
 }
 
 /// `exp.eval(arg)`.
@@ -673,6 +771,12 @@ impl Head for LogHead {
             return Some((log(&sarg_abs).expand(deep, &hints), sarg_arg));
         }
         Some((log(&sarg_abs), sarg_arg))
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = |_, n, x, previous| series::log_taylor_term_after(n, x, previous);
+        nseries = series::log_nseries;
+        leading_term = series::log_leading_term;
     }
 }
 
@@ -1172,6 +1276,11 @@ impl Head for LambertWHead {
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         default_eval_evalf(self, e, prec)
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::lambertw_nseries(e, x, n, logx);
+        leading_term = |e, x, _, _| series::lambertw_leading_term(e, x);
     }
 }
 

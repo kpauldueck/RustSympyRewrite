@@ -62,7 +62,8 @@ pub(crate) fn ensemble(cls: C, sym: &Expr, dim: &Expr) -> Expr {
 fn is_circular(m: &Expr) -> bool {
     matches!(
         m.cls(),
-        C::CircularUnitaryEnsembleModel
+        C::CircularEnsembleModel
+            | C::CircularUnitaryEnsembleModel
             | C::CircularOrthogonalEnsembleModel
             | C::CircularSymplecticEnsembleModel
     )

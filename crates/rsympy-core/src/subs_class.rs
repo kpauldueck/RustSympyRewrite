@@ -340,6 +340,11 @@ fn new_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) -> SubsItem {
     if e.is_cls(C::And) || e.is_cls(C::Or) {
         boolean_class_subs(e, old, new);
     }
+    // exp._eval_subs: `old is S.Exp1 and new.is_Function` makes `old` the class
+    if e.is_cls(C::Exp) && old.is_cls(C::Exp1) {
+        let old = FunctionClass::Defined(C::Exp);
+        return SubsItem::Expr(class_subs(e, &old, &SubsItem::Class(new.clone()), false));
+    }
     match e.method_owner(Method::EvalSubs) {
         "Number" => {
             // if old == -self: return -new

@@ -65,8 +65,9 @@ impl Entity for PlaneClass {
         arbitrary_point(e, Some(parameter), None)
     }
 
-    fn parameter_value(&self, _: &Expr, _: &Expr, _: &Expr) -> Vec<(Expr, Expr)> {
-        not_ported("Plane.parameter_value (needs solve)")
+    fn parameter_value(&self, e: &Expr, other: &Expr, t: &Expr) -> Vec<(Expr, Expr)> {
+        parameter_value(e, other, t, None)
+            .unwrap_or_else(|_| not_ported("Plane.parameter_value that gives the point"))
     }
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Expr {
@@ -318,19 +319,19 @@ fn intersection(e: &Expr, o: &Expr) -> Vec<Expr> {
 /// free symbol.
 fn common_point(e: &Expr, o: &Expr) -> Expr {
     let xyz = dummies();
-    let rows = [e, o]
-        .iter()
-        .map(|p| {
-            let eq = equation(p, &xyz).expand(true, &crate::functions::Hints::default());
-            let mut c = crate::linear::linear_coeffs(&eq, &xyz)
-                .unwrap_or_else(|| not_ported("linsolve: geometry"));
-            c[3] = ops::neg(&c[3]);
-            if !c.iter().all(Expr::is_Rational) {
-                not_ported("linsolve: geometry");
-            }
-            c
-        })
-        .collect();
+    let eqs = [e, o].map(|p| equation(p, &xyz));
+    let row = |eq: &Expr| {
+        let eq = eq.expand(true, &crate::functions::Hints::default());
+        let mut c = crate::linear::linear_coeffs(&eq, &xyz)?;
+        c[3] = ops::neg(&c[3]);
+        c.iter().all(Expr::is_Rational).then_some(c)
+    };
+    let Some(rows) = eqs.iter().map(row).collect() else {
+        let sol = crate::solver_calls::linsolve(&eqs, &xyz).into_iter().next();
+        let sol = sol.unwrap_or_else(|| raise(ErrorKind::IndexError, "list index out of range"));
+        let at_zero = |v: &Expr| xyz.iter().fold(v.clone(), |v, i| v.subs(i, &s::zero()));
+        return point3(&at_zero(&sol[0]), &at_zero(&sol[1]), &at_zero(&sol[2]));
+    };
     let (rows, pivots) = deps::rref(rows);
     let mut v = [s::zero(), s::zero(), s::zero()];
     for (row, &col) in rows.iter().zip(&pivots) {
@@ -480,11 +481,10 @@ pub fn projection(e: &Expr, pt: &Expr) -> Expr {
 }
 
 /// `self.random_point(seed)`.
-pub(crate) fn random_point(e: &Expr, seed: &rsympy_num::Int) -> Expr {
+pub(crate) fn random_point(e: &Expr, rng: &mut rsympy_num::PyRandom) -> Expr {
     use super::util;
-    let mut rng = rsympy_num::PyRandom::new(seed);
     let [x, y, _] = dummies();
-    let v = util::gauss(&mut rng);
+    let v = util::gauss(rng);
     let two = Expr::integer(2);
     let params = |v: f64| ops::sub(&ops::mul(&two, &util::exact(v)), &s::one());
     let items = vec![(x.clone(), params(v[0])), (y.clone(), params(v[1]))];
@@ -511,17 +511,19 @@ pub(crate) fn parameter_value(
     if other == *p1(e) {
         return Err(other);
     }
-    match v {
-        None if u.is_a(Tag::Symbol) => not_ported("Plane.parameter_value (needs solve)"),
+    let sol = match v {
+        None if u.is_a(Tag::Symbol) => {
+            let delta = point::sub(&arbitrary_point(e, Some(u), None), p1(e));
+            let eq = point::sub(&delta, &point::unit(&point::sub(&other, p1(e))));
+            deps::solve_dict(&[eq], std::slice::from_ref(u))
+        }
         Some(v) if u.is_a(Tag::Symbol) && v.is_a(Tag::Symbol) => {
             let pt = arbitrary_point(e, Some(u), Some(v));
             let eq = point::sub(&pt, &other);
-            let sol = deps::solve_dict(&[eq], &[u.clone(), v.clone()]);
-            Ok(sol
-                .into_iter()
-                .next()
-                .unwrap_or_else(|| raise(ErrorKind::ValueError, "Given point is not on Plane")))
+            deps::solve_dict(&[eq], &[u.clone(), v.clone()])
         }
         _ => raise(ErrorKind::ValueError, "expecting 1 or 2 symbols"),
-    }
+    };
+    let sol = sol.into_iter().next();
+    Ok(sol.unwrap_or_else(|| raise(ErrorKind::ValueError, "Given point is not on Plane")))
 }

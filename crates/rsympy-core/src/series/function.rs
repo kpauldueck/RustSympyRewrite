@@ -14,10 +14,10 @@ use crate::symbol::dummy;
 
 use super::expr::{as_leading_term, get_o, getn, order_term, remove_o};
 use super::outside::limit_at_zero;
-use super::protocol::{eval_nseries_to, nseries_to, taylor_term};
+use super::protocol::{eval_nseries as own_nseries, nseries, taylor_term};
 
 /// The end of `range(.., n)`, which takes an int or an Integer.
-pub(super) fn range_stop(n: &Expr) -> i64 {
+pub(crate) fn range_stop(n: &Expr) -> i64 {
     let Some(n) = n.as_int() else {
         raise(
             ErrorKind::TypeError,
@@ -58,20 +58,23 @@ pub(crate) fn eval_nseries(
 ) -> Expr {
     let zero = s::zero();
     let args = slf.args();
-    let args0: Vec<Expr> = args.iter().map(|t| limit_at_zero(t, x)).collect();
+    // (TupleArg.limit and TupleArg.as_leading_term, of hyper's parameters)
+    let each = |t: &Expr, f: &dyn Fn(&Expr) -> Expr| match t.cls() {
+        C::TupleArg => crate::construct::raw(C::TupleArg, t.args().iter().map(f).collect()),
+        _ => f(t),
+    };
+    let limit = |t: &Expr| each(t, &|t| limit_at_zero(t, x));
+    let args0: Vec<Expr> = args.iter().map(limit).collect();
     if args0.iter().any(|t| t.is_finite() == Some(false)) {
         let leading = args.iter().map(|t| as_leading_term(t, x, logx, &zero));
         let leading: Vec<Expr> = leading.collect();
-        let a0: Vec<Expr> = leading.iter().map(|t| limit_at_zero(t, x)).collect();
+        let a0: Vec<Expr> = leading.iter().map(limit).collect();
         let infinite = |t: &Expr| {
             [C::Infinity, C::NegativeInfinity, C::ComplexInfinity, C::NaN]
                 .iter()
                 .any(|c| t.has_cls(*c))
         };
         if a0.iter().any(infinite) {
-            let Some(n) = n.as_int().and_then(|n| n.as_i64()) else {
-                not_ported("_eval_aseries with an n that is no int")
-            };
             return head_of(slf).eval_aseries(slf, n, &args0, x, logx);
         }
         return expand_around_logarithm(slf, x, n, logx, &a0);
@@ -93,7 +96,7 @@ pub(crate) fn eval_nseries(
             // let's try the general algorithm
             return taylor(slf, x, n);
         }
-        return nseries_to(&e1, x, n, logx, &zero);
+        return nseries(&e1, x, n, logx, &zero);
     }
 
     let arg = &args[0];
@@ -115,7 +118,7 @@ pub(crate) fn eval_nseries(
     }
     for i in 0..range_stop(&nterms) {
         let g = taylor_term(slf, i, arg, previous.as_slice());
-        let g = nseries_to(&g, x, n, logx, &zero);
+        let g = nseries(&g, x, n, logx, &zero);
         l.push(g.clone());
         previous = Some(g);
     }
@@ -141,7 +144,7 @@ fn expand_around_logarithm(
         .args()
         .iter()
         .zip(a0)
-        .map(|(t, r0)| ops::sub(&eval_nseries_to(t, x, n, logx, &zero), r0))
+        .map(|(t, r0)| ops::sub(&own_nseries(t, x, n, logx, &zero), r0))
         .collect();
     let p: Vec<Expr> = z.iter().map(|_| dummy(None, &[])).collect();
     let mut last = None;
@@ -163,7 +166,7 @@ fn expand_around_logarithm(
     };
     // (`zi` is the loop variable: the last argument's, as in SymPy)
     let zi = last.expect("an argument");
-    let series = eval_nseries_to(&e1, &v, n, logx, &zero);
+    let series = own_nseries(&e1, &v, n, logx, &zero);
     let Some(o) = get_o(&series) else {
         raise(
             ErrorKind::AttributeError,

@@ -649,6 +649,11 @@ pub fn convert_param(x: &N) -> (N, char) {
     }
 }
 
+/// `ctx.mpf(str(p/q))`: rounded to nearest, unlike a converted rational.
+pub fn nearest(p: &Int, q: &Int) -> N {
+    N::from(ok(from_rational(p, q, ctx::prec(), Rnd::Nearest)))
+}
+
 /// `ctx.sign(x)`.
 pub fn sign(x: &N) -> N {
     N::V(ok(ctx::sign(&x.value())))

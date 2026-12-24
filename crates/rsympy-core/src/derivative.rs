@@ -9,6 +9,7 @@
 //! `ExprWithLimits` in `concrete` and `integrals`, `Order` in `order`.
 
 use crate::basic::{self, _subs, Pattern, SubsArgs, eval_subs as basic_eval_subs, has, xreplace};
+use crate::calculus::finite_diff::apply_finite_diff;
 use crate::compare::{default_sort_key, key_eq, key_lt, ordered, py_sort_by};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
@@ -19,6 +20,7 @@ use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::py::PyDict;
 use crate::symbol::{dummy, dummy_with_index};
+use crate::traversal::{Keys, PreorderTraversal, preorder_traversal};
 
 /// The keyword arguments of `Derivative(expr, *variables, **kwargs)`.
 #[derive(Clone, Copy, Debug)]
@@ -78,7 +80,8 @@ pub fn diff_wrt(e: &Expr) -> bool {
         | C::Idx
         | C::MatrixSymbol
         | C::MatrixElement
-        | C::BaseScalar => true,
+        | C::BaseScalar
+        | C::RandomSymbol => true,
         C::Quantity | C::PhysicalConstant => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
@@ -714,6 +717,10 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
             std::slice::from_ref(v),
             EVALUATED,
         )),
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            Some(r.eval_derivative(v))
+        }
         // self.func(*[a.diff(s) for a in self.args])
         "Add" => Some(e.func(e.args().iter().map(|a| a.diff(v)).collect())),
         "Mul" => {
@@ -750,6 +757,9 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Product" => crate::concrete::product_eval_derivative(e, v),
         "Order" => Some(crate::order::eval_derivative(e, v)),
         "Indexed" => Some(indexed_eval_derivative(e, v)),
+        "FormalPowerSeries" | "FiniteFormalPowerSeries" => {
+            Some(crate::series::formal::eval_derivative(e, v))
+        }
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
     }
@@ -885,12 +895,18 @@ pub fn function_fdiff(e: &Expr, argindex: usize) -> Expr {
 
 /// `hints.get('deep', True)`.
 pub(crate) fn is_deep(hints: &Hints) -> bool {
-    match hints.get("deep") {
+    is_on(hints, "deep")
+}
+
+/// `hints.get(name, True)`.
+pub(crate) fn is_on(hints: &Hints, name: &str) -> bool {
+    match hints.get(name) {
         None => true,
         Some(HintValue::Bool(b)) => *b,
         Some(HintValue::None) => false,
         Some(HintValue::Int(i)) => !i.is_zero(),
         Some(HintValue::Expr(e)) => e.truthy(),
+        Some(HintValue::Str(t)) => !t.is_empty(),
     }
 }
 
@@ -917,19 +933,29 @@ pub fn doit(d: &Expr, hints: &Hints) -> Expr {
     rv
 }
 
-/// `_atomic(e, recursive=True)`: the free Symbols, Derivatives and
-/// Functions in `e`.
-fn atomic_recursive(e: &Expr) -> Vec<Expr> {
+/// `_atomic(e, recursive=recursive)`: the free Symbols, Derivatives and
+/// Functions in `e`; those inside another only when `recursive`.
+pub(crate) fn atomic(e: &Expr, recursive: bool) -> Vec<Expr> {
     let free = e.free_symbols();
-    let mut out: Vec<Expr> = Vec::new();
-    for p in crate::traversal::preorder_traversal(e, crate::traversal::Keys::None) {
-        if (p.is_Symbol() && free.contains(&p) || p.is_cls(C::Derivative) || p.is_a(Tag::Function))
-            && !out.contains(&p)
-        {
-            out.push(p);
+    let mut seen: Vec<Expr> = Vec::new();
+    let mut atoms: Vec<Expr> = Vec::new();
+    let mut pot = preorder_traversal(e, Keys::None);
+    while let Some(p) = Iterator::next(&mut pot) {
+        if seen.contains(&p) {
+            PreorderTraversal::skip(&mut pot);
+            continue;
+        }
+        seen.push(p.clone());
+        if p.is_Symbol() && free.contains(&p) {
+            atoms.push(p);
+        } else if p.is_cls(C::Derivative) || p.is_a(Tag::Function) {
+            if !recursive {
+                PreorderTraversal::skip(&mut pot);
+            }
+            atoms.push(p);
         }
     }
-    out
+    atoms
 }
 
 /// `_atomic(e) == {e}`.
@@ -1078,7 +1104,7 @@ pub(crate) fn subs_args(
         // that is contained in expr, e.g.
         // for Derivative(f(z, g(h(x), y)), y), y cannot be changed to
         // x, h(x), or g(h(x), y)
-        for a in atomic_recursive(&args[0]) {
+        for a in atomic(&args[0], true) {
             if new_vc
                 .iter()
                 .zip(&vc)
@@ -1220,50 +1246,7 @@ pub fn as_finite_difference(
             derivative(&at, &others)
         })
         .collect();
-    // apply_finite_diff(order, points, ys, x0)
-    let delta = finite_diff_weights(order as usize, &points, x0);
-    let n = points.len() - 1;
-    ys.iter().enumerate().fold(s::zero(), |acc, (nu, y)| {
-        ops::add(&acc, &ops::mul(&delta[order as usize][n][nu], y))
-    })
-}
-
-/// `finite_diff_weights(order, x_list, x0)`: `weights[m][n][nu]`.
-pub fn finite_diff_weights(order: usize, x_list: &[Expr], x0: &Expr) -> Vec<Vec<Vec<Expr>>> {
-    let len = x_list.len();
-    let mut delta = vec![vec![vec![s::zero(); len]; len]; order + 1];
-    if len == 0 {
-        raise(ErrorKind::IndexError, "list index out of range");
-    }
-    delta[0][0][0] = s::one();
-    let mut c1 = s::one();
-    // m*delta[m-1][..] is an int 0 for m = 0, whatever delta[-1] is
-    let scaled = |delta: &[Vec<Vec<Expr>>], m: usize, n: usize, nu: usize| {
-        let prev = if m == 0 { order } else { m - 1 };
-        ops::mul(&Expr::integer(m as i64), &delta[prev][n][nu])
-    };
-    for n in 1..len {
-        let mut c2 = s::one();
-        for nu in 0..n {
-            let c3 = ops::sub(&x_list[n], &x_list[nu]);
-            c2 = ops::mul(&c2, &c3);
-            if n <= order {
-                delta[n][n - 1][nu] = s::zero();
-            }
-            for m in 0..=n.min(order) {
-                let a = ops::mul(&ops::sub(&x_list[n], x0), &delta[m][n - 1][nu]);
-                let b = scaled(&delta, m, n - 1, nu);
-                delta[m][n][nu] = ops::div(&ops::sub(&a, &b), &c3);
-            }
-        }
-        for m in 0..=n.min(order) {
-            let a = scaled(&delta, m, n - 1, n - 1);
-            let b = ops::mul(&ops::sub(&x_list[n - 1], x0), &delta[m][n - 1][n - 1]);
-            delta[m][n][n] = ops::mul(&ops::div(&c1, &c2), &ops::sub(&a, &b));
-        }
-        c1 = c2;
-    }
-    delta
+    apply_finite_diff(order as usize, &points, &ys, x0)
 }
 
 /// Python's `sorted(set(v), key=default_sort_key)`.

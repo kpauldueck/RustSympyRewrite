@@ -1166,16 +1166,15 @@ pub(crate) fn direction_ratio(l: &Expr) -> [Expr; 3] {
 }
 
 /// `l.random_point(seed)`.
-pub(crate) fn random_point(l: &Expr, seed: &rsympy_num::Int) -> Expr {
-    let mut rng = rsympy_num::PyRandom::new(seed);
+pub(crate) fn random_point(l: &Expr, rng: &mut rsympy_num::PyRandom) -> Expr {
     let t = symbol::dummy(Some("line_dummy"), &[]);
     let pt = entity::arbitrary_point(l, &t);
     let v = if is_ray(l) {
-        util::gauss(&mut rng)[0].abs()
+        util::gauss(rng)[0].abs()
     } else if is_segment(l) {
         rng.random()
     } else {
-        util::gauss(&mut rng)[0]
+        util::gauss(rng)[0]
     };
     pt.subs(&t, &util::exact(v))
 }

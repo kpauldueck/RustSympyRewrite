@@ -580,10 +580,15 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "Subs" => Some(crate::subs_node::eval_subs(e, old, new)),
         "ExprWithLimits" => Some(crate::concrete::eval_subs(e, old, new)),
         "Order" => crate::order::eval_subs(e, old, new),
+        // if old.has(self.x): return self
+        "FourierSeries" => has(old, &[Pattern::Expr(e.arg(1).arg(0).clone())]).then(|| e.clone()),
+        "FormalPowerSeries" => has(old, &[Pattern::Expr(e.arg(1).clone())]).then(|| e.clone()),
         "Poly" => {
             let p = crate::polys::poly::Poly::of(e).expect("a Poly");
             Some(crate::polys::poly::eval_subs(p, old, new))
         }
+        // don't allow subs to change anything
+        "ComplexRootOf" => Some(e.clone()),
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         "Quantity" => crate::physics::units::quantities::eval_subs(e, old, new),
         _ if e.is_a(Tag::GeometryEntity) => {

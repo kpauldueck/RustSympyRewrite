@@ -60,5 +60,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn regions_match_sympy() {
-    run_partial("regions", 1, dispatch);
+    run_partial("regions", 0, dispatch);
 }

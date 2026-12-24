@@ -1,38 +1,71 @@
-//! `sympy/simplify/sqrtdenest.py`: denests square roots.
+//! `sympy.simplify.sqrtdenest`: denests square roots that contain other
+//! square roots.
 //!
-//! `SqrtdenestStopIteration` is the `Err` of `sqrtdenest_rec`.
+//! | Rust | Python |
+//! |---|---|
+//! | [`sqrtdenest`] | `sqrtdenest(expr, max_iter)` |
+//! | [`is_sqrt`], [`sqrt_depth`], [`is_algebraic`] | the same |
+//! | [`subsets`] | `_subsets` |
+//! | [`sqrt_match`] | `_sqrt_match` |
+//! | [`sqrtdenest_rec`] | `_sqrtdenest_rec` |
+//! | [`sqrt_symbolic_denest`] | `_sqrt_symbolic_denest` |
+//! | [`sqrt_numeric_denest`] | `_sqrt_numeric_denest` |
+//! | [`sqrt_biquadratic_denest`] | the same |
+//! | `sqrtdenest0`, `sqrtdenest1`, `denester`, `sqrt_ratcomb` | `_sqrtdenest0`, ... |
 
 use crate::add::add;
 use crate::compare::{SortKey, default_sort_key, key_lt, sorted_default};
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expand::expand_mul;
+use crate::expand::{expand_mul, mexpand};
 use crate::expr::Expr;
 use crate::exprtools::{py_le, py_lt};
-use crate::functions::misc::root;
+use crate::facts::Fact;
+use crate::functions::{Hints, call};
 use crate::generated::{ClassId as C, Tag};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
-use crate::radsimp::{
-    equals_zero, inverse, mexpand, rad_rationalize, radsimp, split_surds, sqrt, square,
-};
+use crate::radsimp::{rad_rationalize, radsimp, split_surds, sqrt};
 use crate::simptools::count_ops;
 
-struct Stop;
-
-/// `is_sqrt(expr)`: True if expr is a sqrt, otherwise False.
-pub fn is_sqrt(e: &Expr) -> bool {
-    e.is_Pow() && e.arg(1).is_Rational() && ops::abs(e.arg(1)).is_cls(C::Half)
+fn yes(b: Option<bool>) -> bool {
+    b == Some(true)
 }
 
-/// `sqrt_depth(p)`: the maximum depth of any square root argument of p.
+fn int(n: i64) -> Expr {
+    Expr::integer(n)
+}
+
+fn square(e: &Expr) -> Expr {
+    ops::pow(e, &int(2))
+}
+
+/// `radsimp(e)`.
+fn radsimp_default(e: &Expr) -> Expr {
+    radsimp(e, true, 4)
+}
+
+/// `root(e, 4)`.
+fn fourth_root(e: &Expr) -> Expr {
+    crate::functions::misc::root(e, &int(4), &s::zero(), None)
+}
+
+/// `is_sqrt(expr)`: whether `expr` is a power with the exponent 1/2 or -1/2.
+pub fn is_sqrt(expr: &Expr) -> bool {
+    expr.is_Pow() && expr.arg(1).is_Rational() && ops::abs(expr.arg(1)).is_cls(C::Half)
+}
+
+/// `sqrt_depth(p)`: the maximum depth of any square root argument of `p`.
 pub fn sqrt_depth(p: &Expr) -> i64 {
     if p.is_cls(C::ImaginaryUnit) {
         1
     } else if p.is_Atom() {
         0
     } else if p.is_Add() || p.is_Mul() {
-        p.args().iter().map(sqrt_depth).max().unwrap_or(0)
+        let depths = p.args().iter().map(sqrt_depth);
+        depths.max().unwrap_or_else(|| {
+            raise(ErrorKind::ValueError, "max() iterable argument is empty");
+        })
     } else if is_sqrt(p) {
         sqrt_depth(p.arg(0)) + 1
     } else {
@@ -40,236 +73,258 @@ pub fn sqrt_depth(p: &Expr) -> i64 {
     }
 }
 
-/// `is_algebraic(p)`: True if p is comprised of only Rationals or square
-/// roots of Rationals and algebraic operations.
+/// `is_algebraic(p)`: whether `p` is made of only Rationals or square roots
+/// of Rationals and algebraic operations.
 pub fn is_algebraic(p: &Expr) -> bool {
     if p.is_Rational() {
         true
     } else if p.is_Atom() {
         false
-    } else if is_sqrt(p) || (p.is_Pow() && p.arg(1).is_Integer()) {
+    } else if is_sqrt(p) || p.is_Pow() && p.arg(1).is_Integer() {
         is_algebraic(p.arg(0))
+    } else if p.is_Add() || p.is_Mul() {
+        p.args().iter().all(is_algebraic)
     } else {
-        (p.is_Add() || p.is_Mul()) && p.args().iter().all(is_algebraic)
+        false
     }
 }
 
-/// `_subsets(n)`: all possible subsets of the set (0, 1, ..., n-1) except
-/// the empty set, listed in reversed lexicographical order according to
-/// binary representation, so that the case of the fourth root is treated
-/// last.
-pub fn subsets(n: usize) -> Vec<Vec<i64>> {
-    if n <= 1 {
-        return vec![vec![1]];
+/// `_subsets(n)`: all subsets of `(0, 1, ..., n-1)` except the empty set, as
+/// lists of flags, so that the case of the fourth root is treated last.
+pub fn subsets(n: usize) -> Vec<Vec<bool>> {
+    if n == 0 {
+        // _subsets(n - 1) never ends
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
     }
-    let b = subsets(n - 1);
-    let with = |last: i64| {
-        b.iter().map(move |x| {
-            let mut x = x.clone();
-            x.push(last);
-            x
-        })
-    };
-    let mut a: Vec<Vec<i64>> = with(0).collect();
-    let mut alone = vec![0; n - 1];
-    alone.push(1);
-    a.push(alone);
-    a.extend(with(1));
-    a
+    // (bit i of the number is item i)
+    (1..1_u64 << n)
+        .map(|bits| (0..n).map(|i| bits >> i & 1 == 1).collect())
+        .collect()
 }
 
-/// `sqrtdenest(expr, max_iter=max_iter)`: denests sqrts in an expression
-/// that contain other square roots if possible, otherwise returns the expr
-/// unchanged.
-pub fn sqrtdenest(e: &Expr, max_iter: i64) -> Expr {
-    let mut e = expand_mul(e, true);
+/// `sqrtdenest(expr, max_iter)`: denests the square roots in `expr` that
+/// contain other square roots if possible. SymPy's default for `max_iter`
+/// is 3.
+pub fn sqrtdenest(expr: &Expr, max_iter: usize) -> Expr {
+    let mut expr = expand_mul(expr, true);
     for _ in 0..max_iter {
-        let z = denest0(&e);
-        if e == z {
-            return e;
+        let z = sqrtdenest0(&expr);
+        if expr == z {
+            return expr;
         }
-        e = z;
+        expr = z;
     }
-    e
+    expr
 }
 
-fn radsimp_(e: &Expr) -> Expr {
-    radsimp(e, true, 4)
+/// `[a, b, r]`, what [`sqrt_match`] finds.
+#[derive(Clone, Debug)]
+pub struct SqrtMatch {
+    pub a: Expr,
+    pub b: Expr,
+    pub r: Expr,
 }
 
-/// `_sqrt_match(p)`: `[a, b, r]` for p.match(a + b*sqrt(r)) where, in
-/// addition to matching, sqrt(r) also has the maximal sqrt_depth among
-/// addends of p (`None` for the empty list).
-pub fn sqrt_match(p: &Expr) -> Option<[Expr; 3]> {
+/// `_sqrt_match(p)`: `[a, b, r]` for `p.match(a + b*sqrt(r))` where, in
+/// addition to matching, `sqrt(r)` also has then maximal `sqrt_depth` among
+/// addends of `p`; `None` for SymPy's `[]`.
+pub fn sqrt_match(p: &Expr) -> Option<SqrtMatch> {
     let p = mexpand(p);
     if p.is_Number() {
-        return Some([p, s::zero(), s::zero()]);
-    } else if !p.is_Add() {
-        let (b, r) = p.as_coeff_Mul(false);
-        return is_sqrt(&r).then(|| [s::zero(), b, square(&r)]);
+        let (b, r) = (s::zero(), s::zero());
+        return Some(SqrtMatch { a: p, b, r });
     }
+    if !p.is_Add() {
+        let (b, r) = p.as_coeff_Mul(false);
+        return is_sqrt(&r).then(|| SqrtMatch {
+            a: s::zero(),
+            b,
+            r: square(&r),
+        });
+    }
+
     let mut pargs = p.args().to_vec();
     sorted_default(&mut pargs);
-    let positive = |x: &Expr| {
+    let positive_square = |x: &Expr| {
         let sq = square(x);
-        sq.is_Rational() && sq.is_positive() == Some(true)
+        sq.is_Rational() && yes(sq.is_positive())
     };
-    if pargs.iter().all(positive) {
+    if pargs.iter().all(positive_square) {
         let (r, b, a) = split_surds(&p);
-        return Some([a, b, r]);
+        return Some(SqrtMatch { a, b, r });
     }
     // to make the process canonical, the argument is included in the tuple
     // so when the max is selected, it will be the largest arg having a
     // given depth
-    let mut v: Vec<(i64, Expr)> = pargs.iter().map(|x| (sqrt_depth(x), x.clone())).collect();
-    // max(v, key=default_sort_key): the tuples (depth, x, i) have the keys
-    // of their items, in that order
-    let key = |i: usize| {
-        let int = |i: i64| default_sort_key(&Expr::integer(i), None);
-        SortKey::Tuple(vec![
-            int(v[i].0),
-            default_sort_key(&v[i].1, None),
-            int(i as i64),
-        ])
+    let key = |i: usize, x: &Expr| -> SortKey {
+        let item = vec![int(sqrt_depth(x)), x.clone(), int(i as i64)];
+        default_sort_key(&crate::construct::raw(C::Tuple, item), None)
     };
-    let (mut i, mut top) = (0, key(0));
-    for j in 1..v.len() {
-        let k = key(j);
-        if key_lt(&top, &k) {
-            (i, top) = (j, k);
+    let mut largest = 0;
+    let mut largest_key = key(0, &pargs[0]);
+    for (i, x) in pargs.iter().enumerate().skip(1) {
+        let k = key(i, x);
+        if key_lt(&largest_key, &k) {
+            (largest, largest_key) = (i, k);
         }
     }
-    let (depth, mut r) = v.remove(i);
+    // select r
+    let mut r = pargs.remove(largest);
+    let depth = sqrt_depth(&r);
     if depth == 0 {
         return None;
     }
-    // select r
     let mut b = s::one();
     if r.is_Mul() {
         let args = r.args().iter().cloned();
-        let (bv, rv) = args.partition(|x| sqrt_depth(x) < depth);
+        let (bv, rv): (Vec<Expr>, Vec<Expr>) = args.partition(|x| sqrt_depth(x) < depth);
         b = crate::mul::from_args(bv, None);
         r = crate::mul::from_args(rv, None);
     }
     // collect terms containing r
-    let (mut a1, mut b1) = (Vec::new(), vec![b]);
-    for (d, x) in v {
-        if d < depth {
+    let mut a1 = Vec::new();
+    let mut b1 = vec![b];
+    for x in pargs {
+        if sqrt_depth(&x) < depth {
             a1.push(x);
         } else if x == r {
             b1.push(s::one());
+        } else if let Some(i) = x.args().iter().position(|xi| x.is_Mul() && *xi == r) {
+            let mut args = x.args().to_vec();
+            args.remove(i);
+            b1.push(mul(args));
         } else {
-            let at = x.is_Mul().then(|| x.args().iter().position(|y| *y == r));
-            match at.flatten() {
-                Some(i) => {
-                    let mut args = x.args().to_vec();
-                    args.remove(i);
-                    b1.push(mul(args));
-                }
-                None => a1.push(x),
-            }
+            a1.push(x);
         }
     }
-    Some([add(a1), add(b1), square(&r)])
+    Some(SqrtMatch {
+        a: add(a1),
+        b: add(b1),
+        r: square(&r),
+    })
 }
 
-/// `_sqrtdenest0(expr)`: returns expr after denesting its arguments.
-fn denest0(e: &Expr) -> Expr {
-    if is_sqrt(e) {
-        let (n, d) = e.as_numer_denom();
+/// `SqrtdenestStopIteration`: [`sqrtdenest_rec`] found no denesting.
+#[derive(Debug)]
+pub struct StopDenesting;
+
+/// `_sqrtdenest0(expr)`: `expr` after denesting its arguments.
+fn sqrtdenest0(expr: &Expr) -> Expr {
+    if is_sqrt(expr) {
+        let (n, d) = expr.as_numer_denom();
         if !d.is_cls(C::One) {
-            return ops::div(&denest0(&n), &denest0(&d));
+            return ops::div(&sqrtdenest0(&n), &sqrtdenest0(&d));
         }
         // n is a square root
-        let mut e = e.clone();
-        if n.arg(0).is_Add() {
-            let mut args = n.arg(0).args().to_vec();
-            sorted_default(&mut args);
-            if args.len() > 2
-                && args.iter().all(|x| square(x).is_Integer())
-                && let Ok(x) = denest_rec(&n)
-            {
-                return x;
-            }
-            e = sqrt(&mexpand(&add(args.iter().map(denest0).collect())));
+        if !n.is_Pow() {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'base'", n.class_name()),
+            );
         }
-        return denest1(&e, true);
+        if !n.arg(0).is_Add() {
+            return sqrtdenest1(expr, true);
+        }
+        let mut args = n.arg(0).args().to_vec();
+        sorted_default(&mut args);
+        if args.len() > 2
+            && args.iter().all(|x| square(x).is_Integer())
+            && let Ok(z) = sqrtdenest_rec(&n)
+        {
+            return z;
+        }
+        let base = add(args.iter().map(sqrtdenest0).collect());
+        return sqrtdenest1(&sqrt(&mexpand(&base)), true);
     }
-    if e.is_Add() {
+
+    if expr.is_Add() {
         let (cs, args): (Vec<Expr>, Vec<Expr>) =
-            e.args().iter().map(|a| a.as_coeff_Mul(false)).unzip();
+            expr.args().iter().map(|a| a.as_coeff_Mul(false)).unzip();
         if cs.iter().all(Expr::is_Rational) && args.iter().all(is_sqrt) {
-            return ratcomb(cs, args);
+            return sqrt_ratcomb(cs, args);
         }
     }
-    if e.is_a(Tag::Expr) && !e.args().is_empty() {
-        return e.func(e.args().iter().map(denest0).collect());
+
+    if expr.is_a(Tag::Expr) && !expr.args().is_empty() {
+        return expr.func(expr.args().iter().map(sqrtdenest0).collect());
     }
-    e.clone()
+    expr.clone()
 }
 
-/// `d/sqrt(2) + num/(den*sqrt(2))`.
-fn half_sum(d: &Expr, num: &Expr, den: &Expr) -> Expr {
-    let root2 = sqrt(&Expr::integer(2));
-    ops::add(&ops::div(d, &root2), &ops::div(num, &ops::mul(den, &root2)))
+/// `a*sqrt(g), b`, the larger first, for `split_surds(expr)`.
+fn ordered_surds(expr: &Expr) -> (Expr, Expr) {
+    let (g, a, b) = split_surds(expr);
+    let a = ops::mul(&a, &sqrt(&g));
+    if py_lt(&a, &b) { (b, a) } else { (a, b) }
+}
+
+/// `x/sqrt(2) + num/(den*sqrt(2))`.
+fn half_sum(x: &Expr, num: &Expr, den: &Expr) -> Expr {
+    let r2 = sqrt(&int(2));
+    ops::add(&ops::div(x, &r2), &ops::div(num, &ops::mul(den, &r2)))
 }
 
 /// `_sqrtdenest_rec(expr)`: denests the square root of three or more surds.
-fn denest_rec(e: &Expr) -> Result<Expr, Stop> {
-    if !e.is_Pow() {
-        return Ok(sqrtdenest(e, 3));
+///
+/// Algorithm: the radicand is in the extension `Q_m =
+/// Q(sqrt(r_1),..,sqrt(r_k))`; split it as `a + b*sqrt(r_k)`, where `a` and
+/// `b` are on `Q_(m-1) = Q(sqrt(r_1),..,sqrt(r_(k-1)))`; then `a**2 -
+/// b**2*r_k` is on `Q_(m-1)`; denest `sqrt(a**2 - b**2*r_k)` and so on.
+pub fn sqrtdenest_rec(expr: &Expr) -> Result<Expr, StopDenesting> {
+    if !expr.is_Pow() {
+        return Ok(sqrtdenest(expr, 3));
     }
-    let base = e.arg(0);
+    let base = expr.arg(0);
     if py_lt(base, &s::zero()) {
-        let i = sqrt(&s::negative_one());
-        return Ok(ops::mul(&i, &denest_rec(&sqrt(&ops::neg(base)))?));
+        let z = sqrtdenest_rec(&sqrt(&ops::neg(base)))?;
+        return Ok(ops::mul(&sqrt(&s::negative_one()), &z));
     }
-    let split = |e: &Expr| {
-        let (g, a, b) = split_surds(e);
-        let a = ops::mul(&a, &sqrt(&g));
-        if py_lt(&a, &b) { (b, a) } else { (a, b) }
-    };
-    let gap = |a: &Expr, b: &Expr| mexpand(&ops::sub(&square(a), &square(b)));
-    let (a, b) = split(base);
-    let c2 = gap(&a, &b);
+    let (a, b) = ordered_surds(base);
+    let c2 = mexpand(&ops::sub(&square(&a), &square(&b)));
     let c = if c2.args().len() > 2 {
-        let (a1, b1) = split(&c2);
-        let c_1 = denest_rec(&sqrt(&gap(&a1, &b1)))?;
-        let d_1 = denest_rec(&sqrt(&ops::add(&a1, &c_1)))?;
+        let (a1, b1) = ordered_surds(&c2);
+        let c2_1 = mexpand(&ops::sub(&square(&a1), &square(&b1)));
+        let c_1 = sqrtdenest_rec(&sqrt(&c2_1))?;
+        let d_1 = sqrtdenest_rec(&sqrt(&ops::add(&a1, &c_1)))?;
         let (num, den) = rad_rationalize(&b1, &d_1);
         mexpand(&half_sum(&d_1, &num, &den))
     } else {
-        denest1(&sqrt(&c2), true)
+        sqrtdenest1(&sqrt(&c2), true)
     };
+
     if sqrt_depth(&c) > 1 {
-        return Err(Stop);
+        return Err(StopDenesting);
     }
     let ac = ops::add(&a, &c);
-    if ac.args().len() >= e.args().len() && count_ops(&ac) >= count_ops(base) {
-        return Err(Stop);
+    if ac.args().len() >= expr.args().len() && count_ops(&ac) >= count_ops(base) {
+        return Err(StopDenesting);
     }
     let d = sqrtdenest(&sqrt(&ac), 3);
     if sqrt_depth(&d) > 1 {
-        return Err(Stop);
+        return Err(StopDenesting);
     }
     let (num, den) = rad_rationalize(&b, &d);
-    Ok(mexpand(&radsimp_(&half_sum(&d, &num, &den))))
+    Ok(mexpand(&radsimp_default(&half_sum(&d, &num, &den))))
 }
 
-/// `_sqrtdenest1(expr, denester)`: denested expr after denesting with
-/// simpler methods or, that failing, using the denester.
-fn denest1(e: &Expr, denester: bool) -> Expr {
-    if !is_sqrt(e) || e.arg(0).is_Atom() {
-        return e.clone();
+/// `_sqrtdenest1(expr, denester)`: `expr` after denesting with simpler
+/// methods or, that failing, using the denester.
+fn sqrtdenest1(expr: &Expr, use_denester: bool) -> Expr {
+    if !is_sqrt(expr) || expr.arg(0).is_Atom() {
+        return expr.clone();
     }
-    let Some([a, b, r]) = sqrt_match(e.arg(0)) else {
-        return e.clone();
+    let Some(SqrtMatch { a, b, r }) = sqrt_match(expr.arg(0)) else {
+        return expr.clone();
     };
+
     // try a quick numeric denesting
     let d2 = mexpand(&ops::sub(&square(&a), &ops::mul(&square(&b), &r)));
     if d2.is_Rational() {
-        if d2.is_positive() == Some(true) {
-            if let Some(z) = numeric_denest(&a, &b, &r, &d2) {
+        if yes(d2.is_positive()) {
+            if let Some(z) = sqrt_numeric_denest(&a, &b, &r, &d2) {
                 return z;
             }
         } else {
@@ -277,185 +332,219 @@ fn denest1(e: &Expr, denester: bool) -> Expr {
             // sqrtdenest(sqrt(3 + 2*sqrt(3))) =
             // sqrt(2)*3**(1/4)/2 + sqrt(2)*3**(3/4)/2
             let dr2 = mexpand(&ops::mul(&ops::neg(&d2), &r));
-            if sqrt(&dr2).is_Rational() {
-                let br = mexpand(&ops::mul(&b, &r));
-                if let Some(z) = numeric_denest(&br, &a, &r, &dr2) {
-                    return ops::div(&z, &fourth_root(&r));
-                }
+            if sqrt(&dr2).is_Rational()
+                && let Some(z) = sqrt_numeric_denest(&mexpand(&ops::mul(&b, &r)), &a, &r, &dr2)
+            {
+                return ops::div(&z, &fourth_root(&r));
             }
         }
-    } else if let Some(z) = symbolic_denest(&a, &b, &r) {
+    } else if let Some(z) = sqrt_symbolic_denest(&a, &b, &r) {
         return z;
     }
-    if !denester || !is_algebraic(e) {
-        return e.clone();
+
+    if !use_denester || !is_algebraic(expr) {
+        return expr.clone();
     }
-    if let Some(res) = biquadratic_denest(e, &a, &b, &r, &d2) {
+
+    if let Some(res) = sqrt_biquadratic_denest(expr, &a, &b, &r, &d2)
+        && res.truthy()
+    {
         return res;
     }
+
     // now call to the denester
-    let mut av0 = Av0 {
-        pair: Some((a, b.clone())),
-        b: Some(b),
-        r,
-        d2,
+    let mut state = Denester {
+        first: Some(FirstCall { a, b, r, d2 }),
+        failed: false,
+        max_depth_level: sqrt_depth(expr),
     };
-    let (z, _) = denester_(&[radsimp_(&square(e))], &mut av0, 0, sqrt_depth(e));
-    match z {
-        Some(z) if av0.b.is_some() => {
-            if sqrt_depth(&z) == sqrt_depth(e) && count_ops(&z) > count_ops(e) {
-                return e.clone();
-            }
-            z
-        }
-        _ => e.clone(),
+    let found = state.denest(&[radsimp_default(&square(expr))], 0);
+    if state.failed {
+        return expr.clone();
+    }
+    match found {
+        Some((z, _)) if sqrt_depth(&z) != sqrt_depth(expr) || count_ops(&z) <= count_ops(expr) => z,
+        _ => expr.clone(),
     }
 }
 
-fn fourth_root(r: &Expr) -> Expr {
-    root(r, &Expr::integer(4), &s::zero(), None)
-}
-
-/// `_sqrt_symbolic_denest(a, b, r)`: given an expression,
-/// sqrt(a + b*sqrt(b)), returns the denested expression or None.
-fn symbolic_denest(a: &Expr, b: &Expr, r: &Expr) -> Option<Expr> {
-    let [ra, rb, rr] = sqrt_match(r)?;
+/// `_sqrt_symbolic_denest(a, b, r)`: the denested `sqrt(a + b*sqrt(r))`.
+///
+/// If `r = ra + rb*sqrt(rr)`, try replacing `sqrt(rr)` in `a` with `(y**2 -
+/// ra)/rb`, and if the result is a quadratic, `ca*y**2 + cb*y + cc`, and
+/// `(cb + b)**2 - 4*ca*cc` is 0, then `sqrt(a + b*sqrt(r))` can be rewritten
+/// as `sqrt(ca*(sqrt(r) + (cb + b)/(2*ca))**2)`.
+pub fn sqrt_symbolic_denest(a: &Expr, b: &Expr, r: &Expr) -> Option<Expr> {
+    let SqrtMatch {
+        a: ra,
+        b: rb,
+        r: rr,
+    } = sqrt_match(r)?;
     if !rb.truthy() {
         return None;
     }
-    let y = crate::symbol::dummy(Some("y"), &[(crate::facts::Fact::Positive, true)]);
+    let y = crate::symbol::dummy(Some("y"), &[(Fact::Positive, true)]);
     let new = ops::div(&ops::sub(&square(&y), &ra), &rb);
     let newa = a.subs(&sqrt(&rr), &new);
-    let [cc, mut cb, ca] = quadratic(&newa, &y)?;
-    cb = ops::add(&cb, b);
-    let two = Expr::integer(2);
-    let disc = ops::sub(
-        &square(&cb),
-        &ops::mul(&ops::mul(&Expr::integer(4), &ca), &cc),
-    );
-    if !equals_zero(&mexpand(&disc)) {
+    if !newa.free_symbols().contains(&y) {
+        // Poly(newa, y) has the degree 0
         return None;
     }
-    if ![&ca, &cb, &cc].iter().all(|c| plain_coefficient(c)) {
-        not_ported("_sqrt_symbolic_denest: Poly coefficients in the domain EX");
+    let [mut ca, mut cb, cc] = quadratic_coeffs(&newa, &y)?;
+    let four_ac = ops::mul(&ops::mul(&int(4), &ca), &cc);
+    if !equals_zero(&mexpand(&ops::sub(&square(&ops::add(&cb, b)), &four_ac))) {
+        return None;
     }
-    let shift = ops::add(&sqrt(r), &ops::div(&cb, &ops::mul(&two, &ca)));
-    let mut z = sqrt(&ops::mul(&ca, &square(&shift)));
+    if !(is_monomial(&ca) && is_monomial(&cb)) {
+        // (the domain of the Poly decides the form of the coefficients)
+        [ca, cb, _] = crate::polyhooks::poly_all_coeffs(&newa, &y)?
+            .try_into()
+            .ok()?;
+    }
+    let cb = ops::add(&cb, b);
+    let sum = ops::add(&sqrt(r), &ops::div(&cb, &ops::mul(&int(2), &ca)));
+    let z = sqrt(&ops::mul(&ca, &square(&sum)));
     if z.is_number() {
-        let (c, p) = z.as_content_primitive(false, true);
-        z = mexpand(&crate::mul::from_args(vec![c, p], None));
+        let (content, primitive) = z.as_content_primitive(false, true);
+        return Some(mexpand(&crate::mul::from_args(
+            vec![content, primitive],
+            None,
+        )));
     }
     Some(z)
 }
 
-/// `Poly(e, y).all_coeffs()` reversed, if the degree is 2; `None` for
-/// another degree or a `PolynomialError`.
-fn quadratic(e: &Expr, y: &Expr) -> Option<[Expr; 3]> {
-    let mut coeffs: Vec<Vec<Expr>> = Vec::new();
-    for term in mexpand(e).add_args() {
-        let (mut n, mut rest) = (0, Vec::new());
-        for f in term.mul_args() {
-            if f == *y {
-                n += 1;
-            } else if f.is_Pow() && f.arg(0) == y {
-                // (y > 0, so y**-1 would make 1/y a generator: an error)
-                n += f
-                    .arg(1)
-                    .p()
-                    .as_i64()
-                    .filter(|n| *n > 0 && f.arg(1).is_Integer())? as usize;
-            } else if crate::basic::has(&f, &[crate::basic::Pattern::Expr(y.clone())]) {
+/// The coefficients of `e` as a quadratic polynomial in `y`, highest power
+/// first, equal to the ones of `Poly(e, y)` but not always in the same form.
+/// `None` when `e` has another degree or is no polynomial.
+fn quadratic_coeffs(e: &Expr, y: &Expr) -> Option<[Expr; 3]> {
+    if !yes(e.is_commutative()) {
+        return None;
+    }
+    let mut coeffs: [Vec<Expr>; 3] = Default::default();
+    for term in e.expand(true, &Hints::default()).add_args() {
+        let mut degree = 0;
+        let mut factors = Vec::new();
+        for factor in term.mul_args() {
+            if factor == *y {
+                degree += 1;
+            } else if factor.is_Pow() && factor.arg(0) == y {
+                // (a negative or symbolic power is no polynomial)
+                let n = factor.arg(1).as_int()?;
+                degree += usize::try_from(n.as_i64()?).ok()?;
+            } else if factor.free_symbols().contains(y) {
                 return None;
             } else {
-                rest.push(f);
+                factors.push(factor);
             }
         }
-        while coeffs.len() <= n {
-            coeffs.push(Vec::new());
+        if degree > 2 {
+            return None;
         }
-        coeffs[n].push(mul(rest));
+        coeffs[2 - degree].push(mul(factors));
     }
-    let mut coeffs: Vec<Expr> = coeffs.into_iter().map(add).collect();
-    while coeffs.last().is_some_and(|c| c.is_zero() == Some(true)) {
-        coeffs.pop();
-    }
-    if coeffs.len() > 3 && coeffs[2..].iter().any(|c| !c.is_Rational()) {
-        not_ported("_sqrt_symbolic_denest: a Poly of higher degree with symbolic coefficients");
-    }
-    coeffs.try_into().ok()
+    let coeffs = coeffs.map(add);
+    (!coeffs[0].is_cls(C::Zero)).then_some(coeffs)
 }
 
-/// A polynomial in symbols over the rationals, which `Poly` gives back
-/// expanded.
-fn plain_coefficient(c: &Expr) -> bool {
-    let power = |f: &Expr| {
-        f.is_Rational()
-            || f.is_Symbol()
-            || (f.is_Pow()
-                && f.arg(0).is_Symbol()
-                && f.arg(1).is_Integer()
-                && f.arg(1).is_positive() == Some(true))
-    };
-    c.add_args().iter().all(|t| t.mul_args().iter().all(power))
+/// Whether `e` is a Rational times positive powers of symbols and function
+/// values: such a coefficient has the same form in every domain of `Poly`.
+fn is_monomial(e: &Expr) -> bool {
+    e.mul_args().iter().all(|factor| {
+        let base = match factor.args() {
+            [b, n] if factor.is_Pow() && n.is_Integer() && yes(n.is_positive()) => b,
+            _ => factor,
+        };
+        base.is_Rational() || base.is_Symbol() || base.is_Function()
+    })
 }
 
-/// `_sqrt_numeric_denest(a, b, r, d2)`: denest $\sqrt{a + b\sqrt{r}}$,
-/// with $d^2 = a^2 - b^2 r > 0$; if it cannot be denested, return `None`.
-pub fn numeric_denest(a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Expr> {
+/// Whether `e.equals(0)` is True, for an expanded `e`. SymPy would have to
+/// simplify a nonzero `e` to 0 to say so; one value that is clearly not 0,
+/// at some integers for the free symbols, rules that out.
+fn equals_zero(e: &Expr) -> bool {
+    if e.is_Atom() {
+        return e.is_cls(C::Zero);
+    }
+    let free = e.free_symbols();
+    let small = Expr::rational(1, 1_000_000_000);
+    for start in 0..3 {
+        let point = |(i, x): (usize, &Expr)| (x.clone(), int(start * 7 + 2 + 3 * i as i64));
+        let args = free.iter().enumerate().map(point).collect();
+        let value = crate::basic::subs(e, crate::basic::SubsArgs::Sequence(args), false);
+        let size = crate::evalf::evalf(&ops::abs(&value), 30);
+        if size.is_Number() && size.is_finite() == Some(true) && py_lt(&small, &size) {
+            return false;
+        }
+    }
+    not_ported("sqrtdenest: Expr.equals(0) (needs simplify)")
+}
+
+/// `_sqrt_numeric_denest(a, b, r, d2)`: denests `sqrt(a + b*sqrt(r))` with
+/// `d2 = a**2 - b**2*r > 0`.
+pub fn sqrt_numeric_denest(a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Expr> {
     let d = sqrt(d2);
     let sum = ops::add(a, &d);
     // sqrt_depth(res) <= sqrt_depth(s) + 1
     // sqrt_depth(expr) = sqrt_depth(r) + 2
     // there is denesting if sqrt_depth(s) + 1 < sqrt_depth(r) + 2
     // if s**2 is Number there is a fourth root
-    if !(sqrt_depth(&sum) < sqrt_depth(r) + 1 || square(&sum).is_Rational()) {
+    if sqrt_depth(&sum) > sqrt_depth(r) && !square(&sum).is_Rational() {
         return None;
     }
-    let sign = |x: &Expr| crate::functions::call(C::Sign, vec![x.clone()]);
-    let (mut s1, mut s2) = (sign(&sum), sign(b));
-    if s1 == s2 && s1 == s::negative_one() {
+    let mut s1 = call(C::Sign, vec![sum]);
+    let mut s2 = call(C::Sign, vec![b.clone()]);
+    if s1.is_cls(C::NegativeOne) && s2.is_cls(C::NegativeOne) {
         (s1, s2) = (s::one(), s::one());
     }
-    let res = ops::add(
-        &ops::mul(&s1, &sqrt(&ops::add(a, &d))),
-        &ops::mul(&s2, &sqrt(&ops::sub(a, &d))),
-    );
-    let two = Expr::integer(2);
-    let res = ops::div(&ops::mul(&res, &sqrt(&two)), &two);
-    Some(res.expand(true, &crate::functions::Hints::default()))
+    let plus = ops::mul(&s1, &sqrt(&ops::add(a, &d)));
+    let minus = ops::mul(&s2, &sqrt(&ops::sub(a, &d)));
+    let res = ops::mul(&ops::add(&plus, &minus), &sqrt(&int(2)));
+    Some(ops::div(&res, &int(2)).expand(true, &Hints::default()))
 }
 
-/// `sqrt_biquadratic_denest(expr, a, b, r, d2)`: denest
-/// expr = sqrt(a + b*sqrt(r)) where a, b, r are linear combinations of
-/// square roots of positive rationals on the rationals (SQRR) and r > 0,
-/// b != 0, d2 = a**2 - b**2*r > 0.
-fn biquadratic_denest(e: &Expr, a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Expr> {
-    if py_le(r, &s::zero()) || py_lt(d2, &s::zero()) || !b.truthy() || sqrt_depth(e.arg(0)) < 2 {
+/// `sqrt_biquadratic_denest(expr, a, b, r, d2)`: denests `expr = sqrt(a +
+/// b*sqrt(r))` where `a, b, r` are linear combinations of square roots of
+/// positive rationals on the rationals (SQRR) and `r > 0`, `b != 0`, `d2 =
+/// a**2 - b**2*r > 0`.
+///
+/// It searches for a solution `A` of type SQRR of the biquadratic equation
+/// `4*A**4 - 4*a*A**2 + b**2*r = 0`, which are `sqrt(a/2 +/- sqd/2)` with
+/// `sqd = sqrt(a**2 - b**2*r)`. Then with `B = b/2*A`, `expr**2 = (A +
+/// B*sqrt(r))**2`.
+pub fn sqrt_biquadratic_denest(
+    expr: &Expr,
+    a: &Expr,
+    b: &Expr,
+    r: &Expr,
+    d2: &Expr,
+) -> Option<Expr> {
+    let zero = s::zero();
+    if py_le(r, &zero) || py_lt(d2, &zero) || !b.truthy() || sqrt_depth(expr.arg(0)) < 2 {
         return None;
     }
-    for x in [a, b, r] {
-        for y in x.args() {
-            let y2 = square(y);
-            if !y2.is_Integer() || y2.is_positive() != Some(true) {
-                return None;
-            }
+    for y in [a, b, r].into_iter().flat_map(|x| x.args()) {
+        let y2 = square(y);
+        if !y2.is_Integer() || !yes(y2.is_positive()) {
+            return None;
         }
     }
-    let sqd = mexpand(&sqrtdenest(&sqrt(&radsimp_(d2)), 3));
+    let sqd = mexpand(&sqrtdenest(&sqrt(&radsimp_default(d2)), 3));
     if sqrt_depth(&sqd) > 1 {
         return None;
     }
-    let two = Expr::integer(2);
-    let (half_a, half_d) = (ops::div(a, &two), ops::div(&sqd, &two));
+    let two = int(2);
+    let (half_a, half_sqd) = (ops::div(a, &two), ops::div(&sqd, &two));
     // look for a solution A with depth 1
-    for x in [ops::add(&half_a, &half_d), ops::sub(&half_a, &half_d)] {
-        let big = sqrtdenest(&sqrt(&x), 3);
-        if sqrt_depth(&big) > 1 {
+    for x in [ops::add(&half_a, &half_sqd), ops::sub(&half_a, &half_sqd)] {
+        let big_a = sqrtdenest(&sqrt(&x), 3);
+        if sqrt_depth(&big_a) > 1 {
             continue;
         }
-        let (bn, bd) = rad_rationalize(b, &mexpand(&ops::mul(&two, &big)));
-        let mut z = ops::add(&big, &ops::mul(&ops::div(&bn, &bd), &sqrt(r)));
-        if py_lt(&z, &s::zero()) {
+        let (bn, bd) = rad_rationalize(b, &mexpand(&ops::mul(&two, &big_a)));
+        let big_b = ops::div(&bn, &bd);
+        let mut z = ops::add(&big_a, &ops::mul(&big_b, &sqrt(r)));
+        if py_lt(&z, &zero) {
             z = ops::neg(&z);
         }
         return Some(mexpand(&z));
@@ -463,171 +552,173 @@ fn biquadratic_denest(e: &Expr, a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Opti
     None
 }
 
-/// The list `av0 = [a, b, r, d2]` that `_denester` changes in place.
-struct Av0 {
-    /// `av0[:2]`, until `av0[0]` is set to None
-    pair: Option<(Expr, Expr)>,
-    /// `av0[1]`
-    b: Option<Expr>,
+/// `av0` before the first pass through [`Denester::denest`] uses it up.
+struct FirstCall {
+    a: Expr,
+    b: Expr,
     r: Expr,
     d2: Expr,
 }
 
-/// `_denester(nested, av0, h, max_depth_level)`: denests a list of
-/// expressions that contain nested square roots (Borodin, Fagin,
-/// Hopcroft, Tompa).
-fn denester_(
-    nested: &[Expr],
-    av0: &mut Av0,
-    h: i64,
+/// The state that the calls of `_denester` share.
+struct Denester {
+    /// `av0`; `None` after `av0[0] = None`.
+    first: Option<FirstCall>,
+    /// `av0[1] is None`: the denesting failed for good.
+    failed: bool,
     max_depth_level: i64,
-) -> (Option<Expr>, Option<Vec<i64>>) {
-    if h > max_depth_level || av0.b.is_none() {
-        return (None, None);
+}
+
+impl Denester {
+    fn fail<T>(&mut self) -> Option<T> {
+        self.failed = true;
+        None
     }
-    let n = nested.len();
-    let product = |f: &[i64]| {
-        mul((0..n.min(f.len()))
-            .filter(|i| f[*i] != 0)
-            .map(|i| nested[i].clone())
-            .collect())
-    };
-    // the radicand from the previous invocation
-    let previous = || (Some(sqrt(&nested[n - 1])), Some(vec![0; n]));
-    if av0.pair.is_none() && nested.iter().all(Expr::is_Number) {
-        // no arguments are nested
-        for f in subsets(n) {
-            // test subset 'f' of nested
-            let mut p = mexpand(&product(&f));
-            if f.iter().filter(|x| **x == 1).count() > 1 && f[f.len() - 1] != 0 {
-                p = ops::neg(&p);
-            }
-            let sqp = sqrt(&p);
-            if sqp.is_Rational() {
-                return (Some(sqp), Some(f)); // got a perfect square so return its square root.
-            }
+
+    /// `_denester(nested, av0, h, max_depth_level)`: denests a list of
+    /// expressions that contain nested square roots. `None` is SymPy's
+    /// `(None, None)`.
+    ///
+    /// It is assumed that all of the elements of `nested` share the same
+    /// bottom-level radicand. When evaluating all of the arguments in
+    /// parallel, the bottom-level radicand only needs to be denested once:
+    /// calling this with x arguments results in a recursive invocation with
+    /// x+1 arguments.
+    fn denest(&mut self, nested: &[Expr], h: i64) -> Option<(Expr, Vec<bool>)> {
+        if h > self.max_depth_level || self.failed {
+            return None;
         }
-        // Otherwise, return the radicand from the previous invocation.
-        return previous();
-    }
-    let fail = |av0: &mut Av0| {
-        av0.b = None;
-        (None, None)
-    };
-    let (values, nested2, big_r);
-    if let Some(pair) = av0.pair.take() {
-        big_r = av0.r.clone();
-        nested2 = vec![av0.d2.clone(), big_r.clone()];
-        values = vec![pair];
-    } else {
-        let matches: Vec<[Expr; 3]> = nested.iter().filter_map(sqrt_match).collect();
-        let mut found: Option<Expr> = None;
-        for v in &matches {
-            // Since if b=0, r is not defined
-            if v[2].truthy() {
-                match &found {
-                    Some(r) if *r != v[2] => return fail(av0),
-                    Some(_) => {}
-                    None => found = Some(v[2].clone()),
+        let last = nested.last().expect("an argument");
+        // the radicand from the previous invocation
+        let unchanged = || Some((sqrt(last), vec![false; nested.len()]));
+        let selected = |f: &[bool]| {
+            let chosen = nested.iter().zip(f).filter(|(_, f)| **f);
+            mul(chosen.map(|(n, _)| n.clone()).collect())
+        };
+
+        let (values, r, nested2);
+        if let Some(FirstCall { a, b, r: r0, d2 }) = self.first.take() {
+            nested2 = vec![d2, r0.clone()];
+            values = vec![(a, b)];
+            r = r0;
+        } else if nested.iter().all(Expr::is_Number) {
+            // no arguments are nested
+            for f in subsets(nested.len()) {
+                // test subset 'f' of nested
+                let mut p = mexpand(&selected(&f));
+                if f.iter().filter(|fi| **fi).count() > 1 && f[f.len() - 1] {
+                    p = ops::neg(&p);
+                }
+                let sqp = sqrt(&p);
+                if sqp.is_Rational() {
+                    return Some((sqp, f)); // got a perfect square so return its square root.
                 }
             }
+            return unchanged();
+        } else {
+            let found: Vec<SqrtMatch> = nested.iter().filter_map(sqrt_match).collect();
+            let mut common: Option<Expr> = None;
+            for v in &found {
+                // Since if b=0, r is not defined
+                if v.r.truthy() {
+                    match &common {
+                        Some(r) if *r != v.r => return self.fail(),
+                        Some(_) => {}
+                        None => common = Some(v.r.clone()),
+                    }
+                }
+            }
+            let Some(common) = common else {
+                return unchanged();
+            };
+            r = common;
+            values = found.into_iter().map(|v| (v.a, v.b)).collect();
+            nested2 = values
+                .iter()
+                .map(|(a, b)| {
+                    let br = mexpand(&ops::mul(&r, &square(b)));
+                    ops::sub(&mexpand(&square(a)), &br)
+                })
+                .chain([r.clone()])
+                .collect();
         }
-        let Some(r) = found else {
-            return previous();
+
+        let (d, f) = self.denest(&nested2, h + 1)?;
+        let flag = |i: usize| {
+            f.get(i)
+                .copied()
+                .unwrap_or_else(|| raise(ErrorKind::IndexError, "list index out of range"))
         };
-        let part = |v: &[Expr; 3]| {
-            ops::sub(
-                &mexpand(&square(&v[0])),
-                &mexpand(&ops::mul(&r, &square(&v[1]))),
-            )
+        let n = nested.len();
+        if !(0..n).any(flag) {
+            let (a, b) = values.last().expect("a value");
+            let z = sqrt(&ops::add(a, &mexpand(&ops::mul(b, &d))));
+            return Some((z, f));
+        }
+        let Some(SqrtMatch { mut a, mut b, .. }) = sqrt_match(&selected(&f[..n])) else {
+            raise(ErrorKind::IndexError, "list index out of range");
         };
-        let mut list: Vec<Expr> = matches.iter().map(part).collect();
-        list.push(r.clone());
-        nested2 = list;
-        big_r = r;
-        values = matches.into_iter().map(|[a, b, _]| (a, b)).collect();
-    }
-    let (d, f) = denester_(&nested2, av0, h + 1, max_depth_level);
-    let (Some(d), Some(f)) = (d, f) else {
-        return (None, None);
-    };
-    let index = || -> ! { raise(ErrorKind::IndexError, "list index out of range") };
-    if f.len() < n {
-        index();
-    }
-    if f[..n].iter().all(|x| *x == 0) {
-        let v = &values[values.len() - 1];
-        let x = ops::add(&v.0, &mexpand(&ops::mul(&v.1, &d)));
-        return (Some(sqrt(&x)), Some(f));
-    }
-    let Some([mut v0, mut v1, _]) = sqrt_match(&product(&f)) else {
-        index();
-    };
-    if f.iter().position(|x| *x == 1).is_some_and(|i| i + 1 < n) && f[n - 1] != 0 {
-        v0 = ops::neg(&v0);
-        v1 = ops::neg(&v1);
-    }
-    if f.len() <= n {
-        index();
-    }
-    let root2 = sqrt(&Expr::integer(2));
-    if f[n] == 0 {
-        // Solution denests with square roots
-        let vad = mexpand(&ops::add(&v0, &d));
-        if py_le(&vad, &s::zero()) {
-            // return the radicand from the previous invocation.
-            return previous();
+        let first = f.iter().position(|fi| *fi);
+        if first.is_some_and(|i| i + 1 < n) && flag(n - 1) {
+            a = ops::neg(&a);
+            b = ops::neg(&b);
         }
-        let limit = sqrt_depth(&big_r) + 1;
-        if !(sqrt_depth(&vad) <= limit || square(&vad).is_Number()) {
-            return fail(av0);
+        let r2 = sqrt(&int(2));
+        if !flag(n) {
+            // Solution denests with square roots
+            let vad = mexpand(&ops::add(&a, &d));
+            if py_le(&vad, &s::zero()) {
+                return unchanged();
+            }
+            let depth = sqrt_depth(&r) + 1;
+            if !(sqrt_depth(&vad) <= depth || square(&vad).is_Number()) {
+                return self.fail();
+            }
+            let sqvad = sqrtdenest1(&sqrt(&vad), false);
+            if sqrt_depth(&sqvad) > depth {
+                return self.fail();
+            }
+            let sqvad1 = radsimp_default(&ops::div(&s::one(), &sqvad));
+            let second = ops::mul(&ops::mul(&b, &sqrt(&r)), &sqvad1);
+            let res = ops::add(&ops::div(&sqvad, &r2), &ops::div(&second, &r2));
+            Some((mexpand(&res), f))
+        } else {
+            // Solution requires a fourth root
+            let s2 = ops::add(&mexpand(&ops::mul(&b, &r)), &d);
+            if py_le(&s2, &s::zero()) {
+                return unchanged();
+            }
+            let fr = fourth_root(&mexpand(&r));
+            let sq = sqrt(&s2);
+            let first = ops::div(&sq, &ops::mul(&r2, &fr));
+            let second = ops::div(&ops::mul(&a, &fr), &ops::mul(&r2, &sq));
+            Some((mexpand(&ops::add(&first, &second)), f))
         }
-        let sqvad = denest1(&sqrt(&vad), false);
-        if sqrt_depth(&sqvad) > limit {
-            return fail(av0);
-        }
-        let sqvad1 = radsimp_(&inverse(&sqvad));
-        let second = ops::mul(&ops::mul(&v1, &sqrt(&big_r)), &sqvad1);
-        let res = ops::add(&ops::div(&sqvad, &root2), &ops::div(&second, &root2));
-        (Some(mexpand(&res)), Some(f))
-    } else {
-        // Solution requires a fourth root
-        let s2 = ops::add(&mexpand(&ops::mul(&v1, &big_r)), &d);
-        if py_le(&s2, &s::zero()) {
-            return previous();
-        }
-        let (fr, x) = (fourth_root(&mexpand(&big_r)), sqrt(&s2));
-        let res = ops::add(
-            &ops::div(&x, &ops::mul(&root2, &fr)),
-            &ops::div(&ops::mul(&v0, &fr), &ops::mul(&root2, &x)),
-        );
-        (Some(mexpand(&res)), Some(f))
     }
 }
 
-/// `_sqrt_ratcomb(cs, args)`: denest rational combinations of radicals,
-/// based on section 5 of (Borodin, Fagin, Hopcroft, Tompa).
-fn ratcomb(mut cs: Vec<Expr>, mut args: Vec<Expr>) -> Expr {
-    loop {
-        // check if there exists a pair of sqrt that can be denested
-        let pairs = (0..args.len()).flat_map(|i| (i + 1..args.len()).map(move |j| (i, j)));
-        let mut found = None;
-        for (i, j) in pairs {
-            let p = sqrt(&mexpand(&ops::mul(args[i].arg(0), args[j].arg(0))));
-            let x = sqrtdenest(&p, 3);
-            if x != p {
-                found = Some((x, i, j));
-                break;
+/// `_sqrt_ratcomb(cs, args)`: denests the rational combination `sum(c*arg)`
+/// of radicals.
+fn sqrt_ratcomb(mut cs: Vec<Expr>, mut args: Vec<Expr>) -> Expr {
+    // check if there exists a pair of sqrt that can be denested
+    let find = |a: &[Expr]| {
+        for i in 0..a.len() {
+            for j in i + 1..a.len() {
+                let p = sqrt(&mexpand(&ops::mul(a[i].arg(0), a[j].arg(0))));
+                let z = sqrtdenest(&p, 3);
+                if z != p {
+                    return Some((z, i, j));
+                }
             }
         }
-        let Some((x, i, j)) = found else {
-            let terms = cs.iter().zip(&args).map(|(c, a)| ops::mul(c, a));
-            return add(terms.collect());
-        };
-        let c2 = cs.remove(j);
-        args.remove(j);
+        None
+    };
+    while let Some((z, i1, i2)) = find(&args) {
+        let c2 = cs.remove(i2);
+        args.remove(i2);
         // replace a2 by s/a1
-        let c = ops::div(&ops::mul(&c2, &x), args[i].arg(0));
-        cs[i] = ops::add(&cs[i], &radsimp_(&c));
+        let c = ops::div(&ops::mul(&c2, &z), args[i1].arg(0));
+        cs[i1] = ops::add(&cs[i1], &radsimp_default(&c));
     }
+    add(cs.iter().zip(&args).map(|(c, a)| ops::mul(c, a)).collect())
 }

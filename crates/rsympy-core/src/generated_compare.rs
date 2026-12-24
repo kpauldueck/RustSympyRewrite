@@ -585,6 +585,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Function",
     },
+    // Frac
+    CompareInfo {
+        class_key: (4, 10000, "frac"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
     // Factorial
     CompareInfo {
         class_key: (4, 10000, "factorial"),
@@ -1927,6 +1938,182 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_Dict",
     },
+    // EmptySequence
+    CompareInfo {
+        class_key: (5, 0, "EmptySequence"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_EmptySequence",
+    },
+    // SeqExpr
+    CompareInfo {
+        class_key: (5, 0, "SeqExpr"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // SeqPer
+    CompareInfo {
+        class_key: (5, 0, "SeqPer"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // SeqFormula
+    CompareInfo {
+        class_key: (5, 0, "SeqFormula"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // RecursiveSeq
+    CompareInfo {
+        class_key: (5, 0, "RecursiveSeq"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // SeqExprOp
+    CompareInfo {
+        class_key: (5, 0, "SeqExprOp"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // SeqAdd
+    CompareInfo {
+        class_key: (5, 0, "SeqAdd"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // SeqMul
+    CompareInfo {
+        class_key: (5, 0, "SeqMul"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // FourierSeries
+    CompareInfo {
+        class_key: (5, 0, "FourierSeries"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // FiniteFourierSeries
+    CompareInfo {
+        class_key: (5, 0, "FiniteFourierSeries"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // FormalPowerSeries
+    CompareInfo {
+        class_key: (5, 0, "FormalPowerSeries"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // FiniteFormalPowerSeries
+    CompareInfo {
+        class_key: (5, 0, "FiniteFormalPowerSeries"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // FormalPowerSeriesProduct
+    CompareInfo {
+        class_key: (5, 0, "FormalPowerSeriesProduct"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // FormalPowerSeriesCompose
+    CompareInfo {
+        class_key: (5, 0, "FormalPowerSeriesCompose"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // FormalPowerSeriesInverse
+    CompareInfo {
+        class_key: (5, 0, "FormalPowerSeriesInverse"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // Coeff
+    CompareInfo {
+        class_key: (4, 10000, "Coeff"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
     // Basic
     CompareInfo {
         class_key: (5, 0, "Basic"),
@@ -2675,17 +2862,6 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_UnevaluatedExpr",
     },
-    // Frac
-    CompareInfo {
-        class_key: (4, 10000, "frac"),
-        sort_key: "Expr.sort_key",
-        hashable_content: "Expr._hashable_content",
-        compare: "Basic.compare",
-        sorted_args: "Basic._sorted_args",
-        as_ordered_factors: "Expr.as_ordered_factors",
-        as_ordered_terms: "Expr.as_ordered_terms",
-        str_print: "_print_Function",
-    },
     // UdivisorSigma
     CompareInfo {
         class_key: (4, 10000, "udivisor_sigma"),
@@ -3250,6 +3426,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // Marcumq
     CompareInfo {
         class_key: (4, 10000, "marcumq"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // Multigamma
+    CompareInfo {
+        class_key: (4, 10000, "multigamma"),
         sort_key: "Expr.sort_key",
         hashable_content: "Expr._hashable_content",
         compare: "Basic.compare",
@@ -4094,6 +4281,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_ElementwiseApplyFunction",
     },
+    // GeometryEntity
+    CompareInfo {
+        class_key: (5, 0, "GeometryEntity"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
     // Curve
     CompareInfo {
         class_key: (5, 0, "Curve"),
@@ -4313,6 +4511,182 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_factors: "",
         as_ordered_terms: "",
         str_print: "_print_Basic",
+    },
+    // HyperFunction
+    CompareInfo {
+        class_key: (5, 0, "Hyper_Function"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Hyper_Function._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // GFunction
+    CompareInfo {
+        class_key: (5, 0, "G_Function"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "G_Function._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // Rf
+    CompareInfo {
+        class_key: (4, 10000, "_rf"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // LaplaceTransform
+    CompareInfo {
+        class_key: (4, 0, "LaplaceTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // InverseLaplaceTransform
+    CompareInfo {
+        class_key: (4, 0, "InverseLaplaceTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // MellinTransform
+    CompareInfo {
+        class_key: (4, 0, "MellinTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // InverseMellinTransform
+    CompareInfo {
+        class_key: (4, 0, "InverseMellinTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // FourierTransform
+    CompareInfo {
+        class_key: (4, 0, "FourierTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // InverseFourierTransform
+    CompareInfo {
+        class_key: (4, 0, "InverseFourierTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // SineTransform
+    CompareInfo {
+        class_key: (4, 0, "SineTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // InverseSineTransform
+    CompareInfo {
+        class_key: (4, 0, "InverseSineTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // CosineTransform
+    CompareInfo {
+        class_key: (4, 0, "CosineTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // InverseCosineTransform
+    CompareInfo {
+        class_key: (4, 0, "InverseCosineTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // HankelTransform
+    CompareInfo {
+        class_key: (4, 0, "HankelTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // InverseHankelTransform
+    CompareInfo {
+        class_key: (4, 0, "InverseHankelTransform"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // NonElementaryIntegral
+    CompareInfo {
+        class_key: (5, 0, "NonElementaryIntegral"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Integral",
     },
     // CharacteristicCurveFunction
     CompareInfo {
@@ -6404,6 +6778,39 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Function",
     },
+    // GroebnerBasis
+    CompareInfo {
+        class_key: (5, 0, "GroebnerBasis"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_GroebnerBasis",
+    },
+    // ComplexRootOf
+    CompareInfo {
+        class_key: (5, 0, "ComplexRootOf"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "ComplexRootOf._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_ComplexRootOf",
+    },
+    // RootSum
+    CompareInfo {
+        class_key: (5, 0, "RootSum"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "RootSum._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_RootSum",
+    },
     // CompoundPSpace
     CompareInfo {
         class_key: (5, 0, "CompoundPSpace"),
@@ -7650,6 +8057,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // GaussianSymplecticEnsembleModel
     CompareInfo {
         class_key: (5, 0, "GaussianSymplecticEnsembleModel"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // CircularEnsembleModel
+    CompareInfo {
+        class_key: (5, 0, "CircularEnsembleModel"),
         sort_key: "Basic.sort_key",
         hashable_content: "Basic._hashable_content",
         compare: "Basic.compare",

@@ -649,8 +649,12 @@ pub(crate) fn single_compute_expectation(
         return expr.clone();
     }
     let expr = to_symbols(expr, rvs);
-    // (a PoleError of the series is part of what deps leaves unported)
-    expectation(ps.arg(1), &expr, value.arg(0), evaluate, kwargs)
+    let x = value.arg(0);
+    let of_distribution = || expectation(ps.arg(1), &expr, x, evaluate, kwargs);
+    catch_kind(ErrorKind::PoleError, of_distribution).unwrap_or_else(|| {
+        let weighted = v(&expr) * pspace_pdf(ps);
+        integral(&weighted, &[x, &rv::domain_set(&rv::domain(ps))], kwargs)
+    })
 }
 
 /// `SingleContinuousPSpace.compute_density(expr)`.

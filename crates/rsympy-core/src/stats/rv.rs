@@ -1207,10 +1207,11 @@ pub(crate) fn given(expr: &Expr, condition: Option<&Expr>, kwargs: &Kwargs) -> G
         let mut sums: Option<Expr> = None;
         for res in sets::iter::list(&results) {
             let temp = expr.subs(rv, &res);
-            if temp == s::true_() {
+            // (Python's `==`: 1 is True, and 0 is False)
+            if crate::logic::boolalg::eq_py_bool(&temp, true) {
                 return Given::Bool(true);
             }
-            if temp != s::false_() {
+            if !crate::logic::boolalg::eq_py_bool(&temp, false) {
                 let zero = sums.as_ref().is_none_or(|v| *v == s::zero());
                 sums = Some(match sums {
                     _ if zero && expr.is_Relational() => temp,

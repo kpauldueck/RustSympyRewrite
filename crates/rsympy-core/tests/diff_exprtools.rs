@@ -47,6 +47,7 @@ fn exponent_value(x: &Exponent) -> Value {
     match x {
         Exponent::Int(i) => Value::Int(i.clone()),
         Exponent::Expr(e) => Value::Expr(e.clone()),
+        Exponent::Float(_) => unreachable!("no case has a float exponent"),
     }
 }
 
@@ -353,10 +354,10 @@ fn canon_renumbers_dummies() {
 
 #[test]
 fn exprtools_matches_sympy() {
-    run_partial("exprtools", 1, dispatch);
+    run_partial("exprtools", 0, dispatch);
 }
 
 #[test]
 fn exprtools_review_matches_sympy() {
-    run_partial("exprtools_review", 3, dispatch);
+    run_partial("exprtools_review", 0, dispatch);
 }

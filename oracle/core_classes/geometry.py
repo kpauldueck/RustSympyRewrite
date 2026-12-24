@@ -10,6 +10,7 @@ from sympy.geometry import point
 from sympy.geometry import polygon
 
 CLASSES = [
+    ("GeometryEntity", entity.GeometryEntity),
     ("Curve", curve.Curve),
     ("Ellipse", ellipse.Ellipse),
     ("Circle", ellipse.Circle),

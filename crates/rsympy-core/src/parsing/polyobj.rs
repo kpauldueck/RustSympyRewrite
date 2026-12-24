@@ -1371,6 +1371,23 @@ pub(super) fn contains(container: &Obj, item: &Obj) -> bool {
             El::Poly(p) => p.d.contains_key(&monom(item)),
             _ => type_error("this element is not iterable"),
         },
+        // Options is a dict of what was given and what follows from it
+        Obj::Options(o) => {
+            let Obj::Str(name) = item else { return false };
+            match &**name {
+                "expand" => o.expand.is_some(),
+                "wrt" => o.wrt.is_some(),
+                "sort" => o.sort.is_some(),
+                "order" => o.order.is_some(),
+                "field" => o.field.is_some(),
+                "greedy" => o.greedy.is_some(),
+                "composite" => o.composite.is_some(),
+                "domain" => o.domain.is_some(),
+                "auto" => o.auto.is_some(),
+                "polys" => o.polys.is_some(),
+                _ => not_ported("this key of Options"),
+            }
+        }
         o => type_error(format!(
             "argument of type '{}' is not iterable",
             eval::type_name(o)

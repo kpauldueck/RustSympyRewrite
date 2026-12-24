@@ -1169,6 +1169,16 @@ pub(crate) static STATS_CLASSES: &[StatsClass] = &[
         properties: &[],
     },
     StatsClass {
+        cls: C::CircularEnsembleModel,
+        argnames: &[],
+        new: "RandomMatrixEnsembleModel",
+        is_finite: None,
+        is_continuous: None,
+        is_discrete: None,
+        is_product_domain: None,
+        properties: &[],
+    },
+    StatsClass {
         cls: C::CircularUnitaryEnsembleModel,
         argnames: &[],
         new: "RandomMatrixEnsembleModel",

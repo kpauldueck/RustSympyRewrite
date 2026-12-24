@@ -122,6 +122,15 @@ pub(crate) trait Entity: Sync {
     }
 }
 
+/// `GeometryEntity` itself.
+struct BaseClass;
+
+impl Entity for BaseClass {
+    fn rebuild(&self, e: &Expr, args: Vec<Expr>) -> Expr {
+        crate::construct::raw(e.cls(), args)
+    }
+}
+
 /// The methods of `type(e)`.
 pub(crate) fn class(e: &Expr) -> &'static dyn Entity {
     match e.cls() {
@@ -132,6 +141,7 @@ pub(crate) fn class(e: &Expr) -> &'static dyn Entity {
         C::Polygon | C::RegularPolygon | C::Triangle => &polygon::PolygonClass,
         C::Parabola => &parabola::ParabolaClass,
         C::Curve => &curve::CurveClass,
+        C::GeometryEntity => &BaseClass,
         _ => raise(
             ErrorKind::AttributeError,
             format!("'{}' object is no GeometryEntity", e.class_name()),

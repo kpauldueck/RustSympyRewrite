@@ -38,6 +38,9 @@ pub enum ErrorKind {
     /// `UnicodeDecodeError` (a `ValueError` subclass, through `UnicodeError`).
     UnicodeDecodeError,
     SympifyError,
+    /// `sympy.integrals.meijerint._CoeffExpValueError` (a `ValueError`
+    /// subclass).
+    CoeffExpValueError,
     PrecisionExhausted,
     /// `InconsistentAssumptions` (a `ValueError` subclass in SymPy).
     InconsistentAssumptions,
@@ -128,14 +131,42 @@ pub enum ErrorKind {
     NonInvertibleMatrixError,
     /// `NonPositiveDefiniteMatrixError` (a `ValueError` and `MatrixError`).
     NonPositiveDefiniteMatrixError,
+    /// `sympy.solvers.ode.single.ODEMatchError` (a `NotImplementedError`
+    /// subclass).
+    ODEMatchError,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
+    /// `sympy.solvers.ode.systems.ODENonlinearError` (a `NonlinearError`
+    /// subclass).
+    ODENonlinearError,
+    /// `sympy.solvers.ode.systems.ODEOrderError` (a `ValueError` subclass).
+    ODEOrderError,
+    /// `sympy.solvers.polysys.SolveFailed`.
+    SolveFailed,
+    /// `sympy.solvers.simplex.UnboundedLPError`.
+    UnboundedLPError,
+    /// `sympy.solvers.simplex.InfeasibleLPError`.
+    InfeasibleLPError,
+    /// `sympy.integrals.transforms.IntegralTransformError` (a
+    /// `NotImplementedError` subclass).
+    IntegralTransformError,
+    /// `sympy.integrals.transforms.MellinTransformStripError` (a
+    /// `ValueError` subclass).
+    MellinTransformStripError,
+    /// `sympy.integrals.risch.NonElementaryIntegralException`, a plain
+    /// `Exception` subclass.
+    NonElementaryIntegralException,
+    // sympy.holonomic.holonomicerrors
+    NotPowerSeriesError,
+    NotHolonomicError,
+    SingularityError,
+    NotHyperSeriesError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
     /// `sympy.geometry.exceptions.GeometryError` (a `ValueError` subclass).
     GeometryError,
     /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
     Undecidable,
-    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
-    NonlinearError,
     NotPortedYet,
 }
 
@@ -158,6 +189,7 @@ impl ErrorKind {
             ErrorKind::TokenError => "TokenError",
             ErrorKind::UnicodeDecodeError => "UnicodeDecodeError",
             ErrorKind::SympifyError => "SympifyError",
+            ErrorKind::CoeffExpValueError => "_CoeffExpValueError",
             ErrorKind::PrecisionExhausted => "PrecisionExhausted",
             ErrorKind::InconsistentAssumptions => "InconsistentAssumptions",
             ErrorKind::ComplexResult => "ComplexResult",
@@ -220,10 +252,23 @@ impl ErrorKind {
             ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
+            ErrorKind::ODEMatchError => "ODEMatchError",
+            ErrorKind::NonlinearError => "NonlinearError",
+            ErrorKind::ODENonlinearError => "ODENonlinearError",
+            ErrorKind::ODEOrderError => "ODEOrderError",
+            ErrorKind::SolveFailed => "SolveFailed",
+            ErrorKind::UnboundedLPError => "UnboundedLPError",
+            ErrorKind::InfeasibleLPError => "InfeasibleLPError",
+            ErrorKind::IntegralTransformError => "IntegralTransformError",
+            ErrorKind::MellinTransformStripError => "MellinTransformStripError",
+            ErrorKind::NonElementaryIntegralException => "NonElementaryIntegralException",
+            ErrorKind::NotPowerSeriesError => "NotPowerSeriesError",
+            ErrorKind::NotHolonomicError => "NotHolonomicError",
+            ErrorKind::SingularityError => "SingularityError",
+            ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::PoleError => "PoleError",
             ErrorKind::GeometryError => "GeometryError",
             ErrorKind::Undecidable => "Undecidable",
-            ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -240,6 +285,7 @@ impl ErrorKind {
                     | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
+                    | (ErrorKind::CoeffExpValueError, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
                     | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)
                     | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
@@ -252,6 +298,10 @@ impl ErrorKind {
                     | (ErrorKind::Undecidable, ErrorKind::ValueError)
                     | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
+                    | (ErrorKind::ODENonlinearError, ErrorKind::ValueError)
+                    | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
+                    | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
                     | (
                         ErrorKind::PrintMethodNotImplementedError,
                         ErrorKind::NotImplementedError
@@ -268,6 +318,11 @@ impl ErrorKind {
                         ErrorKind::ValueError | ErrorKind::MatrixError
                     )
                     | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
+                    | (
+                        ErrorKind::IntegralTransformError,
+                        ErrorKind::NotImplementedError
+                    )
+                    | (ErrorKind::MellinTransformStripError, ErrorKind::ValueError)
             )
     }
 }
@@ -354,6 +409,7 @@ pub fn raise_ctx(e: rsympy_mpf::ctx::CtxError) -> ! {
         X::Type(_) => ErrorKind::TypeError,
         X::Attribute(_) => ErrorKind::AttributeError,
         X::NotImplemented(_) => ErrorKind::NotImplementedError,
+        X::Assertion(_) => ErrorKind::AssertionError,
         X::Recursion => ErrorKind::RecursionError,
         X::NoConvergence(_) => ErrorKind::NoConvergence,
         X::NotPorted(_) => ErrorKind::NotPortedYet,
@@ -448,10 +504,12 @@ fn install_quiet_hook() {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
             let p = info.payload();
-            if !p.is::<SympyError>()
-                && !p.is::<rsympy_mpf::ExponentRange>()
-                && !p.is::<rsympy_poly::error::PolyError>()
-            {
+            let quiet = p.is::<SympyError>()
+                || p.is::<rsympy_mpf::ExponentRange>()
+                || p.is::<rsympy_poly::error::PolyError>();
+            // RSYMPY_TRACE=1 (with RUST_BACKTRACE=1) shows where each error
+            // is raised.
+            if !quiet || std::env::var_os("RSYMPY_TRACE").is_some() {
                 previous(info);
             }
         }));

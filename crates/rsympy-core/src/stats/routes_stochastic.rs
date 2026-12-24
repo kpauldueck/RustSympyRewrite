@@ -150,6 +150,9 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             | "absorbing_probabilites"
             | "fixed_row_vector" => {
                 nothing(&mut args);
+                if name == "absorbing_probabilites" {
+                    crate::ctx::warn_deprecated();
+                }
                 return Ok(expr(match name {
                     "is_regular" => st::is_regular(p),
                     "is_ergodic" => st::is_ergodic(p),

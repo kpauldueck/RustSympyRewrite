@@ -27,34 +27,7 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
         pos: 0,
         unmade: Vec::new(),
     };
-    let name = p.ident();
-    p.pos = 0;
-    let o = match name.as_str() {
-        "PolyRing_" => Obj::Ring(p.ring("PolyRing_")),
-        "FracField_" => Obj::Field(p.ring("FracField_")),
-        "DMP_" => {
-            p.ident();
-            p.expect(b'(');
-            let rep = p.nested();
-            p.expect(b',');
-            let dom = p.domain();
-            p.expect(b',');
-            let lev = p.int().as_usize().unwrap_or_else(|| p.fail("lev"));
-            p.expect(b')');
-            Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
-        }
-        "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
-        | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" | "ANP_" => {
-            let (d, e) = p.elem();
-            if name == "ANP_" {
-                not_ported("an ANP outside its field");
-            }
-            Obj::Elem(Rc::new((d, e)))
-        }
-        "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_" | "PolyDomain_"
-        | "FracDomain_" | "AlgField_" => Obj::Domain(p.domain()),
-        _ => return None,
-    };
+    let o = p.poly_object()?;
     p.skip_ws();
     if p.pos != p.src.len() {
         p.fail("trailing text");
@@ -84,6 +57,41 @@ fn own(k: &Dom, c: El) -> El {
 }
 
 impl Parser<'_> {
+    /// A polynomial object at this place, or `None` if there is another
+    /// thing.
+    pub(super) fn poly_object(&mut self) -> Option<Obj> {
+        let start = self.pos;
+        let name = self.ident();
+        self.pos = start;
+        let o = match name.as_str() {
+            "PolyRing_" => Obj::Ring(self.ring("PolyRing_")),
+            "FracField_" => Obj::Field(self.ring("FracField_")),
+            "DMP_" => {
+                self.ident();
+                self.expect(b'(');
+                let rep = self.nested();
+                self.expect(b',');
+                let dom = self.domain();
+                self.expect(b',');
+                let lev = self.int().as_usize().unwrap_or_else(|| self.fail("lev"));
+                self.expect(b')');
+                Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
+            }
+            "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
+            | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" | "ANP_" => {
+                let (d, e) = self.elem();
+                if name == "ANP_" {
+                    not_ported("an ANP outside its field");
+                }
+                Obj::Elem(Rc::new((d, e)))
+            }
+            "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_"
+            | "PolyDomain_" | "FracDomain_" | "AlgField_" => Obj::Domain(self.domain()),
+            _ => return None,
+        };
+        Some(o)
+    }
+
     fn keyword(&mut self, name: &str) {
         if self.ident() != name {
             self.fail(&format!("expected {name}"));

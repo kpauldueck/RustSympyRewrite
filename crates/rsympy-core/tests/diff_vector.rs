@@ -69,5 +69,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn vector_matches_sympy() {
-    run_partial("vector", 10, dispatch);
+    run_partial("vector", 0, dispatch);
 }

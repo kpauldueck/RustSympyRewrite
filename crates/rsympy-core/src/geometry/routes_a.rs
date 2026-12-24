@@ -13,14 +13,16 @@ use crate::containers::tuple;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::generated::{ClassId as C, Tag};
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::{self, s};
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, Args, py_eq, sympify_expr, type_error, type_name};
+use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrepr::float_repr;
 use crate::parsing::routes::{dict, expr, exprs, flag, fuzzy, given, small, sympified};
-use crate::{ops, sets};
+use crate::{construct, functions, ops, sets};
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -94,6 +96,60 @@ fn int(n: usize) -> Obj {
     Obj::Int(Int::from(n as i64))
 }
 
+fn eye3() -> Mat {
+    crate::matrices::special::eye(MatClass::Dense, 3, 3)
+}
+
+/// `translate(x, y)` of `sympy.geometry.entity`.
+fn translation(x: Expr, y: Expr) -> Mat {
+    let mut rv = eye3();
+    rv.set(2, 0, x);
+    rv.set(2, 1, y);
+    rv
+}
+
+/// `ordering_of_classes` of `sympy.geometry.entity`.
+const ORDER: [&str; 20] = [
+    "Point2D",
+    "Point3D",
+    "Point",
+    "Segment2D",
+    "Ray2D",
+    "Line2D",
+    "Segment3D",
+    "Line3D",
+    "Ray3D",
+    "Segment",
+    "Ray",
+    "Line",
+    "Plane",
+    "Triangle",
+    "RegularPolygon",
+    "Polygon",
+    "Circle",
+    "Ellipse",
+    "Curve",
+    "Parabola",
+];
+
+/// `e.__cmp__(other)`.
+fn compare(e: &Expr, other: &Expr) -> i64 {
+    let by_name = e.class_name().cmp(other.class_name());
+    // the first class of the MRO that has a place
+    let place = |e: &Expr| {
+        let name = |path: &&str| path.rsplit('.').next().unwrap_or(path).to_string();
+        let mro = std::iter::once(e.class_name().to_string()).chain(e.info().mro.iter().map(name));
+        mro.filter_map(|n| ORDER.iter().position(|o| *o == n))
+            .next()
+    };
+    let order = match (by_name, place(e), place(other)) {
+        (std::cmp::Ordering::Equal, ..) => by_name,
+        (_, Some(a), Some(b)) => a.cmp(&b),
+        _ => by_name,
+    };
+    order as i64
+}
+
 // ---------------------------------------------------------------------------
 // constructors and functions
 
@@ -102,6 +158,38 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     Ok(match name {
+        "entity.GeometryEntity" => {
+            // (sequences that are no Point become Tuples)
+            expr(construct::raw(C::GeometryEntity, all(&args)))
+        }
+        "entity.translate" => {
+            let [x, y] = args.bind(["x", "y"], 2).map(need);
+            matobj::wrap(translation(x, y))
+        }
+        "entity.scale" => {
+            let [x, y, pt] = args.bind(["x", "y", "pt"], 2);
+            let mut rv = eye3();
+            rv.set(0, 0, need(x));
+            rv.set(1, 1, need(y));
+            if let Some(pt) = pt.filter(Obj::truthy) {
+                let pt = point::new(&geo(&pt), Some(2), None);
+                let [x, y] = [pt.arg(0), pt.arg(1)];
+                rv = translation(-x, -y)
+                    .matmul(&rv)
+                    .matmul(&translation(x.clone(), y.clone()));
+            }
+            matobj::wrap(rv)
+        }
+        "entity.rotate" => {
+            let [th] = args.bind(["th"], 1).map(need);
+            let mut rv = eye3();
+            let [s, c] = [C::Sin, C::Cos].map(|f| functions::call(f, vec![th.clone()]));
+            rv.set(0, 0, c.clone());
+            rv.set(1, 1, c);
+            rv.set(0, 1, s.clone());
+            rv.set(1, 0, -s);
+            matobj::wrap(rv)
+        }
         "point.Point" => new_point(C::Point, args),
         "point.Point2D" => new_point(C::Point2D, args),
         "point.Point3D" => new_point(C::Point3D, args),
@@ -549,6 +637,7 @@ fn entity_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
     };
     Ok(match name {
         "intersection" => list(entity::intersection(e, &one(&mut args))),
+        "__cmp__" => Obj::Int(compare(e, &one(&mut args)).into()),
         "encloses" => fuzzy(entity::encloses(e, &one(&mut args))),
         "encloses_point" => fuzzy(entity::encloses_point(e, &one(&mut args))),
         "equals" => {
@@ -713,7 +802,27 @@ fn point_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [x, y, z] = [x, y, z].map(|o| o.map_or_else(s::one, |o| geo(&o)));
             expr(point::scale3(e, &x, &y, &z, optional(pt).as_ref()))
         }
-        "transform" => not_ported("Point.transform (needs matrices)"),
+        "transform" if !e.is_cls(C::Point) => {
+            let [m] = args.bind(["matrix"], 1);
+            let m = m.expect("required");
+            let n = e.args().len() + 1;
+            let m = match matobj::matrix(&m) {
+                Some(m) if m.shape() == (n, n) => m,
+                None if !matches!(&m, Obj::Expr(e) if !e.is_a(Tag::MatrixExpr)) => {
+                    not_ported(format!("Point.transform by a {}", type_name(&m)))
+                }
+                _ => raise(
+                    ErrorKind::ValueError,
+                    format!("matrix must be a {n}x{n} matrix"),
+                ),
+            };
+            let m = if space { m.transpose() } else { m };
+            let mut row = e.args().to_vec();
+            row.push(s::one());
+            let mut v = Mat::new(MatClass::Dense, 1, n, row).matmul(&m).flat();
+            v.pop();
+            expr(point::new(&tuple(v), None, None))
+        }
         _ => return Err(args),
     })
 }
@@ -766,20 +875,19 @@ fn line_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "random_point" => {
             let [seed] = args.bind(["seed"], 0);
-            let Some(seed) = given(seed) else {
-                not_ported("random_point without a seed");
-            };
-            expr(line::random_point(e, &random_seed(&seed)))
+            expr(with_random(seed, |rng| line::random_point(e, rng)))
         }
         _ => return Err(args),
     })
 }
 
-/// `random.Random(seed)`'s seed.
-fn random_seed(seed: &Obj) -> Int {
-    match seed {
-        Obj::Int(i) if !i.is_negative() => i.clone(),
-        _ => not_ported("random_point with this seed"),
+/// Runs `f` on `random.Random(seed)`, or without a seed on Python's own
+/// generator.
+fn with_random<T>(seed: Option<Obj>, f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
+    match given(seed) {
+        None => crate::ctx::with_py_random(f),
+        Some(Obj::Int(i)) if !i.is_negative() => f(&mut rsympy_num::PyRandom::new(&i)),
+        Some(_) => not_ported("random_point with this seed"),
     }
 }
 
@@ -845,10 +953,7 @@ fn plane_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
         "projection_line" => expr(plane::projection_line(e, &p(&mut args))),
         "random_point" => {
             let [seed] = args.bind(["seed"], 0);
-            let Some(seed) = given(seed) else {
-                not_ported("random_point without a seed");
-            };
-            expr(plane::random_point(e, &random_seed(&seed)))
+            expr(with_random(seed, |rng| plane::random_point(e, rng)))
         }
         _ => return Err(args),
     })

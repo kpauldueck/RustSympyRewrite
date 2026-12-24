@@ -6,26 +6,11 @@ use rsympy_num::{Int, Rational};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::generated::Tag;
-use crate::{ctx, symbol};
+use crate::{ctx, solver_calls, symbol};
 
 /// `simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
-    // What SymPy's `simplify` gives back before it does anything:
-    // numbers (`expr.is_zero`, `collect_abs(signsimp(expr))`) and atoms.
-    if e.is_a(Tag::Expr) {
-        if e.is_zero() == Some(true) {
-            return if e.is_Number() {
-                e.clone()
-            } else {
-                crate::numbers::s::zero()
-            };
-        }
-        if e.args().is_empty() {
-            return e.clone();
-        }
-    }
-    not_ported("simplify")
+    crate::simplify::simplify(e)
 }
 
 /// `trigsimp(e)`.
@@ -117,49 +102,42 @@ fn limit_denominator(r: &Rational, max: &Int) -> Rational {
     }
 }
 
-/// `solve(f, t)` (sympy.solvers) for `f` linear in the real symbol `t`
-/// with rational coefficients.
+/// `solve(f, t)` (sympy.solvers) for the real symbol `t`.
 pub(crate) fn solve_linear(f: &Expr, t: &Expr) -> Vec<Expr> {
-    let Some(c) = crate::sets::arith::rational_coeffs(f, t) else {
-        not_ported("solvers: solve");
-    };
-    match c.as_slice() {
-        [] | [_] => vec![],
-        [b, a] => vec![Expr::from_rational(
+    match crate::sets::arith::rational_coeffs(f, t).as_deref() {
+        Some([] | [_]) => vec![],
+        Some([b, a]) => vec![Expr::from_rational(
             &(-b.clone()).div(a).expect("the leading coefficient"),
         )],
-        _ => not_ported("solvers: solve"),
+        _ => solver_calls::solve_one(f, t),
     }
 }
 
 /// `solveset(f, x, S.Reals)`.
-pub(crate) fn solveset_reals(_f: &Expr, _x: &Expr) -> Expr {
-    not_ported("solvers: solveset")
+pub(crate) fn solveset_reals(f: &Expr, x: &Expr) -> Expr {
+    solver_calls::solveset(f, Some(x), Some(&crate::sets::reals()))
 }
 
 /// `solveset(f, x)`; without `x` the one free symbol.
-pub(crate) fn solveset(_f: &Expr, _x: Option<&Expr>) -> Expr {
-    not_ported("solvers: solveset")
+pub(crate) fn solveset(f: &Expr, x: Option<&Expr>) -> Expr {
+    solver_calls::solveset(f, x, None)
 }
 
 /// `solveset(f, x, S.Integers)`.
-pub(crate) fn solveset_integers(_f: &Expr, _x: &Expr) -> Expr {
-    not_ported("solvers: solveset")
+pub(crate) fn solveset_integers(f: &Expr, x: &Expr) -> Expr {
+    solver_calls::solveset(f, Some(x), Some(&crate::sets::integers()))
 }
 
-/// `nonlinsolve(system, symbols)`.
-pub(crate) fn nonlinsolve(_system: &[Expr], _symbols: &[Expr]) -> Expr {
-    not_ported("solvers: nonlinsolve")
-}
-
-/// `diophantine(eq)`: the solutions, each a tuple.
-pub(crate) fn diophantine(_eq: &Expr) -> Vec<Vec<Expr>> {
-    not_ported("solvers: diophantine")
-}
+pub(crate) use crate::solver_calls::{diophantine, nonlinsolve};
 
 /// `integrate(f, *limits)`: a limit is a symbol, or a Tuple with bounds.
-pub(crate) fn integrate(_f: &Expr, _limits: &[Expr]) -> Expr {
-    not_ported("integrals: integrate")
+pub(crate) fn integrate(f: &Expr, limits: &[Expr]) -> Expr {
+    let limits: Vec<_> = limits
+        .iter()
+        .cloned()
+        .map(crate::concrete::Limit::Expr)
+        .collect();
+    crate::integrals::engine::integrate(f, &limits, &Default::default())
 }
 
 /// `obj.arbitrary_point(t).args` of a curve, ellipse or segment

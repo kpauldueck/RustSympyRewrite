@@ -3,10 +3,12 @@
 
 use crate::basic::{Pattern, atoms};
 use crate::concrete::Limit;
+use crate::concrete::summations;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{self, Hints};
 use crate::generated::{ClassId as C, Tag};
+use crate::integrals::engine::{IntegrateHints, integrate as integrate_with};
 use crate::matching::{ReplaceQuery, ReplaceValue};
 use crate::matrices::reductions::{ISZERO, SIMPLIFY};
 use crate::matrices::{Mat, MatClass};
@@ -14,23 +16,23 @@ use crate::numbers::s;
 use crate::polys::options::Options;
 use crate::polys::polytools;
 use crate::sets::{self, boolean};
-use crate::{concrete_doit, ops, series, univariate};
+use crate::{ops, series, solver_calls, univariate};
 
 use super::rv::Kwargs;
 
 /// `solveset(f, symbol, domain=S.Complexes)` (`sympy.solvers.solveset`).
-pub(crate) fn solveset(_f: &Expr, _symbol: &Expr, _domain: Option<&Expr>) -> Expr {
-    not_ported("solvers: solveset")
+pub(crate) fn solveset(f: &Expr, symbol: &Expr, domain: Option<&Expr>) -> Expr {
+    solver_calls::solveset(f, Some(symbol), domain)
 }
 
 /// `integrate(f, *limits)` (`sympy.integrals.integrals`).
-pub(crate) fn integrate_limits(_f: &Expr, _limits: &[Limit]) -> Expr {
-    not_ported("integrals: integrate")
+pub(crate) fn integrate_limits(f: &Expr, limits: &[Limit]) -> Expr {
+    integrate_with(f, limits, &IntegrateHints::default())
 }
 
 /// `summation(f, *limits)` (`sympy.concrete.summations`).
 pub(crate) fn summation_limits(f: &Expr, limits: &[Limit]) -> Expr {
-    concrete_doit::summation(f, limits)
+    summations::summation(f, limits)
 }
 
 /// `list(linsolve(system, *symbols))[0]` (`sympy.solvers.solveset`) of the
@@ -44,7 +46,14 @@ pub(crate) fn linsolve_augmented(
     let cols = system[0].len();
     let m = Mat::new(MatClass::Dense, system.len(), cols, system.concat());
     if m.rationals().is_none() {
-        not_ported("solvers: linsolve");
+        let names: Vec<Expr> = (0..cols - 1).map(|j| free(j, j)).collect();
+        // (the symbols are the ones of the unknowns, or numbered apart)
+        let own = names != (0..cols - 1).map(|j| free(j, 0)).collect::<Vec<_>>();
+        let found = solver_calls::linsolve_augmented(system, (!own).then_some(&names));
+        let Some(sol) = found.into_iter().next() else {
+            raise(ErrorKind::IndexError, "list index out of range");
+        };
+        return sol;
     }
     let (m, pivots) = m.rref(ISZERO, SIMPLIFY, true);
     let n = cols - 1;
@@ -89,8 +98,9 @@ pub(crate) fn replace(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 
 /// `integrate(f, limit, **kwargs)`, with `limit` a tuple `(x, a, b)` or
 /// `(x, set)`.
-pub(crate) fn integrate(_f: &Expr, _limit: &[&Expr], _kwargs: &Kwargs) -> Expr {
-    not_ported("integrals: integrate")
+pub(crate) fn integrate(f: &Expr, limit: &[&Expr], kwargs: &Kwargs) -> Expr {
+    let limit = Limit::Seq(limit.iter().map(|&e| Some(e.clone())).collect());
+    integrate_with(f, &[limit], &IntegrateHints::from_hints(kwargs))
 }
 
 /// `summation(f, (k, a, b), **kwargs)`.
@@ -99,7 +109,7 @@ pub(crate) fn summation(f: &Expr, limit: [&Expr; 3], kwargs: &Kwargs) -> Expr {
         not_ported("concrete: summation with other keywords");
     }
     let limit = Limit::Seq(limit.into_iter().cloned().map(Some).collect());
-    concrete_doit::summation(f, &[limit])
+    summations::summation(f, &[limit])
 }
 
 /// `reduce_rational_inequalities([[condition]], gen, relational=False)`,
@@ -107,16 +117,18 @@ pub(crate) fn summation(f: &Expr, limit: [&Expr; 3], kwargs: &Kwargs) -> Expr {
 ///
 /// Here for one relation that is linear in `gen` with Rational coefficients.
 pub(crate) fn reduce_rational_inequalities(condition: &Expr, generator: &Expr) -> Expr {
-    let unported = || -> ! { not_ported("solvers: reduce_rational_inequalities") };
+    let general = || solver_calls::reduce_rational_inequalities(condition, generator);
     if !condition.is_a(Tag::Relational) || !atoms(condition, &[Pattern::Class(C::Float)]).is_empty()
     {
-        unported();
+        return general();
     }
     let e = ops::sub(condition.arg(0), condition.arg(1));
     let Some(coeffs) = univariate::coeffs(&e, generator) else {
-        unported()
+        return general();
     };
-    let [b, a] = &coeffs[..] else { unported() };
+    let [b, a] = &coeffs[..] else {
+        return general();
+    };
     let (a, b) = (Expr::from_rational(a), Expr::from_rational(b));
     let root = ops::neg(&ops::div(&b, &a));
     let up = a.is_positive() == Some(true);
@@ -140,7 +152,7 @@ pub(crate) fn reduce_rational_inequalities(condition: &Expr, generator: &Expr) -
         C::StrictLessThan => above(true),
         C::LessThan if up => below(false),
         C::LessThan => above(false),
-        _ => unported(),
+        _ => general(),
     }
 }
 
@@ -180,5 +192,5 @@ pub(crate) fn series_coefficients(f: &Expr, t: &Expr, n: usize) -> Option<Vec<Ex
 
 /// `simplify(expr)` (`sympy.simplify.simplify`).
 pub(crate) fn simplify(expr: &Expr) -> Expr {
-    crate::matrices::simp::simplify(expr)
+    crate::simplify::simplify(expr)
 }

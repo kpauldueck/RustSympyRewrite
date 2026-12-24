@@ -1,19 +1,20 @@
 //! `sympy.functions.elementary.piecewise`: `ExprCondPair`, `Piecewise`,
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
-//! Not ported: `piecewise_simplify`, the solvers (`_intervals` for a
-//! relational that is not solved for the symbol already), and the series
-//! and integration methods.
+//! `piecewise_simplify` is in `piecewise_simplify.rs`, the series methods
+//! are in `series`, the integration methods in
+//! [`crate::integrals::interval`].
+
+mod series;
 
 use crate::basic::{Pattern, atoms, has};
 use crate::compare::ordered;
 use crate::ctx;
-use crate::error::{ErrorKind, catch, raise, reraise};
+use crate::error::{ErrorKind, catch, catch_kind, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::minmax::{max, min};
 use crate::functions::{Head, Hints, call};
 use crate::generated::{ClassId as C, Tag};
-use crate::inequalities::solve_inequality;
 use crate::logic::boolalg::{
     and, distribute_and_over_or, distribute_or_over_and, eq_py_bool, ite, not, or, simplify_logic,
     to_cnf, to_nnf,
@@ -23,6 +24,8 @@ use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
 use crate::relational::{canonical, canonical_coeff, negated, weak};
+
+pub use super::piecewise_simplify::piecewise_simplify;
 
 const PIECEWISE: Pattern = Pattern::Class(C::Piecewise);
 
@@ -143,6 +146,11 @@ impl Head for PiecewiseHead {
 
     fn eval_power(&self, e: &Expr, exp: &Expr) -> Option<Expr> {
         Some(map_exprs(e, &|x| ops::pow(x, exp)))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::nseries(e, x, n, logx);
+        leading_term = |e, x, _, _| series::leading_term(e, x);
     }
 }
 
@@ -713,23 +721,19 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     if keys.iter().any(|r| !r.free_symbols().contains(sym)) {
         return None;
     }
+    let all_finite = and(vec![
+        ops::lt(&s::negative_infinity(), sym),
+        ops::lt(sym, &s::infinity()),
+    ]);
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
-        let mut rv = match catch(|| solve_inequality(&r, sym)) {
-            Ok(v) => v,
-            Err(e) if e.kind.is_subclass_of(ErrorKind::NotImplementedError) => return None,
-            Err(e) => reraise(e),
-        };
+        let solved = catch_kind(ErrorKind::NotImplementedError, || {
+            crate::solver_calls::solve_inequality(&r, sym, false)
+        });
+        let mut rv = solved?;
         if rv.is_a(Tag::Relational) && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
         {
             return None; // Unable to solve relational
-        }
-        let line = [
-            ops::lt(&s::negative_infinity(), sym),
-            ops::lt(sym, &s::infinity()),
-        ];
-        if rv == and(line.to_vec()) {
-            rv = s::true_();
         }
         match rv.cls() {
             // this equality has been affirmed to have the form
@@ -747,6 +751,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
                     Err(e) => reraise(e),
                 };
             }
+            C::And if rv == all_finite => rv = s::true_(),
             _ => {}
         }
         reps.insert(r, rv);

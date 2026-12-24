@@ -38,6 +38,7 @@ from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.core.singleton import Singleton
 from sympy.external.gmpy import GROUND_TYPES
+from sympy.series import formal, fourier, sequences, series_class
 from sympy.printing import rust
 
 assert sp.__version__ == "1.14.0", sp.__version__
@@ -100,6 +101,7 @@ CLASSES = [
     ("Conjugate", sp.conjugate),
     ("Floor", sp.floor),
     ("Ceiling", sp.ceiling),
+    ("Frac", sp.frac),
     ("Factorial", sp.factorial),
     ("Binomial", sp.binomial),
     ("Mod", sp.Mod),
@@ -222,6 +224,22 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("EmptySequence", sequences.EmptySequence),
+    ("SeqExpr", sequences.SeqExpr),
+    ("SeqPer", sequences.SeqPer),
+    ("SeqFormula", sequences.SeqFormula),
+    ("RecursiveSeq", sequences.RecursiveSeq),
+    ("SeqExprOp", sequences.SeqExprOp),
+    ("SeqAdd", sequences.SeqAdd),
+    ("SeqMul", sequences.SeqMul),
+    ("FourierSeries", fourier.FourierSeries),
+    ("FiniteFourierSeries", fourier.FiniteFourierSeries),
+    ("FormalPowerSeries", formal.FormalPowerSeries),
+    ("FiniteFormalPowerSeries", formal.FiniteFormalPowerSeries),
+    ("FormalPowerSeriesProduct", formal.FormalPowerSeriesProduct),
+    ("FormalPowerSeriesCompose", formal.FormalPowerSeriesCompose),
+    ("FormalPowerSeriesInverse", formal.FormalPowerSeriesInverse),
+    ("Coeff", formal.Coeff),
     ("Basic", sp.Basic),
     ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
     ("AppliedBinaryRelation", sp.assumptions.relation.binrel.AppliedBinaryRelation),
@@ -238,7 +256,6 @@ CLASSES = [
     ("Permutation", sp.combinatorics.Permutation),
     ("AppliedPermutation", sp.combinatorics.permutations.AppliedPermutation),
     ("UnevaluatedExpr", sp.UnevaluatedExpr),
-    ("Frac", sp.frac),
     ("UdivisorSigma", sp.functions.combinatorial.numbers.udivisor_sigma),
     ("DisjointUnion", sp.sets.sets.DisjointUnion),
     ("Ordinal", sp.sets.ordinals.Ordinal),
@@ -292,6 +309,7 @@ CLASSES = [
     ("Airyaiprime", sp.airyaiprime),
     ("Airybiprime", sp.airybiprime),
     ("Marcumq", sp.marcumq),
+    ("Multigamma", sp.multigamma),
     ("Jacobi", sp.jacobi),
     ("Gegenbauer", sp.gegenbauer),
     ("ChebyshevtRoot", sp.chebyshevt_root),
@@ -411,6 +429,8 @@ TAGS = [
     ("CombinatorialFunction", sp.functions.combinatorial.factorials.CombinatorialFunction),
     ("ReciprocalTrigonometricFunction", sp.functions.elementary.trigonometric.ReciprocalTrigonometricFunction),
     ("BooleanFunction", sp.logic.boolalg.BooleanFunction),
+    ("SeqBase", sequences.SeqBase),
+    ("SeriesBase", series_class.SeriesBase),
     ("Predicate", sp.assumptions.assume.Predicate),
     ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
     ("MatrixExpr", mex.MatrixExpr),

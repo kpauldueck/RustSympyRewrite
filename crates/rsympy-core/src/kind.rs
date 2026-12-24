@@ -138,6 +138,13 @@ pub fn kind(e: &Expr) -> Kind {
     if e.info().area && crate::stats::matrix::shape(e).is_some() {
         return Kind::Matrix(Box::new(Kind::Number));
     }
+    if e.is_cls(C::BaseScalar) {
+        return Kind::Number;
+    }
+    // (the class attribute of `Vector`)
+    if crate::vector::vector::is_vector(e) {
+        return Kind::Vector(Box::new(Kind::Number));
+    }
     if let Some(k) = areas::overridden(e, "kind", vec![], &Hints::default()) {
         return Kind::from_obj(&k)
             .unwrap_or_else(|| not_ported(format!("this kind of a {}", e.class_name())));
@@ -159,11 +166,7 @@ pub fn kind(e: &Expr) -> Kind {
     if let Some(m) = e.as_mat() {
         return matrix_kind(m);
     }
-    if crate::vector::vector::is_vector(e) {
-        return Kind::Vector(Box::new(Kind::Number));
-    }
     match e.cls() {
-        C::BaseScalar => Kind::Number,
         C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem | C::HBar => Kind::Number,
         _ if e.is_a(Tag::Symbol) => {
             if e.is_commutative() == Some(true) {
@@ -238,6 +241,7 @@ fn set_kind(e: &Expr) -> Kind {
         ),
         C::Complement | C::CartesianComplexRegion => kind(e.arg(0)),
         C::EmptySet => Kind::Set(None),
+        C::DisjointUnion => same(parts(C::SetBase), Kind::Set(None), set(Kind::Undefined)),
         C::FiniteSet => set(elements(e.args())),
         C::ProductSet => {
             let v = e.args().iter().map(|a| match kind(a) {

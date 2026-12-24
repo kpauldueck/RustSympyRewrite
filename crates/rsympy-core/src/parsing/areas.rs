@@ -79,6 +79,10 @@ impl Area {
 }
 
 static AREAS: &[&Area] = &[
+    &super::ext::AREA,
+    &super::routes_groebner::AREA,
+    &super::routes_roots::AREA,
+    &super::routes_monomials::AREA,
     &crate::geometry::routes::AREA,
     &crate::physics::biomechanics::AREA,
     &crate::physics::continuum_mechanics::AREA,
@@ -95,6 +99,7 @@ static AREAS: &[&Area] = &[
     &crate::physics::wigner::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
+    &super::routes_integrals::AREA,
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {

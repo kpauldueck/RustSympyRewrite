@@ -8,11 +8,15 @@
 use rsympy_num::{Int, Rational};
 
 use crate::basic::Pattern;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
+use crate::matrices::reductions::{ISZERO, SIMPLIFY};
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::ops;
+use crate::solver_calls;
+pub(crate) use crate::solver_calls::{nsort_real, solve_one, solve_tuples};
 
 /// `sqrt(x)`.
 pub(crate) fn sqrt(x: &Expr) -> Expr {
@@ -100,26 +104,7 @@ fn is_simple(e: &Expr) -> bool {
 
 /// `simplify(e)`.
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    if e.is_zero() == Some(true) {
-        return if e.is_Number() { e.clone() } else { s::zero() };
-    }
-    if e.args().is_empty() || is_simple(e) {
-        return e.clone();
-    }
-    if e.is_a(Tag::Expr) && is_zero_polynomial(e) == Some(true) {
-        return s::zero();
-    }
-    if e.is_a(Tag::Relational) {
-        return crate::relational::simplify(e);
-    }
-    if e.is_number() && !e.has_cls(C::Float) {
-        // (surds that cancel)
-        let v = e.expand(true, &crate::functions::Hints::default());
-        if v.is_Rational() {
-            return v;
-        }
-    }
-    not_ported("simplify: geometry")
+    crate::simplify::simplify(e)
 }
 
 // ---------------------------------------------------------------------------
@@ -221,20 +206,7 @@ fn is_zero_polynomial(e: &Expr) -> Option<bool> {
 
 /// `expr.equals(other)` of two `Expr`s.
 pub(crate) fn expr_equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    let diff = ops::sub(a, b);
-    if diff.is_Atom() {
-        return Some(diff.is_zero() == Some(true));
-    }
-    if let Some(zero) = is_zero_polynomial(&diff) {
-        return Some(zero);
-    }
-    if diff.is_number() && is_nonzero_number(&diff) {
-        return Some(false);
-    }
-    not_ported("Expr.equals: geometry")
+    crate::simplify::constant::equals(a, b)
 }
 
 /// Whether the number `e` is clearly not zero.
@@ -266,89 +238,26 @@ fn affine_zero(x: &Expr) -> Option<bool> {
     x.is_zero()
 }
 
-/// `Matrix(rows).rank(iszerofunc)`: the number of pivots, in which what
-/// `iszerofunc` cannot decide counts as SymPy finds it after `simplify`.
-fn rank_with(mut m: Rows, iszero: fn(&Expr) -> Option<bool>) -> usize {
-    let zero = |x: &Expr| {
-        iszero(x).unwrap_or_else(|| {
-            is_zero_polynomial(x).unwrap_or_else(|| not_ported("Matrix.rank: geometry"))
-        })
-    };
-    // (_permute_complexity_right asks for each of them)
-    for x in m.iter().flatten() {
-        iszero(x);
-    }
-    let cols = m.first().map_or(0, Vec::len);
-    let mut row = 0;
-    for col in 0..cols {
-        let Some(p) = (row..m.len()).find(|&i| !zero(&m[i][col])) else {
-            continue;
-        };
-        m.swap(row, p);
-        for i in row + 1..m.len() {
-            if !zero(&m[i][col]) {
-                cross_cancel(&mut m, i, row, col);
-            }
-        }
-        row += 1;
-        // (the next pivot is first looked for in this column again, where
-        // infinities leave a nan)
-        for r in &m[row..] {
-            zero(&r[col]);
-        }
-    }
-    row
-}
-
-/// `mat[i] = pivot*mat[i] - val*mat[j]`, for the pivot of row `j`.
-fn cross_cancel(m: &mut Rows, i: usize, j: usize, col: usize) {
-    let (a, b) = (m[j][col].clone(), m[i][col].clone());
-    let expand = |e: Expr| e.expand(true, &crate::functions::Hints::default());
-    let row = (0..m[i].len())
-        .map(|k| expand(ops::sub(&ops::mul(&a, &m[i][k]), &ops::mul(&b, &m[j][k]))))
-        .collect();
-    m[i] = row;
+/// `Matrix(rows)`.
+fn matrix(rows: Rows) -> Mat {
+    let (n, m) = (rows.len(), rows.first().map_or(0, Vec::len));
+    Mat::new(MatClass::Dense, n, m, rows.into_iter().flatten().collect())
 }
 
 /// The rank `Point.affine_rank` asks for.
 pub(crate) fn affine_rank(rows: Rows) -> usize {
-    rank_with(rows, affine_zero)
+    matrix(rows).rank(&affine_zero, SIMPLIFY)
 }
 
 /// `Matrix(rows).rank()`.
 pub(crate) fn rank(rows: Rows) -> usize {
-    rank_with(rows, |x| x.is_zero())
+    matrix(rows).rank(ISZERO, SIMPLIFY)
 }
 
-/// `Matrix(rows).rref(simplify=True)`: the rows and the pivots.
-pub(crate) fn rref(mut m: Rows) -> (Rows, Vec<usize>) {
-    let zero = |x: &Expr| {
-        x.is_zero().unwrap_or_else(|| {
-            is_zero_polynomial(x).unwrap_or_else(|| not_ported("Matrix.rref: geometry"))
-        })
-    };
-    let cols = m.first().map_or(0, Vec::len);
-    let mut pivots = Vec::new();
-    for col in 0..cols {
-        let row = pivots.len();
-        let Some(p) = (row..m.len()).find(|&i| !zero(&m[i][col])) else {
-            continue;
-        };
-        m.swap(row, p);
-        for i in 0..m.len() {
-            if i != row && !zero(&m[i][col]) {
-                cross_cancel(&mut m, i, row, col);
-            }
-        }
-        pivots.push(col);
-    }
-    for (i, &j) in pivots.iter().enumerate() {
-        let pivot = m[i][j].clone();
-        for x in &mut m[i][j..] {
-            *x = ops::div(x, &pivot);
-        }
-    }
-    (m, pivots)
+/// `Matrix(rows).rref()`: the rows and the pivots.
+pub(crate) fn rref(rows: Rows) -> (Rows, Vec<usize>) {
+    let (m, pivots) = matrix(rows).rref(ISZERO, SIMPLIFY, true);
+    (m.tolist(), pivots)
 }
 
 /// `Matrix(a).cross(Matrix(b))`.
@@ -377,22 +286,34 @@ pub(crate) fn is_zero_matrix(m: &[Expr]) -> Option<bool> {
 // ---------------------------------------------------------------------------
 // solve
 
-/// The solution of equations (`== 0`) that are linear in `syms`, with
-/// rational coefficients: `None` if there is none.
+/// `solve(eqs, *syms, dict=True)[0]`, a value for each symbol; `None` if
+/// there is no solution.
 pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
-    let unknown = || -> ! { not_ported("solve: geometry") };
+    solve_simple(eqs, syms).unwrap_or_else(|| first_solution(eqs, syms))
+}
+
+fn first_solution(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
+    let sol = solver_calls::solve_dicts(eqs, syms).into_iter().next()?;
+    let value = |x: &Expr| sol.iter().find(|(k, _)| k == x).map(|(_, v)| v.clone());
+    let values: Option<Vec<Expr>> = syms.iter().map(value).collect();
+    Some(values.unwrap_or_else(|| not_ported("solve: a symbol without a value")))
+}
+
+/// [`solve_linear`] without the solvers, for equations that are linear in
+/// `syms` with rational coefficients; `None` for others.
+fn solve_simple(eqs: &[Expr], syms: &[Expr]) -> Option<Option<Vec<Expr>>> {
     if let [t] = syms
         && let Some(v) = super::conic::solve_quadratics(eqs, t)
     {
-        return v.map(|v| vec![v]);
+        return Some(v.map(|v| vec![v]));
     }
     let mut rows: Rows = Vec::new();
     for eq in eqs {
         let eq = eq.expand(true, &crate::functions::Hints::default());
-        let mut c = crate::linear::linear_coeffs(&eq, syms).unwrap_or_else(|| unknown());
+        let mut c = crate::linear::linear_coeffs(&eq, syms)?;
         let b = ops::neg(&c.pop().expect("the constant term"));
         if !c.iter().all(Expr::is_Rational) || !is_simple(&b) {
-            unknown();
+            return None;
         }
         c.push(b);
         rows.push(c);
@@ -403,36 +324,36 @@ pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
     let (rows, pivots) = rref(rows);
     if pivots.contains(&n) {
         if !numbers {
-            unknown();
+            return None;
         }
-        return None;
+        return Some(None);
     }
     if pivots.len() < n {
         if pivots.is_empty() && n == 1 {
             // solve(0, t) and solve([0, 0], t) are []
-            return None;
+            return Some(None);
         }
-        unknown();
+        return None;
     }
     let expand = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
-    Some((0..n).map(|i| expand(&rows[i][n])).collect())
+    Some(Some((0..n).map(|i| expand(&rows[i][n])).collect()))
 }
 
 /// [`solve_linear`] for equations with Floats: `solve` makes them fractions
 /// first, and the solution's numbers Floats again.
 pub(crate) fn solve_floats(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
-    let floats = eqs.iter().any(|e| e.has_cls(C::Float));
-    let eqs: Vec<Expr> = eqs.iter().map(rationalize).collect();
-    let nfloat = |v: Expr| {
-        if !floats {
-            return v;
+    if !eqs.iter().any(|e| e.has_cls(C::Float)) {
+        return solve_linear(eqs, syms);
+    }
+    let rational: Vec<Expr> = eqs.iter().map(rationalize).collect();
+    match solve_simple(&rational, syms) {
+        Some(None) => None,
+        Some(Some(v)) if v.iter().all(Expr::is_Number) => {
+            let nfloat = |v: &Expr| crate::numbers::float_of_number(v, rsympy_mpf::dps_to_prec(15));
+            Some(v.iter().map(nfloat).collect())
         }
-        if !v.is_Number() {
-            not_ported("nfloat: geometry");
-        }
-        crate::numbers::float_of_number(&v, rsympy_mpf::dps_to_prec(15))
-    };
-    Some(solve_linear(&eqs, syms)?.into_iter().map(nfloat).collect())
+        _ => first_solution(eqs, syms),
+    }
 }
 
 /// `solve(eqs, *symbols, dict=True)`: each solution's `(symbol, value)`s. A
@@ -445,41 +366,18 @@ pub(crate) fn solve_dict(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr)
             false => vec![e.clone()],
         })
         .collect();
-    solve_linear(&eqs, symbols)
-        .map(|v| symbols.iter().cloned().zip(v).collect())
-        .into_iter()
-        .collect()
+    match solve_simple(&eqs, symbols) {
+        Some(None) => vec![],
+        Some(Some(v)) => vec![symbols.iter().cloned().zip(v).collect()],
+        None => solver_calls::solve_dicts(&eqs, symbols),
+    }
 }
 
 /// `cancel(a/b).is_constant()` for two linear forms: whether one is a
 /// multiple of the other.
 pub(crate) fn is_proportional(a: &Expr, b: &Expr) -> bool {
-    let coefficients = |e: &Expr| -> Vec<(Expr, Rational)> {
-        let e = e.expand(true, &crate::functions::Hints::default());
-        e.add_args()
-            .iter()
-            .map(|t| {
-                let (c, x) = t.as_coeff_Mul(false);
-                match c.as_rational() {
-                    Some(r) if x.is_Symbol() || x.is_cls(C::One) => (x, r),
-                    _ => not_ported("cancel: geometry"),
-                }
-            })
-            .collect()
-    };
-    let (a, b) = (coefficients(a), coefficients(b));
-    let find = |v: &[(Expr, Rational)], x: &Expr| {
-        v.iter()
-            .find(|(y, _)| y == x)
-            .map_or(Rational::from(0), |(_, r)| r.clone())
-    };
-    let Some((x, lead)) = b.iter().find(|(_, r)| !r.is_zero()) else {
-        raise(ErrorKind::ZeroDivisionError, "cancel of a quotient by zero");
-    };
-    let ratio = find(&a, x).div(lead).expect("not zero");
-    a.iter()
-        .chain(&b)
-        .all(|(x, _)| find(&a, x) == &find(&b, x) * &ratio)
+    let q = cancel(&ops::div(a, b));
+    crate::simplify::constant::is_constant(&q, &[]) == Some(true)
 }
 
 /// `cancel(e)`.
@@ -487,61 +385,9 @@ pub(crate) fn cancel(e: &Expr) -> Expr {
     crate::polyhooks::cancel(e)
 }
 
-/// Whether `trigsimp(simplify(e))` is 0.
+/// `trigsimp(simplify(e)) is S.Zero`.
 pub(crate) fn simplifies_to_zero(e: &Expr) -> bool {
-    if e.is_zero() == Some(true) {
-        return true;
-    }
-    if let Some(zero) = is_zero_polynomial(e) {
-        return zero;
-    }
-    if e.is_number() && is_nonzero_number(e) {
-        return false;
-    }
-    if e.has_cls(C::Float) {
-        not_ported("simplify: geometry");
-    }
-    let expand = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
-    let v = expand(e);
-    if v.is_Rational() {
-        return !v.truthy();
-    }
-    // sin(t)**2 as 1 - cos(t)**2
-    let squares: Vec<(Expr, Expr)> = crate::basic::atoms(e, &[Pattern::Class(C::Sin)])
-        .into_iter()
-        .map(|s| {
-            let c = crate::functions::cos(s.arg(0));
-            (s.powi(2), Expr::integer(1) - c.powi(2))
-        })
-        .collect();
-    let v = expand(&v.xreplace(&squares.into_iter().collect()));
-    if v.is_cls(C::Zero) || !is_zero_at_a_point(&v) {
-        return v.is_cls(C::Zero);
-    }
-    not_ported("simplify: geometry")
-}
-
-/// Whether `e` could be zero for all values of its symbols: it is close to
-/// zero for some, or no values are known to be allowed.
-fn is_zero_at_a_point(e: &Expr) -> bool {
-    use crate::Fact;
-    let mut rule = Vec::new();
-    for (v, p) in e.free_symbols().into_iter().zip([7i64, 11, 17, 23, 31, 41]) {
-        let excluded = [
-            Fact::Negative,
-            Fact::Nonpositive,
-            Fact::Integer,
-            Fact::Irrational,
-            Fact::Imaginary,
-            Fact::Infinite,
-        ];
-        if excluded.iter().any(|f| v.is(*f) == Some(true)) || v.is(Fact::Rational) == Some(false) {
-            return true;
-        }
-        rule.push((v, Expr::rational(p, 10)));
-    }
-    let v = e.xreplace(&rule.into_iter().collect());
-    !(v.is_number() && is_nonzero_number(&v))
+    trigsimp(&simplify(e)).is_cls(C::Zero)
 }
 
 /// `trigsimp(e)`.
@@ -557,28 +403,18 @@ pub(crate) fn solve_set(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<Expr>> {
     {
         return points;
     }
-    not_ported("solve: geometry")
-}
-
-/// `solve(eqs, symbols)` for two or more equations: a list of tuples.
-pub(crate) fn solve_tuples(_eqs: &[Expr], _symbols: &[Expr]) -> Vec<Vec<Expr>> {
-    not_ported("solve: geometry")
-}
-
-/// `solve(eq, symbol)`: the list of solutions.
-pub(crate) fn solve_one(_eq: &Expr, _symbol: &Expr) -> Vec<Expr> {
-    not_ported("solve: geometry")
+    solver_calls::solve_set(eqs, symbols)
 }
 
 /// `Poly(eq, x).real_roots()`; `None` where that raises `DomainError`,
 /// `PolynomialError` or `NotImplementedError`.
-pub(crate) fn real_roots(_eq: &Expr, _x: &Expr) -> Option<Vec<Expr>> {
-    not_ported("Poly.real_roots: geometry")
-}
-
-/// `polyutils._nsort(roots, separated=True)[0]`: the real roots, sorted.
-pub(crate) fn nsort_real(_roots: Vec<Expr>) -> Vec<Expr> {
-    not_ported("_nsort: geometry")
+pub(crate) fn real_roots(eq: &Expr, x: &Expr) -> Option<Vec<Expr>> {
+    let kinds = [
+        ErrorKind::DomainError,
+        ErrorKind::PolynomialError,
+        ErrorKind::NotImplementedError,
+    ];
+    catch_any(&kinds, || solver_calls::real_roots(eq, x)).ok()
 }
 
 /// `elliptic_e(m)`.
@@ -587,6 +423,6 @@ pub(crate) fn elliptic_e(m: &Expr) -> Expr {
 }
 
 /// `integrate(f, (x, a, b))`.
-pub(crate) fn integrate(_f: &Expr, _limits: &Expr) -> Expr {
-    not_ported("integrate: geometry")
+pub(crate) fn integrate(f: &Expr, limits: &Expr) -> Expr {
+    crate::polyhooks::integrate(f, limits)
 }

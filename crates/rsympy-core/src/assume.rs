@@ -58,6 +58,7 @@ thread_local! {
 /// Forgets the nodes that share their facts.
 pub(crate) fn clear_shared_nodes() {
     NODES.with(|n| n.borrow_mut().clear());
+    crate::functions::complexes::clear_parts();
 }
 
 /// The node, equal to `e` but not `e` itself, whose KB holds what is known
@@ -152,6 +153,13 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
             && let Some(v) = area_handler(obj, fact) =>
         {
             v
+        }
+        C::ComplexRootOf if matches!(fact, Fact::Real | Fact::Imaginary) => {
+            let r = crate::polys::rootoftools::RootOf::of(obj).expect("a CRootOf");
+            Some(match fact {
+                Fact::Real => r.is_real(),
+                _ => r.is_imaginary(),
+            })
         }
         C::AssumptionsWrapper => crate::assumptions::wrapper_handler(obj, fact),
         _ => crate::functions::handler(obj, fact),
