@@ -1530,6 +1530,12 @@ impl Parser<'_> {
             match (a.key, a.val) {
                 (None, Val::Expr(e)) => exprs.push(e),
                 (None, Val::Str(t)) => strings.push(AttrValue::Str(Arc::from(t.as_str()))),
+                (Some(k), Val::Str(t)) if cls == C::Quantity => {
+                    keywords.push((k, AttrValue::Str(Arc::from(t.as_str()))));
+                }
+                (Some(k), Val::Bool(b)) if cls == C::Quantity => {
+                    keywords.push((k, AttrValue::from_obj(&Obj::Bool(b))));
+                }
                 (Some(k), Val::List(items)) => {
                     let items = items.into_iter().map(|v| match v {
                         Val::Str(t) => AttrValue::Str(Arc::from(t.as_str())),
@@ -1540,6 +1546,9 @@ impl Parser<'_> {
                 (Some(k), _) => not_ported(format!("an object written with {k}=")),
                 _ => not_ported("a Python object among the args of an object"),
             }
+        }
+        if cls == C::Quantity && strings.is_empty() && !keywords.is_empty() {
+            return crate::physics::units::quantities::quantity_with(exprs, &keywords);
         }
         let names: &[&'static str] = match cls {
             C::BaseVector | C::BaseScalar => &["_pretty_form", "_latex_form"],

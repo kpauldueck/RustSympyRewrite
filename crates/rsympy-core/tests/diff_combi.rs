@@ -76,7 +76,51 @@ fn perform(v: &Json) -> String {
             dispatch::call(&dispatch::object(f, class), args, keywords)
         }
     };
-    number_dummies(&testing::number_objects(&text(&answer)))
+    let text = short_quantities(&text(&answer));
+    number_dummies(&testing::number_objects(&text))
+}
+
+/// Units as `_Printer._generic` in oracle/suite/codec.py writes them,
+/// `Quantity(name, abbrev, is_prefixed=True)`. The port writes them with all
+/// their state, as the recordings of SymPy's tests do.
+fn short_quantities(text: &str) -> String {
+    const PATH: &str = "sympy.physics.units.quantities.Quantity";
+    const KEYS: [(&str, &str); 5] = [
+        (", '_latex_repr': ", "latex_repr"),
+        (", '_unicode_repr': ", "pretty_unicode_repr"),
+        (", '_ascii_repr': ", "pretty_ascii_repr"),
+        (", '_mathml_repr': ", "mathml_presentation_repr"),
+        (", '_is_prefixed': ", "is_prefixed"),
+    ];
+    let middle = format!(", '{PATH}', (");
+    let mut out = String::new();
+    let mut again = vec![];
+    let mut rest = text;
+    while let Some(i) = rest.find(&middle) {
+        let start = rest[..i].rfind("New_(").expect("New_(n, class, ...)");
+        out.push_str(&rest[..start]);
+        let state = &rest[i + middle.len()..];
+        let (args, mut state) = state.split_once(", ), {").expect("args, state");
+        let mut short = format!("{PATH}({args}");
+        for (k, (mark, key)) in KEYS.iter().enumerate() {
+            state = state.split_once(mark).expect("every attribute").1;
+            let end = KEYS.get(k + 1).map_or("})", |next| next.0);
+            let value = &state[..state.find(end).expect("the end of the value")];
+            if !["None", "False", "''"].contains(&value) {
+                short.push_str(&format!(", {key}={value}"));
+            }
+        }
+        short.push(')');
+        out.push_str(&short);
+        again.push((format!("Ref_({})", &rest[start + 5..i]), short));
+        rest = state.split_once("})").expect("the end of the state").1;
+    }
+    out.push_str(rest);
+    // (the same object once more)
+    for (mark, short) in again {
+        out = out.replace(&mark, &short);
+    }
+    out
 }
 
 /// Numbers the Dummies that a call made from 1000000 in the order they
