@@ -270,7 +270,11 @@ impl ReprPrinter {
             };
             format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))
         }
-        format!("DMP_Python({}, {})", list(self, rep, k), self.print_domain(k))
+        format!(
+            "DMP_Python({}, {})",
+            list(self, rep, k),
+            self.print_domain(k)
+        )
     }
 
     /// `self._print(c)` for an element of `k`.
