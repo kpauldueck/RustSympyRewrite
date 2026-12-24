@@ -1,7 +1,7 @@
 {
   "algebras/tests/test_quaternion.py": [
-    0,
-    886
+    9,
+    5179
   ],
   "assumptions/tests/test_assumptions_2.py": [
     3,
@@ -232,8 +232,8 @@
     3797
   ],
   "core/tests/test_args.py": [
-    405,
-    6029
+    420,
+    6143
   ],
   "core/tests/test_arit.py": [
     91,
@@ -245,7 +245,7 @@
   ],
   "core/tests/test_basic.py": [
     12,
-    353
+    354
   ],
   "core/tests/test_complex.py": [
     18,
@@ -375,17 +375,21 @@
     45,
     9686
   ],
+  "diffgeom/tests/test_class_structure.py": [
+    3,
+    31
+  ],
   "diffgeom/tests/test_diffgeom.py": [
-    0,
-    54
+    9,
+    298
   ],
   "diffgeom/tests/test_function_diffgeom_book.py": [
-    0,
-    115
+    1,
+    245
   ],
   "diffgeom/tests/test_hyperbolic_space.py": [
     0,
-    4
+    68
   ],
   "discrete/tests/test_convolutions.py": [
     9,
@@ -824,12 +828,12 @@
     72
   ],
   "matrices/tests/test_matrices.py": [
-    91,
-    3640
+    92,
+    3646
   ],
   "matrices/tests/test_matrixbase.py": [
-    116,
-    3931
+    117,
+    3937
   ],
   "matrices/tests/test_normalforms.py": [
     0,
@@ -1620,8 +1624,8 @@
     155
   ],
   "printing/pretty/tests/test_pretty.py": [
-    106,
-    2440
+    107,
+    2471
   ],
   "printing/tests/test_c.py": [
     38,
@@ -1676,8 +1680,8 @@
     93
   ],
   "printing/tests/test_latex.py": [
-    120,
-    3037
+    126,
+    3076
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1732,8 +1736,8 @@
     150
   ],
   "printing/tests/test_str.py": [
-    78,
-    1142
+    80,
+    1156
   ],
   "printing/tests/test_tableform.py": [
     0,
@@ -2001,7 +2005,7 @@
   ],
   "stats/tests/test_finite_rv.py": [
     0,
-    1344
+    1346
   ],
   "stats/tests/test_joint_rv.py": [
     0,
