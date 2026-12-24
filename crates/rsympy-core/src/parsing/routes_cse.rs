@@ -284,14 +284,19 @@ fn call_nsimplify(mut args: Args) -> Obj {
     if !known {
         not_ported("nsimplify with an unknown rational_conversion");
     }
+    let e = sympified(e);
+    let rational = given(rational).map(|r| r.truthy());
+    // (it returns before it looks at them)
+    let early = rational == Some(true) || e.is_Integer() || !e.free_symbols().is_empty();
+    let constants = constants.filter(|_| !early);
     let options = NsimplifyOptions {
         constants: constants.map_or_else(Vec::new, |c| expressions(&c)),
         tolerance: given(tolerance).map(|t| read_tolerance(&t)),
         full: flag(full, false),
-        rational: given(rational).map(|r| r.truthy()),
+        rational,
         rational_conversion,
     };
-    expr(nsimplify(&sympified(e), &options))
+    expr(nsimplify(&e, &options))
 }
 
 /// A list of `(symbol, expression)` pairs.

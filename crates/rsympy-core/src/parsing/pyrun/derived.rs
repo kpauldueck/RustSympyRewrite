@@ -34,6 +34,9 @@ const ELEMENT: &str = "sympy.codegen.ast.Element";
 const BOOLEAN: &str = "sympy.logic.boolalg.Boolean";
 pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
+const ADD: &str = "sympy.core.add.Add";
+const MUL: &str = "sympy.core.mul.Mul";
+const POW: &str = "sympy.core.power.Pow";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
 const INTEGER: &str = "sympy.core.numbers.Integer";
 
@@ -128,6 +131,7 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         ))),
         LATTICE => Some(new_lattice(&c, class, args)),
         ASSOC => Some(new_assoc(&c, class, args)),
+        ADD | MUL | POW => new_operation(target, class, args),
         _ => None,
     }
 }
@@ -610,11 +614,69 @@ fn new_assoc(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
     made(flat, false)
 }
 
+/// `Add.__new__`, `Mul.__new__` or `Pow.__new__` of a class of Python code
+/// that adds nothing to it. Objects of Python code among the arguments are
+/// like Symbols to it: it only looks whether they commute.
+fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
+    let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+    let _ = args.take("_sympify");
+    if !args.kw.is_empty() {
+        return None;
+    }
+    let mut held: Vec<(Obj, crate::expr::Expr)> = Vec::new();
+    let mut given = Vec::new();
+    for a in std::mem::take(&mut args.pos).iter().map(sympified) {
+        given.push(match &a {
+            Obj::Expr(e) => e.clone(),
+            a => match held.iter().find(|(o, _)| eval::py_eq(o, a)) {
+                Some((_, e)) => e.clone(),
+                None => {
+                    let commutes = is_true(&dispatch::attribute(a, "is_commutative")) == Some(true);
+                    let known = [(crate::facts::Fact::Commutative, commutes)];
+                    let e = crate::symbol::dummy(Some("held"), &known);
+                    held.push((a.clone(), e.clone()));
+                    e
+                }
+            },
+        });
+    }
+    let (cls, made) = match (target, given.as_slice()) {
+        (ADD, _) => (C::Add, crate::add::add_with(given, evaluate)),
+        (MUL, _) => (C::Mul, crate::mul::mul_with(given, evaluate)),
+        (_, [b, e]) => (C::Pow, crate::power::pow_with(b, e, evaluate)),
+        _ => type_error("Pow takes 2 arguments"),
+    };
+    let back = |e: &crate::expr::Expr| match held.iter().find(|(_, d)| d == e) {
+        Some((o, _)) => o.clone(),
+        None if held.iter().any(|(_, d)| e.has(d)) => {
+            not_ported("an object of Python code inside another term")
+        }
+        None => Obj::Expr(e.clone()),
+    };
+    if !made.is_cls(cls) {
+        return Some(back(&made));
+    }
+    let mut parts: Vec<Obj> = made.args().iter().map(back).collect();
+    if cls == C::Add {
+        // (a class without a place in `ordering_of_classes` comes last)
+        if held.len() > 1 {
+            not_ported("the order of objects of Python code in a sum");
+        }
+        parts.sort_by_key(|o| !matches!(o, Obj::Expr(_)));
+    }
+    let commutes = made.is_commutative() == Some(true);
+    Some(Obj::Inst(Instance::of(
+        class.clone(),
+        Obj::tuple(parts),
+        vec![("is_commutative", Obj::Bool(commutes))],
+    )))
+}
+
 /// The bases whose `__eq__` is that of `Basic` or `Expr`.
 fn plain_eq(target: &str) -> bool {
     matches!(
         target,
-        "sympy.core.basic.Basic" | EXPR | LATTICE | ASSOC | FUNCTION
+        "sympy.core.basic.Basic" | EXPR | LATTICE | ASSOC | FUNCTION | ADD | MUL | POW
     ) || function_class(target).is_some()
 }
 

@@ -827,6 +827,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
                 ("__mro__", _) => Obj::tuple(mro(c)),
+                ("__module__", _) if c.source.is_none() && c.outer.own("__name__").is_none() => {
+                    Obj::str("__main__")
+                }
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(_))
                     if predicates::is_predicate(c)

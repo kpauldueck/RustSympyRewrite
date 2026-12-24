@@ -2331,6 +2331,8 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "reshape" => {
             let [r, c] = args.bind(["rows", "cols"], 2);
+            // (the size of the result keeps the Integer)
+            let integer_size = matches!(c, Some(Obj::Expr(_)));
             let (r, c) = (whole(&required(r)), whole(&required(c)));
             if r * c != m.len() as i64 {
                 raise(
@@ -2341,7 +2343,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             if r < 0 || c < 0 {
                 not_ported("reshape to a negative size");
             }
-            wrap(m.reshape(r as usize, c as usize))
+            let mut made = m.reshape(r as usize, c as usize);
+            made.integer_size = integer_size;
+            wrap(made)
         }
         "row" | "col" => {
             let [i] = args.bind([if name == "row" { "i" } else { "j" }], 1);

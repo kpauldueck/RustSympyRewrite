@@ -401,6 +401,10 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             args.no_more_keywords();
             rcall(e, &args.pos)
         }
+        "flatten" if e.is_Add() || e.is_Mul() => {
+            let class = super::dispatch::object(e.info().path, true);
+            super::dispatch::method(&class, name, args.pos, args.kw)
+        }
         _ => return Err(args),
     })
 }

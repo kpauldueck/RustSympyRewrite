@@ -327,7 +327,11 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.core.operations" if name == "AssocOpDispatcher" => OBJECTS,
         "sympy.core.decorators" if name == "_sympifyit" => OBJECTS,
         "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
-        "sympy.strategies.util" if name == "expr_fns" => OBJECTS,
+        "sympy.strategies.util" | "sympy.strategies.traverse"
+            if matches!(name, "basic_fns" | "expr_fns") =>
+        {
+            OBJECTS
+        }
         "sympy.utilities.memoization" => OBJECTS,
         "sympy.utilities.decorator" if name == "deprecated" => OBJECTS,
         _ => return None,
