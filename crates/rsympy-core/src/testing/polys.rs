@@ -17,7 +17,7 @@ use crate::parsing::Obj;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::{DMP, Poly};
 
-use super::Parser;
+use super::{Parser, Val};
 
 /// The object of `{"obj": [type, text]}`; `None` for a class of another
 /// area.

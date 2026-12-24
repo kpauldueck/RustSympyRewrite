@@ -36,13 +36,7 @@ use super::pyobj::Obj;
 /// here, of which the `DomainMatrix` is written.
 pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
     method: |_, name, obj, args| match (name, args.pos.as_slice()) {
-        ("__eq__", [other]) => {
-            let plain = |o: &Obj| match o {
-                Obj::Inst(i) => i.find("_rep").unwrap_or_else(|| o.clone()),
-                o => o.clone(),
-            };
-            Some(Obj::Bool(eq(&obj.attr("_rep"), &plain(other))))
-        }
+        ("__eq__", [other]) => Some(Obj::Bool(eq(&obj.attr("_rep"), other))),
         // (a slice gives an object of the subclass)
         ("__getitem__", [key]) => {
             let v = subscript(&obj.attr("_rep"), key);
@@ -52,6 +46,15 @@ pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
     },
     ..ObjectArea::NONE
 };
+
+/// The plain matrix in an object of [`SUBCLASSES`]; any other object as it
+/// is.
+fn plain(o: &Obj) -> Obj {
+    match o {
+        Obj::Inst(i) if i.is_instance("sympy.matrices.dense.MutableDenseMatrix") => i.attr("_rep"),
+        o => o.clone(),
+    }
+}
 
 /// The Python object of a matrix.
 pub fn wrap(m: Mat) -> Obj {
@@ -1270,6 +1273,8 @@ fn result(o: Operand) -> Obj {
 
 /// `a == b` where one is an explicit matrix.
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
+    // (an object of a subclass is one more matrix)
+    let (a, b) = (&plain(a), &plain(b));
     match (matrix(a), matrix(b)) {
         (Some(a), Some(b)) => a == b,
         _ => match if is_matrix(a) { b } else { a } {
