@@ -6,10 +6,12 @@
 pub(super) mod args;
 mod assume;
 pub(crate) mod basics;
+pub(super) mod classmethods;
 mod evalfs;
 mod extras;
 mod funcs;
 pub(crate) mod held;
+mod helpers;
 pub(crate) mod lra;
 mod misc;
 pub(super) mod mpctx;
@@ -62,7 +64,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 16] = [
+    let parts: [Call; 17] = [
         args::call,
         assume::call,
         basics::call,
@@ -70,6 +72,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         extras::call,
         funcs::call,
         held::call,
+        helpers::call,
         misc::call,
         ntheory::call,
         odd::call,
@@ -90,7 +93,15 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     Err(args)
 }
 
-fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Obj::Expr(e) = o
+        && classmethods::has_basic_method(e, name)
+    {
+        args = match classmethods::basic_method(e, name, args) {
+            Ok(v) => return Ok(v),
+            Err(args) => args,
+        };
+    }
     let parts: [Method; 15] = [
         assume::method,
         basics::method,
@@ -108,7 +119,6 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         small::method,
         views::method,
     ];
-    let mut args = args;
     for part in parts {
         args = match part(o, name, args) {
             Ok(v) => return Ok(v),
@@ -119,6 +129,18 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    if let Obj::Expr(e) = o
+        && name == "is_comparable"
+        && !e.is_a(crate::generated::Tag::Expr)
+        && e.python().is_none()
+    {
+        return Some(Obj::Bool(false));
+    }
+    if let Obj::Expr(e) = o
+        && classmethods::has_basic_method(e, name)
+    {
+        return Some(Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))));
+    }
     mpnum::attribute(o, name)
         .or_else(|| args::attribute(o, name))
         .or_else(|| assume::attribute(o, name))

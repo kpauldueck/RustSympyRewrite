@@ -2072,6 +2072,7 @@ impl Code {
                     Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
                         predicates::delete_q_attribute(name);
                     }
+                    _ if name == "data" && crate::tensor::data::delete(&o) => {}
                     Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
                         f.imp.expect("just seen").delete();
                     }

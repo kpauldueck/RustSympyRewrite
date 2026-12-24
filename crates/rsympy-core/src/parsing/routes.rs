@@ -2707,7 +2707,11 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "fdiff" => {
             let [i] = args.bind(["argindex"], 0);
-            let i = i.map_or(1, |i| small(&i, "fdiff with an argindex"));
+            let default = crate::generated_function::FUNCTION_INFO[e.cls() as usize].fdiff_index;
+            if i.is_none() && default == 0 {
+                type_error("fdiff() missing 1 required positional argument: 'argindex'");
+            }
+            let i = i.map_or(default as i64, |i| small(&i, "fdiff with an argindex"));
             if !e.is_a(Tag::Application) || i < 0 {
                 not_ported("fdiff with these arguments");
             }

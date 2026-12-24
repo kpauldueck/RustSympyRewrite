@@ -8,6 +8,7 @@ use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::generated::{ClassId as C, Tag};
+use crate::generated_function::FUNCTION_INFO;
 use crate::ops;
 use crate::py::PyDict;
 pub use crate::radsimp::{collect, collect_dict};
@@ -73,7 +74,10 @@ fn count(expr: &Expr) -> Ops {
         for i in expr.args().iter().flat_map(|kv| kv.args()) {
             out.extend(count(i));
         }
-    } else if matches!(expr.cls(), C::Tuple | C::FiniteSet | C::EmptySet) {
+    } else if matches!(
+        expr.cls(),
+        C::Tuple | C::ExprCondPair | C::FiniteSet | C::EmptySet
+    ) {
         // iterable(expr)
         for i in expr.args() {
             out.extend(count(i));
@@ -83,8 +87,23 @@ fn count(expr: &Expr) -> Ops {
         for i in &crate::vector::coordsys::base_vectors(expr) {
             out.extend(count(i));
         }
+    } else if let Some(a) = crate::tensor::array::NDimArray::of_expr(expr) {
+        // iterable, down to the items
+        for i in a.flat() {
+            out.extend(count(&crate::parsing::eval::sympify_expr(&i)));
+        }
     } else if matches!(expr.cls(), C::Union | C::Intersection | C::Complement) {
         not_ported(format!("count_ops of a {}", expr.class_name()));
+    } else if expr.is_a(Tag::Set)
+        && FUNCTION_INFO[expr.cls() as usize].iterable
+        && crate::sets::is_iterable(expr) == Some(true)
+    {
+        if crate::sets::is_finite_set(expr) != Some(true) {
+            not_ported("count_ops of a set without an end");
+        }
+        for i in crate::sets::iter::iter(expr) {
+            out.extend(count(&i));
+        }
     } else if expr.is_Relational() || expr.is_a(Tag::BooleanFunction) {
         for arg in expr.args() {
             out.extend(count(arg));
@@ -210,7 +229,8 @@ fn count_expr(expr: &Expr, out: &mut Ops) {
         } else if !a.args().is_empty()
             && (a.is_Pow()
                 || a.is_Function()
-                || (a.is_integral() || matches!(a.cls(), C::Derivative | C::Sum)))
+                || (a.is_integral()
+                    || matches!(a.cls(), C::Derivative | C::ArrayDerivative | C::Sum)))
         {
             // if it's not in the list above we don't
             // consider a.func something to count, e.g.

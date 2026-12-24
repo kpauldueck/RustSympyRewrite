@@ -9,7 +9,7 @@ use super::ast;
 use super::rewriting::{self, Optim};
 use super::{cnodes, fnodes};
 use crate::construct;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::{CLASSES, ClassId as C, Tag};
@@ -313,6 +313,36 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 attributes,
             )));
         }
+        "cutils.render_as_source_file" => {
+            let [content, printer, settings] = args.bind(["content", "Printer", "settings"], 1);
+            let printer = printer.unwrap_or_else(|| {
+                crate::parsing::dispatch::object("sympy.printing.c.C99CodePrinter", true)
+            });
+            let settings = match settings {
+                Some(s) if s.truthy() => s,
+                _ => Obj::Dict(Rc::default()),
+            };
+            let printer = crate::parsing::eval::call(&printer, vec![settings], vec![]);
+            let code = crate::parsing::dispatch::method(
+                &printer,
+                "doprint",
+                vec![required(content)],
+                vec![],
+            );
+            let headers = ast::items(&crate::parsing::dispatch::attribute(&printer, "headers"));
+            if headers.len() > 1 {
+                not_ported("several headers, in the order of a Python set");
+            }
+            let text = |o: &Obj| match o {
+                Obj::Str(s) => s.to_string(),
+                _ => not_ported("printed code that is no text"),
+            };
+            let includes: Vec<String> = (headers.iter())
+                .map(|h| format!("#include <{}>", text(h)))
+                .collect();
+            let code = text(&code);
+            return Ok(Obj::str(&format!("{}\n\n{code}", includes.join("\n"))));
+        }
         "pyutils.render_as_module" => {
             let [content, standard] = args.bind(["content", "standard"], 1);
             if standard.is_some_and(|s| !matches!(s, Obj::Str(s) if &*s == "python3")) {
@@ -415,6 +445,20 @@ struct KeptSumApprox {
 impl rewriting::Optimization for KeptSumApprox {
     fn apply(&self, expr: &Expr) -> Expr {
         let answer = self.approx.apply(expr);
+        self.keep();
+        answer
+    }
+
+    fn value(&self, add: &Expr) -> Option<Expr> {
+        let answer = super::approximations::SumApprox::value(&self.approx, add);
+        self.keep();
+        Some(answer)
+    }
+}
+
+impl KeptSumApprox {
+    /// The bounds that were found are kept by the object.
+    fn keep(&self) {
         if let Obj::Dict(kept) = self.object.get("bounds") {
             let mut kept = kept.borrow_mut();
             // (new ones come after those it was made with)
@@ -424,7 +468,6 @@ impl rewriting::Optimization for KeptSumApprox {
                 kept.push((term, Obj::tuple(vec![lo, hi])));
             }
         }
-        answer
     }
 }
 
@@ -572,6 +615,57 @@ fn optims(o: &Obj) -> Vec<Optim> {
     }
 }
 
+/// `o.query(expr)`, `o.value(expr)`, `o.replace_in_Add(expr)` and
+/// `o.cheapest(*args)` of an optimization.
+fn optim_method(i: &Rc<Instance>, name: &str, mut args: Args) -> Result<Obj, Args> {
+    let approx = i.is(SUM_APPROX) || i.is(SERIES_APPROX);
+    let value = approx && name == "value" || i.is(MINUS_ONE_OPTIM) && name == "replace_in_Add";
+    Ok(match name {
+        "query" if approx => {
+            let [e] = args.bind(["expr"], 1).map(|o| o.expect("required"));
+            let e = sympify_expr(&e);
+            if i.is(SUM_APPROX) {
+                return Ok(Obj::Bool(e.is_Add()));
+            }
+            Obj::Bool(e.is_a(Tag::Function) && e.args().len() == 1)
+        }
+        _ if value => {
+            let [e] = args.bind([if name == "value" { "expr" } else { "e" }], 1);
+            let e = sympify_expr(&e.expect("required"));
+            let [optim] = &optims(&Obj::Inst(i.clone()))[..] else {
+                unreachable!("one for each object")
+            };
+            Obj::Expr(optim.value(&e).expect("these have one"))
+        }
+        // min(args, key=self.cost_function)
+        "cheapest" if (approx || i.is(REPLACE_OPTIM) || i.is(MINUS_ONE_OPTIM)) => {
+            args.no_more_keywords();
+            let cost = i.get("cost_function");
+            if matches!(cost, Obj::None) && args.pos.len() != 1 {
+                not_ported("the cheapest for an optimization without a cost function");
+            }
+            let mut best: Option<(Obj, Obj)> = None;
+            for a in args.pos {
+                let c = match &cost {
+                    Obj::None => Obj::None,
+                    f => crate::parsing::eval::call(f, vec![a.clone()], vec![]),
+                };
+                let less = |b: &Obj| {
+                    crate::parsing::eval::order(crate::relational::CmpOp::Lt, &c, b).truthy()
+                };
+                if best.as_ref().is_none_or(|(_, b)| less(b)) {
+                    best = Some((a, c));
+                }
+            }
+            let Some((best, _)) = best else {
+                raise(ErrorKind::ValueError, "min() iterable argument is empty")
+            };
+            best
+        }
+        _ => return Err(args),
+    })
+}
+
 /// `o(expr)` of an optimization.
 pub(crate) fn call_optim(o: &Obj, mut args: Args) -> Option<Obj> {
     let ours = [SUM_APPROX, SERIES_APPROX, REPLACE_OPTIM, MINUS_ONE_OPTIM];
@@ -593,6 +687,9 @@ fn as_class(o: &Obj) -> Option<C> {
 }
 
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Obj::Inst(i) = obj {
+        return optim_method(i, name, args);
+    }
     // class methods, on a class or an object
     let cls = match obj {
         Obj::Expr(e) => Some(e.cls()).filter(|c| is_ours(*c)),

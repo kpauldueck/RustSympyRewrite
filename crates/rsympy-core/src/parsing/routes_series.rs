@@ -150,6 +150,16 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "leadterm" => {
             let [x, logx, cdir] = args.bind(["x", "logx", "cdir"], 1);
+            if let Some(Obj::Str(x)) = &x {
+                // (a str is no base and no free symbol of the term)
+                let x = sympified(Some(Obj::Str(x.clone())));
+                let (logx, cdir) = (optional(logx), or_zero(cdir));
+                let l = protocol::as_leading_term(e, &x, logx.as_ref(), &cdir);
+                return pair(
+                    crate::radsimp::collect(&l, &[x], None, false),
+                    crate::numbers::s::zero(),
+                );
+            }
             let (c, ex) =
                 protocol::leadterm(e, &sympified(x), optional(logx).as_ref(), &or_zero(cdir));
             pair(c, ex)

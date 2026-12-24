@@ -486,6 +486,12 @@ pub fn new_set(mut items: Vec<Obj>) -> Obj {
         return Obj::Set(std::rc::Rc::new(items));
     }
     let mut set: Vec<Obj> = Vec::new();
+    if let Some(plain) = plain_keys(items.iter()) {
+        let mut seen = std::collections::HashSet::new();
+        let first = items.into_iter().zip(plain);
+        set.extend(first.filter_map(|(o, k)| seen.insert(k).then_some(o)));
+        return Obj::Set(std::rc::Rc::new(set));
+    }
     for o in items {
         check_hashable(&o);
         if !set.iter().any(|x| py_eq(x, &o)) {
@@ -495,10 +501,49 @@ pub fn new_set(mut items: Vec<Obj>) -> Obj {
     Obj::Set(std::rc::Rc::new(set))
 }
 
+/// An `int`, a `str` or a tuple of them, which are equal if their parts are.
+#[derive(PartialEq, Eq, Hash)]
+enum PlainKey {
+    Int(Int),
+    Str(std::rc::Rc<str>),
+    Tuple(Vec<PlainKey>),
+}
+
+impl PlainKey {
+    fn of(o: &Obj) -> Option<PlainKey> {
+        Some(match o {
+            Obj::Int(i) => PlainKey::Int(i.clone()),
+            Obj::Bool(b) => PlainKey::Int(Int::from(i64::from(*b))),
+            Obj::Str(s) => PlainKey::Str(s.clone()),
+            Obj::Tuple(v) => PlainKey::Tuple(v.iter().map(PlainKey::of).collect::<Option<_>>()?),
+            _ => return None,
+        })
+    }
+}
+
+/// The keys to find equal ones by, if there are many objects and all have one.
+fn plain_keys<'a>(items: impl ExactSizeIterator<Item = &'a Obj>) -> Option<Vec<PlainKey>> {
+    if items.len() < 16 {
+        return None;
+    }
+    items.map(PlainKey::of).collect()
+}
+
 /// `{key: value, ...}`: an equal key given again keeps the first key and
 /// takes the new value.
 pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
     let mut dict: Vec<(Obj, Obj)> = Vec::new();
+    if let Some(plain) = plain_keys(items.iter().map(|(k, _)| k)) {
+        let mut at = std::collections::HashMap::new();
+        for ((k, v), plain) in items.into_iter().zip(plain) {
+            let next = dict.len();
+            match *at.entry(plain).or_insert(next) {
+                i if i < next => dict[i].1 = v,
+                _ => dict.push((k, v)),
+            }
+        }
+        return Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(dict)));
+    }
     for (k, v) in items {
         check_hashable(&k);
         match dict.iter_mut().find(|(k2, _)| py_eq(k2, &k)) {
