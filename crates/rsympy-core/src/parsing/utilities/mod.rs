@@ -8,6 +8,7 @@ pub(crate) mod counting;
 pub mod enumerative;
 pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
+mod decorators;
 mod misc;
 pub(crate) mod partition_objects;
 pub(super) use partition_objects::{OBJECTS, PART, TRAVERSER};
@@ -39,6 +40,15 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     }
     if let Some(name) = target.strip_prefix("misc.") {
         return misc::call(name, args);
+    }
+    if let "decorator.threaded_factory"
+    | "decorator.threaded"
+    | "decorator.xthreaded"
+    | "decorator.conserve_mpmath_dps"
+    | "memoization.recurrence_memo"
+    | "memoization.assoc_recurrence_memo" = target
+    {
+        return decorators::call(target, args);
     }
     Err(args)
 }
@@ -369,6 +379,8 @@ fn ordered_into(out: &mut Vec<Obj>, seq: Vec<Obj>, keys: &Obj, default: bool, wa
 /// `iterable(o)`, with the default exclude of strings and dicts.
 pub(crate) fn iterable(o: &Obj) -> bool {
     match o {
+        // (an mpf holds its tuple, and has no `__iter__`)
+        o if super::core::mpnum::is_ours(o) => false,
         // a `Force` is a tuple
         Obj::Inst(i) if matches!(i.base(), Obj::Tuple(_) | Obj::List(_)) => true,
         Obj::Inst(i) if super::protocol::handles(o).is_some() => ["__iter__", "__getitem__"]

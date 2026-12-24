@@ -340,6 +340,19 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let executable = text(&executable.expect("required"), "find_executable");
             find_executable(&executable, path).map_or(Obj::None, |f| Obj::str(&f))
         }
+        // (SYMPY_DEBUG is False)
+        "debug" => {
+            args.no_more_keywords();
+            Obj::None
+        }
+        "debugf" => {
+            args.bind(["string", "args"], 2);
+            Obj::None
+        }
+        "debug_decorator" => {
+            let [func] = args.bind(["func"], 1);
+            func.expect("required")
+        }
         "ordinal" => {
             let [n] = args.bind(["num"], 1);
             Obj::str(&ordinal(&n.expect("required")))

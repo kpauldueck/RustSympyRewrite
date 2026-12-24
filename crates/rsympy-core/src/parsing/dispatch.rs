@@ -51,6 +51,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "builtins.Ellipsis" => return Obj::Ellipsis,
         "sympy.lex" | "sympy.grlex" | "sympy.grevlex" | "sympy.ilex" | "sympy.igrlex"
         | "sympy.igrevlex" => return Obj::Order(Order::from_name(&target[6..])),
+        "sympy.parsing.sympy_parser.standard_transformations" => {
+            return super::pyfunc::named(&super::STANDARD_TRANSFORMATIONS);
+        }
         _ => BY_TARGET.get(target).copied(),
     };
     if let Some(e) = known {

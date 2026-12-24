@@ -525,7 +525,11 @@ fn module_member(module: &str, name: &str) -> Obj {
     let found = if is_module(module) {
         namespace::module_attribute(module, name)
     } else {
-        not_ported(format!("from {module} import {name}"))
+        let target = format!("{module}.{name}");
+        match crate::testing::class_by_path(&target) {
+            Some(_) => Some(dispatch::object(&target, true)),
+            None => not_ported(format!("from {module} import {name}")),
+        }
     };
     found.unwrap_or_else(|| {
         raise(

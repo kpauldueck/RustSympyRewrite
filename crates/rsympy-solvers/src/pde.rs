@@ -901,6 +901,25 @@ impl IntoObj for Expr {
 /// The functions of this module, by the name after `sympy.solvers.pde.`.
 pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
+        "pde_1st_linear_constant_coeff_homogeneous"
+        | "pde_1st_linear_constant_coeff"
+        | "pde_1st_linear_variable_coeff" => {
+            let names = ["eq", "func", "order", "match", "solvefun"];
+            let [_, func, _, given, solvefun] = args.bind(names, 5);
+            let func = expr_arg(func);
+            let m = crate::deutils::match_arg(given, name);
+            let Some(solvefun) = solvefun_arg(solvefun) else {
+                rsympy_core::parsing::eval::type_error("'NoneType' object is not callable");
+            };
+            let solve = match name {
+                "pde_1st_linear_constant_coeff_homogeneous" => {
+                    pde_1st_linear_constant_coeff_homogeneous
+                }
+                "pde_1st_linear_constant_coeff" => pde_1st_linear_constant_coeff,
+                _ => pde_1st_linear_variable_coeff,
+            };
+            Obj::Expr(solve(&func, &m, &solvefun))
+        }
         "pdsolve" => {
             const NAMES: [&str; 5] = ["eq", "func", "hint", "dict", "solvefun"];
             if let Some((k, _)) = args.kw.iter().find(|(k, _)| !NAMES.contains(&k.as_str())) {
