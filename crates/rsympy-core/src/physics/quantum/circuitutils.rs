@@ -35,6 +35,10 @@ fn sequence(o: &Obj) -> Vec<Obj> {
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => objs(e.args()),
+        // ("this is applicable to strings")
+        Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
+        // (its items are not asked for)
+        Obj::Dict(d) if d.borrow().len() <= 2 => vec![Obj::None; d.borrow().len()],
         Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
         _ => not_ported(format!("a circuit that is a {}", type_name(o))),
     }

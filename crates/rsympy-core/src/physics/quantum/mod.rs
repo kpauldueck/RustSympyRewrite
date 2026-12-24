@@ -798,7 +798,14 @@ pub(crate) static AREA: Area = Area {
 /// The classes that are not `Basic`.
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.physics.quantum.",
-    method: qasm::method,
+    method: |owner, name, obj, args| {
+        if name == "__repr__"
+            && let Some(k) = Kind::from_obj(&Obj::Inst(obj.clone()))
+        {
+            return Some(Obj::str(&k.to_string()));
+        }
+        qasm::method(owner, name, obj, args)
+    },
     function: qasm::function,
     ..ObjectArea::NONE
 };

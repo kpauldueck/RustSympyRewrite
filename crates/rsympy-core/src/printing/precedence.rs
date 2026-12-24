@@ -55,6 +55,11 @@ pub(crate) fn prec(e: &Expr) -> f64 {
     {
         entry = *p;
     }
+    by_entry(e, entry)
+}
+
+/// `precedence_Mul(e)` and the like.
+pub(crate) fn by_entry(e: &Expr, entry: Precedence) -> f64 {
     let sign = |negative: bool, otherwise: i32| if negative { PREC_ADD } else { otherwise };
     f64::from(match entry {
         Precedence::Value(v) => v,

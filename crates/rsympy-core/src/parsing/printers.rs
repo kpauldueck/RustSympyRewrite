@@ -687,11 +687,61 @@ fn print(p: &Rc<PrinterObj>, o: &Obj) -> Obj {
     }
 }
 
+/// `StrPrinter`'s `stringify`, `parenthesize` and `emptyPrinter` of a code
+/// printer.
+fn code_text(p: &Rc<PrinterObj>, name: &str, args: &mut Args) -> Obj {
+    let text = |o: &Obj| match o {
+        Obj::Str(s) => s.to_string(),
+        o => as_text(print(p, o)),
+    };
+    let level = |o: Option<Obj>| match o {
+        None => 0.0,
+        Some(o) => match super::eval::index(&o).and_then(|i| i.to_f64()) {
+            Some(n) => n,
+            None => not_ported(format!("{name} with this level")),
+        },
+    };
+    let parenthesize = |o: &Obj, level: f64, strict: bool| {
+        let prec = match o {
+            Obj::Expr(e) => crate::printing::precedence::prec(e),
+            Obj::Str(_) | Obj::Int(_) | Obj::Float(_) => 1000.0,
+            _ => not_ported(format!("{name} of this object")),
+        };
+        match prec < level || !strict && prec <= level {
+            true => format!("({})", text(o)),
+            false => text(o),
+        }
+    };
+    Obj::str(&match name {
+        "emptyPrinter" => {
+            let [expr] = args.bind(["expr"], 1);
+            obj_from_py(&expr.expect("required")).to_string()
+        }
+        "parenthesize" => {
+            let [item, at, strict] = args.bind(["item", "level", "strict"], 2);
+            let strict = strict.is_some_and(|s| s.truthy());
+            parenthesize(&item.expect("required"), level(at), strict)
+        }
+        _ => {
+            let [items, sep, at] = args.bind(["args", "sep", "level"], 2);
+            let at = level(at);
+            let items = dispatch::iterate(&items.expect("required"));
+            let items: Vec<String> = items.iter().map(|o| parenthesize(o, at, false)).collect();
+            items.join(&as_text(sep.expect("required")))
+        }
+    })
+}
+
 /// `self.name(*args)` for a method that the printer class of SymPy defines,
 /// whatever a class derived from it does.
 pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
     if p.class == LATEX && p.python.is_none() && p.settings().is_empty() {
         return super::pyrun::nodes::latex_printed(name, &args);
+    }
+    if matches!(name, "stringify" | "parenthesize" | "emptyPrinter")
+        && let Engine::Code(_) = p.engine()
+    {
+        return code_text(p, name, &mut args);
     }
     if is_plain_code(p) {
         return code_printers::method(&Obj::Printer(p.clone()), name, args);
@@ -802,10 +852,16 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
         }
         ("stringify", Engine::Str(e)) => {
             let [items, sep, level] = args.bind(["args", "sep", "level"], 2);
-            let items: Option<Vec<_>> = dispatch::iterate(&items.expect("required"))
+            let items = dispatch::iterate(&items.expect("required"));
+            let strings: Vec<String> = items
                 .iter()
-                .map(|o| o.as_expr().cloned())
+                .filter_map(|o| match o {
+                    Obj::Str(s) => Some(s.to_string()),
+                    _ => None,
+                })
                 .collect();
+            let all_text = strings.len() == items.len();
+            let items: Option<Vec<_>> = items.iter().map(|o| o.as_expr().cloned()).collect();
             let level = match level {
                 None => 0,
                 Some(Obj::Int(n)) => match n.as_i64().and_then(|n| i32::try_from(n).ok()) {
@@ -815,6 +871,9 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
                 _ => not_ported("stringify with this level"),
             };
             match (items, sep) {
+                (None, Some(Obj::Str(sep))) if level < 1000 && all_text => {
+                    Obj::str(&strings.join(&*sep))
+                }
                 (Some(v), Some(Obj::Str(sep))) => Obj::str(&e.stringify(&v, &sep, level)),
                 _ => not_ported("stringify of these objects"),
             }

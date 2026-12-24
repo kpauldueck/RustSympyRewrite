@@ -120,7 +120,10 @@ fn no_attribute(p: &PrinterObj, name: &str) -> ! {
 
 /// Whether `name` is a method that [`method`] knows.
 fn has_method(p: &PrinterObj, name: &str) -> bool {
-    if matches!(name, "doprint" | "_print") {
+    if matches!(
+        name,
+        "doprint" | "_print" | "stringify" | "parenthesize" | "emptyPrinter"
+    ) {
         return true;
     }
     if !CodePrinter::exists(p.code_name()) {
