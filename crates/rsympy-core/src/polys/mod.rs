@@ -14,6 +14,7 @@ pub mod poly;
 pub mod polyroots;
 pub mod polytools;
 pub mod polyutils;
+mod quintic;
 pub mod rationaltools;
 pub mod solvers;
 pub mod specialpolys;
