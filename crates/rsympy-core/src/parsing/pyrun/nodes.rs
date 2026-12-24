@@ -282,7 +282,7 @@ fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
         t.borrow_mut().entry(i.id).or_insert_with(|| i.clone());
     });
     let names = PythonObject {
-        name: Arc::from(c.name.as_str()),
+        name: c.current_name(),
         class: Rc::as_ptr(c) as *const u8 as u64,
         object: i.id,
         base: cls,
@@ -332,7 +332,7 @@ pub(in crate::parsing) fn function_class(o: &Obj) -> Option<FunctionClass> {
     let i = Instance::of(o.clone(), Obj::tuple(vec![]), vec![]);
     NAMED.with(|t| t.borrow_mut().insert(i.id, i.clone()));
     Some(FunctionClass::Python(Arc::new(PythonObject {
-        name: Arc::from(c.name.as_str()),
+        name: c.current_name(),
         class: Rc::as_ptr(c) as *const u8 as u64,
         object: i.id,
         base,
@@ -619,6 +619,10 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
 /// The functions of `builtins` that look at the object itself get it; the
 /// functions of SymPy get the node.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    let args = match super::warns::call(target, args) {
+        Err(args) => args,
+        done => return done,
+    };
     if target == "sympy.assumptions.ask.register_handler" {
         return Ok(register_handler(&args));
     }

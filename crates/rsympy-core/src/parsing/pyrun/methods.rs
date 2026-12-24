@@ -791,8 +791,8 @@ fn str_method(s: &Rc<str>, name: &str, args: Args) -> Obj {
         ("isalpha", []) if s.is_ascii() => {
             Obj::Bool(!s.is_empty() && s.bytes().all(|b| b.is_ascii_alphabetic()))
         }
-        ("find", [t]) if s.is_ascii() => match s.find(&*str_arg(t)) {
-            Some(i) => int(i),
+        ("find", [t]) => match s.find(&*str_arg(t)) {
+            Some(i) => int(s[..i].chars().count()),
             None => Obj::Int(Int::from(-1)),
         },
         ("count", [t]) if !str_arg(t).is_empty() => int(s.matches(&*str_arg(t)).count()),

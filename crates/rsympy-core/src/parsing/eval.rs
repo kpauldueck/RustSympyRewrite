@@ -354,6 +354,22 @@ impl<T: Names> Evaluator<'_, T> {
                 }
                 not_ported(format!("set.{name}() here"));
             }
+            // printer.reserved_words.add(...)
+            if place.kind == Kind::Attribute
+                && place.get("attr").str() == Some("reserved_words")
+                && matches!(name.as_str(), "add" | "update")
+                && place.child("value").borrow().kind == Kind::Name
+                && let Obj::Printer(p) = self.eval(&place.child("value"))
+            {
+                let (all, answer) = change_set(items, name, &args);
+                let words = all.iter().filter(|w| !items.iter().any(|x| py_eq(x, w)));
+                let words = words.map(|w| match w {
+                    Obj::Str(w) => w.to_string(),
+                    _ => not_ported("a reserved word that is no string"),
+                });
+                p.reserved.borrow_mut().extend(words);
+                return answer;
+            }
         }
         if let [Obj::Str(source)] = args.as_slice()
             && kwargs.is_empty()
@@ -1441,6 +1457,13 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
         {
             true
         }
+        // the functions of classes, `Matrix.det`
+        (Obj::Method(x), Obj::Method(y))
+            if x.1 == y.1
+                && matches!((&x.0, &y.0), (Obj::Entry(f), Obj::Entry(g)) if f.target == g.target) =>
+        {
+            true
+        }
         (Obj::Run(x), Obj::Run(y))
             if let (PyObj::Closure(f), PyObj::Closure(g)) = (&**x, &**y)
                 && (&f.module, &f.name, f.index) == (&g.module, &g.name, g.index) =>
@@ -1891,7 +1914,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             if e.target == "sympy.functions.combinatorial.numbers.carmichael"
                 && name.contains("carmichael") =>
         {
-            super::dispatch::object(&format!("sympy.ntheory.factor_.{name}"), false)
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if routes_matrices::class_attribute(e.target, name).is_some() => {
             routes_matrices::class_attribute(e.target, name).expect("just found")
@@ -1971,6 +1994,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                 crate::generated::CLASSES[c as usize].area && calls::class_has(c, name)
             }) =>
         {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        // a method of a matrix class, as the function it is
+        Obj::Entry(e) if super::members::is_matrix_method(e.target, name) => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         _ => routes_gaps::class_attribute(obj, name).unwrap_or_else(|| {

@@ -1084,7 +1084,7 @@ impl CodePrinter {
                 )
             }
             Some(f) => not_ported(f),
-            None => self.print_not_supported(e),
+            None => self.print_without(e, Some(&name)),
         }
     }
 
@@ -1202,14 +1202,25 @@ impl CodePrinter {
 
     /// `CodePrinter._print_not_supported`.
     pub(super) fn print_not_supported(&self, e: &Expr) -> String {
+        self.print_without(e, None)
+    }
+
+    /// `_print_not_supported`, or what `_print_Derivative` does without the
+    /// method.
+    fn print_without(&self, e: &Expr, method: Option<&str>) -> String {
         if self.flag("strict") {
+            let printer = match self.custom.get() {
+                Some(c) => c.0.name().to_string(),
+                None => crate::parsing::pyrun::derived::printer_target(self.info.name),
+            };
+            let method = method.map(|m| format!("\nPrinter has no method: _print_{m}"));
             raise(
                 ErrorKind::PrintMethodNotImplementedError,
                 format!(
-                    "Unsupported by {}: {}\nSet the printer option 'strict' to False in order \
-                     to generate partially printed code.",
-                    self.info.name,
-                    e.class_name()
+                    "Unsupported by <class '{printer}'>: <class '{}'>{}\nSet the printer option \
+                     'strict' to False in order to generate partially printed code.",
+                    e.info().path,
+                    method.unwrap_or_default()
                 ),
             );
         }

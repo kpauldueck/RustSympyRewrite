@@ -50,6 +50,14 @@ impl Kind {
         }
     }
 
+    /// `KetKind`, `BraKind` or `OperatorKind` of
+    /// `sympy.physics.quantum.kind`, by its path.
+    pub(crate) fn quantum(path: &str) -> Option<Obj> {
+        let name = path.strip_prefix("sympy.physics.quantum.kind.")?;
+        let is = |(k, _): &&(Kind, &str)| k.to_string() == name;
+        QUANTUM.iter().find(is).map(|(k, _)| k.clone().to_obj())
+    }
+
     /// The inverse of [`Kind::to_obj`].
     pub fn from_obj(o: &Obj) -> Option<Kind> {
         match o {

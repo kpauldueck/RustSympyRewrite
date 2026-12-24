@@ -13,7 +13,7 @@
 
 pub(crate) mod class_nodes;
 pub mod classes;
-pub(super) mod derived;
+pub(crate) mod derived;
 mod generators;
 pub(crate) mod glue;
 pub(super) mod matrices;
@@ -22,6 +22,7 @@ mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
 mod values;
+pub(super) mod warns;
 
 pub(crate) use classes::singleton;
 pub(crate) use multidispatch::own_case;
@@ -188,6 +189,8 @@ impl Native {
     pub const WRAPS: &'static str = "functools.wraps";
     /// What it returned makes these replacements in a string.
     pub const REPLACE: &'static str = "sympy.utilities.misc._replace";
+    /// What it returned makes a controlled gate of this gate's class.
+    pub const CONTROLLED: &'static str = "sympy.physics.quantum.circuitplot.CreateCGate";
     /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
     pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
     /// The functions whose result holds just their arguments: their module
@@ -197,7 +200,13 @@ impl Native {
         &'static str,
         &'static str,
         &'static [&'static str],
-    ); 8] = [
+    ); 9] = [
+        (
+            "sympy.physics.quantum.circuitplot",
+            Self::CONTROLLED,
+            "ControlledGate",
+            &["onequbitgate"],
+        ),
         (
             "sympy.polys.numberfields.modules",
             Self::MULTIPLY,
@@ -1063,7 +1072,12 @@ impl Found {
 /// included, which nothing here counts.)
 const MAX_CALLS: usize = 200;
 
+/// On a caught exception whose text is known to be SymPy's, for `str(e)`.
+pub(in crate::parsing) const EXACT: &str = "<its text is exact>";
+
 thread_local! {
+    /// The text of the last exception that a `raise` of the code made.
+    static RAISED: RefCell<Option<String>> = const { RefCell::new(None) };
     static CALLS: Cell<usize> = const { Cell::new(0) };
 }
 
@@ -1829,7 +1843,10 @@ impl Code {
                 let args = call.children("args");
                 let args: Vec<Obj> = args.iter().map(|a| self.eval(a)).collect();
                 let message = match args.as_slice() {
-                    [Obj::Str(s)] => s.to_string(),
+                    [Obj::Str(s)] => {
+                        RAISED.set(Some(s.to_string()));
+                        s.to_string()
+                    }
                     _ => String::new(),
                 };
                 raise(kind, message);
@@ -1853,7 +1870,8 @@ impl Code {
         let first = first.borrow();
         let call = first.child("context_expr");
         let call = call.borrow();
-        if first.get("optional_vars").node().is_some() || call.kind != Kind::Call {
+        let name = first.get("optional_vars").node().cloned();
+        if call.kind != Kind::Call {
             not_ported("this with statement");
         }
         let manager = self.eval(&call.child("func"));
@@ -1867,8 +1885,26 @@ impl Code {
                 _ => args.push(self.eval(&a)),
             }
         }
+        let kw = call.children("keywords");
+        let kw = kw.iter().map(|k| {
+            let k = k.borrow();
+            let name = k.get("arg").str().map(String::from);
+            let name = name.unwrap_or_else(|| not_ported("this with statement"));
+            (name, self.eval(&k.child("value")))
+        });
+        let mut args = Args::new(args, kw.collect());
+        if let Some(m) = warns::Manager::new(manager.target, &mut args) {
+            if let Some(name) = name {
+                self.assign(&name, m.entered());
+            }
+            return m.run(|| self.with(rest, body));
+        }
+        if name.is_some() || !args.kw.is_empty() {
+            not_ported("this with statement");
+        }
+        let args = args.pos;
         let flag = || args.first().is_none_or(Obj::truthy);
-        let mut run = || self.with(rest, body);
+        let run = || self.with(rest, body);
         match manager.target {
             "sympy.assumptions.assume.assuming" => {
                 let facts = args.iter().map(eval::sympify_expr).collect();
@@ -1880,10 +1916,8 @@ impl Code {
             "sympy.matrices.utilities.dotprodsimp" => {
                 crate::matrices::simp::with_dotprodsimp(Some(flag()), run)
             }
-            // (rsympy has no warnings)
-            "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
             "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
-                Ok(_) => not_ported("sympy.testing.pytest.Failed"),
+                Ok(_) => raise(ErrorKind::Failed, "DID NOT RAISE"),
                 Err(e) if is_caught(&e, &args[0]) => Flow::Next,
                 Err(e) => reraise(e),
             },
@@ -1922,8 +1956,19 @@ impl Code {
                 continue;
             }
             const HANDLED: &str = "<the exception being handled>";
-            let path = format!("builtins.{}", e.kind.python_name());
+            let path = match e.kind {
+                ErrorKind::PrintMethodNotImplementedError => {
+                    "sympy.printing.codeprinter.PrintMethodNotImplementedError".to_string()
+                }
+                ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
+                kind => format!("builtins.{}", kind.python_name()),
+            };
             let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+            if RAISED.take().is_some_and(|s| s == e.message) && e.kind != ErrorKind::KeyError
+                || e.kind == ErrorKind::PrintMethodNotImplementedError
+            {
+                object.set(EXACT, Obj::Bool(true));
+            }
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));
             let name = h.get("name").str();
@@ -1969,6 +2014,9 @@ fn raise_object(i: &Instance) -> ! {
 fn is_caught(e: &SympyError, class: &Obj) -> bool {
     if let Obj::Tuple(t) = class {
         return t.iter().any(|c| is_caught(e, c));
+    }
+    if matches!(class, Obj::Str(_) | Obj::Int(_)) {
+        type_error("catching classes that do not inherit from BaseException is not allowed");
     }
     if let Obj::Entry(c) = class
         && matches!(c.target, "builtins.Exception" | "builtins.BaseException")

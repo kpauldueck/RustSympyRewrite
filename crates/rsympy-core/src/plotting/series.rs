@@ -11,7 +11,7 @@ use std::rc::Rc;
 use super::array::{self, Data, NdArray};
 use super::numeric::{self, Function, Value};
 use crate::epathtools::PathValue;
-use crate::error::{ErrorKind, catch, not_ported, raise};
+use crate::error::{ErrorKind, SympyError, catch, not_ported, raise};
 use crate::generated::ClassId as C;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, type_error};
@@ -321,6 +321,13 @@ fn set_property(owner: &str, name: &str, s: &V, value: &V) -> Option<()> {
         ("BaseSeries", "rendering_kw") => {
             let is_dict = matches!(value.0, Obj::Dict(_));
             let empty = V(Obj::dict(vec![]));
+            if !is_dict && !value.is_none() {
+                let class = crate::parsing::eval::type_name(&value.0);
+                warn(format!(
+                    "`rendering_kw` must be a dictionary, instead an object of type <class '{class}'> was \
+                     received. Automatically setting `rendering_kw` to an empty dictionary"
+                ));
+            }
             s.set("_rendering_kw", if is_dict { value } else { &empty });
         }
         ("BaseSeries", "label") => {
@@ -765,9 +772,30 @@ fn init_line_over_range(s: &V, expr: &V, range: &V, label: &V, kw: &Kwargs) {
         }
     }
     if is(s, "adaptive") && is(s, "_return") {
-        // (warns that adaptive sampling cannot do complex numbers)
+        warn(
+            "The adaptive algorithm is unable to deal with complex numbers. Automatically \
+             switching to uniform meshing.",
+        );
         s.set("adaptive", false);
     }
+}
+
+fn warn(text: impl Into<String>) {
+    crate::warnings::warn(ErrorKind::UserWarning, text);
+}
+
+/// The warning before an evaluation starts again with SymPy.
+fn warn_of_failure(modules: &V, e: &SympyError) {
+    let modules = match modules.is_none() {
+        true => "NumPy/SciPy".to_string(),
+        false => modules.str().to_string(),
+    };
+    warn(format!(
+        "The evaluation with {modules} failed.\n{}: {}\nTrying to evaluate the expression with \
+         Sympy, but it might be a slow operation.",
+        e.kind.python_name(),
+        e.message
+    ));
 }
 
 /// `(str(expr), latex(expr))`, or the label if there is one.
@@ -949,7 +977,14 @@ fn set_implicit_expr(s: &V, expr: &V) {
     s.set("_latex_label", latex(&expr));
     let boolean = expr.is_a(BOOLEAN);
     if (boolean || expr.is_a("sympy.core.relational.Unequality")) && !is(s, "adaptive") {
-        // (with a warning)
+        let what = match boolean {
+            true => "contains Boolean functions. ",
+            false => "is an unequality. ",
+        };
+        warn(format!(
+            "The provided expression {what}In order to plot the expression, the algorithm \
+             automatically switched to an adaptive sampling."
+        ));
         s.set("adaptive", true);
     }
     if boolean {
@@ -1053,7 +1088,29 @@ fn set_expr(s: &V, e: &V) {
             Obj::Expr(e) => real_only.iter().any(|c| e.has_cls(*c)),
             _ => not_ported("a series of something that is no expression"),
         };
-        // (with a warning if numpy evaluates it)
+        let modules = s.attr("modules");
+        let of_numpy = match &modules.0 {
+            Obj::None => true,
+            Obj::Str(m) => m.contains("numpy"),
+            _ => false,
+        };
+        if has && of_numpy {
+            let Obj::Expr(e) = &expr.0 else {
+                unreachable!("just looked at")
+            };
+            // [ceiling, floor, atan2, frac, zeta]
+            let found = real_only.iter().filter(|c| e.has_cls(**c));
+            let found: Vec<_> = found
+                .map(|c| crate::generated::CLASSES[*c as usize].name)
+                .collect();
+            warn(format!(
+                "NumPy is unable to evaluate with complex numbers some of the functions included \
+                 in this symbolic expression: [{}]. Hence, the evaluation will use real numbers. \
+                 If you believe the resulting plot is incorrect, change the evaluation module by \
+                 setting the `modules` keyword argument.",
+                found.join(", ")
+            ));
+        }
         s.set("_force_real_eval", has);
     }
     if is(s, "_functions") {
@@ -1091,7 +1148,10 @@ fn post_init(s: &V) {
         _ => unreachable!("a series"),
     };
     if adaptive && is(s, "params") {
-        // (with a warning)
+        warn(
+            "`params` was provided, hence an interactive plot is expected. However, interactive \
+             plots do not support adaptive evaluation. Automatically switched to adaptive=False.",
+        );
         s.set("adaptive", false);
     }
 }
@@ -1510,8 +1570,10 @@ fn uniform_eval(f1: &V, f2: &V, args: &[Value]) -> NdArray {
             ErrorKind::RuntimeError,
             "Impossible to evaluate the provided numerical function",
         ),
-        // (with a warning)
-        Err(_) => evaluate(f2),
+        Err(e) => {
+            warn_of_failure(&none(), &e);
+            evaluate(f2)
+        }
     };
     NdArray::new(shape, data)
 }
@@ -1738,8 +1800,10 @@ fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> ! {
     });
     match failed {
         Err(e) if e.kind == ErrorKind::NotPortedYet => crate::error::reraise(e),
-        // (with a warning)
-        _ => evaluate(&with(&v("sympy"))),
+        Err(e) => {
+            warn_of_failure(&modules, &e);
+            evaluate(&with(&v("sympy")))
+        }
     }
 }
 

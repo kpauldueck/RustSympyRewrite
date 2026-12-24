@@ -45,6 +45,17 @@ fn lookup(class: Row, name: &str) -> Option<Found> {
     own(class).or_else(|| class.2.iter().find_map(|i| own(&MEMBERS[*i])))
 }
 
+/// Whether `name` is a public method of this class of matrices. (Of what is
+/// none, the names are these.)
+pub(super) fn is_matrix_method(path: &str, name: &str) -> bool {
+    path.starts_with("sympy.matrices.")
+        && path.ends_with("Matrix")
+        && !name.starts_with('_')
+        && !name.starts_with("is_")
+        && !matches!(name, "one" | "zero" | "default_assumptions")
+        && row(path).is_some_and(|r| lookup(r, name) == Some(Found::Plain))
+}
+
 /// Whether the table has the class.
 pub(super) fn is_known(path: &str) -> bool {
     row(path).is_some()

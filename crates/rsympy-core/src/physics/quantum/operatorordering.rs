@@ -85,7 +85,10 @@ impl Ordering {
     /// `normal_ordered_form` or `normal_order`.
     fn apply(&self, e: &Expr, depth: i64) -> Expr {
         if depth > self.limit {
-            // warnings.warn("Too many recursions, aborting")
+            crate::warnings::warn(
+                crate::error::ErrorKind::UserWarning,
+                "Too many recursions, aborting",
+            );
             return e.clone();
         }
         if e.is_Add() {

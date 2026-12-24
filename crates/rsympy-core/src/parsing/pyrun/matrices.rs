@@ -195,7 +195,7 @@ pub(super) fn part_has(class: &Obj, name: &str) -> Option<bool> {
     Some(role(p, name).is_some())
 }
 
-fn is_mixin(c: &PyClass) -> bool {
+pub(super) fn is_mixin(c: &PyClass) -> bool {
     c.bases.iter().any(|b| match b {
         Obj::Run(p) => p.class().is_some_and(|c| is_mixin(c)),
         b => is_part(b),
