@@ -229,8 +229,10 @@ fn linear_eq_to_matrix(mut args: Args) -> Obj {
     }
     let equations: Vec<Expr> = match (sequence(&equations), &equations) {
         (Some(v), _) => v.iter().map(sympify_expr).collect(),
-        (None, Obj::Expr(e)) if e.is_a(Tag::Expr) || e.is_cls(C::Equality) => vec![e.clone()],
-        _ => value_error("Equation(s) must be given as a sequence, Expr, Eq or Matrix."),
+        (None, one) => match super::eval::sympify(one) {
+            Obj::Expr(e) if e.is_a(Tag::Expr) || e.is_cls(C::Equality) => vec![e],
+            _ => value_error("Equation(s) must be given as a sequence, Expr, Eq or Matrix."),
+        },
     };
     let (mut a, mut b) = (Vec::new(), Vec::new());
     for e in &equations {
