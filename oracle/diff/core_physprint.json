@@ -237,11 +237,11 @@
    "op": "run",
    "args": [
     {
-     "str": "function sympy.physics.quantum.identitysearch.bfs_identity_search as bfs_identity_search\nint 1 as int_1\nint 2 as int_2\nclass sympy.physics.quantum.gate.XGate as X\nint 0 as int_0\nbfs_identity_search([X(int_0)], int_1, max_depth=int_2)"
+     "str": "function sympy.physics.quantum.identitysearch.bfs_identity_search as bfs_identity_search\nint 1 as int_1\nint 2 as int_2\nclass sympy.physics.quantum.gate.XGate as X\nint 0 as int_0\n[*bfs_identity_search([X(int_0)], int_1, max_depth=int_2)]"
     }
    ],
    "out": {
-    "str": "{\"latex\": \"\\\\left\\\\{\\\\operatorname{GateIdentity}\\\\left(X_{0}, X_{0}\\\\right)\\\\right\\\\}\", \"pretty\": \"{1}\", \"printed\": \"\", \"repr\": \"{GateIdentity(XGate(Integer(0)), XGate(Integer(0)))}\", \"str\": \"{GateIdentity(X(0), X(0))}\"}"
+    "str": "{\"latex\": \"\\\\left[ \\\\operatorname{GateIdentity}\\\\left(X_{0}, X_{0}\\\\right)\\\\right]\", \"pretty\": \"[1]\", \"printed\": \"\", \"repr\": \"[GateIdentity(XGate(Integer(0)), XGate(Integer(0)))]\", \"str\": \"[GateIdentity(X(0), X(0))]\"}"
    }
   },
   {
