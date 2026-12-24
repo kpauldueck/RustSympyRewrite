@@ -31,9 +31,18 @@ pub enum PyLambda {
     },
     /// What the function of this dotted name returned for these arguments.
     Closure { make: String, args: Vec<Obj> },
+    /// One that SymPy's own code compiled (`Lambda_`).
+    Code(eval::PyCode),
 }
 
 impl PyLambda {
+    pub(super) fn code(&self) -> Option<&eval::PyCode> {
+        match self {
+            PyLambda::Code(code) => Some(code),
+            _ => None,
+        }
+    }
+
     /// The recorder's text.
     pub(super) fn text(&self) -> String {
         match self {
@@ -55,6 +64,7 @@ impl PyLambda {
                     .collect();
                 format!("Closure_({}, ({args}))", str_repr(make))
             }
+            PyLambda::Code(_) => not_ported("writing down a lambda made while another ran"),
         }
     }
 
@@ -63,6 +73,7 @@ impl PyLambda {
         match self {
             PyLambda::Source { source, names } => run(source, names, args),
             PyLambda::Closure { .. } => not_ported("calling a token transformation"),
+            PyLambda::Code(code) => code.call(args.pos, args.kw),
         }
     }
 }

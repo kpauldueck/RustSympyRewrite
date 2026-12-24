@@ -15,7 +15,6 @@
 
 pub(crate) mod areas;
 pub(crate) mod calls;
-pub(crate) mod frontends;
 mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;

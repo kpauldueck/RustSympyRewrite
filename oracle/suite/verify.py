@@ -257,8 +257,8 @@ def main():
     p.add_argument("--again", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args()
     warnings.simplefilter("ignore")
+    codec.for_file(args.rel)
     codec._global_names()
-    codec.use_functions(args.rel)
     lines = read(args.rel)
     head = json.loads(lines[0])
     if head.get("verified") and not (args.explain or args.recheck or args.again):

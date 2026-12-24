@@ -32,10 +32,12 @@ use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::eval::PyCode;
 use crate::parsing::frontends::pattern;
 use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::pyfunc::PyLambda;
 use crate::parsing::{Obj, dispatch, matobj, namespace, objects};
+use crate::plotting::{array, numeric};
 use crate::symbol;
 
 mod polys;
@@ -566,6 +568,10 @@ impl Parser<'_> {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
                         }
+                        name @ (numeric::LAMBDA | numeric::LAMBDIFIED) => {
+                            let args = self.objects();
+                            return Val::Obj(Obj::Inst(Inst::plain(name, args)));
+                        }
                         "Method_" => {
                             self.expect(b'(');
                             let v = self.value();
@@ -581,7 +587,7 @@ impl Parser<'_> {
                                 o => Val::Obj(o),
                             };
                         }
-                        "sympy" | "builtins" if self.src.get(self.pos) == Some(&b'.') => {
+                        "sympy" | "builtins" | "numpy" if self.src.get(self.pos) == Some(&b'.') => {
                             // a class or function by its dotted name, unless
                             // it is called
                             while self.src.get(self.pos) == Some(&b'.') {
@@ -600,7 +606,7 @@ impl Parser<'_> {
                             }
                             let path = std::str::from_utf8(&self.src[save..self.pos]);
                             let path = path.expect("ascii").trim();
-                            if let Some(path) = objects::PLAIN.iter().find(|p| **p == path) {
+                            if objects::PLAIN.contains(&path) || numeric::is_plain(path) {
                                 let args = self.objects();
                                 return Val::Obj(Obj::Inst(Inst::plain(path, args)));
                             }
@@ -617,6 +623,30 @@ impl Parser<'_> {
                                 ));
                             }
                             self.pos = save;
+                        }
+                        "Lambda_" => {
+                            let args = self.objects();
+                            let [Obj::Str(source), Obj::Dict(names)] = args.as_slice() else {
+                                self.fail("Lambda_(source, {name: value})")
+                            };
+                            let names = names.borrow();
+                            let names = names.iter().map(|(k, v)| match k {
+                                Obj::Str(k) => (k.to_string(), v.clone()),
+                                _ => self.fail("a name"),
+                            });
+                            return Val::Obj(PyCode::compile(source, names.collect()));
+                        }
+                        "Module_" => match self.objects().as_slice() {
+                            [Obj::Str(name)] => return Val::Obj(objects::module(name)),
+                            _ => self.fail("Module_(name)"),
+                        },
+                        // (it may hold Python objects)
+                        "Tuple" if self.peek() == Some(b'(') => {
+                            let args = self.objects();
+                            return match objects::tuple_of(args) {
+                                Obj::Expr(e) => Val::Expr(e),
+                                o => Val::Obj(o),
+                            };
                         }
                         name if name.starts_with("prop_") => {
                             return Val::Property(
@@ -964,7 +994,9 @@ impl Parser<'_> {
                 let path = self.string();
                 match instance::class_row(&path) {
                     Some(row) => ObjClass::Known(row),
-                    None if crate::parsing::objects::known(&path) => ObjClass::of_path(&path),
+                    None if crate::parsing::objects::known(&path) || path == array::PATH => {
+                        ObjClass::of_path(&path)
+                    }
                     None => {
                         // a Basic that its args do not rebuild
                         self.expect(b',');

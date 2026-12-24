@@ -19,6 +19,8 @@ use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::logic::boolalg;
 use crate::numbers::{self, s};
 use crate::ops;
+use crate::plotting::numeric;
+use crate::py::PyDict;
 use crate::relational::{self, CmpOp};
 use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
@@ -36,6 +38,100 @@ use super::routes_classes;
 use super::routes_gaps;
 use super::routes_matrices;
 use crate::matrices::operators;
+
+/// A Python `lambda` object, made by SymPy's own code. (The evaluator refuses
+/// one in the code it is given: SymPy's `lambda_notation` turns `lambda` into
+/// `Lambda(...)` calls.)
+pub struct PyCode {
+    /// Its text, unless it was made while another one ran.
+    pub(crate) source: Option<String>,
+    params: Vec<String>,
+    body: N,
+    /// `__globals__`
+    globals: PyDict<String, Obj>,
+    /// The variables of the function around it.
+    enclosing: PyDict<String, Obj>,
+}
+
+impl PyCode {
+    /// `eval(source, globals)` for the text of one `lambda` with plain
+    /// parameters.
+    pub(crate) fn compile(source: &str, globals: Vec<(String, Obj)>) -> Obj {
+        let e = parse_eval(source);
+        let V::Node(n) = e.borrow().get("body").clone() else {
+            unreachable!("an expression")
+        };
+        if super::ast::kind(&n) != Kind::Lambda {
+            not_ported("a function that is no lambda");
+        }
+        let mut unported = None;
+        check(&n, &mut unported, true);
+        if let Some(what) = unported {
+            not_ported(format!("a lambda with {what}"));
+        }
+        let mut names = PyDict::new();
+        for (k, v) in globals {
+            names.insert(k, v);
+        }
+        PyCode::object(Some(source.to_string()), &n, names, PyDict::new())
+    }
+
+    fn object(
+        source: Option<String>,
+        n: &N,
+        globals: PyDict<String, Obj>,
+        enclosing: PyDict<String, Obj>,
+    ) -> Obj {
+        let node = n.borrow();
+        let params = node.child("args").borrow().children("args");
+        let name = |p: &N| p.borrow().get("arg").str().expect("a name").to_string();
+        Obj::Lambda(std::rc::Rc::new(super::pyfunc::PyLambda::Code(PyCode {
+            source,
+            params: params.iter().map(name).collect(),
+            body: node.child("body"),
+            globals,
+            enclosing,
+        })))
+    }
+
+    /// The names in `__globals__`, sorted.
+    pub(crate) fn globals(&self) -> Vec<(String, Obj)> {
+        let mut names: Vec<(String, Obj)> = self
+            .globals
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        names.sort_by(|a, b| a.0.cmp(&b.0));
+        names
+    }
+
+    pub(super) fn call(&self, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) -> Obj {
+        if pos.len() > self.params.len() {
+            type_error("<lambda>() takes fewer positional arguments");
+        }
+        let mut local = self.enclosing.clone();
+        let mut pos = pos.into_iter();
+        for p in &self.params {
+            let by_name = kw.iter().position(|(k, _)| k == p);
+            let v = match (pos.next(), by_name) {
+                (Some(v), None) => v,
+                (None, Some(i)) => kw.remove(i).1,
+                (None, None) => type_error("<lambda>() missing a required argument"),
+                _ => type_error("<lambda>() got multiple values for an argument"),
+            };
+            local.insert(p.clone(), v);
+        }
+        if !kw.is_empty() {
+            type_error("<lambda>() got an unexpected keyword argument");
+        }
+        let mut ns = Namespace {
+            local,
+            null_names: None,
+            global: Globals::Custom(self.globals.clone()),
+        };
+        Evaluator { ns: &mut ns }.eval(&self.body)
+    }
+}
 
 /// `compile(..., 'eval')`'s code object: the checked `Expression` tree.
 pub struct Compiled(N);
@@ -58,7 +154,7 @@ pub fn compile_expression(e: N) -> Compiled {
         raise(ErrorKind::SyntaxError, "can't use starred expression here");
     }
     let mut unported = None;
-    check(&body, &mut unported);
+    check(&body, &mut unported, false);
     if let Some(what) = unported {
         not_ported(format!("evaluating Python code with {what}"));
     }
@@ -73,7 +169,8 @@ pub fn eval_expr(code: &Compiled, ns: &mut Namespace) -> Obj {
 /// The compiler's own errors, and the first construct the evaluator
 /// cannot run. An error anywhere in the code wins, as it does in Python,
 /// where nothing runs until everything compiles.
-fn check(n: &N, unported: &mut Option<&'static str>) {
+/// `lambdas` says whether a lambda is one that it can run.
+fn check(n: &N, unported: &mut Option<&'static str>, lambdas: bool) {
     let node = n.borrow();
     let mut skip = |what| {
         unported.get_or_insert(what);
@@ -83,6 +180,19 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
+        Kind::Lambda if lambdas => {
+            let args = node.child("args");
+            let args = args.borrow();
+            let none = |f: &str| args.get(f).list().is_empty();
+            if !(none("posonlyargs") && none("kwonlyargs") && none("defaults"))
+                || args.get("vararg").node().is_some()
+                || args.get("kwarg").node().is_some()
+            {
+                skip("other than plain parameters");
+            }
+            check(&node.child("body"), unported, lambdas);
+            return;
+        }
         Kind::Lambda => {
             // Its body is a function's, where other rules apply.
             skip("a lambda");
@@ -120,10 +230,10 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
     }
     for f in &node.fields {
         match f {
-            V::Node(c) => check(c, unported),
+            V::Node(c) => check(c, unported, lambdas),
             V::List(items) => {
                 for c in items.iter().filter_map(V::node) {
-                    check(c, unported);
+                    check(c, unported, lambdas);
                 }
             }
             _ => {}
@@ -156,6 +266,12 @@ impl Evaluator<'_> {
             }
             Kind::BoolOp => self.bool_op(n),
             Kind::Compare => self.compare(n),
+            Kind::Lambda => {
+                let Globals::Custom(globals) = &self.ns.global else {
+                    unreachable!("check() lets no Lambda through here")
+                };
+                PyCode::object(None, n, globals.clone(), self.ns.local.clone())
+            }
             Kind::IfExp => {
                 let branch = if self.eval(&node.child("test")).truthy() {
                     "body"
@@ -395,6 +511,7 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
                 _ => not_ported("a _sympy_ method that gives no SymPy object"),
             }
         }
+        Obj::Inst(_) if let Some(n) = numeric::python_number(o) => return convert(&n),
         // converter[dict], found along the __mro__
         Obj::Inst(i) if i.is("collections.defaultdict") => return convert(&i.base()),
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
@@ -547,6 +664,15 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
     if matobj::is_matrix(a) || matobj::is_matrix(b) {
         return matobj::binop(op, a, b);
+    }
+    match (a, b) {
+        (Obj::Expr(_), Obj::Inst(_)) if let Some(n) = numeric::python_number(b) => {
+            return binop(op, a, &n);
+        }
+        (Obj::Inst(_), Obj::Expr(_)) if let Some(n) = numeric::python_number(a) => {
+            return binop(op, &n, b);
+        }
+        _ => {}
     }
     if objects::involved(a) || objects::involved(b) {
         return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
@@ -888,6 +1014,18 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
     }
 }
 
+/// How an int compares with a float, by their exact values.
+fn int_cmp_float(i: &Int, x: f64) -> Option<std::cmp::Ordering> {
+    match Int::from_f64_trunc(x) {
+        Some(whole) => Some(i.cmp(&whole).then_with(|| {
+            // (the part that was cut off, exact as well)
+            0.0f64.partial_cmp(&x.fract()).expect("finite")
+        })),
+        // an infinity, or NaN
+        None => 0.0f64.partial_cmp(&x),
+    }
+}
+
 fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
     let small = |i: &Int| i.as_i64().filter(|v| v.unsigned_abs() <= 1 << 53);
     let bitwise = |f: fn(i64, i64) -> i64| match (x.as_i64(), y.as_i64()) {
@@ -1057,13 +1195,36 @@ pub(crate) fn unary(op: Kind, a: &Obj) -> Obj {
 
 pub(crate) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
+        Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
+            if let (Obj::Expr(e), Some(n)) = (a, numeric::python_number(b)) =>
+        {
+            let r = compare_op(op, a, &n);
+            // Infinity.__eq__ gives `other == float('inf')`, which is numpy's
+            if matches!(r, Obj::Bool(_)) && matches!(e.cls(), C::Infinity | C::NegativeInfinity) {
+                numeric::Value::from(r).numpy().into_obj()
+            } else {
+                r
+            }
+        }
+        Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
+            if let (Some(n), Obj::Expr(_)) = (numeric::python_number(a), b) =>
+        {
+            compare_op(op, &n, b)
+        }
+        Kind::Eq
+            if (super::protocol::handles(a).or(super::protocol::handles(b))).is_some()
+                && areas::eq(a, b).is_none()
+                && !(matobj::is_matrix(a) || matobj::is_matrix(b)) =>
+        {
+            super::protocol::eq_value(a, b)
+        }
         Kind::Eq => Obj::Bool(py_eq(a, b)),
         Kind::NotEq
             if super::protocol::handles(a)
                 .or(super::protocol::handles(b))
                 .is_some() =>
         {
-            Obj::Bool(super::protocol::ne(a, b))
+            super::protocol::ne(a, b)
         }
         Kind::NotEq => Obj::Bool(!py_eq(a, b)),
         Kind::Is => Obj::Bool(is_same_object(a, b)),
@@ -1233,7 +1394,7 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
 }
 
 /// `item in container`.
-fn contains(container: &Obj, item: &Obj) -> bool {
+pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     if let Some(v) = areas::contains(container, item) {
         return v;
     }
@@ -1390,20 +1551,10 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Some(Num::I(x)), Some(Num::I(y))) => return decide(Some(x.cmp(&y))),
         (Some(Num::F(x)), Some(Num::F(y))) => return decide(x.partial_cmp(&y)),
         (Some(Num::C(..)), _) | (_, Some(Num::C(..))) => fail(),
-        (Some(x), Some(y)) => {
-            // An int with a float: exact while the int is.
-            let exact = |n: &Num| match n {
-                Num::I(i) => i
-                    .as_i64()
-                    .filter(|v| v.unsigned_abs() <= 1 << 53)
-                    .map(|v| v as f64),
-                Num::F(f) => Some(*f),
-                Num::C(..) => None,
-            };
-            let (Some(x), Some(y)) = (exact(&x), exact(&y)) else {
-                not_ported("ordering a large Python int and a float");
-            };
-            return decide(x.partial_cmp(&y));
+        // (an int with a float: Python compares the exact values)
+        (Some(Num::I(x)), Some(Num::F(y))) => return decide(int_cmp_float(&x, y)),
+        (Some(Num::F(x)), Some(Num::I(y))) => {
+            return decide(int_cmp_float(&y, x).map(std::cmp::Ordering::reverse));
         }
         _ => {}
     }
@@ -1765,6 +1916,7 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
             super::routes_polys::call_method(&m.0, &m.1, args)
         }
+        f if numeric::is_numerical(f) && args.kw.is_empty() => numeric::call(f, &args.pos),
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             let args = if e.kind == NsKind::Type {
                 super::protocol::call_class(e.target, args)

@@ -235,6 +235,17 @@ Objects that no constructor rebuilds (a `ReferenceFrame`, a `FreeGroup`) are
 written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
 An open text file is written as all that is left to read of it (`{"file": text}`).
 
+**Numbers of numpy's.** The tests of `sympy.plotting` and
+`physics/control/tests/test_control_plots.py` compute with numpy, so they are
+recorded with `oracle/suite/requirements-extra.txt` installed. Their arrays,
+lambdas and functions made by `lambdify` are written as text
+(`oracle/suite/numeric.py`), and `plotting/numeric.rs` computes the printed
+code operation by operation. Floats are compared to the last bit. numpy picks
+its own vector code by the processor, so `codec.py` tells it to use the C
+library's functions. What samples at random points cannot be replayed.
+`oracle/gen_tables_numpy.py` and `oracle/gen_diff_numeric.py` need numpy too,
+and leave their files as they are without it.
+
 **Working with it.**
 
 ```

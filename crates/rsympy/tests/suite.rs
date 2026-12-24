@@ -425,7 +425,7 @@ fn encode(o: &Obj) -> Json {
             json!({"global": path})
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
-        Obj::Inst(i) => json!({"obj": [i.path(), instance::encode(o)]}),
+        Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {

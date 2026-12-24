@@ -27,7 +27,8 @@ Token, a FreeGroup, ...) is written with its state,
     New_(7, 'sympy.physics.vector.frame.ReferenceFrame', base, {'name': 'N', ...})
 
 where `base` is what it holds as a Basic (args), tuple, list, dict, str, ...,
-the braces hold its attributes, and 7 is its number in the event: the same
+the braces hold its attributes (a function among them that SymPy compiled is
+`Lambda_('lambda x0 : ( x0 + 1 )', {name: value})`), and 7 is its number in the event: the same
 number is the same object, and `Ref_(7)` stands for it inside its own text.
 
 In the files of `FUNCTION_FILES` some values that other files' recordings leave
@@ -50,9 +51,18 @@ import enum
 import fractions
 import io
 import json
+import os
 import re
 import sys
 import types
+
+# numpy has fast versions of exp, acos, tanh, ... for newer CPUs, which differ
+# from the C library (and so from each other) in the last digit. Without them
+# it asks the C library, on every x86-64 CPU, as Python's math module does and
+# as Rust does. (These are all that numpy 2.5 has there; it reads this when it
+# is imported.)
+assert "numpy" not in sys.modules, "numpy is loaded before codec.py"
+os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V3 X86_V4 AVX512_ICL AVX512_SPR"
 
 import mpmath
 import sympy as sp
@@ -84,12 +94,20 @@ MAX_TEXT = 200_000
 # older than this; add a directory when its files are recorded again.)
 FUNCTION_FILES = ("parsing/tests/",)
 FUNCTIONS = False
+# Whether numpy's arrays, simple lambdas and the functions `lambdify` returned
+# are written down (see `numeric.py`): only in the files that need them.
+NUMERIC = False
 
 
-def use_functions(rel):
-    """Called with the test file that is recorded or verified."""
-    global FUNCTIONS
+def for_file(rel):
+    """Sets the module up for a test file."""
+    global FUNCTIONS, NUMERIC, MAX_TEXT
     FUNCTIONS = rel.startswith(FUNCTION_FILES)
+    if rel.startswith(("plotting/tests/", "physics/control/tests/test_control_plots")):
+        import numeric
+        if numeric.np is not None:
+            NUMERIC, MAX_TEXT = numeric, 4_000_000
+            numeric.watch_lambdify()
 
 
 class Unencodable(Exception):
@@ -293,6 +311,8 @@ class _Text(exprenc._Encoder):
     `codec`, objects may also be written with their state (`New_`)."""
 
     def _print(self, expr, **kwargs):
+        if NUMERIC and (text := NUMERIC.text(expr, self)) is not None:
+            return text
         if self.codec is None or type(expr) in _PLAIN:
             return self._constructor(expr, **kwargs)
         if type(expr) in _CONTAINERS:
@@ -386,6 +406,18 @@ class _Text(exprenc._Encoder):
         """`New_(...)`; raises `why` if the object cannot be written so."""
         t = type(v)
         path = type_path(t)
+        if t is _Lambda:
+            return f"Lambda_({v.source!r}, {self._print(v.names)})"
+        if t is _Name:
+            return v.name
+        if t is types.FunctionType:
+            source = _LAMBDAS.get(v.__code__.co_code) if v.__name__ == "<lambda>" and \
+                v.__module__ in (LAMBDIFY, None) else None  # (None: read back)
+            if source is None:
+                raise why
+            return self._print(_Lambda(source, v, {}))
+        if t is types.ModuleType and sys.modules.get(v.__name__) is v:
+            return f"Module_({v.__name__!r})"
         if isinstance(v, types.MethodType) and not is_test_module(
                 type(v.__self__).__module__):
             return f"Method_({self._print(v.__self__)}, {v.__name__!r})"
@@ -490,6 +522,43 @@ class _Text(exprenc._Encoder):
         return f"{type_path(type(expr))}({', '.join(items)})"
 
 
+LAMBDIFY = "sympy.plotting.experimental_lambdify"
+# The functions that Lambdifier.__init__ gives its namespace.
+_LAMBDAS = {eval(s).__code__.co_code: s  # noqa: S307
+            for s in ("lambda x, y: x == y", "lambda x, y: x != y")}
+
+
+class _Name:
+    """A function or class of a module, among the names of a `_Lambda`."""
+
+    def __init__(self, function):
+        self.name = global_name(function)
+
+
+class _Lambda:
+    """A function that SymPy compiled from a text: `Lambda_(source, {name:
+    value})`, with all of the names it can see besides Python's own."""
+
+    def __init__(self, source, function, names=None):
+        if names is None:
+            names = function.__globals__
+            code = compile(f"MYNEWLAMBDA = {source}", "", "exec").co_consts[0]
+            if code != function.__code__ or function.__closure__ or function.__defaults__:
+                raise Unencodable("a function that is not its text")
+        self.source = source
+        self.names = {k: _Name(v) if isinstance(v, (types.FunctionType, type)) and global_name(v) else v
+                      for k, v in sorted(names.items())
+                      if k not in ("__builtins__", "MYNEWLAMBDA")}
+
+
+def _make_lambda(source, names):
+    """The function of `Lambda_(source, names)`."""
+    exec(f"MYNEWLAMBDA = {source}", names)  # noqa: S102: SymPy's own text
+    # (the names are filled in after this)
+    _LATER.append(lambda: names.update({k: _undot(v) for k, v in names.items()}))
+    return names["MYNEWLAMBDA"]
+
+
 _VARIABLES = (["x", "y", "z"], ["r", "theta", "phi"], ["r", "theta", "z"], ["x1", "x2", "x3"])
 
 
@@ -547,6 +616,8 @@ def _attributes(v):
     out = {k: x for k, x in out.items() if type(x).__name__ != "_deprecated_list"}
     if isinstance(v, collections.defaultdict):
         out["default_factory"] = v.default_factory
+    if type_path(type(v)) == f"{LAMBDIFY}.Lambdifier" and "lambda_func" in out:
+        out["lambda_func"] = _Lambda(v.eval_str, v.lambda_func)
     return out
 
 
@@ -840,6 +911,9 @@ def _namespace():
     for name in ("ImmutableDenseNDimArray", "MutableDenseNDimArray",
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = array(getattr(sp, name))
+    if NUMERIC:
+        ns.update(numpy=_Dotted("numpy"), Function_=NUMERIC.make_lambda,
+                  Lambdified_=NUMERIC.make_lambdified)
     ns.update(
         sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
         EXRAW=EXRAW, GF_=lambda p, sym: GF(p, symmetric=sym),
@@ -873,10 +947,10 @@ def _namespace():
         Decimal_=__import__("decimal").Decimal, range=range,
         Permutation=lambda af, size: Permutation(af, size=size),
         Cycle_=make_cycle, New_=_new, Class_=_new_class, Ref_=_ref, Shared_=_shared, Count_=int, Holding_=_holding,
-        Method_=getattr, Set_=lambda v: _later_set(v) if callable(v) else set(v),
-        LaterDict_=_later_dict, FrozenSet_=frozenset, float=float,
         Pattern_=re.compile, PyFunction_=_py_function,
-        Closure_=lambda name, args: resolve(name)(*map(_undot, args)))
+        Closure_=lambda name, args: resolve(name)(*map(_undot, args)),
+        Method_=getattr, Lambda_=_make_lambda, Module_=__import__("importlib").import_module, Set_=lambda v: _later_set(v) if callable(v) else set(v),
+        LaterDict_=_later_dict, FrozenSet_=frozenset, float=float)
     return ns
 
 
@@ -905,6 +979,9 @@ def _new(n, path, base, attributes):
     """`base` and `attributes` are functions (see `_Lazy`): the object must
     exist before what refers back to it."""
     if n in OBJECTS:
+        return OBJECTS[n]
+    if path == "numpy.ndarray":
+        OBJECTS[n] = NUMERIC.array(*base())
         return OBJECTS[n]
     cls = resolve(path) if isinstance(path, str) else path
     if n in OBJECTS:  # (made while its class was)
@@ -1050,7 +1127,8 @@ def _same(a, b):
         # each RR and CC makes its own mpf and mpc classes
         return type(a).__module__ == type(b).__module__ == "mpmath.ctx_mp_python" \
             and type(a).__name__ == type(b).__name__
-    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf, types.FunctionType)):
+    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf, types.FunctionType)) \
+            or NUMERIC and NUMERIC.is_value(a):
         return True  # (nan, a function; the text comparison decides)
     r = a == b
     return r is True or (r is not False and bool(r) is True)
@@ -1241,6 +1319,8 @@ class Codec:
                     sp.core.function.AppliedUndef,):
                 raise Unencodable("a class defined in the test file")
             return {"expr": self.text(v)}
+        if NUMERIC and (j := NUMERIC.encode(v)) is not None:
+            return j
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
             name = global_name(v)
             if name is not None:

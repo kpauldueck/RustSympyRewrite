@@ -1508,6 +1508,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
+            o @ Obj::Int(_) => o,
+            Obj::Bool(b) => Obj::Int(Int::from(i64::from(b))),
+            Obj::Float(x) => match Int::from_f64_trunc(x) {
+                Some(n) => Obj::Int(n),
+                None if x.is_nan() => {
+                    raise(ErrorKind::ValueError, "cannot convert float NaN to integer")
+                }
+                None => raise(
+                    ErrorKind::OverflowError,
+                    "cannot convert float infinity to integer",
+                ),
+            },
+            Obj::Complex(..) => type_error("int() argument must not be 'complex'"),
+            Obj::None => type_error("int() argument must not be 'NoneType'"),
             o => not_ported(format!("int() of a {}", type_name(&o))),
         },
         "float" | "complex" => match one(&args) {
@@ -1520,6 +1534,27 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
+            o @ (Obj::Int(_) | Obj::Bool(_) | Obj::Float(_)) => {
+                let x = match &o {
+                    Obj::Float(x) => *x,
+                    Obj::Bool(b) => f64::from(*b),
+                    Obj::Int(n) => n.to_f64().filter(|x| x.is_finite()).unwrap_or_else(|| {
+                        raise(
+                            ErrorKind::OverflowError,
+                            "int too large to convert to float",
+                        )
+                    }),
+                    _ => unreachable!("one of the three"),
+                };
+                if name == "float" {
+                    Obj::Float(x)
+                } else {
+                    Obj::Complex(x, 0.0)
+                }
+            }
+            o @ Obj::Complex(..) if name == "complex" => o,
+            Obj::Complex(..) => type_error("float() argument must not be 'complex'"),
+            Obj::None => type_error(format!("{name}() argument must not be 'NoneType'")),
             o => not_ported(format!("{name}() of a {}", type_name(&o))),
         },
         "round" => {
@@ -1532,6 +1567,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 o => not_ported(format!("round() of a {}", type_name(&o))),
             }
         }
+        "callable" => Obj::Bool(one(&args).callable()),
         "hasattr" => match args.pos.as_slice() {
             [Obj::Expr(e), Obj::Str(name)] if e.info().area => {
                 not_ported(format!("hasattr of a {}", e.class_name()))
