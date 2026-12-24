@@ -497,21 +497,36 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         let op = args.pos.remove(0);
         return eval::call(&op, args.pos, vec![]);
     }
-    if f.name == "tuple_wrapper.<locals>.wrap_tuples" {
-        // (sympy.core.containers)
-        for a in &mut args.pos {
-            if matches!(a, Obj::Tuple(_)) {
-                *a = Obj::Expr(eval::sympify_expr(a));
-            }
+    match (module, f.name.as_str()) {
+        ("sympy.core.containers", "tuple_wrapper.<locals>.wrap_tuples") => {
+            let wrap = |o: Obj| match &o {
+                Obj::Tuple(_) => Obj::Expr(eval::sympify_expr(&o)),
+                _ => o,
+            };
+            let pos = args.pos.into_iter().map(wrap).collect();
+            return eval::call(&get("method"), pos, args.kw);
         }
-        return eval::call(&get("method"), args.pos, args.kw);
+        ("sympy.integrals.laplace", "DEBUG_WRAP.<locals>.wrap") => {
+            return eval::call(&get("func"), args.pos, args.kw);
+        }
+        _ => {}
+    }
+    if (f.module.as_str(), f.name.as_str()) == ("sympy.integrals.laplace", "_laplace_deep_collect")
+    {
+        let f = dispatch::object("sympy.integrals.laplace._laplace_deep_collect", false);
+        return eval::call(&f, args.pos, args.kw);
     }
     let x = match (args.pos.len(), args.kw.is_empty()) {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),
     };
+    if let Some(v) = super::routes_sdm::call_closure(f, &x) {
+        return v;
+    }
     if let Some(v) = super::routes_trig::call_closure(f, &x)
         .or_else(|| super::routes_integrals::hyper::objects::call_closure(f, &x))
+        .or_else(|| super::core::registry::call_closure(f, &x))
+        .or_else(|| crate::vector::routes_core::call_closure(f, &x))
     {
         return v;
     }
@@ -792,6 +807,11 @@ fn basic(mut args: Vec<Obj>) -> Obj {
         eval::type_error("Basic.__new__(): not enough arguments");
     }
     let class = args.remove(0);
+    if matches!(&class, Obj::Run(p) if p.class().is_some()) {
+        args.insert(0, class);
+        let basic = dispatch::object("sympy.core.basic.Basic", true);
+        return dispatch::method(&basic, "__new__", args, vec![]);
+    }
     let Obj::Entry(entry) = &class else {
         not_ported(format!("Basic.__new__ of a {}", type_name(&class)))
     };
@@ -800,7 +820,8 @@ fn basic(mut args: Vec<Obj>) -> Obj {
     };
     let part = |o: Obj| match o {
         Obj::Expr(e) => e,
-        o => not_ported(format!("a Basic with a {} in its args", type_name(&o))),
+        o => super::pyrun::nodes::node(&o)
+            .unwrap_or_else(|| not_ported(format!("a Basic with a {} in its args", type_name(&o)))),
     };
     Obj::Expr(crate::construct::raw(
         cls,

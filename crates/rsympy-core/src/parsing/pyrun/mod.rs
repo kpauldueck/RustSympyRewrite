@@ -139,6 +139,9 @@ pub struct Closure {
 }
 
 impl Closure {
+    /// The name in `captured` that stands for the tuple of default values.
+    pub const DEFAULTS: &'static str = "";
+
     pub fn object(module: &str, name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
         Obj::Run(Rc::new(PyObj::Closure(Closure {
             module: module.to_string(),

@@ -547,9 +547,19 @@ fn prde_function(name: &str, mut args: Args) -> Result<Obj, Args> {
     let args = &mut args;
     // (b, Q, n, DE)
     type Direct = fn(&Poly, &[Poly], i64, &DifferentialExtension) -> (Vec<Poly>, PolyMatrix);
+    type Changing = fn(&Poly, &mut [Poly], i64, &DifferentialExtension) -> (Vec<Poly>, PolyMatrix);
     let direct = |args: &mut Args, f: Direct| {
         let a = Given::new(args, &["b", "Q", "n", "DE"], 4);
         let (h, m) = f(&a.poly(0), &a.polys(1), a.int(2), &a.de(3));
+        Obj::tuple(vec![ps(h), matrix(m)])
+    };
+    let changing = |args: &mut Args, f: Changing| {
+        let a = Given::new(args, &["b", "Q", "n", "DE"], 4);
+        let mut q = a.polys(1);
+        let (h, m) = f(&a.poly(0), &mut q, a.int(2), &a.de(3));
+        if let Obj::List(given) = a.get(1) {
+            *given.borrow_mut() = iterate(&ps(q));
+        }
         Obj::tuple(vec![ps(h), matrix(m)])
     };
     let log_deriv = |r: Option<prde::LogDeriv>| option(r, |(n, m, v)| exprs([n, m, v]));
@@ -600,8 +610,8 @@ fn prde_function(name: &str, mut args: Args) -> Result<Obj, Args> {
                 prde::prde_spde(&a.poly(0), &a.poly(1), &a.polys(2), &a.num(3), &a.de(4));
             Obj::tuple(vec![p(a), p(b), ps(q), ps(r), num(n)])
         }
-        "prde_no_cancel_b_large" => direct(args, prde::prde_no_cancel_b_large),
-        "prde_no_cancel_b_small" => direct(args, prde::prde_no_cancel_b_small),
+        "prde_no_cancel_b_large" => changing(args, prde::prde_no_cancel_b_large),
+        "prde_no_cancel_b_small" => changing(args, prde::prde_no_cancel_b_small),
         "prde_cancel_liouvillian" => direct(args, prde::prde_cancel_liouvillian),
         "param_poly_rischDE" => {
             let a = Given::new(args, &["a", "b", "q", "n", "DE"], 5);

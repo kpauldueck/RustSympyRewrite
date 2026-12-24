@@ -236,6 +236,8 @@ from sympy.vector.vector import BaseVector  # noqa: E402
 
 # classes of exprenc's namespace whose args may not say all about an object
 LOSE_STATE = ("RootSum", "GroebnerBasis")
+# and classes outside of it (IndexedIntegral keeps what its Dummies stand for)
+LOSE_STATE_OUTSIDE = ("IndexedIntegral",)
 
 
 class _Text(exprenc._Encoder):
@@ -1135,6 +1137,8 @@ def _new(n, path, base, attributes):
         OBJECTS[n] = v
         b = base()
         fill = {dict: dict.update, list: list.extend, set: set.update}[type(b)]
+        if cls is collections.OrderedDict:
+            fill = cls.update
         _LATER.append(lambda: fill(v, b))
     else:
         v = None
@@ -1547,6 +1551,8 @@ class Codec:
                 raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")
             if text.startswith("sympy.") and hasattr(v, "__dict__"):
                 self._check_state(v, back)
+                if type(v).__name__ in LOSE_STATE_OUTSIDE and self._loses(v, back):
+                    raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")
         except Unencodable:
             raise
         except KeyError:

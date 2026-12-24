@@ -15,7 +15,7 @@ mod fp;
 mod free;
 pub(crate) mod groups;
 mod lie;
-mod logic;
+pub(in crate::parsing) mod logic;
 mod nt;
 pub(crate) mod perm;
 mod random;
@@ -121,6 +121,7 @@ pub(super) const DEFAULTDICT: &str = facts::DEFAULT_DICT;
 pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
 /// What SymPy's own `raises` gives.
+const FAILED: &str = "sympy.testing.pytest.Failed";
 const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
@@ -136,10 +137,13 @@ const STATEFUL: &[&str] = &[
     factors::FACTORS,
     factors::TERM,
     "collections.defaultdict",
+    facts::ORDERED_DICT,
+    facts::CHAIN_MAP,
     ARRAY,
     MPMATRIX,
     RANDOM,
     EXCEPTION_INFO,
+    FAILED,
     // (what an ExceptionInfo holds)
     "builtins.NotImplementedError",
     "builtins.ValueError",
@@ -169,7 +173,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 pub(crate) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::known(path)
         || path == super::routes_monomials::MONOMIAL
         || super::routes_sdm::known(path)
         || super::routes_polyoptions::known(path)
@@ -179,10 +183,16 @@ pub(crate) fn known(path: &str) -> bool {
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
-        || fp::OURS.contains(&path)
-        || lie::OURS.contains(&path)
         || path == super::pyrun::DISPATCHER
         || printers::is_printer(path)
+}
+
+/// A `Partition` as the `FiniteSet` that it is.
+pub(super) fn as_finite_set(o: &Obj) -> Option<crate::Expr> {
+    match o {
+        Obj::Inst(i) if i.is(small::PARTITION) => Some(small::partition_set(i)),
+        _ => None,
+    }
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -195,7 +205,7 @@ pub(super) fn is_basic(path: &str) -> bool {
         || PLAIN.contains(&path)
         || BASIC.contains(&path)
         || lie::is_basic(path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::is_basic(path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.
@@ -728,6 +738,12 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     {
         return false;
     }
+    // (Compound.__eq__ and Variable.__eq__ compare the types first)
+    if let (Obj::Inst(i), Obj::Int(_)) | (Obj::Int(_), Obj::Inst(i)) = (a, b)
+        && (i.is(unify::COMPOUND) || i.is(unify::VARIABLE))
+    {
+        return false;
+    }
     not_ported(format!(
         "comparing a {} with a {}",
         type_name(a),
@@ -965,10 +981,29 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     {
         return t;
     }
+    if let Obj::Inst(i) = o
+        && let Some(t) =
+            super::core::lra::repr(i).or_else(|| super::routes_integrals::text(i, repr))
+    {
+        return t;
+    }
     if let Some(t) = super::routes_sdm::order_text(o, repr) {
         return t;
     }
     match o {
+        Obj::Inst(i) if i.is(FAILED) && !repr => {
+            let args = items(&i.base());
+            let [Obj::Str(text)] = args.as_slice() else {
+                not_ported("the text of an exception with these args");
+            };
+            return text.to_string();
+        }
+        Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
+            return format!(
+                "EPath({})",
+                crate::parsing::instance::encode(&i.get("_path"))
+            );
+        }
         Obj::Expr(e) if repr && perm::array_form(o).is_some() => {
             return crate::printing::repr::srepr(e);
         }

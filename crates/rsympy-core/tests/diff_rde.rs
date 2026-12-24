@@ -214,13 +214,13 @@ fn dispatch(v: &Vector) -> Value {
         }
         "prde_no_cancel_b_large" => solved(prde::prde_no_cancel_b_large(
             &a(1),
-            &polys(&v.args[2]),
+            &mut polys(&v.args[2]),
             small(&v.args[3]),
             de,
         )),
         "prde_no_cancel_b_small" => solved(prde::prde_no_cancel_b_small(
             &a(1),
-            &polys(&v.args[2]),
+            &mut polys(&v.args[2]),
             small(&v.args[3]),
             de,
         )),

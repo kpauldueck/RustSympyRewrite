@@ -778,9 +778,6 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         "multiple",
     ];
     let [n, limit, trial, rho, pm1, ecm, verbose, visual, multiple] = args.bind(names, 1);
-    if verbose.is_some_and(|v| v.truthy()) {
-        not_ported("factorint(verbose=True)");
-    }
     let flag = |o: Option<Obj>| o.is_none_or(|v| v.truthy());
     let opts = FactorOpts {
         limit: match limit {
@@ -791,9 +788,17 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         use_rho: flag(rho),
         use_pm1: flag(pm1),
         use_ecm: flag(ecm),
+        verbose: verbose.is_some_and(|v| v.truthy()),
     };
     let multiple = multiple.is_some_and(|v| v.truthy());
-    let n = match n.expect("required") {
+    let n = n.expect("required");
+    let n = match n.clone() {
+        // (these print what they do with each part)
+        Obj::Dict(_) | Obj::Expr(_)
+            if opts.verbose && !matches!(&n, Obj::Expr(e) if is_plain(e)) =>
+        {
+            not_ported("factorint(verbose=True) of what is no integer");
+        }
         o if matches!(&o, Obj::Dict(_)) || matches!(&o, Obj::Expr(e) if e.is_Mul()) => {
             return super::objects::factor_product(&o, &opts, visual.as_ref(), multiple);
         }
@@ -828,7 +833,13 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         o => index(&o)
             .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
     };
-    let factors = ctx::with_nt(|nt| factorint(nt, &n, &opts));
+    let (factors, printed) = ctx::with_nt(|nt| {
+        let factors = factorint(nt, &n, &opts);
+        (factors, std::mem::take(&mut nt.printed))
+    });
+    if !printed.is_empty() {
+        super::pyrun::print(&printed);
+    }
     if multiple {
         let mut out = Vec::new();
         for (p, e) in factors.sorted() {

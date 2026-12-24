@@ -593,6 +593,20 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     }
     match (puiseux_of(a), puiseux_of(b)) {
         (Some(p), Some(q)) => Some(p.eq(&q)),
+        // PolyElement.__eq__: with a constant only
+        (None, Some(q)) if matches!(a, Obj::Elem(e) if e.0.is_poly()) => {
+            let a = poly_of(a);
+            Some(match a.is_ground() {
+                _ if q.poly.is_zero() => a.is_zero(),
+                false => false,
+                true if q.monom.is_some() || q.ns.is_some() => false,
+                true if a.is_zero() => false,
+                true => {
+                    let c = elem(&a.ring.domain, a.constant());
+                    py_eq(&poly_elem(q.poly), &c)
+                }
+            })
+        }
         (Some(p), None) | (None, Some(p)) => {
             let other = if puiseux_of(a).is_some() { b } else { a };
             Some(p.monom.is_none() && p.ns.is_none() && py_eq(&poly_elem(p.poly), other))
@@ -677,7 +691,10 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     // `isinstance(other, int)`, or `domain.of_type(other)`
     let whole = matches!(other, Obj::Int(_) | Obj::Bool(_));
     let own = own_domain(other).filter(|(k0, _)| whole || k0 == k);
-    let Some((_, c)) = own else { unsupported() };
+    let own = own
+        .map(|(_, c)| c)
+        .or_else(|| super::super::numberfields::in_field(k, other));
+    let Some(c) = own else { unsupported() };
     let ground = || match whole {
         true => convert(k, other),
         false => c.clone(),

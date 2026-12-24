@@ -1434,6 +1434,23 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     false
                 }
                 (
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                    Obj::Dict(_),
+                )
+                | (
+                    Obj::Dict(_),
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                ) => false,
+                // (the sort keys of one function, which may have been read twice)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == "__str__"
+                        && y.1 == "__str__"
+                        && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g))
+                            if f.source.is_some() && f.source == g.source) =>
+                {
+                    true
+                }
+                (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
                     | Obj::Slice(_)
@@ -2864,6 +2881,10 @@ fn new_function(args: Args) -> Obj {
     };
     let (nargs, mut kw): (Vec<_>, Vec<_>) =
         args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
+    let own_args = (kw
+        .iter()
+        .position(|(k, v)| k == "args" && matches!(v, Obj::Tuple(_))))
+    .map(|i| super::dispatch::iterate(&kw.remove(i).1));
     let imp = (kw.iter().position(|(k, _)| k == "_imp_")).map(|i| match kw.remove(i).1 {
         Obj::Run(p) => match &*p {
             PyObj::Static(f) => f.clone(),
@@ -2887,6 +2908,10 @@ fn new_function(args: Args) -> Obj {
             undefined_function_from_symbol(e, &function_assumptions(&kw), nargs)
         }
         _ => type_error("expecting string or Symbol for name"),
+    };
+    let f = match own_args {
+        Some(v) => functions::application::with_args(&f, v.iter().map(sympify_expr).collect()),
+        None => f,
     };
     Obj::UndefFunction(match imp {
         Some(imp) => functions::application::with_imp(&f, functions::imp::Imp::new(imp)),

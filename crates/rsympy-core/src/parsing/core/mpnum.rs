@@ -22,6 +22,8 @@ use rsympy_poly::{Dom, El};
 pub(crate) const MPF: &str = "mpmath.ctx_mp_python.mpf";
 const MPC: &str = "mpmath.ctx_mp_python.mpc";
 const FRACTION: &str = "fractions.Fraction";
+/// Its base is its name.
+pub(crate) const CONSTANT: &str = "mpmath.ctx_mp_python.constant";
 const DECIMAL: &str = "decimal.Decimal";
 
 /// How `oracle/suite/codec.py` writes them, and their classes.
@@ -64,6 +66,27 @@ pub(crate) fn text(i: &Instance) -> Option<String> {
         }
         _ => format!("{name}{})", tuple(&base)),
     })
+}
+
+/// The constant that the recordings write as `mpmath_('name')`.
+pub(crate) fn read_constant(text: &str) -> Option<Obj> {
+    let name = text.strip_prefix("mpmath_('")?.strip_suffix("')")?;
+    Some(Obj::Inst(Instance::new(CONSTANT, Obj::str(name), vec![])))
+}
+
+/// mpmath's `pi` or another constant as an `mpf` of the precision of `mp`;
+/// any other object as it is.
+pub(crate) fn of_constant(o: Obj) -> Obj {
+    let name = match &o {
+        Obj::Inst(i) if i.is(CONSTANT) => i.base(),
+        _ => return o,
+    };
+    let e = match &name {
+        Obj::Str(s) if &**s == "pi" => s::pi(),
+        Obj::Str(s) if &**s == "e" => s::exp1(),
+        _ => not_ported("this constant of mpmath"),
+    };
+    from_mpm(evalf::to_mpmath(&e, mp::prec(), false))
 }
 
 fn parts(o: &Obj) -> Vec<Obj> {
@@ -160,6 +183,9 @@ pub(crate) fn value(o: &Obj) -> Option<Value> {
 
 /// `sympify(o)`: the converters of `mpnumeric`, `Fraction` and `Decimal`.
 pub(crate) fn convert(o: &Obj) -> Option<Expr> {
+    if matches!(o, Obj::Inst(i) if i.is(CONSTANT)) {
+        return convert(&of_constant(o.clone()));
+    }
     if let Some(v) = value(o) {
         // Expr._from_mpmath(x, x.context.prec)
         return Some(evalf::from_mpmath(&v, mp::prec()));

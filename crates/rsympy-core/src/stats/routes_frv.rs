@@ -264,7 +264,14 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             frv_types::check(&crate::construct::raw(d.cls(), v));
             Obj::None
         }
-        "items" | "values" => not_ported(format!("dict.{name}()")),
+        "items" | "values" => {
+            let d = crate::parsing::dispatch::attribute(&expr(d.clone()), "dict");
+            match &d {
+                Obj::Dict(d) => crate::parsing::core::views::of_pairs(name, &d.borrow()),
+                // (the Dict of a handmade distribution)
+                d => dispatch::method(d, name, vec![], vec![]),
+            }
+        }
         _ => return Err(args),
     })
 }

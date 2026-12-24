@@ -993,6 +993,9 @@ def record_file(path, root, limit):
     # the time, so a third seed is asked)
     lost = {i: why for i, why in bad.items() if why != "dict order"}
     bad = {**bad, **check(file.rel, limit, lines, {lines[i] for i in lost}, "3"), **lost}
+    if "RSYMPY_SUITE_UNSTABLE" in os.environ:  # (to find out why)
+        with open(os.environ["RSYMPY_SUITE_UNSTABLE"], "a") as f:
+            f.writelines(f"{file.rel}\t{why}\t{lines[i]}\n" for i, why in bad.items())
     for i, why in bad.items():
         lines[i] = codec.unstable(lines[i], why)
     head = json.loads(lines[0])

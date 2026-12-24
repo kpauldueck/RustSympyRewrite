@@ -369,6 +369,8 @@ fn same_hash(a: &Obj, b: &Obj) -> bool {
     use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
     let hasher = BuildHasherDefault::<DefaultHasher>::default();
     match (a, b) {
+        // (the hash of a polygon here says nothing about the order of its vertices)
+        (Obj::Expr(a), Obj::Expr(b)) if matches!(a.class_name(), "Polygon" | "Triangle") => a == b,
         (Obj::Expr(a), Obj::Expr(b)) => hasher.hash_one(a) == hasher.hash_one(b),
         _ => dispatch::binary("==", a, b).truthy(),
     }
@@ -960,6 +962,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         }
     }
     ctx::seterr(flag("seterr").unwrap_or(false));
+    ctx::set_mp_prec(ev["c"].get("mp_prec").and_then(Json::as_i64));
     for (attribute, value) in ev["c"]
         .get("class")
         .and_then(Json::as_object)
@@ -987,9 +990,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         },
     };
     set_global_assumptions(facts);
-    if let Some(n) = ev["c"].get("mp_prec").and_then(Json::as_i64) {
-        ctx::set_mp_prec(n);
-    }
     if let Some(n) = ev["c"].get("dummy_count").and_then(Json::as_u64) {
         ctx::set_dummy_count(n);
     }

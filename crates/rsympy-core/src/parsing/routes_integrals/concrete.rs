@@ -241,7 +241,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "guess.rationalize" => {
             let [x, maxcoeff] = args.bind(["x", "maxcoeff"], 1);
-            let x = sympify_expr(&x.expect("required"));
+            // (with an mpf the arithmetic is that of a Float of its precision)
+            let x = crate::parsing::core::mpnum::of_constant(x.expect("required"));
+            let x = sympify_expr(&x);
             let maxcoeff = maxcoeff.map_or_else(|| Expr::integer(10000), |m| sympify_expr(&m));
             expr(guess::rationalize(&x, &maxcoeff))
         }

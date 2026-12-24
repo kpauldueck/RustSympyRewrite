@@ -74,6 +74,9 @@ pub fn read_object(class: &str, text: &str) -> Option<Obj> {
     if class == STRING_IO {
         return StringIO::read(text);
     }
+    if class == super::core::mpnum::CONSTANT {
+        return super::core::mpnum::read_constant(text);
+    }
     let readers = READERS.read().expect("no panic while it is held").clone();
     readers.iter().find_map(|r| r(class, text))
 }

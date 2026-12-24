@@ -73,16 +73,21 @@ fn options(o: Option<Obj>) -> Options {
     match o {
         None | Some(Obj::None) => Options::default(),
         Some(Obj::Dict(d)) => {
-            let mut chop = Chop::No;
+            let (mut chop, mut maxprec) = (Chop::No, None);
             for (k, v) in d.borrow().iter() {
                 match (k, v) {
                     (Obj::Str(k), Obj::Bool(b)) if &**k == "chop" => {
                         chop = if *b { Chop::Yes } else { Chop::No };
                     }
+                    (Obj::Str(k), Obj::Int(n)) if &**k == "maxprec" => maxprec = n.as_i64(),
                     _ => not_ported("these options of evalf"),
                 }
             }
-            Options::with_chop(chop)
+            let mut options = Options::with_chop(chop);
+            if let Some(n) = maxprec {
+                options.set_maxprec(n);
+            }
+            options
         }
         Some(_) => not_ported("these options of evalf"),
     }

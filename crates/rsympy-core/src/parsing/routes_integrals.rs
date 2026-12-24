@@ -25,6 +25,7 @@ mod quad;
 mod rational;
 mod rde;
 mod risch;
+pub(crate) use risch::text;
 mod transforms;
 
 /// A method: its name and the objects that have it here.

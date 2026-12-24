@@ -236,13 +236,14 @@ pub fn class_by_path(path: &str) -> Option<C> {
 /// A name, its `assumption=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
-/// A `Function`'s name, its `fact=bool` keywords, its `nargs=` and its
-/// `_imp_=`.
+/// A `Function`'s name, its `fact=bool` keywords, its `nargs=`,
+/// its `_imp_=` and its `args=`.
 type FunctionArgs = (
     String,
     Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
     Option<crate::functions::imp::Imp>,
+    Option<Vec<Expr>>,
 );
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
@@ -1289,7 +1290,12 @@ impl Parser<'_> {
             if first {
                 instance::set_decoded(n, o.clone());
             }
-            let captured = self.attributes();
+            let mut captured = self.attributes();
+            if self.eat(b',') {
+                let defaults = self.value();
+                let defaults = self.object(defaults);
+                captured.push((pyrun::Closure::DEFAULTS.to_string(), defaults));
+            }
             if let Obj::Run(p) = &o
                 && let pyrun::PyObj::Closure(f) = &**p
                 && !captured.is_empty()
@@ -1378,6 +1384,7 @@ impl Parser<'_> {
                     }
                     None if crate::parsing::objects::known(&path)
                         || path == objects::OPTIONS
+                        || path == "builtins.object"
                         || crate::parsing::domainmatrix::is_class(&path)
                         || path == array::PATH
                         || crate::parsing::numberfields::is_class(&path)
@@ -1651,9 +1658,13 @@ impl Parser<'_> {
 
     /// The undefined function `Function(*args)`.
     fn undefined(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
-        use crate::functions::application::{undefined_function_with, with_imp};
-        let (name, facts, nargs, imp) = self.function_args(args);
+        use crate::functions::application::{undefined_function_with, with_args, with_imp};
+        let (name, facts, nargs, imp, own_args) = self.function_args(args);
         let f = undefined_function_with(&name, &facts, nargs);
+        let f = match own_args {
+            Some(args) => with_args(&f, args),
+            None => f,
+        };
         match imp {
             Some(i) => with_imp(&f, i),
             None => f,
@@ -1674,6 +1685,7 @@ impl Parser<'_> {
         let mut facts = Vec::new();
         let mut nargs = None;
         let mut imp = None;
+        let mut own_args = None;
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1697,11 +1709,18 @@ impl Parser<'_> {
                     }
                     _ => self.fail("_imp_=Static_(...)"),
                 },
+                (Some("args"), Val::Tuple(items)) => {
+                    let one = |x: &Val| match x {
+                        Val::Expr(e) => e.clone(),
+                        _ => self.fail("args=(expression, ...)"),
+                    };
+                    own_args = Some(items.iter().map(one).collect());
+                }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, imp)
+        (name.clone(), facts, nargs, imp, own_args)
     }
 
     /// `('name', fact=bool, ...)`, plus the integer keywords in `extra`.
@@ -2085,6 +2104,14 @@ fn write_area_node(out: &mut String, e: &Expr) {
 fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
     out.push_str("Function(");
     out.push_str(&crate::py::repr_str(&u.name));
+    if let Some(args) = &u.args {
+        out.push_str(", args=(");
+        for a in args {
+            write_expr(out, a);
+            out.push_str(", ");
+        }
+        out.push(')');
+    }
     for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
         out.push_str(&format!(", {k}={v}"));
     }

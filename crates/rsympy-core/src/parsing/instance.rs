@@ -465,6 +465,9 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Method_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
+        || text.starts_with("Keys_(")
+        || text.starts_with("Values_(")
+        || text.starts_with("ItemsView_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
         || text.starts_with("ImmutableDenseNDimArray(")
@@ -834,7 +837,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         });
         return;
     }
-    if let Some(text) = super::core::mpnum::text(i).or_else(|| super::frontends::pattern::text(i)) {
+    if let Some(text) = super::core::mpnum::text(i)
+        .or_else(|| super::frontends::pattern::text(i))
+        .or_else(|| super::core::views::text(i))
+    {
         out.push_str(&text);
         return;
     }
@@ -1037,7 +1043,16 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
 fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
         out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
-        write_names(out, &f.captured.borrow());
+        let mut captured = f.captured.borrow().clone();
+        let defaults = captured
+            .iter()
+            .position(|(k, _)| k == pyrun::Closure::DEFAULTS);
+        let defaults = defaults.map(|i| captured.remove(i).1);
+        write_names(out, &captured);
+        if let Some(v) = defaults {
+            out.push_str(", ");
+            write(out, &v);
+        }
         out.push(')');
     }
 }
