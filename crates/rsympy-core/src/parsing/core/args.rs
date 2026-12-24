@@ -77,28 +77,6 @@ fn checked(target: &str, args: &mut Args) -> Option<Expr> {
             let states = states.map_or_else(crate::sets::reals, |s| stochastic::set_converter(&s));
             node(cls, vec![sym, states])
         }
-        C::RandomMatrixEnsembleModel => {
-            let [sym, dim] = args.bind(["sym", "dim"], 1);
-            let sym = stochastic::symbol_converter(&sym.expect("required"));
-            let dim = sympify_strict(&dim.unwrap_or(Obj::None));
-            if dim.is_integer() == Some(false) {
-                raise(
-                    ErrorKind::ValueError,
-                    format!(
-                        "Dimension of the random matrices must be integers, received {dim} instead."
-                    ),
-                );
-            }
-            node(cls, vec![sym, dim])
-        }
-        C::MatrixDistribution => {
-            args.no_more_keywords();
-            let arg = |o: &Obj| match o {
-                Obj::List(_) => not_ported("a MatrixDistribution of a list"),
-                o => sympify_strict(o),
-            };
-            node(cls, args.pos.iter().map(arg).collect())
-        }
         C::SingleFiniteDomain if matches!(args.pos.get(1), Some(Obj::Set(_) | Obj::List(_))) => {
             let [symbol, set] = args.bind(["symbol", "set"], 2);
             let items = super::dispatch::iterate(&set.expect("required"));

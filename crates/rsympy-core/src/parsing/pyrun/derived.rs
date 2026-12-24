@@ -165,6 +165,7 @@ pub(in crate::parsing) fn printer_target(name: &str) -> String {
         "JavascriptCodePrinter" => "jscode",
         "GLSLPrinter" => "glsl",
         "CodePrinter" => "codeprinter",
+        n if n.starts_with("CXX") => "cxx",
         _ => "c",
     };
     format!("sympy.printing.{module}.{name}")

@@ -35,6 +35,9 @@ enum Given {
     None,
     Exprs(Vec<Expr>),
     Anp(Vec<El>),
+    /// Something that cannot be iterated, which `SymPy` notices after it has
+    /// found the minimal polynomial.
+    NotIterable(String),
 }
 
 impl Given {
@@ -50,16 +53,20 @@ impl Given {
         {
             return Given::Anp(v.clone());
         }
-        let v = items(&o).unwrap_or_else(|| match &o {
-            Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => exprs(e.args().to_vec()),
-            o => not_ported(format!("{o:?} as coefficients")),
-        });
+        let v = match (items(&o), &o) {
+            (Some(v), _) => v,
+            (None, Obj::Expr(e)) if e.is_cls(crate::generated::ClassId::Tuple) => {
+                exprs(e.args().to_vec())
+            }
+            (None, Obj::Int(_)) => return Given::NotIterable("Integer".to_string()),
+            (None, o) => not_ported(format!("{o:?} as coefficients")),
+        };
         Given::Exprs(v.iter().map(sympify_expr).collect())
     }
 
     fn get(&self) -> Coeffs<'_> {
         match self {
-            Given::None => Coeffs::None,
+            Given::None | Given::NotIterable(_) => Coeffs::None,
             Given::Exprs(v) => Coeffs::Exprs(v),
             Given::Anp(v) => Coeffs::Anp(v),
         }
@@ -70,6 +77,7 @@ impl Given {
 fn alias(o: Option<Obj>) -> Option<Expr> {
     given(o).map(|o| match &o {
         Obj::Str(s) => crate::symbol::symbol(s),
+        Obj::Int(_) => type_error("name should be a string, not <class 'int'>"),
         o => an::alias_symbol(&sympify_expr(o)),
     })
 }
@@ -99,12 +107,22 @@ fn algebraic_number(mut args: Args) -> Obj {
     let gen_ = given(args.take("gen")).map(|x| sympify_expr(&x));
     let [e, coeffs, name] = args.bind(["expr", "coeffs", "alias"], 1);
     let e = e.expect("required");
-    let (coeffs, name) = (Given::new(coeffs), alias(name));
-    let (coeffs, name) = (coeffs.get(), name.as_ref());
-    Obj::Expr(match pair(&e) {
+    if matches!(e, Obj::List(_)) {
+        raise(
+            ErrorKind::AttributeError,
+            "'list' object has no attribute 'is_AlgebraicNumber'",
+        );
+    }
+    let (given, name) = (Given::new(coeffs), alias(name));
+    let (coeffs, name) = (given.get(), name.as_ref());
+    let made = match pair(&e) {
         Some((p, root)) => an::new(Source::Pair(&p, &root), coeffs, name, None),
         None => an::new(Source::Expr(&sympify_expr(&e)), coeffs, name, gen_.as_ref()),
-    })
+    };
+    if let Given::NotIterable(class) = &given {
+        type_error(format!("'{class}' object is not iterable"));
+    }
+    Obj::Expr(made)
 }
 
 /// `AlgebraicField(QQ, *extension, alias=alias)`.
@@ -264,9 +282,15 @@ fn number_method(a: Number, name: &str, mut args: Args) -> Result<Obj, Args> {
         "to_root" => {
             let [radicals, minpoly] = args.bind(["radicals", "minpoly"], 0);
             let p = given(minpoly).map(|p| sympify_expr(&p));
-            let p = p.as_ref().map(|p| match Poly::of(p) {
-                Some(p) => p,
-                None => type_error("a Poly expected"),
+            let direct = a.is_primitive_element() && an::of(a.root()).is_none();
+            // (asked for only where the root is not the number itself)
+            let p = p.as_ref().filter(|_| !direct).map(|p| {
+                Poly::of(p).unwrap_or_else(|| {
+                    raise(
+                        ErrorKind::AttributeError,
+                        format!("'{}' object has no attribute 'all_roots'", p.class_name()),
+                    )
+                })
             });
             let root = a.to_root(flag(radicals, true), p);
             root.map_or(Obj::None, Obj::Expr)
@@ -431,6 +455,8 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         "minpoly" => node(a.data.minpoly.clone()),
         "_own_minpoly" => (a.data.own_minpoly.get()).map_or(Obj::None, |p| node(p.clone())),
         "is_number" => Obj::Bool(true),
+        // (a class attribute)
+        "free_symbols" => Obj::Set(Rc::new(vec![])),
         "is_aliased" => Obj::Bool(a.alias().is_some()),
         "is_primitive_element" => Obj::Bool(a.is_primitive_element()),
         _ => return None,
