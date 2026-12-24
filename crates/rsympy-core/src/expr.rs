@@ -294,8 +294,9 @@ pub struct UndefData {
     /// when not given). It is part of `_kwargs`, so `__eq__` compares it as
     /// given: `nargs=1` and `nargs=(1,)` make different functions.
     pub nargs: Option<crate::functions::NargsArg>,
-    /// The keywords `is_<fact>=<bool>`.
-    pub attributes: Vec<(Fact, bool)>,
+    /// The other keywords given to `Function(name, ...)`, sorted by name:
+    /// attributes of the class, and part of `_kwargs`.
+    pub attributes: Vec<(Arc<str>, bool)>,
     /// The keyword `_imp_`, a staticmethod, also part of `_kwargs`.
     pub implementation: Option<crate::functions::implementation::Implementation>,
 }

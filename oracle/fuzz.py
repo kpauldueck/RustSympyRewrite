@@ -1,0 +1,590 @@
+"""Compares rsympy with SymPy on random problems.
+
+    cargo build --release -p rsympy --example ask
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/fuzz.py SEED N [KIND ...]
+
+makes the N problems SEED, SEED + 1, ... (of these kinds, or of all, see
+KINDS), asks SymPy and `crates/rsympy/examples/ask.rs`, and prints each
+answer that differs in its `srepr`, `str`, `latex` or `pretty`. The same seed
+and kinds give the same problems. Problems SymPy needs more than LIM seconds
+for (default 1.5) are left out; so are answers that SymPy itself changes with
+the hash seed.
+
+Nothing here is a test that must pass: a difference is a bug to fix and to
+keep as a vector of a `gen_diff_*.py`.
+"""
+
+import collections
+import json
+import multiprocessing
+import multiprocessing.pool
+import os
+import pathlib
+import random
+import re
+import signal
+import subprocess
+import sys
+import time
+import warnings
+
+warnings.simplefilter("ignore")
+
+ROOT = pathlib.Path(__file__).parent.parent
+TARGET = pathlib.Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
+ASK = pathlib.Path(os.environ.get("RSYMPY_ASK", TARGET / "release" / "examples" / "ask"))
+LIM = float(os.environ.get("LIM", "1.5"))
+JOBS = os.cpu_count() or 1
+TEXTS = ("repr", "str", "latex", "pretty")
+
+
+class Problems:
+    """Random SymPy code; the methods named in KINDS each give a line."""
+
+    def __init__(self, seed):
+        self.r = random.Random(seed)
+
+    def p(self, *options):
+        return self.r.choice(options)
+
+    def chance(self, p):
+        return self.r.random() < p
+
+    def many(self, f, lo, hi, sep=", "):
+        return sep.join(f() for _ in range(self.r.randint(lo, hi)))
+
+    # -- expressions
+
+    def num(self):
+        return self.p("2", "3", "-1", "-2", "5", "1/2", "-1/3", "3/2", "0", "1",
+                      "sqrt(2)", "pi", "I", "E", "0.5", "-1.25", "2.0", "12", "7/5")
+
+    def var(self):
+        return self.p("x", "x", "x", "y", "y", "a", "n", "p", "k", "t")
+
+    def fun(self):
+        if self.chance(.6):
+            return self.p("sin", "cos", "tan", "exp", "log", "sqrt")
+        return self.p(
+            "asin", "acos", "atan", "sinh", "cosh", "tanh", "cot", "sec", "csc",
+            "Abs", "sign", "gamma", "erf", "factorial", "conjugate", "re", "im",
+            "arg", "floor", "ceiling", "asinh", "acosh", "atanh", "coth", "acot",
+            "LambertW", "zeta", "Heaviside", "DiracDelta", "cbrt", "Ei", "erfc",
+            "fibonacci", "digamma", "loggamma", "sinc", "Si", "Ci", "li", "sech")
+
+    def fun2(self):
+        return self.p("atan2", "Max", "Min", "besselj", "binomial", "Mod",
+                      "polygamma", "root", "log", "beta", "uppergamma",
+                      "legendre", "chebyshevt", "hermite", "KroneckerDelta",
+                      "RisingFactorial", "FallingFactorial", "polylog")
+
+    def e(self, d=2):
+        """An expression of depth at most `d`."""
+        if d <= 0 or self.chance(.1):
+            return self.num() if self.chance(.35) else self.var()
+        k = self.r.random()
+
+        def a():
+            return self.e(d - 1)
+        if k < .28:
+            return f"({a()} {self.p('+', '+', '-')} {a()})"
+        if k < .46:
+            return f"({a()})*({a()})"
+        if k < .58:
+            return f"({a()})/({a()})"
+        if k < .72:
+            n = self.p("2", "3", "-1", "-2", "1/2", "-1/2", "1/3", "x", "n", "a", "4")
+            return f"({a()})**({n})"
+        if k < .93:
+            return f"{self.fun()}({a()})"
+        if k < .97:
+            return f"{self.fun2()}({a()}, {a()})"
+        return self.p(f"f({a()})", f"f({a()}, {a()})", f"g({a()})")
+
+    def poly(self, names="x", deg=4):
+        """A polynomial, as a product of factors or as a sum of terms."""
+        def term():
+            c = self.p("", "", "2*", "3*", "-", "-2*", "5*", "7*", "-4*", "6*", "1/2*")
+            m = "*".join(f"{self.p(*names)}**{self.r.randint(1, deg)}"
+                         for _ in range(self.p(1, 1, 2) if len(names) > 1 else 1))
+            return f"{c}{m}"
+
+        def total():
+            c = self.p("1", "2", "-1", "3", "-5", "4", "0", "-6", "1/3")
+            return f"({self.many(term, 1, 3, ' + ')} + {c})"
+        if self.chance(.5):
+            fs = [total() for _ in range(self.p(1, 2, 2, 3))]
+            f = "*".join(x + self.p("", "", "**2", "**3") for x in fs)
+            return f"expand({f})" if self.chance(.7) else f
+        return total()
+
+    def ratio(self, names="x"):
+        return f"({self.poly(names, 2)})/({self.poly(names, 2)})"
+
+    # -- the kinds of problems
+
+    def diff(self):
+        d = self.p(1, 2, 2, 3)
+        e = self.p(self.e(d), self.e(d), self.e(d), self.ratio(),
+                   f"Integral({self.e(1)}, (x, {self.e(1)}, {self.e(1)}))",
+                   f"Sum({self.e(1)}, (k, 1, {self.p('n', 'oo', '4', 'x')}))",
+                   f"Piecewise(({self.e(1)}, x > {self.num()}), ({self.e(1)}, True))",
+                   f"Subs({self.e(1)}, x, {self.e(1)})", f"f({self.e(1)}, g(x))",
+                   f"Matrix([[{self.e(1)}, {self.e(1)}]])",
+                   f"Derivative(f({self.e(1)}), x)")
+        how = self.p("x", "x", "x", "x, 2", "x, y", "x, 3", "(x, 2), y", "y", "x, x",
+                     "f(x)", "x, n", "x, 0")
+        return self.p(f"diff({e}, {how})", f"diff({e}, {how})", f"({e}).diff({how})",
+                      f"Derivative({e}, {how})", f"Derivative({e}, {how}).doit()",
+                      f"diff({e}, {how}, evaluate=False)",
+                      f"idiff({self.poly('xy', 2)}, y, x{self.p('', ', 2')})")
+
+    def expand(self):
+        d = self.p(2, 3, 3, 4)
+        e = self.p(self.e(d), self.e(d), self.poly("xy", 3), f"({self.e(2)})**{self.p('2', '3', '4', 'n')}",
+                   f"sin({self.poly('xy', 1)})", f"exp({self.e(2)})", f"log({self.e(2)})")
+        hint = self.p("", "", "", ", trig=True", ", complex=True", ", force=True",
+                      ", deep=False", ", func=True", ", modulus=3", ", frac=True",
+                      ", numer=True", ", denom=True", ", power_base=False",
+                      ", power_exp=False", ", mul=False", ", log=False",
+                      ", multinomial=False", ", basic=False")
+        name = self.p("expand_mul", "expand_log", "expand_trig", "expand_func",
+                      "expand_complex", "expand_power_base", "expand_power_exp",
+                      "expand_multinomial")
+        return self.p(f"expand({e}{hint})", f"expand({e}{hint})", f"({e}).expand({hint[2:]})",
+                      f"{name}({e})")
+
+    def factor(self):
+        names = self.p("x", "x", "xy", "xyz")
+        e = self.p(self.poly(names), self.poly(names), self.ratio(names),
+                   self.e(2), f"{self.poly(names, 2)} + {self.poly(names, 2)}")
+        opt = self.p("", "", "", "", ", extension=sqrt(2)", ", extension=I", ", gaussian=True",
+                     ", modulus=5", ", modulus=2", ", deep=True", ", frac=True",
+                     ", extension=True", ", extension=[sqrt(2), sqrt(3)]", ", expand=False")
+        return f"factor({e}{opt})"
+
+    def polys(self):
+        names = self.p("x", "x", "xy")
+        f, g = self.poly(names, 3), self.poly(names, 3)
+        gens = ", ".join(names)
+        one = self.p("factor_list", "sqf", "sqf_list", "factor_terms", "cancel", "together",
+                     "apart", "horner", "content", "primitive", "sqf_part", "sqf_norm",
+                     "ground_roots", "Poly", "monic", "LC", "LM", "LT", "degree_list",
+                     "total_degree", "discriminant", "real_roots", "nroots", "roots",
+                     "count_roots", "decompose", "all_roots", "degree", "gff_list",
+                     "ratsimp", "numer", "denom", "fraction", "radsimp", "RootOf0",
+                     "intervals", "is_zero_dimensional", "poly", "symmetrize")
+        two = self.p("gcd", "lcm", "div", "rem", "quo", "pdiv", "prem", "resultant",
+                     "subresultants", "gcdex", "half_gcdex", "invert", "cofactors",
+                     "terms_gcd", "cancel", "compose", "exquo", "pquo", "groebner")
+        if one == "RootOf0":
+            return f"RootOf({f}, {self.p('0', '1', '-1')}){self.p('', '.evalf()', '.n(5)')}"
+        opt = self.p("", "", "", f", {gens}", ", x", ", domain=QQ", ", modulus=3")
+        if self.chance(.55):
+            f = self.p(f, f, f, self.ratio(names))
+            return f"{one}({f}{opt})"
+        if two == "groebner":
+            return f"groebner([{f}, {g}], {gens}{self.p('', ', order=' + repr('grevlex'))})"
+        if two == "cancel":
+            return f"cancel(({f})/({g}){opt})"
+        return f"{two}({f}, {g}{opt})"
+
+    def collect(self):
+        e = self.p(self.e(3), self.poly("xy"), f"expand({self.poly('xya', 2)})")
+        return self.p(
+            f"collect({e}, {self.p('x', 'y', '[x, y]', 'sin(x)', 'exp(x)', 'x**2', 'f(x)')})",
+            f"collect_const({e})", f"rcollect({e}, x)", f"collect({e}, x, factor)",
+            f"collect({e}, x, evaluate=False)", f"collect_sqrt({e})",
+            f"({e}).coeff(x{self.p('', ', 2', ', 0', ', -1')})", f"({e}).as_coefficients_dict()",
+            f"Poly({e}, x).all_coeffs()", f"({e}).as_independent(x)", f"({e}).as_numer_denom()",
+            f"({e}).as_coeff_Mul()", f"({e}).as_real_imag()", f"({e}).as_base_exp()",
+            f"({e}).as_powers_dict()", f"({e}).as_ordered_terms()", f"({e}).as_poly()",
+            f"({e}).normal()", f"({e}).round(2)", f"({e}).as_coeff_exponent(x)",
+            f"({e}).extract_multiplicatively({self.e(1)})", f"({e}).args",
+            f"({e}).is_polynomial(x)", f"({e}).is_rational_function(x)", f"count_ops({e})",
+            f"({e}).is_real", f"({e}).is_positive", f"({e}).is_zero", f"({e}).primitive()",
+            f"({e}).could_extract_minus_sign()", f"({e}).equals({self.e(2)})",
+            f"({e}).has({self.e(1)})", f"({e}).is_algebraic_expr()", f"({e}).as_content_primitive()",
+            f"({e}).as_ordered_factors()", f"({e}).is_constant()", f"({e}).conjugate()")
+
+    def subs(self):
+        d = self.p(2, 2, 3)
+        e = self.e(d)
+        return self.p(
+            f"({e}).subs(x, {self.e(1)})", f"({e}).subs({self.e(1)}, {self.e(1)})",
+            f"({e}).subs([(x, {self.e(1)}), (y, {self.e(1)})])",
+            f"({e}).subs({{x: {self.e(1)}, y: x}}, simultaneous=True)",
+            f"({e}).xreplace({{x: {self.e(1)}}})", f"({e}).replace(sin, cos)",
+            f"({e}).evalf(subs={{x: {self.num()}, y: {self.num()}, a: 2, n: 3}})",
+            f"({e}).subs({{x: {self.num()}, y: {self.num()}, a: 2, n: 3, k: 1, p: 2, t: 1}})"
+            + self.p("", ".evalf()", ".n(30)", ".n(5)", ".simplify()"),
+            f"({e}).rewrite({self.p('exp', 'cos', 'sin', 'tan', 'log', 'gamma', 'Piecewise', 'sqrt')})",
+            f"N({e}, {self.p(5, 15, 20, 40)})", f"nsimplify({e}, rational=True)")
+
+    def eq(self, d=1):
+        k = self.r.random()
+        if k < .3:
+            return self.poly("x", self.p(1, 2, 2, 3, 4))
+        if k < .4:
+            return self.ratio()
+        if k < .5:
+            return f"Eq({self.e(d)}, {self.e(1)})"
+        if k < .65:
+            f = self.p("sin(x)", "cos(x)", "exp(x)", "log(x)", "tan(x)", "sqrt(x)", "2**x",
+                       "sqrt(x + 1)", "Abs(x)", "sin(2*x)")
+            return f"{self.poly('x', 2)}".replace("x", f"({f})")
+        if k < .8:
+            return self.p("a*x**2 + b*x + c", "a*x + b", "x**2 - a", "x**3 - a*x", "x*y - a",
+                          "exp(a*x) - b", "a**x - b", "log(x, a) - 2", "x**n - a",
+                          "sqrt(x + a) - x", "sqrt(x) + sqrt(x + 1) - 3", "Abs(x - 1) - 2",
+                          "1/x + 1/(x + 1) - a", "a/x - b", "x + 1/x - a")
+        return f"{self.e(d)} - ({self.e(1)})"
+
+    def rel(self):
+        return f"{self.poly('x', 2)} {self.p('<', '<=', '>', '>=')} {self.p('0', '1', '2')}"
+
+    def lin(self, names):
+        s = " + ".join(f"{self.p('1', '2', '-1', '3', '0', 'a', '-2', '1/2')}*{v}" for v in names)
+        return f"{s} - {self.p('1', '2', '0', '5', 'b', '-3')}"
+
+    def solve(self):
+        e, d = self.eq(), self.eq(2)
+        dom = self.p("", "", ", S.Reals", ", Interval(0, 5)", ", S.Integers")
+        two = f"[{self.lin('xy')}, {self.lin('xy')}]"
+        three = f"[{self.lin('xyz')}, {self.lin('xyz')}, {self.lin('xyz')}]"
+        nl = f"[{self.poly('xy', 2)}, {self.lin('xy')}]"
+        return self.p(
+            f"solve({e}, x)", f"solve({e}, x)", f"solve({e}, x)", f"solve({d}, x)",
+            f"solve({e}, x, dict=True)", f"solve({e})", f"solve({two}, [x, y])",
+            f"solve({two}, [x, y], dict=True)", f"solve({three}, [x, y, z])",
+            f"solve({nl}, [x, y])", f"solve({self.rel()}, x)",
+            f"solve({e}, x, set=True)", f"solve([{e}, x > 0], x)",
+            f"solveset({e}, x{dom})", f"solveset({e}, x{dom})", f"solveset({d}, x{dom})",
+            f"solveset({self.rel()}, x, S.Reals)", f"linsolve({two}, [x, y])",
+            f"linsolve({three}, (x, y, z))", f"nonlinsolve({nl}, [x, y])",
+            f"solve_linear({e})", f"roots({self.poly('x', 4)}, x)",
+            f"solve_univariate_inequality({self.rel()}, x)",
+            f"reduce_inequalities([{self.rel()}, {self.rel()}], x)",
+            f"solve_poly_system([{self.poly('xy', 2)}, {self.poly('xy', 1)}], x, y)",
+            f"nsolve({e}, x, {self.p('1', '0.5', '2', '-1')})", f"checksol({e}, x, {self.num()})",
+            f"dsolve(f(x).diff(x) - {self.p('f(x)', 'x*f(x)', 'x', 'f(x)**2', 'f(x) + x', 'sin(x)')})",
+            f"dsolve(f(x).diff(x, 2) + {self.num()}*f(x).diff(x) + {self.num()}*f(x))",
+            f"rsolve(f(n + 1) - {self.num()}*f(n) - {self.num()}, f(n))",
+            f"solve_undetermined_coeffs(Eq(a*x + b*x + c, {self.lin('x')}), [a, b, c], x)")
+
+    def entry(self):
+        return self.p(*["1", "2", "-1", "0", "0", "3", "4", "-2", "1/2", "5", "7"] * 3,
+                      "x", "x", "y", "a", "x + 1", "x**2", "sqrt(2)", "I", "0.5", self.e(1))
+
+    def mat(self, rows, cols, numbers=False):
+        def item():
+            return self.p("1", "2", "-1", "0", "3", "-2", "4", "5", "1/2") if numbers else self.entry()
+        body = ", ".join("[" + ", ".join(item() for _ in range(cols)) + "]" for _ in range(rows))
+        return f"{self.p('Matrix', 'Matrix', 'Matrix', 'ImmutableMatrix')}([{body}])"
+
+    def matrix(self):
+        n, m = self.p(1, 2, 2, 2, 3, 3, 4), self.p(1, 2, 3, 3, 4)
+        num = self.chance(.5)
+        s, t, w = self.mat(n, n, num), self.mat(n, n, num), self.mat(n, m, num)
+        v = self.mat(n, 1, num)
+        one = self.p("det()", "inv()", "rref()", "rank()", "T", "H", "C", "trace()", "adjugate()",
+                     "charpoly()", "charpoly(x)", "cofactor_matrix()", "LUdecomposition()",
+                     "QRdecomposition()", "is_symmetric()", "norm()", "norm(1)", "is_diagonal()",
+                     "is_upper", "is_square", "shape", "tolist()", "as_real_imag()", "nullspace()",
+                     "rowspace()", "columnspace()", "minor(0, 0)", "echelon_form()", "vec()",
+                     "vech()", "row(0)", "col(-1)", "free_symbols", "cofactor(0, 0)",
+                     "det(method='berkowitz')", "det(method='lu')", "inv(method='LU')",
+                     "inv(method='ADJ')", "is_hermitian", "is_nilpotent()", "expand()",
+                     "applyfunc(sin)", "applyfunc(factor)", "as_immutable()", "values()",
+                     "is_zero_matrix", "is_symbolic()", "diagonal()", "rot90()", "pinv()",
+                     "has(x)", "evalf()", "n(3)", "diff(x)", "subs(x, 2)", "simplify()",
+                     "is_lower", "is_Identity", "atoms(Symbol)", "rref(pivots=False)",
+                     "upper_triangular()", "lower_triangular(-1)", "reshape(1, 0)", "copy()",
+                     "cholesky()", "LDLdecomposition()", "is_positive_definite", "doit()",
+                     "todok()", "is_anti_symmetric()", "irregular(2, 3)", "permute([[0, 0]])")
+        return self.p(
+            f"{s}.{one}", f"{s}.{one}", f"{s}.{one}", f"{s}.{one}", f"{w}.{one}", f"{w}.{one}",
+            f"{s}*{t}", f"{s} + {t}", f"{s}*{w}", f"{s}**{self.p('2', '3', '-1', '0', '-2')}",
+            f"{s} - {self.e(1)}*{t}", f"{w}*{self.e(1)}", f"{w}/{self.e(1)}", f"{s}.LUsolve({v})",
+            f"{s}.solve({v})", f"{s}.gauss_jordan_solve({v})", f"{w}.row_join({v})",
+            f"Matrix.hstack({s}, {w})", f"Matrix.vstack({s}, {t})", f"{s}.col_join({t})",
+            f"{v}.dot({v})", f"{self.mat(3, 1)}.cross({self.mat(3, 1)})", f"{s} == {t}",
+            f"diag({self.e(1)}, {self.num()}, {s})", f"{w}[{self.p('0', '-1', '0, 0', ':, 0', '0, :', '1:, :')}]",
+            f"eye({n}) + {s}", f"zeros({n}, {m}) + {w}", f"ones({n})*{w}",
+            f"Matrix([{self.e(2)}, {self.e(1)}]).jacobian([x, y])", f"hessian({self.e(2)}, [x, y])",
+            f"kronecker_product({s}, {t})", f"{s}.{self.p('row_swap', 'col_swap')}(0, -1)",
+            f"{s}.row_insert(1, {self.mat(1, n, num)})", f"{s}.extract([0], [0, 0])",
+            f"wronskian([{self.e(1)}, {self.e(1)}], x)", f"{s}.multiply_elementwise({t})",
+            f"Matrix({n}, {m}, lambda i, j: i {self.p('+', '*', '-')} {self.p('j', 'x', '2*j')})",
+            f"det({s})", f"trace({s})", f"{s}.row_del(0)", f"GramSchmidt([{v}, {v}])",
+            f"MatrixSymbol('A', {n}, {n})*{s}", f"Transpose({w}).doit()", f"Inverse({s}).doit()",
+            f"Determinant({s})", f"BlockMatrix([[{s}, {w}]])", f"{s}.QRsolve({v})")
+
+    # -- text in, text out
+
+    def number_text(self):
+        r = self.r
+        n = r.randint(0, 10 ** self.p(1, 2, 3, 12, 25))
+        return self.p(f"{n}", f"{n}.", f"{n}.{r.randint(0, 999)}", f".{n}", f"{n}e{r.randint(-20, 20)}",
+                      f"{n}.5E-{r.randint(0, 400)}", hex(n), bin(n), oct(n), f"{n:_}", f"{n}j",
+                      f"{n}.25J", f"0.{n}[3]", f"{n}/{r.randint(0, 40)}", f"0{n}", f"-{n}",
+                      f"{n / 7}", f"{n * 1.1e-9}", f"{n}.0")
+
+    def source(self, d=2):
+        """An expression as people type it."""
+        if d <= 0:
+            return self.p(self.number_text(), "x", "y", "alpha", "x1", "x_1", "beta_2", "xy", "pi",
+                          "e", "E", "I", "i", "oo", "foo", "lamda", "Q", "N", "S", "theta", "abc",
+                          "zoo", "nan", "True", "None", "x'", "x''", "Gamma", "O", "2x", "3 x", "C")
+
+        def a():
+            return self.source(d - 1)
+        op = self.p("+", "-", "*", "/", "**", "^", " ", "", "//", "%", " + ", " - ", "*-", "<", ">=",
+                    "==", "=", "!=", "&", "|", ">>", "<<", ",", " and ", " or ", "@", "- -")
+        return self.p(
+            f"{a()}{op}{a()}", f"{a()}{op}{a()}", f"{a()}{op}{a()}", f"({a()}){op}({a()})",
+            f"({a()})({a()})", f"{self.fun()}({a()})", f"{self.fun()} {a()}", f"{self.fun()}{a()}",
+            f"{self.fun()}**2 {a()}", f"{self.fun()}^2({a()})", f"{a()}!", f"{a()}!!", f"-{a()}",
+            f"~{a()}", f"|{a()}|", f"[{a()}, {a()}]", f"{{{a()}: {a()}}}", f"({a()},)", f"({a()}",
+            f"{a()} if {a()} else {a()}", f"not {a()}", f"{{{a()}, {a()}}}", f"{a()}.diff(x)",
+            f"lambda x: {a()}", f"{a()})", f"f({a()})", f"{self.p('x', 'y')}({a()})",
+            f"Integral({a()}, x)", f"sqrt {a()}", f"{a()}(x + 1)", f"{a()}**{a()}")
+
+    def parse(self):
+        t = repr(self.source(self.p(1, 1, 2, 2, 3)))
+        return self.p(
+            f"sympify({t})", f"sympify({t})", f"S({t})", f"sympify({t}, evaluate=False)",
+            f"sympify({t}, rational=True)", f"sympify({t}, convert_xor=False)",
+            f"parse_expr({t})", f"parse_expr({t}, evaluate=False)",
+            f"parse_expr({t}, transformations='all')", f"parse_expr({t}, transformations='all')",
+            f"parse_expr({t}, transformations='implicit')", f"parse_expr({t}, {{'x': y}})",
+            f"parse_expr({t}, transformations='all', evaluate=False)",
+            f"sympify({t}, strict=True)", f"symbols({t})", f"symbols('x:3, y(1:4), {self.p('z', 'a:c', 'w2')}')",
+            f"Rational({self.number_text()!r})", f"Float({self.number_text()!r})", f"Integer({self.number_text()!r})")
+
+    def name(self):
+        return self.p("alpha", "beta_1", "x_12", "x__2", "x_a_b", "Gamma", "xhat", "xdot_1", "vec_x",
+                      "lamda", "x1", "alpha_beta", "omegabar", "a_{1}", "epsilon", "varphi", "Omega1",
+                      "x_dot", "hbar", "R2D2", "xprime", "mathbf", "x^2", "theta__1_2", "aleph", "x y")
+
+    def show(self):
+        def sym():
+            return f"Symbol({self.name()!r}{self.p('', '', '', ', positive=True', ', commutative=False')})"
+        d = self.p(1, 2, 2, 3, 3)
+
+        def a(d=1):
+            return self.p(self.e(d), self.e(d), sym(), self.num())
+        lims = self.p("x", "(x, 0, 1)", f"(x, {a()}, {a()})", "(x, a)", "x, y", "(x, 0, oo), (y, 0, x)")
+        c = self.p(f"x > {self.num()}", f"Eq(x, {a()})", "x < y", f"Ne({a()}, 0)",
+                   "And(x > 0, y > 0)", "Or(x < 1, x > 2)", "Not(Eq(x, y))")
+        return self.p(
+            self.e(d), self.e(d), f"sympify({json.dumps(self.e(d))}, evaluate=False)",
+            f"sympify({json.dumps(self.e(d))}, evaluate=False)",
+            f"sympify({json.dumps(self.e(2))}, evaluate=False)".replace("x", "Z"),
+            f"{sym()}{self.p('*', '+', '**', '/')}{sym()} + {a()}", f"{sym()}**2*{sym()}",
+            f"Integral({a(2)}, {lims})", f"Derivative({self.p('f(x)', 'f(x, y)', a(2))}, {self.p('x', '(x, 2)', 'x, y', '(x, n)')}, evaluate=False)",
+            f"Sum({a(2)}, (k, {self.p('0', '1', 'a')}, {self.p('n', 'oo', '10')}))",
+            f"Product({a(2)}, (k, 1, n))", f"Limit({a(2)}, x, {self.p('0', 'oo', 'a')}, {self.p('+', '-', '+-')!r})",
+            f"Piecewise(({a()}, {c}), ({a()}, {self.p('True', c)}))", f"Eq({a(2)}, {a(1)})", c,
+            f"Interval({self.p('0', '-oo', '1/2')}, {self.p('1', 'oo', 'pi')}, {self.p('True', 'False')}, {self.p('True', 'False')})",
+            f"Union(Interval(0, 1), FiniteSet({self.many(a, 1, 3)}))", f"FiniteSet({self.many(a, 0, 3)})",
+            f"ConditionSet(x, {c}, S.Reals)", f"ImageSet(Lambda(n, {a()}), S.Integers)",
+            f"Lambda({self.p('x', '(x, y)')}, {a(2)})", f"Subs({a(2)}, {self.p('x', '(x, y)')}, {self.p('0', '(0, 1)')})",
+            f"O({self.p('x', 'x**2', 'x**3*log(x)')}) + {a()}", self.mat(self.p(1, 2, 3), self.p(1, 2, 3)),
+            f"[{self.many(a, 0, 3)}]", f"({self.many(a, 1, 3)},)", f"{{{a()}: {a()}, {sym()}: {a()}}}",
+            f"Float({self.r.uniform(-1, 1) * 10 ** self.r.randint(-20, 20)!r}, {self.p(3, 15, 30)})*{a()}",
+            f"UnevaluatedExpr({a()})*{a()}", f"Mul({a()}, {a()}, {a()}, evaluate=False)",
+            f"Add({a()}, {a()}, {a()}, evaluate=False)", f"Pow({a()}, {a()}, evaluate=False)",
+            f"Rational({self.r.randint(-50, 50)}, {self.r.randint(1, 50)})*{a()}",
+            f"MatrixSymbol('A', 2, 2){self.p('', '.T', '**-1', '**2', '*2', '[0, 1]')}",
+            f"exp({a(2)}, evaluate=False)", f"log({a(2)}, evaluate=False)",
+            f"sqrt({a(2)}, evaluate=False)", f"root({a(2)}, {self.p('3', '4', 'n')}, evaluate=False)",
+            f"latex({a(2)}, {self.p('mode=' + repr('inline'), 'fold_short_frac=True', 'mul_symbol=' + repr('dot'), 'ln_notation=True', 'inv_trig_style=' + repr('full'), 'fold_func_brackets=True', 'root_notation=False', 'order=' + repr('lex'), 'long_frac_ratio=1', 'itex=True, mode=' + repr('equation'), 'symbol_names={x: ' + repr('q') + '}', 'imaginary_unit=' + repr('j'), 'full_prec=True', 'decimal_separator=' + repr('comma'))})",
+            f"pretty({a(2)}, {self.p('use_unicode=False', 'use_unicode=False', 'order=' + repr('rev-lex'), 'wrap_line=False', 'use_unicode_sqrt_char=False', 'num_columns=30')})",
+            f"sstr({a(2)}, {self.p('order=' + repr('lex'), 'full_prec=True', 'sympy_integers=True', 'abbrev=True')})",
+            f"srepr({a(2)})", f"{self.p('ccode', 'fcode', 'pycode', 'jscode', 'mathematica_code', 'octave_code', 'mathml', 'julia_code', 'cxxcode', 'rust_code', 'python')}({a(2)})")
+
+    def simple(self):
+        """What a homework program asks besides."""
+        e = self.e(self.p(1, 2, 2, 3))
+        n, m = self.r.randint(-5, 500), self.r.randint(1, 60)
+        return self.p(
+            f"integrate({self.poly('x', 3)}, x)", f"integrate({self.poly('x', 3)}, (x, {self.num()}, {self.num()}))",
+            f"integrate({self.e(1)}, x)", f"integrate({self.ratio()}, x)", f"summation({self.poly('k', 2)}, (k, 1, n))",
+            f"factorint({n * m})", f"divisors({n})", f"isprime({n})", f"nextprime({n})", f"igcd({n}, {m})",
+            f"ilcm({n}, {m})", f"totient({m})", f"primefactors({n})", f"mod_inverse({n}, {m})",
+            f"Rational({n}, {m}).round(3)", f"continued_fraction(Rational({n}, {m}))",
+            f"nsimplify({self.r.random():.6f}, tolerance=0.001)", f"nsimplify({self.r.random() * 3!r})",
+            f"simplify({e})", f"Point({n}, {m}).distance(Point({self.num()}, {self.num()}))",
+            f"Line(Point(0, {m}), Point({n}, 1)).slope", f"Circle(Point(0, {m}), {self.num()}).equation()",
+            f"radsimp(1/({self.p('sqrt(2)', 'sqrt(3)', 'sqrt(x)')} + {self.p('1', 'sqrt(5)', 'y', 'sqrt(2)')}))",
+            f"interpolate([{self.many(self.num, 2, 4)}], x)", f"Interval({n}, 600).intersect(Interval({m}, {self.p('oo', '100')}))",
+            f"FiniteSet({n}, {m}) - FiniteSet({m})", f"binomial({m}, {n % 7})", f"trigsimp({e})", f"sqrtdenest(sqrt({m} + {n % 9}*sqrt({self.p(2, 3, 5)})))",
+            f"to_cnf({self.p('x & (y | z)', 'Not(x & y) | z', 'x >> y', 'Equivalent(x, y)')})",
+            f"simplify_logic({self.p('(x & y) | (x & ~y)', 'x ^ y', '(x | y) & (x | z)', '~(x | y)')})",
+            f"({n} + {self.num()})**{self.p('1/2', '-1', '3', '1/3', 'x')}", f"bernoulli({m})", f"fourier_series(x, (x, -{m}, {m})).truncate(2)",
+            f"satisfiable({self.p('x & ~x', 'x & y', 'x | y')})", f"piecewise_fold(Piecewise((x, x < {n}), (y, True))*{e})")
+
+
+KINDS = {
+    "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "collect": 2,
+    "subs": 3, "solve": 4, "matrix": 4, "simple": 1,
+}
+FACTS = ("positive", "real", "integer", "negative", "nonzero", "nonnegative", "imaginary")
+
+
+def problem(seed, kinds):
+    g = Problems(seed)
+    kind = g.r.choices(kinds, [KINDS[k] for k in kinds])[0]
+    code = getattr(g, kind)()
+    # (Python reads `f` and `g` as symbols in the arguments of calls)
+    code = re.sub(r"(?<![\w'.])([fg])(?=\()", r"Function('\1')", code)
+    if kind != "parse":
+        # a number with a name of its own, so that `1/2` is no float
+        for name in "xyank":
+            if g.chance(.15):
+                symbol = f"Symbol({name!r}, {g.p(*FACTS)}=True)"
+                code = re.sub(rf"(?<![\w'.]){name}(?![\w'=])", symbol, code)
+    return kind, code
+
+
+# ---------------------------------------------------------------------------
+# SymPy's answers
+
+
+class TooLong(BaseException):
+    pass
+
+
+def stop(*_):
+    raise TooLong
+
+
+def ask_sympy(code):
+    """The object `ask.rs` prints, or None if SymPy takes too long."""
+    try:
+        return answer(code)
+    except TooLong:  # (also one that comes while `answer` cleans up)
+        return None
+
+
+def answer(code):
+    import sympy
+    from exprenc import fresh_state
+
+    texts = {
+        "repr": lambda a: sympy.srepr(a, order="none"), "str": sympy.sstr,
+        "latex": sympy.latex, "pretty": lambda a: sympy.pretty(a, use_unicode=True),
+    }
+    signal.signal(signal.SIGALRM, stop)
+    fresh_state()
+    signal.setitimer(signal.ITIMER_REAL, LIM)
+    try:
+        try:
+            a = sympy.sympify(code)
+        except Exception as x:
+            return {"error": type(x).__name__}
+        out = {}
+        for k, f in texts.items():
+            try:
+                out[k] = f(a)
+            except Exception as x:
+                out[k] = {"error": type(x).__name__}
+        return out
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+
+def make(job):
+    seed, kinds = job
+    kind, code = problem(seed, kinds)
+    return kind, code, ask_sympy(code)
+
+
+def recheck():
+    """(another process, with another hash seed) SymPy's answers again"""
+    json.dump([ask_sympy(c) for c in json.load(sys.stdin)], sys.stdout)
+
+
+# ---------------------------------------------------------------------------
+# rsympy's answers
+
+
+def ask_rsympy(codes):
+    out = []
+    while len(out) < len(codes):
+        text = "".join(json.dumps(c) + "\n" for c in codes[len(out):])
+        r = subprocess.run(["sh", "-c", 'ulimit -v 6291456; exec "$0"', str(ASK)], input=text,
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        out += [json.loads(line) for line in r.stdout.splitlines()]
+        if len(out) < len(codes) and (not out or out[-1] != "timeout" or r.returncode != 3):
+            out.append("crash")
+    return out
+
+
+def dummies(text):
+    """Dummy symbols numbered in the order they appear."""
+    seen = {}
+    return re.sub(r"(?<=dummy_index=)\d+", lambda m: str(seen.setdefault(m[0], len(seen))), text)
+
+
+def compare(want, got):
+    """(what differs, SymPy's, rsympy's) or None; ("unported", why)."""
+    if isinstance(got, str):
+        return got, want, got
+    if "unported" in got:
+        return "unported", got["unported"], None
+    if "error" in want or "error" in got or "panic" in got:
+        return None if want == got else ("answer", want, got)
+    for k in TEXTS:
+        w, g = want[k], got[k]
+        if isinstance(g, dict) and "unported" in g:
+            return "unported", f"{k}: {g['unported']}", None
+        if k == "repr" and isinstance(w, str) and isinstance(g, str):
+            w, g = dummies(w), dummies(g)
+        if w != g:
+            return k, w, g
+    return None
+
+
+def main():
+    seed, count = int(sys.argv[1]), int(sys.argv[2])
+    kinds = sys.argv[3:] or list(KINDS)
+    start = time.time()
+    with multiprocessing.Pool(JOBS, maxtasksperchild=500) as pool:
+        jobs = [(s, kinds) for s in range(seed, seed + count)]
+        made = {c: (k, w) for k, c, w in pool.imap(make, jobs, chunksize=10) if w}
+    codes = list(made)
+    middle = time.time()
+    with multiprocessing.pool.ThreadPool(JOBS) as pool:
+        parts = pool.map(ask_rsympy, [codes[i::JOBS] for i in range(JOBS)])
+    got = {}
+    for i, part in enumerate(parts):
+        got.update(zip(codes[i::JOBS], part))
+    unported, example, found = collections.Counter(), {}, []
+    for c in codes:
+        d = compare(made[c][1], got[c])
+        if d and d[0] == "unported":
+            unported[d[1]] += 1
+            if len(c) < len(example.get(d[1], c + " ")):
+                example[d[1]] = c
+        elif d:
+            found.append((c, d))
+    again = []
+    if found:
+        env = dict(os.environ, PYTHONHASHSEED="1")
+        r = subprocess.run([sys.executable, __file__, "--recheck"], env=env, text=True, check=True,
+                           input=json.dumps([c for c, _ in found]), stdout=subprocess.PIPE)
+        again = json.loads(r.stdout)
+    real = [(c, d) for (c, d), w in zip(found, again) if w is None or not compare(made[c][1], w)]
+    for c, (what, w, g) in real:
+        print(f"## [{made[c][0]}] {what}: {c}\n  sympy {w}\n  rust  {g}")
+    for why, n in unported.most_common(40):
+        print(f"{n:6} not ported: {why[:150]}: {example[why][:200]}")
+    print(f"{len(codes)} of {count} compared, {len(real)} differ, {len(found) - len(real)} change with "
+          f"the hash seed, {sum(unported.values())} not ported; "
+          f"SymPy {middle - start:.0f} s, rsympy {time.time() - middle:.0f} s")
+
+
+if __name__ == "__main__":
+    recheck() if sys.argv[1:] == ["--recheck"] else main()

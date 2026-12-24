@@ -14,7 +14,6 @@ CI regenerates the file and fails if it differs from what is committed.
 
 import json
 import pathlib
-import re
 import subprocess
 import sys
 
@@ -55,6 +54,10 @@ class Text(codec._Text):
     """The oracle's encoding, with a dimension's symbol as a second arg."""
 
     def _generic(self, expr):
+        if isinstance(expr, u.Quantity):
+            # (the table itself has how it prints)
+            args = ", ".join(map(self._print, expr.args))
+            return f"{codec.type_path(type(expr))}({args})"
         text = super()._generic(expr)
         if isinstance(expr, u.Dimension) and expr.symbol is not None:
             text = f"{text[:-1]}, {self._print(expr.symbol)})"
@@ -63,7 +66,6 @@ class Text(codec._Text):
 
 def enc(e):
     text = Text()._print(e)
-    text = re.sub(r", (latex_repr=('[^']*'|\"[^\"]*\")|is_prefixed=True)", "", text)
     assert "_repr" not in text
     return json.dumps(text)
 

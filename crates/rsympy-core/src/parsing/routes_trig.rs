@@ -9,10 +9,14 @@ use crate::generated_function::Hook;
 use crate::random::{self, Comparison, Region};
 use crate::trigsimp::{self, GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions};
 
+use crate::relational::CmpOp;
+use std::cmp::Ordering;
+
 use super::dispatch;
 use super::eval::{Args, basic_class, is_plain, py_eq, sympify_expr, type_error, type_name};
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::pyrun::Closure;
 use super::routes::{basic, expr, expr_items, flag, given, small, string, sympified};
 
 /// The functions of this area by module path.
@@ -133,6 +137,109 @@ fn call_random(target: &str, mut args: Args) -> Obj {
 }
 
 /// The functions of `simplify.fu`.
+/// `measure(x)`, compared as Python does.
+struct Measure(Obj);
+
+impl Measure {
+    fn of(measure: &Obj, x: &Expr) -> Measure {
+        Measure(call_measure(measure, x))
+    }
+}
+
+impl PartialEq for Measure {
+    fn eq(&self, other: &Measure) -> bool {
+        py_eq(&self.0, &other.0)
+    }
+}
+
+impl PartialOrd for Measure {
+    fn partial_cmp(&self, other: &Measure) -> Option<Ordering> {
+        let less = |a: &Obj, b: &Obj| super::eval::order(CmpOp::Lt, a, b).truthy();
+        Some(if less(&self.0, &other.0) {
+            Ordering::Less
+        } else if less(&other.0, &self.0) {
+            Ordering::Greater
+        } else {
+            Ordering::Equal
+        })
+    }
+}
+
+/// `f(x)` with a Python function.
+fn call_measure(f: &Obj, x: &Expr) -> Obj {
+    super::eval::call(f, vec![expr(x.clone())], vec![])
+}
+
+/// The second value of `hyper_as_trig`.
+const HYPER_INVERSE: &str = "hyper_as_trig.<locals>.<lambda>";
+
+/// Calls the function that `hyper_as_trig` returned.
+pub(super) fn call_closure(f: &Closure, x: &Obj) -> Option<Obj> {
+    if (f.module.as_str(), f.name.as_str()) != ("sympy.simplify.fu", HYPER_INVERSE) {
+        return None;
+    }
+    let captured = f.captured.borrow();
+    let get = |name| {
+        &captured
+            .iter()
+            .find(|(k, _)| k == name)
+            .expect("captured")
+            .1
+    };
+    let reps = dispatch::iterate(get("reps"));
+    let pair = |o: &Obj| match dispatch::iterate(o).as_slice() {
+        [Obj::Expr(t), Obj::Expr(k)] => (t.clone(), k.clone()),
+        _ => unreachable!("pairs of expressions"),
+    };
+    let inverse = fu::HyperbolicInverse::new(&sympify_expr(get("d")), reps.iter().map(pair));
+    Some(expr(inverse.apply(&sympify_expr(x))))
+}
+
+/// `process_common_addends(rv, do, key2, key1)`: applies `do` to the terms
+/// of a sum that have the same coefficient (with `key1`) and `key2`.
+fn process_common_addends(rv: &Expr, action: &Obj, key2: Option<&Obj>, key1: bool) -> Expr {
+    if !key1 && key2.is_none() {
+        raise(ErrorKind::ValueError, "must have at least one key");
+    }
+    let mut groups: Vec<(Expr, Obj, Vec<Expr>)> = vec![];
+    for a in rv.args() {
+        let (mut c, mut a) = (Expr::integer(1), a.clone());
+        if key1 {
+            (c, a) = a.as_coeff_Mul(false);
+            if crate::ops::lt(&c, &Expr::integer(0)).truthy() {
+                (c, a) = (crate::ops::neg(&c), crate::ops::neg(&a));
+            }
+        }
+        let k = match key2 {
+            Some(f) => call_measure(f, &a),
+            None => Obj::Int(rsympy_num::Int::from(1)),
+        };
+        match groups.iter_mut().find(|(d, l, _)| *d == c && py_eq(l, &k)) {
+            Some((_, _, v)) => v.push(a),
+            None => groups.push((c, k, vec![a])),
+        }
+    }
+    let mut hit = false;
+    let args = groups.into_iter().map(|(c, _, v)| {
+        let e = match v.as_slice() {
+            [one] => one.clone(),
+            _ => {
+                let e = crate::construct::raw(crate::generated::ClassId::Add, v);
+                let new = sympify_expr(&call_measure(action, &e));
+                hit |= new != e;
+                new
+            }
+        };
+        crate::ops::mul(&c, &e)
+    });
+    let args: Vec<Expr> = args.collect();
+    if hit {
+        crate::add::add(args)
+    } else {
+        rv.clone()
+    }
+}
+
 fn call_fu(name: &str, mut args: Args) -> Result<Obj, Args> {
     let small_int = |i: i64| Obj::Int(rsympy_num::Int::from(i));
     let limited: Option<fn(&Expr, PowerLimit) -> Expr> = match name {
@@ -190,10 +297,61 @@ fn call_fu(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "fu" => {
             let [rv, measure] = args.bind(["rv", "measure"], 1);
-            if measure.is_some() {
-                not_ported("fu with a measure that is a Python function");
-            }
-            expr(fu::fu(&sympified(rv)))
+            let rv = sympified(rv);
+            expr(match given(measure) {
+                Some(measure) => fu::fu_with(&rv, &|x| Measure::of(&measure, x)),
+                None => fu::fu(&rv),
+            })
+        }
+        "_TR56" => {
+            let [rv, f, g, h, max, pow] = args.bind(["rv", "f", "g", "h", "max", "pow"], 6);
+            let [f, g] = [f, g].map(|o| match o.expect("required") {
+                Obj::Entry(e) if let Some(c) = basic_class(e) => c,
+                _ => not_ported("_TR56 of another function"),
+            });
+            let h = h.expect("required");
+            let limit = PowerLimit {
+                max: small(&max.expect("required"), "a largest exponent"),
+                pow: flag(pow, false),
+            };
+            let h = |x: &Expr| sympify_expr(&call_measure(&h, x));
+            expr(fu::tr56(&basic(rv, name), f, g, &h, limit))
+        }
+        "hyper_as_trig" => {
+            let [rv] = args.bind(["rv"], 1);
+            let (e, inverse) = fu::hyper_as_trig(&basic(rv, name));
+            let (d, masked) = inverse.parts();
+            let pair = |(t, k): (&Expr, &Expr)| Obj::tuple(vec![expr(t.clone()), expr(k.clone())]);
+            let global = |path| dispatch::object(path, false);
+            let captured = vec![
+                (
+                    "collect".to_string(),
+                    global("sympy.simplify.radsimp.collect"),
+                ),
+                ("d".to_string(), expr(d.clone())),
+                (
+                    "reps".to_string(),
+                    Obj::list(masked.iter().map(pair).collect()),
+                ),
+                (
+                    "signsimp".to_string(),
+                    global("sympy.simplify.simplify.signsimp"),
+                ),
+            ];
+            Obj::tuple(vec![
+                expr(e),
+                Closure::object("sympy.simplify.fu", HYPER_INVERSE, 0, captured),
+            ])
+        }
+        "process_common_addends" => {
+            let [rv, action, key2, key1] = args.bind(["rv", "do", "key2", "key1"], 2);
+            let (rv, action) = (basic(rv, name), action.expect("required"));
+            expr(process_common_addends(
+                &rv,
+                &action,
+                given(key2).filter(Obj::truthy).as_ref(),
+                flag(key1, true),
+            ))
         }
         "trig_split" => {
             let [a, b, two] = args.bind(["a", "b", "two"], 2);

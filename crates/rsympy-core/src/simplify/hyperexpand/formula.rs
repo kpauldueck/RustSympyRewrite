@@ -472,6 +472,20 @@ impl MeijerFormulaCollection {
         MEIJER_FORMULAE.iter().map(|r| self.formula(r)).collect()
     }
 
+    /// The names of the matchers of the formulae, and the symbols that they
+    /// use.
+    pub(crate) fn matchers(&self) -> Vec<(&'static str, Vec<(&'static str, Expr)>)> {
+        let of = |r: &MeijerRow| {
+            let names: &[&str] = match r.matcher {
+                "detect_uppergamma" => &["a", "rho"],
+                _ => &["a"],
+            };
+            let symbols = names.iter().map(|n| (*n, self.names.get(n)));
+            (r.matcher, symbols.collect())
+        };
+        MEIJER_FORMULAE.iter().map(of).collect()
+    }
+
     fn formula(&self, row: &MeijerRow) -> MeijerFormula {
         let n = row.b.len();
         MeijerFormula {

@@ -270,6 +270,9 @@ impl N {
             (N::V(v), N::I(n)) => N::V(ok(ctx::pow_int(v, n))),
             (N::V(_), _) | (_, N::V(_)) => N::V(ok(ctx::pow(&self.value(), &y.value()))),
             (N::F(a), N::F(b)) if *a > 0.0 => N::F(a.powf(*b)),
+            (N::F(_), N::I(_)) | (N::I(_), N::F(_)) => N::F(float(self)).pow(N::F(float(&y))),
+            // float(x) ** y
+            (N::I(a), N::I(_)) if !a.is_zero() => N::F(float(self).powf(float(&y))),
             _ => not_ported("a power of Python floats"),
         }
     }
@@ -400,6 +403,15 @@ pub fn to_f64(x: &Mpf) -> f64 {
 }
 
 /// An operation of two Python floats (or a float and an int).
+/// `float(x)`.
+fn float(x: &N) -> f64 {
+    match x {
+        N::I(n) => (n.to_f64()).unwrap_or_else(|| not_ported("a huge int as a float")),
+        N::F(x) => *x,
+        _ => not_ported("float of an mpmath number"),
+    }
+}
+
 fn float_op(a: &N, b: &N, f: fn(f64, f64) -> f64) -> N {
     let get = |x: &N| match x {
         N::F(x) => *x,

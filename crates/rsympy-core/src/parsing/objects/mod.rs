@@ -113,6 +113,8 @@ pub(crate) const RANDOM: &str = "random.Random";
 
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
+/// A `dict` that makes the entries it is asked for.
+pub(super) const DEFAULTDICT: &str = facts::DEFAULT_DICT;
 /// Read as `Obj::Options`.
 pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
@@ -167,6 +169,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 pub(crate) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
+        || super::core::args::CLASSES.contains(&path)
         || path == super::routes_monomials::MONOMIAL
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
@@ -184,7 +187,11 @@ pub(super) fn forget() {
 }
 
 pub(super) fn is_basic(path: &str) -> bool {
-    path == TUPLE || PLAIN.contains(&path) || BASIC.contains(&path) || lie::is_basic(path)
+    path == TUPLE
+        || PLAIN.contains(&path)
+        || BASIC.contains(&path)
+        || lie::is_basic(path)
+        || super::core::args::CLASSES.contains(&path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.
@@ -736,6 +743,9 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
                 type_name(b)
             ))
         });
+    }
+    if let Some(v) = logic::order(op, a, b) {
+        return v;
     }
     if let Some(v) = free::order(op, a, b) {
         return v;

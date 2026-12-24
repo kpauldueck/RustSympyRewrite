@@ -1187,8 +1187,7 @@ impl Derived for CodePrinter {
             );
         }
         if e.python().is_some()
-            && let Some(t) =
-                crate::parsing::pyrun::nodes::code(self.info.name, &self.settings, e)
+            && let Some(t) = crate::parsing::pyrun::nodes::code(self.info.name, &self.settings, e)
         {
             return t;
         }

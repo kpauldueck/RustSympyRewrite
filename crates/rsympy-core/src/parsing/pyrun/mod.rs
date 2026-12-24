@@ -123,6 +123,29 @@ pub enum PyObj {
     Bound(Obj, Obj),
     /// A decorator of SymPy, or what it returned.
     Native(Native),
+    Closure(Closure),
+}
+
+/// A function made in SymPy's own source: a lambda or a local function (the
+/// recordings' `Closure_`).
+pub struct Closure {
+    pub module: String,
+    /// `__qualname__`.
+    pub name: String,
+    /// Which one of this name it is in the module.
+    pub index: i64,
+    pub captured: RefCell<Vec<(String, Obj)>>,
+}
+
+impl Closure {
+    pub fn object(module: &str, name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
+        Obj::Run(Rc::new(PyObj::Closure(Closure {
+            module: module.to_string(),
+            name: name.to_string(),
+            index,
+            captured: RefCell::new(captured),
+        })))
+    }
 }
 
 /// A function of SymPy that returns functions of its own, with the arguments
@@ -166,6 +189,14 @@ impl Native {
             .iter()
             .find(|r| r.0.rsplit_once('.') == Some((module, outer)) && (r.1, r.2) == (inner, k))?;
         Some(Self::returned(found.0, v.clone()))
+    }
+
+    /// Whether [`Self::by_place`] knows such a function.
+    pub fn is_returned(module: &str, name: &str) -> bool {
+        name.split_once(".<locals>.").is_some_and(|(outer, inner)| {
+            (Self::RETURNED.iter())
+                .any(|r| r.0.rsplit_once('.') == Some((module, outer)) && r.1 == inner)
+        })
     }
 
     /// If it is one of [`Self::returned`]: the module and qualified name, the
@@ -213,7 +244,7 @@ impl PyObj {
             PyObj::ClassMethod(_) => "classmethod",
             PyObj::Property(_) => "property",
             PyObj::Bound(..) => "method",
-            PyObj::Native(_) => "function",
+            PyObj::Native(_) | PyObj::Closure(_) => "function",
         }
         .to_string()
     }

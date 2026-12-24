@@ -490,12 +490,13 @@ fn encode(o: &Obj) -> Json {
         Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Run(p) => {
-            let kind = if p.class().is_some() {
+            let text = instance::encode(o);
+            let kind = if p.class().is_some() && !text.starts_with("Closure_(") {
                 "builtins.type"
             } else {
                 "builtins.function"
             };
-            json!({"obj": [kind, instance::encode(o)]})
+            json!({ "obj": [kind, text] })
         }
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
@@ -912,7 +913,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("seterr", "seterr(divide=True)"),
         ("printer", "global settings of the printers"),
         ("tensor_data", "component data of tensors"),
     ] {
@@ -920,6 +920,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported(what);
         }
     }
+    ctx::seterr(flag("seterr").unwrap_or(false));
     for (attribute, value) in ev["c"]
         .get("class")
         .and_then(Json::as_object)

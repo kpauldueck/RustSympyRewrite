@@ -89,6 +89,7 @@ static AREAS: &[&Area] = &[
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
     &super::domainmatrix::AREA,
+    &super::core::AREA,
     &crate::arrayexpr::routes::AREA,
     &super::numberfields::AREA,
     &super::pyrun::AREA,
@@ -340,7 +341,9 @@ pub(crate) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
 
 pub(crate) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     let v = AREAS.iter().find_map(|r| (r.eq)(a, b));
-    if v.is_none() {
+    // (`Hyper_Function` hashes its args)
+    let plain = |o: &Obj| matches!(o, Obj::Expr(e) if e.class_name() == "Hyper_Function");
+    if v.is_none() && !(plain(a) && plain(b)) {
         for name in ["__eq__", "_hashable_content"] {
             check(a, name);
             check(b, name);

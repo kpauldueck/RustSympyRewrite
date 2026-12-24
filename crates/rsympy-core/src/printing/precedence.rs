@@ -92,6 +92,9 @@ fn first(v: &[Expr]) -> &Expr {
 
 /// `precedence_traditional(item)`.
 pub(crate) fn prec_traditional(e: &Expr) -> f64 {
+    if e.is_cls(C::UnevaluatedExpr) {
+        return prec_traditional(first(e.args()));
+    }
     let t = if e.is_cls(C::AppliedUndef) {
         PRECEDENCE_TRADITIONAL
             .iter()

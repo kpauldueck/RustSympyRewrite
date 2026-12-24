@@ -1974,6 +1974,13 @@ fn permute(m: &Mat, perm: &Obj, by_row: bool, forward: bool) -> Obj {
         );
     }
     let mapping: Vec<usize> = if let Some(mut cycles) = cycles {
+        let repeats = |c: &Vec<usize>| c.iter().enumerate().any(|(i, x)| c[..i].contains(x));
+        if cycles.iter().any(repeats) {
+            raise(
+                ErrorKind::ValueError,
+                "All elements must be unique in a cycle.",
+            );
+        }
         if forward {
             cycles.reverse();
         }

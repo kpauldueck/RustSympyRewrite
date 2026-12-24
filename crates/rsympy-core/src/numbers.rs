@@ -136,6 +136,9 @@ impl Expr {
 pub(crate) fn rational_new(p: Int, q: Int, gcd: Option<Int>) -> Expr {
     if q.is_zero() {
         if p.is_zero() {
+            if crate::ctx::divide_error() {
+                raise(ErrorKind::ValueError, "Indeterminate 0/0");
+            }
             return s::nan();
         }
         return s::complex_infinity();

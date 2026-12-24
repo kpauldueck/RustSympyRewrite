@@ -15,9 +15,11 @@
 
 pub(crate) mod areas;
 pub(crate) mod calls;
+pub(crate) mod core;
 pub mod domainmatrix;
 mod generated_attributes;
 mod generated_grammar;
+mod generated_members;
 mod generated_namespace;
 mod generated_objects;
 mod lexer;
@@ -25,6 +27,7 @@ mod mateig;
 pub mod matobj;
 mod matobj_more;
 mod matrix_tools;
+mod members;
 pub(crate) mod numberfields;
 mod poly_dense;
 mod polyobj;
@@ -76,6 +79,7 @@ pub(crate) mod pyfunc;
 pub mod pyobj;
 pub mod pyrepr;
 pub mod pyrun;
+pub(crate) mod strategies;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;

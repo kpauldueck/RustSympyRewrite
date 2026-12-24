@@ -111,7 +111,7 @@ fn node_class(c: &Rc<PyClass>) -> Option<C> {
         "sympy.core.basic.Basic" => C::Basic,
         "sympy.core.expr.Expr" => C::ExprBase,
         "sympy.core.function.Function" => C::FunctionBase,
-        "sympy.core.function.DefinedFunction" => C::DefinedFunctionBase,
+        "sympy.core.function.DefinedFunction" => C::DefinedFunction,
         "sympy.core.symbol.Symbol" => C::Symbol,
         "sympy.physics.quantum.operator.Operator" => C::Operator,
         t => derived::function_class(t)?,
@@ -315,7 +315,7 @@ impl PythonObject {
 
     /// Whether it derives from `Function` itself.
     fn is_plain_function(&self) -> bool {
-        matches!(self.base, C::FunctionBase | C::DefinedFunctionBase)
+        matches!(self.base, C::FunctionBase | C::DefinedFunction)
     }
 }
 

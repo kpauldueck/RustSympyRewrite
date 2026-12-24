@@ -99,6 +99,12 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if name == "name" && e.is_a(Tag::AppliedUndef) {
         return Obj::str(e.class_name()); // set on each undefined function
     }
+    if e.is_a(Tag::AppliedUndef)
+        && let Some(u) = e.undef_data()
+        && let Some((_, v)) = u.attributes.iter().find(|(k, _)| **k == *name)
+    {
+        return Obj::Bool(*v);
+    }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
         return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
@@ -563,6 +569,9 @@ fn sympify_with(a: &Obj, options: &SympifyOptions, bad_locals: bool) -> Obj {
 pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Expr {
     let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
     let (dps, precision) = (given(dps), given(precision));
+    if super::core::mpnum::is_ours(n) || matches!(n, Obj::Elem(_)) {
+        return super::core::mpnum::new_float(n, dps, precision);
+    }
     if dps.is_some() && precision.is_some() {
         raise(
             ErrorKind::ValueError,
@@ -714,18 +723,22 @@ fn float_of_mpf(t: &[Obj], precision: i64) -> Expr {
     if t.len() == 3 && ints && !normal {
         raise(ErrorKind::ValueError, "malformed mpf");
     }
-    if !normal || exp.abs() > 1 << 30 {
+    if !normal {
         not_ported("Float of a tuple");
     }
-    if man.is_zero() {
-        // fzero, and the mpfs of nan and the infinities
-        return match (sign.is_zero(), exp, bc) {
-            (_, 0, 0) => numbers::float_new(rsympy_mpf::FZERO, precision, ints),
-            (true, -123, -1) => crate::numbers::s::nan(),
-            (true, -456, -2) => crate::numbers::s::infinity(),
-            (false, -789, -3) => crate::numbers::s::negative_infinity(),
-            _ => not_ported("Float of a tuple"),
+    if man.is_zero() || ints {
+        // Float._new of the tuple as it is
+        let m = rsympy_mpf::Mpf {
+            sign: u8::from(!sign.is_zero()),
+            exp,
+            bc: if t.len() == 3 {
+                man.bit_length() as i64
+            } else {
+                bc
+            },
+            man,
         };
+        return numbers::float_new(m, precision, ints);
     }
     let man = if sign.is_zero() { man } else { -&man };
     let m = rsympy_mpf::from_man_exp(&man, exp, precision, rsympy_mpf::Rnd::Nearest);
