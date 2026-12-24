@@ -65,16 +65,21 @@ pub(crate) fn has_method(name: &str) -> bool {
         || super::routes_special::METHODS.contains(&name)
 }
 
-/// Whether the class of `e` has the attribute `name`.
-pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
+/// Whether the class has the attribute `name`.
+pub(crate) fn class_has(c: C, name: &str) -> bool {
     ATTRIBUTES
         .binary_search(&name)
-        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[c as usize][i / 64] >> (i % 64) & 1 == 1)
+}
+
+/// Whether the class of `e` has the attribute `name`.
+pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
+    class_has(e.cls(), name)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
-    let has = class_has_attribute(e, name);
+    let has = class_has(e.cls(), name);
     // (a WildFunction sets some of its attributes itself)
     let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_');
     if !has && e.info().area && !known {
@@ -341,7 +346,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let items = |o: &Obj| match o {
                 Obj::Tuple(v) => v.to_vec(),
                 Obj::List(v) => v.borrow().clone(),
-                _ => not_ported(format!("subs with the items of a {}", type_name(o))),
+                o => super::dispatch::iterate(o),
             };
             let pair = |o: &Obj| match items(o).as_slice() {
                 [o, n] => (old(o), new(n)),
@@ -936,6 +941,9 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
             (Some('d' | 'i'), Obj::Expr(_)) => type_error("%d format: a real number is required"),
             (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
                 type_error("%d format: a real number is required")
+            }
+            (Some(c @ ('s' | 'r')), v @ Obj::Inst(_)) => {
+                super::pyrun::text(v, if c == 's' { "str" } else { "repr" })
             }
             (Some('s' | 'r'), v) => crate::printing::obj_from_py(v).to_string(),
             _ => not_ported("Python string formatting"),

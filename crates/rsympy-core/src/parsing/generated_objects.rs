@@ -3,7 +3,13 @@
 use super::instance::{ClassRow, Member};
 
 /// SymPy's classes that are not `Basic`, sorted by path.
-pub(crate) static OBJECT_CLASSES: [ClassRow; 455] = [
+pub(crate) static OBJECT_CLASSES: [ClassRow; 456] = [
+    ClassRow {
+        path: "array.array",
+        mro: &["array.array"],
+        is_abstract: false,
+        members: &[],
+    },
     ClassRow {
         path: "collections.defaultdict",
         mro: &["collections.defaultdict", "builtins.dict"],

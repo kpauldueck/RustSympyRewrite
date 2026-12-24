@@ -91,7 +91,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (e, wrt) = (vector(e.as_ref()), variables(&wrt.expect("required")));
             matobj::wrap(cse_diff::forward_jacobian(&e, &wrt))
         }
-        "sympy.utilities.iterables.numbered_symbols" => numbered_symbols(args),
         "sympy.simplify.simplify.nsimplify" => call_nsimplify(args),
         "sympy.simplify.simplify._real_to_rational" => {
             let [e, tolerance, conversion] =
@@ -242,36 +241,6 @@ fn call_nsimplify(mut args: Args) -> Obj {
     expr(nsimplify(&sympified(e), &options))
 }
 
-/// How many symbols of the endless generator `numbered_symbols()` a list
-/// has.
-const NUMBERED: i64 = 100;
-
-/// `numbered_symbols(prefix, cls, start, exclude, *args, **assumptions)`:
-/// the first ones.
-fn numbered_symbols(mut args: Args) -> Obj {
-    let [prefix, cls, start, exclude] = {
-        let known = |k: &str| matches!(k, "prefix" | "cls" | "start" | "exclude");
-        let assumptions: Vec<_> = args.kw.extract_if(.., |(k, _)| !known(k)).collect();
-        let bound = args.bind(["prefix", "cls", "start", "exclude"], 0);
-        args.kw = assumptions;
-        bound
-    };
-    let prefix = prefix.map_or_else(|| "x".to_string(), |p| string(&p, "a prefix"));
-    let cls = given(cls).unwrap_or_else(|| dispatch::object("sympy.core.symbol.Symbol", true));
-    let start = start.map_or(0, |s| small(&s, "start"));
-    let exclude = given(exclude).map_or_else(Vec::new, |e| expressions(&e));
-    let symbols = (start..start + NUMBERED)
-        .map(|i| {
-            dispatch::call(
-                &cls,
-                vec![Obj::str(&format!("{prefix}{i}"))],
-                args.kw.clone(),
-            )
-        })
-        .filter(|o| !o.as_expr().is_some_and(|e| exclude.contains(e)));
-    Obj::list(symbols.collect())
-}
-
 /// A list of `(symbol, expression)` pairs.
 fn replacements(o: &Obj) -> Vec<Replacement> {
     dispatch::iterate(o)
@@ -337,8 +306,14 @@ fn call_cse(mut args: Args) -> Obj {
     let call = |e: &Obj| {
         let options = CseOptions {
             symbols: given(symbols.clone()).map(|v| {
-                let names = dispatch::iterate(&v).into_iter();
-                Box::new(names.map(|o| basic(Some(o), "cse symbols"))) as cse::Symbols
+                let name = |o| basic(Some(o), "cse symbols");
+                match v {
+                    // (which may be endless)
+                    Obj::Iter(it) => {
+                        Box::new(std::iter::from_fn(move || it.next()).map(name)) as cse::Symbols
+                    }
+                    v => Box::new(dispatch::iterate(&v).into_iter().map(name)),
+                }
             }),
             optimizations: match given(optimizations.clone()) {
                 None => vec![],
@@ -370,7 +345,7 @@ fn cse_list(e: &Obj, options: CseOptions, basic_optimizations: bool) -> (Obj, Ob
     let items = match e {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) => vec![sympify(e)],
         Obj::Expr(_) | Obj::Matrix(_) => vec![e.clone()],
-        Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) => dispatch::iterate(e),
+        Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Iter(_) => dispatch::iterate(e),
         Obj::Set(v) if v.len() < 2 => v.to_vec(),
         Obj::None => type_error("'NoneType' object is not iterable"),
         // (a set's order is Python's)

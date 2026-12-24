@@ -12,7 +12,7 @@ mod factors;
 pub(super) mod facts;
 mod fp;
 mod free;
-mod groups;
+pub(crate) mod groups;
 mod lie;
 mod logic;
 mod nt;
@@ -55,7 +55,16 @@ pub(crate) const PLAIN: &[&str] = &[
 /// Arrays, which only `Prufer` holds here: their items and shape.
 pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
 
+/// Python's array: a list as the base, and its `typecode`.
+pub(crate) const ARRAY: &str = "array.array";
+
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
+
+/// Read as `Obj::Options`.
+pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
+
+/// What SymPy's own `raises` gives.
+const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
@@ -67,6 +76,12 @@ const STATEFUL: &[&str] = &[
     facts::KB,
     factors::FACTORS,
     factors::TERM,
+    "collections.defaultdict",
+    ARRAY,
+    EXCEPTION_INFO,
+    // (what an ExceptionInfo holds)
+    "builtins.NotImplementedError",
+    "builtins.ValueError",
     logic::CNF,
     logic::CONTEXT,
     logic::ENCODED_CNF,
@@ -104,6 +119,9 @@ pub(crate) fn known(path: &str) -> bool {
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
+        || fp::OURS.contains(&path)
+        || lie::OURS.contains(&path)
+        || path == super::pyrun::DISPATCHER
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -396,6 +414,15 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     if !involved(o) && !has_static(o, name) {
         return None;
     }
+    if let Obj::Inst(i) = o
+        && is_basic(i.path())
+    {
+        match name {
+            "func" | "__class__" => return Some(super::dispatch::object(i.path(), true)),
+            "args" if i.path() != NDARRAY => return Some(Obj::tuple(i.args())),
+            _ => {}
+        }
+    }
     if let Obj::Expr(e) = o {
         return perm::attribute(e, name);
     }
@@ -673,6 +700,11 @@ fn holds_set(o: &Obj) -> bool {
 }
 
 pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
+    if let Obj::Inst(i) = o
+        && i.is(ARRAY)
+    {
+        return super::dispatch::iterate(&i.base());
+    }
     if let Some(i) = protocol::handles(o) {
         return protocol::iterate(i);
     }
@@ -747,6 +779,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
         // (they have no `__bool__` and no `__len__`)
         Obj::Inst(i)
             if [
+                EXCEPTION_INFO,
                 logic::CNF,
                 logic::ENCODED_CNF,
                 logic::LITERAL,

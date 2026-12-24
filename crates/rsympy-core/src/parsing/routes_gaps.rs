@@ -750,6 +750,73 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// The `Lambda` that `imageset` makes of a Python function with these
+/// parameters.
+fn of_function(f: &Obj, parameters: &[String]) -> Expr {
+    let call = |vars: &[Expr]| {
+        let vars = vars.iter().cloned().map(Obj::Expr).collect();
+        sympify_strict(&eval::call(f, vars, vec![]))
+    };
+    let dummies: Vec<Expr> = parameters
+        .iter()
+        .map(|_| crate::symbol::dummy(None, &[]))
+        .collect();
+    let at_dummies = call(&dummies);
+    let vars: Vec<Expr> = parameters
+        .iter()
+        .map(|p| {
+            // (the name changes only if the expression has a symbol of that
+            // name, which it can if the function captured one)
+            let symbols =
+                crate::basic::atoms(&at_dummies, &[crate::basic::Pattern::Tag(Tag::Symbol)]);
+            if symbols.iter().any(|s| s.to_string() == *p) {
+                not_ported("imageset of a function that names its parameter like a symbol");
+            }
+            crate::symbol::symbol(p)
+        })
+        .collect();
+    let body = call(&vars);
+    lambda::lambda(&containers::tuple(vars), &body)
+}
+
+/// `imageset(*args)`.
+fn imageset(args: Args) -> Result<Obj, Args> {
+    if args.pos.len() < 2 {
+        raise(
+            ErrorKind::ValueError,
+            format!("imageset expects at least 2 args, got: {}", args.pos.len()),
+        );
+    }
+    let symbolic = |o: &Obj| match o {
+        Obj::Expr(e) => e.is_symbol(),
+        Obj::Tuple(t) => t.iter().all(|o| matches!(o, Obj::Expr(e) if e.is_symbol())),
+        _ => false,
+    };
+    let (f, rest) = if args.pos.len() > 2 && symbolic(&args.pos[0]) {
+        let f = lambda::lambda(&sympify_expr(&args.pos[0]), &sympify_expr(&args.pos[1]));
+        (f, &args.pos[2..])
+    } else {
+        let f = match &args.pos[0] {
+            Obj::Expr(e) if e.is_cls(C::Lambda) || e.is_cls(C::IdentityFunction) => e.clone(),
+            Obj::Lambda(l) => of_function(&args.pos[0], &l.parameters()),
+            Obj::Entry(_) | Obj::UndefFunction(_) => return Err(args),
+            o => type_error(format!(
+                "expecting lambda, Lambda, or FunctionClass, not '{}'.",
+                type_name(o)
+            )),
+        };
+        (f, &args.pos[1..])
+    };
+    let sets: Vec<Expr> = rest.iter().map(sympify_strict).collect();
+    if !sets.iter().all(|x| x.is_a(Tag::Set)) {
+        raise(
+            ErrorKind::ValueError,
+            "arguments after mapping should be sets",
+        );
+    }
+    Ok(expr(sets::arith::imageset(&f, sets)))
+}
+
 /// `parse_expr(s, local_dict, transformations, global_dict, evaluate)`.
 fn parse_expr(mut args: Args) -> Result<Obj, Args> {
     let [text, local, transformations, global, evaluate] = args.bind(

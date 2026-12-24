@@ -275,7 +275,47 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             })
             .collect()
     };
+    let poly = |o: &Obj| match o {
+        Obj::Expr(e) => crate::polys::Poly::of(e).cloned(),
+        _ => None,
+    };
     match (path, get("name")) {
+        ("sympy.polys.rootoftools.RootSum", _) => {
+            let (Some(p), Some(Obj::Expr(fun)), Some(Obj::Bool(auto))) =
+                (get("poly").and_then(poly), get("fun"), get("auto"))
+            else {
+                unknown()
+            };
+            crate::polys::rootoftools::RootSum {
+                poly: p,
+                fun: fun.clone(),
+                auto: *auto,
+            }
+            .expr()
+        }
+        ("sympy.polys.rootoftools.ComplexRootOf", _) => {
+            let (Some(p), Some(Obj::Int(i))) = (get("poly").and_then(poly), get("index")) else {
+                unknown()
+            };
+            crate::polys::rootoftools::RootOf {
+                poly: p,
+                index: i.as_usize().unwrap_or_else(|| unknown()),
+            }
+            .expr()
+        }
+        ("sympy.polys.polytools.GroebnerBasis", _) => {
+            let (Some(Obj::Tuple(basis)), Some(Obj::Options(opt))) =
+                (get("_basis"), get("_options"))
+            else {
+                unknown()
+            };
+            let basis: Option<Vec<_>> = basis.iter().map(poly).collect();
+            crate::polys::groebner::GroebnerBasis {
+                basis: basis.unwrap_or_else(|| unknown()),
+                opt: (**opt).clone(),
+            }
+            .expr()
+        }
         ("sympy.physics.vector.frame.CoordinateSym", Some(Obj::Str(name))) if args.is_empty() => {
             let Some(Obj::Tuple(id)) = get("_id") else {
                 unknown()
@@ -305,6 +345,19 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             let Some(cls) = crate::testing::class_by_path(path) else {
                 unknown()
             };
+            if !crate::generated::CLASSES[cls as usize].area {
+                // `is_commutative`, a slot of these
+                let e = match cls {
+                    C::Add | C::Mul => assoc_from_args(cls, args, None),
+                    C::Pow => raw(cls, args),
+                    _ => unknown(),
+                };
+                let plain = attrs.iter().all(|(k, v)| {
+                    k == "is_commutative"
+                        && matches!(v, Obj::Bool(b) if e.is_commutative() == Some(*b))
+                });
+                return if plain { e } else { unknown() };
+            }
             let attrs = attrs
                 .iter()
                 .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))
