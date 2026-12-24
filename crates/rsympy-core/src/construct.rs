@@ -126,8 +126,10 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             });
             crate::functions::lambda::lambda(&sig, &body)
         }
-        C::Derivative => match args.split_first() {
-            Some((expr, vars)) => crate::derivative::derivative(expr, vars),
+        C::Derivative | C::ArrayDerivative => match args.split_first() {
+            Some((expr, vars)) => {
+                crate::derivative::construct(e.cls(), expr, vars, crate::derivative::UNEVALUATED)
+            }
             None => missing_arguments(e),
         },
         C::Subs => match args.as_slice() {
@@ -147,24 +149,27 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             Some((f, vars)) => crate::order::order(f, vars),
             None => missing_arguments(e),
         },
-        // (their assumptions are read off the label)
         C::IndexedBase => match args.as_slice() {
-            [label] => crate::tensor::indexed_base(label, None, &[]),
-            [label, shape] if shape.is_cls(C::Tuple) => {
-                crate::tensor::indexed_base(label, Some(shape.clone()), &[])
-            }
+            [label] => crate::tensor::indexed::indexed_base_with(label, Default::default()),
+            [label, shape] if shape.is_cls(C::Tuple) => crate::tensor::indexed::indexed_base_with(
+                label,
+                crate::tensor::indexed::Options {
+                    shape: Some(shape.args().to_vec()),
+                    ..Default::default()
+                },
+            ),
+            [_, _] => not_ported("IndexedBase with this shape"),
             _ => missing_arguments(e),
         },
         C::Indexed => match args.split_first() {
-            Some((base, indices)) => crate::tensor::indexed(base, indices.to_vec()),
+            Some((base, indices)) => crate::tensor::indexed::indexed(base, indices),
             None => missing_arguments(e),
         },
         C::Idx => match args.as_slice() {
-            [label] => crate::tensor::idx(label, None),
-            [label, range] => crate::tensor::idx(label, Some(range)),
+            [label] => crate::tensor::indexed::idx(label, None),
+            [label, range] => crate::tensor::indexed::idx(label, Some(range)),
             _ => missing_arguments(e),
         },
-        C::TensorProduct => crate::tensor::tensor_product(args, true),
         C::AccumulationBounds => {
             let [a, b] = args.as_slice() else {
                 crate::error::raise(
@@ -175,6 +180,28 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        C::ImmutableDenseNDimArray | C::ImmutableSparseNDimArray => {
+            crate::tensor::array::rebuild(e.cls(), &args)
+        }
+        C::ArrayComprehension => crate::tensor::array::comprehension::rebuild(&args),
+        C::ArraySymbol
+        | C::ArrayElement
+        | C::ZeroArray
+        | C::OneArray
+        | C::ArrayTensorProduct
+        | C::ArrayAdd
+        | C::PermuteDims
+        | C::ArrayDiagonal
+        | C::ArrayContraction
+        | C::ArrayElementwiseApplyFunc
+        | C::Reshape => crate::tensor::array::expressions::rebuild(e.cls(), &args),
+        C::TensorProduct => {
+            let args: Vec<_> = args
+                .into_iter()
+                .map(crate::parsing::pyobj::Obj::Expr)
+                .collect();
+            crate::tensor::functions::tensor_product(&args, crate::ctx::evaluate())
+        }
         cls if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::construct(cls, &args),
         C::AppliedPredicate | C::AppliedBinaryRelation => {
             crate::assumptions::new_applied(e.cls(), args)

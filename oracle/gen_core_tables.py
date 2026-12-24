@@ -230,7 +230,6 @@ CLASSES = [
     *((cls.__name__, cls) for cls in sorted(
         {type(getattr(sp.Q, n)) for n in dir(type(sp.Q)) if not n.startswith("_")},
         key=lambda cls: cls.__name__)),
-    ("TensorProduct", sp.tensor.functions.TensorProduct),
     ("AssumptionsWrapper", AssumptionsWrapper),
     ("TypeCast", rust.TypeCast),
     ("FloatFloor", rust.float_floor),

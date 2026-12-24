@@ -34,8 +34,8 @@ impl CodePrinter {
         let (open, close) = self.loop_opening_ending(&indices);
 
         // terms with no summations first
-        let text = match dummies.iter().find(|d| d.0 == Key::None) {
-            Some((_, Terms::Set(terms))) => self.print(&crate::add::add(terms.clone())),
+        let text = match dummies.0.get(&Key::None) {
+            Some(Terms::Set(terms)) => self.print(&crate::add::add(terms.clone())),
             Some(_) => raise(ErrorKind::TypeError, "'Piecewise' object is not iterable"),
             // If all terms have summations we must initialize array to Zero
             None => self
@@ -53,7 +53,7 @@ impl CodePrinter {
         }
 
         // then terms with summations
-        for (d, terms) in &dummies {
+        for (d, terms) in dummies.0.iter() {
             let (Key::Indices(d), Terms::Set(terms)) = (d, terms) else {
                 continue;
             };
@@ -63,7 +63,7 @@ impl CodePrinter {
                 not_ported("loops for the terms of a set: Python's set order");
             }
             for term in terms {
-                if dummies.iter().any(|x| x.0 == Key::Term(term.clone())) {
+                if dummies.0.contains_key(&Key::Expr(term.clone())) {
                     // If one factor in the term has it's own internal
                     // contractions, those must be computed first.
                     raise(

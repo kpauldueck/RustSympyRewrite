@@ -70,14 +70,26 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
     }
 }
 
+/// `isinstance(e, Derivative)`.
+pub(crate) fn is_derivative(e: &Expr) -> bool {
+    matches!(e.cls(), C::Derivative | C::ArrayDerivative)
+}
+
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
-        C::AppliedUndef | C::Indexed | C::Idx | C::MatrixSymbol | C::MatrixElement => true,
+        C::AppliedUndef
+        | C::Indexed
+        | C::Idx
+        | C::MatrixSymbol
+        | C::MatrixElement
+        | C::ArrayElement => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
-        C::Derivative => diff_wrt(e.arg(0)) && doit(e, &Hints::default()).is_cls(C::Derivative),
-        _ if e.is_Symbol() || e.as_mat().is_some() => true,
+        C::Derivative | C::ArrayDerivative => {
+            diff_wrt(e.arg(0)) && is_derivative(&doit(e, &Hints::default()))
+        }
+        _ if e.is_Symbol() || e.is_a(Tag::NDimArray) || e.as_mat().is_some() => true,
         _ if e.is_a(Tag::Expr) => false,
         _ => attribute_error(e, "_diff_wrt"),
     }
@@ -85,7 +97,12 @@ pub fn diff_wrt(e: &Expr) -> bool {
 
 /// `getattr(e, '_diff_wrt', False)`.
 pub(crate) fn has_diff_wrt(e: &Expr) -> bool {
-    e.is_a(Tag::Expr) && diff_wrt(e)
+    (e.is_a(Tag::Expr) || e.is_a(Tag::NDimArray)) && diff_wrt(e)
+}
+
+/// `e.is_scalar`.
+pub(crate) fn is_scalar(e: &Expr) -> bool {
+    e.is_a(Tag::Expr) && !e.is_cls(C::ArrayDerivative) && !e.is_a(Tag::MatrixExpr)
 }
 
 /// `hasattr(e, '_eval_derivative')`.
@@ -108,13 +125,17 @@ pub fn diff_with(e: &Expr, variables: &[Expr], options: Options) -> Expr {
     if e.is_a(Tag::BooleanFunction) {
         return derivative_with(e, variables, options);
     }
+    if e.is_a(Tag::NDimArray) {
+        // (through ArrayDerivative, whatever the variables)
+        return construct(C::ArrayDerivative, e, variables, options);
+    }
     attribute_error(e, "diff")
 }
 
 /// `diff(f, *symbols, **options)`, the function: like the method, and a
 /// `Derivative` for an object without one.
 pub fn diff_function(f: &Expr, symbols: &[Expr], options: Options) -> Expr {
-    if f.is_a(Tag::Expr) || f.is_a(Tag::BooleanFunction) {
+    if f.is_a(Tag::Expr) || f.is_a(Tag::BooleanFunction) || f.is_a(Tag::NDimArray) {
         return diff_with(f, symbols, options);
     }
     dispatch(f, symbols, options)
@@ -129,25 +150,34 @@ impl Expr {
 
 /// `_derivative_dispatch(expr, *variables, **options)`.
 pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Expr {
-    let array = |i: &Expr| i.is_cls(C::Tuple) || i.is_a(Tag::MatrixExpr);
-    if expr.is_a(Tag::MatrixExpr) && options.evaluate {
+    // (list, tuple, Tuple, MatrixBase, MatrixExpr, NDimArray)
+    let array = |i: &Expr| {
+        i.is_cls(C::Tuple) || i.is_a(Tag::NDimArray) || crate::matrices::expressions::is_matrix(i)
+    };
+    if let [v] = variables
+        && expr.is_a(Tag::MatrixExpr)
+        && options.evaluate
+        && v.is_Symbol()
+        && !v.is_a(Tag::MatrixExpr)
+    {
         return crate::matrices::expressions::derivatives::diff_by(expr, variables);
     }
-    if array(expr) {
-        not_ported("ArrayDerivative");
-    }
-    for i in variables {
+    let by_array = variables.iter().any(|i| {
         if i.is_cls(C::Tuple) {
             match i.args().first() {
-                Some(v) if array(v) => not_ported("ArrayDerivative"),
-                Some(_) => {}
+                Some(v) => array(v),
                 None => raise(ErrorKind::IndexError, "tuple index out of range"),
             }
-        } else if i.is_a(Tag::MatrixExpr) {
-            not_ported("ArrayDerivative");
+        } else {
+            array(i)
         }
-    }
-    derivative_with(expr, variables, options)
+    });
+    let cls = if array(expr) || by_array {
+        C::ArrayDerivative
+    } else {
+        C::Derivative
+    };
+    construct(cls, expr, variables, options)
 }
 
 /// `Derivative(expr, *variables)`, not evaluated.
@@ -155,11 +185,11 @@ pub fn derivative(expr: &Expr, variables: &[Expr]) -> Expr {
     derivative_with(expr, variables, UNEVALUATED)
 }
 
-/// `Expr.__new__(Derivative, expr, *variable_count)`.
-fn new_node(expr: &Expr, variable_count: Vec<Expr>) -> Expr {
+/// `Expr.__new__(cls, expr, *variable_count)`.
+fn new_node(cls: C, expr: &Expr, variable_count: Vec<Expr>) -> Expr {
     let mut args = vec![expr.clone()];
     args.extend(variable_count);
-    crate::construct::raw(C::Derivative, args)
+    crate::construct::raw(cls, args)
 }
 
 /// The variables given to `Derivative` as `(variable, count)` pairs, those
@@ -192,8 +222,24 @@ fn variable_counts(expr: &Expr, variables: &[Expr]) -> Option<Vec<(Expr, Expr)>>
             match v.args().first() {
                 // Ignore empty tuples: Derivative(expr, ... , (), ... )
                 None => continue,
+                // Derive by array: Derivative(expr, ... , [[x, y, z]], ... )
                 Some(v0) if v0.is_cls(C::Tuple) => {
-                    not_ported("Derivative with respect to an array")
+                    let array = |v: &Expr| {
+                        crate::tensor::array::rebuild(
+                            C::ImmutableDenseNDimArray,
+                            std::slice::from_ref(v),
+                        )
+                    };
+                    let (v, count) = if v.args().len() == 1 {
+                        (array(v0), one.clone())
+                    } else {
+                        let (v, count) = unpack2(v);
+                        (array(&v), count)
+                    };
+                    if !py_eq(&count, &zero) {
+                        variable_count.push((v, count));
+                    }
+                    continue;
                 }
                 Some(_) => {}
             }
@@ -268,6 +314,12 @@ fn variable_counts(expr: &Expr, variables: &[Expr]) -> Option<Vec<(Expr, Expr)>>
 
 /// `Derivative(expr, *variables, **options)`.
 pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Expr {
+    construct(C::Derivative, expr, variables, options)
+}
+
+/// `cls(expr, *variables, **options)` for `Derivative` or
+/// `ArrayDerivative`.
+pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Options) -> Expr {
     let mut expr = expr.clone();
     let Some(mut variable_count) = variable_counts(&expr, variables) else {
         return s::zero();
@@ -281,11 +333,11 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
 
     let evaluate = options.evaluate;
     if evaluate {
-        if expr.is_cls(C::Derivative) {
+        if is_derivative(&expr) {
             expr = canonical(&expr);
         }
         for (v, _) in &mut variable_count {
-            if v.is_cls(C::Derivative) {
+            if is_derivative(v) {
                 *v = canonical(v);
             }
         }
@@ -302,6 +354,8 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
                 // x.diff(f(x)) == g(x).diff(f(x)) == 0
                 // and are not created by differentiation
                 !contains_node(&expr, v)
+            } else if v.is_a(Tag::MatrixExpr) {
+                break;
             } else if v.is_Symbol() {
                 !free.contains(v)
             } else {
@@ -309,6 +363,9 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
                 !free.iter().any(|x| vfree.contains(x))
             };
             if absent {
+                if cls == C::ArrayDerivative {
+                    return crate::tensor::array::derivatives::zero_with_shape_like(&expr);
+                }
                 return s::zero();
             }
         }
@@ -320,7 +377,7 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
     let pairs = |vc: &[(Expr, Expr)]| -> Vec<Expr> { vc.iter().map(|(v, c)| pair(v, c)).collect() };
 
     // denest
-    if expr.is_cls(C::Derivative) {
+    if is_derivative(&expr) {
         let mut vc = expr.args()[1..].to_vec();
         vc.extend(pairs(&variable_count));
         return dispatch(expr.arg(0), &vc, options);
@@ -334,13 +391,14 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
             && let [(v, c)] = variable_count.as_slice()
             && *v == expr
             && py_eq(c, &s::one())
+            && is_scalar(&expr)
         {
             // special hack providing evaluation for classes
             // that have defined is_scalar=True but have no
             // _eval_derivative defined
             return s::one();
         }
-        return new_node(&expr, pairs(&variable_count));
+        return new_node(cls, &expr, pairs(&variable_count));
     }
 
     // evaluate the derivative by calling _eval_derivative method
@@ -352,7 +410,11 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
         let mut old_v = None;
         let mut v = v.clone();
 
-        if !v.is_symbol() {
+        let is_array = v.is_cls(C::Tuple)
+            || v.is_a(Tag::NDimArray)
+            || v.as_mat().is_some()
+            || crate::tensor::is_iterable(&v);
+        if !v.is_symbol() && !is_array {
             let xi = dummy(Some("xi"), &[]);
             expr = xreplace(&expr, &rule(&v, &xi));
             // Derivatives and UndefinedFunctions are independent
@@ -364,7 +426,11 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
             }
         }
 
-        let mut obj = eval_derivative_n_times(&expr, &v, count);
+        let mut obj = if cls == C::ArrayDerivative {
+            crate::tensor::array::derivatives::eval_derivative_n_times(&expr, &v, count)
+        } else {
+            eval_derivative_n_times(&expr, &v, count)
+        };
         if let Some(o) = &obj
             && o.is_zero() == Some(true)
         {
@@ -395,16 +461,16 @@ pub fn derivative_with(expr: &Expr, variables: &[Expr], options: Options) -> Exp
     }
 
     // what we have so far can be made canonical
-    expr = crate::matching::replace_where(&expr, &|x| x.is_cls(C::Derivative), &canonical);
+    expr = crate::matching::replace_where(&expr, &|x| is_derivative(x), &canonical);
 
     if !unhandled.is_empty() {
-        if expr.is_cls(C::Derivative) {
+        if is_derivative(&expr) {
             let mut vc = expr.args()[1..].to_vec();
             vc.append(&mut unhandled);
             unhandled = vc;
             expr = expr.arg(0).clone();
         }
-        expr = new_node(&expr, unhandled);
+        expr = new_node(cls, &expr, unhandled);
     }
 
     if options.simplify && ops::gt(&nderivs, &s::one()) == s::true_() {
@@ -466,7 +532,7 @@ pub fn canonical(d: &Expr) -> Expr {
         .iter()
         .map(|(v, c)| pair(v, c))
         .collect();
-    derivative(d.arg(0), &vc)
+    construct(d.cls(), d.arg(0), &vc, UNEVALUATED)
 }
 
 /// `Derivative._sort_variable_count(vc)`: canonical order, keeping the
@@ -519,7 +585,7 @@ fn block(d: &Expr, v: &Expr, wrt: bool) -> bool {
     if d.is_Symbol() {
         return false;
     }
-    if d.is_cls(C::Derivative) {
+    if is_derivative(d) {
         // a derivative blocks if any of it's variables contain
         // v; the wrt flag will return True for an exact match
         // and will cause an AppliedUndef to block if v is in
@@ -729,34 +795,10 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Sum" => crate::concrete::sum_eval_derivative(e, v),
         "Product" => crate::concrete::product_eval_derivative(e, v),
         "Order" => Some(crate::order::eval_derivative(e, v)),
-        "Indexed" => Some(indexed_eval_derivative(e, v)),
+        "Indexed" => Some(crate::tensor::indexed::eval_derivative(e, v)),
+        "ArrayElement" => Some(crate::tensor::array::expressions::element_derivative(e, v)),
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
-    }
-}
-
-/// `Indexed._eval_derivative(wrt)`.
-fn indexed_eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
-    let indices = &e.args()[1..];
-    if wrt.is_cls(C::Indexed) && wrt.arg(0) == e.arg(0) {
-        let other = &wrt.args()[1..];
-        if indices.len() != other.len() {
-            raise(
-                ErrorKind::IndexException,
-                format!("Different # of indices: d({e})/d({wrt})"),
-            );
-        }
-        return indices.iter().zip(other).fold(s::one(), |acc, (i, j)| {
-            ops::mul(&acc, &call(C::KroneckerDelta, vec![i.clone(), j.clone()]))
-        });
-    }
-    if indices
-        .iter()
-        .any(|i| has(i, &[Pattern::Expr(wrt.clone())]))
-    {
-        s::nan()
-    } else {
-        s::zero()
     }
 }
 
@@ -766,23 +808,23 @@ fn derivative_eval_derivative(e: &Expr, v: &Expr) -> Expr {
     // self.variables, we might be able to take the derivative.
     if !variable_count(e).iter().any(|(w, _)| w == v) {
         let dedv = e.arg(0).diff(v);
-        if dedv.is_cls(C::Derivative) {
+        if is_derivative(&dedv) {
             let mut vc = e.args()[1..].to_vec();
             vc.extend_from_slice(&dedv.args()[1..]);
-            return derivative(dedv.arg(0), &vc);
+            return construct(dedv.cls(), dedv.arg(0), &vc, UNEVALUATED);
         }
         // dedv (d(self.expr)/dv) could have simplified things such that the
         // derivative wrt things in self.variables can now be done. Thus,
         // we set evaluate=True to see if there are any other derivatives
         // that can be done.
-        return derivative_with(&dedv, &variables(e), EVALUATED);
+        return construct(e.cls(), &dedv, &variables(e), EVALUATED);
     }
     // In this case v was in self.variables so the derivative wrt v has
     // already been attempted and was not computed, either because it
     // couldn't be or evaluate=False originally.
     let mut vc = e.args()[1..].to_vec();
     vc.push(pair(v, &s::one()));
-    derivative(e.arg(0), &vc)
+    construct(e.cls(), e.arg(0), &vc, UNEVALUATED)
 }
 
 /// `Function._eval_derivative(s)`: the chain rule.
@@ -890,7 +932,7 @@ pub fn doit(d: &Expr, hints: &Hints) -> Expr {
         evaluate: true,
         simplify,
     };
-    let rv = derivative_with(&expr, &d.args()[1..], options);
+    let rv = construct(d.cls(), &expr, &d.args()[1..], options);
     if rv != *d && has(&rv, &[Pattern::Class(C::Derivative)]) {
         return rv.doit(&hints);
     }
@@ -903,7 +945,7 @@ fn atomic_recursive(e: &Expr) -> Vec<Expr> {
     let free = e.free_symbols();
     let mut out: Vec<Expr> = Vec::new();
     for p in crate::traversal::preorder_traversal(e, crate::traversal::Keys::None) {
-        if (p.is_Symbol() && free.contains(&p) || p.is_cls(C::Derivative) || p.is_a(Tag::Function))
+        if (p.is_Symbol() && free.contains(&p) || is_derivative(&p) || p.is_a(Tag::Function))
             && !out.contains(&p)
         {
             out.push(p);
@@ -914,7 +956,7 @@ fn atomic_recursive(e: &Expr) -> Vec<Expr> {
 
 /// `_atomic(e) == {e}`.
 pub(crate) fn is_atomic(e: &Expr) -> bool {
-    e.is_Symbol() || e.is_cls(C::Derivative) || e.is_a(Tag::Function)
+    e.is_Symbol() || is_derivative(e) || e.is_a(Tag::Function)
 }
 
 /// `Derivative._eval_subs(old, new)`.
@@ -926,7 +968,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     if vc.iter().any(|(v, _)| v == old) {
         // first handle the counts
         let counts: Vec<Expr> = vc.iter().map(|(v, c)| pair(v, &c.subs(old, new))).collect();
-        let expr = derivative(e.arg(0), &counts);
+        let expr = construct(e.cls(), e.arg(0), &counts, UNEVALUATED);
         if expr != *e {
             return basic_eval_subs(&expr, old, new);
         }
@@ -986,7 +1028,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
                 }
             }
             let d = dispatch(new, &rest, UNEVALUATED);
-            if !d.is_cls(C::Derivative) {
+            if !is_derivative(&d) {
                 attribute_error(&d, "canonical");
             }
             return Some(canonical(&d));

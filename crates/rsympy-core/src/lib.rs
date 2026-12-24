@@ -34,6 +34,7 @@
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
+//! | [`tensor`] | `sympy.tensor`: indexed objects |
 //! | [`discrete`] | `sympy.discrete` |
 //! | [`crypto`] | `sympy.crypto.crypto` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |

@@ -69,6 +69,8 @@ pub(crate) enum Data {
     /// A `Subs` whose `_hashable_content()` needs unported code: comparing
     /// it with a `Subs` of other args raises `NotPortedYet`.
     SubsUnknown,
+    /// What an `IndexedBase` has beside its args.
+    IndexedBase(Arc<crate::tensor::indexed::IndexedBaseData>),
     /// A `Poly` or `PurePoly`.
     Poly(Arc<crate::polys::Poly>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.

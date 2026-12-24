@@ -631,6 +631,7 @@ impl PrettyPrinter {
             | "_print_PartialDerivative" => crate::tensor::printing::pretty(self, sym, e),
             m => self
                 .matrix_method(m, e)
+                .or_else(|| (m == "_print_NDimArray").then(|| self.print_array(e)))
                 .unwrap_or_else(|| not_ported(format!("PrettyPrinter.{m}"))),
         }
     }

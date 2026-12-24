@@ -99,6 +99,19 @@ pub(super) fn hidden_class(name: &str) -> Option<Obj> {
         | "PolarComplexRegion" => "sympy.sets.fancysets",
         "OrdinalZero" | "OrdinalOmega" => "sympy.sets.ordinals",
         "SetExpr" => "sympy.sets.setexpr",
+        "ArraySymbol"
+        | "ArrayElement"
+        | "ZeroArray"
+        | "OneArray"
+        | "ArrayTensorProduct"
+        | "ArrayAdd"
+        | "PermuteDims"
+        | "ArrayDiagonal"
+        | "ArrayElementwiseApplyFunc"
+        | "ArrayContraction"
+        | "Reshape" => "sympy.tensor.array.expressions.array_expressions",
+        "ArrayComprehension" => "sympy.tensor.array.array_comprehension",
+        "ArrayDerivative" => "sympy.tensor.array.array_derivatives",
         _ => return None,
     };
     Some(object(&format!("{module}.{name}"), true))
@@ -181,7 +194,14 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 
 /// `obj[index] = value`.
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
-    if matobj::is_matrix(obj) {
+    if let Obj::Array(a) = obj {
+        // (the value may be the array itself)
+        let mut new = a.borrow().clone();
+        new.setitem(index, value);
+        *a.borrow_mut() = new;
+    } else if obj.as_expr().is_some_and(crate::tensor::is_array) {
+        eval::type_error("immutable N-dim array");
+    } else if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
     } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));

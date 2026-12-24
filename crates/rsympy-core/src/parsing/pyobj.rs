@@ -15,6 +15,7 @@ use crate::expr::{Expr, UndefData};
 use crate::generated::Tag;
 use crate::polys::options::Options;
 use crate::polys::{DMP, Poly};
+use crate::tensor::array::NDimArray;
 
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::namespace::{NsEntry, NsKind, Truth};
@@ -42,6 +43,8 @@ pub enum Obj {
     Set(Rc<Vec<Obj>>),
     /// `slice(start, stop, step)`.
     Slice(Rc<(Obj, Obj, Obj)>),
+    /// A mutable N-dim array (an immutable one is an [`Obj::Expr`]).
+    Array(Rc<RefCell<NDimArray>>),
     /// A SymPy object (`Basic` instance).
     Expr(Expr),
     /// A mutable matrix.
@@ -121,6 +124,7 @@ impl fmt::Debug for Obj {
                 .finish(),
             Obj::Set(v) => f.debug_set().entries(v.iter()).finish(),
             Obj::Slice(s) => write!(f, "slice({:?}, {:?}, {:?})", s.0, s.1, s.2),
+            Obj::Array(a) => write!(f, "{}{:?}", a.borrow().class().name(), a.borrow().values()),
             Obj::Expr(e) => write!(f, "{e:?}"),
             Obj::Matrix(m) => write!(f, "{}({:?})", m.borrow().cls.name(), m.borrow().tolist()),
             Obj::Kind(k) => write!(f, "{k}"),
@@ -198,6 +202,7 @@ impl Obj {
             Obj::Dict(d) => !d.borrow().is_empty(),
             Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
             Obj::Slice(_) => true,
+            Obj::Array(a) => !a.borrow().is_empty(),
             Obj::Expr(e) => match Poly::of(e) {
                 Some(p) => !p.rep.is_zero(),
                 None => e.truthy(),

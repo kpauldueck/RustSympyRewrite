@@ -883,6 +883,7 @@ impl LatexPrinter {
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             m => self
                 .print_matrix_expr(m, e)
+                .or_else(|| self.print_array_expr(m, e))
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
     }
