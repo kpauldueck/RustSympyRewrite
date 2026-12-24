@@ -411,7 +411,7 @@ pub trait Head: Send + Sync {
     fn eval_aseries(
         &self,
         e: &Expr,
-        n: i64,
+        n: &Expr,
         args0: &[Expr],
         x: &Expr,
         logx: Option<&Expr>,
