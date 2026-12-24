@@ -6,9 +6,10 @@
 
 use rsympy_num::{Int, Rational};
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::ops;
 
 /// The coefficients of a univariate polynomial, constant term first, with
 /// no zero leading coefficient (empty for 0).
@@ -231,12 +232,10 @@ pub struct RootSides {
 /// whether `(r - x0).is_nonpositive` holds for every root `r`, and whether
 /// `(r - x0).is_nonnegative` does.
 pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
-    let Some(p) = coeffs(d, x) else {
-        not_ported("real_roots of a polynomial with coefficients that are not rational");
+    let p = match coeffs(d, x) {
+        Some(p) if p.len() >= 2 && x0.is_Rational() => p,
+        _ => return algebraic_root_sides(d, x, x0),
     };
-    if p.len() < 2 || !x0.is_Rational() {
-        not_ported("real_roots of a constant, or about a point that is not rational");
-    }
     let x0 = Rational::new(x0.p(), x0.q()).expect("a nonzero denominator");
     let seq = sturm(&p);
     let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
@@ -251,6 +250,22 @@ pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
     RootSides {
         none_above: at_x0 == at_inf,
         none_below: at_neg_inf - at_x0 == is_root,
+    }
+}
+
+/// [`root_sides`] for other coefficients, from the roots themselves.
+fn algebraic_root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
+    let kinds = [ErrorKind::PolynomialError, ErrorKind::NotImplementedError];
+    let found = catch_any(&kinds, || crate::polys::roots::real_roots(d));
+    let found = found.unwrap_or_else(|_| {
+        let roots = crate::polyhooks::roots(d, x);
+        let real = roots.keys().filter(|r| r.is_extended_real() == Some(true));
+        real.cloned().collect()
+    });
+    let away: Vec<Expr> = found.iter().map(|r| ops::sub(r, x0)).collect();
+    RootSides {
+        none_above: away.iter().all(|r| r.is_nonpositive() == Some(true)),
+        none_below: away.iter().all(|r| r.is_nonnegative() == Some(true)),
     }
 }
 

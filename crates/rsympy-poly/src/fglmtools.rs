@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
+use crate::domain::Dom;
 use crate::el::El;
 use crate::error::{Kind, raise};
 use crate::monomials::*;
 use crate::orderings::Order;
 use crate::rings::{PolyElem, PolyRing};
-use crate::domain::Dom;
 
 type Matrix = Vec<Vec<El>>;
 
@@ -103,11 +103,7 @@ fn update(s: usize, lambda: &[El], p: &mut Matrix, k: &Dom) {
 
 /// `_representing_matrices(basis, G, ring)`: the matrices of the linear maps
 /// `m -> x_i*m`.
-pub fn representing_matrices(
-    basis: &[Monom],
-    g: &[PolyElem],
-    ring: &Arc<PolyRing>,
-) -> Vec<Matrix> {
+pub fn representing_matrices(basis: &[Monom], g: &[PolyElem], ring: &Arc<PolyRing>) -> Vec<Matrix> {
     let k = &ring.domain;
     let matrix = |i: usize| {
         let mut m = vec![vec![k.zero(); basis.len()]; basis.len()];

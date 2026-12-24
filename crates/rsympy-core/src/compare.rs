@@ -27,6 +27,7 @@ use crate::expr::{Expr, WildProperty};
 use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
+use crate::polys::rootoftools::{RootOf, RootSum};
 use crate::py::PyDict;
 
 fn info(e: &Expr) -> &'static CompareInfo {
@@ -813,6 +814,8 @@ enum Hc {
     /// `Wild.properties`), which only supports `==`.
     Class(Pattern),
     Function(WildProperty),
+    /// The representation of a `Poly`.
+    Rep(crate::polys::dmp::DMP),
 }
 
 /// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
@@ -897,8 +900,48 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))
             .collect(),
+        "PurePoly._hashable_content" => {
+            let p = crate::polys::Poly::of(e).expect("a PurePoly");
+            vec![Hc::Rep(p.rep.clone())]
+        }
+        "Poly._hashable_content" => {
+            let p = crate::polys::Poly::of(e).expect("a Poly");
+            let gens = p.gens.iter().cloned().map(Hc::Basic);
+            std::iter::once(Hc::Rep(p.rep.clone()))
+                .chain(gens)
+                .collect()
+        }
+        "ComplexRootOf._hashable_content" => {
+            let r = RootOf::of(e).expect("a ComplexRootOf");
+            vec![Hc::Basic(r.poly.expr()), Hc::Int(Int::from(r.index as i64))]
+        }
+        "RootSum._hashable_content" => {
+            let r = RootSum::of(e).expect("a RootSum");
+            vec![Hc::Basic(r.poly.expr()), Hc::Basic(r.fun.clone())]
+        }
         other => not_ported(other),
     }
+}
+
+/// `f < g` of two `DMP`s: of the nested lists of coefficients.
+fn cmp_reps(f: &crate::polys::dmp::DMP, g: &crate::polys::dmp::DMP) -> Ordering {
+    use rsympy_poly::El;
+    fn lists(f: &[El], g: &[El]) -> Ordering {
+        for (a, b) in f.iter().zip(g) {
+            let c = match (a, b) {
+                (El::Int(a), El::Int(b)) => a.cmp(b),
+                (El::Rat(a), El::Rat(b)) => a.cmp(b),
+                (El::List(a), El::List(b)) => lists(a, b),
+                _ => not_ported("comparing Polys over this domain"),
+            };
+            if c != Ordering::Equal {
+                return c;
+            }
+        }
+        f.len().cmp(&g.len())
+    }
+    let (f, g) = f.unify(g);
+    lists(&f.rep, &g.rep)
 }
 
 /// Python's `(l > r) - (l < r)` on non-Basic hashable-content items.
@@ -912,6 +955,7 @@ fn py_cmp(l: &Hc, r: &Hc) -> Ordering {
     }
     match (l, r) {
         (Hc::Str(a), Hc::Str(b)) => a.cmp(b),
+        (Hc::Rep(a), Hc::Rep(b)) => cmp_reps(a, b),
         (Hc::Tuple(a), Hc::Tuple(b)) => {
             // tuple_richcompare: the first items that differ decide.
             for (x, y) in a.iter().zip(b) {

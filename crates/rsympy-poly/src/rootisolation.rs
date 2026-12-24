@@ -346,7 +346,10 @@ fn over_zz(f: &[El], k: &Dom, what: &str) -> Dup {
     match k {
         Dom::ZZ => f.to_vec(),
         Dom::QQ => dmp_clear_denoms(f, 0, k, None, true).1,
-        _ => raise(Kind::DomainError, format!("{what} not supported over {k:?}")),
+        _ => raise(
+            Kind::DomainError,
+            format!("{what} not supported over {k:?}"),
+        ),
     }
 }
 
@@ -459,10 +462,7 @@ fn inner_isolate_real_roots(f: Dup, o: &Isolate) -> Vec<Root> {
         let mut f1 = shift_one(&f);
         let mut r = 0;
         if has_root_zero(&f1) {
-            roots.push((
-                f1.clone(),
-                [ab.clone(), ab.clone(), cd.clone(), cd.clone()],
-            ));
+            roots.push((f1.clone(), [ab.clone(), ab.clone(), cd.clone(), cd.clone()]));
             (f1, r) = (dup_rshift(&f1, 1), 1);
         }
         let k1 = dup_sign_variations(&f1, ZZ);
@@ -543,10 +543,7 @@ pub type Isolated<T> = (Pair, T, Option<Dup>);
 pub type Indices = Vec<(usize, i64)>;
 
 /// `sorted(roots)` of Python's tuples.
-fn sort_isolated<T: PartialEq>(
-    v: &mut [Isolated<T>],
-    cmp: impl Fn(&T, &T) -> Ordering,
-) {
+fn sort_isolated<T: PartialEq>(v: &mut [Isolated<T>], cmp: impl Fn(&T, &T) -> Ordering) {
     v.sort_by(|a, b| {
         let rest = || match a.1 == b.1 {
             true => match (&a.2, &b.2) {
@@ -616,11 +613,7 @@ pub fn dup_isolate_real_roots(f: &[El], k: &Dom, o: &Isolate) -> Vec<Isolated<i6
 }
 
 /// `dup_isolate_real_roots_list(polys, K, ...)`.
-pub fn dup_isolate_real_roots_list(
-    polys: &[Dup],
-    k: &Dom,
-    o: &Isolate,
-) -> Vec<Isolated<Indices>> {
+pub fn dup_isolate_real_roots_list(polys: &[Dup], k: &Dom, o: &Isolate) -> Vec<Isolated<Indices>> {
     let mut factors: Vec<(Dup, Indices)> = Vec::new();
     let mut zeros: Indices = Vec::new();
     for (i, p) in polys.iter().enumerate() {
@@ -1091,7 +1084,11 @@ impl Rectangle {
         let part = |lower: bool| {
             let (mut a, mut b) = (self.a.clone(), self.b.clone());
             let corner = if lower { &mut b } else { &mut a };
-            *(if vertical { &mut corner.0 } else { &mut corner.1 }) = m.clone();
+            *(if vertical {
+                &mut corner.0
+            } else {
+                &mut corner.1
+            }) = m.clone();
             let own = replaced[usize::from(!lower)];
             let mut r = Rectangle {
                 a,
@@ -1187,11 +1184,7 @@ pub fn dup_count_complex_roots(
     let corner = |p: Option<&Pair>, upper: bool| {
         p.cloned().unwrap_or_else(|| {
             let b = default_bound(&f);
-            if upper {
-                (b.clone(), b)
-            } else {
-                (-&b, -&b)
-            }
+            if upper { (b.clone(), b) } else { (-&b, -&b) }
         })
     };
     let (a, b) = (corner(inf, false), corner(sup, true));
@@ -1216,10 +1209,7 @@ pub fn dup_isolate_complex_roots_sqf(
     let a = (inf.cloned().unwrap_or_else(|| -&bound), zero());
     let b = (sup.cloned().unwrap_or_else(|| bound.clone()), bound);
     if b.1 <= a.1 || b.0 <= a.0 {
-        raise(
-            Kind::ValueError,
-            "not a valid complex isolation rectangle",
-        );
+        raise(Kind::ValueError, "not a valid complex isolation rectangle");
     }
     let (f1, f2) = dup_real_imag(&f, QQ);
     let (f1, f2) = (Arc::new(f1), Arc::new(f2));

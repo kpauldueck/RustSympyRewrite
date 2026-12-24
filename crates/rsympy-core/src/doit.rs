@@ -81,6 +81,11 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
                 .collect();
             crate::functions::call(C::Piecewise, pairs)
         }
+        "RootSum" => {
+            let roots = crate::derivative::is_on(hints, "roots");
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            r.doit(roots)
+        }
         "Integral" => crate::integrals::doit(e, hints),
         "Sum" => crate::concrete_doit::sum_doit(e, hints),
         "Product" => crate::concrete_doit::product_doit(e, hints),

@@ -363,42 +363,7 @@ pub fn airybi(z: &N, derivative: i64) -> N {
 
 /// `ctx.findroot(f, x0, solver='secant')`.
 pub fn findroot_secant(f: &dyn Fn(&N) -> N, x0: &N) -> N {
-    workprec(prec() + 20, || {
-        let tol = eps() * 1024;
-        let mut x0 = x0.conv();
-        // happily return starting point if it's a root
-        if f(&x0).abs() == 0 {
-            return x0;
-        }
-        let mut x1 = &x0 + 0.25;
-        let mut f0 = f(&x0);
-        let mut root = None;
-        for _ in 0..30 {
-            let f1 = f(&x1);
-            let l = &x1 - &x0;
-            if !l.truthy() {
-                break;
-            }
-            let s = (&f1 - &f0) / &l;
-            if !s.truthy() {
-                break;
-            }
-            let x2 = &x1 - &f1 / &s;
-            (x0, x1) = (x1, x2);
-            f0 = f1;
-            root = Some(x1.clone());
-            if l.abs() < &tol * py_max(N::from(1), x1.abs()) {
-                break;
-            }
-        }
-        let Some(x) = root else {
-            value_error("Could not find root using the given solver.")
-        };
-        if f(&x).abs().pow(2) > tol {
-            value_error("Could not find root within given tolerance.");
-        }
-        x
-    })
+    crate::ctx_roots::findroot(f, x0, None)
 }
 
 /// `find_in_interval(ctx, f, (a, b))`: the Illinois method.

@@ -68,7 +68,11 @@ fn lbp_of(o: &Obj) -> Lbp {
 }
 
 fn lbp_obj(f: &Lbp) -> Obj {
-    Obj::tuple(vec![sig_obj(&f.sign), poly_elem(f.poly.clone()), int(f.num)])
+    Obj::tuple(vec![
+        sig_obj(&f.sign),
+        poly_elem(f.poly.clone()),
+        int(f.num),
+    ])
 }
 
 fn term_of(o: &Obj, ring: &PolyRing) -> (Vec<i64>, El) {
@@ -139,9 +143,7 @@ fn tools(name: &str, args: Args) -> Result<Obj, Args> {
         ("Sign", [f]) => parts::<3>(f)[0].clone(),
         ("Polyn", [f]) => parts::<3>(f)[1].clone(),
         ("Num", [f]) => parts::<3>(f)[2].clone(),
-        ("sig_cmp", [u, v, Obj::Order(o)]) => {
-            int(gt::sig_cmp(&sig_of(u), &sig_of(v), o) as i64)
-        }
+        ("sig_cmp", [u, v, Obj::Order(o)]) => int(gt::sig_cmp(&sig_of(u), &sig_of(v), o) as i64),
         ("sig_key", [s, Obj::Order(o)]) => sig_key(&sig_of(s), o),
         ("sig_mult", [s, m]) => sig_obj(&gt::sig_mult(&sig_of(s), &monom(m))),
         ("lbp_sub", [f, g]) => lbp_obj(&gt::lbp_sub(&lbp_of(f), &lbp_of(g))),
@@ -216,11 +218,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [f, ring, to] = args.bind(["F", "ring", "O_to"], 3);
             let ring = ring_of(&ring.expect("required"));
             let to = options::monomial_key(&to.expect("required"));
-            let g = rsympy_poly::fglmtools::matrix_fglm(
-                &polys_of(&f.expect("required")),
-                &ring,
-                &to,
-            );
+            let g =
+                rsympy_poly::fglmtools::matrix_fglm(&polys_of(&f.expect("required")), &ring, &to);
             Obj::list(g.into_iter().map(poly_elem).collect())
         }
         "fglmtools._representing_matrices" => {

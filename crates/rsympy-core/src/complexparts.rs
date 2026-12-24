@@ -309,6 +309,10 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
     match owner {
         "Expr" => expr_eval_conjugate(e),
         "Number" => Some(e.clone()),
+        "ComplexRootOf" => {
+            let r = crate::polys::rootoftools::RootOf::of(e).expect("a CRootOf");
+            Some(r.conjugate())
+        }
         "ImaginaryUnit" => Some(ops::neg(&s::imaginary_unit())),
         "Add" | "Mul" => Some(map_args(e, conjugate, false)),
         "Pow" => {
