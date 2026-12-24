@@ -2,7 +2,7 @@
 //! have in common: Python's calls with their default arguments, `Expr.dir`,
 //! and the shape that the inverse functions' methods share.
 
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{Hints, call, im, re};
@@ -133,6 +133,13 @@ pub(crate) fn limit_from(e: &Expr, x: &Expr, cdir: &Expr) -> Expr {
 pub(crate) fn dir_or_right(e: &Expr, x: &Expr, cdir: &Expr) -> Expr {
     let right = s::one();
     dir(e, x, if cdir.truthy() { cdir } else { &right })
+}
+
+/// The `n` of `_eval_aseries` as a number of terms.
+pub(crate) fn whole(n: &Expr) -> i64 {
+    n.as_int()
+        .and_then(|n| n.as_i64())
+        .unwrap_or_else(|| not_ported("_eval_aseries with an n that is no int"))
 }
 
 // ---------------------------------------------------------------------------
@@ -340,15 +347,22 @@ macro_rules! series_hooks {
         }
     };
     (@aseries $f:expr) => {
+        $crate::series::hooks::series_hooks!(@aseries_to |e, n, args0, x, logx| {
+            let f: fn(&Expr, i64, &[Expr], &Expr, Option<&Expr>) -> Expr = $f;
+            f(e, $crate::series::hooks::whole(n), args0, x, logx)
+        });
+    };
+    // (for a method that hands `n` on, which need not be an int)
+    (@aseries_to $f:expr) => {
         fn eval_aseries(
             &self,
             e: &Expr,
-            n: i64,
+            n: &Expr,
             args0: &[Expr],
             x: &Expr,
             logx: Option<&Expr>,
         ) -> Expr {
-            let f: fn(&Expr, i64, &[Expr], &Expr, Option<&Expr>) -> Expr = $f;
+            let f: fn(&Expr, &Expr, &[Expr], &Expr, Option<&Expr>) -> Expr = $f;
             f(e, n, args0, x, logx)
         }
     };

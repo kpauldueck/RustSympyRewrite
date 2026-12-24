@@ -28,6 +28,7 @@ from sympy.functions.special.error_functions import _eis, _erfs
 from sympy.functions.special.hyper import TupleArg
 
 import exprenc
+import sympy
 from exprenc import vector, write
 
 # classes that `from sympy import *` does not give
@@ -94,10 +95,10 @@ def main(share):
             lambda e, logx, cdir: e.as_leading_term(x, logx=logx, cdir=cdir),
             e, logx, cdir)
 
-    def series(e, n, logx=None, cdir=S.Zero):
+    def series(e, n, logx=None, cdir=S.Zero, keep=False):
         add("nseries",
             lambda e, n, logx, cdir: e._eval_nseries(x, n, logx, cdir),
-            e, n, logx, cdir)
+            e, n, logx, cdir, keep=keep)
 
     def lim(e, at, dir="+", keep=False):
         add("limit", lambda e, at: limit(e, x, at, dir), e, at, dir=dir,
@@ -263,6 +264,17 @@ def main(share):
               besselj(3, x) - 4*besselj(2, x)/x + besselj(1, x)):
         add("besselsimp", besselsimp, e, keep=True)
 
+    # an `n` that is no int, as Mul and Pow pass it on
+    for name in ("exp log sin cos tan cot sec csc asin acos atan acot asec "
+                 "acsc sinh cosh tanh coth asinh acosh atanh acoth asech "
+                 "acsch LambertW gamma loggamma floor ceiling frac arg erf "
+                 "Ei Si besselj0").split():
+        f = ((lambda a: besselj(0, a)) if name == "besselj0"
+             else getattr(sympy, name))
+        for a in (x, 1 + x, sqrt(x), 1/x, I + x**2, 2 + x):
+            for n in (Rational(3, 2), Rational(5, 2)):
+                series(f(a), n, keep=True)
+
     write("specseries", vectors, __doc__.split("\n\n")[0])
     for seconds, key in sorted(SLOW, reverse=True)[:200]:
         print(f"{seconds:.1f} s", key, file=sys.stderr)
@@ -270,4 +282,4 @@ def main(share):
 
 if __name__ == "__main__":
     # (--all takes some minutes)
-    main(1.0 if "--all" in sys.argv else 0.07)
+    main(1.0 if "--all" in sys.argv else 0.04)

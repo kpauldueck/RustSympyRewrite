@@ -138,7 +138,7 @@ fn own_aseries(f: &Expr, n: i64, args0: &[Expr], x: &Expr, logx: Option<&Expr>) 
             ),
         );
     }
-    head_of(f).eval_aseries(f, n, args0, x, logx)
+    head_of(f).eval_aseries(f, &int(n), args0, x, logx)
 }
 
 /// `erfi._eval_aseries(n, args0, x, logx)`.

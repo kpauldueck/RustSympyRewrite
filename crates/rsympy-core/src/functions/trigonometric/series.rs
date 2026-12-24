@@ -408,7 +408,7 @@ pub(super) fn inverse_nseries(
 /// `_eval_aseries` of `atan` and `acot`.
 pub(super) fn inverse_aseries(
     e: &Expr,
-    n: i64,
+    n: &Expr,
     args0: &[Expr],
     x: &Expr,
     logx: Option<&Expr>,
