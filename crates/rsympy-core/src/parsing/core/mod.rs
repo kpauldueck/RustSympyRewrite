@@ -15,6 +15,7 @@ mod misc;
 pub(crate) mod mpnum;
 mod ntheory;
 mod pyhash;
+mod small;
 mod textplot;
 
 use crate::expr::Expr;
@@ -35,6 +36,7 @@ pub(crate) const AREA: Area = Area {
         mpnum::binop(op, a, b)
             .or_else(|| funcs::binop(op, a, b))
             .or_else(|| misc::binop(op, a, b))
+            .or_else(|| small::binop(op, a, b))
     },
     unary: |op, a| mpnum::unary(Some(op), a),
     eq,
@@ -46,7 +48,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 11] = [
+    let parts: [Call; 12] = [
         args::call,
         assume::call,
         basics::call,
@@ -57,6 +59,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         iters::call,
         misc::call,
         ntheory::call,
+        small::call,
         textplot::call,
     ];
     let mut args = args;
@@ -70,7 +73,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 7] = [
+    let parts: [Method; 8] = [
         assume::method,
         basics::method,
         counting::method,
@@ -78,6 +81,7 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         extras::method,
         funcs::method,
         misc::method,
+        small::method,
     ];
     let mut args = args;
     for part in parts {
@@ -102,6 +106,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     mpnum::eq(a, b)
         .or_else(|| args::eq(a, b))
+        .or_else(|| small::eq(a, b))
         .or_else(|| misc::eq(a, b))
         .or_else(|| extras::eq(a, b))
 }
@@ -111,13 +116,20 @@ pub(super) fn order(op: crate::relational::CmpOp, a: &Obj, b: &Obj) -> Option<Ob
     mpnum::order(op, a, b)
         .or_else(|| funcs::order(op, a, b))
         .or_else(|| misc::order(op, a, b))
+        .or_else(|| small::order(op, a, b))
 }
 
 /// The classes of the instances written with `New_` that are known here.
 pub(super) fn known(path: &str) -> bool {
-    [args::CLASSES, extras::CLASSES, iters::CLASSES, &[VECTORIZE]]
-        .iter()
-        .any(|c| c.contains(&path))
+    [
+        args::CLASSES,
+        extras::CLASSES,
+        iters::CLASSES,
+        small::CLASSES,
+        &[VECTORIZE],
+    ]
+    .iter()
+    .any(|c| c.contains(&path))
 }
 
 /// The classes of the instances known here that derive from `Basic`.

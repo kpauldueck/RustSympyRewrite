@@ -1,6 +1,7 @@
 //! `sympy.utilities.iterables`.
 
 use super::super::instance::{self, Instance};
+use super::super::pyobj::Numbered;
 use super::*;
 
 // ---------------------------------------------------------------------------
@@ -1312,25 +1313,45 @@ fn numbered_symbols(mut args: Args) -> Obj {
     let cls = param("cls")
         .filter(|c| !matches!(c, Obj::None))
         .unwrap_or_else(|| dispatch::object("sympy.core.symbol.Symbol", true));
-    let mut start = param("start").map_or(Int::from(0), |s| as_int(&s, true));
-    let exclude = match param("exclude") {
+    let start = param("start").map_or(Int::from(0), |s| as_int(&s, true));
+    let exclude: Vec<Obj> = match param("exclude") {
         None | Some(Obj::None) => vec![],
         Some(Obj::Set(s)) => s.to_vec(),
         Some(o) => items(&o),
     };
-    let rest: Vec<Obj> = pos.collect();
-    let kw = args.kw;
-    Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(move || {
+    let next = Rc::new(RefCell::new(start));
+    let of = Numbered {
+        prefix,
+        cls,
+        next,
+        exclude,
+        args: pos.collect(),
+        assumptions: args.kw,
+    };
+    numbered(of)
+}
+
+/// The generator that `numbered_symbols` returns.
+pub(in crate::parsing) fn numbered(of: Numbered) -> Obj {
+    let (prefix, cls, next) = (of.prefix.clone(), of.cls.clone(), of.next.clone());
+    let cls = match cls {
+        Obj::None => dispatch::object("sympy.core.symbol.Symbol", true),
+        cls => cls,
+    };
+    let (exclude, args, kw) = (of.exclude.clone(), of.args.clone(), of.assumptions.clone());
+    let it = std::iter::from_fn(move || {
         loop {
-            let mut a = vec![Obj::str(&format!("{prefix}{start}"))];
-            a.extend(rest.iter().cloned());
+            let mut a = vec![Obj::str(&format!("{prefix}{}", next.borrow()))];
+            a.extend(args.iter().cloned());
             let s = eval::call(&cls, a, kw.clone());
-            start = &start + &Int::from(1);
+            let after = &*next.borrow() + &Int::from(1);
+            *next.borrow_mut() = after;
             if !exclude.iter().any(|x| py_eq(x, &s)) {
                 return Some(s);
             }
         }
-    }))))
+    });
+    Obj::Iter(Rc::new(PyIter::numbered(it, of)))
 }
 
 // ---------------------------------------------------------------------------

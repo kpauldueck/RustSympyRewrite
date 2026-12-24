@@ -551,6 +551,27 @@ pub(crate) fn one_text(f: &dyn Fn() -> String) -> String {
     f()
 }
 
+/// The object that [`encode`] wrote as `text`, one for each text.
+pub(crate) fn function_of(text: &str) -> Obj {
+    thread_local! {
+        static FUNCTIONS: RefCell<HashMap<String, Obj>> = RefCell::default();
+    }
+    if let Some(o) = FUNCTIONS.with(|m| m.borrow().get(text).cloned()) {
+        return o;
+    }
+    // (the numbers in it are its own)
+    let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
+    let o = crate::testing::parse_object(text);
+    DECODED.with(|d| *d.borrow_mut() = decoded);
+    FUNCTIONS.with(|m| m.borrow_mut().insert(text.to_string(), o.clone()));
+    o
+}
+
+/// Writes an object into the text at hand.
+pub(crate) fn write_into(out: &mut String, o: &Obj) {
+    write(out, o);
+}
+
 /// The text of an object in the recorder's form.
 pub fn encode(o: &Obj) -> String {
     one_text(&|| {
@@ -669,6 +690,7 @@ fn write(out: &mut String, o: &Obj) {
         Obj::Run(p) => match &**p {
             PyObj::Class(c) => write_python_class(out, c),
             PyObj::Native(n) => write_native(out, p, n),
+            PyObj::Closure(f) => write_closure(out, p, f),
             _ => not_ported(format!("writing a {}", type_name(o))),
         },
         Obj::Method(m) => {
@@ -683,6 +705,25 @@ fn write(out: &mut String, o: &Obj) {
                 Some(g) if e.kind == NsKind::Type && g.target == e.target => out.push_str(g.name),
                 _ => out.push_str(e.target),
             }
+        }
+        Obj::Iter(it) if let Some(of) = &it.numbered => {
+            let assumptions: Vec<(Obj, Obj)> = (of.assumptions.iter())
+                .map(|(k, v)| (Obj::str(k), v.clone()))
+                .collect();
+            let next = Obj::Int(of.next.borrow().clone());
+            out.push_str("numbered_symbols_(");
+            for o in [
+                Obj::str(&of.prefix),
+                of.cls.clone(),
+                next,
+                Obj::Set(of.exclude.clone().into()),
+                Obj::tuple(of.args.clone()),
+            ] {
+                write(out, &o);
+                out.push_str(", ");
+            }
+            write_dict(out, &assumptions);
+            out.push(')');
         }
         Obj::PyRange(..) => out.push_str(&format!("{o:?}")),
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
@@ -902,6 +943,14 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
     }
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
         out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+    }
+}
+
+fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
+    if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
+        out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
+        write_names(out, &f.captured.borrow());
+        out.push(')');
     }
 }
 

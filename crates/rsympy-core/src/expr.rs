@@ -247,6 +247,49 @@ pub struct UndefData {
     /// The other keywords given to `Function(name, ...)`, sorted by name:
     /// attributes of the class, and part of `_kwargs`.
     pub attributes: Vec<(Arc<str>, bool)>,
+    /// `_imp_=staticmethod(f)`, what `implemented_function` gives.
+    pub imp: Option<Implementation>,
+}
+
+/// The function that an `implemented_function` computes with.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Implementation {
+    /// A `Lambda`.
+    Lambda(Expr),
+    /// A Python function, as the recordings write it (`PyFunc_(1, ...)`):
+    /// expressions are shared between threads and the object is not.
+    Code(Arc<str>),
+}
+
+impl Implementation {
+    /// The function object: for one text always the same, until
+    /// [`crate::ctx::reset`].
+    pub fn object(&self) -> Obj {
+        match self {
+            Implementation::Lambda(e) => Obj::Expr(e.clone()),
+            Implementation::Code(text) => crate::parsing::instance::function_of(text),
+        }
+    }
+
+    pub fn of(f: &Obj) -> Implementation {
+        match f {
+            Obj::Expr(e) if e.is_cls(ClassId::Lambda) => Implementation::Lambda(e.clone()),
+            f @ Obj::Lambda(_) => {
+                Implementation::Code(Arc::from(crate::parsing::instance::encode(f)))
+            }
+            f => crate::error::not_ported(format!("{f:?} as the _imp_ of a Function")),
+        }
+    }
+}
+
+impl UndefData {
+    /// The class with `_imp_=staticmethod(f)`.
+    pub fn with_imp(&self, f: &Obj) -> Arc<UndefData> {
+        Arc::new(UndefData {
+            imp: Some(Implementation::of(f)),
+            ..self.clone()
+        })
+    }
 }
 
 /// The value of one of the [`Attrs`].

@@ -33,7 +33,7 @@ use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::parsing::core::mpnum;
 use crate::parsing::instance::{self, Inst, ObjClass};
-use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun};
+use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun, strategies};
 use crate::polys::options::Options;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
@@ -232,6 +232,7 @@ type FunctionArgs = (
     String,
     Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
+    Option<Obj>,
 );
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
@@ -488,7 +489,10 @@ impl Parser<'_> {
 
     fn arg(&mut self) -> Arg {
         let save = self.pos;
-        if self.peek().is_some_and(|c| c.is_ascii_alphabetic()) {
+        if self
+            .peek()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+        {
             let name = self.ident();
             if self.eat(b'=') {
                 let val = self.value();
@@ -623,6 +627,13 @@ impl Parser<'_> {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
                         }
+                        "Static_" => {
+                            self.expect(b'(');
+                            let v = self.value();
+                            let f = self.object(v);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Run(Rc::new(pyrun::PyObj::Static(f))));
+                        }
                         "Method_" => {
                             self.expect(b'(');
                             let v = self.value();
@@ -727,12 +738,7 @@ impl Parser<'_> {
                         "Function" if self.peek() == Some(b'(') => {
                             let args = self.args();
                             if self.peek() != Some(b'(') {
-                                let (name, facts, nargs) = self.function_args(&args);
-                                return Val::Class(Pattern::Undef(
-                                    crate::functions::application::undefined_function_with(
-                                        &name, &facts, nargs,
-                                    ),
-                                ));
+                                return Val::Class(Pattern::Undef(self.function(&args)));
                             }
                             self.pos = save;
                         }
@@ -918,12 +924,7 @@ impl Parser<'_> {
                 _ => self.fail("WildFunction('name')"),
             },
             "Function" => {
-                let (fname, assumptions, nargs) = self.function_args(&args);
-                let f = crate::functions::application::undefined_function_with(
-                    &fname,
-                    &assumptions,
-                    nargs,
-                );
+                let f = self.function(&args);
                 let applied = self.args();
                 let applied = self.exprs(applied);
                 let kb = f.assumptions;
@@ -1177,13 +1178,33 @@ impl Parser<'_> {
         let name = self.string();
         self.expect(b',');
         // (which of the function objects made there it is)
-        self.int();
+        let index = self.int();
         self.expect(b',');
+        if name.contains('<') || strategies::shared(&module, &name, 0).is_some() {
+            let index = index.as_i64().expect("a small number");
+            let o = strategies::shared(&module, &name, index)
+                .unwrap_or_else(|| pyrun::Closure::object(&module, &name, index, vec![]));
+            // (it may refer to itself)
+            if first {
+                instance::set_decoded(n, o.clone());
+            }
+            let captured = self.attributes();
+            if let Obj::Run(p) = &o
+                && let pyrun::PyObj::Closure(f) = &**p
+                && !captured.is_empty()
+            {
+                *f.captured.borrow_mut() = captured;
+            }
+            while self.eat(b',') {
+                self.value();
+            }
+            return o;
+        }
         let captured = self.attributes();
         while self.eat(b',') {
             self.value();
         }
-        if !captured.is_empty() || name.contains('<') {
+        if !captured.is_empty() {
             not_ported(format!("the function {name} that {module} made"));
         }
         // a function of a module
@@ -1506,6 +1527,7 @@ impl Parser<'_> {
         let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("nargs"));
         let mut facts = Vec::new();
         let mut nargs = None;
+        let mut imp = None;
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1523,11 +1545,24 @@ impl Parser<'_> {
                 (Some(k), Val::Bool(b)) => {
                     facts.push((AssumptionKey::new(k), *b));
                 }
+                (Some("_imp_"), Val::Obj(Obj::Run(p))) if let pyrun::PyObj::Static(f) = &**p => {
+                    imp = Some(f.clone());
+                }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs)
+        (name.clone(), facts, nargs, imp)
+    }
+
+    /// The class `Function('name', fact=bool, ...)`.
+    fn function(&self, args: &[Arg]) -> std::sync::Arc<crate::expr::UndefData> {
+        let (name, facts, nargs, imp) = self.function_args(args);
+        let f = crate::functions::application::undefined_function_with(&name, &facts, nargs);
+        match imp {
+            Some(imp) => f.with_imp(&imp),
+            None => f,
+        }
     }
 
     /// `('name', fact=bool, ...)`, plus the integer keywords in `extra`.
@@ -1900,6 +1935,14 @@ fn write_area_node(out: &mut String, e: &Expr) {
 fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
     out.push_str("Function(");
     out.push_str(&crate::py::repr_str(&u.name));
+    if let Some(imp) = &u.imp {
+        out.push_str(", _imp_=Static_(");
+        match imp {
+            crate::expr::Implementation::Lambda(e) => write_expr(out, e),
+            imp => instance::write_into(out, &imp.object()),
+        }
+        out.push(')');
+    }
     for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
         out.push_str(&format!(", {k}={v}"));
     }

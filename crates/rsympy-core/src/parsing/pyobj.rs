@@ -95,17 +95,42 @@ pub enum Obj {
 }
 
 /// The items a generator has yet to give.
-pub struct PyIter(RefCell<Box<dyn Iterator<Item = Obj>>>);
+pub struct PyIter {
+    items: RefCell<Box<dyn Iterator<Item = Obj>>>,
+    /// Of `numbered_symbols`: its arguments, without the number that is next.
+    pub(super) numbered: Option<Numbered>,
+}
+
+/// The arguments of a running `numbered_symbols(prefix, cls, start, exclude,
+/// *args, **assumptions)`.
+pub(super) struct Numbered {
+    pub prefix: String,
+    pub cls: Obj,
+    pub next: Rc<RefCell<Int>>,
+    pub exclude: Vec<Obj>,
+    pub args: Vec<Obj>,
+    pub assumptions: Vec<(String, Obj)>,
+}
 
 impl PyIter {
     pub fn new(it: impl Iterator<Item = Obj> + 'static) -> PyIter {
-        PyIter(RefCell::new(Box::new(it)))
+        PyIter {
+            items: RefCell::new(Box::new(it)),
+            numbered: None,
+        }
+    }
+
+    pub(super) fn numbered(it: impl Iterator<Item = Obj> + 'static, of: Numbered) -> PyIter {
+        PyIter {
+            items: RefCell::new(Box::new(it)),
+            numbered: Some(of),
+        }
     }
 
     /// `next(it)`; `None` at the end.
     #[allow(clippy::should_implement_trait)]
     pub fn next(&self) -> Option<Obj> {
-        self.0.borrow_mut().next()
+        self.items.borrow_mut().next()
     }
 }
 

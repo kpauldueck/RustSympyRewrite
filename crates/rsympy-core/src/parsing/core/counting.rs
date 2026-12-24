@@ -512,6 +512,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             nt(&required(n), ki, &k)
         }
         "nD" => nd(args),
+        "_AOP_product" => {
+            let m: Vec<i64> = match required(args.bind(["n"], 1).into_iter().next().flatten()) {
+                Obj::Tuple(v) => v.iter().map(small_obj).collect(),
+                o => not_ported(format!("_AOP_product of a {}", type_name(&o))),
+            };
+            let item = |i: i64| (int(i), int(combinations(&m, i)));
+            super::defaultdict(
+                "builtins.int",
+                (0..=m.iter().sum::<i64>()).map(item).collect(),
+            )
+        }
+        // (what it gives is a tuple of a class of its own)
+        "_multiset_histogram" if matches!(args.pos.as_slice(), [Obj::Dict(_)]) => {
+            histogram(&args.pos[0]);
+            not_ported("a _MultisetHistogram")
+        }
         _ => return Err(args),
     })
 }

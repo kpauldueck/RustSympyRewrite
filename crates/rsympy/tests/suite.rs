@@ -448,7 +448,15 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::encode(o)]}),
-        Obj::MadeClass(_) | Obj::Run(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
+        Obj::MadeClass(_) | Obj::Run(_) => {
+            let text = instance::encode(o);
+            let class = if text.starts_with("Closure_(") {
+                "builtins.function"
+            } else {
+                "builtins.type"
+            };
+            json!({ "obj": [class, text] })
+        }
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();

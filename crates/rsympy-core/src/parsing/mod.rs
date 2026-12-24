@@ -74,6 +74,7 @@ pub mod protocol;
 pub mod pyobj;
 pub mod pyrepr;
 pub mod pyrun;
+pub(crate) mod strategies;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;

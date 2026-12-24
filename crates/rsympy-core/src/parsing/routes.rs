@@ -981,11 +981,23 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            if given(keys).is_some() || !flag(default, true) {
-                not_ported("ordered with keys");
-            }
             let seq = seq.expect("required");
-            let warn = flag(warn, false);
+            let (default, warn) = (flag(default, true), flag(warn, false));
+            let keys = match keys {
+                None | Some(Obj::None) => vec![],
+                Some(k @ (Obj::List(_) | Obj::Tuple(_))) => dispatch::iterate(&k),
+                Some(k) => vec![k],
+            };
+            if !keys.is_empty() {
+                let v = dispatch::iterate(&seq);
+                return Ok(super::routes_core::ordered_by(v, &keys, default, warn));
+            }
+            if !default {
+                raise(
+                    ErrorKind::ValueError,
+                    "if default=False then keys must be provided",
+                );
+            }
             if warn
                 || dispatch::iterate(&seq)
                     .iter()
@@ -1652,6 +1664,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "hasattr" => match args.pos.as_slice() {
+            [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
+                Obj::Bool(f.imp.is_some())
+            }
             [o @ Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
                 Obj::Bool(
                     super::members::hasattr(o, name)

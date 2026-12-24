@@ -32,6 +32,7 @@ use super::objects;
 use super::parser::parse_eval;
 use super::polyobj;
 use super::pyobj::Obj;
+use super::pyrun::PyObj;
 use super::routes;
 use super::routes_classes;
 use super::routes_gaps;
@@ -1322,6 +1323,13 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
             Obj::Dict(_) if e.is_cls(C::Dict) => *e == sympify_strict(o),
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
+        (Obj::Run(x), Obj::Run(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Run(x), Obj::Run(y))
+            if let (PyObj::Closure(f), PyObj::Closure(g)) = (&**x, &**y)
+                && (&f.module, &f.name, f.index) == (&g.module, &g.name, g.index) =>
+        {
+            not_ported("object identity")
+        }
         _ => match (num(a), num(b)) {
             (Some(x), Some(y)) => num_eq(&x, &y),
             _ => match (a, b) {
@@ -2674,7 +2682,15 @@ fn new_function(args: Args) -> Obj {
     use functions::application::{
         NargsArg, undefined_function_from_symbol, undefined_function_with,
     };
-    let (nargs, kw): (Vec<_>, Vec<_>) = args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
+    let (nargs, mut kw): (Vec<_>, Vec<_>) =
+        args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
+    let imp = (kw.iter().position(|(k, _)| k == "_imp_")).map(|i| match kw.remove(i).1 {
+        Obj::Run(p) => match &*p {
+            PyObj::Static(f) => f.clone(),
+            _ => not_ported("a Function with this _imp_"),
+        },
+        _ => not_ported("a Function with this _imp_"),
+    });
     let small = |o: &Obj| match index(o).and_then(|i| i.as_i64()) {
         Some(i) => i,
         None => not_ported("Function with these nargs"),
@@ -2685,12 +2701,16 @@ fn new_function(args: Args) -> Obj {
         Obj::Int(_) => NargsArg::Int(small(n)),
         _ => not_ported("Function with these nargs"),
     });
-    Obj::UndefFunction(match name {
+    let f = match name {
         Obj::Str(n) => undefined_function_with(n, &function_keywords(&kw), nargs),
         Obj::Expr(e) if e.symbol_data().is_some() => {
             undefined_function_from_symbol(e, &function_assumptions(&kw), nargs)
         }
         _ => type_error("expecting string or Symbol for name"),
+    };
+    Obj::UndefFunction(match imp {
+        Some(imp) => f.with_imp(&imp),
+        None => f,
     })
 }
 

@@ -150,6 +150,18 @@ fn as_lambda(f: &Obj) -> Expr {
             Some(c) => FunctionClass::Defined(c),
             None => not_ported(format!("imageset of {}", e.target)),
         },
+        Obj::Lambda(g) => {
+            let dummies: Vec<Obj> = (g.parameters().iter())
+                .map(|_| Obj::Expr(symbol::dummy(None, &[])))
+                .collect();
+            let value = sympify_strict(&super::eval::call(f, dummies, vec![]));
+            let variables: Vec<Expr> = (g.parameters().iter())
+                .map(|n| symbol::uniquely_named_symbol(n, &value))
+                .collect();
+            let given = variables.iter().cloned().map(Obj::Expr).collect();
+            let value = sympify_strict(&super::eval::call(f, given, vec![]));
+            return lambda::lambda(&crate::containers::tuple(variables), &value);
+        }
         _ => not_ported("imageset of a Python function"),
     };
     let counts: Vec<usize> = (0..8).filter(|&n| class.head().valid_nargs(n)).collect();

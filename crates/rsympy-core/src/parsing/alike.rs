@@ -97,6 +97,13 @@ impl Comparison {
             {
                 m.target == n.target && self.all(&m.captured, &n.captured)
             }
+            (Obj::Run(x), Obj::Run(y))
+                if let (PyObj::Closure(f), PyObj::Closure(g)) = (&**x, &**y) =>
+            {
+                Rc::ptr_eq(x, y)
+                    || (&f.module, &f.name, f.index) == (&g.module, &g.name, g.index)
+                        && self.named(&f.captured.borrow(), &g.captured.borrow())
+            }
             (Obj::Run(x), Obj::Run(y)) => match (x.class(), y.class()) {
                 (Some(x), Some(y)) => match (&x.source, &y.source) {
                     (Some((s, names)), Some((t, more))) => s == t && self.named(names, more),
