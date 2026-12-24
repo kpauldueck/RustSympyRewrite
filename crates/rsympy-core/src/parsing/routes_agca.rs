@@ -242,6 +242,9 @@ fn terms(k: &Dom, d: &[(Obj, Obj)]) -> Terms {
 #[derive(Default)]
 pub(super) struct Instances {
     extensions: HashMap<*const ExtField, Rc<Instance>>,
+    /// All that were made: the writer tells objects apart by their
+    /// addresses, which must not be used again.
+    kept: Vec<Rc<Instance>>,
 }
 
 impl Drop for Instances {
@@ -268,13 +271,19 @@ fn unencodable() -> ! {
 
 impl Instances {
     pub(super) fn of(&mut self, o: &Obj) -> Option<Rc<Instance>> {
+        let i = self.instance(o)?;
+        self.kept.push(i.clone());
+        Some(i)
+    }
+
+    fn instance(&mut self, o: &Obj) -> Option<Rc<Instance>> {
         match o {
             Obj::Domain(k) if over_extension(k) => Some(self.domain(k)),
             Obj::Elem(e) if over_extension(&e.0) => match (&e.0, &e.1) {
                 (Dom::Ext(_), El::Ext(v)) => {
                     let ext = self.domain(&e.0);
                     let Dom::Ext(k) = &e.0 else { unreachable!() };
-                    Some(self.element(v, k, &ext))
+                    Some(element_instance(v, k, &ext))
                 }
                 _ => unencodable(),
             },
@@ -332,10 +341,6 @@ impl Instances {
             i.set(name, v);
         }
         i
-    }
-
-    fn element(&mut self, v: &[El], k: &ExtField, ext: &Rc<Instance>) -> Rc<Instance> {
-        element_instance(v, k, ext)
     }
 }
 
