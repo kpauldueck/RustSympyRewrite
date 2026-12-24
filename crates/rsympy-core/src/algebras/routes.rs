@@ -278,7 +278,15 @@ fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             expr(q::pow_cos_sin(e, &sympify_expr(&p.expect("required"))))
         }
         // (it changes the object it is called on)
-        "set_norm" => not_ported("Quaternion.set_norm"),
+        "set_norm" => {
+            let [norm] = args.bind(["norm"], 1);
+            let norm = norm.filter(|n| !matches!(n, Obj::None));
+            let norm = norm.map(|n| sympify_expr(&n));
+            if q::fixed_norm(&q::with_norm(e, norm)) != q::fixed_norm(e) {
+                not_ported("Quaternion.set_norm");
+            }
+            Obj::None
+        }
         "to_Matrix" => {
             let [vector_only] = args.bind(["vector_only"], 0);
             let from = usize::from(flag(vector_only, false));

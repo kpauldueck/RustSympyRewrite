@@ -452,7 +452,14 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
         }
         _ => {}
     }
-    not_ported(format!("calling a {}", type_name(f)))
+    if let Obj::Inst(i) = f
+        && i.is(logic::CLASS_FACT_REGISTRY)
+    {
+        return super::core::registry::call_registry(f, args);
+    }
+    let kind = type_name(f);
+    crate::codegen::routes::call_optim(f, args)
+        .unwrap_or_else(|| not_ported(format!("calling a {kind}")))
 }
 
 pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
@@ -896,6 +903,9 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
         Some(_) => nt::cache_contains(x),
+        None if type_name(o) == "dict_keys" => super::dispatch::iterate(o)
+            .iter()
+            .any(|y| super::eval::py_eq(y, x)),
         None if holds_set(o) => items(o).iter().any(|y| super::eval::py_eq(y, x)),
         None => not_ported(format!("in for a {}", type_name(o))),
     }
@@ -1183,6 +1193,18 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{}({})", i.class_name(), args.join(", "))
         }
         Obj::Expr(e) => e.to_string(),
+        Obj::Inst(i) if i.path() == "sympy.tensor.tensor._IndexStructure" => {
+            let [free, dum] = ["free", "dum"].map(|name| py_str(&i.get(name), false));
+            // (the types by their name, as in `repr`)
+            let types: Vec<String> = items(&i.get("index_types"))
+                .iter()
+                .map(|t| {
+                    crate::tensor::tensor::type_name(&crate::parsing::eval::sympify_expr(t))
+                        .to_string()
+                })
+                .collect();
+            format!("_IndexStructure({free}, {dum}, [{}])", types.join(", "))
+        }
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }

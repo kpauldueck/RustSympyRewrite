@@ -190,12 +190,33 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         }
         "sympy.tensor.functions.shape" => {
             let [e] = args.bind(["expr"], 1);
-            match e.expect("required") {
+            let mut e = e.expect("required");
+            // shape.register(Integral)
+            while let Obj::Expr(i) = &e
+                && i.is_cls(C::Integral)
+            {
+                e = expr(i.arg(0).clone());
+            }
+            match e {
                 Obj::Array(a) => Obj::tuple(a.borrow().shape().to_vec()),
                 Obj::Expr(e) if e.is_a(Tag::NDimArray) => expr(e.arg(1).clone()),
                 Obj::Expr(e) if !crate::parsing::has_attribute(&e, "shape") => {
                     Obj::tuple(exprs(crate::tensor::functions::shape(&e)))
                 }
+                o @ (Obj::Str(_)
+                | Obj::Int(_)
+                | Obj::Float(_)
+                | Obj::None
+                | Obj::Bool(_)
+                | Obj::Tuple(_)
+                | Obj::List(_)
+                | Obj::Dict(_)) => raise(
+                    ErrorKind::NoShapeError,
+                    format!(
+                        "{} does not have shape, or its type is not registered to shape().",
+                        crate::printing::obj_from_py(&o)
+                    ),
+                ),
                 o => eval::getattr(&o, "shape"),
             }
         }
