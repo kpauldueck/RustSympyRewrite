@@ -39,7 +39,7 @@ use super::namespace::{self, Namespace};
 use super::pyobj::{Obj, PyIter};
 
 pub use classes::PyClass;
-pub(in crate::parsing) use classes::is_basic_object;
+pub(crate) use classes::{is_basic_object, own_attribute};
 pub(in crate::parsing) use derived::{doprint, print_object};
 
 /// The interpreter's hooks on the evaluator.
@@ -60,7 +60,7 @@ pub(crate) static AREA: Area = Area {
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
-pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
+pub(crate) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
     classes::known_instance(nodes::plain(o).as_ref().unwrap_or(o), class)
 }
 

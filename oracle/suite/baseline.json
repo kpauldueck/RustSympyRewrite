@@ -1792,8 +1792,8 @@
     4
   ],
   "printing/tests/test_pycode.py": [
-    22,
-    320
+    23,
+    321
   ],
   "printing/tests/test_python.py": [
     11,
@@ -1812,8 +1812,8 @@
     296
   ],
   "printing/tests/test_smtlib.py": [
-    15,
-    212
+    16,
+    219
   ],
   "printing/tests/test_str.py": [
     107,

@@ -347,27 +347,6 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             let id = crate::parsing::pyrun::class_nodes::keep(f);
             Expr::make(C::OracleGateFunction, Data::Function(id), args)
         }
-        ("sympy.tensor.indexed.IndexedBase", _) if get("_assumptions").is_none() => {
-            use crate::tensor::indexed::{Options, Strides, indexed_base_with};
-            let sympify = crate::parsing::eval::sympify_expr;
-            let shape = args.get(1).map(|s| s.args().to_vec());
-            let strides = match get("_strides") {
-                None | Some(Obj::None) => Strides::None,
-                Some(Obj::Str(t)) => Strides::Str(t.to_string()),
-                Some(Obj::Tuple(v)) => Strides::Tuple(v.iter().map(sympify).collect()),
-                Some(_) => unknown(),
-            };
-            let label = args.first().unwrap_or_else(|| unknown());
-            indexed_base_with(
-                label,
-                Options {
-                    shape,
-                    assumptions: Vec::new(),
-                    offset: get("_offset").map(sympify),
-                    strides,
-                },
-            )
-        }
         ("sympy.polys.rootoftools.RootSum", _) => {
             let (Some(p), Some(Obj::Expr(fun)), Some(Obj::Bool(auto))) =
                 (get("poly").and_then(poly), get("fun"), get("auto"))
