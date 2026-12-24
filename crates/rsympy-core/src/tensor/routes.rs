@@ -653,7 +653,7 @@ fn manager_symbol(i: usize) -> Obj {
 }
 
 fn py_dict(v: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v)))
+    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v.into())))
 }
 
 fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {

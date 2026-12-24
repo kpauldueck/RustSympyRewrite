@@ -122,7 +122,7 @@ pub(crate) fn set(d: &mut Vec<(Obj, Obj)>, key: Obj, v: Obj) {
 }
 
 pub(crate) fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(pairs)))
+    Obj::Dict(Rc::new(RefCell::new(pairs.into())))
 }
 
 /// `o.name` of an object that has no such attribute.

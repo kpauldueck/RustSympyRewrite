@@ -227,7 +227,7 @@ fn dict_fun(this: &V) -> V {
             .0
             .as_dict()
             .borrow()
-            .clone(),
+            .to_vec(),
     ));
     for (flag, same, different, module) in [
         (

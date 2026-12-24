@@ -46,9 +46,9 @@ fn subs_pairs(pos: &[Obj]) -> Option<(Vec<(Obj, Obj)>, bool)> {
     };
     let (pairs, unordered) = match pos {
         [a, b] => (vec![(a.clone(), b.clone())], false),
-        [Obj::Dict(d)] => (d.borrow().clone(), true),
+        [Obj::Dict(d)] => (d.borrow().to_vec(), true),
         [Obj::Inst(i)] if i.is("collections.defaultdict") => match i.base() {
-            Obj::Dict(d) => return Some((d.borrow().clone(), true)),
+            Obj::Dict(d) => return Some((d.borrow().to_vec(), true)),
             _ => return None,
         },
         [o @ (Obj::Set(_) | Obj::FrozenSet(_))] => {
