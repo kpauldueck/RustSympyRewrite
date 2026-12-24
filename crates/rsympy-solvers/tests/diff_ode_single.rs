@@ -32,7 +32,7 @@ fn numbered(text: &str) -> String {
 #[test]
 fn matches_and_solutions() {
     let not_ported =
-        std::env::var("RSYMPY_ODE_UNPORTED").map_or(143, |n| n.parse().expect("a count"));
+        std::env::var("RSYMPY_ODE_UNPORTED").map_or(7, |n| n.parse().expect("a count"));
     common::run_partial("ode_single", not_ported, |v| {
         let (eq, func) = (v.expr(0), v.expr(1));
         let problem = SingleODEProblem::new(&eq, &func, func.arg(0), true, None, None);
