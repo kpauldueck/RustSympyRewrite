@@ -15,7 +15,6 @@ pub mod polyroots;
 pub mod polytools;
 pub mod polyutils;
 mod quintic;
-pub mod rational_coeffs;
 pub mod rationaltools;
 pub mod solvers;
 pub mod specialpolys;

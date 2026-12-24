@@ -145,7 +145,8 @@ fn answer(v: &Vector) -> Obj {
         "nroots" | "roots" => {
             let p = Poly::with_gens(&v.expr(0), &[v.expr(1)]).expr();
             if v.op == "nroots" {
-                let kw = vec![("n".to_string(), obj(&v.args[2]))];
+                let n = v.expr(2).as_rational().expect("a number of digits");
+                let kw = vec![("n".to_string(), Obj::Int(n.numer().clone()))];
                 return dispatch::method(&Obj::Expr(p), "nroots", vec![], kw);
             }
             let f = dispatch::object("sympy.polys.polyroots.roots", false);

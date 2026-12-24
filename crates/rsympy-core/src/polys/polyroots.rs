@@ -4,10 +4,10 @@
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El};
 
+use super::nroots::{Rationalized, to_rational_coeffs};
 use super::options::{Keywords, Options};
 use super::poly::{Poly, PolyOr, coefficients};
 use super::polytools::{self, cancel};
-use super::rational_coeffs::{Rationalized, to_rational_coeffs};
 use super::specialpolys::cyclotomic_poly;
 use crate::add::unevaluated_add;
 use crate::assume::fuzzy_not;
