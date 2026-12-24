@@ -3,7 +3,7 @@
 
 use rsympy_core::ErrorKind::{NotImplementedError, TypeError, ValueError, ZeroDivisionError};
 use rsympy_core::compare::{as_ordered_factors, as_ordered_terms};
-use rsympy_core::error::{not_ported, raise, raise_ctx};
+use rsympy_core::error::{catch_kind, not_ported, raise, raise_ctx};
 use rsympy_core::evalf::from_mpmath;
 use rsympy_core::mul::keep_coeff;
 use rsympy_core::numbers::as_mpf_val;
@@ -753,6 +753,21 @@ fn findroot(f: Function, j: Option<Jacobian>, args: &NsolveArgs) -> Vec<Value> {
                 let (a, b) = interval(&x0);
                 run(30, &|sink| ridder(&f1, a, b, &tol, sink));
             }
+            (None, "newton" | "mnewton" | "halley" | "anewton") => {
+                let [x] = x0.as_slice() else {
+                    raise(
+                        ValueError,
+                        format!("expected 1 starting point, got {}", x0.len()),
+                    )
+                };
+                let solve = match solver {
+                    "newton" => newton,
+                    "mnewton" => mnewton,
+                    "halley" => halley,
+                    _ => anewton,
+                };
+                run(20, &|sink| solve(&f1, x, sink));
+            }
             _ => not_ported(format!("findroot with solver='{solver}'")),
         }
         let Some(x) = last else {
@@ -800,6 +815,123 @@ fn interval(x0: &[Value]) -> (&Value, &Value) {
             ValueError,
             format!("expected interval of 2 points, got {}", x0.len()),
         ),
+    }
+}
+
+/// `mpmath.diff(f, x)`: by a step of 2^-(prec + 10) to both sides.
+fn diff(f: &dyn Fn(&Value) -> Value, x: &Value) -> Value {
+    let prec = ctx::prec();
+    // hsteps
+    let v = ctx::workprec((prec + 20) * 2, || {
+        let h = ok(ctx::ldexp(&ctx::one(), -prec - 10));
+        let [a, b] = [-1, 1].map(|k| f(&ctx::add(x, &ctx::mul_int(&h, &Int::from(k)))));
+        // difference
+        let d = ctx::add(&float(0.0), &ctx::mul_int(&a, &Int::from(-1)));
+        ok(ctx::div(
+            &ctx::add(&d, &b),
+            &ctx::mul_int(&h, &Int::from(2)),
+        ))
+    });
+    ctx::pos(&v)
+}
+
+/// `Newton`
+fn newton(f: &dyn Fn(&Value) -> Value, x0: &Value, sink: Sink) {
+    let mut x0 = x0.clone();
+    loop {
+        let x1 = ctx::sub(&x0, &ok(ctx::div(&f(&x0), &diff(f, &x0))));
+        let error = ctx::abs(&ctx::sub(&x1, &x0));
+        x0 = x1;
+        if sink(vec![x0.clone()], error) {
+            break;
+        }
+    }
+}
+
+/// `MNewton`
+fn mnewton(f: &dyn Fn(&Value) -> Value, x0: &Value, sink: Sink) {
+    let mut x = x0.clone();
+    let df = |x: &Value| diff(f, x);
+    loop {
+        let fx = f(&x);
+        if is_zero(&fx) {
+            break;
+        }
+        let dfx = df(&x);
+        let d2fx = diff(&df, &x);
+        // x = x - F(x)/F'(x) with F(x) = f(x)/f'(x)
+        let slope = ctx::sub(&dfx, &ok(ctx::div(&ctx::mul(&fx, &d2fx), &dfx)));
+        let next = ctx::sub(&x, &ok(ctx::div(&fx, &slope)));
+        let error = ctx::abs(&ctx::sub(&next, &x));
+        x = next;
+        if sink(vec![x.clone()], error) {
+            break;
+        }
+    }
+}
+
+/// `Halley`
+fn halley(f: &dyn Fn(&Value) -> Value, x0: &Value, sink: Sink) {
+    let mut x = x0.clone();
+    let df = |x: &Value| diff(f, x);
+    let two = Int::from(2);
+    loop {
+        let fx = f(&x);
+        let dfx = df(&x);
+        let d2fx = diff(&df, &x);
+        let below = ctx::sub(
+            &ctx::mul_int(&ok(ctx::pow_int(&dfx, &two)), &two),
+            &ctx::mul(&fx, &d2fx),
+        );
+        let step = ok(ctx::div(&ctx::mul(&ctx::mul_int(&fx, &two), &dfx), &below));
+        let next = ctx::sub(&x, &step);
+        let error = ctx::abs(&ctx::sub(&next, &x));
+        x = next;
+        if sink(vec![x.clone()], error) {
+            break;
+        }
+    }
+}
+
+/// `ANewton`
+fn anewton(f: &dyn Fn(&Value) -> Value, x0: &Value, sink: Sink) {
+    /// `phi`, to which `steffensen` was applied so many times.
+    fn phi(f: &dyn Fn(&Value) -> Value, times: usize, x: &Value) -> Value {
+        if times == 0 {
+            return ctx::sub(x, &ok(ctx::div(&f(x), &diff(f, x))));
+        }
+        let fx = phi(f, times - 1, x);
+        let ffx = phi(f, times - 1, &fx);
+        let two = Int::from(2);
+        let above = ctx::sub(&ctx::mul(x, &ffx), &ok(ctx::pow_int(&fx, &two)));
+        let below = ctx::add(&ctx::sub(&ffx, &ctx::mul_int(&fx, &two)), x);
+        ok(ctx::div(&above, &below))
+    }
+    let mut x0 = x0.clone();
+    let mut error = float(0.0);
+    let mut counter = 0;
+    let mut times = 0;
+    loop {
+        let Some(next) = catch_kind(ZeroDivisionError, || phi(f, times, &x0)) else {
+            break;
+        };
+        let before = std::mem::replace(&mut error, ctx::abs(&ctx::sub(&x0, &next)));
+        x0 = next;
+        // TODO: decide not to use convergence acceleration
+        if !is_zero(&error) {
+            let change = ctx::abs(&ctx::sub(&error, &before));
+            if ok(ctx::lt(&ok(ctx::div(&change, &error)), &ctx::one())) {
+                counter += 1;
+            }
+        }
+        if counter >= 3 {
+            // accelerate convergence
+            times += 1;
+            counter = 0;
+        }
+        if sink(vec![x0.clone()], error.clone()) {
+            break;
+        }
     }
 }
 

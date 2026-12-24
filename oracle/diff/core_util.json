@@ -141691,6 +141691,3275 @@
    }
   },
   {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--! **!goof-ball!,(x-y)\n  agoof-ball\n**-,a(x-y)d_1bc \ngoof-ball-  \n  bc\t-a!-  --d_1(x-y)goof-ball**  "
+    }
+   ],
+   "out": {
+    "str": "\n--! **!goof-ball!,(x-y)   agoof-ball **-,a(x-y)d_1bc  goof-ball-\nbc    -a!-  --d_1(x-y)goof-ball**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--! **!goof-ball!,(x-y)\n  agoof-ball\n**-,a(x-y)d_1bc \ngoof-ball-  \n  bc\t-a!-  --d_1(x-y)goof-ball**  "
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n--! **\n!goof-\nball!,\n(x-y)\nagoof-\nball *\n*-\n,a(x-\ny)d_1b\nc\ngoof-\nball-\nbc\n-a!-\n--d_1(\nx-\ny)goof\n-\nball**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    --! **!goof-ball!,(x-y)\n  agoof-ball\n**-,a(x-y)d_1bc \ngoof-ball-  \n  bc\t-a!-  --d_1(x-y)goof-ball**  "
+    }
+   ],
+   "out": {
+    "str": "\n    --! **!goof-ball!,(x-y)   agoof-ball **-,a(x-y)d_1bc  goof-ball-\nbc    -a!-  --d_1(x-y)goof-ball**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**bcd_1\t\t\nd_1d_1agoof-balla-**-d_1goof-balld_1-- -\n  (x-y),,-d_1!-(x-y)  --a   d_1(x-y)d_1--bc --goof-ball\t\ta\t,!"
+    }
+   ],
+   "out": {
+    "str": "\n**bcd_1          d_1d_1agoof-balla-**-d_1goof-balld_1-- -\n(x-y),,-d_1!-(x-y)  --a   d_1(x-y)d_1--bc --goof-ball         a\n,!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**bcd_1\t\t\nd_1d_1agoof-balla-**-d_1goof-balld_1-- -\n  (x-y),,-d_1!-(x-y)  --a   d_1(x-y)d_1--bc --goof-ball\t\ta\t,!"
+    },
+    {
+     "int": "11"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n**bcd_1\nd_1d_1agoof\n-balla-**-\nd_1goof-\nballd_1-- -\n(x-y),,-\nd_1!-(x-y)\n--a\nd_1(x-y)d_1\n--bc\n--goof-ball\na       ,!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    **bcd_1\t\t\nd_1d_1agoof-balla-**-d_1goof-balld_1-- -\n  (x-y),,-d_1!-(x-y)  --a   d_1(x-y)d_1--bc --goof-ball\t\ta\t,!"
+    }
+   ],
+   "out": {
+    "str": "\n    **bcd_1              d_1d_1agoof-balla-**-d_1goof-balld_1-- -\n(x-y),,-d_1!-(x-y)  --a   d_1(x-y)d_1--bc --goof-ball         a\n,!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-- goof-ball--"
+    }
+   ],
+   "out": {
+    "str": "\n-- goof-ball--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-- goof-ball--"
+    },
+    {
+     "int": "16"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n-- goof-ball--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    -- goof-ball--"
+    }
+   ],
+   "out": {
+    "str": "\n-- goof-ball--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " d_1\n\n!d_1a--a! goof-ball  a\n  **     \tgoof-balla\na!d_1\t-bc**-(x-y)goof-ball\n \n   (x-y)\n  --**\nbc\t"
+    }
+   ],
+   "out": {
+    "str": "\n d_1  !d_1a--a! goof-ball  a   **            goof-balla a!d_1\n-bc**-(x-y)goof-ball     (x-y)   --** bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " d_1\n\n!d_1a--a! goof-ball  a\n  **     \tgoof-balla\na!d_1\t-bc**-(x-y)goof-ball\n \n   (x-y)\n  --**\nbc\t"
+    },
+    {
+     "int": "24"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n d_1  !d_1a--a! goof-\nball  a   **\ngoof-balla a!d_1\n-bc**-(x-y)goof-ball\n(x-y)   --** bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "     d_1\n\n!d_1a--a! goof-ball  a\n  **     \tgoof-balla\na!d_1\t-bc**-(x-y)goof-ball\n \n   (x-y)\n  --**\nbc\t"
+    }
+   ],
+   "out": {
+    "str": "\n     d_1  !d_1a--a! goof-ball  a   **            goof-balla a!d_1\n-bc**-(x-y)goof-ball     (x-y)   --** bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "** goof-ball--a  bc- \n  \t (x-y)d_1 --(x-y)!\n  bc--, --d_1**bc,d_1!!--\nd_1!abc\t\n  (x-y)  a-!\t goof-ball--\n"
+    }
+   ],
+   "out": {
+    "str": "\n** goof-ball--a  bc-           (x-y)d_1 --(x-y)!   bc--,\n--d_1**bc,d_1!!-- d_1!abc    (x-y)  a-!     goof-ball--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "** goof-ball--a  bc- \n  \t (x-y)d_1 --(x-y)!\n  bc--, --d_1**bc,d_1!!--\nd_1!abc\t\n  (x-y)  a-!\t goof-ball--\n"
+    },
+    {
+     "int": "21"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n** goof-ball--a  bc-\n(x-y)d_1 --(x-y)!\nbc--,\n--d_1**bc,d_1!!--\nd_1!abc    (x-y)  a-!\ngoof-ball--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    ** goof-ball--a  bc- \n  \t (x-y)d_1 --(x-y)!\n  bc--, --d_1**bc,d_1!!--\nd_1!abc\t\n  (x-y)  a-!\t goof-ball--\n"
+    }
+   ],
+   "out": {
+    "str": "\n    ** goof-ball--a  bc-           (x-y)d_1 --(x-y)!   bc--,\n--d_1**bc,d_1!!-- d_1!abc    (x-y)  a-!     goof-ball--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1a(x-y),a**\n goof-ball-d_1!\td_1,(x-y)**  bcd_1   d_1agoof-ball  "
+    }
+   ],
+   "out": {
+    "str": "\nd_1a(x-y),a**  goof-ball-d_1! d_1,(x-y)**  bcd_1   d_1agoof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1a(x-y),a**\n goof-ball-d_1!\td_1,(x-y)**  bcd_1   d_1agoof-ball  "
+    },
+    {
+     "int": "10"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nd_1a(x-\ny),a**\ngoof-ball-\nd_1! d_1,(\nx-y)**\nbcd_1\nd_1agoof-\nball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    d_1a(x-y),a**\n goof-ball-d_1!\td_1,(x-y)**  bcd_1   d_1agoof-ball  "
+    }
+   ],
+   "out": {
+    "str": "\n   d_1a(x-y),a** goof-ball-d_1!  d_1,(x-y)**  bcd_1   d_1agoof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n(x-y)\tgoof-balld_1\n  \n\n!"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)   goof-balld_1   !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n(x-y)\tgoof-balld_1\n  \n\n!"
+    },
+    {
+     "int": "24"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n(x-y)   goof-balld_1   !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n(x-y)\tgoof-balld_1\n  \n\n!"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)   goof-balld_1   !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n----\n  (x-y)d_1bc  goof-ball\n  d_1,(x-y)\ngoof-ball d_1bc\n"
+    }
+   ],
+   "out": {
+    "str": "\n----   (x-y)d_1bc  goof-ball   d_1,(x-y) goof-ball d_1bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n----\n  (x-y)d_1bc  goof-ball\n  d_1,(x-y)\ngoof-ball d_1bc\n"
+    },
+    {
+     "int": "9"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n----   (x\n-y)d_1bc\ngoof-ball\nd_1,(x-y)\ngoof-ball\nd_1bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n----\n  (x-y)d_1bc  goof-ball\n  d_1,(x-y)\ngoof-ball d_1bc\n"
+    }
+   ],
+   "out": {
+    "str": "\n----   (x-y)d_1bc  goof-ball   d_1,(x-y) goof-ball d_1bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**\n  goof-ball\n   bc****** !\t,a**-- \n  !,--goof-ball\n--**!!-- ,d_1\t"
+    }
+   ],
+   "out": {
+    "str": "\n**   goof-ball    bc****** !   ,a**--    !,--goof-ball --**!!-- ,d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**\n  goof-ball\n   bc****** !\t,a**-- \n  !,--goof-ball\n--**!!-- ,d_1\t"
+    },
+    {
+     "int": "28"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n**   goof-ball    bc****** !\n,a**--    !,--goof-ball\n--**!!-- ,d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    **\n  goof-ball\n   bc****** !\t,a**-- \n  !,--goof-ball\n--**!!-- ,d_1\t"
+    }
+   ],
+   "out": {
+    "str": "\n    **   goof-ball    bc****** !   ,a**--    !,--goof-ball --**!!--\n,d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ""
+    }
+   ],
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ""
+    },
+    {
+     "int": "16"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    "
+    }
+   ],
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**-- ,--\n--goof-ball\n  ,,**  --, !goof-ball   (x-y)goof-balld_1goof-ballgoof-ball!\n  \n  d_1\n  d_1-"
+    }
+   ],
+   "out": {
+    "str": "\n**-- ,-- --goof-ball   ,,**  --, !goof-ball   (x-y)goof-balld_1goof-\nballgoof-ball!    d_1   d_1-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**-- ,--\n--goof-ball\n  ,,**  --, !goof-ball   (x-y)goof-balld_1goof-ballgoof-ball!\n  \n  d_1\n  d_1-"
+    },
+    {
+     "int": "27"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n**-- ,-- --goof-ball   ,,**\n--, !goof-ball   (x-y)goof-\nballd_1goof-ballgoof-ball!\nd_1   d_1-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    **-- ,--\n--goof-ball\n  ,,**  --, !goof-ball   (x-y)goof-balld_1goof-ballgoof-ball!\n  \n  d_1\n  d_1-"
+    }
+   ],
+   "out": {
+    "str": "\n    **-- ,-- --goof-ball   ,,**  --, !goof-ball   (x-y)goof-\nballd_1goof-ballgoof-ball!    d_1   d_1-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)goof-ball\n--!bc!,!  d_1\t**(x-y)\t\n  ,(x-y)  --\t\n  **"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)goof-ball --!bc!,!  d_1   **(x-y)    ,(x-y)  --       **"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)goof-ball\n--!bc!,!  d_1\t**(x-y)\t\n  ,(x-y)  --\t\n  **"
+    },
+    {
+     "int": "28"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n(x-y)goof-ball --!bc!,!  d_1\n**(x-y)    ,(x-y)  --\n**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    (x-y)goof-ball\n--!bc!,!  d_1\t**(x-y)\t\n  ,(x-y)  --\t\n  **"
+    }
+   ],
+   "out": {
+    "str": "\n    (x-y)goof-ball --!bc!,!  d_1   **(x-y)    ,(x-y)  --       **"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--!a-d_1\t\n\t,d_1-**,d_1,!a\n-d_1a(x-y)d_1bc d_1\n-\n  a  \n   ,\tbc\t--"
+    }
+   ],
+   "out": {
+    "str": "\n--!a-d_1                 ,d_1-**,d_1,!a -d_1a(x-y)d_1bc d_1 -   a\n,    bc      --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--!a-d_1\t\n\t,d_1-**,d_1,!a\n-d_1a(x-y)d_1bc d_1\n-\n  a  \n   ,\tbc\t--"
+    },
+    {
+     "int": "23"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n--!a-d_1\n,d_1-**,d_1,!a\n-d_1a(x-y)d_1bc d_1 -\na      ,    bc      --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    --!a-d_1\t\n\t,d_1-**,d_1,!a\n-d_1a(x-y)d_1bc d_1\n-\n  a  \n   ,\tbc\t--"
+    }
+   ],
+   "out": {
+    "str": "\n    --!a-d_1             ,d_1-**,d_1,!a -d_1a(x-y)d_1bc d_1 -   a\n,    bc      --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " a   --goof-ball  goof-ballbc!goof-ball\n   a\n  \t--bc--\n  \n   \t-- goof-balld_1    goof-ball\t,\n   \nd_1d_1\t  \t\n-d_1\tbc goof-ball(x-y),a  bc \t(x-y)\t\n  "
+    }
+   ],
+   "out": {
+    "str": "\n a   --goof-ball  goof-ballbc!goof-ball    a         --bc--\n-- goof-balld_1    goof-ball    ,  d_1d_1           -d_1    bc goof-\nball(x-y),a  bc         (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " a   --goof-ball  goof-ballbc!goof-ball\n   a\n  \t--bc--\n  \n   \t-- goof-balld_1    goof-ball\t,\n   \nd_1d_1\t  \t\n-d_1\tbc goof-ball(x-y),a  bc \t(x-y)\t\n  "
+    },
+    {
+     "int": "5"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n a\n--goo\nf-\nball\ngoof-\nballb\nc!goo\nf-\nball\na\n--bc-\n-\n--\ngoof-\nballd\n_1\ngoof-\nball\n,  d_\n1d_1\n-d_1\nbc\ngoof-\nball(\nx-\ny),a\nbc\n(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "     a   --goof-ball  goof-ballbc!goof-ball\n   a\n  \t--bc--\n  \n   \t-- goof-balld_1    goof-ball\t,\n   \nd_1d_1\t  \t\n-d_1\tbc goof-ball(x-y),a  bc \t(x-y)\t\n  "
+    }
+   ],
+   "out": {
+    "str": "\n     a   --goof-ball  goof-ballbc!goof-ball    a         --bc--\n-- goof-balld_1    goof-ball    ,  d_1d_1           -d_1    bc goof-\nball(x-y),a  bc         (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",(x-y)(x-y)\t      -\n--\n!    goof-ball(x-y)d_1\t\t--"
+    }
+   ],
+   "out": {
+    "str": "\n,(x-y)(x-y)           - -- !    goof-ball(x-y)d_1          --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",(x-y)(x-y)\t      -\n--\n!    goof-ball(x-y)d_1\t\t--"
+    },
+    {
+     "int": "24"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n,(x-y)(x-y)           -\n-- !    goof-\nball(x-y)d_1          --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    ,(x-y)(x-y)\t      -\n--\n!    goof-ball(x-y)d_1\t\t--"
+    }
+   ],
+   "out": {
+    "str": "\n    ,(x-y)(x-y)       - -- !    goof-ball(x-y)d_1          --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n--  a --\n(x-y)--d_1\nabc,\t\n---a"
+    }
+   ],
+   "out": {
+    "str": "\n--  a -- (x-y)--d_1 abc,     ---a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n--  a --\n(x-y)--d_1\nabc,\t\n---a"
+    },
+    {
+     "int": "26"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n--  a -- (x-y)--d_1 abc,\n---a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n--  a --\n(x-y)--d_1\nabc,\t\n---a"
+    }
+   ],
+   "out": {
+    "str": "\n--  a -- (x-y)--d_1 abc,     ---a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "goof-ball  a\n\n  \n  ---"
+    }
+   ],
+   "out": {
+    "str": "\ngoof-ball  a     ---"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "goof-ball  a\n\n  \n  ---"
+    },
+    {
+     "int": "30"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\ngoof-ball  a     ---"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    goof-ball  a\n\n  \n  ---"
+    }
+   ],
+   "out": {
+    "str": "\n  goof-ball  a   ---"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**a-\n--goof-balld_1!----\n\t\n\n  ,goof-ball\t(x-y)!(x-y)bca**d_1----\n  ! \t"
+    }
+   ],
+   "out": {
+    "str": "\n**a- --goof-balld_1!----     ,goof-ball    (x-y)!(x-y)bca**d_1----   !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**a-\n--goof-balld_1!----\n\t\n\n  ,goof-ball\t(x-y)!(x-y)bca**d_1----\n  ! \t"
+    },
+    {
+     "int": "10"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n**a-\n--goof-bal\nld_1!----\n,goof-ball\n(x-y)!(x-\ny)bca**d_1\n----   !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    **a-\n--goof-balld_1!----\n\t\n\n  ,goof-ball\t(x-y)!(x-y)bca**d_1----\n  ! \t"
+    }
+   ],
+   "out": {
+    "str": "\n    **a- --goof-balld_1!----     ,goof-ball    (x-y)!(x-y)bca**d_1----\n!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  a\n  ,!goof-ball\td_1aa--\n  \n,(x-y)bc(x-y),\n  -a  ****  \t\t!!,,\ngoof-ball(x-y)goof-ball  \n  ,goof-ball!-(x-y)--"
+    }
+   ],
+   "out": {
+    "str": "\n  a   ,!goof-ball   d_1aa--  ,(x-y)bc(x-y),   -a  ****\n!!,, goof-ball(x-y)goof-ball     ,goof-ball!-(x-y)--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  a\n  ,!goof-ball\td_1aa--\n  \n,(x-y)bc(x-y),\n  -a  ****  \t\t!!,,\ngoof-ball(x-y)goof-ball  \n  ,goof-ball!-(x-y)--"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n  a   ,!goof-\nball   d_1aa--\n,(x-y)bc(x-y),\n-a  ****\n!!,, goof-\nball(x-y)goof-\nball     ,goof-\nball!-(x-y)--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n  a\n  ,!goof-ball\td_1aa--\n  \n,(x-y)bc(x-y),\n  -a  ****  \t\t!!,,\ngoof-ball(x-y)goof-ball  \n  ,goof-ball!-(x-y)--"
+    }
+   ],
+   "out": {
+    "str": "\n  a   ,!goof-ball   d_1aa--  ,(x-y)bc(x-y),   -a  ****\n!!,, goof-ball(x-y)goof-ball     ,goof-ball!-(x-y)--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**bc--goof-balla!**  \t--,**\n(x-y)--d_1d_1\n!\n  (x-y)\n \n  d_1  \t\n  **abc!---goof-ballbc**bc,a !  bc  !\nabcgoof-ballbc-\t"
+    }
+   ],
+   "out": {
+    "str": "\n**bc--goof-balla!**     --,** (x-y)--d_1d_1 !   (x-y)    d_1\n**abc!---goof-ballbc**bc,a !  bc  ! abcgoof-ballbc-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**bc--goof-balla!**  \t--,**\n(x-y)--d_1d_1\n!\n  (x-y)\n \n  d_1  \t\n  **abc!---goof-ballbc**bc,a !  bc  !\nabcgoof-ballbc-\t"
+    },
+    {
+     "int": "21"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n**bc--goof-balla!**\n--,** (x-y)--d_1d_1 !\n(x-y)    d_1\n**abc!---goof-\nballbc**bc,a !  bc  !\nabcgoof-ballbc-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    **bc--goof-balla!**  \t--,**\n(x-y)--d_1d_1\n!\n  (x-y)\n \n  d_1  \t\n  **abc!---goof-ballbc**bc,a !  bc  !\nabcgoof-ballbc-\t"
+    }
+   ],
+   "out": {
+    "str": "\n    **bc--goof-balla!**         --,** (x-y)--d_1d_1 !   (x-y)    d_1\n**abc!---goof-ballbc**bc,a !  bc  ! abcgoof-ballbc-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc!(x-y)d_1--!(x-y)\nd_1d_1\td_1  **d_1bc\t-a\n  bc,  !bc--a\t\tbc!  (x-y)\td_1a  bc ,\t\n\n , (x-y)ad_1!--d_1"
+    }
+   ],
+   "out": {
+    "str": "\nbc!(x-y)d_1--!(x-y) d_1d_1  d_1  **d_1bc    -a   bc,  !bc--a\nbc!  (x-y)      d_1a  bc ,         , (x-y)ad_1!--d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc!(x-y)d_1--!(x-y)\nd_1d_1\td_1  **d_1bc\t-a\n  bc,  !bc--a\t\tbc!  (x-y)\td_1a  bc ,\t\n\n , (x-y)ad_1!--d_1"
+    },
+    {
+     "int": "19"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nbc!(x-y)d_1--!(x-y)\nd_1d_1  d_1\n**d_1bc    -a   bc,\n!bc--a\nbc!  (x-y)\nd_1a  bc ,\n, (x-y)ad_1!--d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    bc!(x-y)d_1--!(x-y)\nd_1d_1\td_1  **d_1bc\t-a\n  bc,  !bc--a\t\tbc!  (x-y)\td_1a  bc ,\t\n\n , (x-y)ad_1!--d_1"
+    }
+   ],
+   "out": {
+    "str": "\n    bc!(x-y)d_1--!(x-y) d_1d_1  d_1  **d_1bc    -a   bc,  !bc--a\nbc!  (x-y)      d_1a  bc ,         , (x-y)ad_1!--d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",\n  --(x-y)\n  \n  \t---bc\n  ---goof-ball**--\n  d_1**-goof-ball \n!  d_1d_1!a, bc\t,abcgoof-ballbc\n  \t"
+    }
+   ],
+   "out": {
+    "str": "\n,   --(x-y)          ---bc   ---goof-ball**--   d_1**-goof-ball  !\nd_1d_1!a, bc ,abcgoof-ballbc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",\n  --(x-y)\n  \n  \t---bc\n  ---goof-ball**--\n  d_1**-goof-ball \n!  d_1d_1!a, bc\t,abcgoof-ballbc\n  \t"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n,   --(x-y)\n---bc\n---goof-\nball**--\nd_1**-goof-ball\n!  d_1d_1!a, bc\n,abcgoof-ballbc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    ,\n  --(x-y)\n  \n  \t---bc\n  ---goof-ball**--\n  d_1**-goof-ball \n!  d_1d_1!a, bc\t,abcgoof-ballbc\n  \t"
+    }
+   ],
+   "out": {
+    "str": "\n    ,   --(x-y)          ---bc   ---goof-ball**--   d_1**-goof-ball  !\nd_1d_1!a, bc ,abcgoof-ballbc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  (x-y)\n\n bc**\n  a\n  !  agoof-balld_1"
+    }
+   ],
+   "out": {
+    "str": "\n (x-y)  bc**  a  !  agoof-balld_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  (x-y)\n\n bc**\n  a\n  !  agoof-balld_1"
+    },
+    {
+     "int": "14"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n (x-y)  bc**\na  !  agoof-\nballd_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "      (x-y)\n\n bc**\n  a\n  !  agoof-balld_1"
+    }
+   ],
+   "out": {
+    "str": "\n     (x-y)  bc**  a  !  agoof-balld_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**-!bcbc(x-y),\ngoof-ball-d_1!\t   goof-ball--- (x-y)\t! **    d_1!goof-ball ,--**,  goof-ball \n  a\t\t-!"
+    }
+   ],
+   "out": {
+    "str": "\n**-!bcbc(x-y), goof-ball-d_1!     goof-ball--- (x-y)   ! **\nd_1!goof-ball ,--**,  goof-ball    a             -!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "**-!bcbc(x-y),\ngoof-ball-d_1!\t   goof-ball--- (x-y)\t! **    d_1!goof-ball ,--**,  goof-ball \n  a\t\t-!"
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n**-\n!bcbc(\nx-y),\ngoof-\nball-\nd_1!\ngoof-b\nall---\n(x-y)\n! **\nd_1!go\nof-\nball\n,--**,\ngoof-\nball\na\n-!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    **-!bcbc(x-y),\ngoof-ball-d_1!\t   goof-ball--- (x-y)\t! **    d_1!goof-ball ,--**,  goof-ball \n  a\t\t-!"
+    }
+   ],
+   "out": {
+    "str": "\n    **-!bcbc(x-y), goof-ball-d_1!     goof-ball--- (x-y)   ! **\nd_1!goof-ball ,--**,  goof-ball    a             -!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bcbcaad_1--a\n(x-y)(x-y)\n,** a  \n--(x-y)(x-y)\t(x-y)   "
+    }
+   ],
+   "out": {
+    "str": "\nbcbcaad_1--a (x-y)(x-y) ,** a   --(x-y)(x-y)    (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bcbcaad_1--a\n(x-y)(x-y)\n,** a  \n--(x-y)(x-y)\t(x-y)   "
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nbcbcaad_1--a\n(x-y)(x-y) ,**\na\n--(x-y)(x-y)\n(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    bcbcaad_1--a\n(x-y)(x-y)\n,** a  \n--(x-y)(x-y)\t(x-y)   "
+    }
+   ],
+   "out": {
+    "str": "\n    bcbcaad_1--a (x-y)(x-y) ,** a   --(x-y)(x-y)    (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc-d_1,d_1bc goof-ball  goof-ball(x-y)\nd_1\n  --bc--goof-balld_1**--,-a\n(x-y)a (x-y)"
+    }
+   ],
+   "out": {
+    "str": "\nbc-d_1,d_1bc goof-ball  goof-ball(x-y) d_1   --bc--goof-balld_1**--,-a\n(x-y)a (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc-d_1,d_1bc goof-ball  goof-ball(x-y)\nd_1\n  --bc--goof-balld_1**--,-a\n(x-y)a (x-y)"
+    },
+    {
+     "int": "25"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nbc-d_1,d_1bc goof-ball\ngoof-ball(x-y) d_1   --bc\n--goof-balld_1**--,-a\n(x-y)a (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    bc-d_1,d_1bc goof-ball  goof-ball(x-y)\nd_1\n  --bc--goof-balld_1**--,-a\n(x-y)a (x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n    bc-d_1,d_1bc goof-ball  goof-ball(x-y) d_1   --bc--goof-\nballd_1**--,-a (x-y)a (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " a!a,\n\ngoof-balld_1bc**, --\n,-!d_1a-!a"
+    }
+   ],
+   "out": {
+    "str": "\n a!a,  goof-balld_1bc**, -- ,-!d_1a-!a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " a!a,\n\ngoof-balld_1bc**, --\n,-!d_1a-!a"
+    },
+    {
+     "int": "19"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n a!a,  goof-\nballd_1bc**, --\n,-!d_1a-!a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "     a!a,\n\ngoof-balld_1bc**, --\n,-!d_1a-!a"
+    }
+   ],
+   "out": {
+    "str": "\n     a!a,  goof-balld_1bc**, -- ,-!d_1a-!a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",bc\t  (x-y)! ,--d_1\n --bc"
+    }
+   ],
+   "out": {
+    "str": "\n,bc       (x-y)! ,--d_1  --bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",bc\t  (x-y)! ,--d_1\n --bc"
+    },
+    {
+     "int": "24"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n,bc       (x-y)! ,--d_1\n--bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    ,bc\t  (x-y)! ,--d_1\n --bc"
+    }
+   ],
+   "out": {
+    "str": "\n   ,bc    (x-y)! ,--d_1 --bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\nd_1**-d_1,-a,\t  !--a\na\n**,  d_1aa\n  goof-ballgoof-ball\n  \t bc!bc-(x-y)**\nbc(x-y)\na,-,a\n"
+    }
+   ],
+   "out": {
+    "str": "\nd_1**-d_1,-a,     !--a a **,  d_1aa   goof-ballgoof-ball\nbc!bc-(x-y)** bc(x-y) a,-,a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\nd_1**-d_1,-a,\t  !--a\na\n**,  d_1aa\n  goof-ballgoof-ball\n  \t bc!bc-(x-y)**\nbc(x-y)\na,-,a\n"
+    },
+    {
+     "int": "13"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nd_1**-d_1,-a,\n!--a a **,\nd_1aa   goof-\nballgoof-ball\nbc!bc-(x-y)**\nbc(x-y) a,-,a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \nd_1**-d_1,-a,\t  !--a\na\n**,  d_1aa\n  goof-ballgoof-ball\n  \t bc!bc-(x-y)**\nbc(x-y)\na,-,a\n"
+    }
+   ],
+   "out": {
+    "str": "\nd_1**-d_1,-a,     !--a a **,  d_1aa   goof-ballgoof-ball\nbc!bc-(x-y)** bc(x-y) a,-,a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "aa--goof-ball  \n--,a(x-y)a-d_1!\n  ,  -\n  -bc(x-y) **bcbc\n  (x-y)d_1\tbcgoof-ball!-\ta\n\n   \n  \t**  \n  ,d_1!a(x-y)"
+    }
+   ],
+   "out": {
+    "str": "\naa--goof-ball   --,a(x-y)a-d_1!   ,  -   -bc(x-y) **bcbc   (x-y)d_1\nbcgoof-ball!-   a           **     ,d_1!a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "aa--goof-ball  \n--,a(x-y)a-d_1!\n  ,  -\n  -bc(x-y) **bcbc\n  (x-y)d_1\tbcgoof-ball!-\ta\n\n   \n  \t**  \n  ,d_1!a(x-y)"
+    },
+    {
+     "int": "25"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\naa--goof-ball\n--,a(x-y)a-d_1!   ,  -\n-bc(x-y) **bcbc\n(x-y)d_1      bcgoof-\nball!-   a           **\n,d_1!a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    aa--goof-ball  \n--,a(x-y)a-d_1!\n  ,  -\n  -bc(x-y) **bcbc\n  (x-y)d_1\tbcgoof-ball!-\ta\n\n   \n  \t**  \n  ,d_1!a(x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n    aa--goof-ball   --,a(x-y)a-d_1!   ,  -   -bc(x-y) **bcbc\n(x-y)d_1      bcgoof-ball!-   a           **     ,d_1!a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!\n(x-y)goof-ball-\n  bcd_1--\nbc****--goof-ball   d_1d_1"
+    }
+   ],
+   "out": {
+    "str": "\n! (x-y)goof-ball-   bcd_1-- bc****--goof-ball   d_1d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!\n(x-y)goof-ball-\n  bcd_1--\nbc****--goof-ball   d_1d_1"
+    },
+    {
+     "int": "18"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n! (x-y)goof-ball-\nbcd_1--\nbc****--goof-ball\nd_1d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    !\n(x-y)goof-ball-\n  bcd_1--\nbc****--goof-ball   d_1d_1"
+    }
+   ],
+   "out": {
+    "str": "\n    ! (x-y)goof-ball-   bcd_1-- bc****--goof-ball   d_1d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n-!bc**"
+    }
+   ],
+   "out": {
+    "str": "\n-!bc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n-!bc**"
+    },
+    {
+     "int": "14"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n-!bc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n-!bc**"
+    }
+   ],
+   "out": {
+    "str": "\n-!bc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",---a\n!-a!-**--(x-y) (x-y)bcbc  **   ****\n  a(x-y)--,**d_1\ta\nd_1goof-ball!"
+    }
+   ],
+   "out": {
+    "str": "\n,---a !-a!-**--(x-y) (x-y)bcbc  **   ****   a(x-y)--,**d_1        a\nd_1goof-ball!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",---a\n!-a!-**--(x-y) (x-y)bcbc  **   ****\n  a(x-y)--,**d_1\ta\nd_1goof-ball!"
+    },
+    {
+     "int": "21"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n,---a !-a!-**--(x-y)\n(x-y)bcbc  **   ****\na(x-y)--,**d_1\na d_1goof-ball!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    ,---a\n!-a!-**--(x-y) (x-y)bcbc  **   ****\n  a(x-y)--,**d_1\ta\nd_1goof-ball!"
+    }
+   ],
+   "out": {
+    "str": "\n    ,---a !-a!-**--(x-y) (x-y)bcbc  **   ****   a(x-y)--,**d_1\na d_1goof-ball!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "a!a!  --bc****  \n  d_1 bc--d_1d_1--\n, --abc\n  **!\n  aabcad_1goof-ball   goof-ball--\ta-\n    d_1 -  ad_1"
+    }
+   ],
+   "out": {
+    "str": "\na!a!  --bc****     d_1 bc--d_1d_1-- , --abc   **!   aabcad_1goof-ball\ngoof-ball--       a-     d_1 -  ad_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "a!a!  --bc****  \n  d_1 bc--d_1d_1--\n, --abc\n  **!\n  aabcad_1goof-ball   goof-ball--\ta-\n    d_1 -  ad_1"
+    },
+    {
+     "int": "19"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\na!a!  --bc****\nd_1 bc--d_1d_1-- ,\n--abc   **!\naabcad_1goof-ball\ngoof-ball--\na-     d_1 -  ad_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    a!a!  --bc****  \n  d_1 bc--d_1d_1--\n, --abc\n  **!\n  aabcad_1goof-ball   goof-ball--\ta-\n    d_1 -  ad_1"
+    }
+   ],
+   "out": {
+    "str": "\n    a!a!  --bc****     d_1 bc--d_1d_1-- , --abc   **!   aabcad_1goof-\nball   goof-ball--       a-     d_1 -  ad_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "goof-balld_1!bc--\n  \td_1,!d_1\n**  **  bc  \n(x-y)-\n\t  d_1\na**,(x-y)d_1\n  \n\n\tabcd_1"
+    }
+   ],
+   "out": {
+    "str": "\ngoof-balld_1!bc--         d_1,!d_1 **  **  bc   (x-y)-           d_1\na**,(x-y)d_1           abcd_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "goof-balld_1!bc--\n  \td_1,!d_1\n**  **  bc  \n(x-y)-\n\t  d_1\na**,(x-y)d_1\n  \n\n\tabcd_1"
+    },
+    {
+     "int": "27"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\ngoof-balld_1!bc--\nd_1,!d_1 **  **  bc\n(x-y)-           d_1\na**,(x-y)d_1\nabcd_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    goof-balld_1!bc--\n  \td_1,!d_1\n**  **  bc  \n(x-y)-\n\t  d_1\na**,(x-y)d_1\n  \n\n\tabcd_1"
+    }
+   ],
+   "out": {
+    "str": "\n    goof-balld_1!bc--         d_1,!d_1 **  **  bc   (x-y)-\nd_1 a**,(x-y)d_1           abcd_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  ,a-aa(x-y)\t-\n!(x-y)   \n----goof-ball---\n  \n   ******-  **-goof-ball,goof-ball(x-y)goof-balla\t\n   d_1d_1goof-ball-\n  abcd_1  bc**"
+    }
+   ],
+   "out": {
+    "str": "\n  ,a-aa(x-y)    - !(x-y)    ----goof-ball---     ******-  **-goof-\nball,goof-ball(x-y)goof-balla           d_1d_1goof-ball-   abcd_1\nbc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  ,a-aa(x-y)\t-\n!(x-y)   \n----goof-ball---\n  \n   ******-  **-goof-ball,goof-ball(x-y)goof-balla\t\n   d_1d_1goof-ball-\n  abcd_1  bc**"
+    },
+    {
+     "int": "23"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n  ,a-aa(x-y)    -\n!(x-y)    ----goof-\nball---     ******-\n**-goof-ball,goof-\nball(x-y)goof-balla\nd_1d_1goof-ball-\nabcd_1  bc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "      ,a-aa(x-y)\t-\n!(x-y)   \n----goof-ball---\n  \n   ******-  **-goof-ball,goof-ball(x-y)goof-balla\t\n   d_1d_1goof-ball-\n  abcd_1  bc**"
+    }
+   ],
+   "out": {
+    "str": "\n      ,a-aa(x-y)        - !(x-y)    ----goof-ball---     ******-\n**-goof-ball,goof-ball(x-y)goof-balla           d_1d_1goof-ball-\nabcd_1  bc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)(x-y)-****** \n,\ngoof-ball\n  \tbc**-  !"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)(x-y)-******  , goof-ball         bc**-  !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)(x-y)-****** \n,\ngoof-ball\n  \tbc**-  !"
+    },
+    {
+     "int": "1"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n(\nx\n-\ny\n)\n(\nx\n-\ny\n)\n-\n*\n*\n*\n*\n*\n*\n,\ng\no\no\nf\n-\nb\na\nl\nl\nb\nc\n*\n*\n-\n!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    (x-y)(x-y)-****** \n,\ngoof-ball\n  \tbc**-  !"
+    }
+   ],
+   "out": {
+    "str": "\n    (x-y)(x-y)-******  , goof-ball         bc**-  !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  \t\t\td_1goof-ball"
+    }
+   ],
+   "out": {
+    "str": "\nd_1goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  \t\t\td_1goof-ball"
+    },
+    {
+     "int": "13"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nd_1goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n  \t\t\td_1goof-ball"
+    }
+   ],
+   "out": {
+    "str": "\nd_1goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " "
+    }
+   ],
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " "
+    },
+    {
+     "int": "22"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "     "
+    }
+   ],
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t"
+    }
+   ],
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t"
+    },
+    {
+     "int": "10"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \t"
+    }
+   ],
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  \n  \n\n  !!  \n**goof-ball\t(x-y)(x-y)!\n  ,a\n  d_1**   \ta,**\n  -----bca"
+    }
+   ],
+   "out": {
+    "str": "\n  !!   **goof-ball     (x-y)(x-y)!   ,a   d_1**         a,**\n-----bca"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  \n  \n\n  !!  \n**goof-ball\t(x-y)(x-y)!\n  ,a\n  d_1**   \ta,**\n  -----bca"
+    },
+    {
+     "int": "3"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n!!\n**g\noof\n-ba\nll\n(x-\ny)(\nx-\ny)!\n,a\nd_1\n**\na,*\n*\n---\n--b\nca"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "      \n  \n\n  !!  \n**goof-ball\t(x-y)(x-y)!\n  ,a\n  d_1**   \ta,**\n  -----bca"
+    }
+   ],
+   "out": {
+    "str": "\n  !!   **goof-ball     (x-y)(x-y)!   ,a   d_1**         a,**\n-----bca"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " \t\tgoof-ball**!  --(x-y)a--(x-y)!-bca**bc,--(x-y) !**goof-ball(x-y)!\t\t\n  -\n\n  bc(x-y)bc- **\n      a,    d_1**,"
+    }
+   ],
+   "out": {
+    "str": "\n                goof-ball**!  --(x-y)a--(x-y)!-bca**bc,--(x-y)\n!**goof-ball(x-y)!                 -   bc(x-y)bc- **      a,    d_1**,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " \t\tgoof-ball**!  --(x-y)a--(x-y)!-bca**bc,--(x-y) !**goof-ball(x-y)!\t\t\n  -\n\n  bc(x-y)bc- **\n      a,    d_1**,"
+    },
+    {
+     "int": "17"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\ngoof-ball**!  --(\nx-y)a--(x-y)!-\nbca**bc,--(x-y)\n!**goof-\nball(x-y)!\n-   bc(x-y)bc- **\na,    d_1**,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "     \t\tgoof-ball**!  --(x-y)a--(x-y)!-bca**bc,--(x-y) !**goof-ball(x-y)!\t\t\n  -\n\n  bc(x-y)bc- **\n      a,    d_1**,"
+    }
+   ],
+   "out": {
+    "str": "\n                goof-ball**!  --(x-y)a--(x-y)!-bca**bc,--(x-y)\n!**goof-ball(x-y)!                -  bc(x-y)bc- **     a,    d_1**,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-(x-y),\t    bcgoof-ball!(x-y)\n  !! -(x-y)bc-----**--**\tbc(x-y)d_1bc,  **d_1-,bc\t\t,goof-ball,(x-y)\n  !    -  \n\n  \t(x-y)---  --bc"
+    }
+   ],
+   "out": {
+    "str": "\n-(x-y),     bcgoof-ball!(x-y)   !! -(x-y)bc-----**--**\nbc(x-y)d_1bc,  **d_1-,bc                ,goof-ball,(x-y)   !    -\n(x-y)---  --bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-(x-y),\t    bcgoof-ball!(x-y)\n  !! -(x-y)bc-----**--**\tbc(x-y)d_1bc,  **d_1-,bc\t\t,goof-ball,(x-y)\n  !    -  \n\n  \t(x-y)---  --bc"
+    },
+    {
+     "int": "20"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n-(x-y),     bcgoof-\nball!(x-y)   !!\n-(x-y)bc-----**--**\nbc(x-y)d_1bc,\n**d_1-,bc\n,goof-ball,(x-y)   !\n-\n(x-y)---  --bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    -(x-y),\t    bcgoof-ball!(x-y)\n  !! -(x-y)bc-----**--**\tbc(x-y)d_1bc,  **d_1-,bc\t\t,goof-ball,(x-y)\n  !    -  \n\n  \t(x-y)---  --bc"
+    }
+   ],
+   "out": {
+    "str": "\n  -(x-y),           bcgoof-ball!(x-y) !! -(x-y)bc-----**--**\nbc(x-y)d_1bc,  **d_1-,bc                ,goof-ball,(x-y) !    -\n(x-y)---  --bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " d_1  ad_1bc--\t\n  \t\td_1  - \tbc,**! !bca\nd_1goof-ball\n  bc -goof-ball\n,  (x-y)(x-y)-(x-y)!\tgoof-ball**\ngoof-ballbca-,d_1bcbc d_1 \t"
+    }
+   ],
+   "out": {
+    "str": "\n d_1  ad_1bc--                   d_1  -  bc,**! !bca d_1goof-ball   bc\n-goof-ball ,  (x-y)(x-y)-(x-y)!    goof-ball** goof-ballbca-,d_1bcbc\nd_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " d_1  ad_1bc--\t\n  \t\td_1  - \tbc,**! !bca\nd_1goof-ball\n  bc -goof-ball\n,  (x-y)(x-y)-(x-y)!\tgoof-ball**\ngoof-ballbca-,d_1bcbc d_1 \t"
+    },
+    {
+     "int": "25"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n d_1  ad_1bc--\nd_1  -  bc,**! !bca\nd_1goof-ball   bc -goof-\nball ,  (x-y)(x-y)-(x-y)!\ngoof-ball** goof-\nballbca-,d_1bcbc d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "     d_1  ad_1bc--\t\n  \t\td_1  - \tbc,**! !bca\nd_1goof-ball\n  bc -goof-ball\n,  (x-y)(x-y)-(x-y)!\tgoof-ball**\ngoof-ballbca-,d_1bcbc d_1 \t"
+    }
+   ],
+   "out": {
+    "str": "\n     d_1  ad_1bc--                       d_1  -  bc,**! !bca d_1goof-\nball   bc -goof-ball ,  (x-y)(x-y)-(x-y)!    goof-ball** goof-\nballbca-,d_1bcbc d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t**\n! goof-ball"
+    }
+   ],
+   "out": {
+    "str": "\n        ** ! goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t**\n! goof-ball"
+    },
+    {
+     "int": "25"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n        ** ! goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \t**\n! goof-ball"
+    }
+   ],
+   "out": {
+    "str": "\n        ** ! goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1!(x-y)(x-y)\n  \t,goof-ballgoof-ballbc bcgoof-ballbc--  d_1\n(x-y),!**bc-  \n  \n  abc\t d_1,a\n   !bc\n**!!--abc**\n"
+    }
+   ],
+   "out": {
+    "str": "\nd_1!(x-y)(x-y)         ,goof-ballgoof-ballbc bcgoof-ballbc--  d_1\n(x-y),!**bc-      abc    d_1,a    !bc **!!--abc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1!(x-y)(x-y)\n  \t,goof-ballgoof-ballbc bcgoof-ballbc--  d_1\n(x-y),!**bc-  \n  \n  abc\t d_1,a\n   !bc\n**!!--abc**\n"
+    },
+    {
+     "int": "12"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nd_1!(x-y)(x-\ny)\n,goof-\nballgoof-\nballbc\nbcgoof-\nballbc--\nd_1\n(x-y),!**bc-\nabc    d_1,a\n!bc **!!--\nabc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    d_1!(x-y)(x-y)\n  \t,goof-ballgoof-ballbc bcgoof-ballbc--  d_1\n(x-y),!**bc-  \n  \n  abc\t d_1,a\n   !bc\n**!!--abc**\n"
+    }
+   ],
+   "out": {
+    "str": "\n    d_1!(x-y)(x-y)         ,goof-ballgoof-ballbc bcgoof-ballbc--  d_1\n(x-y),!**bc-      abc    d_1,a    !bc **!!--abc**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!-(x-y)   d_1--(x-y)\n,!****bc\tbc--   goof-ballbc\n    a-  ---,!bcd_1--bc\n  \n  d_1\n  goof-ball  goof-ball(x-y)-bc\n d_1"
+    }
+   ],
+   "out": {
+    "str": "\n!-(x-y)   d_1--(x-y) ,!****bc        bc--   goof-ballbc     a-\n---,!bcd_1--bc    d_1   goof-ball  goof-ball(x-y)-bc  d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!-(x-y)   d_1--(x-y)\n,!****bc\tbc--   goof-ballbc\n    a-  ---,!bcd_1--bc\n  \n  d_1\n  goof-ball  goof-ball(x-y)-bc\n d_1"
+    },
+    {
+     "int": "26"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n!-(x-y)   d_1--(x-y)\n,!****bc        bc--\ngoof-ballbc     a-\n---,!bcd_1--bc    d_1\ngoof-ball  goof-\nball(x-y)-bc  d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    !-(x-y)   d_1--(x-y)\n,!****bc\tbc--   goof-ballbc\n    a-  ---,!bcd_1--bc\n  \n  d_1\n  goof-ball  goof-ball(x-y)-bc\n d_1"
+    }
+   ],
+   "out": {
+    "str": "\n    !-(x-y)   d_1--(x-y) ,!****bc        bc--   goof-ballbc     a-\n---,!bcd_1--bc    d_1   goof-ball  goof-ball(x-y)-bc  d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "agoof-ball**d_1 "
+    }
+   ],
+   "out": {
+    "str": "\nagoof-ball**d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "agoof-ball**d_1 "
+    },
+    {
+     "int": "26"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nagoof-ball**d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    agoof-ball**d_1 "
+    }
+   ],
+   "out": {
+    "str": "\nagoof-ball**d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "a"
+    }
+   ],
+   "out": {
+    "str": "\na"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "a"
+    },
+    {
+     "int": "9"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\na"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    a"
+    }
+   ],
+   "out": {
+    "str": "\na"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  goof-ball\n  bca--**\na\n\n  bc--\tgoof-ball,\n\n  aad_1  ****\n    goof-ball\t(x-y),,\t,"
+    }
+   ],
+   "out": {
+    "str": "\n  goof-ball   bca--** a    bc--  goof-ball,    aad_1  ****     goof-\nball   (x-y),, ,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  goof-ball\n  bca--**\na\n\n  bc--\tgoof-ball,\n\n  aad_1  ****\n    goof-ball\t(x-y),,\t,"
+    },
+    {
+     "int": "19"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n  goof-ball\nbca--** a    bc--\ngoof-ball,    aad_1\n****     goof-ball\n(x-y),, ,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n  goof-ball\n  bca--**\na\n\n  bc--\tgoof-ball,\n\n  aad_1  ****\n    goof-ball\t(x-y),,\t,"
+    }
+   ],
+   "out": {
+    "str": "\n  goof-ball   bca--** a    bc--  goof-ball,    aad_1  ****     goof-\nball   (x-y),, ,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-a"
+    }
+   ],
+   "out": {
+    "str": "\n-a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-a"
+    },
+    {
+     "int": "14"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n-a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    -a"
+    }
+   ],
+   "out": {
+    "str": "\n-a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!  **goof-ballgoof-ballgoof-ball  (x-y)(x-y)  agoof-ball**d_1(x-y) d_1--**-  goof-ballbc -    ---d_1\n --a,,bc**d_1**\nbcbc,  a(x-y)  (x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n!  **goof-ballgoof-ballgoof-ball  (x-y)(x-y)  agoof-ball**d_1(x-y)\nd_1--**-  goof-ballbc -    ---d_1  --a,,bc**d_1** bcbc,  a(x-y)  (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!  **goof-ballgoof-ballgoof-ball  (x-y)(x-y)  agoof-ball**d_1(x-y) d_1--**-  goof-ballbc -    ---d_1\n --a,,bc**d_1**\nbcbc,  a(x-y)  (x-y)"
+    },
+    {
+     "int": "5"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n!  **\ngoof-\nballg\noof-b\nallgo\nof-\nball\n(x-\ny)(x-\ny)  a\ngoof-\nball*\n*d_1(\nx-y)\nd_1--\n**-\ngoof-\nballb\nc -\n---d_\n1  --\na,,bc\n**d_1\n**\nbcbc,\na(x-\ny)\n(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    !  **goof-ballgoof-ballgoof-ball  (x-y)(x-y)  agoof-ball**d_1(x-y) d_1--**-  goof-ballbc -    ---d_1\n --a,,bc**d_1**\nbcbc,  a(x-y)  (x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n    !  **goof-ballgoof-ballgoof-ball  (x-y)(x-y)  agoof-ball**d_1(x-y)\nd_1--**-  goof-ballbc -    ---d_1  --a,,bc**d_1** bcbc,  a(x-y)  (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",a!goof-ball\n \t\nd_1\n-bc"
+    }
+   ],
+   "out": {
+    "str": "\n,a!goof-ball  d_1 -bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ",a!goof-ball\n \t\nd_1\n-bc"
+    },
+    {
+     "int": "30"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n,a!goof-ball  d_1 -bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    ,a!goof-ball\n \t\nd_1\n-bc"
+    }
+   ],
+   "out": {
+    "str": "\n    ,a!goof-ball  d_1 -bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\taad_1**  bc--d_1**,  **-d_1--\n  (x-y)(x-y)!\n  bc"
+    }
+   ],
+   "out": {
+    "str": "\n        aad_1**  bc--d_1**,  **-d_1--   (x-y)(x-y)!   bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\taad_1**  bc--d_1**,  **-d_1--\n  (x-y)(x-y)!\n  bc"
+    },
+    {
+     "int": "10"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\naad_1**\nbc--d_1**,\n**-d_1--\n(x-y)(x-\ny)!   bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \taad_1**  bc--d_1**,  **-d_1--\n  (x-y)(x-y)!\n  bc"
+    }
+   ],
+   "out": {
+    "str": "\n        aad_1**  bc--d_1**,  **-d_1-- (x-y)(x-y)! bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc,   -- (x-y)"
+    }
+   ],
+   "out": {
+    "str": "\nbc,   -- (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc,   -- (x-y)"
+    },
+    {
+     "int": "16"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nbc,   -- (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    bc,   -- (x-y)"
+    }
+   ],
+   "out": {
+    "str": "\nbc,   -- (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t\ngoof-ball-\td_1--a\n  a!  d_1-\n,!aaa**-  -\n  !\t-**--a**\n  -a"
+    }
+   ],
+   "out": {
+    "str": "\ngoof-ball-      d_1--a   a!  d_1- ,!aaa**-  -   !     -**--a**   -a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t\ngoof-ball-\td_1--a\n  a!  d_1-\n,!aaa**-  -\n  !\t-**--a**\n  -a"
+    },
+    {
+     "int": "23"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\ngoof-ball-      d_1--a\na!  d_1- ,!aaa**-  -\n!     -**--a**   -a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \t\ngoof-ball-\td_1--a\n  a!  d_1-\n,!aaa**-  -\n  !\t-**--a**\n  -a"
+    }
+   ],
+   "out": {
+    "str": "\ngoof-ball-      d_1--a   a!  d_1- ,!aaa**-  -   !     -**--a**   -a"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y) **a\n  --\n\nbc,bc(x-y)(x-y) \t\n  --!\t(x-y)\t    --"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y) **a   --  bc,bc(x-y)(x-y)            --!   (x-y)       --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y) **a\n  --\n\nbc,bc(x-y)(x-y) \t\n  --!\t(x-y)\t    --"
+    },
+    {
+     "int": "28"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n(x-y) **a   --\nbc,bc(x-y)(x-y)\n--!   (x-y)       --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    (x-y) **a\n  --\n\nbc,bc(x-y)(x-y) \t\n  --!\t(x-y)\t    --"
+    }
+   ],
+   "out": {
+    "str": "\n    (x-y) **a   --  bc,bc(x-y)(x-y)            --!   (x-y)       --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t(x-y),bc,\na!-\n  "
+    }
+   ],
+   "out": {
+    "str": "\n        (x-y),bc, a!-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\t(x-y),bc,\na!-\n  "
+    },
+    {
+     "int": "20"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n        (x-y),bc,\na!-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \t(x-y),bc,\na!-\n  "
+    }
+   ],
+   "out": {
+    "str": "\n        (x-y),bc, a!-"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc(x-y)\n  --goof-ball\n   goof-ball  d_1\n bc\na\t\t-\t\naa!bc"
+    }
+   ],
+   "out": {
+    "str": "\nbc(x-y)   --goof-ball    goof-ball  d_1  bc a               -\naa!bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc(x-y)\n  --goof-ball\n   goof-ball  d_1\n bc\na\t\t-\t\naa!bc"
+    },
+    {
+     "int": "4"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nbc(x\n-y)\n--go\nof-\nball\ngoof\n-\nball\nd_1\nbc a\n-\naa!b\nc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    bc(x-y)\n  --goof-ball\n   goof-ball  d_1\n bc\na\t\t-\t\naa!bc"
+    }
+   ],
+   "out": {
+    "str": "\n    bc(x-y)   --goof-ball    goof-ball  d_1  bc a               -\naa!bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)d_1  --goof-ball--\n**d_1!bc----goof-balla,--  d_1,"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)d_1  --goof-ball-- **d_1!bc----goof-balla,--  d_1,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)d_1  --goof-ball--\n**d_1!bc----goof-balla,--  d_1,"
+    },
+    {
+     "int": "26"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n(x-y)d_1  --goof-ball--\n**d_1!bc----goof-balla,--\nd_1,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    (x-y)d_1  --goof-ball--\n**d_1!bc----goof-balla,--  d_1,"
+    }
+   ],
+   "out": {
+    "str": "\n    (x-y)d_1  --goof-ball-- **d_1!bc----goof-balla,--  d_1,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!--\t(x-y)(x-y)\n(x-y)(x-y)goof-balld_1\td_1\ta(x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n!--     (x-y)(x-y) (x-y)(x-y)goof-balld_1  d_1     a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "!--\t(x-y)(x-y)\n(x-y)(x-y)goof-balld_1\td_1\ta(x-y)"
+    },
+    {
+     "int": "24"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n!--     (x-y)(x-y)\n(x-y)(x-y)goof-balld_1\nd_1     a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    !--\t(x-y)(x-y)\n(x-y)(x-y)goof-balld_1\td_1\ta(x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n    !-- (x-y)(x-y) (x-y)(x-y)goof-balld_1  d_1     a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  bca\na!goof-ball\t\n,goof-ball,aa\t  bc  !\n  \t\n"
+    }
+   ],
+   "out": {
+    "str": "\n  bca a!goof-ball      ,goof-ball,aa     bc  !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  bca\na!goof-ball\t\n,goof-ball,aa\t  bc  !\n  \t\n"
+    },
+    {
+     "int": "20"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n  bca a!goof-ball\n,goof-ball,aa     bc\n!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n  bca\na!goof-ball\t\n,goof-ball,aa\t  bc  !\n  \t\n"
+    }
+   ],
+   "out": {
+    "str": "\n  bca a!goof-ball      ,goof-ball,aa     bc  !"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-\n  !bc!bc!,\tbcabc!\n--,\n  (x-y)\n  !goof-ballbc,,goof-ball--bc  **----\n----a(x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n-   !bc!bc!,      bcabc! --,   (x-y)   !goof-ballbc,,goof-ball--bc\n**---- ----a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-\n  !bc!bc!,\tbcabc!\n--,\n  (x-y)\n  !goof-ballbc,,goof-ball--bc  **----\n----a(x-y)"
+    },
+    {
+     "int": "25"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n-   !bc!bc!,      bcabc!\n--,   (x-y)   !goof-\nballbc,,goof-ball--bc\n**---- ----a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    -\n  !bc!bc!,\tbcabc!\n--,\n  (x-y)\n  !goof-ballbc,,goof-ball--bc  **----\n----a(x-y)"
+    }
+   ],
+   "out": {
+    "str": "\n    -   !bc!bc!,      bcabc! --,   (x-y)   !goof-ballbc,,goof-ball--bc\n**---- ----a(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  ,(x-y)\n\n  d_1,--- \t-\nbcd_1 bc,  "
+    }
+   ],
+   "out": {
+    "str": "\n  ,(x-y)    d_1,---       - bcd_1 bc,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  ,(x-y)\n\n  d_1,--- \t-\nbcd_1 bc,  "
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n  ,(x-y)\nd_1,---       -\nbcd_1 bc,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n  ,(x-y)\n\n  d_1,--- \t-\nbcd_1 bc,  "
+    }
+   ],
+   "out": {
+    "str": "\n  ,(x-y)    d_1,---       - bcd_1 bc,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  ,  d_1-d_1(x-y)\nd_1,\n  \n(x-y)\t (x-y)ad_1  --\t\n\n  \n  (x-y)-\n  -,d_1  \n  **--goof-ball --\tbc"
+    }
+   ],
+   "out": {
+    "str": "\n  ,  d_1-d_1(x-y) d_1,  (x-y)    (x-y)ad_1  --       (x-y)-   -,d_1\n**--goof-ball --      bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  ,  d_1-d_1(x-y)\nd_1,\n  \n(x-y)\t (x-y)ad_1  --\t\n\n  \n  (x-y)-\n  -,d_1  \n  **--goof-ball --\tbc"
+    },
+    {
+     "int": "7"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n  ,  d_\n1-\nd_1(x-\ny) d_1,\n(x-y)\n(x-\ny)ad_1\n--\n(x-y)-\n-,d_1\n**--\ngoof-\nball --\nbc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n  ,  d_1-d_1(x-y)\nd_1,\n  \n(x-y)\t (x-y)ad_1  --\t\n\n  \n  (x-y)-\n  -,d_1  \n  **--goof-ball --\tbc"
+    }
+   ],
+   "out": {
+    "str": "\n  ,  d_1-d_1(x-y) d_1,  (x-y)    (x-y)ad_1  --       (x-y)-   -,d_1\n**--goof-ball --      bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "   goof-ball(x-y)\n  --\n,!,bcgoof-ballbc!**bc"
+    }
+   ],
+   "out": {
+    "str": "\n   goof-ball(x-y)   -- ,!,bcgoof-ballbc!**bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "   goof-ball(x-y)\n  --\n,!,bcgoof-ballbc!**bc"
+    },
+    {
+     "int": "11"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n   goof-\nball(x-y)\n--\n,!,bcgoof-\nballbc!**bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "       goof-ball(x-y)\n  --\n,!,bcgoof-ballbc!**bc"
+    }
+   ],
+   "out": {
+    "str": "\n       goof-ball(x-y)   -- ,!,bcgoof-ballbc!**bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bcgoof-ball,--goof-ball**"
+    }
+   ],
+   "out": {
+    "str": "\nbcgoof-ball,--goof-ball**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bcgoof-ball,--goof-ball**"
+    },
+    {
+     "int": "19"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nbcgoof-ball,--goof-\nball**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    bcgoof-ball,--goof-ball**"
+    }
+   ],
+   "out": {
+    "str": "\nbcgoof-ball,--goof-ball**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "a**\n    d_1, !**--bc"
+    }
+   ],
+   "out": {
+    "str": "\na**     d_1, !**--bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "a**\n    d_1, !**--bc"
+    },
+    {
+     "int": "14"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\na**     d_1,\n!**--bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    a**\n    d_1, !**--bc"
+    }
+   ],
+   "out": {
+    "str": "\na** d_1, !**--bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " (x-y)bc--bc--!   goof-ball  bcbc--bcd_1abc**!(x-y)\n    bc\n  bc-  a\t\n  --,bc,\n   (x-y) bc\n  bcd_1**-bc\t\n  bcbc,,"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)bc--bc--!   goof-ball  bcbc--bcd_1abc**!(x-y)    bc  bc-  a\n--,bc,   (x-y) bc  bcd_1**-bc       bcbc,,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": " (x-y)bc--bc--!   goof-ball  bcbc--bcd_1abc**!(x-y)\n    bc\n  bc-  a\t\n  --,bc,\n   (x-y) bc\n  bcd_1**-bc\t\n  bcbc,,"
+    },
+    {
+     "int": "18"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n(x-y)bc--bc--!\ngoof-ball  bcbc--\nbcd_1abc**!(x-y)\nbc  bc-  a\n--,bc,   (x-y) bc\nbcd_1**-bc\nbcbc,,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "     (x-y)bc--bc--!   goof-ball  bcbc--bcd_1abc**!(x-y)\n    bc\n  bc-  a\t\n  --,bc,\n   (x-y) bc\n  bcd_1**-bc\t\n  bcbc,,"
+    }
+   ],
+   "out": {
+    "str": "\n   (x-y)bc--bc--!   goof-ball  bcbc--bcd_1abc**!(x-y)   bc bc-  a\n--,bc,  (x-y) bc bcd_1**-bc       bcbc,,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  bc----\n  \ngoof-ball  a-(x-y)\n  (x-y)d_1  ,,d_1(x-y)- (x-y)**!"
+    }
+   ],
+   "out": {
+    "str": "\n  bc----  goof-ball  a-(x-y)   (x-y)d_1  ,,d_1(x-y)- (x-y)**!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "  bc----\n  \ngoof-ball  a-(x-y)\n  (x-y)d_1  ,,d_1(x-y)- (x-y)**!"
+    },
+    {
+     "int": "17"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n  bc----  goof-\nball  a-(x-y)\n(x-y)d_1\n,,d_1(x-y)-\n(x-y)**!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "      bc----\n  \ngoof-ball  a-(x-y)\n  (x-y)d_1  ,,d_1(x-y)- (x-y)**!"
+    }
+   ],
+   "out": {
+    "str": "\n      bc----  goof-ball  a-(x-y)   (x-y)d_1  ,,d_1(x-y)- (x-y)**!"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1--agoof-ball"
+    }
+   ],
+   "out": {
+    "str": "\nd_1--agoof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1--agoof-ball"
+    },
+    {
+     "int": "21"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nd_1--agoof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    d_1--agoof-ball"
+    }
+   ],
+   "out": {
+    "str": "\nd_1--agoof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--\n\n  (x-y)**\t,\n  ----d_1!,--\n\n  **!\tbcd_1\t-\n!!**bc"
+    }
+   ],
+   "out": {
+    "str": "\n--    (x-y)**       ,   ----d_1!,--    **!   bcd_1   - !!**bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--\n\n  (x-y)**\t,\n  ----d_1!,--\n\n  **!\tbcd_1\t-\n!!**bc"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n--    (x-y)**\n,   ----d_1!,--\n**!   bcd_1   -\n!!**bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    --\n\n  (x-y)**\t,\n  ----d_1!,--\n\n  **!\tbcd_1\t-\n!!**bc"
+    }
+   ],
+   "out": {
+    "str": "\n    --    (x-y)**       ,   ----d_1!,--    **!   bcd_1   - !!**bc"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1-d_1,bc!\n--\t\ngoof-ball,d_1**"
+    }
+   ],
+   "out": {
+    "str": "\nd_1-d_1,bc! --       goof-ball,d_1**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "d_1-d_1,bc!\n--\t\ngoof-ball,d_1**"
+    },
+    {
+     "int": "23"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nd_1-d_1,bc! --\ngoof-ball,d_1**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    d_1-d_1,bc!\n--\t\ngoof-ball,d_1**"
+    }
+   ],
+   "out": {
+    "str": "\n    d_1-d_1,bc! --       goof-ball,d_1**"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc--\t(x-y)--, !a\n  !\n  bc-**a \t\t\n,goof-ball\ngoof-ballgoof-ball\n  (x-y)\t--\t"
+    }
+   ],
+   "out": {
+    "str": "\nbc--    (x-y)--, !a   !   bc-**a                 ,goof-ball goof-\nballgoof-ball   (x-y) --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "bc--\t(x-y)--, !a\n  !\n  bc-**a \t\t\n,goof-ball\ngoof-ballgoof-ball\n  (x-y)\t--\t"
+    },
+    {
+     "int": "11"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\nbc--\n(x-y)--, !a\n!   bc-**a\n,goof-ball\ngoof-\nballgoof-\nball\n(x-y) --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    bc--\t(x-y)--, !a\n  !\n  bc-**a \t\t\n,goof-ball\ngoof-ballgoof-ball\n  (x-y)\t--\t"
+    }
+   ],
+   "out": {
+    "str": "\n    bc--        (x-y)--, !a   !   bc-**a                 ,goof-ball\ngoof-ballgoof-ball   (x-y) --"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)--d_1"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)--d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "(x-y)--d_1"
+    },
+    {
+     "int": "17"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n(x-y)--d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    (x-y)--d_1"
+    }
+   ],
+   "out": {
+    "str": "\n(x-y)--d_1"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--   **d_1--,-**!aa\nd_1--goof-ball  ,--  goof-ballgoof-ball\t,\n "
+    }
+   ],
+   "out": {
+    "str": "\n--   **d_1--,-**!aa d_1--goof-ball  ,--  goof-ballgoof-ball ,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "--   **d_1--,-**!aa\nd_1--goof-ball  ,--  goof-ballgoof-ball\t,\n "
+    },
+    {
+     "int": "30"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n--   **d_1--,-**!aa d_1--goof-\nball  ,--  goof-ballgoof-ball\n,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    --   **d_1--,-**!aa\nd_1--goof-ball  ,--  goof-ballgoof-ball\t,\n "
+    }
+   ],
+   "out": {
+    "str": "\n    --   **d_1--,-**!aa d_1--goof-ball  ,--  goof-ballgoof-ball ,"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  \n   !!\t****ad_1\t\n,a\n  **\n**\ngoof-ball a-\n  a\nbc!-d_1d_1goof-ball\n  -,goof-ball  ,bc    ,goof-ball-,--"
+    }
+   ],
+   "out": {
+    "str": "\n   !!   ****ad_1         ,a   ** ** goof-ball a-   a bc!-d_1d_1goof-\nball   -,goof-ball  ,bc    ,goof-ball-,--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n  \n   !!\t****ad_1\t\n,a\n  **\n**\ngoof-ball a-\n  a\nbc!-d_1d_1goof-ball\n  -,goof-ball  ,bc    ,goof-ball-,--"
+    },
+    {
+     "int": "30"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n   !!   ****ad_1         ,a\n** ** goof-ball a-   a\nbc!-d_1d_1goof-ball   -,goof-\nball  ,bc    ,goof-ball-,--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n  \n   !!\t****ad_1\t\n,a\n  **\n**\ngoof-ball a-\n  a\nbc!-d_1d_1goof-ball\n  -,goof-ball  ,bc    ,goof-ball-,--"
+    }
+   ],
+   "out": {
+    "str": "\n   !!   ****ad_1         ,a   ** ** goof-ball a-   a bc!-d_1d_1goof-\nball   -,goof-ball  ,bc    ,goof-ball-,--"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": ""
+    },
+    {
+     "int": "7"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-\tbc!(x-y)\n     \t---!bc \n  \t\n  ****\n**,!a(x-y)--\n  goof-ballad_1  a\na-**-bcd_1\n(x-y)\n"
+    }
+   ],
+   "out": {
+    "str": "\n-       bc!(x-y)         ---!bc     **** **,!a(x-y)--   goof-ballad_1\na a-**-bcd_1 (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "-\tbc!(x-y)\n     \t---!bc \n  \t\n  ****\n**,!a(x-y)--\n  goof-ballad_1  a\na-**-bcd_1\n(x-y)\n"
+    },
+    {
+     "int": "29"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n-       bc!(x-y)\n---!bc     **** **,!a(x-y)--\ngoof-ballad_1  a a-**-bcd_1\n(x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    -\tbc!(x-y)\n     \t---!bc \n  \t\n  ****\n**,!a(x-y)--\n  goof-ballad_1  a\na-**-bcd_1\n(x-y)\n"
+    }
+   ],
+   "out": {
+    "str": "\n    -   bc!(x-y)         ---!bc     **** **,!a(x-y)--   goof-ballad_1\na a-**-bcd_1 (x-y)"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n\n--\n  bca****!**\t\t\ngoof-ball\t\t\t!(x-y)goof-ballgoof-ball\t-a,(x-y)\n\n  -bc! -bc\n   (x-y)bcd_1-  aa  a---!goof-ball    "
+    }
+   ],
+   "out": {
+    "str": "\n--   bca****!**             goof-ball\n!(x-y)goof-ballgoof-ball        -a,(x-y)    -bc! -bc    (x-y)bcd_1-\naa  a---!goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "\n\n--\n  bca****!**\t\t\ngoof-ball\t\t\t!(x-y)goof-ballgoof-ball\t-a,(x-y)\n\n  -bc! -bc\n   (x-y)bcd_1-  aa  a---!goof-ball    "
+    },
+    {
+     "int": "6"
+    }
+   ],
+   "params": {
+    "kw": [
+     "w"
+    ]
+   },
+   "out": {
+    "str": "\n--   b\nca****\n!**\ngoof-\nball\n!(x-\ny)goof\n-ballg\noof-\nball\n-a,(x-\ny)\n-bc!\n-bc\n(x-\ny)bcd_\n1-  aa\na---\n!goof-\nball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "str": "    \n\n--\n  bca****!**\t\t\ngoof-ball\t\t\t!(x-y)goof-ballgoof-ball\t-a,(x-y)\n\n  -bc! -bc\n   (x-y)bcd_1-  aa  a---!goof-ball    "
+    }
+   ],
+   "out": {
+    "str": "\n--   bca****!**             goof-ball\n!(x-y)goof-ballgoof-ball        -a,(x-y)    -bc! -bc    (x-y)bcd_1-\naa  a---!goof-ball"
+   }
+  },
+  {
+   "op": "sympy.utilities.misc.filldedent",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Symbol('y')))"
+    }
+   ],
+   "out": {
+    "str": "\nx**2 - y"
+   }
+  },
+  {
    "op": "sympy.logic.inference.satisfiable",
    "args": [
     {

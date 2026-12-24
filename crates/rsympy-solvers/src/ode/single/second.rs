@@ -1,6 +1,6 @@
 //! The solvers of second order equations by special functions.
 
-use rsympy_core::error::{ErrorKind, not_ported, raise};
+use rsympy_core::error::{ErrorKind, raise};
 use rsympy_core::expr::Expr;
 use rsympy_core::functions::misc::cbrt;
 use rsympy_core::s;
@@ -159,9 +159,9 @@ impl Solver {
         let mut cs = self.ode_problem.get_numbered_constants(2);
         let (c2, c1) = (cs.remove(1), cs.remove(0));
         // Rational(1-c4, 2)
-        let power = &one - &c4;
+        let mut power = &one - &c4;
         if power.is_Float() {
-            not_ported("2nd_linear_bessel: Rational() of a Float");
+            power = rsympy_core::numbers::float_to_rational(&power);
         }
         if !power.is_Rational() {
             raise(ErrorKind::TypeError, format!("invalid input: {power}"));

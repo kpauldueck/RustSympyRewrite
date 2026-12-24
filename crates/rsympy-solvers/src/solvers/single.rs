@@ -49,7 +49,7 @@ pub(crate) fn poly(e: &Expr, gens: &[Expr], args: PolyArgs) -> Poly {
     match Poly::new(e, gens, args) {
         Ok(p) => p,
         Err(PolyError::Polynomial(msg)) => raise(PolynomialError, msg),
-        Err(PolyError::GeneratorsNeeded) => not_ported("GeneratorsNeeded, raised"),
+        Err(PolyError::GeneratorsNeeded) => raise(ErrorKind::GeneratorsNeeded, ""),
     }
 }
 
@@ -212,7 +212,7 @@ fn solve_single(f: &Expr, symbol: &Expr, mut flags: Flags) -> Vec<Sol> {
                     match Poly::new(&f_num, &[spart], PolyArgs::default()) {
                         Ok(q) => p = Some(q),
                         Err(PolyError::Polynomial(_)) => {}
-                        Err(PolyError::GeneratorsNeeded) => not_ported("GeneratorsNeeded, raised"),
+                        Err(PolyError::GeneratorsNeeded) => raise(ErrorKind::GeneratorsNeeded, ""),
                     }
                 }
             }

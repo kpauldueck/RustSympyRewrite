@@ -236,6 +236,15 @@ NSOLVE = [f"{f}, {v}" for f, vs in FUNCTIONS for v in vs] + [
     "[x**2 + 2, y**2 + 2], [x, y], [I, I], dict=True",
     "[x + y, x - y], [x, y], [1], dict=True", "[x + y], [x, y], [1, 2], dict=True",
     "[x + y, 2*x + 2*y - 1], [x, y], [1, 2], dict=True",
+] + [
+    f"{f}, {v}, solver='{s}'"
+    for f, v in [("sin(x)", 3), ("x**2 - 2", 1), ("exp(x) - 3", "0.5"), ("x**3 - 2*x - 5", 2),
+                 ("(x - 1)**2", 3), ("(x - 1)**3*(x + 2)", "1.5"), ("x**2 + 2", "1 + I"),
+                 ("x**2 + 1", 1), ("1/x", 1), ("cos(x) - x", 1), ("x", 0), ("x**2", 1)]
+    for s in ("newton", "mnewton", "halley", "anewton")] + [
+    "x**2 - 2, x, (1, 2), solver='newton'", "x**2 - 2, x, 1, solver='halley', prec=40",
+    "x**2 - 2, x, 1, solver='mnewton', maxsteps=2", "x**2 - 2, x, 0, solver='newton'",
+    "x**2 - 2, x, 0, solver='anewton'",
 ]
 
 
