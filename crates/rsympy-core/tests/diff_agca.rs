@@ -176,14 +176,14 @@ fn run<T>(f: impl FnOnce() -> T) -> Result<T, SympyError> {
 
 #[test]
 fn agca() {
-    replay("core_agca.json", "RSYMPY_AGCA", 38);
+    replay("core_agca.json", "RSYMPY_AGCA", 32);
 }
 
 /// Algebraic numbers and fields, Galois groups, endomorphisms of modules and
 /// polynomial matrices: `oracle/gen_diff_algnum.py`.
 #[test]
 fn algnum() {
-    replay("core_algnum.json", "RSYMPY_ALGNUM", 102);
+    replay("core_algnum.json", "RSYMPY_ALGNUM", 54);
 }
 
 /// Replays `oracle/diff/<file>`, or the file that `variable` names. Exactly

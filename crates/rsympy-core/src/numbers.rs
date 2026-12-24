@@ -1277,9 +1277,12 @@ fn integer_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         return Some(pow(&rational_new(Int::ONE, p.clone(), Some(Int::ONE)), &ne));
     }
     let (ep, eq) = (expt.p(), expt.q());
-    let eq_u = eq.as_u64().unwrap_or_else(|| not_ported("huge root"));
-    let (x, exact) = rsympy_ntheory::integer_nthroot(&p.abs(), eq_u)
-        .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string()));
+    let (x, exact) = match eq.as_u64() {
+        Some(q) => rsympy_ntheory::integer_nthroot(&p.abs(), q)
+            .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string())),
+        // (more than the bits of any integer)
+        None => (Int::ONE, p.abs().is_one()),
+    };
     if exact {
         let k = ep
             .abs()

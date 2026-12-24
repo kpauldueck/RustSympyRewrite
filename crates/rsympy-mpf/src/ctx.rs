@@ -1298,7 +1298,7 @@ impl Mag {
 /// `ctx._mpf_mag(x)`.
 fn mpf_mag(x: &Mpf) -> Mag {
     if !x.man.is_zero() {
-        return Mag::Finite(x.e() + x.bc);
+        return Mag::Finite(x.mag());
     }
     if *x == FZERO {
         return Mag::NegInf;
@@ -1337,7 +1337,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
         Value::Mpf(v) => (v, None),
         Value::Mpc((re, im)) => {
             let im_dist = if !im.man.is_zero() {
-                Some(im.e() + im.bc)
+                Some(im.mag())
             } else if *im == FZERO {
                 None
             } else {
@@ -1346,7 +1346,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
             (re, im_dist)
         }
     };
-    let mag = re.e() + re.bc;
+    let mag = re.mag();
     let (n, re_dist);
     // |x| < 0.5
     if mag < 0 {
@@ -1354,11 +1354,11 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
         re_dist = Some(mag);
     } else if !re.man.is_zero() {
         let mut man = re.man.clone();
-        let exp = re.e();
+        let exp = re.near_e();
         let mut nn;
         // exact integer
         if exp >= 0 {
-            nn = &man << exp as u64;
+            nn = &man << check_shift(exp);
             re_dist = None;
         }
         // exact half-integer

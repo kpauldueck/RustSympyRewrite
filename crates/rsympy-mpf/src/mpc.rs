@@ -364,8 +364,8 @@ pub fn mpc_pow_int(z: &Mpc, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     if n.is_negative() {
         return mpc_reciprocal(&mpc_pow_int(z, &-n, prec + 4, ROUND_FAST)?, prec, rnd);
     }
-    let (mut aman, mut aexp, abc) = (a.man.clone(), a.e(), a.bc);
-    let (mut bman, mut bexp, bbc) = (b.man.clone(), b.e(), b.bc);
+    let (mut aman, mut aexp, abc) = (a.man.clone(), a.near_e(), a.bc);
+    let (mut bman, mut bexp, bbc) = (b.man.clone(), b.near_e(), b.bc);
     if a.sign == 1 {
         aman = -aman;
     }
@@ -384,15 +384,7 @@ pub fn mpc_pow_int(z: &Mpc, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
             bexp = aexp;
         }
         let (re, im) = complex_int_pow(&aman, &bman, n);
-        // int(n*aexp): only a zero mantissa (from inf/nan parts) can come
-        // with an n too large for the exponent to fit in i64.
-        let scaled = |man: &Int, e: i64| {
-            if man.is_zero() {
-                return FZERO;
-            }
-            let e = (n * &Int::from(e)).as_i64().expect("exponent fits in i64");
-            from_man_exp(man, e, prec, rnd)
-        };
+        let scaled = |man: &Int, e: i64| from_man_exp(man, n * &Int::from(e), prec, rnd);
         return Ok((scaled(&re, aexp), scaled(&im, bexp)));
     }
     let l = mpc_log(z, prec + 10, ROUND_FAST);

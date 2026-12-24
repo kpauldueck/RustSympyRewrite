@@ -237,7 +237,7 @@
   ],
   "core/tests/test_arit.py": [
     99,
-    4993
+    4994
   ],
   "core/tests/test_assumptions.py": [
     77,
@@ -281,7 +281,7 @@
   ],
   "core/tests/test_evalf.py": [
     57,
-    2211
+    2215
   ],
   "core/tests/test_expand.py": [
     16,
@@ -1756,8 +1756,8 @@
     106
   ],
   "printing/tests/test_latex.py": [
-    157,
-    3536
+    158,
+    3537
   ],
   "printing/tests/test_maple.py": [
     34,
@@ -2068,8 +2068,8 @@
     215
   ],
   "stats/tests/test_continuous_rv.py": [
-    84,
-    5474
+    85,
+    5524
   ],
   "stats/tests/test_discrete_rv.py": [
     17,
@@ -2104,8 +2104,8 @@
     416
   ],
   "stats/tests/test_stochastic_process.py": [
-    6,
-    1801
+    7,
+    1807
   ],
   "stats/tests/test_symbolic_multivariate.py": [
     3,
@@ -2117,7 +2117,7 @@
   ],
   "strategies/branch/tests/test_core.py": [
     9,
-    37
+    38
   ],
   "strategies/branch/tests/test_tools.py": [
     2,
@@ -2129,7 +2129,7 @@
   ],
   "strategies/tests/test_core.py": [
     9,
-    33
+    34
   ],
   "strategies/tests/test_rl.py": [
     9,
@@ -2305,7 +2305,7 @@
   ],
   "vector/tests/test_coordsysrect.py": [
     11,
-    737
+    743
   ],
   "vector/tests/test_dyadic.py": [
     2,
@@ -2340,7 +2340,7 @@
     92
   ],
   "vector/tests/test_vector.py": [
-    15,
-    432
+    16,
+    434
   ]
 }
