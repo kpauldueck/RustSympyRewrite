@@ -104,6 +104,14 @@ pub fn trigsimp_with(expr: &Expr, options: &TrigsimpOptions) -> Expr {
         let sides = expr.args().iter().map(|a| trigsimp_with(a, &options));
         return expr.func(sides.collect());
     }
+    if let Some(m) = expr.as_mat() {
+        // MatrixBase._eval_trigsimp(**opts)
+        let options = TrigsimpOptions {
+            inverse: false,
+            ..options.clone()
+        };
+        return m.applyfunc(&mut |a| trigsimp_with(a, &options)).to_expr();
+    }
 
     if expr.is_a(Tag::Vector) || expr.is_a(Tag::Dyadic) {
         // BasisDependent.trigsimp(**opts)

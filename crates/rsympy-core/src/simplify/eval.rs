@@ -54,6 +54,14 @@ pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
                 simplify_with(&expr, opts)
             }
         }
+        "MatrixBase" => {
+            let m = e.as_mat().expect("a matrix");
+            m.applyfunc(&mut |x| simplify_with(x, opts)).to_expr()
+        }
+        "MatrixExpr" if !e.is_Atom() => {
+            e.func(e.args().iter().map(|x| simplify_with(x, opts)).collect())
+        }
+        "MatrixExpr" | "MatrixSymbol" => e.clone(),
         "BesselBase" => besselsimp(e),
         "hyper" => stages::hyperexpand(e),
         _ => head_of(e).eval_simplify(e, opts),
