@@ -592,6 +592,7 @@ pub(super) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)

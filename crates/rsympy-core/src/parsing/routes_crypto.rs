@@ -23,11 +23,12 @@ fn int(o: &Obj) -> Int {
     }
 }
 
-/// The items of a list or tuple.
+/// The items of a list, a tuple or a generator.
 fn items(o: &Obj) -> Vec<Obj> {
     match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
+        Obj::Iter(_) => super::dispatch::iterate(o),
         _ => not_ported(format!("cryptography with a {}", type_name(o))),
     }
 }

@@ -224,13 +224,14 @@ pub(super) fn array_form(p: &Obj) -> Vec<usize> {
     {
         return p.to_vec();
     }
-    let is_list = matches!(p, Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))
+    let is_list = matches!(p, Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Iter(_))
         || matches!(p, Obj::Expr(e) if e.is_cls(C::Tuple));
     if !is_list {
         not_ported(format!("a permutation that is a {}", type_name(p)));
     }
     let items = iterate(p);
     if items.iter().any(is_iterable) {
+        let p = &Obj::list(items);
         let path = "sympy.combinatorics.permutations.Permutation";
         let class = crate::parsing::dispatch::object(path, true);
         let p = crate::parsing::dispatch::call(&class, vec![p.clone()], vec![]);
@@ -386,31 +387,7 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         }
         "transpose" | "adjoint" | "conjugate" => {
             none(&mut args);
-            let mut a = a;
-            if name != "conjugate" {
-                if a.rank() != 2 {
-                    raise(ErrorKind::ValueError, "array rank not 2");
-                }
-                a = array(&arrayop::permutedims(&a.into_obj(), &[1, 0]));
-            }
-            if name != "transpose" {
-                if mutable {
-                    raise(
-                        ErrorKind::AttributeError,
-                        format!("'{}' object has no attribute 'func'", a.class().name()),
-                    );
-                }
-                let items = a
-                    .flat()
-                    .iter()
-                    .map(|x| match x {
-                        Obj::Int(_) => x.clone(),
-                        x => dispatch::method(x, "conjugate", vec![], vec![]),
-                    })
-                    .collect();
-                a = NDimArray::from_list(a.class(), items, a.shape().to_vec());
-            }
-            a.into_obj()
+            conjugated(a, name).into_obj()
         }
         "_get_tuple_index" => {
             let [i] = args.bind(["integer_index"], 1);
@@ -420,6 +397,41 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         _ if mutable => not_ported(format!("the method {name} of a {}", a.class().name())),
         _ => return Err(args),
     })
+}
+
+/// `a.transpose()`, `a.conjugate()` or `a.adjoint()`.
+fn conjugated(mut a: NDimArray, name: &str) -> NDimArray {
+    if name != "conjugate" {
+        if a.rank() != 2 {
+            raise(ErrorKind::ValueError, "array rank not 2");
+        }
+        a = array(&arrayop::permutedims(&a.into_obj(), &[1, 0]));
+    }
+    if name != "transpose" {
+        if a.class().mutable {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'func'", a.class().name()),
+            );
+        }
+        let items = a
+            .flat()
+            .iter()
+            .map(|x| match x {
+                Obj::Int(_) => x.clone(),
+                x => dispatch::method(x, "conjugate", vec![], vec![]),
+            })
+            .collect();
+        a = NDimArray::from_list(a.class(), items, a.shape().to_vec());
+    }
+    a
+}
+
+/// What `transpose(e)`, `conjugate(e)` and `adjoint(e)` find in an array `e`:
+/// its `_eval_transpose()`, ...
+pub(crate) fn eval_conjugated(e: &Expr, name: &str) -> Expr {
+    let a = NDimArray::of_expr(e).expect("an array");
+    conjugated(a, name).to_expr()
 }
 
 /// `a.tomatrix()`.

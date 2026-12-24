@@ -1641,11 +1641,11 @@ impl Parser<'_> {
         }
     }
 
-    /// `ImmutableDenseNDimArray((item, ...), (length, ...))`.
+    /// `ImmutableDenseNDimArray((item, ...), (length, ...))`, or
+    /// `ImmutableSparseNDimArray({place: item, ...}, (length, ...))`.
     fn array(&self, class: Class, args: Vec<Arg>) -> NDimArray {
         let mut args = args.into_iter().map(|a| a.val);
-        let (Some(Val::Tuple(items)), Some(Val::Tuple(shape)), None) =
-            (args.next(), args.next(), args.next())
+        let (Some(items), Some(Val::Tuple(shape)), None) = (args.next(), args.next(), args.next())
         else {
             self.fail("(items), (shape)");
         };
@@ -1654,7 +1654,11 @@ impl Parser<'_> {
             Val::Int(i) => Obj::Int(i),
             _ => not_ported("this Python object as an item of an array"),
         };
-        let items = Obj::list(items.into_iter().map(obj).collect());
+        let items = match items {
+            Val::Tuple(items) => Obj::list(items.into_iter().map(obj).collect()),
+            Val::Obj(dict @ Obj::Dict(_)) => dict,
+            _ => self.fail("the items of an array"),
+        };
         let shape = Obj::tuple(shape.into_iter().map(obj).collect());
         NDimArray::new(class, Some(&items), Some(&shape))
     }
@@ -2155,18 +2159,39 @@ pub fn parse_array(text: &str) -> NDimArray {
     p.array(class, args)
 }
 
-/// The text of an array: `MutableDenseNDimArray((1, Symbol('x'), ), (2,))`.
+/// A sparse array with more places than this is written by the ones it holds
+/// (`LARGE_ARRAY` of `oracle/suite/codec.py`).
+const LARGE_ARRAY: i64 = 10_000;
+
+/// The text of an array: `MutableDenseNDimArray((1, Symbol('x'), ), (2,))`,
+/// or of a large sparse one: `MutableSparseNDimArray({5: 1}, (100000,))`.
 pub fn encode_array(a: &NDimArray) -> String {
-    let mut out = format!("{}((", a.class().name());
-    for o in a.values() {
-        match o {
-            Obj::Expr(e) => write_expr(&mut out, &e),
-            Obj::Int(i) => out.push_str(&i.to_string()),
-            o => not_ported(format!("the item {o:?} of an array")),
+    let item = |out: &mut String, o: &Obj| match o {
+        Obj::Expr(e) => write_expr(out, e),
+        Obj::Int(i) => out.push_str(&i.to_string()),
+        o => not_ported(format!("the item {o:?} of an array")),
+    };
+    let mut out = format!("{}(", a.class().name());
+    match a.sparse_items().filter(|_| a.len() > LARGE_ARRAY) {
+        Some(held) => {
+            out.push('{');
+            for (n, (i, o)) in held.iter().enumerate() {
+                out.push_str(if n > 0 { ", " } else { "" });
+                out.push_str(&format!("{i}: "));
+                item(&mut out, o);
+            }
+            out.push('}');
         }
-        out.push_str(", ");
+        None => {
+            out.push('(');
+            for o in a.values() {
+                item(&mut out, &o);
+                out.push_str(", ");
+            }
+            out.push(')');
+        }
     }
-    out.push_str("), ");
+    out.push_str(", ");
     out.push_str(&crate::tensor::array::tuple_text(&a.dims()));
     out.push(')');
     out
