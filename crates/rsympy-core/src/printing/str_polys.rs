@@ -413,23 +413,15 @@ impl PrettyPrinter {
             .iter()
             .map(|a| Item::P(self.print_Add(a, Some(&order))))
             .collect();
-        let brackets = Seq {
-            left: "[",
-            right: "]",
-            ..SEQ
-        };
-        let mut args = vec![Item::P(self.print_seq(exprs, &brackets))];
+        let exprs = self.print_seq(exprs, &SEQ);
+        let mut args = vec![Item::P(exprs.brackets(self.sym, "[", "]", false))];
         args.extend(g.opt.gens.iter().map(Item::E));
         args.push(Item::P(
             Pict::from("domain=").right(self.pretty_domain(g.opt.dom())),
         ));
         args.push(Item::P(Pict::from(format!("order={order}"))));
-        let parens = Seq {
-            left: "(",
-            right: ")",
-            ..SEQ
-        };
-        self.print_seq(args, &parens).left("GroebnerBasis")
+        let args = self.print_seq(args, &SEQ).parens(self.sym);
+        args.left("GroebnerBasis")
     }
 
     fn pretty_domain(&self, k: &Dom) -> Pict {
