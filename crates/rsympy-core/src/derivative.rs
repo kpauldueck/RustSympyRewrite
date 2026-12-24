@@ -820,6 +820,15 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "FormalPowerSeries" | "FiniteFormalPowerSeries" => {
             Some(crate::series::formal::eval_derivative(e, v))
         }
+        // (`Poly._eval_derivative` is `Poly.diff`)
+        "Poly" => {
+            let p = crate::polys::poly::Poly::of(e).expect("a Poly");
+            let at = p.gens.iter().position(|g| g == v);
+            let at = at.unwrap_or_else(|| {
+                crate::polys::polyutils::polynomial_error("a valid generator expected")
+            });
+            Some(p.diff(&[(at, 1)]).expr())
+        }
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
     }

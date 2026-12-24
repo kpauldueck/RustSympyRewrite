@@ -154,7 +154,7 @@ fn key(o: &Obj, m: &Obj) -> Obj {
                     key(o, &Obj::tuple(list().split_off(1)))
                 }
                 Obj::None => type_error("'NoneType' object is not callable"),
-                _ => not_ported("a ProductOrder with this callable"),
+                l => key(o, &eval::call(l, vec![m.clone()], vec![])),
             };
             Obj::tuple(pairs(&what).iter().map(part).collect())
         }

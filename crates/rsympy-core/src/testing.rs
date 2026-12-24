@@ -41,12 +41,12 @@ use crate::parsing::{
 };
 use crate::plotting::{array, numeric};
 use crate::polys::algebraicnumber;
-use crate::polys::options::Options;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
+pub(crate) use polys::encode_puiseux;
 pub(crate) use polys::{anp_text, dmf_text};
 pub use polys::{
     domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
@@ -673,6 +673,14 @@ impl Parser<'_> {
                                 o => Val::Obj(o),
                             };
                         }
+                        // `mpmath.matrix(rows)`
+                        "mpmatrix_" => {
+                            self.expect(b'(');
+                            let rows = self.value();
+                            let rows = self.object(rows);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Inst(Inst::new(objects::MPMATRIX, rows, vec![])));
+                        }
                         "Array_" => {
                             self.expect(b'(');
                             let typecode = Obj::str(&self.string());
@@ -1187,21 +1195,6 @@ impl Parser<'_> {
                     }
                     made
                 }
-                Obj::Inst(i) if i.path() == objects::OPTIONS => {
-                    let Obj::Dict(d) = i.base() else {
-                        unreachable!("a dict")
-                    };
-                    let items: Vec<(String, Obj)> = (d.borrow().iter())
-                        .map(|(k, v)| match k {
-                            Obj::Str(k) => (k.to_string(), v.clone()),
-                            _ => unreachable!("the names of options"),
-                        })
-                        .collect();
-                    let made = Options::from_items(&items);
-                    let made = Obj::Options(Rc::new(made));
-                    instance::set_decoded(n, made.clone());
-                    made
-                }
                 Obj::Inst(i) if crate::parsing::numberfields::is_class(i.path()) => {
                     let made = crate::parsing::numberfields::from_instance(&i);
                     if known.is_none() {
@@ -1551,6 +1544,8 @@ impl Parser<'_> {
             .into_iter()
             .map(|v| match v {
                 Val::Expr(e) => e,
+                Val::Obj(o) => pyrun::nodes::node(&o)
+                    .unwrap_or_else(|| not_ported("a matrix entry that is no SymPy object")),
                 _ => not_ported("a matrix entry that is no SymPy object"),
             })
             .collect();

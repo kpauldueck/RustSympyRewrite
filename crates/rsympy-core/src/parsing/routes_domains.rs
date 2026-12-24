@@ -163,6 +163,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         | "sympy.polys.domains.pythonfinitefield.PythonFiniteField" => {
             let [m, symmetric] = args.bind(["mod", "symmetric"], 1);
             let m = m.expect("required");
+            if let Obj::Float(x) = m {
+                if x <= 0.0 {
+                    raise(ErrorKind::ValueError, "modulus must be a positive integer");
+                }
+                // (`index(mod)` in ModularIntegerFactory, or `ZZ.convert`)
+                raise(ErrorKind::ValueError, "modulus must be an integer");
+            }
             let Some(n) = index(&m) else {
                 not_ported("a modulus that is no integer")
             };
@@ -599,8 +606,18 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 };
                 return Obj::Bool(ops::le(&(diff / larger), &eps).truthy());
             }
-            if given(tol).is_some() || k.is_rr() || k.is_cc() {
+            if let Some(tol) = given(tol) {
+                let tol = sympify_expr(&tol);
+                if (k.is_rr() || k.is_cc()) && ops::ge(&tol, &sympify_expr(&int(0))).truthy() {
+                    let (a, b) = (own(k, &a), own(k, &b));
+                    if a == b {
+                        return Obj::Bool(true);
+                    }
+                }
                 not_ported("almosteq with a tolerance");
+            }
+            if k.is_rr() || k.is_cc() {
+                not_ported("almosteq of two different numbers");
             }
             return Obj::Bool(super::eval::py_eq(&a, &b));
         }

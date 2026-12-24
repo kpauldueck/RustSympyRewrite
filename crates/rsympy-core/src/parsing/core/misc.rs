@@ -501,7 +501,3 @@ pub(super) fn order(_op: CmpOp, _a: &Obj, _b: &Obj) -> Option<Obj> {
 pub(super) fn binop(_op: Kind, _a: &Obj, _b: &Obj) -> Option<Obj> {
     None
 }
-
-pub(super) fn iterate(_o: &Obj) -> Option<Vec<Obj>> {
-    None
-}

@@ -95,6 +95,16 @@ impl Parser<'_> {
         self.pos = start;
         let o = match name.as_str() {
             "PolyRing_" => Obj::Ring(self.ring("PolyRing_")),
+            "PuiseuxRing_" => {
+                self.ident();
+                self.expect(b'(');
+                let symbols = self.tuple_of(Self::expr);
+                self.expect(b',');
+                let dom = self.domain();
+                self.expect(b')');
+                let r = PolyRing::new(wrap_all(&symbols), dom, Order::Lex);
+                crate::parsing::core::puiseux::ring_obj(&r)
+            }
             "FracField_" => Obj::Field(self.ring("FracField_")),
             "DMP_" => {
                 self.ident();
@@ -499,6 +509,16 @@ fn write_ring(out: &mut String, name: &str, r: &PolyRing) {
     out.push_str(", ");
     write_domain(out, &r.domain);
     let _ = write!(out, ", 'sympy.{}')", r.order.name());
+}
+
+/// `PuiseuxRing_(symbols, domain)`.
+pub(crate) fn encode_puiseux(r: &PolyRing) -> String {
+    let mut out = "PuiseuxRing_(".to_string();
+    write_symbols(&mut out, r);
+    out.push_str(", ");
+    write_domain(&mut out, &r.domain);
+    out.push(')');
+    out
 }
 
 fn write_domain(out: &mut String, k: &Dom) {
