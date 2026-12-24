@@ -19,6 +19,7 @@ pub mod domain;
 pub mod el;
 pub mod error;
 pub mod euclidtools;
+pub mod extension;
 pub mod factortools;
 pub mod fglmtools;
 pub mod fields;
@@ -33,6 +34,7 @@ pub mod sqfreetools;
 
 pub use domain::{Dom, ExBin, ExOps, Sign};
 pub use el::{Dmp, Dup, El, Obj, Outer};
+pub use extension::ExtField;
 pub use fields::FracElem;
 pub use monomials::Monom;
 pub use orderings::Order;
