@@ -12,7 +12,7 @@ use rsympy_num::{Int, PyDict};
 
 use crate::add::add;
 use crate::basic::Pattern;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, Rounds, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::functions::{HintValue, Hints, eval_expand_of};
@@ -146,7 +146,9 @@ impl Expr {
             }
         }
 
+        let mut rounds = Rounds::default();
         loop {
+            rounds.next();
             let was = expr.clone();
             for hint in ["multinomial", "mul", "log"] {
                 if hints.is_set(hint) {

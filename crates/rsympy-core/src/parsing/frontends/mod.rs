@@ -2,6 +2,7 @@
 
 pub(crate) mod ast_parser;
 mod generated_mathematica;
+pub mod lark;
 pub(crate) mod mathematica;
 pub(crate) mod maxima;
 pub(crate) mod pattern;
