@@ -673,7 +673,21 @@ pub(crate) fn call_optim(o: &Obj, mut args: Args) -> Option<Obj> {
         return None;
     }
     let [e] = args.bind(["expr"], 1);
-    let e = sympify_expr(&e.expect("required"));
+    let e = e.expect("required");
+    // (functions and classes that `replace` takes itself)
+    if let Obj::Inst(i) = o
+        && i.is(REPLACE_OPTIM)
+        && replace_optim(i).is_none()
+    {
+        let given = vec![i.get("query"), i.get("value")];
+        return Some(crate::parsing::dispatch::method(
+            &e,
+            "replace",
+            given,
+            vec![],
+        ));
+    }
+    let e = sympify_expr(&e);
     let all = optims(o);
     Some(Obj::Expr(all.iter().fold(e, |e, optim| optim.apply(&e))))
 }

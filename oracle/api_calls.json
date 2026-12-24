@@ -1068,9 +1068,16 @@
 "sympy.categories.diagram_drawing.DiagramGrid.width": [
 "class sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.diagram_drawing.DiagramGrid as DiagramGrid\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nDiagramGrid(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')])).width"
 ],
-"sympy.categories.diagram_drawing.XypicDiagramDrawer": [],
-"sympy.categories.diagram_drawing.XypicDiagramDrawer.draw": [],
-"sympy.categories.diagram_drawing.xypic_draw_diagram": [],
+"sympy.categories.diagram_drawing.XypicDiagramDrawer": [
+"class sympy.categories.diagram_drawing.XypicDiagramDrawer as XypicDiagramDrawer\nclass sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nclass sympy.categories.diagram_drawing.DiagramGrid as DiagramGrid\nXypicDiagramDrawer().draw(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')]), DiagramGrid(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')])))"
+],
+"sympy.categories.diagram_drawing.XypicDiagramDrawer.draw": [
+"class sympy.categories.diagram_drawing.XypicDiagramDrawer as XypicDiagramDrawer\nclass sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nclass sympy.categories.diagram_drawing.DiagramGrid as DiagramGrid\nXypicDiagramDrawer().draw(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')]), DiagramGrid(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')])), diagram_format='@+1cm')"
+],
+"sympy.categories.diagram_drawing.xypic_draw_diagram": [
+"function sympy.categories.diagram_drawing.xypic_draw_diagram as xypic_draw_diagram\nclass sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nxypic_draw_diagram(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')]))",
+"function sympy.categories.diagram_drawing.xypic_draw_diagram as xypic_draw_diagram\nclass sympy.categories.baseclasses.Diagram as Diagram\nclass sympy.categories.baseclasses.NamedMorphism as NamedMorphism\nclass sympy.categories.baseclasses.Object as Object\nxypic_draw_diagram(Diagram([NamedMorphism(Object('A'), Object('B'), 'f'), NamedMorphism(Object('B'), Object('C'), 'g')]), diagram_format='@R=1cm')"
+],
 "sympy.codegen.abstract_nodes.List": [
 "class sympy.codegen.abstract_nodes.List as List\nList()"
 ],
@@ -1113,7 +1120,9 @@
 "class sympy.codegen.ast.Assignment as Assignment\nAssignment(Symbol('x'), Symbol('y'))",
 "class sympy.codegen.ast.Assignment as Assignment\nint 0 as int_0\nAssignment(Symbol('x'), int_0)"
 ],
-"sympy.codegen.ast.AssignmentBase": [],
+"sympy.codegen.ast.AssignmentBase": [
+"class sympy.codegen.ast.Assignment as Assignment\nint 1 as int_1\nAssignment(x, y + int_1)"
+],
 "sympy.codegen.ast.AssignmentBase.lhs": [
 "class sympy.codegen.ast.Assignment as Assignment\n(Assignment(Symbol('x'), Symbol('y'))).lhs",
 "function sympy.codegen.ast.aug_assign as aug_assign\n(aug_assign(Symbol('x'), '+', Symbol('y'))).lhs"
@@ -1126,7 +1135,10 @@
 "class sympy.codegen.ast.Attribute as Attribute\nAttribute('volatile')",
 "class sympy.codegen.ast.Attribute as Attribute\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nAttribute('foo', [int_1, int_2, int_3])"
 ],
-"sympy.codegen.ast.AugmentedAssignment": [],
+"sympy.codegen.ast.AugmentedAssignment": [
+"class sympy.codegen.ast.AddAugmentedAssignment as AddAugmentedAssignment\nint 1 as int_1\nAddAugmentedAssignment(x, y + int_1)",
+"function sympy.codegen.ast.aug_assign as aug_assign\naug_assign(x, '*', y)"
+],
 "sympy.codegen.ast.AugmentedAssignment.op": [
 "function sympy.codegen.ast.aug_assign as aug_assign\n(aug_assign(Symbol('x'), '+', Symbol('y'))).op"
 ],
@@ -1159,7 +1171,9 @@
 "class sympy.codegen.ast.ComplexBaseType as ComplexBaseType\nclass sympy.codegen.ast.String as String\nint 2 as int_2\n(ComplexBaseType(String('foo'))).cast_nocheck(int_2)",
 "class sympy.codegen.ast.ComplexBaseType as ComplexBaseType\nclass sympy.codegen.ast.String as String\nint 7 as int_7\n(ComplexBaseType(String('foo'))).cast_nocheck(int_7)"
 ],
-"sympy.codegen.ast.ComplexType": [],
+"sympy.codegen.ast.ComplexType": [
+"class sympy.codegen.ast.ComplexType as ComplexType\nint 64 as int_64\nint 23 as int_23\nint 8 as int_8\nComplexType('complex64', int_64, nmant=int_23, nexp=int_8)"
+],
 "sympy.codegen.ast.ContinueToken": [
 "class sympy.codegen.ast.ContinueToken as ContinueToken\nContinueToken()"
 ],
@@ -1212,11 +1226,24 @@
 "class sympy.codegen.ast.For as For\nfunction sympy.codegen.ast.aug_assign as aug_assign\nint 10 as int_10\nFor(Symbol('i'), Range(int_10), [aug_assign(Symbol('x'), '+', Symbol('i') * Symbol('j') * Symbol('k'))])",
 "class sympy.codegen.ast.For as For\nfunction sympy.codegen.ast.aug_assign as aug_assign\nint 7 as int_7\nint 10 as int_10\nFor(Symbol('j'), Range(int_7), [For(Symbol('i'), Range(int_10), [aug_assign(Symbol('x'), '+', Symbol('i') * Symbol('j') * Symbol('k'))])])"
 ],
-"sympy.codegen.ast.FunctionCall": [],
-"sympy.codegen.ast.FunctionDefinition": [],
-"sympy.codegen.ast.FunctionDefinition.from_FunctionPrototype": [],
-"sympy.codegen.ast.FunctionPrototype": [],
-"sympy.codegen.ast.FunctionPrototype.from_FunctionDefinition": [],
+"sympy.codegen.ast.FunctionCall": [
+"class sympy.codegen.ast.FunctionCall as FunctionCall\nint 3 as int_3\nFunctionCall('pwer', [x, int_3])",
+"class sympy.codegen.ast.FunctionCall as FunctionCall\nint 3 as int_3\nFunctionCall('pwer', [x, int_3]).function_args"
+],
+"sympy.codegen.ast.FunctionDefinition": [
+"class sympy.codegen.ast.FunctionDefinition as FunctionDefinition\nclass sympy.codegen.ast.FloatBaseType as FloatBaseType\nclass sympy.codegen.ast.Variable as Variable\nclass sympy.codegen.ast.Return as Return\nFunctionDefinition(FloatBaseType('real'), 'pwer', [Variable(x, type=FloatBaseType('real')), Variable(y, type=FloatBaseType('real'))], [Return(x ** y)])",
+"class sympy.codegen.ast.FunctionDefinition as FunctionDefinition\nclass sympy.codegen.ast.FloatBaseType as FloatBaseType\nclass sympy.codegen.ast.Variable as Variable\nclass sympy.codegen.ast.Return as Return\nccode(FunctionDefinition(FloatBaseType('real'), 'pwer', [Variable(x, type=FloatBaseType('real')), Variable(y, type=FloatBaseType('real'))], [Return(x ** y)]))"
+],
+"sympy.codegen.ast.FunctionDefinition.from_FunctionPrototype": [
+"class sympy.codegen.ast.FunctionDefinition as FunctionDefinition\nclass sympy.codegen.ast.FunctionPrototype as FunctionPrototype\nclass sympy.codegen.ast.FloatBaseType as FloatBaseType\nclass sympy.codegen.ast.Variable as Variable\nclass sympy.codegen.ast.Return as Return\nFunctionDefinition.from_FunctionPrototype(FunctionPrototype(FloatBaseType('real'), 'pwer', [Variable(x, type=FloatBaseType('real')), Variable(y, type=FloatBaseType('real'))]), [Return(x + y)])"
+],
+"sympy.codegen.ast.FunctionPrototype": [
+"class sympy.codegen.ast.FunctionPrototype as FunctionPrototype\nclass sympy.codegen.ast.FloatBaseType as FloatBaseType\nclass sympy.codegen.ast.Variable as Variable\nFunctionPrototype(FloatBaseType('real'), 'pwer', [Variable(x, type=FloatBaseType('real')), Variable(y, type=FloatBaseType('real'))])",
+"class sympy.codegen.ast.FunctionPrototype as FunctionPrototype\nclass sympy.codegen.ast.FloatBaseType as FloatBaseType\nclass sympy.codegen.ast.Variable as Variable\nccode(FunctionPrototype(FloatBaseType('real'), 'pwer', [Variable(x, type=FloatBaseType('real')), Variable(y, type=FloatBaseType('real'))]))"
+],
+"sympy.codegen.ast.FunctionPrototype.from_FunctionDefinition": [
+"class sympy.codegen.ast.FunctionPrototype as FunctionPrototype\nclass sympy.codegen.ast.FunctionDefinition as FunctionDefinition\nclass sympy.codegen.ast.FloatBaseType as FloatBaseType\nclass sympy.codegen.ast.Variable as Variable\nclass sympy.codegen.ast.Return as Return\nFunctionPrototype.from_FunctionDefinition(FunctionDefinition(FloatBaseType('real'), 'pwer', [Variable(x, type=FloatBaseType('real')), Variable(y, type=FloatBaseType('real'))], [Return(x ** y)]))"
+],
 "sympy.codegen.ast.IntBaseType": [
 "class sympy.codegen.ast.IntBaseType as IntBaseType\nclass sympy.codegen.ast.String as String\nIntBaseType(String('foo'))",
 "class sympy.codegen.ast.IntBaseType as IntBaseType\nclass sympy.codegen.ast.Type as Type\nint 42 as int_42\nIntBaseType(Type.from_expr(int_42))"
@@ -1267,9 +1294,15 @@
 "class sympy.codegen.ast.Scope as Scope\nScope((x, y))",
 "class sympy.codegen.ast.Scope as Scope\nScope(Matrix([[1, 2], [3, 4]]))"
 ],
-"sympy.codegen.ast.SignedIntType": [],
-"sympy.codegen.ast.SignedIntType.max": [],
-"sympy.codegen.ast.SignedIntType.min": [],
+"sympy.codegen.ast.SignedIntType": [
+"class sympy.codegen.ast.SignedIntType as SignedIntType\nint 16 as int_16\nSignedIntType('int16', int_16)"
+],
+"sympy.codegen.ast.SignedIntType.max": [
+"class sympy.codegen.ast.SignedIntType as SignedIntType\nint 16 as int_16\nSignedIntType('int16', int_16).max"
+],
+"sympy.codegen.ast.SignedIntType.min": [
+"class sympy.codegen.ast.SignedIntType as SignedIntType\nint 16 as int_16\nSignedIntType('int16', int_16).min"
+],
 "sympy.codegen.ast.Stream": [
 "class sympy.codegen.ast.Stream as Stream\nclass sympy.codegen.ast.String as String\nStream(String('foo'))"
 ],
@@ -1277,7 +1310,9 @@
 "class sympy.codegen.ast.String as String\nString('foo')",
 "class sympy.codegen.ast.String as String\nString('foo').text"
 ],
-"sympy.codegen.ast.String.func": [],
+"sympy.codegen.ast.String.func": [
+"class sympy.codegen.ast.String as String\nString('foobar').func"
+],
 "sympy.codegen.ast.String.kwargs": [
 "class sympy.codegen.ast.String as String\n(String('foo')).kwargs()"
 ],
@@ -1309,9 +1344,15 @@
 "class sympy.codegen.ast.Type as Type\nType.from_expr(True)",
 "class sympy.codegen.ast.Type as Type\nType.from_expr(x > 1)"
 ],
-"sympy.codegen.ast.UnsignedIntType": [],
-"sympy.codegen.ast.UnsignedIntType.max": [],
-"sympy.codegen.ast.UnsignedIntType.min": [],
+"sympy.codegen.ast.UnsignedIntType": [
+"class sympy.codegen.ast.UnsignedIntType as UnsignedIntType\nint 16 as int_16\nUnsignedIntType('uint16', int_16)"
+],
+"sympy.codegen.ast.UnsignedIntType.max": [
+"class sympy.codegen.ast.UnsignedIntType as UnsignedIntType\nint 16 as int_16\nUnsignedIntType('uint16', int_16).max"
+],
+"sympy.codegen.ast.UnsignedIntType.min": [
+"class sympy.codegen.ast.UnsignedIntType as UnsignedIntType\nint 16 as int_16\nUnsignedIntType('uint16', int_16).min"
+],
 "sympy.codegen.ast.Variable": [
 "class sympy.codegen.ast.Variable as Variable\nVariable.deduced(Symbol('i', integer=True)) == Variable('i')"
 ],
@@ -1470,7 +1511,10 @@
 "class sympy.codegen.fnodes.ArrayConstructor as ArrayConstructor\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 95 as int_95\nfcode(ArrayConstructor([int_1, int_2, int_3]), standard=int_95, source_format='free')",
 "class sympy.codegen.fnodes.ArrayConstructor as ArrayConstructor\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 2003 as int_2003\nfcode(ArrayConstructor([int_1, int_2, int_3]), standard=int_2003, source_format='free')"
 ],
-"sympy.codegen.fnodes.Do": [],
+"sympy.codegen.fnodes.Do": [
+"class sympy.codegen.fnodes.Do as Do\nfunction sympy.codegen.ast.aug_assign as aug_assign\nint 1 as int_1\nint 10 as int_10\nDo([aug_assign(x, '+', Symbol('i'))], Symbol('i'), int_1, int_10)",
+"class sympy.codegen.fnodes.Do as Do\nfunction sympy.codegen.ast.aug_assign as aug_assign\nint 1 as int_1\nint 10 as int_10\nfcode(Do([aug_assign(x, '+', Symbol('i'))], Symbol('i'), int_1, int_10), source_format='free')"
+],
 "sympy.codegen.fnodes.Extent": [
 "class sympy.codegen.fnodes.Extent as Extent\nint 3 as int_3\nfcode(Extent(-int_3, int_3), source_format='free')"
 ],
@@ -1491,16 +1535,26 @@
 "sympy.codegen.fnodes.ImpliedDoLoop": [
 "class sympy.codegen.fnodes.ArrayConstructor as ArrayConstructor\nclass sympy.codegen.fnodes.ImpliedDoLoop as ImpliedDoLoop\nint 28 as int_28\nint 3 as int_3\nint 2 as int_2\nint 2003 as int_2003\nfcode(ArrayConstructor([-int_28, ImpliedDoLoop(Symbol('i', integer=True) ** int_3, Symbol('i', integer=True), -int_3, int_3, int_2), int_28]), standard=int_2003, source_format='free')"
 ],
-"sympy.codegen.fnodes.Module": [],
-"sympy.codegen.fnodes.Program": [],
-"sympy.codegen.fnodes.Subroutine": [],
+"sympy.codegen.fnodes.Module": [
+"class sympy.codegen.fnodes.Module as Module\nModule('signallib', ['implicit none'], [])",
+"class sympy.codegen.fnodes.Module as Module\nfcode(Module('signallib', ['implicit none'], []), source_format='free')"
+],
+"sympy.codegen.fnodes.Program": [
+"class sympy.codegen.fnodes.Program as Program\nclass sympy.codegen.ast.Print as Print\nProgram('myprogram', [Print([x])])",
+"class sympy.codegen.fnodes.Program as Program\nclass sympy.codegen.ast.Print as Print\nfcode(Program('myprogram', [Print([x])]), source_format='free')"
+],
+"sympy.codegen.fnodes.Subroutine": [
+"class sympy.codegen.fnodes.Subroutine as Subroutine\nclass sympy.codegen.ast.Variable as Variable\nclass sympy.codegen.ast.Print as Print\nSubroutine('mysub', [Variable(x)], [Print([x])])"
+],
 "sympy.codegen.fnodes.SubroutineCall": [
 "class sympy.codegen.fnodes.SubroutineCall as SubroutineCall\nfcode(SubroutineCall('mysub', 'x y'.split()))"
 ],
 "sympy.codegen.fnodes.allocated": [
 "function sympy.codegen.fnodes.allocated as allocated\nfcode(allocated('x'), source_format='free')"
 ],
-"sympy.codegen.fnodes.array": [],
+"sympy.codegen.fnodes.array": [
+"function sympy.codegen.fnodes.array as array\nint 2 as int_2\nint 3 as int_3\nclass sympy.codegen.ast.FloatBaseType as FloatBaseType\narray('a', [int_2, int_3], 'inout', type=FloatBaseType('real'))"
+],
 "sympy.codegen.fnodes.bind_C": [
 "function sympy.codegen.fnodes.bind_C as bind_C\nbind_C()"
 ],
@@ -1636,12 +1690,17 @@
 "class sympy.codegen.rewriting.FuncMinusOneOptim as FuncMinusOneOptim\nclass sympy.codegen.cfunctions.expm1 as expm1\n(FuncMinusOneOptim(exp, expm1)).cheapest(sin(x))",
 "function sympy.codegen.rewriting.create_expand_pow_optimization as create_expand_pow_optimization\nint 3 as int_3\n(create_expand_pow_optimization(int_3)).cheapest(sin(x))"
 ],
-"sympy.codegen.rewriting.ReplaceOptim": [],
+"sympy.codegen.rewriting.ReplaceOptim": [
+"class sympy.codegen.rewriting.ReplaceOptim as ReplaceOptim\nint 1 as int_1\nReplaceOptim(sin, cos)(sin(x) + int_1)"
+],
 "sympy.codegen.rewriting.create_expand_pow_optimization": [
 "function sympy.codegen.rewriting.create_expand_pow_optimization as create_expand_pow_optimization\nint 3 as int_3\nint 5 as int_5\ncreate_expand_pow_optimization(int_3)(Symbol('x') ** int_5 + Symbol('x') ** int_3)",
 "function sympy.codegen.rewriting.create_expand_pow_optimization as create_expand_pow_optimization\nint 3 as int_3\nint 5 as int_5\ncreate_expand_pow_optimization(int_3)(Symbol('x') ** int_5 + Symbol('x') ** int_3 + sin(Symbol('x')) ** int_3)"
 ],
-"sympy.codegen.rewriting.optimize": [],
+"sympy.codegen.rewriting.optimize": [
+"function sympy.codegen.rewriting.optimize as optimize\nint 3 as int_3\nint 2 as int_2\nfunction sympy.codegen.rewriting.create_expand_pow_optimization as create_expand_pow_optimization\noptimize(x ** int_3 + y ** int_2, [create_expand_pow_optimization(int_3)])",
+"function sympy.codegen.rewriting.optimize as optimize\nclass sympy.codegen.rewriting.ReplaceOptim as ReplaceOptim\noptimize(sin(x) + x, [ReplaceOptim(sin, cos)])"
+],
 "sympy.codegen.scipy_nodes.cosm1": [
 "class sympy.codegen.scipy_nodes.cosm1 as cosm1\ncosm1(x > 1)",
 "class sympy.codegen.scipy_nodes.cosm1 as cosm1\ncosm1(Rational(1, 2))"
@@ -3014,7 +3073,10 @@
 "function sympy.combinatorics.testutil.graph_certificate as graph_certificate\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\ngraph_certificate({int_0: [int_1, int_2, int_3, int_5], int_1: [int_0, int_2, int_4], int_2: [int_0, int_1, int_3, int_4], int_3: [int_0, int_2, int_4], int_4: [int_1, int_2, int_3, int_5], int_5: [int_0, int_4]})",
 "function sympy.combinatorics.testutil.graph_certificate as graph_certificate\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\ngraph_certificate({int_0: [int_1, int_2, int_3, int_5], int_1: [int_0, int_2, int_4], int_2: [int_0, int_1, int_3, int_4], int_3: [int_0, int_2, int_4], int_4: [int_1, int_2, int_3, int_5], int_5: [int_0, int_4]}) == graph_certificate({int_0: [int_1, int_5], int_1: [int_0, int_2, int_3, int_4], int_2: [int_1, int_3, int_5], int_3: [int_1, int_2, int_4, int_5], int_4: [int_1, int_3, int_5], int_5: [int_0, int_2, int_3, int_4]})"
 ],
-"sympy.concrete.delta.deltaproduct": [],
+"sympy.concrete.delta.deltaproduct": [
+"function sympy.concrete.delta.deltaproduct as deltaproduct\nint 1 as int_1\nint 3 as int_3\ndeltaproduct(KroneckerDelta(Symbol('i'), Symbol('j')) + int_1, (Symbol('j'), int_1, int_3))",
+"function sympy.concrete.delta.deltaproduct as deltaproduct\nint 1 as int_1\ndeltaproduct(x * KroneckerDelta(Symbol('i'), Symbol('j')), (Symbol('j'), int_1, Symbol('n')))"
+],
 "sympy.concrete.delta.deltasummation": [
 "function sympy.concrete.delta.deltasummation as deltasummation\ndeltasummation(KroneckerDelta(Symbol('i', integer=True, finite=True), Symbol('k')), (Symbol('k'), -oo, oo))",
 "function sympy.concrete.delta.deltasummation as deltasummation\nint 0 as int_0\ndeltasummation(KroneckerDelta(Symbol('i', integer=True, finite=True), Symbol('k')), (Symbol('k'), int_0, oo))"
@@ -3151,7 +3213,9 @@
 "int 2 as int_2\nSum(Symbol('k'), (Symbol('k'), int_2, Symbol('b'))).euler_maclaurin()",
 "int 1 as int_1\nSum(int_1 / Symbol('k'), (Symbol('k'), Symbol('a'), Symbol('b'))).euler_maclaurin()[int_1]"
 ],
-"sympy.concrete.summations.Sum.eval_zeta_function": [],
+"sympy.concrete.summations.Sum.eval_zeta_function": [
+"int 1 as int_1\nint 2 as int_2\nSum(int_1 / Symbol('n') ** int_2, (Symbol('n'), int_1, oo)).eval_zeta_function(int_1 / Symbol('n') ** int_2, Tuple(Symbol('n'), int_1, oo))"
+],
 "sympy.concrete.summations.Sum.is_absolutely_convergent": [
 "int 1 as int_1\nSum((-int_1) ** Symbol('n', integer=True), (Symbol('n', integer=True), int_1, oo)).is_absolutely_convergent()",
 "int 1 as int_1\nint 2 as int_2\nSum((-int_1) ** Symbol('n', integer=True) / Symbol('n', integer=True) ** int_2, (Symbol('n', integer=True), int_1, oo)).is_absolutely_convergent()"
@@ -3171,8 +3235,13 @@
 "sympy.concrete.summations.eval_sum_direct": [
 "function sympy.concrete.summations.eval_sum_direct as eval_sum_direct\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\neval_sum_direct(x, [int_1, int_2, int_3])"
 ],
-"sympy.concrete.summations.eval_sum_hyper": [],
-"sympy.concrete.summations.eval_sum_residue": [],
+"sympy.concrete.summations.eval_sum_hyper": [
+"function sympy.concrete.summations.eval_sum_hyper as eval_sum_hyper\nint 0 as int_0\neval_sum_hyper(x ** Symbol('n') / factorial(Symbol('n')), (Symbol('n'), int_0, oo))"
+],
+"sympy.concrete.summations.eval_sum_residue": [
+"function sympy.concrete.summations.eval_sum_residue as eval_sum_residue\nint 1 as int_1\nint 2 as int_2\nint 0 as int_0\neval_sum_residue(int_1 / (Symbol('n') ** int_2 + int_1), Tuple(Symbol('n'), int_0, oo))",
+"function sympy.concrete.summations.eval_sum_residue as eval_sum_residue\nint 1 as int_1\nint 2 as int_2\neval_sum_residue(int_1 / Symbol('n') ** int_2, Tuple(Symbol('n'), int_1, oo))"
+],
 "sympy.concrete.summations.eval_sum_symbolic": [
 "function sympy.concrete.summations.eval_sum_symbolic as eval_sum_symbolic\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\neval_sum_symbolic(x, [int_1, int_2, int_3])",
 "function sympy.concrete.summations.eval_sum_symbolic as eval_sum_symbolic\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\neval_sum_symbolic(x**2 + 2*x, [int_1, int_2, int_3])"
@@ -5232,8 +5301,12 @@
 "function sympy.crypto.crypto.AZ as AZ\nAZ('Hello, world!'.split())"
 ],
 "sympy.crypto.crypto.NonInvertibleCipherWarning.warn": [],
-"sympy.crypto.crypto.bg_private_key": [],
-"sympy.crypto.crypto.bg_public_key": [],
+"sympy.crypto.crypto.bg_private_key": [
+"function sympy.crypto.crypto.bg_private_key as bg_private_key\nint 19 as int_19\nint 31 as int_31\nbg_private_key(int_19, int_31)"
+],
+"sympy.crypto.crypto.bg_public_key": [
+"function sympy.crypto.crypto.bg_public_key as bg_public_key\nint 19 as int_19\nint 31 as int_31\nbg_public_key(int_19, int_31)"
+],
 "sympy.crypto.crypto.bifid5_square": [
 "function sympy.crypto.crypto.bifid5_square as bifid5_square\nbifid5_square('gold bug')"
 ],
@@ -5250,12 +5323,16 @@
 "sympy.crypto.crypto.cycle_list": [
 "function sympy.crypto.crypto.cycle_list as cycle_list\nint 3 as int_3\nint 10 as int_10\ncycle_list(int_3, int_10)"
 ],
-"sympy.crypto.crypto.decipher_affine": [],
+"sympy.crypto.crypto.decipher_affine": [
+"function sympy.crypto.crypto.decipher_affine as decipher_affine\nint 3 as int_3\nint 1 as int_1\ndecipher_affine('JAW', (int_3, int_1))"
+],
 "sympy.crypto.crypto.decipher_atbash": [
 "function sympy.crypto.crypto.decipher_atbash as decipher_atbash\ndecipher_atbash('GONAVYBEATARMY')",
 "function sympy.crypto.crypto.decipher_atbash as decipher_atbash\nfunction sympy.crypto.crypto.encipher_atbash as encipher_atbash\nencipher_atbash('GONAVYBEATARMY') == decipher_atbash('GONAVYBEATARMY')"
 ],
-"sympy.crypto.crypto.decipher_bg": [],
+"sympy.crypto.crypto.decipher_bg": [
+"function sympy.crypto.crypto.decipher_bg as decipher_bg\nint 1 as int_1\nint 0 as int_0\nint 25 as int_25\nint 19 as int_19\nint 31 as int_31\ndecipher_bg(([int_1, int_0, int_1], int_25), (int_19, int_31))"
+],
 "sympy.crypto.crypto.decipher_bifid": [
 "function sympy.crypto.crypto.AZ as AZ\nfunction sympy.crypto.crypto.decipher_bifid as decipher_bifid\ndecipher_bifid('\\nIEILH\\nHFSTS\\nFQYEJ', AZ('gold bug'), AZ().replace('J', ''))"
 ],
@@ -5306,7 +5383,9 @@
 "sympy.crypto.crypto.dh_public_key": [
 "function sympy.crypto.crypto.dh_private_key as dh_private_key\nfunction sympy.crypto.crypto.dh_public_key as dh_public_key\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\ndh_private_key()[int_0] == dh_public_key((dh_private_key()[int_0], dh_private_key()[int_1], dh_private_key()[int_2]))[int_0] and dh_private_key()[int_1] == dh_public_key((dh_private_key()[int_0], dh_private_key()[int_1], dh_private_key()[int_2]))[int_1]"
 ],
-"sympy.crypto.crypto.dh_shared_key": [],
+"sympy.crypto.crypto.dh_shared_key": [
+"function sympy.crypto.crypto.dh_shared_key as dh_shared_key\nint 53 as int_53\nint 5 as int_5\nint 12 as int_12\nint 7 as int_7\ndh_shared_key((int_53, int_5, int_12), int_7)"
+],
 "sympy.crypto.crypto.elgamal_private_key": [
 "function sympy.crypto.crypto.elgamal_private_key as elgamal_private_key\nint 0 as int_0\nisprime(elgamal_private_key()[int_0])",
 "function sympy.crypto.crypto.elgamal_private_key as elgamal_private_key\nint 1 as int_1\nint 0 as int_0\nis_primitive_root(elgamal_private_key()[int_1], elgamal_private_key()[int_0])"
@@ -5314,7 +5393,9 @@
 "sympy.crypto.crypto.elgamal_public_key": [
 "function sympy.crypto.crypto.elgamal_public_key as elgamal_public_key\nint 1031 as int_1031\nint 14 as int_14\nint 636 as int_636\nelgamal_public_key((int_1031, int_14, int_636))"
 ],
-"sympy.crypto.crypto.encipher_affine": [],
+"sympy.crypto.crypto.encipher_affine": [
+"function sympy.crypto.crypto.encipher_affine as encipher_affine\nint 3 as int_3\nint 1 as int_1\nencipher_affine('GO NAVY', (int_3, int_1))"
+],
 "sympy.crypto.crypto.encipher_atbash": [
 "function sympy.crypto.crypto.encipher_atbash as encipher_atbash\nencipher_atbash('x')",
 "function sympy.crypto.crypto.encipher_atbash as encipher_atbash\nencipher_atbash(None)"
@@ -5417,7 +5498,10 @@
 "class sympy.diffgeom.diffgeom.BaseCovarDerivativeOp as BaseCovarDerivativeOp\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\n(BaseCovarDerivativeOp(Manifold('M', int_2), Manifold('M', int_2), Manifold('M', int_2))).index",
 "class sympy.diffgeom.diffgeom.BaseCovarDerivativeOp as BaseCovarDerivativeOp\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(BaseCovarDerivativeOp(x, Patch('P', Manifold('M', int_2)), Patch('P', Manifold('M', int_2)))).index"
 ],
-"sympy.diffgeom.diffgeom.BaseScalarField": [],
+"sympy.diffgeom.diffgeom.BaseScalarField": [
+"class sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nBaseScalarField(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), int_0)",
+"class sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nBaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}).point([int_2, int_3]))"
+],
 "sympy.diffgeom.diffgeom.BaseScalarField.coord_sys": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars())[0]).coord_sys",
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars())[1]).coord_sys"
@@ -5438,7 +5522,10 @@
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars())[0]).patch",
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars())[1]).patch"
 ],
-"sympy.diffgeom.diffgeom.BaseVectorField": [],
+"sympy.diffgeom.diffgeom.BaseVectorField": [
+"class sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nBaseVectorField(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), int_1)",
+"class sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nint 1 as int_1\nBaseVectorField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1))"
+],
 "sympy.diffgeom.diffgeom.BaseVectorField.coord_sys": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0]).coord_sys",
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[1]).coord_sys"
@@ -5459,27 +5546,42 @@
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0]).patch",
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[1]).patch"
 ],
-"sympy.diffgeom.diffgeom.Commutator": [],
-"sympy.diffgeom.diffgeom.Commutator.v1": [],
-"sympy.diffgeom.diffgeom.Commutator.v2": [],
+"sympy.diffgeom.diffgeom.Commutator": [
+"class sympy.diffgeom.diffgeom.Commutator as Commutator\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nint 1 as int_1\nCommutator(BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0), BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1))",
+"class sympy.diffgeom.diffgeom.Commutator as Commutator\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nCommutator(BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0), BaseVectorField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0))"
+],
+"sympy.diffgeom.diffgeom.Commutator.v1": [
+"class sympy.diffgeom.diffgeom.Commutator as Commutator\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nCommutator(BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0), BaseVectorField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)).v1"
+],
+"sympy.diffgeom.diffgeom.Commutator.v2": [
+"class sympy.diffgeom.diffgeom.Commutator as Commutator\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nCommutator(BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0), BaseVectorField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)).v2"
+],
 "sympy.diffgeom.diffgeom.CoordSystem": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nCoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})",
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nCoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]}).dim"
 ],
-"sympy.diffgeom.diffgeom.CoordSystem.base_oneform": [],
+"sympy.diffgeom.diffgeom.CoordSystem.base_oneform": [
+"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nCoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]).base_oneform(int_1)"
+],
 "sympy.diffgeom.diffgeom.CoordSystem.base_oneforms": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_oneforms()"
 ],
-"sympy.diffgeom.diffgeom.CoordSystem.base_scalar": [],
+"sympy.diffgeom.diffgeom.CoordSystem.base_scalar": [
+"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nCoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]).base_scalar(int_1)"
+],
 "sympy.diffgeom.diffgeom.CoordSystem.base_scalars": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars()"
 ],
-"sympy.diffgeom.diffgeom.CoordSystem.base_vector": [],
+"sympy.diffgeom.diffgeom.CoordSystem.base_vector": [
+"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nCoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]).base_vector(int_1)"
+],
 "sympy.diffgeom.diffgeom.CoordSystem.base_vectors": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors()"
 ],
 "sympy.diffgeom.diffgeom.CoordSystem.connect_to": [],
-"sympy.diffgeom.diffgeom.CoordSystem.coord_function": [],
+"sympy.diffgeom.diffgeom.CoordSystem.coord_function": [
+"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nCoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]).coord_function(int_0)"
+],
 "sympy.diffgeom.diffgeom.CoordSystem.coord_functions": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).coord_functions()"
 ],
@@ -5509,7 +5611,9 @@
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(Matrix([[1, 2], [3, 4]]))",
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(MatrixSymbol('A', 2, 2))"
 ],
-"sympy.diffgeom.diffgeom.CoordSystem.point_to_coords": [],
+"sympy.diffgeom.diffgeom.CoordSystem.point_to_coords": [
+"class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nCoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}).point_to_coords(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}).point([int_1, int_1]))"
+],
 "sympy.diffgeom.diffgeom.CoordSystem.relations": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).relations"
 ],
@@ -5550,8 +5654,12 @@
 "class sympy.diffgeom.diffgeom.LieDerivative as LieDerivative\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nLieDerivative(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0], x)",
 "class sympy.diffgeom.diffgeom.LieDerivative as LieDerivative\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nLieDerivative(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0], x**2 + 2*x)"
 ],
-"sympy.diffgeom.diffgeom.LieDerivative.expr": [],
-"sympy.diffgeom.diffgeom.LieDerivative.v_field": [],
+"sympy.diffgeom.diffgeom.LieDerivative.expr": [
+"class sympy.diffgeom.diffgeom.LieDerivative as LieDerivative\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nclass sympy.diffgeom.diffgeom.Differential as Differential\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nint 1 as int_1\nLieDerivative(BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0), TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)))).expr"
+],
+"sympy.diffgeom.diffgeom.LieDerivative.v_field": [
+"class sympy.diffgeom.diffgeom.LieDerivative as LieDerivative\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nclass sympy.diffgeom.diffgeom.Differential as Differential\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nint 1 as int_1\nLieDerivative(BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0), TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)))).v_field"
+],
 "sympy.diffgeom.diffgeom.Manifold": [
 "class sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nManifold('M', int_2)",
 "class sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nManifold('M', int_2).dim"
@@ -5614,16 +5722,29 @@
 "function sympy.diffgeom.diffgeom.dummyfy as dummyfy\nint 1 as int_1\nint 2 as int_2\ndummyfy((x, y), [int_1, int_2, int_1])",
 "function sympy.diffgeom.diffgeom.dummyfy as dummyfy\ndummyfy(MatrixSymbol('A', 2, 2), MatrixSymbol('A', 2, 2))"
 ],
-"sympy.diffgeom.diffgeom.intcurve_diffequ": [],
+"sympy.diffgeom.diffgeom.intcurve_diffequ": [
+"function sympy.diffgeom.diffgeom.intcurve_diffequ as intcurve_diffequ\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nint 0 as int_0\nintcurve_diffequ(-BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1) * BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) + BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1), x, CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}).point([int_0, int_1]))",
+"function sympy.diffgeom.diffgeom.intcurve_diffequ as intcurve_diffequ\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 1 as int_1\nclass sympy.diffgeom.diffgeom.BaseVectorField as BaseVectorField\nint 0 as int_0\nintcurve_diffequ(-BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1) * BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) + BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * BaseVectorField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1), x, CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}).point([int_0, int_1]), CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}))"
+],
 "sympy.diffgeom.diffgeom.intcurve_series": [
 "function sympy.diffgeom.diffgeom.intcurve_series as intcurve_series\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nintcurve_series(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0], ((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars())[0], ((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars())[0])",
 "function sympy.diffgeom.diffgeom.intcurve_series as intcurve_series\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nintcurve_series(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0], ((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_scalars())[0], ((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0])"
 ],
-"sympy.diffgeom.diffgeom.metric_to_Christoffel_1st": [],
-"sympy.diffgeom.diffgeom.metric_to_Christoffel_2nd": [],
-"sympy.diffgeom.diffgeom.metric_to_Ricci_components": [],
-"sympy.diffgeom.diffgeom.metric_to_Riemann_components": [],
-"sympy.diffgeom.diffgeom.twoform_to_matrix": [],
+"sympy.diffgeom.diffgeom.metric_to_Christoffel_1st": [
+"function sympy.diffgeom.diffgeom.metric_to_Christoffel_1st as metric_to_Christoffel_1st\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nclass sympy.diffgeom.diffgeom.Differential as Differential\nint 1 as int_1\nmetric_to_Christoffel_1st(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0))) + TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1))))"
+],
+"sympy.diffgeom.diffgeom.metric_to_Christoffel_2nd": [
+"function sympy.diffgeom.diffgeom.metric_to_Christoffel_2nd as metric_to_Christoffel_2nd\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nclass sympy.diffgeom.diffgeom.Differential as Differential\nint 1 as int_1\nmetric_to_Christoffel_2nd(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0))) + TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1))))"
+],
+"sympy.diffgeom.diffgeom.metric_to_Ricci_components": [
+"function sympy.diffgeom.diffgeom.metric_to_Ricci_components as metric_to_Ricci_components\nint 2 as int_2\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nclass sympy.diffgeom.diffgeom.Differential as Differential\nint 1 as int_1\nmetric_to_Ricci_components(exp(int_2 * BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)) * TensorProduct(Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)), Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0))) + BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * TensorProduct(Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)), Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1))))"
+],
+"sympy.diffgeom.diffgeom.metric_to_Riemann_components": [
+"function sympy.diffgeom.diffgeom.metric_to_Riemann_components as metric_to_Riemann_components\nint 2 as int_2\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nclass sympy.diffgeom.diffgeom.Differential as Differential\nint 1 as int_1\nmetric_to_Riemann_components(exp(int_2 * BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)) * TensorProduct(Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)), Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0))) + BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * TensorProduct(Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)), Differential(BaseScalarField(CoordSystem('polar', Patch('P', Manifold('M', int_2)), (Symbol('r', nonnegative=True), Symbol('theta')), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1))))"
+],
+"sympy.diffgeom.diffgeom.twoform_to_matrix": [
+"function sympy.diffgeom.diffgeom.twoform_to_matrix as twoform_to_matrix\nclass sympy.diffgeom.diffgeom.BaseScalarField as BaseScalarField\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Patch as Patch\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nint 0 as int_0\nclass sympy.diffgeom.diffgeom.TensorProduct as TensorProduct\nclass sympy.diffgeom.diffgeom.Differential as Differential\nint 1 as int_1\ntwoform_to_matrix(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0) * TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0))) + TensorProduct(Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_1)), Differential(BaseScalarField(CoordSystem('rect', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('rect', 'polar'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('polar', 'rect'): [(Symbol('r', nonnegative=True), Symbol('theta')), (Symbol('r', nonnegative=True) * cos(Symbol('theta')), Symbol('r', nonnegative=True) * sin(Symbol('theta')))]}), int_0))))"
+],
 "sympy.diffgeom.diffgeom.vectors_in_basis": [
 "function sympy.diffgeom.diffgeom.vectors_in_basis as vectors_in_basis\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nvectors_in_basis(x**2 + 2*x, Manifold('M', int_2))",
 "function sympy.diffgeom.diffgeom.vectors_in_basis as vectors_in_basis\nvectors_in_basis(x > 1, x > 1)"
@@ -5762,7 +5883,10 @@
 "class sympy.functions.combinatorial.numbers.andre as andre\nint 2 as int_2\nandre(int_2)",
 "class sympy.functions.combinatorial.numbers.andre as andre\nandre(x)"
 ],
-"sympy.functions.combinatorial.numbers.andre.eval": [],
+"sympy.functions.combinatorial.numbers.andre.eval": [
+"int 5 as int_5\nandre.eval(Integer(int_5))",
+"int 3 as int_3\nandre.eval(Integer(-int_3))"
+],
 "sympy.functions.combinatorial.numbers.bell": [
 "int 30 as int_30\nbell(int_30)",
 "int 4 as int_4\nbell(int_4, Symbol('t'))"
@@ -5774,17 +5898,33 @@
 "int 3 as int_3\nbernoulli(int_3, Symbol('x'))",
 "int 1000001 as int_1000001\nbernoulli(int_1000001)"
 ],
-"sympy.functions.combinatorial.numbers.bernoulli.eval": [],
+"sympy.functions.combinatorial.numbers.bernoulli.eval": [
+"int 6 as int_6\nbernoulli.eval(Integer(int_6))",
+"int 3 as int_3\nbernoulli.eval(Integer(int_3), x)"
+],
 "sympy.functions.combinatorial.numbers.carmichael": [
 "function sympy.ntheory.factor_.find_first_n_carmichaels as find_first_n_carmichaels\nint 5 as int_5\nfind_first_n_carmichaels(int_5)",
 "function sympy.ntheory.factor_.find_carmichael_numbers_in_range as find_carmichael_numbers_in_range\nint 0 as int_0\nint 562 as int_562\nfind_carmichael_numbers_in_range(int_0, int_562)"
 ],
-"sympy.functions.combinatorial.numbers.carmichael.divides": [],
-"sympy.functions.combinatorial.numbers.carmichael.find_carmichael_numbers_in_range": [],
-"sympy.functions.combinatorial.numbers.carmichael.find_first_n_carmichaels": [],
-"sympy.functions.combinatorial.numbers.carmichael.is_carmichael": [],
-"sympy.functions.combinatorial.numbers.carmichael.is_perfect_square": [],
-"sympy.functions.combinatorial.numbers.carmichael.is_prime": [],
+"sympy.functions.combinatorial.numbers.carmichael.divides": [
+"int 3 as int_3\nint 12 as int_12\ncarmichael.divides(int_3, int_12)"
+],
+"sympy.functions.combinatorial.numbers.carmichael.find_carmichael_numbers_in_range": [
+"int 0 as int_0\nint 2000 as int_2000\ncarmichael.find_carmichael_numbers_in_range(int_0, int_2000)"
+],
+"sympy.functions.combinatorial.numbers.carmichael.find_first_n_carmichaels": [
+"int 3 as int_3\ncarmichael.find_first_n_carmichaels(int_3)"
+],
+"sympy.functions.combinatorial.numbers.carmichael.is_carmichael": [
+"int 561 as int_561\ncarmichael.is_carmichael(int_561)",
+"int 562 as int_562\ncarmichael.is_carmichael(int_562)"
+],
+"sympy.functions.combinatorial.numbers.carmichael.is_perfect_square": [
+"int 49 as int_49\ncarmichael.is_perfect_square(int_49)"
+],
+"sympy.functions.combinatorial.numbers.carmichael.is_prime": [
+"int 41 as int_41\ncarmichael.is_prime(int_41)"
+],
 "sympy.functions.combinatorial.numbers.catalan": [
 "catalan(I).rewrite(gamma)",
 "catalan(Symbol('n', integer=True))"
@@ -5806,7 +5946,10 @@
 "int 12 as int_12\neuler(int_12)",
 "euler(Symbol('n'), Symbol('x'))"
 ],
-"sympy.functions.combinatorial.numbers.euler.eval": [],
+"sympy.functions.combinatorial.numbers.euler.eval": [
+"int 6 as int_6\neuler.eval(Integer(int_6))",
+"int 4 as int_4\neuler.eval(Integer(int_4), x)"
+],
 "sympy.functions.combinatorial.numbers.fibonacci": [
 "int 5 as int_5\nfibonacci(int_5, Symbol('t'))"
 ],
@@ -5824,7 +5967,10 @@
 "int 8 as int_8\nharmonic(int_8)",
 "int 11 as int_11\nharmonic(int_11)"
 ],
-"sympy.functions.combinatorial.numbers.harmonic.eval": [],
+"sympy.functions.combinatorial.numbers.harmonic.eval": [
+"int 5 as int_5\nint 2 as int_2\nharmonic.eval(Integer(int_5), Integer(int_2))",
+"harmonic.eval(oo, x)"
+],
 "sympy.functions.combinatorial.numbers.harmonic.fdiff": [
 "int 1 as int_1\nint 3 as int_3\n(harmonic(int_1 / S(int_3))).fdiff()"
 ],
@@ -5873,9 +6019,16 @@
 "class sympy.functions.combinatorial.numbers.motzkin as motzkin\nint 2 as int_2\nmotzkin.eval(int_2)",
 "class sympy.functions.combinatorial.numbers.motzkin as motzkin\nint 1 as int_1\nmotzkin.eval(int_1)"
 ],
-"sympy.functions.combinatorial.numbers.motzkin.find_first_n_motzkins": [],
-"sympy.functions.combinatorial.numbers.motzkin.find_motzkin_numbers_in_range": [],
-"sympy.functions.combinatorial.numbers.motzkin.is_motzkin": [],
+"sympy.functions.combinatorial.numbers.motzkin.find_first_n_motzkins": [
+"int 8 as int_8\nmotzkin.find_first_n_motzkins(int_8)"
+],
+"sympy.functions.combinatorial.numbers.motzkin.find_motzkin_numbers_in_range": [
+"int 2 as int_2\nint 400 as int_400\nmotzkin.find_motzkin_numbers_in_range(int_2, int_400)"
+],
+"sympy.functions.combinatorial.numbers.motzkin.is_motzkin": [
+"int 51 as int_51\nmotzkin.is_motzkin(int_51)",
+"int 52 as int_52\nmotzkin.is_motzkin(int_52)"
+],
 "sympy.functions.combinatorial.numbers.nC": [
 "function sympy.functions.combinatorial.numbers.nC as nC\nnC('aabc', replacement=True)",
 "function sympy.functions.combinatorial.numbers.nC as nC\nint 2 as int_2\nnC('abc', int_2)"
@@ -5960,7 +6113,9 @@
 "sympy.functions.elementary._trigonometric_special.cos_5": [
 "function sympy.functions.elementary._trigonometric_special.cos_5 as cos_5\ncos_5()"
 ],
-"sympy.functions.elementary._trigonometric_special.cos_table": [],
+"sympy.functions.elementary._trigonometric_special.cos_table": [
+"function builtins.sorted as sorted\nfunction sympy.functions.elementary._trigonometric_special.cos_table as cos_table\nsorted(cos_table())"
+],
 "sympy.functions.elementary._trigonometric_special.fermat_coords": [
 "function sympy.functions.elementary._trigonometric_special.fermat_coords as fermat_coords\nint 3 as int_3\nfermat_coords(int_3)"
 ],
@@ -6114,7 +6269,10 @@
 "int 1 as int_1\nLambertW(-int_1).is_real",
 "float 1.2 as float_1_2\nLambertW(float_1_2)"
 ],
-"sympy.functions.elementary.exponential.LambertW.eval": [],
+"sympy.functions.elementary.exponential.LambertW.eval": [
+"LambertW.eval(E)",
+"int 1 as int_1\nLambertW.eval(Integer(-int_1) / E, Integer(-int_1))"
+],
 "sympy.functions.elementary.exponential.LambertW.fdiff": [
 "int 1 as int_1\n(LambertW(-int_1)).fdiff()",
 "float 1.2 as float_1_2\nint 1 as int_1\n(LambertW(float_1_2, -int_1)).fdiff()"
@@ -6512,8 +6670,12 @@
 "sympy.functions.elementary.piecewise.piecewise_fold": [
 "int 1 as int_1\npiecewise_fold(Symbol('x') * Piecewise((Symbol('x'), Symbol('x') < int_1), (int_1, S(int_1) <= Symbol('x'))))"
 ],
-"sympy.functions.elementary.piecewise.piecewise_simplify": [],
-"sympy.functions.elementary.piecewise.piecewise_simplify_arguments": [],
+"sympy.functions.elementary.piecewise.piecewise_simplify": [
+"function sympy.functions.elementary.piecewise.piecewise_simplify as piecewise_simplify\nint 1 as int_1\nint 2 as int_2\npiecewise_simplify(Piecewise((x, Eq(x, int_1)), (y, x > int_2), (y, True)))"
+],
+"sympy.functions.elementary.piecewise.piecewise_simplify_arguments": [
+"function sympy.functions.elementary.piecewise.piecewise_simplify_arguments as piecewise_simplify_arguments\nint 2 as int_2\nint 1 as int_1\npiecewise_simplify_arguments(Piecewise((sin(x) ** int_2 + cos(x) ** int_2, x > int_1), (x, True)))"
+],
 "sympy.functions.elementary.trigonometric.InverseTrigonometricFunction": [
 "class sympy.functions.elementary.trigonometric.InverseTrigonometricFunction as InverseTrigonometricFunction\nInverseTrigonometricFunction()",
 "class sympy.functions.elementary.trigonometric.InverseTrigonometricFunction as InverseTrigonometricFunction\nInverseTrigonometricFunction(Matrix([[1, 2], [3, 4]]))"
@@ -6554,25 +6716,51 @@
 "sympy.functions.elementary.trigonometric.acot.eval": [
 "class sympy.functions.elementary.trigonometric.acot as acot\nacot.eval(Abs(-Symbol('x', real=True)))"
 ],
-"sympy.functions.elementary.trigonometric.acot.fdiff": [],
-"sympy.functions.elementary.trigonometric.acot.inverse": [],
-"sympy.functions.elementary.trigonometric.acot.taylor_term": [],
+"sympy.functions.elementary.trigonometric.acot.fdiff": [
+"acot(x).fdiff()"
+],
+"sympy.functions.elementary.trigonometric.acot.inverse": [
+"acot(x).inverse()"
+],
+"sympy.functions.elementary.trigonometric.acot.taylor_term": [
+"int 3 as int_3\nacot.taylor_term(int_3, x)"
+],
 "sympy.functions.elementary.trigonometric.acsc": [
 "acsc(oo)",
 "acsc(-oo) == acsc(oo)"
 ],
-"sympy.functions.elementary.trigonometric.acsc.eval": [],
-"sympy.functions.elementary.trigonometric.acsc.fdiff": [],
-"sympy.functions.elementary.trigonometric.acsc.inverse": [],
-"sympy.functions.elementary.trigonometric.acsc.taylor_term": [],
+"sympy.functions.elementary.trigonometric.acsc.eval": [
+"int 2 as int_2\nint 3 as int_3\nacsc.eval(Integer(int_2) / sqrt(Integer(int_3)))",
+"acsc.eval(-x)"
+],
+"sympy.functions.elementary.trigonometric.acsc.fdiff": [
+"acsc(x).fdiff()"
+],
+"sympy.functions.elementary.trigonometric.acsc.inverse": [
+"acsc(x).inverse()"
+],
+"sympy.functions.elementary.trigonometric.acsc.taylor_term": [
+"int 2 as int_2\nacsc.taylor_term(int_2, x)",
+"int 0 as int_0\nacsc.taylor_term(int_0, x)"
+],
 "sympy.functions.elementary.trigonometric.asec": [
 "asec(-oo)",
 "int 1 as int_1\nasec(int_1)"
 ],
-"sympy.functions.elementary.trigonometric.asec.eval": [],
-"sympy.functions.elementary.trigonometric.asec.fdiff": [],
-"sympy.functions.elementary.trigonometric.asec.inverse": [],
-"sympy.functions.elementary.trigonometric.asec.taylor_term": [],
+"sympy.functions.elementary.trigonometric.asec.eval": [
+"int 2 as int_2\nasec.eval(Integer(-int_2))",
+"asec.eval(zoo)"
+],
+"sympy.functions.elementary.trigonometric.asec.fdiff": [
+"asec(x).fdiff()"
+],
+"sympy.functions.elementary.trigonometric.asec.inverse": [
+"asec(x).inverse()"
+],
+"sympy.functions.elementary.trigonometric.asec.taylor_term": [
+"int 2 as int_2\nasec.taylor_term(int_2, x)",
+"int 0 as int_0\nasec.taylor_term(int_0, x)"
+],
 "sympy.functions.elementary.trigonometric.asin": [
 "asin(oo)",
 "asin(-oo)"
@@ -6725,7 +6913,10 @@
 "sinc(oo)",
 "sinc(Symbol('x'))"
 ],
-"sympy.functions.elementary.trigonometric.sinc.eval": [],
+"sympy.functions.elementary.trigonometric.sinc.eval": [
+"int 5 as int_5\nint 2 as int_2\nsinc.eval(Integer(int_5) * pi / Integer(int_2))",
+"sinc.eval(-x)"
+],
 "sympy.functions.elementary.trigonometric.sinc.fdiff": [
 "(sinc(Symbol('x'))).fdiff()"
 ],
@@ -6843,25 +7034,39 @@
 "(airybiprime(Symbol('z'))).fdiff()",
 "(conjugate(airybiprime(Symbol('z')))).fdiff()"
 ],
-"sympy.functions.special.bessel.assume_integer_order": [],
+"sympy.functions.special.bessel.assume_integer_order": [
+"besselj(Symbol('n', integer=True), -x)"
+],
 "sympy.functions.special.bessel.besseli": [
 "besseli(Symbol('n'), Symbol('z')).diff(Symbol('z'))"
 ],
-"sympy.functions.special.bessel.besseli.eval": [],
+"sympy.functions.special.bessel.besseli.eval": [
+"int 3 as int_3\nbesseli.eval(Integer(-int_3), x)",
+"int 0 as int_0\nbesseli.eval(Integer(int_0), I * x)"
+],
 "sympy.functions.special.bessel.besselj": [
 "besselj(Symbol('n'), Symbol('z')).order",
 "besselj(Symbol('n'), Symbol('z')).argument"
 ],
-"sympy.functions.special.bessel.besselj.eval": [],
+"sympy.functions.special.bessel.besselj.eval": [
+"int 3 as int_3\nbesselj.eval(Integer(-int_3), x)",
+"int 2 as int_2\nint 0 as int_0\nbesselj.eval(Integer(int_2), Integer(int_0))"
+],
 "sympy.functions.special.bessel.besselk": [
 "besselk(Symbol('n'), Symbol('z')).diff(Symbol('z'))"
 ],
-"sympy.functions.special.bessel.besselk.eval": [],
+"sympy.functions.special.bessel.besselk.eval": [
+"int 3 as int_3\nbesselk.eval(Integer(-int_3), x)",
+"int 0 as int_0\nbesselk.eval(Integer(int_0), Integer(int_0))"
+],
 "sympy.functions.special.bessel.bessely": [
 "bessely(Symbol('n'), Symbol('z')).rewrite(yn)",
 "bessely(Symbol('n'), Symbol('z')).diff(Symbol('z'))"
 ],
-"sympy.functions.special.bessel.bessely.eval": [],
+"sympy.functions.special.bessel.bessely.eval": [
+"int 3 as int_3\nbessely.eval(Integer(-int_3), x)",
+"int 0 as int_0\nbessely.eval(Integer(int_0), Integer(int_0))"
+],
 "sympy.functions.special.bessel.hankel1": [
 "hankel1(Symbol('n'), Symbol('z')).diff(Symbol('z'))"
 ],
@@ -6880,7 +7085,9 @@
 "int 3 as int_3\nexpand_func(jn(int_3, Symbol('z')))",
 "jn(Symbol('nu', integer=True), Symbol('z')).rewrite(besselj)"
 ],
-"sympy.functions.special.bessel.jn.eval": [],
+"sympy.functions.special.bessel.jn.eval": [
+"int 0 as int_0\njn.eval(Integer(int_0), Integer(int_0))"
+],
 "sympy.functions.special.bessel.jn_zeros": [
 "int 2 as int_2\nint 4 as int_4\nint 5 as int_5\njn_zeros(int_2, int_4, dps=int_5)"
 ],
@@ -6918,7 +7125,10 @@
 "betainc(Symbol('a'), Symbol('b'), Symbol('x1'), Symbol('x2'))",
 "int 0 as int_0\nbetainc(Symbol('a'), Symbol('b'), int_0, Symbol('x'))"
 ],
-"sympy.functions.special.beta_functions.betainc.fdiff": [],
+"sympy.functions.special.beta_functions.betainc.fdiff": [
+"int 3 as int_3\nbetainc(Symbol('a'), Symbol('b'), x, y).fdiff(int_3)",
+"int 4 as int_4\nbetainc(Symbol('a'), Symbol('b'), x, y).fdiff(int_4)"
+],
 "sympy.functions.special.beta_functions.betainc_mpmath_fix": [
 "function sympy.functions.special.beta_functions.betainc_mpmath_fix as betainc_mpmath_fix\nint 3 as int_3\nbetainc_mpmath_fix(int_3, int_3, x, x)",
 "function sympy.functions.special.beta_functions.betainc_mpmath_fix as betainc_mpmath_fix\nbetainc_mpmath_fix(airyaiprime(Symbol('z')), x, [x, y], [x, y])"
@@ -6927,7 +7137,10 @@
 "betainc_regularized(Symbol('a'), Symbol('b'), Symbol('x1'), Symbol('x2'))",
 "int 0 as int_0\nbetainc_regularized(Symbol('a'), Symbol('b'), int_0, Symbol('x'))"
 ],
-"sympy.functions.special.beta_functions.betainc_regularized.fdiff": [],
+"sympy.functions.special.beta_functions.betainc_regularized.fdiff": [
+"int 3 as int_3\nbetainc_regularized(Symbol('a'), Symbol('b'), x, y).fdiff(int_3)",
+"int 4 as int_4\nbetainc_regularized(Symbol('a'), Symbol('b'), x, y).fdiff(int_4)"
+],
 "sympy.functions.special.bsplines.bspline_basis": [
 "class builtins.range as range\nclass builtins.tuple as tuple\nint 0 as int_0\nint 5 as int_5\nbspline_basis(int_0, tuple(range(int_5)), int_0, Symbol('x'))",
 "int 1 as int_1\nint 0 as int_0\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nbspline_basis(int_1, (int_0, int_0, int_2, int_3, int_4), int_0, Symbol('x'))"
@@ -6975,7 +7188,10 @@
 "int 0 as int_0\nelliptic_e(int_0)",
 "float 2.0 as float_2_0\nelliptic_e(float_2_0 - I)"
 ],
-"sympy.functions.special.elliptic_integrals.elliptic_e.eval": [],
+"sympy.functions.special.elliptic_integrals.elliptic_e.eval": [
+"int 0 as int_0\nelliptic_e.eval(Integer(int_0))",
+"elliptic_e.eval(-x, y)"
+],
 "sympy.functions.special.elliptic_integrals.elliptic_e.fdiff": [
 "(elliptic_e(Symbol('m'))).fdiff()",
 "(elliptic_e(Symbol('z'), Symbol('m'))).fdiff()"
@@ -6984,7 +7200,10 @@
 "elliptic_f(Symbol('z'), Symbol('m')).series(Symbol('z'))",
 "float 3.0 as float_3_0\nint 2 as int_2\nfloat 1.0 as float_1_0\nelliptic_f(float_3_0 + I / int_2, float_1_0 + I)"
 ],
-"sympy.functions.special.elliptic_integrals.elliptic_f.eval": [],
+"sympy.functions.special.elliptic_integrals.elliptic_f.eval": [
+"int 2 as int_2\nelliptic_f.eval(pi / Integer(int_2), x)",
+"elliptic_f.eval(-x, y)"
+],
 "sympy.functions.special.elliptic_integrals.elliptic_f.fdiff": [
 "(elliptic_f(Symbol('z'), Symbol('m'))).fdiff()"
 ],
@@ -7025,7 +7244,10 @@
 "int 1 as int_1\nEi(-int_1)",
 "Ei(Symbol('x')).rewrite(Shi)"
 ],
-"sympy.functions.special.error_functions.Ei.eval": [],
+"sympy.functions.special.error_functions.Ei.eval": [
+"int 0 as int_0\nEi.eval(Integer(int_0))",
+"int 1 as int_1\nEi.eval(polar_lift(Integer(-int_1)))"
+],
 "sympy.functions.special.error_functions.Ei.fdiff": [
 "int 1 as int_1\n(Ei(-int_1)).fdiff()",
 "(li(Symbol('z')).rewrite(Ei)).fdiff()"
@@ -7038,7 +7260,10 @@
 "(conjugate(fresnelc(Symbol('z')))).as_real_imag()",
 "(conjugate(fresnels(Symbol('z')))).as_real_imag()"
 ],
-"sympy.functions.special.error_functions.FresnelIntegral.eval": [],
+"sympy.functions.special.error_functions.FresnelIntegral.eval": [
+"fresnels.eval(-I * x)",
+"fresnelc.eval(oo)"
+],
 "sympy.functions.special.error_functions.FresnelIntegral.fdiff": [
 "(conjugate(fresnelc(Symbol('z')))).fdiff()",
 "(conjugate(fresnels(Symbol('z')))).fdiff()"
@@ -7063,7 +7288,10 @@
 "Si(I * Symbol('z'))"
 ],
 "sympy.functions.special.error_functions.TrigonometricIntegral": [],
-"sympy.functions.special.error_functions.TrigonometricIntegral.eval": [],
+"sympy.functions.special.error_functions.TrigonometricIntegral.eval": [
+"Si.eval(-x)",
+"Chi.eval(I * x)"
+],
 "sympy.functions.special.error_functions.TrigonometricIntegral.fdiff": [
 "int 2 as int_2\n(Si(Symbol('z') * exp_polar(int_2 * I * pi))).fdiff()",
 "int 2 as int_2\n(Shi(Symbol('z') * exp_polar(int_2 * I * pi))).fdiff()"
@@ -7105,7 +7333,10 @@
 "erf2inv(oo, Symbol('y'))",
 "int 0 as int_0\nerf2inv(int_0, int_0)"
 ],
-"sympy.functions.special.error_functions.erf2inv.eval": [],
+"sympy.functions.special.error_functions.erf2inv.eval": [
+"int 1 as int_1\nerf2inv.eval(x, Integer(int_1))",
+"int 0 as int_0\nerf2inv.eval(Integer(int_0), y)"
+],
 "sympy.functions.special.error_functions.erf2inv.fdiff": [
 "int 2 as int_2\n(erf2inv(Symbol('x'), Symbol('y'))).fdiff(int_2)",
 "(erf2inv(Symbol('x'), Symbol('y'))).fdiff(True)"
@@ -7136,7 +7367,10 @@
 "int 1 as int_1\nerfcinv(int_1)",
 "int 0 as int_0\nerfcinv(int_0)"
 ],
-"sympy.functions.special.error_functions.erfcinv.eval": [],
+"sympy.functions.special.error_functions.erfcinv.eval": [
+"int 1 as int_1\nerfcinv.eval(Integer(int_1))",
+"int 0 as int_0\nerfcinv.eval(Integer(int_0))"
+],
 "sympy.functions.special.error_functions.erfcinv.fdiff": [
 "(erf2inv(oo, Symbol('y'))).fdiff()"
 ],
@@ -7164,7 +7398,10 @@
 "int 0 as int_0\nerfinv(int_0)",
 "int 1 as int_1\nerfinv(int_1)"
 ],
-"sympy.functions.special.error_functions.erfinv.eval": [],
+"sympy.functions.special.error_functions.erfinv.eval": [
+"erfinv.eval(-x)",
+"erfinv.eval(erf(x))"
+],
 "sympy.functions.special.error_functions.erfinv.fdiff": [
 "int 0 as int_0\n(erf2inv(int_0, Symbol('y'))).fdiff()"
 ],
@@ -7204,7 +7441,10 @@
 "li(oo)",
 "int 0 as int_0\nli(int_0)"
 ],
-"sympy.functions.special.error_functions.li.eval": [],
+"sympy.functions.special.error_functions.li.eval": [
+"int 1 as int_1\nli.eval(Integer(int_1))",
+"li.eval(oo)"
+],
 "sympy.functions.special.error_functions.li.fdiff": [
 "(li(Symbol('z'))).fdiff()",
 "int 2 as int_2\n(li(int_2)).fdiff()"
@@ -7372,8 +7612,8 @@
 "int 40 as int_40\nint 2 as int_2\nint 6 as int_6\nint 4 as int_4\nappellf1(int_40, int_2, int_6, int_4, Symbol('x'), Symbol('y'))"
 ],
 "sympy.functions.special.hyper.appellf1.eval": [
-"class sympy.functions.special.hyper.appellf1 as appellf1\nint 3 as int_3\nappellf1.eval(x, airybiprime(Symbol('z')), int_3, x, y, (x, y))",
-"class sympy.functions.special.hyper.appellf1 as appellf1\nint 5 as int_5\nappellf1.eval(airyai(Symbol('z')), airybi(Symbol('z')), int_5, 2*y, airybi(Symbol('z')), y)"
+"class sympy.functions.special.hyper.appellf1 as appellf1\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nappellf1.eval(Integer(int_1), Integer(int_3), Integer(int_2), Integer(int_4), x, y)",
+"class sympy.functions.special.hyper.appellf1 as appellf1\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nappellf1.eval(x, y, y, Integer(int_4), S.Zero, S.Zero)"
 ],
 "sympy.functions.special.hyper.appellf1.fdiff": [
 "(appellf1(Symbol('a'), Symbol('b1'), Symbol('b2'), Symbol('c'), Symbol('x'), Symbol('y'))).fdiff()",
@@ -7404,7 +7644,8 @@
 "(catalan(Symbol('n', integer=True)).rewrite(hyper)).eta"
 ],
 "sympy.functions.special.hyper.hyper.eval": [
-"class sympy.functions.special.hyper.hyper as hyper\nhyper.eval({x: y}, {x: y}, {x: y})"
+"class sympy.functions.special.hyper.hyper as hyper\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nhyper.eval((int_1, int_2), (int_3,), x)",
+"class sympy.functions.special.hyper.hyper as hyper\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nhyper.eval((int_1,), (int_3,), exp_polar(I*pi)*x)"
 ],
 "sympy.functions.special.hyper.hyper.fdiff": [
 "int 1 as int_1\n(hyper((int_1,), [], Symbol('x'))).fdiff()",
@@ -7481,7 +7722,9 @@
 "sympy.functions.special.mathieu_functions.mathieuc.eval": [
 "class sympy.functions.special.mathieu_functions.mathieuc as mathieuc\nmathieuc.eval(airybi(Symbol('z')), x, y)"
 ],
-"sympy.functions.special.mathieu_functions.mathieuc.fdiff": [],
+"sympy.functions.special.mathieu_functions.mathieuc.fdiff": [
+"int 3 as int_3\nmathieuc(Symbol('a'), Symbol('b'), x).fdiff(int_3)"
+],
 "sympy.functions.special.mathieu_functions.mathieucprime": [
 "mathieucprime(Symbol('a'), Symbol('q'), Symbol('z'))",
 "int 0 as int_0\nmathieucprime(Symbol('a'), int_0, Symbol('z'))"
@@ -7489,7 +7732,9 @@
 "sympy.functions.special.mathieu_functions.mathieucprime.eval": [
 "class sympy.functions.special.mathieu_functions.mathieucprime as mathieucprime\nmathieucprime.eval(airybi(Symbol('z')), x, y)"
 ],
-"sympy.functions.special.mathieu_functions.mathieucprime.fdiff": [],
+"sympy.functions.special.mathieu_functions.mathieucprime.fdiff": [
+"int 3 as int_3\nmathieucprime(Symbol('a'), Symbol('b'), x).fdiff(int_3)"
+],
 "sympy.functions.special.mathieu_functions.mathieus": [
 "mathieus(Symbol('a'), Symbol('q'), Symbol('z'))",
 "int 0 as int_0\nmathieus(Symbol('a'), int_0, Symbol('z'))"
@@ -7497,7 +7742,9 @@
 "sympy.functions.special.mathieu_functions.mathieus.eval": [
 "class sympy.functions.special.mathieu_functions.mathieus as mathieus\nmathieus.eval(airybi(Symbol('z')), x, y)"
 ],
-"sympy.functions.special.mathieu_functions.mathieus.fdiff": [],
+"sympy.functions.special.mathieu_functions.mathieus.fdiff": [
+"int 3 as int_3\nmathieus(Symbol('a'), Symbol('b'), x).fdiff(int_3)"
+],
 "sympy.functions.special.mathieu_functions.mathieusprime": [
 "mathieusprime(Symbol('a'), Symbol('q'), Symbol('z'))",
 "int 0 as int_0\nmathieusprime(Symbol('a'), int_0, Symbol('z'))"
@@ -7505,7 +7752,9 @@
 "sympy.functions.special.mathieu_functions.mathieusprime.eval": [
 "class sympy.functions.special.mathieu_functions.mathieusprime as mathieusprime\nmathieusprime.eval(airybi(Symbol('z')), x, y)"
 ],
-"sympy.functions.special.mathieu_functions.mathieusprime.fdiff": [],
+"sympy.functions.special.mathieu_functions.mathieusprime.fdiff": [
+"int 3 as int_3\nmathieusprime(Symbol('a'), Symbol('b'), x).fdiff(int_3)"
+],
 "sympy.functions.special.polynomials.OrthogonalPolynomial": [
 "class sympy.functions.special.polynomials.OrthogonalPolynomial as OrthogonalPolynomial\nOrthogonalPolynomial()",
 "class sympy.functions.special.polynomials.OrthogonalPolynomial as OrthogonalPolynomial\nOrthogonalPolynomial(Matrix([[1, 2], [3, 4]]))"
@@ -7757,7 +8006,9 @@
 "sympy.functions.special.zeta_functions.polylog.eval": [
 "class sympy.functions.special.zeta_functions.polylog as polylog\npolylog.eval(x, x)"
 ],
-"sympy.functions.special.zeta_functions.polylog.fdiff": [],
+"sympy.functions.special.zeta_functions.polylog.fdiff": [
+"int 2 as int_2\npolylog(int_2, x).fdiff(int_2)"
+],
 "sympy.functions.special.zeta_functions.riemann_xi": [
 "riemann_xi(Symbol('s')).rewrite(zeta)"
 ],
@@ -7780,7 +8031,9 @@
 "sympy.functions.special.zeta_functions.zeta.eval": [
 "class sympy.functions.special.zeta_functions.zeta as zeta\nzeta.eval(x)"
 ],
-"sympy.functions.special.zeta_functions.zeta.fdiff": [],
+"sympy.functions.special.zeta_functions.zeta.fdiff": [
+"int 2 as int_2\nzeta(x, Symbol('a')).fdiff(int_2)"
+],
 "sympy.geometry.curve.Curve": [
 "int 0 as int_0\nint 2 as int_2\nCurve((sin(Symbol('t')), cos(Symbol('t'))), (Symbol('t'), int_0, int_2)).limits",
 "int 0 as int_0\nint 2 as int_2\nCurve((sin(Symbol('t')), cos(Symbol('t'))), (Symbol('t'), int_0, int_2)).functions"
@@ -9886,7 +10139,10 @@
 "function sympy.liealgebras.cartan_matrix.CartanMatrix as CartanMatrix\nCartanMatrix('A2')",
 "function sympy.liealgebras.cartan_matrix.CartanMatrix as CartanMatrix\nint 3 as int_3\nCartanMatrix(['C', int_3])"
 ],
-"sympy.liealgebras.cartan_type.CartanType_generator": [],
+"sympy.liealgebras.cartan_type.CartanType_generator": [
+"CartanType('A4')",
+"CartanType('F4')"
+],
 "sympy.liealgebras.cartan_type.Standard_Cartan": [
 "class sympy.liealgebras.cartan_type.Standard_Cartan as Standard_Cartan\nint 2 as int_2\nStandard_Cartan(x, int_2)",
 "class sympy.liealgebras.cartan_type.Standard_Cartan as Standard_Cartan\nint 1 as int_1\nStandard_Cartan(x > 1, int_1)"
@@ -9896,7 +10152,10 @@
 "class sympy.liealgebras.cartan_type.Standard_Cartan as Standard_Cartan\nint 1 as int_1\n(Standard_Cartan(x > 1, int_1)).rank()"
 ],
 "sympy.liealgebras.cartan_type.Standard_Cartan.series": [],
-"sympy.liealgebras.dynkin_diagram.DynkinDiagram": [],
+"sympy.liealgebras.dynkin_diagram.DynkinDiagram": [
+"function sympy.liealgebras.dynkin_diagram.DynkinDiagram as DynkinDiagram\nDynkinDiagram('B3')",
+"function sympy.liealgebras.dynkin_diagram.DynkinDiagram as DynkinDiagram\nDynkinDiagram('E8')"
+],
 "sympy.liealgebras.root_system.RootSystem": [
 "class sympy.liealgebras.root_system.RootSystem as RootSystem\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nRootSystem([int_1, int_2, int_3])"
 ],
@@ -10104,7 +10363,9 @@
 "sympy.liealgebras.type_e.TypeE.dynkin_diagram": [
 "class sympy.liealgebras.type_e.TypeE as TypeE\nint 7 as int_7\n(TypeE(int_7)).dynkin_diagram()"
 ],
-"sympy.liealgebras.type_e.TypeE.positive_roots": [],
+"sympy.liealgebras.type_e.TypeE.positive_roots": [
+"class sympy.liealgebras.type_e.TypeE as TypeE\nint 6 as int_6\nTypeE(int_6).positive_roots()"
+],
 "sympy.liealgebras.type_e.TypeE.roots": [
 "class sympy.liealgebras.type_e.TypeE as TypeE\nint 7 as int_7\n(TypeE(int_7)).roots()"
 ],
@@ -10112,15 +10373,33 @@
 "class sympy.liealgebras.type_e.TypeE as TypeE\nint 7 as int_7\nint 2 as int_2\n(TypeE(int_7)).simple_root(int_2)",
 "class sympy.liealgebras.type_e.TypeE as TypeE\nint 7 as int_7\n(TypeE(int_7)).simple_root(True)"
 ],
-"sympy.liealgebras.type_f.TypeF": [],
-"sympy.liealgebras.type_f.TypeF.basic_root": [],
-"sympy.liealgebras.type_f.TypeF.basis": [],
-"sympy.liealgebras.type_f.TypeF.cartan_matrix": [],
-"sympy.liealgebras.type_f.TypeF.dimension": [],
-"sympy.liealgebras.type_f.TypeF.dynkin_diagram": [],
-"sympy.liealgebras.type_f.TypeF.positive_roots": [],
-"sympy.liealgebras.type_f.TypeF.roots": [],
-"sympy.liealgebras.type_f.TypeF.simple_root": [],
+"sympy.liealgebras.type_f.TypeF": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nTypeF(int_4)"
+],
+"sympy.liealgebras.type_f.TypeF.basic_root": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nint 1 as int_1\nint 2 as int_2\nTypeF(int_4).basic_root(int_1, int_2)"
+],
+"sympy.liealgebras.type_f.TypeF.basis": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nTypeF(int_4).basis()"
+],
+"sympy.liealgebras.type_f.TypeF.cartan_matrix": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nTypeF(int_4).cartan_matrix()"
+],
+"sympy.liealgebras.type_f.TypeF.dimension": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nTypeF(int_4).dimension()"
+],
+"sympy.liealgebras.type_f.TypeF.dynkin_diagram": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nTypeF(int_4).dynkin_diagram()"
+],
+"sympy.liealgebras.type_f.TypeF.positive_roots": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nTypeF(int_4).positive_roots()"
+],
+"sympy.liealgebras.type_f.TypeF.roots": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nTypeF(int_4).roots()"
+],
+"sympy.liealgebras.type_f.TypeF.simple_root": [
+"class sympy.liealgebras.type_f.TypeF as TypeF\nint 4 as int_4\nint 3 as int_3\nTypeF(int_4).simple_root(int_3)"
+],
 "sympy.liealgebras.type_g.TypeG": [
 "class sympy.liealgebras.type_g.TypeG as TypeG\nint 2 as int_2\nTypeG(int_2)"
 ],
@@ -31746,37 +32025,78 @@
 "function sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.symbolic_probability.Variance as Variance\n(Variance(Normal('X', Symbol('mu', positive=True), Symbol('sigma', positive=True)))).expand()",
 "function sympy.stats.crv_types.Normal as Normal\nclass sympy.stats.symbolic_probability.Variance as Variance\n(Variance(Symbol('a') * Normal('X', Symbol('mu', positive=True), Symbol('sigma', positive=True)))).expand()"
 ],
-"sympy.strategies.branch.core.chain": [],
+"sympy.strategies.branch.core.chain": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.chain as core_chain\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(core_chain(core_yieldify(sin), core_yieldify(cos))(x))"
+],
 "sympy.strategies.branch.core.condition": [],
-"sympy.strategies.branch.core.debug": [],
-"sympy.strategies.branch.core.do_one": [],
-"sympy.strategies.branch.core.exhaust": [],
+"sympy.strategies.branch.core.debug": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.debug as core_debug\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(core_debug(core_yieldify(sin))(x))"
+],
+"sympy.strategies.branch.core.do_one": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.do_one as core_do_one\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(core_do_one(core_yieldify(sin), core_yieldify(cos))(x))"
+],
+"sympy.strategies.branch.core.exhaust": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.exhaust as core_exhaust\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nint 1 as int_1\nint 2 as int_2\nlist(core_exhaust(core_yieldify(expand))((x + int_1) ** int_2))"
+],
 "sympy.strategies.branch.core.identity": [
 "class builtins.list as list\nfunction sympy.strategies.branch.core.identity as identity\nlist(identity(x))",
 "class builtins.list as list\nfunction sympy.strategies.branch.core.identity as identity\nlist(identity(f(x)))"
 ],
-"sympy.strategies.branch.core.multiplex": [],
-"sympy.strategies.branch.core.notempty": [],
-"sympy.strategies.branch.core.onaction": [],
+"sympy.strategies.branch.core.multiplex": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.multiplex as core_multiplex\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(core_multiplex(core_yieldify(sin), core_yieldify(cos), core_yieldify(sin))(x))"
+],
+"sympy.strategies.branch.core.notempty": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.notempty as core_notempty\nlist(core_notempty(list)(()))"
+],
+"sympy.strategies.branch.core.onaction": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.onaction as core_onaction\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nfunction builtins.print as print\nlist(core_onaction(core_yieldify(sin), print)(x))"
+],
 "sympy.strategies.branch.core.sfilter": [],
-"sympy.strategies.branch.core.yieldify": [],
-"sympy.strategies.branch.tools.canon": [],
-"sympy.strategies.branch.traverse.sall": [],
-"sympy.strategies.branch.traverse.top_down": [],
-"sympy.strategies.core.chain": [],
+"sympy.strategies.branch.core.yieldify": [
+"class builtins.list as list\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(core_yieldify(sin)(x))"
+],
+"sympy.strategies.branch.tools.canon": [
+"function sympy.strategies.branch.tools.canon as tools_canon\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nint 1 as int_1\nlist(tools_canon(core_yieldify(expand))(Tuple(x * (x + int_1), y)))"
+],
+"sympy.strategies.branch.traverse.sall": [
+"function sympy.strategies.branch.traverse.sall as traverse_sall\nfunction sympy.strategies.branch.core.multiplex as core_multiplex\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nlist(traverse_sall(core_multiplex(core_yieldify(sin), core_yieldify(cos)))(Tuple(x, y)))"
+],
+"sympy.strategies.branch.traverse.top_down": [
+"function sympy.strategies.branch.traverse.top_down as traverse_top_down\nfunction sympy.strategies.branch.core.yieldify as core_yieldify\nint 1 as int_1\nlist(traverse_top_down(core_yieldify(expand))(Tuple(x * (x + int_1), y)))"
+],
+"sympy.strategies.core.chain": [
+"function sympy.strategies.core.chain as chain\nchain(sin, cos)(x)"
+],
 "sympy.strategies.core.condition": [],
-"sympy.strategies.core.debug": [],
-"sympy.strategies.core.do_one": [],
-"sympy.strategies.core.exhaust": [],
+"sympy.strategies.core.debug": [
+"function sympy.strategies.core.debug as core_debug\ncore_debug(sin)(x)"
+],
+"sympy.strategies.core.do_one": [
+"function sympy.strategies.core.do_one as do_one\nint 2 as int_2\nint 1 as int_1\ndo_one(expand, factor)(x ** int_2 + int_2 * x + int_1)",
+"function sympy.strategies.core.do_one as do_one\ndo_one(expand, factor)(x)"
+],
+"sympy.strategies.core.exhaust": [
+"function sympy.strategies.core.exhaust as exhaust\nint 1 as int_1\nexhaust(expand)(x * (x + int_1))"
+],
 "sympy.strategies.core.identity": [
 "function sympy.strategies.core.identity as identity\nidentity(x)",
 "function sympy.strategies.core.identity as identity\nidentity(f(x))"
 ],
-"sympy.strategies.core.memoize": [],
-"sympy.strategies.core.minimize": [],
-"sympy.strategies.core.null_safe": [],
+"sympy.strategies.core.memoize": [
+"function sympy.strategies.core.memoize as memoize\nmemoize(sin)(x)"
+],
+"sympy.strategies.core.minimize": [
+"function sympy.strategies.core.minimize as minimize\nint 2 as int_2\nint 1 as int_1\nminimize(factor, expand, objective=count_ops)(x ** int_2 + int_2 * x + int_1)",
+"function sympy.strategies.core.minimize as minimize\nint 1 as int_1\nminimize(factor, expand, objective=count_ops)(x * (x + int_1))"
+],
+"sympy.strategies.core.null_safe": [
+"function sympy.strategies.core.null_safe as null_safe\nfunction builtins.print as print\nnull_safe(print)(x)",
+"function sympy.strategies.core.null_safe as null_safe\nnull_safe(sin)(x)"
+],
 "sympy.strategies.core.switch": [],
-"sympy.strategies.core.tryit": [],
+"sympy.strategies.core.tryit": [
+"function sympy.strategies.core.tryit as tryit\nfunction builtins.len as len\nclass builtins.TypeError as TypeError\ntryit(len, TypeError)(x)"
+],
 "sympy.strategies.rl.distribute": [
 "function sympy.strategies.rl.distribute as distribute\nint 2 as int_2\ndistribute(Mul, Add)(Mul(int_2, Symbol('x') + Symbol('y'), evaluate=False))"
 ],
@@ -31793,22 +32113,46 @@
 "sympy.strategies.rl.sort": [
 "function sympy.strategies.rl.sort as sort\nclass builtins.str as str\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nsort(str)(Basic(S(int_3), S(int_1), S(int_2)))"
 ],
-"sympy.strategies.rl.subs": [],
+"sympy.strategies.rl.subs": [
+"function sympy.strategies.rl.subs as rl_subs\nrl_subs(x, y)(x)",
+"function sympy.strategies.rl.subs as rl_subs\nrl_subs(x, y)(z)"
+],
 "sympy.strategies.rl.unpack": [
 "function sympy.strategies.rl.unpack as unpack\nint 2 as int_2\nunpack(Basic(S(int_2)))"
 ],
-"sympy.strategies.tools.canon": [],
+"sympy.strategies.tools.canon": [
+"function sympy.strategies.tools.canon as tools_canon\nint 1 as int_1\ntools_canon(expand)(Tuple(x * (x + int_1), Tuple(y)))"
+],
 "sympy.strategies.tools.subs": [
 "function sympy.strategies.tools.subs as subs\nint 1 as int_1\nint 4 as int_4\nint 5 as int_5\nint 6 as int_6\nint 7 as int_7\nint 2 as int_2\nint 3 as int_3\nsubs({S(int_1): S(int_4), S(int_4): S(int_1), Basic(S(int_5)): Basic(S(int_6), S(int_7))})(Basic(S(int_1), Basic(S(int_2), S(int_3)), Basic(S(int_4), Basic(S(int_5)))))"
 ],
-"sympy.strategies.tools.typed": [],
-"sympy.strategies.traverse.bottom_up": [],
-"sympy.strategies.traverse.bottom_up_once": [],
-"sympy.strategies.traverse.sall": [],
-"sympy.strategies.traverse.top_down": [],
-"sympy.strategies.traverse.top_down_once": [],
-"sympy.strategies.tree.allresults": [],
-"sympy.strategies.tree.brute": [],
+"sympy.strategies.tools.typed": [
+"function sympy.strategies.tools.typed as typed\nint 1 as int_1\ntyped({Add: factor, Mul: expand})(x * (x + int_1))",
+"function sympy.strategies.tools.typed as typed\nint 2 as int_2\ntyped({Add: factor, Mul: expand})(x ** int_2 + x)"
+],
+"sympy.strategies.traverse.bottom_up": [
+"function sympy.strategies.traverse.bottom_up as traverse_bottom_up\nint 2 as int_2\ntraverse_bottom_up(factor)(sin(x ** int_2 + x))"
+],
+"sympy.strategies.traverse.bottom_up_once": [
+"function sympy.strategies.traverse.bottom_up_once as traverse_bottom_up_once\nint 2 as int_2\ntraverse_bottom_up_once(factor)(sin(x ** int_2 + x) + y)"
+],
+"sympy.strategies.traverse.sall": [
+"function sympy.strategies.traverse.sall as traverse_sall\ntraverse_sall(sin)(x + y)"
+],
+"sympy.strategies.traverse.top_down": [
+"function sympy.strategies.traverse.top_down as traverse_top_down\nint 1 as int_1\ntraverse_top_down(expand)(Tuple(x * (x + int_1), Tuple(y)))"
+],
+"sympy.strategies.traverse.top_down_once": [
+"function sympy.strategies.traverse.top_down_once as traverse_top_down_once\nint 1 as int_1\ntraverse_top_down_once(expand)(sin(x * (x + int_1)) + x * (y + int_1))"
+],
+"sympy.strategies.tree.allresults": [
+"class builtins.list as list\nfunction sympy.strategies.tree.allresults as allresults\nlist(allresults([sin, cos])(x))",
+"class builtins.list as list\nfunction sympy.strategies.tree.allresults as allresults\nlist(allresults([sin, (cos, [sin, tan])])(x))"
+],
+"sympy.strategies.tree.brute": [
+"function sympy.strategies.tree.brute as brute\nbrute([sin, cos], count_ops)(x)",
+"function sympy.strategies.tree.brute as brute\nint 2 as int_2\nint 1 as int_1\nbrute([expand, factor], count_ops)(x ** int_2 + int_2 * x + int_1)"
+],
 "sympy.strategies.tree.greedy": [
 "function sympy.strategies.tree.greedy as greedy\ngreedy(x)"
 ],
@@ -31917,7 +32261,9 @@
 "sympy.tensor.array.dense_ndim_array.DenseNDimArray.tomatrix": [
 "int 2 as int_2\n(MutableDenseNDimArray.zeros(int_2, int_2)).tomatrix()"
 ],
-"sympy.tensor.array.dense_ndim_array.DenseNDimArray.zeros": [],
+"sympy.tensor.array.dense_ndim_array.DenseNDimArray.zeros": [
+"int 2 as int_2\nint 3 as int_3\nImmutableDenseNDimArray.zeros(int_2, int_3)"
+],
 "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray": [
 "class sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray as ImmutableDenseNDimArray\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nImmutableDenseNDimArray([int_3, int_1, int_2])",
 "class sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray as ImmutableDenseNDimArray\nclass sympy.tensor.array.expressions.array_expressions.ArraySymbol as ArraySymbol\nfunction sympy.tensor.array.expressions.from_indexed_to_array.convert_indexed_to_array as convert_indexed_to_array\nint 3 as int_3\nImmutableDenseNDimArray(convert_indexed_to_array(ArraySymbol('A', (int_3, int_3))[Symbol('i'), Symbol('j')] + ArraySymbol('B', (int_3, int_3))[Symbol('j'), Symbol('i')], [Symbol('i'), Symbol('j')]))"
@@ -31926,7 +32272,10 @@
 "int 3 as int_3\nint 0 as int_0\nint 1 as int_1\n(tensordiagonal(eye(int_3), (int_0, int_1))).as_mutable()",
 "(derive_by_array(sin(Symbol('x') * Symbol('y')), [Symbol('x'), Symbol('y'), Symbol('z')])).as_mutable()"
 ],
-"sympy.tensor.array.dense_ndim_array.MutableDenseNDimArray": [],
+"sympy.tensor.array.dense_ndim_array.MutableDenseNDimArray": [
+"int 1 as int_1\nint 2 as int_2\nint 3 as int_3\nMutableDenseNDimArray([[int_1, int_2], [int_3, x]])",
+"class builtins.range as range\nint 6 as int_6\nint 2 as int_2\nint 3 as int_3\nMutableDenseNDimArray(range(int_6), (int_2, int_3))"
+],
 "sympy.tensor.array.dense_ndim_array.MutableDenseNDimArray.as_immutable": [
 "int 2 as int_2\n(MutableDenseNDimArray.zeros(int_2, int_2)).as_immutable()",
 "int 3 as int_3\n(MutableDenseNDimArray.zeros(int_3, int_3)).as_immutable()"
@@ -31999,7 +32348,9 @@
 "sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc": [
 "class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nfunction sympy.tensor.array.expressions.from_matrix_to_array.convert_matrix_to_array as convert_matrix_to_array\nint 3 as int_3\nArrayElementwiseApplyFunc(Poly(x**2 - 1, x), convert_matrix_to_array(Trace(MatrixSymbol('M', int_3, int_3))))"
 ],
-"sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc.as_explicit": [],
+"sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc.as_explicit": [
+"class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nclass sympy.tensor.array.expressions.array_expressions.ArraySymbol as ArraySymbol\nint 2 as int_2\nArrayElementwiseApplyFunc(sin, ArraySymbol('A', (int_2, int_2))).as_explicit()"
+],
 "sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc.expr": [
 "class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nclass sympy.tensor.array.arrayop.Flatten as Flatten\nclass builtins.range as range\nint 6 as int_6\nint 2 as int_2\nint 3 as int_3\n(ArrayElementwiseApplyFunc(Poly(x**2 - 1, x), Flatten(Array(range(int_6)).reshape(int_2, int_3)))).expr",
 "class sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc as ArrayElementwiseApplyFunc\nfunction sympy.tensor.array.expressions.from_matrix_to_array.convert_matrix_to_array as convert_matrix_to_array\nint 3 as int_3\n(ArrayElementwiseApplyFunc(Poly(x**2 - 1, x), convert_matrix_to_array(Trace(MatrixSymbol('M', int_3, int_3))))).expr"
@@ -32035,7 +32386,9 @@
 "class sympy.tensor.array.expressions.array_expressions.OneArray as OneArray\nOneArray()",
 "class sympy.tensor.array.expressions.array_expressions.OneArray as OneArray\nclass sympy.tensor.array.array_comprehension.ArrayComprehension as ArrayComprehension\nint 10 as int_10\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nOneArray(ArrayComprehension(int_10 * Symbol('i') + Symbol('j'), (Symbol('i'), int_1, int_4), (Symbol('j'), int_1, Symbol('k'))).doit(), MutableDenseNDimArray.zeros(int_2, int_2))"
 ],
-"sympy.tensor.array.expressions.array_expressions.OneArray.as_explicit": [],
+"sympy.tensor.array.expressions.array_expressions.OneArray.as_explicit": [
+"class sympy.tensor.array.expressions.array_expressions.OneArray as OneArray\nint 2 as int_2\nint 3 as int_3\nOneArray(int_2, int_3).as_explicit()"
+],
 "sympy.tensor.array.expressions.array_expressions.OneArray.shape": [
 "class sympy.tensor.array.expressions.array_expressions.OneArray as OneArray\nclass sympy.tensor.array.array_comprehension.ArrayComprehension as ArrayComprehension\nint 10 as int_10\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\n(OneArray(ArrayComprehension(int_10 * Symbol('i') + Symbol('j'), (Symbol('i'), int_1, int_4), (Symbol('j'), int_1, Symbol('k'))).doit(), MutableDenseNDimArray.zeros(int_2, int_2))).shape"
 ],
@@ -32139,7 +32492,9 @@
 "class sympy.tensor.array.mutable_ndim_array.MutableNDimArray as MutableNDimArray\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nMutableNDimArray([int_3, int_1, int_2])",
 "class sympy.tensor.array.mutable_ndim_array.MutableNDimArray as MutableNDimArray\nclass sympy.tensor.array.expressions.array_expressions.ArraySymbol as ArraySymbol\nfunction sympy.tensor.array.expressions.from_indexed_to_array.convert_indexed_to_array as convert_indexed_to_array\nint 3 as int_3\nMutableNDimArray(convert_indexed_to_array(ArraySymbol('A', (int_3, int_3))[Symbol('i'), Symbol('j')] + ArraySymbol('B', (int_3, int_3))[Symbol('j'), Symbol('i')], [Symbol('i'), Symbol('j')]))"
 ],
-"sympy.tensor.array.mutable_ndim_array.MutableNDimArray.as_immutable": [],
+"sympy.tensor.array.mutable_ndim_array.MutableNDimArray.as_immutable": [
+"int 1 as int_1\nMutableDenseNDimArray([int_1, x]).as_immutable()"
+],
 "sympy.tensor.array.mutable_ndim_array.MutableNDimArray.as_mutable": [
 "int 2 as int_2\n(MutableDenseNDimArray.zeros(int_2, int_2)).as_mutable()",
 "int 2 as int_2\n(MutableSparseNDimArray.zeros(int_2, int_2)).as_mutable()"
@@ -32154,7 +32509,9 @@
 "sympy.tensor.array.ndim_array.ImmutableNDimArray.as_immutable": [
 "int 3 as int_3\nint 0 as int_0\nint 1 as int_1\n(tensordiagonal(eye(int_3), (int_0, int_1))).as_immutable()"
 ],
-"sympy.tensor.array.ndim_array.ImmutableNDimArray.as_mutable": [],
+"sympy.tensor.array.ndim_array.ImmutableNDimArray.as_mutable": [
+"int 1 as int_1\nImmutableDenseNDimArray([int_1, x]).as_mutable()"
+],
 "sympy.tensor.array.ndim_array.NDimArray": [
 "int 2 as int_2\nint 3 as int_3\nint 4 as int_4\nMutableDenseNDimArray.zeros(int_2, int_3, int_4)",
 "int 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\nMutableDenseNDimArray([[int_2, int_3], [int_4, int_5]])"
@@ -32162,7 +32519,10 @@
 "sympy.tensor.array.ndim_array.NDimArray.adjoint": [
 "int 2 as int_2\n((MutableSparseNDimArray.zeros(int_2, int_2)).as_immutable()).adjoint()"
 ],
-"sympy.tensor.array.ndim_array.NDimArray.applyfunc": [],
+"sympy.tensor.array.ndim_array.NDimArray.applyfunc": [
+"int 1 as int_1\nImmutableDenseNDimArray([int_1, x]).applyfunc(sin)",
+"int 1 as int_1\nint 0 as int_0\nMutableSparseNDimArray([[int_1, int_0], [int_0, x]]).applyfunc(sin)"
+],
 "sympy.tensor.array.ndim_array.NDimArray.conjugate": [
 "int 3 as int_3\nint 0 as int_0\nint 1 as int_1\n(tensordiagonal(eye(int_3), (int_0, int_1))).conjugate()"
 ],
@@ -32182,12 +32542,18 @@
 "int 2 as int_2\n(MutableDenseNDimArray.zeros(int_2, int_2)).transpose()",
 "int 2 as int_2\n(MutableSparseNDimArray.zeros(int_2, int_2)).transpose()"
 ],
-"sympy.tensor.array.sparse_ndim_array.ImmutableSparseNDimArray": [],
+"sympy.tensor.array.sparse_ndim_array.ImmutableSparseNDimArray": [
+"int 1 as int_1\nint 0 as int_0\nImmutableSparseNDimArray([[int_1, int_0], [int_0, x]])",
+"int 0 as int_0\nint 3 as int_3\nint 2 as int_2\nImmutableSparseNDimArray({int_0: x, int_3: y}, (int_2, int_2))"
+],
 "sympy.tensor.array.sparse_ndim_array.ImmutableSparseNDimArray.as_mutable": [
 "int 2 as int_2\n((MutableSparseNDimArray.zeros(int_2, int_2)).as_immutable()).as_mutable()",
 "class sympy.tensor.array.sparse_ndim_array.SparseNDimArray as SparseNDimArray\n(SparseNDimArray(MatrixSymbol('A', 2, 2))).as_mutable()"
 ],
-"sympy.tensor.array.sparse_ndim_array.MutableSparseNDimArray": [],
+"sympy.tensor.array.sparse_ndim_array.MutableSparseNDimArray": [
+"int 1 as int_1\nint 0 as int_0\nMutableSparseNDimArray([[int_1, int_0], [int_0, x]])",
+"int 0 as int_0\nint 3 as int_3\nint 2 as int_2\nMutableSparseNDimArray({int_0: x, int_3: y}, (int_2, int_2))"
+],
 "sympy.tensor.array.sparse_ndim_array.MutableSparseNDimArray.as_immutable": [
 "int 2 as int_2\n(MutableSparseNDimArray.zeros(int_2, int_2)).as_immutable()",
 "class builtins.range as range\nint 4 as int_4\nint 2 as int_2\n(MutableSparseNDimArray(range(int_4), (int_2, int_2))).as_immutable()"
@@ -32372,15 +32738,23 @@
 "class sympy.tensor.tensor.TensMul as TensMul\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nint 2 as int_2\n((TensMul(x**2 + 2*x, x**2 + 2*x)).contract_delta(TensMul(x**2 + 2*x, x**2 + 2*x))).substitute_indices(TensMul(x**2 + 2*x, x**2 + 2*x), ((TensorIndexType('Lorentz', dummy_name='L').metric).index_types)[0], int_2)"
 ],
 "sympy.tensor.tensor.TensExpr": [],
-"sympy.tensor.tensor.TensExpr.coeff": [],
+"sympy.tensor.tensor.TensExpr.coeff": [
+"int 3 as int_3\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(int_3 * TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).coeff"
+],
 "sympy.tensor.tensor.TensExpr.fun_eval": [
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).fun_eval()",
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).fun_eval([x, y])"
 ],
-"sympy.tensor.tensor.TensExpr.get_free_indices": [],
-"sympy.tensor.tensor.TensExpr.get_indices": [],
+"sympy.tensor.tensor.TensExpr.get_free_indices": [
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))).get_free_indices()"
+],
+"sympy.tensor.tensor.TensExpr.get_indices": [
+"int 2 as int_2\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(int_2 * TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).get_indices()"
+],
 "sympy.tensor.tensor.TensExpr.get_matrix": [],
-"sympy.tensor.tensor.TensExpr.nocoeff": [],
+"sympy.tensor.tensor.TensExpr.nocoeff": [
+"int 3 as int_3\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\n(int_3 * TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L')))).nocoeff"
+],
 "sympy.tensor.tensor.TensExpr.replace_with_arrays": [
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nTensorHead('A', [TensorIndexType('L')])(tensor_indices('i j', TensorIndexType('L'))[int_0]).replace_with_arrays({TensorHead('A', [TensorIndexType('L')])(tensor_indices('i j', TensorIndexType('L'))[int_0]): [int_1, int_2]})",
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nTensorHead('A', [TensorIndexType('L')])(tensor_indices('i j', TensorIndexType('L'))[int_0]).replace_with_arrays({TensorHead('A', [TensorIndexType('L')])(tensor_indices('i j', TensorIndexType('L'))[int_0]): [int_1, int_2]}, [tensor_indices('i j', TensorIndexType('L'))[int_0]])"
@@ -32448,7 +32822,9 @@
 "class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(x**2 + 2*x, x**2 + 2*x)).free_indices",
 "class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(Matrix([[1, 2], [3, 4]]))).free_indices"
 ],
-"sympy.tensor.tensor.TensMul.from_data": [],
+"sympy.tensor.tensor.TensMul.from_data": [
+"class sympy.tensor.tensor.TensMul as TensMul\nint 2 as int_2\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nint 0 as int_0\nTensMul.from_data(int_2, [TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L')])], [(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), int_0)], [])"
+],
 "sympy.tensor.tensor.TensMul.get_free_indices": [
 "class sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_heads as tensor_heads\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\n(tensor_heads('p,q', [TensorIndexType('Lorentz', dummy_name='L')])[int_0](tensor_indices('m0,m1,m2', TensorIndexType('Lorentz', dummy_name='L'))[int_1]) * TensorIndexType('Lorentz', dummy_name='L').metric(tensor_indices('m0,m1,m2', TensorIndexType('Lorentz', dummy_name='L'))[int_0], tensor_indices('m0,m1,m2', TensorIndexType('Lorentz', dummy_name='L'))[int_2])).get_free_indices()",
 "class sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_heads as tensor_heads\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\n(tensor_heads('p,q', [TensorIndexType('Lorentz', dummy_name='L')])[int_0](tensor_indices('m0,m1,m2', TensorIndexType('Lorentz', dummy_name='L'))[int_1]) * TensorIndexType('Lorentz', dummy_name='L').metric(-tensor_indices('m0,m1,m2', TensorIndexType('Lorentz', dummy_name='L'))[int_1], tensor_indices('m0,m1,m2', TensorIndexType('Lorentz', dummy_name='L'))[int_2])).get_free_indices()"
@@ -32470,8 +32846,7 @@
 "class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(Matrix([[1, 2], [3, 4]]))).nocoeff"
 ],
 "sympy.tensor.tensor.TensMul.perm2tensor": [
-"class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(x**2 + 2*x, x**2 + 2*x)).perm2tensor([x, y])",
-"class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(Matrix([[1, 2], [3, 4]]))).perm2tensor([x, y])"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nfunction sympy.tensor.tensor.perm2tensor as perm2tensor\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\n(TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('k', TensorIndexType('Lorentz', dummy_name='L'))) * TensorHead('C', [TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('l', TensorIndexType('Lorentz', dummy_name='L')))).perm2tensor([int_1, int_0, int_2, int_3])"
 ],
 "sympy.tensor.tensor.TensMul.rank": [
 "class sympy.tensor.tensor.TensMul as TensMul\n(TensMul(x**2 + 2*x, x**2 + 2*x)).rank",
@@ -32588,7 +32963,9 @@
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).nocoeff",
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), tensor_indices('mu nu', TensorIndexType('Lorentz', dummy_name='L'))[int_0])).nocoeff"
 ],
-"sympy.tensor.tensor.Tensor.perm2tensor": [],
+"sympy.tensor.tensor.Tensor.perm2tensor": [
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nint 1 as int_1\nint 0 as int_0\nint 2 as int_2\nint 3 as int_3\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))).perm2tensor([int_1, int_0, int_2, int_3])"
+],
 "sympy.tensor.tensor.Tensor.rank": [
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), -Symbol('x'))).rank",
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 0 as int_0\n(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(Symbol('x'), tensor_indices('mu nu', TensorIndexType('Lorentz', dummy_name='L'))[int_0])).rank"
@@ -32783,7 +33160,9 @@
 "function sympy.tensor.tensor.canon_bp as canon_bp\nint 3 as int_3\ncanon_bp(int_3)",
 "function sympy.tensor.tensor.canon_bp as canon_bp\ncanon_bp(2*y)"
 ],
-"sympy.tensor.tensor.components_canon_args": [],
+"sympy.tensor.tensor.components_canon_args": [
+"function sympy.tensor.tensor.components_canon_args as components_canon_args\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\ncomponents_canon_args([TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L')]), TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L')]), TensorHead('B', [TensorIndexType('Lorentz', dummy_name='L')])])"
+],
 "sympy.tensor.tensor.contract_metric": [
 "function sympy.tensor.tensor.contract_metric as contract_metric\ncontract_metric(x, x**2 + 2*x)",
 "function sympy.tensor.tensor.contract_metric as contract_metric\ncontract_metric(x > 1, x > 1)"
@@ -32823,13 +33202,15 @@
 ],
 "sympy.tensor.tensor.get_postprocessor": [],
 "sympy.tensor.tensor.perm2tensor": [
-"function sympy.tensor.tensor.perm2tensor as perm2tensor\nperm2tensor(x, x**2 + 2*x)",
-"function sympy.tensor.tensor.perm2tensor as perm2tensor\nperm2tensor(x > 1, x > 1)"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nfunction sympy.tensor.tensor.perm2tensor as perm2tensor\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nperm2tensor(TensorHead('A', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])(TensorIndex('i', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('j', TensorIndexType('Lorentz', dummy_name='L'))), [int_1, int_0, int_2, int_3])",
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nfunction sympy.tensor.tensor.perm2tensor as perm2tensor\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nperm2tensor(x, [int_1, int_0, int_2, int_3])"
 ],
 "sympy.tensor.tensor.riemann_cyclic": [
 "class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorSymmetry as TensorSymmetry\nfunction sympy.tensor.tensor.riemann_cyclic as riemann_cyclic\nfunction sympy.tensor.tensor.tensor_indices as tensor_indices\nint 4 as int_4\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nriemann_cyclic(TensorHead('R', [TensorIndexType('Lorentz', dummy_name='L')] * int_4, TensorSymmetry.riemann())(tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_0], tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_1], tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_2], tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_3]) * (TensorHead('R', [TensorIndexType('Lorentz', dummy_name='L')] * int_4, TensorSymmetry.riemann())(-tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_0], -tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_1], -tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_2], -tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_3]) - int_2 * TensorHead('R', [TensorIndexType('Lorentz', dummy_name='L')] * int_4, TensorSymmetry.riemann())(-tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_0], -tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_2], -tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_1], -tensor_indices('i,j,k,l', TensorIndexType('Lorentz', dummy_name='L'))[int_3])))"
 ],
-"sympy.tensor.tensor.riemann_cyclic_replace": [],
+"sympy.tensor.tensor.riemann_cyclic_replace": [
+"function sympy.tensor.tensor.riemann_cyclic_replace as riemann_cyclic_replace\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nint 4 as int_4\nclass sympy.tensor.tensor.TensorSymmetry as TensorSymmetry\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nriemann_cyclic_replace(TensorHead('R', [TensorIndexType('Lorentz', dummy_name='L')] * int_4, TensorSymmetry.riemann())(TensorIndex('m', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('n', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('p', TensorIndexType('Lorentz', dummy_name='L')), TensorIndex('q', TensorIndexType('Lorentz', dummy_name='L'))))"
+],
 "sympy.tensor.tensor.substitute_indices": [
 "function sympy.tensor.tensor.substitute_indices as substitute_indices\nsubstitute_indices(x)",
 "function sympy.tensor.tensor.substitute_indices as substitute_indices\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.toperators.PartialDerivative as PartialDerivative\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndex as TensorIndex\nclass sympy.tensor.tensor.WildTensorHead as WildTensorHead\nint 3 as int_3\nsubstitute_indices(TensorIndexType('Lorentz', dummy_name='L').metric, (PartialDerivative(TensorHead('A', [TensorIndexType('L')])(Symbol('i')), TensorHead('A', [TensorIndexType('L')])(Symbol('i'))).get_indices())[0], WildTensorHead('W')(TensorIndex('p', TensorIndexType('R3', dim=int_3))).component, x)"
@@ -32896,7 +33277,10 @@
 "sympy.unify.core.Variable": [
 "class sympy.unify.core.Variable as Variable\nVariable(x)"
 ],
-"sympy.unify.core.allcombinations": [],
+"sympy.unify.core.allcombinations": [
+"class builtins.list as list\nfunction sympy.unify.core.allcombinations as allcombinations\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nlist(allcombinations((int_1, int_2, int_3), (int_1, int_2, int_3, int_4), 'commutative'))",
+"class builtins.list as list\nfunction sympy.unify.core.allcombinations as allcombinations\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nlist(allcombinations((int_1, int_2), (int_1, int_2, int_3, int_4), 'associative'))"
+],
 "sympy.unify.core.assoc": [],
 "sympy.unify.core.index": [
 "function sympy.unify.core.index as index\nint 10 as int_10\nint 20 as int_20\nint 30 as int_30\nint 1 as int_1\nint 2 as int_2\nint 0 as int_0\nindex([int_10, int_20, int_30], (int_1, int_2, int_0))"
@@ -32909,7 +33293,9 @@
 "function sympy.unify.core.occur_check as occur_check\noccur_check(x, x)",
 "function sympy.unify.core.occur_check as occur_check\noccur_check('x', 'x')"
 ],
-"sympy.unify.core.partition": [],
+"sympy.unify.core.partition": [
+"function sympy.unify.core.partition as core_partition\nint 10 as int_10\nint 20 as int_20\nint 30 as int_30\nint 40 as int_40\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\ncore_partition((int_10, int_20, int_30, int_40), [[int_0, int_1, int_2], [int_3]])"
+],
 "sympy.unify.core.unify": [
 "class builtins.list as list\nfunction sympy.unify.core.unify as unify\nlist(unify(x, x))",
 "class builtins.list as list\nfunction sympy.unify.core.unify as unify\nlist(unify('x', 'x'))"
@@ -32942,13 +33328,19 @@
 "function sympy.unify.usympy.is_commutative as is_commutative\nis_commutative(x)",
 "function sympy.unify.usympy.is_commutative as is_commutative\nis_commutative(f(x))"
 ],
-"sympy.unify.usympy.mk_matchtype": [],
+"sympy.unify.usympy.mk_matchtype": [
+"function sympy.unify.usympy.mk_matchtype as mk_matchtype\nmk_matchtype(Add)(x + y)"
+],
 "sympy.unify.usympy.rebuild": [
 "function sympy.unify.usympy.rebuild as rebuild\nrebuild(x)",
 "function sympy.unify.usympy.rebuild as rebuild\nrebuild(f(x))"
 ],
-"sympy.unify.usympy.sympy_associative": [],
-"sympy.unify.usympy.sympy_commutative": [],
+"sympy.unify.usympy.sympy_associative": [
+"function sympy.unify.usympy.sympy_associative as sympy_associative\nsympy_associative(Add)"
+],
+"sympy.unify.usympy.sympy_commutative": [
+"function sympy.unify.usympy.sympy_commutative as sympy_commutative\nsympy_commutative(Pow)"
+],
 "sympy.unify.usympy.unify": [
 "function sympy.unify.usympy.unify as unify\nclass builtins.list as list\nlen(list(unify(Symbol('x') + Symbol('y') + Symbol('z'), Symbol('p') + Symbol('q'), {}, variables=(Symbol('p'), Symbol('q')))))"
 ],

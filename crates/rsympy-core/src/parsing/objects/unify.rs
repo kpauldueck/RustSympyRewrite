@@ -18,6 +18,8 @@ pub(super) const COND_VARIABLE: &str = "sympy.unify.core.CondVariable";
 
 /// The module and name of the function that `rewriterule` returns.
 const REWRITE: (&str, &str) = ("sympy.unify.rewrite", "rewriterule.<locals>.rewrite_rl");
+/// The same of `mk_matchtype`.
+const MATCHTYPE: (&str, &str) = ("sympy.unify.usympy", "mk_matchtype.<locals>.matchtype");
 
 /// What is unified.
 #[derive(Clone)]
@@ -358,8 +360,27 @@ fn matches(
 /// A dict that `usympy.unify` gives.
 type Match = Vec<(Obj, Obj)>;
 
-/// `rewrite_rl(expr, assumptions=True)` that `rewriterule` made.
+/// `matchtype(x)` that `mk_matchtype(typ)` made.
+fn matchtype(typ: Obj, x: &Obj) -> Obj {
+    let builtin = |name: &str, a: &Obj| {
+        let f = dispatch::object(name, false);
+        dispatch::call(&f, vec![a.clone(), typ.clone()], vec![]).truthy()
+    };
+    Obj::Bool(
+        builtin("builtins.isinstance", x)
+            || matches!(x, Obj::Inst(i) if i.is(COMPOUND)
+                && builtin("builtins.issubclass", &i.get("op"))),
+    )
+}
+
+/// `rewrite_rl(expr, assumptions=True)` that `rewriterule` made, or
+/// [`matchtype`].
 pub(in crate::parsing) fn call_closure(f: &Closure, args: &mut Args) -> Option<Obj> {
+    if (f.module.as_str(), f.name.as_str()) == MATCHTYPE {
+        let typ = f.captured.borrow()[0].1.clone();
+        let [x] = args.bind(["x"], 1).map(required);
+        return Some(matchtype(typ, &x));
+    }
     if (f.module.as_str(), f.name.as_str()) != REWRITE {
         return None;
     }
@@ -464,6 +485,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => Obj::Bool(false),
             }
         }
+        "usympy.sympy_associative" => {
+            let [op] = args.bind(["op"], 1).map(required);
+            Obj::Bool(is_associative(&op))
+        }
+        "usympy.sympy_commutative" => {
+            let [op] = args.bind(["op"], 1).map(required);
+            Obj::Bool(matches!(
+                class(&op),
+                Some(C::Add | C::MatAdd | C::Union | C::Intersection | C::FiniteSet)
+            ))
+        }
+        "usympy.mk_matchtype" => {
+            let [typ] = args.bind(["typ"], 1).map(required);
+            let captured = vec![("typ".to_string(), typ)];
+            Closure::object(MATCHTYPE.0, MATCHTYPE.1, 0, captured)
+        }
         "rewrite.rewriterule" => {
             let names = ["source", "target", "variables", "condition", "assume"];
             let [source, target, variables, condition, assume] = args.bind(names, 2);
@@ -521,13 +558,11 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "core.index" => {
             let [it, ind] = args.bind(["it", "ind"], 2).map(required);
-            let at = |i: &Obj| crate::parsing::dispatch::subscript(&it, i);
-            let found: Vec<Obj> = items(&ind).iter().map(at).collect();
-            match &it {
-                Obj::Tuple(_) => Obj::tuple(found),
-                Obj::List(_) => Obj::list(found),
-                o => not_ported(format!("index of a {}", crate::parsing::eval::type_name(o))),
-            }
+            index(&it, &ind)
+        }
+        "core.partition" => {
+            let [it, part] = args.bind(["it", "part"], 2).map(required);
+            of_type(&it, items(&part).iter().map(|i| index(&it, i)).collect())
         }
         "core.unify" => {
             let names = ["x", "y", "s", "is_associative", "is_commutative"];
@@ -573,6 +608,21 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// `type(it)(found)`.
+fn of_type(it: &Obj, found: Vec<Obj>) -> Obj {
+    match it {
+        Obj::Tuple(_) => Obj::tuple(found),
+        Obj::List(_) => Obj::list(found),
+        o => not_ported(format!("index of a {}", eval::type_name(o))),
+    }
+}
+
+/// `index(it, ind)`.
+fn index(it: &Obj, ind: &Obj) -> Obj {
+    let at = |i: &Obj| dispatch::subscript(it, i);
+    of_type(it, items(ind).iter().map(at).collect())
 }
 
 /// `d = d.copy(); d[key] = val`.
