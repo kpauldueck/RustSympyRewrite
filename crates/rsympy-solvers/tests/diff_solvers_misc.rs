@@ -22,7 +22,7 @@ use rsympy_solvers::diophantine::solution_set::SolutionSet;
 
 /// How many problems may reach code that is not ported yet: real_roots (195)
 /// and groebner (146).
-const NOT_PORTED: usize = 341;
+const NOT_PORTED: usize = 0;
 
 /// The generator's `tagged`, backwards.
 fn obj(v: &Value) -> Obj {

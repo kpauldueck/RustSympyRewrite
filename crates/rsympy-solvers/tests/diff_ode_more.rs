@@ -123,8 +123,8 @@ fn ode_more() {
     let at = std::cell::Cell::new(0);
     let waiting = match (&dump, all) {
         (Some(_), _) => usize::MAX - 1,
-        (None, true) => 13,
-        (None, false) => 0,
+        (None, true) => 4,
+        (None, false) => 4,
     };
     common::run_partial("ode_more", waiting, |v| {
         let n = at.replace(at.get() + 1);

@@ -293,7 +293,7 @@
   ],
   "core/tests/test_function.py": [
     70,
-    2162
+    2164
   ],
   "core/tests/test_kind.py": [
     0,
@@ -1593,7 +1593,7 @@
   ],
   "polys/tests/test_polyoptions.py": [
     0,
-    56
+    57
   ],
   "polys/tests/test_polyroots.py": [
     29,
@@ -1601,7 +1601,7 @@
   ],
   "polys/tests/test_polytools.py": [
     152,
-    5464
+    5480
   ],
   "polys/tests/test_polyutils.py": [
     9,
@@ -1944,8 +1944,8 @@
     231
   ],
   "solvers/ode/tests/test_ode.py": [
-    29,
-    1432
+    30,
+    1434
   ],
   "solvers/ode/tests/test_riccati.py": [
     15,
@@ -1984,8 +1984,8 @@
     450
   ],
   "solvers/tests/test_polysys.py": [
-    8,
-    726
+    10,
+    732
   ],
   "solvers/tests/test_recurr.py": [
     15,
@@ -1996,12 +1996,12 @@
     348
   ],
   "solvers/tests/test_solvers.py": [
-    135,
-    6115
+    136,
+    6116
   ],
   "solvers/tests/test_solveset.py": [
-    175,
-    9073
+    176,
+    9074
   ],
   "stats/sampling/tests/test_sample_continuous_rv.py": [
     0,
