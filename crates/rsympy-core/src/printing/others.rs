@@ -122,7 +122,7 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
-                _ => None,
+                _ => p.builtin(),
             };
         }
         _ => return None,
@@ -210,6 +210,10 @@ pub(super) fn pretty(o: &Obj) -> String {
     }
     if classes(o).iter().any(|c| c == "Partition") {
         not_ported("PrettyPrinter._print_FiniteSet of a Partition");
+    }
+    if classes(o).iter().any(|c| c == "Tree") {
+        // (a `lark.Tree` has another method of this name)
+        raise(ErrorKind::TypeError, "Tree._pretty() takes 3 arguments");
     }
     plain(o, PRETTY, "PrettyPrinter")
 }

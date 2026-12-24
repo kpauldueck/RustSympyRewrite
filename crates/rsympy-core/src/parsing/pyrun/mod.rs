@@ -89,11 +89,11 @@ thread_local! {
     static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Writes to `sys.stdout`, which only `capture` puts anywhere.
+/// Writes to `sys.stdout`: the text of the open `capture`, or the terminal.
 pub(in crate::parsing) fn print(text: &str) {
     PRINTED.with_borrow_mut(|p| match p.last_mut() {
         Some(p) => p.push_str(text),
-        None => not_ported("printing to the terminal"),
+        None => print!("{text}"),
     });
 }
 

@@ -351,6 +351,7 @@ fn evalf(e: &Expr, mut args: Args) -> Expr {
     let count = |o: Option<Obj>, default| o.map_or(default, |o| small(&o, "a precision"));
     let options = EvalfOptions {
         subs,
+        text_subs: vec![],
         quadosc: false,
         maxn: count(maxn, 100),
         chop: match chop {

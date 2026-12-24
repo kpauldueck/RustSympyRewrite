@@ -362,6 +362,10 @@ impl<T: Names> Evaluator<'_, T> {
 fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
     match o {
         Obj::Dict(d) => d.borrow().clone(),
+        Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Int(_) | Obj::Str(_) | Obj::None => {
+            type_error("argument after ** must be a mapping")
+        }
+        Obj::Expr(e) if !e.is_cls(C::Dict) => type_error("argument after ** must be a mapping"),
         o => not_ported(format!("** of a {}", type_name(o))),
     }
 }
@@ -2503,6 +2507,11 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                     );
                 }
                 Some(cls) => new_node(cls, args),
+                // `latex`, `pretty`, `sstr`, ... (`printer.print_function`)
+                None if e.target == "object:_PrintFunction" => {
+                    let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
+                    return super::dispatch::call(&f, args.pos, args.kw);
+                }
                 // (the functions behind functools' lru_cache)
                 None if e.target == "object:_lru_cache_wrapper" => {
                     let target = match e.name {

@@ -2669,6 +2669,7 @@ fn write_wild_data(out: &mut String, w: &WildData) {
                 Pattern::Class(c) => out.push_str(CLASSES[*c as usize].name),
                 Pattern::Undef(u) => write_undef(out, u),
                 Pattern::Tag(t) => out.push_str(&format!("{t:?}")),
+                Pattern::Never => out.push_str("Never"),
             }
             out.push_str(", ");
         }

@@ -435,6 +435,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             );
             // (`quad` is for evalf_table[Integral])
             let quadosc = matches!(&quad, Some(Obj::Str(q)) if &**q == "osc");
+            let mut text_subs = Vec::new();
             let subs = match subs {
                 None | Some(Obj::None) => None,
                 Some(Obj::Dict(d)) => Some(
@@ -442,6 +443,11 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                         .iter()
                         .map(|(k, v)| match k {
                             Obj::Expr(k) => (k.clone(), super::eval::sympify_expr(v)),
+                            Obj::Str(_) => {
+                                let k = super::eval::sympify_expr(k);
+                                text_subs.push(k.clone());
+                                (k, super::eval::sympify_expr(v))
+                            }
                             _ => not_ported("evalf with this key in subs"),
                         })
                         .collect(),
@@ -459,6 +465,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             };
             let options = EvalfOptions {
                 subs,
+                text_subs,
                 maxn: small(maxn, 100),
                 chop: chop_option(chop),
                 quadosc,
