@@ -757,7 +757,10 @@ fn log(file: &Obj, rule: &Obj, (label, before, out): (&str, &Obj, &str), after: 
         let f = dispatch::attribute(file, "write");
         eval::call(&f, vec![Obj::Str(text.into())], vec![]);
     };
-    let text = |o: &Obj| super::objects::py_str(o, false);
+    let text = |o: &Obj| match o {
+        Obj::Str(s) => s.to_string(),
+        o => super::objects::py_str(o, false),
+    };
     write(format!(
         "Rule: {}\n",
         text(&dispatch::attribute(rule, "__name__"))

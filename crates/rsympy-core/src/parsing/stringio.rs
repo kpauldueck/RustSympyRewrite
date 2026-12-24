@@ -18,14 +18,29 @@ pub struct StringIO {
     text: RefCell<Vec<char>>,
     at: Cell<usize>,
     closed: Cell<bool>,
+    /// Whether it is a file of the disk instead, open for reading.
+    file: bool,
 }
+
+/// The class of an open text file.
+const TEXT_FILE: &str = "_io.TextIOWrapper";
 
 impl StringIO {
     pub fn object(text: &str, at: usize) -> Obj {
+        StringIO::with(text, at, false)
+    }
+
+    /// An open text file with this text.
+    pub fn file(text: &str) -> Obj {
+        StringIO::with(&text.replace("\r\n", "\n").replace('\r', "\n"), 0, true)
+    }
+
+    fn with(text: &str, at: usize, file: bool) -> Obj {
         Obj::Py(Rc::new(StringIO {
             text: RefCell::new(text.chars().collect()),
             at: Cell::new(at),
             closed: Cell::new(false),
+            file,
         }))
     }
 
@@ -76,7 +91,7 @@ impl StringIO {
 
 impl PyObject for StringIO {
     fn class(&self) -> &'static str {
-        STRING_IO
+        if self.file { TEXT_FILE } else { STRING_IO }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -84,6 +99,9 @@ impl PyObject for StringIO {
     }
 
     fn text(&self) -> String {
+        if self.file {
+            not_ported("the text of an open file");
+        }
         let text = super::pyrepr::str_repr(&self.getvalue());
         format!("StringIO_({text}, {})", self.at.get())
     }
@@ -106,6 +124,13 @@ impl PyObject for StringIO {
             super::core::stdlib::closed();
         }
         match name {
+            "write" | "getvalue" if self.file => {
+                not_ported(format!("{name}() of a file open for reading"))
+            }
+            "readlines" => {
+                args.bind([], 0);
+                Obj::list(self.iterate())
+            }
             "read" | "readline" => {
                 let [size] = args.bind(["size"], 0);
                 let size = match size {
@@ -146,5 +171,14 @@ impl PyObject for StringIO {
             }
             _ => not_ported(format!("StringIO.{name}")),
         }
+    }
+
+    fn iterate(&self) -> Vec<Obj> {
+        if self.closed.get() {
+            super::core::stdlib::closed();
+        }
+        let lines = std::iter::from_fn(|| Some(self.read_on(None, true)));
+        let lines = lines.take_while(|l| !l.is_empty());
+        lines.map(|l| Obj::str(&l)).collect()
     }
 }

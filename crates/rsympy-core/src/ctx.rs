@@ -19,7 +19,6 @@ thread_local! {
     static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
         RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
     static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
-    static DEPRECATED_IMPORTED: Cell<u8> = const { Cell::new(0) };
     static ANY_SET_ORDER: Cell<bool> = const { Cell::new(false) };
     /// What `print` printed, while someone asks for it.
     static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
@@ -127,18 +126,7 @@ const IMPORT_QUANTUM: [&str; 5] = [
     "sympy.physics.qho_1d",
 ];
 
-/// Modules that are only there for old programs, and say so.
-const DEPRECATED_MODULES: [&str; 7] = [
-    "sympy.core.compatibility",
-    "sympy.core.trace",
-    "sympy.testing.randtest",
-    "sympy.utilities.pytest",
-    "sympy.utilities.randtest",
-    "sympy.utilities.runtests",
-    "sympy.utilities.tmpfiles",
-];
-
-/// What the first import of a module does besides giving it.
+/// Notes that a module is imported.
 pub fn note_import(path: &str) {
     let quantum = |m: &str| {
         path.strip_prefix(m)
@@ -146,13 +134,6 @@ pub fn note_import(path: &str) {
     };
     if IMPORT_QUANTUM.into_iter().any(quantum) || path == "sympy.core.trace" {
         ADJOINT_IS_DAGGER.set(true);
-    }
-    if let Some(at) = DEPRECATED_MODULES.iter().position(|m| *m == path) {
-        let seen = DEPRECATED_IMPORTED.get();
-        DEPRECATED_IMPORTED.set(seen | 1 << at);
-        if seen & 1 << at == 0 {
-            warn_deprecated();
-        }
     }
 }
 
@@ -276,7 +257,7 @@ pub fn reset() {
     EXP_IS_POW.with(|c| c.set(false));
     ANY_SET_ORDER.set(false);
     WARNED.with(|w| w.set(false));
-    DEPRECATED_IMPORTED.set(0);
+    crate::utilities::codegen::routine::allow_complex(false);
     crate::warnings::reset();
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();

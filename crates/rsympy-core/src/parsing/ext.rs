@@ -142,10 +142,22 @@ pub trait PyObject {
         not_ported(format!("indexing a {}", self.class()))
     }
 
+    /// `item in obj`; None where the class does not say.
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        let _ = item;
+        None
+    }
+
     /// `obj[idx] = value`.
     fn set_item(&self, idx: &Obj, value: &Obj) {
         let _ = (idx, value);
         not_ported(format!("item assignment to a {}", self.class()))
+    }
+
+    /// `del obj[idx]`.
+    fn delete_item(&self, idx: &Obj) {
+        let _ = idx;
+        not_ported(format!("deleting an item of a {}", self.class()))
     }
 
     /// `len(obj)`.

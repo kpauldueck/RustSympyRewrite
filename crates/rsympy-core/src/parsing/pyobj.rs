@@ -357,6 +357,7 @@ impl Obj {
             Obj::Elem(e) => !e.0.is_zero(&e.1),
             Obj::Dmp(p) => !p.is_zero(),
             Obj::Matrix(m) => !m.borrow().is_empty(),
+            Obj::Entry(e) if super::lambdify::is_module(e.target) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

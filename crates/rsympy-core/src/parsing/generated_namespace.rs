@@ -8355,6 +8355,7 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "ContinuousTimeStochasticProcess",
     "MarkovProcess",
     "CountingProcess",
+    "TensorType",
     "TensorHead",
     "WildTensorHead",
     "Tensor",

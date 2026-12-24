@@ -6,7 +6,8 @@ Writes crates/rsympy-core/src/parsing/generated_members.rs: for each class
 of a SymPy module and each class one of them inherits from (or is an
 instance of), its MRO, its metaclass and the names in its own `__dict__`.
 A name whose value may refuse to be read is marked: a property, or anything
-else that runs Python code, with `*`, and a `__slots__` attribute with `+`.
+else that runs Python code, with `*`, and a `__slots__` attribute with `+`;
+a value that cannot be called with `=`.
 """
 
 import importlib

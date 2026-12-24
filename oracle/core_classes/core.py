@@ -9,6 +9,9 @@ from sympy.core import function
 from sympy.core import numbers
 from sympy.functions.combinatorial import factorials
 from sympy.functions.combinatorial import numbers as combinatorial_numbers
+from sympy.functions.elementary import exponential, hyperbolic, trigonometric
+from sympy.functions.special import (bessel, error_functions, hyper,
+                                     mathieu_functions, polynomials)
 from sympy.logic import boolalg
 
 CLASSES = [
@@ -19,6 +22,23 @@ CLASSES = [
     ("MultiFactorial", factorials.MultiFactorial),
     ("Carmichael", combinatorial_numbers.carmichael),
     ("BooleanFunction", boolalg.BooleanFunction),
+    # (base classes, which can be called all the same)
+    ("BooleanAtom", boolalg.BooleanAtom),
+    ("CombinatorialFunction", factorials.CombinatorialFunction),
+    ("ExpBase", exponential.ExpBase),
+    ("HyperbolicFunction", hyperbolic.HyperbolicFunction),
+    ("InverseHyperbolicFunction", hyperbolic.InverseHyperbolicFunction),
+    ("TrigonometricFunction", trigonometric.TrigonometricFunction),
+    ("InverseTrigonometricFunction", trigonometric.InverseTrigonometricFunction),
+    ("AiryBase", bessel.AiryBase),
+    ("BesselBase", bessel.BesselBase),
+    ("SphericalBesselBase", bessel.SphericalBesselBase),
+    ("SphericalHankelBase", bessel.SphericalHankelBase),
+    ("FresnelIntegral", error_functions.FresnelIntegral),
+    ("HyperRep", hyper.HyperRep),
+    ("TupleParametersBase", hyper.TupleParametersBase),
+    ("MathieuBase", mathieu_functions.MathieuBase),
+    ("OrthogonalPolynomial", polynomials.OrthogonalPolynomial),
 ]
 
 TAGS = []

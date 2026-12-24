@@ -207,6 +207,9 @@ pub(crate) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "nest_permutation" => {
             let [e] = args.bind(["expr"], 1);
+            if let Some(e @ Obj::Int(_)) = e {
+                return Ok(e);
+            }
             expr(nest_permutation(&sympify_strict(&e.expect("required"))))
         }
         "convert_array_to_matrix" => {
@@ -217,6 +220,9 @@ pub(crate) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "convert_matrix_to_array" => {
             let [e] = args.bind(["expr"], 1);
+            if let Some(e @ Obj::Int(_)) = e {
+                return Ok(e);
+            }
             expr(from_matrix::convert_matrix_to_array(&sympify_strict(
                 &e.expect("required"),
             )))

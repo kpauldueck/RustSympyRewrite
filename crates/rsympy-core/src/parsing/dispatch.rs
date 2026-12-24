@@ -415,6 +415,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             (v, true) => v,
             _ => not_ported("listing the items of a long generator"),
         },
+        Obj::Bytes(b) => b.iter().map(|b| Obj::Int(i64::from(*b).into())).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
         // (the sequence protocol: __getitem__ until it raises IndexError)
         Obj::Expr(e) if crate::matrices::operators::is_symbolic(e) => {

@@ -70,6 +70,13 @@ pub(super) fn converted(o: &Obj) -> Value {
     if let Some(v) = value(o) {
         return v;
     }
+    // (`e._mpc_`)
+    if let Obj::Expr(e) = o
+        && !e.is_Number()
+        && let Some(v) = crate::matrices::numeric::mpc(e)
+    {
+        return v;
+    }
     ok(mp::convert(&num(o)))
 }
 

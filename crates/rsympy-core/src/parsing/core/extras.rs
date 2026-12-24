@@ -132,7 +132,9 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     match (o, name) {
         // mpmath.mpf(self._mpf_), rounded to mpmath's precision
-        (Obj::Expr(e), "num") if e.is_cls(C::Float) => {
+        (Obj::Expr(e), "num")
+            if (e.is_cls(C::Float) || crate::codegen::fnodes::is_literal(e.cls())) =>
+        {
             let raw = mpnum::from_mpm(evalf::to_mpmath(e, evalf_prec(e), false));
             mpnum::unary(Some(Kind::UAdd), &raw)
         }

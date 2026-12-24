@@ -13,7 +13,7 @@ use super::super::pyobj::{Obj, PyIter};
 use super::super::routes::{flag, given};
 use super::{int, required};
 
-const SIEVE: &str = "sympy.ntheory.generate.Sieve";
+pub(super) const SIEVE: &str = "sympy.ntheory.generate.Sieve";
 const CYCLE_LENGTH: &str = "sympy.ntheory.generate.cycle_length";
 
 pub(super) const CLASSES: &[&str] = &[SIEVE];

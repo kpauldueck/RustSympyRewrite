@@ -9,6 +9,7 @@ CLASSES = [
     ("TensorIndex", tensor.TensorIndex),
     ("WildTensorIndex", tensor.WildTensorIndex),
     ("TensorSymmetry", tensor.TensorSymmetry),
+    ("TensorType", tensor.TensorType),
     ("TensorHead", tensor.TensorHead),
     ("WildTensorHead", tensor.WildTensorHead),
     ("Tensor", tensor.Tensor),

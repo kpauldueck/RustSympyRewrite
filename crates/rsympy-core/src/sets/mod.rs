@@ -110,8 +110,10 @@ pub(crate) fn min_max(args: Vec<Expr>, max: bool) -> Expr {
 
 /// The implementation `dispatcher(a, b)` runs, by its signature.
 pub(crate) fn dispatch(d: &'static Dispatcher, a: &Expr, b: &Expr) -> &'static str {
-    // (the dispatchers' tables have the entities' classes)
-    let unknown = |e: &Expr| e.info().area && !e.is_a(Tag::GeometrySet);
+    // (the dispatchers' tables have the classes of the entities
+    // and of the categories)
+    let unknown =
+        |e: &Expr| e.info().area && !e.is_a(Tag::GeometrySet) && !e.is_cls(C::CategoryClass);
     if unknown(a) || unknown(b) {
         not_ported(format!(
             "{} of a {} and a {}",
