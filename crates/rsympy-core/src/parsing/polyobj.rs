@@ -1227,7 +1227,11 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
         Obj::Ring(r) => Some(matches!(other, Obj::Ring(s) if r == s)),
         Obj::Field(r) => Some(matches!(other, Obj::Field(s) if r == s)),
         Obj::Order(r) => Some(matches!(other, Obj::Order(s) if r == s)),
-        Obj::Options(_) => not_ported("comparing Options"),
+        Obj::Options(x) => match other {
+            Obj::Options(y) => Some(x == y),
+            Obj::Dict(_) => not_ported("comparing Options with a dict"),
+            _ => Some(false),
+        },
         Obj::Dmp(p) => match other {
             Obj::Dmp(q) => Some(p.py_eq(q)),
             _ => Some(false),

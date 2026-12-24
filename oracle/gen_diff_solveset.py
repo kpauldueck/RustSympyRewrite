@@ -267,4 +267,10 @@ for e in (sin(x), sin(2*x) + cos(3*x), tan(x)**2, x**3 + 1, exp(x), Abs(sin(x)),
           log(x), x + sin(x), Integer(3), sin(x) > 0, sec(x/3), exp(I*x), sin(x)**2 + x**2):
     add("periodicity", e, x, call=sp.periodicity)
 
+# Float coefficients in _solve_trig2 (Rational(c))
+for e in (sin(0.5*x) - cos(0.5*x), sin(1.5*x) + sin(x), cos(0.25*x) - S.Half, 2*sin(0.5*x)**2 - 1,
+          cos(1.5*x) + cos(0.5*x), sin(0.75*x) - sin(x/2), tan(0.5*x) + sin(0.5*x), cos(0.1*x)**2 + sin(0.1*x)):
+    for d in (S.Reals, S.Complexes):
+        add("solveset", e, x, d)
+
 write("solveset", VECTORS, "sympy.solvers.solveset and decompogen: with the parts of matrices, polys, sets and calculus they rest on")

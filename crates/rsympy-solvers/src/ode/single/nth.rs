@@ -1,5 +1,7 @@
 //! The solvers of equations of any order.
 
+use std::cell::RefCell;
+
 use rsympy_core::basic::Pattern;
 use rsympy_core::derivative;
 use rsympy_core::error::{ErrorKind, catch_kind, not_ported, raise};
@@ -27,6 +29,38 @@ use crate::ode::nonhomogeneous::{
     _undetermined_coefficients_match,
 };
 use crate::ode::ode::expand;
+
+thread_local! {
+    /// The factors that `Factorable` is solving now.
+    static FACTORS: RefCell<Vec<Expr>> = const { RefCell::new(Vec::new()) };
+}
+
+/// One nested `dsolve(eq, func(x))` of `Factorable`. With Float
+/// coefficients `factor` can go back and forth between two forms of an
+/// equation, and SymPy recurses until Python stops it.
+struct Nested;
+
+impl Nested {
+    fn new(eq: &Expr) -> Nested {
+        FACTORS.with_borrow_mut(|v| {
+            // (Python has room for some 250 levels)
+            if v.contains(eq) || v.len() > 240 {
+                raise(
+                    ErrorKind::RecursionError,
+                    "maximum recursion depth exceeded",
+                );
+            }
+            v.push(eq.clone());
+        });
+        Nested
+    }
+}
+
+impl Drop for Nested {
+    fn drop(&mut self) {
+        FACTORS.with_borrow_mut(|v| v.pop());
+    }
+}
 
 /// `Add(*[i*j for (i, j) in zip(constants, roots)])`
 fn combination(constants: &[Expr], roots: &[Expr]) -> Expr {
@@ -154,6 +188,7 @@ impl Solver {
         let eqns = self.list("eqs");
         let mut sols = Vec::new();
         for eqn in &eqns {
+            let _nested = Nested::new(eqn);
             match catch_kind(ErrorKind::NotImplementedError, || need::dsolve(eqn, &fx)) {
                 None => {}
                 Some(Sols::Many(v)) => sols.extend(v),

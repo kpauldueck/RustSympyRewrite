@@ -20,6 +20,7 @@ pub(crate) mod quadts;
 pub mod rationaltools;
 pub mod rde;
 pub mod risch;
+pub mod set_order;
 pub mod singularityfunctions;
 pub mod transforms;
 pub mod trigonometry;

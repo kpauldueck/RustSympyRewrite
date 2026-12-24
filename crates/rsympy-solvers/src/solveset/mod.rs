@@ -504,13 +504,12 @@ fn solve_trig2(f: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
             continue; // degree 0, don't care
         }
         let c = poly_ar.all_coeffs()[0].clone(); // got the coefficient of 'symbol'
-        if c.is_Float() {
-            not_ported("_solve_trig2: Rational of a Float");
-        }
-        let Some(c) = c.as_rational() else {
-            return unsolved(&f_original, symbol, domain);
+        // Rational(c)
+        let c = match c.as_rational() {
+            Some(c) => Expr::from_rational(&c),
+            None if c.is_Float() => rsympy_core::numbers::float_to_rational(&c),
+            None => return unsolved(&f_original, symbol, domain),
         };
-        let c = Expr::from_rational(&c);
         numerators.push(c.p());
         denominators.push(c.q());
     }
