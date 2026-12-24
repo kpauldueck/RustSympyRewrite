@@ -11,6 +11,7 @@ use rsympy_core::parsing::Obj;
 use rsympy_core::power::pow_with;
 use rsympy_core::{ClassId as C, ErrorKind, Expr, Tag, ops};
 use rsympy_mpf::ctx::{self, Builtin, CtxConstant, CtxResult, Num, Value};
+use rsympy_mpf::pynum;
 use rsympy_num::Int;
 
 /// The starting points of [`nsolve`].
@@ -321,6 +322,7 @@ fn eval(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
             N::Int(i) => N::Int(i.abs()),
             v => N::Val(ctx::abs(&v.value())),
         },
+        C::Integral => eval_integral(e, vars, x),
         C::Sign => N::Val(ok(ctx::sign(&ev(e.arg(0)).value()))),
         C::Log if e.args().len() == 1 => N::Val(ok(ctx::log(&ev(e.arg(0)).value(), None))),
         C::Atan2 => N::Val(ok(ctx::atan2(&ev(e.arg(0)).value(), &ev(e.arg(1)).value()))),
@@ -358,6 +360,26 @@ fn eval(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
             N::Val(ok(ctx::builtin(f, &ev(e.arg(0)).value())))
         }
     }
+}
+
+/// `MpmathPrinter._print_Integral`: `mpmath.quad` of a lambda.
+fn eval_integral(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
+    let limits = &e.args()[1..];
+    if limits.iter().any(|l| l.args().len() != 3) {
+        crate::solvers::single::no_method("Only definite integrals are supported");
+    }
+    let [limit] = limits else {
+        not_ported("lambdify of a multiple Integral");
+    };
+    let bound = |i: usize| pynum::N::from(eval(limit.arg(i), vars, x).value());
+    let points = [bound(1), bound(2)];
+    let inner: Vec<Expr> = [vec![limit.arg(0).clone()], vars.to_vec()].concat();
+    let f = |t: &pynum::N| {
+        let values = [vec![t.value()], x.to_vec()].concat();
+        pynum::N::from(eval(e.arg(0), &inner, &values).value())
+    };
+    let v = pynum::attempt(|| rsympy_mpf::ctx_quad::quad(&f, &points));
+    N::Val(ok(v).value())
 }
 
 /// `CodePrinter._print_Mul`
