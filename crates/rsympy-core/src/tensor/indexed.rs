@@ -261,7 +261,10 @@ pub(crate) fn state(b: &Expr) -> Option<Vec<(&'static str, Obj)>> {
     let known = facts
         .iter()
         .filter_map(|(f, v)| Some((Obj::str(f.name()), Obj::Bool((*v)?))));
-    let name = b.arg(0).name().map_or_else(|| b.arg(0).to_string(), String::from);
+    let name = b
+        .arg(0)
+        .name()
+        .map_or_else(|| b.arg(0).to_string(), String::from);
     Some(vec![
         (
             "_shape",

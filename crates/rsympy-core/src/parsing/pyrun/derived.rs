@@ -108,9 +108,15 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
 /// none for `Token`, the text for `String`.
 fn new_token(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
     let changes = |name| classes::own_attribute(c, name).is_some();
-    if ["__slots__", "_fields", "_construct_text", "defaults", "not_in_args"]
-        .into_iter()
-        .any(changes)
+    if [
+        "__slots__",
+        "_fields",
+        "_construct_text",
+        "defaults",
+        "not_in_args",
+    ]
+    .into_iter()
+    .any(changes)
     {
         not_ported(format!("{target}.__new__ for a class with fields"));
     }

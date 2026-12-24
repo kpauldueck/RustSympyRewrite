@@ -457,8 +457,8 @@ fn replace_optim(i: &Rc<Instance>) -> Option<Vec<Optim>> {
         return None;
     }
     if let (Obj::Entry(q), Obj::Entry(v)) = (&query, &value) {
-        let matinv = &*q.target == "sympy.codegen.rewriting._matinv_predicate"
-            && &*v.target == "sympy.codegen.rewriting._matinv_transform";
+        let matinv = q.target == "sympy.codegen.rewriting._matinv_predicate"
+            && v.target == "sympy.codegen.rewriting._matinv_transform";
         return matinv.then(|| rewriting::named("matinv_opt")).flatten();
     }
     let (at, index, captured) = place(&query)?;

@@ -147,7 +147,11 @@ fn unify_nodes(x: Node, y: Node, s: Subst, fns: &Rules) -> Found {
             false => none(),
         };
     }
-    let (a, b) = if x.1.len() < y.1.len() { (x, y) } else { (y, x) };
+    let (a, b) = if x.1.len() < y.1.len() {
+        (x, y)
+    } else {
+        (y, x)
+    };
     let commutative = fns.commutative(x.0, x.1) && fns.commutative(y.0, y.1);
     let pack = |op: &Obj| {
         let op = op.clone();
@@ -461,9 +465,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "usympy.is_commutative" => {
             let [x] = args.bind(["x"], 1).map(required);
             match read(&x) {
-                Term::Compound(op, args) => {
-                    is_commutative(&op, &args).map_or(Obj::None, Obj::Bool)
-                }
+                Term::Compound(op, args) => is_commutative(&op, &args).map_or(Obj::None, Obj::Bool),
                 _ => Obj::Bool(false),
             }
         }
@@ -495,8 +497,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let s = s.iter().map(|(k, v)| (term(k), term(v))).collect();
             let fns = Rules::Given([associative, commutative]);
             let found = lazy(move || unify(x, y, s, fns));
-            let found =
-                found.map(|d| dict(d.iter().map(|(k, v)| (write(k), write(v))).collect()));
+            let found = found.map(|d| dict(d.iter().map(|(k, v)| (write(k), write(v))).collect()));
             Obj::Iter(Rc::new(PyIter::new(found)))
         }
         "core.allcombinations" => {

@@ -224,8 +224,10 @@ pub(super) fn array_form(p: &Obj) -> Vec<usize> {
     {
         return p.to_vec();
     }
-    let is_list = matches!(p, Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Iter(_))
-        || matches!(p, Obj::Expr(e) if e.is_cls(C::Tuple));
+    let is_list = matches!(
+        p,
+        Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Iter(_)
+    ) || matches!(p, Obj::Expr(e) if e.is_cls(C::Tuple));
     if !is_list {
         not_ported(format!("a permutation that is a {}", type_name(p)));
     }
@@ -301,9 +303,7 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     }
     if name == "doit"
         && let Obj::Expr(e) = obj
-        && (is_comprehension(e)
-            || e.is_cls(C::ArrayDerivative)
-            || expressions::is_codegen(e))
+        && (is_comprehension(e) || e.is_cls(C::ArrayDerivative) || expressions::is_codegen(e))
     {
         return Ok(crate::parsing::routes_array::call_method(e, name, args));
     }

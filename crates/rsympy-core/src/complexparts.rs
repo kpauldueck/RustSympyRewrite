@@ -337,7 +337,10 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
         "BaseVector" => Some(e.clone()),
         "Order" => crate::order::map(e, crate::functions::eval_conjugate_of),
         "Quaternion" => Some(crate::algebras::quaternion::conjugate(e)),
-        "NDimArray" => Some(crate::tensor::array::routes::eval_conjugated(e, "conjugate")),
+        "NDimArray" => Some(crate::tensor::array::routes::eval_conjugated(
+            e,
+            "conjugate",
+        )),
         o => crate::concrete::eval_conjugate(e, o)
             .unwrap_or_else(|| not_ported(format!("{o}._eval_conjugate"))),
     }
@@ -378,7 +381,10 @@ pub(crate) fn eval_transpose(e: &Expr, owner: &str) -> Option<Expr> {
             None
         }
         "Order" => crate::order::map(e, crate::functions::eval_transpose_of),
-        "NDimArray" => Some(crate::tensor::array::routes::eval_conjugated(e, "transpose")),
+        "NDimArray" => Some(crate::tensor::array::routes::eval_conjugated(
+            e,
+            "transpose",
+        )),
         o => crate::concrete::eval_transpose(e, o)
             .unwrap_or_else(|| not_ported(format!("{o}._eval_transpose"))),
     }
