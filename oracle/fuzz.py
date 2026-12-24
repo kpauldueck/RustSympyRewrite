@@ -21,6 +21,7 @@ import importlib
 import io
 import json
 import multiprocessing
+import multiprocessing.connection
 import multiprocessing.pool
 import os
 import pathlib
@@ -523,10 +524,105 @@ class Problems:
             f"imageset(x, {self.p(self.e(1), self.poly('x', 2))}, {a})", f"list(({a}))[:3]" if "oo" not in a and "S." not in a else f"({a}).subs(a, 1)", f"simplify({a})", f"len({a})")
 
 
+    # -- every method and function there is
+
+    def thing(self):
+        """An object of one of many classes."""
+        m, n = self.r.randint(-6, 12), self.r.randint(2, 9)
+        return self.p(
+            self.e(1), self.e(2), self.e(2), "x", "pi", "I", "oo", "-oo", "zoo", "nan", "S.Half", "E", "GoldenRatio", "S.EulerGamma",
+            f"Integer({m})", f"Rational({m}, {n})", f"Float('{m}.{n}')", "sqrt(2)", "x + 1", "x*y", "x**2", "2*x*y + 3", "exp(x)", "sin(x)", "f(x)", "f(x).diff(x)",
+            f"Poly({self.poly('x', 3)}, x)", f"Poly({self.poly('x', 3)}, x)", f"Poly({self.poly('xy', 2)}, x, y)", f"Poly({self.poly('x', 3)}, x, modulus=5)", "Poly(x**2 + sqrt(2), x, extension=True)",
+            f"PurePoly({self.poly('x', 2)}, x)", f"groebner([{self.poly('xy', 2)}, {self.poly('xy', 1)}], x, y)", "CRootOf(x**5 - x + 1, 0)", "RootSum(x**3 + x + 1, Lambda(x, log(x)))",
+            self.mat(2, 2), self.mat(3, 3, True), self.mat(2, 2, True), self.mat(2, 3), self.mat(3, 1), f"SparseMatrix({n}, {n}, {{(0, 0): 1, (1, 1): x}})", "eye(3)", "zeros(2, 3)",
+            "MatrixSymbol('A', 2, 2)", "MatrixSymbol('A', n, n)", "MatrixSymbol('A', 2, 2)*MatrixSymbol('B', 2, 2)", "MatrixSymbol('A', 2, 2) + MatrixSymbol('B', 2, 2)", "MatrixSymbol('A', 2, 2).T", "MatrixSymbol('A', 2, 2).I", "Identity(2)", "ZeroMatrix(2, 3)", "OneMatrix(2, 2)",
+            "Trace(MatrixSymbol('A', 2, 2))", "BlockMatrix([[Identity(2), ZeroMatrix(2, 2)]])", "DiagonalMatrix(MatrixSymbol('A', 2, 2))", "HadamardProduct(MatrixSymbol('A', 2, 2), MatrixSymbol('B', 2, 2))", "KroneckerProduct(MatrixSymbol('A', 2, 2), MatrixSymbol('B', 2, 2))", "MatrixSymbol('A', 2, 2)[0, 1]", "FunctionMatrix(2, 2, Lambda((x, y), x + y))",
+            f"Integral({self.integrand()}, x)", f"Integral({self.poly('x', 2)}, (x, 0, {self.p('1', 'a', 'oo')}))", "Integral(x*y, (x, 0, 1), (y, 0, x))", f"Sum({self.poly('k', 2)}, (k, 1, {self.p('n', '5', 'oo')}))", "Product(k, (k, 1, n))",
+            f"Limit(sin(x)/x, x, 0)", "Derivative(f(x), x, 2)", "Derivative(x**2*y, x, y)", "Subs(f(x).diff(x), x, 0)", f"O(x**{n})", f"x + O(x**{n})", "O(1/x, (x, oo))", "fps(exp(x), x)", "fourier_series(x, (x, -pi, pi))",
+            "sequence(n**2, (n, 0, oo))", "SeqPer((1, 2, 3), (n, 0, 10))", "SeqFormula(n**2, (n, 0, 5)) + SeqPer((1, 2), (n, 0, 5))", "RecursiveSeq(f(n - 1) + f(n - 2), f(n), n, [0, 1])",
+            self.set_(0), self.set_(0), self.set_(1), "S.Reals**2", "PowerSet(FiniteSet(1, 2))", "ComplexRegion(Interval(0, 1)*Interval(0, 1))", "DisjointUnion(Interval(0, 1), Interval(0, 2))",
+            "Tuple(1, x, y)", "Dict({x: 1, y: 2})", "Lambda(x, x**2)", "Lambda((x, y), x + y)", "Piecewise((x, x > 0), (1, True))", "x > 1", "Eq(x, y)", "And(x > 1, y < 2)", "Symbol('x') & Symbol('y')", "Not(x)", "true", "Wild('w')", "Dummy('d')", "Symbol('x', positive=True)", "Symbol('A', commutative=False)",
+            "hyper([1, 2], [3], x)", "meijerg([[1], []], [[0], []], x)", "gamma(x)", "besselj(n, x)", "factorial(n)", "binomial(n, k)", "Abs(x)", "log(x)", "tan(x)", "erf(x)", "atan2(y, x)", "Max(x, y)", "Heaviside(x)", "DiracDelta(x)", "zeta(x)", "KroneckerDelta(n, k)", "LambertW(x)", "polylog(2, x)", "Function('f')", "sin", "exp",
+            "ZZ", "QQ", "GF(5)", "QQ[x]", "ZZ.frac_field(x)", "QQ.algebraic_field(sqrt(2))", "RR", "EX", "ZZ_I", f"ring('x, y', QQ)[1]**2 + {n}", "ring('x, y', ZZ)[0]", "field('x', ZZ)[1]/2", f"DomainMatrix.from_Matrix({self.mat(2, 2, True)})", f"AlgebraicNumber(sqrt({n}))", "poly(x**2 + 1).rep")
+
+    ARGUMENTS = {
+        "x": "x", "y": "y", "z": "z", "t": "t", "s": "s", "symbol": "x", "sym": "x", "symbols": "[x, y]", "syms": "x", "var": "x", "variable": "x", "variables": "[x, y]", "gen": "x", "gens": "x", "dummy": "Dummy('u')", "wrt": "x",
+        "f": "x**2 + 1", "g": "x + 1", "h": "x", "p": "x**2 - 1", "q": "x + 2", "K": "QQ", "domain": "QQ", "ring": "ZZ", "field": "QQ", "matrix": "Matrix([[1, 2], [3, 4]])", "m": "2", "A": "Matrix([[1, 2], [3, 4]])", "B": "Matrix([[0, 1], [1, 0]])", "M": "Matrix([[1, 2], [3, 4]])", "mat": "Matrix([[1, 2], [3, 4]])", "rhs": "Matrix([1, 2])",
+        "x0": "0", "a": "1", "b": "2", "c": "3", "lim": "oo", "func": "sin", "func_name": "'f'", "relation": "Eq(x, 1)", "rel": "x > 1", "set": "Interval(0, 1)", "s1": "Interval(0, 1)", "rows": "2", "cols": "2", "method": "'lu'", "hint": "'mul'", "string": "'x + 1'", "name": "'q'", "names": "'x, y'", "text": "'x'", "pattern": "x**2", "mapping": "{x: 2}", "rule": "{x: 2}", "repl_dict": "{}", "limits": "(x, 0, 1)", "args": "x", "seq": "[1, 2, 3]", "sequence": "[1, 2, 3]", "iterable": "[1, 2, 3]", "l": "[3, 1, 2]", "data": "[1, 2, 3]", "points": "[1, 2, 3]", "eq": "x**2 - 4", "eqs": "[x + y - 1, x - y]", "equations": "[x + y - 1, x - y]", "system": "[x + y - 1, x - y]", "polys": "[x**2 + y, y**2 - 1]", "exprs": "[x + 1, x**2]", "expr": None, "other": None, "old": "x", "new": "y"}
+
+    def argument(self, name):
+        if self.chance(.05):
+            return self.e(1)
+        got = self.ARGUMENTS.get(name, 0)
+        if got == 0:
+            return self.p("x", "2", "1", "0", "3", "y")
+        return got or self.p(self.e(1), self.e(2), self.thing())
+
+    def arguments(self, f):
+        """Arguments that go with the signature of `f`."""
+        import inspect
+        out = []
+        try:
+            params = list(inspect.signature(f).parameters.values())
+        except (TypeError, ValueError):
+            return self.p("", "x", "2")
+        for p in params:
+            if p.name in ("self", "cls"):
+                continue
+            if p.kind == p.VAR_POSITIONAL:
+                name = p.name.rstrip("s")
+                out += [self.argument(name) for _ in range(self.p(0, 1, 1, 2))]
+            elif p.kind == p.VAR_KEYWORD:
+                continue
+            elif p.default is p.empty and p.kind != p.KEYWORD_ONLY:
+                out.append(self.argument(p.name))
+            elif self.chance(.12):
+                value = {True: "False", False: "True"}.get(p.default) if isinstance(p.default, bool) else self.argument(p.name)
+                out.append(f"{p.name}={value}")
+        # (the keyword arguments after the others)
+        out.sort(key=lambda a: bool(re.match(r"\w+=[^=]", a)))
+        return ", ".join(out)
+
+    SKIP = ("print", "Error", "Failed", "Exception", "NotAlgebraic", "NotInvertible", "NotReversible", "NotSupported", "numpy", "public", "FunctionClass", "MatrixBase", "handler", "preview", "plot", "test", "doctest", "init_", "random", "rand", "show", "lambdify", "source", "free_symbols_in_domain", "cse", "mpmath")
+
+    def member(self):
+        """A method or attribute of an object."""
+        import sympy
+        while True:
+            o = self.thing()
+            named = {"f": sympy.Function("f"), "g": sympy.Function("g")}
+            names = {n: sympy.Symbol(n) for n in "xyzanpktb"}
+            try:
+                value = eval(re.sub(r"(?<![\w'.])(\d+)(?![\w'.])", r"Integer(\1)", o), {**vars(sympy), **names, **named})
+            except Exception:
+                continue
+            members = [m for m in dir(value) if not m.startswith("_") and not any(w in m for w in self.SKIP)]
+            if not members:
+                continue
+            name = self.p(*members)
+            if self.chance(.04):
+                name = self.p("__len__", "__hash__", "_eval_simplify", "__str__", "__iter__", "__contains__", "__getitem__", "_sorted_args", "_hashable_content", "sort_key", "class_key")
+            try:
+                f = getattr(value, name)
+            except Exception:
+                return f"({o}).{name}"
+            if callable(f) and not isinstance(f, sympy.Basic):
+                return f"({o}).{name}({self.arguments(f)})"
+            return f"({o}).{name}"
+
+    def call(self):
+        """A function of the namespace that `from sympy import *` gives."""
+        import sympy
+        names = [n for n in sorted(sympy.__all__) if callable(getattr(sympy, n, None)) and not any(w in n for w in self.SKIP)]
+        name = self.p(*names)
+        return f"{name}({self.arguments(getattr(sympy, name))})"
+
+
 KINDS = {
     "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "collect": 2,
     "subs": 3, "solve": 4, "matrix": 4, "simple": 1,
     "integral": 3, "limit": 3, "summing": 2, "sets": 2,
+    "member": 4, "call": 4,
 }
 FACTS = ("positive", "real", "integer", "negative", "nonzero", "nonnegative", "imaginary")
 
@@ -671,6 +767,42 @@ def make(job):
     seed, kinds = job
     kind, code = problem(seed, kinds)
     return kind, code, ask_sympy(code)
+
+
+def alone(f, jobs, limit=600):
+    """`[f(job) for job in jobs]`, each in a process of its own, JOBS at once.
+    One that ends without an answer or takes `limit` seconds is an error.
+    (`multiprocessing.Pool` would wait for it forever.)"""
+    def run(job, pipe):
+        pipe.send(f(job))
+        pipe.close()
+
+    fork = multiprocessing.get_context("fork")
+    out, waiting, running = [None] * len(jobs), list(enumerate(jobs))[::-1], {}
+    while waiting or running:
+        while waiting and len(running) < JOBS:
+            i, job = waiting.pop()
+            answer, end = fork.Pipe(False)
+            process = fork.Process(target=run, args=(job, end), daemon=True)
+            process.start()
+            end.close()
+            running[answer] = i, process, time.time()
+        ready = multiprocessing.connection.wait([*running, *(p.sentinel for _, p, _ in running.values())], 5)
+        for answer, (i, process, start) in list(running.items()):
+            if answer in ready or process.sentinel in ready:
+                try:
+                    out[i] = answer.recv()
+                except EOFError:
+                    process.join()
+                    sys.exit(f"the process for {jobs[i]!r:.300} ended without an answer (exit code {process.exitcode})")
+            elif time.time() - start > limit:
+                process.kill()
+                sys.exit(f"no answer in {limit} s: {jobs[i]!r:.300}")
+            else:
+                continue
+            del running[answer]
+            process.join()
+    return out
 
 
 def recheck():
