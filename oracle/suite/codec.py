@@ -1689,6 +1689,8 @@ def settings():
         out["polys"] = changed
     if numbers._errdict["divide"]:
         out["seterr"] = True  # 0/0 raises
+    if mpmath.mp.prec != 53:
+        out["mp_prec"] = mpmath.mp.prec
     data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
     if data._substitutions_dict or data._substitutions_dict_tensmul:
         # the (deprecated) components set with `A.data = ...`
@@ -1720,6 +1722,7 @@ def apply_settings(ctx):
     if isinstance(facts := ctx.get("assuming"), dict):
         global_assumptions.update(decode(facts))
     numbers._errdict["divide"] = ctx.get("seterr", False)
+    mpmath.mp.prec = ctx.get("mp_prec", 53)
     data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
     for d, v in zip((data._substitutions_dict, data._substitutions_dict_tensmul),
                     ctx.get("tensor_data", ({"dict": []}, {"dict": []}))):

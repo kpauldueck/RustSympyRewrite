@@ -74,7 +74,7 @@ pub(crate) fn read_constant(text: &str) -> Option<Obj> {
     Some(Obj::Inst(Instance::new(CONSTANT, Obj::str(name), vec![])))
 }
 
-/// mpmath's `pi` or another constant as an `mpf` of the usual precision;
+/// mpmath's `pi` or another constant as an `mpf` of the precision of `mp`;
 /// any other object as it is.
 pub(crate) fn of_constant(o: Obj) -> Obj {
     let name = match &o {
@@ -86,7 +86,7 @@ pub(crate) fn of_constant(o: Obj) -> Obj {
         Obj::Str(s) if &**s == "e" => s::exp1(),
         _ => not_ported("this constant of mpmath"),
     };
-    from_mpm(evalf::to_mpmath(&e, 53, false))
+    from_mpm(evalf::to_mpmath(&e, mp::prec(), false))
 }
 
 fn parts(o: &Obj) -> Vec<Obj> {

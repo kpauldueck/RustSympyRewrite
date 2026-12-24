@@ -2223,6 +2223,10 @@
     0,
     47
   ],
+  "testing/tests/test_pytest.py": [
+    2,
+    1
+  ],
   "unify/tests/test_rewrite.py": [
     0,
     69
@@ -2233,7 +2237,7 @@
   ],
   "unify/tests/test_unify.py": [
     1,
-    47
+    48
   ],
   "utilities/tests/test_autowrap.py": [
     0,
@@ -2296,8 +2300,8 @@
     241
   ],
   "vector/tests/test_field_functions.py": [
-    7,
-    794
+    8,
+    817
   ],
   "vector/tests/test_functions.py": [
     3,
@@ -2320,8 +2324,8 @@
     150
   ],
   "vector/tests/test_printing.py": [
-    4,
-    86
+    5,
+    92
   ],
   "vector/tests/test_vector.py": [
     15,

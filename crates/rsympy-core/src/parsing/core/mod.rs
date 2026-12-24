@@ -18,6 +18,7 @@ mod ntheory;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
+mod sandbox;
 mod sieve;
 mod small;
 mod textplot;
@@ -60,7 +61,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 15] = [
+    let parts: [Call; 16] = [
         args::call,
         assume::call,
         basics::call,
@@ -73,6 +74,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         ntheory::call,
         registry::call,
         rules::call,
+        sandbox::call,
         sieve::call,
         small::call,
         textplot::call,
@@ -88,7 +90,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 13] = [
+    let parts: [Method; 14] = [
         assume::method,
         basics::method,
         counting::method,
@@ -99,6 +101,7 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         misc::method,
         registry::method,
         rules::method,
+        sandbox::method,
         sieve::method,
         small::method,
         views::method,
@@ -149,6 +152,7 @@ pub(super) fn known(path: &str) -> bool {
         iters::CLASSES,
         registry::CLASSES,
         rules::CLASSES,
+        sandbox::CLASSES,
         sieve::CLASSES,
         small::CLASSES,
         views::CLASSES,
@@ -160,7 +164,7 @@ pub(super) fn known(path: &str) -> bool {
 
 /// The classes of the instances known here that derive from `Basic`.
 pub(super) fn is_basic(path: &str) -> bool {
-    args::CLASSES.contains(&path)
+    args::CLASSES.contains(&path) || sandbox::CLASSES.contains(&path)
 }
 
 /// `bool(i)`, for the objects of [`known`] classes.

@@ -43,6 +43,11 @@ pub fn seterr(divide: bool) {
     DIVIDE_ERROR.with(|c| c.set(divide));
 }
 
+/// `mpmath.mp.prec = prec`, or its usual 53.
+pub fn set_mp_prec(prec: Option<i64>) {
+    rsympy_mpf::ctx::set_prec(prec.unwrap_or(53));
+}
+
 /// `global_parameters.distribute`.
 pub fn distribute() -> bool {
     DISTRIBUTE.with(Cell::get)
