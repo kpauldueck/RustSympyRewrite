@@ -408,6 +408,17 @@ pub(super) fn class_mro(path: &str) -> Option<&'static [&'static str]> {
     crate::testing::class_by_path(path).map(|c| CLASSES[c as usize].mro)
 }
 
+/// `issubclass(a, b)` for two exceptions of Python's or SymPy's.
+fn error_derives(a: &str, b: &str) -> Option<bool> {
+    let kind = |path: &str| ErrorKind::from_python_name(path.rsplit('.').next()?);
+    let raised = kind(a)?;
+    Some(match b {
+        "builtins.object" | "builtins.BaseException" | "builtins.Exception" => true,
+        "builtins.Warning" => a.ends_with("Warning"),
+        b => raised.is_subclass_of(kind(b)?),
+    })
+}
+
 /// `issubclass(cls, class)`.
 pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
     if let Obj::Tuple(classes) = class {
@@ -422,6 +433,8 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     | "sympy.core.function.BadArgumentsError" => {
                         [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
                     }
+                    // (exceptions and warnings)
+                    a if let Some(answer) = error_derives(a, b.target) => answer,
                     _ => super::members::derives(a.target, b.target)
                         .unwrap_or_else(|| not_ported(format!("issubclass of {}", a.target))),
                 },

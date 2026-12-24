@@ -1299,19 +1299,22 @@ pub(super) fn mro_length(class: &Obj) -> usize {
     match class {
         Obj::Run(p) if p.class().is_some() => {
             let v = mro(p.class().expect("checked"));
-            let object = v
+            let is_object = |c: &&Obj| matches!(c, Obj::Entry(e) if e.target == "builtins.object");
+            let others: Vec<&Obj> = v
                 .iter()
-                .any(|c| matches!(c, Obj::Entry(e) if e.target == "builtins.object"));
-            if v.iter()
-                .any(|c| matches!(c, Obj::Entry(e) if e.target != "builtins.object"))
-            {
-                not_ported("the length of this mro");
+                .filter(|c| !is_object(c) && matches!(c, Obj::Entry(_)))
+                .collect();
+            let own = v.iter().filter(|c| matches!(c, Obj::Run(_))).count();
+            match others.as_slice() {
+                [] => own + 1,
+                [other] => own + mro_length(other),
+                _ => not_ported("the length of this mro"),
             }
-            v.len() + usize::from(!object)
         }
         Obj::Entry(e) if e.target == "builtins.object" => 1,
         Obj::Entry(e) if e.target == "builtins.bool" => 3,
         Obj::Entry(e) if plain_type(e.target) => 2,
+        Obj::Entry(e) if let Some(n) = crate::parsing::members::mro_length(e.target) => n,
         _ => not_ported("the length of this mro"),
     }
 }

@@ -84,6 +84,12 @@ pub(super) fn is_known(path: &str) -> bool {
     row(path).is_some()
 }
 
+/// How many classes are in the MRO of a class of SymPy, itself and `object`
+/// included.
+pub(super) fn mro_length(path: &str) -> Option<usize> {
+    row(path).map(|r| r.2.len() + 1)
+}
+
 /// The class in the MRO of `path` that defines `name`.
 pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     let class = row(path)?;

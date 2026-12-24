@@ -21,7 +21,7 @@ pub mod eigen;
 pub mod expressions;
 pub mod functions;
 pub mod inverse;
-mod numeric;
+pub(crate) mod numeric;
 pub mod operators;
 pub mod properties;
 pub mod reductions;

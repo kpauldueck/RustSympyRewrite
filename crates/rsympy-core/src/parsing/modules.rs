@@ -106,6 +106,10 @@ fn is_module(path: &str) -> bool {
 
 /// `module.name`; `None` where the module has no such name.
 pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
+    if module == "pytest" {
+        let own = super::pyrun::library::python_object(&format!("pytest.{name}"));
+        return own.or_else(|| member("sympy.testing.pytest", name));
+    }
     let path = format!("{module}.{name}");
     if path == "sympy.__version__" {
         return Some(Obj::str("1.14.0"));
@@ -254,9 +258,14 @@ fn kind_of(kind: crate::kind::Kind) -> Obj {
 /// `import path`: the module.
 pub(super) fn module(path: &str) -> Obj {
     if path == "pytest" {
-        return objects::module("sympy.testing.pytest");
+        return objects::module("pytest");
     }
     if !is_module(path) {
+        // (which importing it would run)
+        if path == "sympy.utilities.runtests" {
+            import_warning(path);
+            return objects::module(path);
+        }
         if let Some(m) = stdlib::module(path) {
             return m;
         }
@@ -275,11 +284,7 @@ pub(super) fn module(path: &str) -> Obj {
 
 /// `from module import name`.
 pub(super) fn import_from(module: &str, name: &str) -> Obj {
-    let module = match module {
-        "pytest" => "sympy.testing.pytest",
-        module => module,
-    };
-    if !is_module(module) {
+    if !is_module(module) && module != "pytest" {
         return dispatch::attribute(&self::module(module), name);
     }
     import_warning(module);

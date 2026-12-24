@@ -59,6 +59,9 @@ impl PyObject for Module {
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
+            ("os" | "os.path", "pardir") => Obj::str(".."),
+            ("os" | "os.path", "curdir") => Obj::str("."),
+            ("os", "linesep") => Obj::str("\n"),
             ("io", "StringIO") => dispatch::object(STRING_IO, true),
             (module, name) => dispatch::object(&format!("{module}.{name}"), false),
         })
@@ -233,7 +236,7 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     }
     if !matches!(
         name,
-        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "split"
+        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "realpath" | "split"
     ) {
         return None;
     }
@@ -242,6 +245,10 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     let file = Path::new(&path);
     Some(match name {
         "abspath" => Obj::str(&abspath(&path)),
+        "realpath" => match file.canonicalize() {
+            Ok(p) => Obj::str(&shown(&p)),
+            Err(_) => not_ported("os.path.realpath of what is not there"),
+        },
         "basename" => Obj::str(split(&path).1),
         "dirname" => Obj::str(split(&path).0),
         "exists" => Obj::Bool(file.exists()),

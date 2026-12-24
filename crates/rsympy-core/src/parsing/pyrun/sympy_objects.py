@@ -4,6 +4,7 @@ import re
 from functools import wraps
 from sympy import *
 from sympy.matrices.expressions.matexpr import MatrixExpr
+from sympy.core.alphabets import greeks
 from sympy.utilities.exceptions import sympy_deprecation_warning
 from sympy.multipledispatch.dispatcher import Dispatcher, ambiguity_register_error_ignore_dup
 
@@ -151,7 +152,7 @@ def int_to_Integer(s):
         found = _TOKENS.match(s, at)
         at = found.end()
         token = found.group()
-        kind = found.lastgroup
+        kind = [k for k in ("space", "newline", "number", "name", "string", "op") if found.group(k) is not None][0]
         if kind == "space":
             continue
         if kind == "string":
@@ -194,3 +195,7 @@ def deprecated(message, *, deprecated_since_version,
             wrapper._sympy_deprecated_func = wrapped
         return wrapper
     return deprecated_decorator
+
+
+# sympy.printing.latex
+greek_letters_set = frozenset(greeks)

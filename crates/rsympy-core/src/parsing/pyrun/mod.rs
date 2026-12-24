@@ -644,6 +644,9 @@ impl Function {
         }
         let value = first.child("value");
         let value = value.borrow();
+        if value.kind != Kind::Constant {
+            return None;
+        }
         let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
             return None;
         };

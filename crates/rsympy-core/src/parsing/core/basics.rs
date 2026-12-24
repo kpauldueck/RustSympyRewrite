@@ -270,7 +270,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.random.seed" => {
             let [a, _version] = args.bind(["a", "version"], 0);
             match given(a) {
-                Some(Obj::Int(i)) => ctx::with_nt(|nt| nt.rng.seed(&i)),
+                Some(Obj::Int(i)) => {
+                    ctx::with_nt(|nt| nt.rng.seed(&i));
+                    seed_assumptions(&i);
+                }
                 _ => not_ported("random.seed without a number"),
             }
             Obj::None
