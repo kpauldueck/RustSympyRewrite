@@ -602,6 +602,11 @@ fn eq_(a: &X, b: &X) -> Expr {
 
 /// `dsolve(eq)`
 fn dsolve(eq: &Expr, func: Option<&Expr>) -> Sols {
+    dsolve_hint(eq, func, "default")
+}
+
+/// `dsolve(eq, hint=hint)`
+fn dsolve_hint(eq: &Expr, func: Option<&Expr>, hint: &str) -> Sols {
     #[cfg(test)]
     if crate::recorded::active() {
         let mut sols = crate::recorded::rows("dsolve", &[eq], "").concat();
@@ -610,7 +615,7 @@ fn dsolve(eq: &Expr, func: Option<&Expr>) -> Sols {
             _ => Sols::Many(sols),
         };
     }
-    super::dsolve(eq, func)
+    super::dsolve_hint(eq, func, hint)
 }
 
 /// `dsolve(eq).rhs`
@@ -686,10 +691,7 @@ fn _linear_2eq_order1_type6(xt: &X, yt: &X, t: &Expr, r: &Linear, eq: &[Expr]) -
             raise(ErrorKind::IndexError, "tuple index out of range");
         };
         let hint = format!("{hint1}_Integral");
-        // (the vectors hold only the outer call of this `dsolve`)
-        #[cfg(test)]
-        let _paused = crate::recorded::pause();
-        X(solution_rhs(&super::dsolve_hint(equ, None, &hint)))
+        X(solution_rhs(&dsolve_hint(equ, None, &hint)))
     };
     let e = |g: X| &c1 * X(exp(&(-s * integral(&g, t))));
     let (sol1, sol2) = match p {
