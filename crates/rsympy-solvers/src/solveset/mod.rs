@@ -21,9 +21,11 @@ pub use invert::{
     invert, invert_abs, invert_complex, invert_complex_, invert_real, invert_real_,
     invert_trig_hyp_complex, invert_trig_hyp_real,
 };
-pub use linear::{Symbols, linear_coeffs, linear_coeffs_dict, linear_eq_to_rows, linsolve_eqs};
+pub use linear::{
+    Symbols, linear_coeffs, linear_coeffs_dict, linear_eq_to_rows, linsolve_dict, linsolve_eqs,
+};
 pub use nonlin::{nonlinsolve, substitution};
-pub(crate) use route::route;
+pub(crate) use route::{linsolve_route, route};
 pub use transolve::{is_exponential, is_lambert, is_logarithmic, is_modular, transolve};
 
 use rsympy_core::basic::{Pattern, atoms, xreplace};

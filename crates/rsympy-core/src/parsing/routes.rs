@@ -286,6 +286,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
     };
     if let Some(v) = super::matobj::isinstance(o, e)
+        .or_else(|| super::domainmatrix::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
     {
         return v;
@@ -1292,6 +1293,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
+            if let Some(text) = super::domainmatrix::py_str(&o, name == "repr") {
+                return Ok(Obj::str(&text));
+            }
             if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),
@@ -1328,6 +1332,31 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "dict" if args.kw.is_empty() => match args.pos.as_slice() {
+            [] => Obj::Dict(Rc::default()),
+            [Obj::Expr(_) | Obj::Inst(_)] => not_ported("dict() of this object"),
+            [o] => {
+                if let Some(d) = super::domainmatrix::entries(o) {
+                    return Ok(d);
+                }
+                let mut d: Vec<(Obj, Obj)> = vec![];
+                for pair in dispatch::iterate(o) {
+                    let Ok([k, v]) = <[Obj; 2]>::try_from(dispatch::iterate(&pair)) else {
+                        raise(
+                            ErrorKind::ValueError,
+                            "dictionary update sequence element has the wrong length",
+                        );
+                    };
+                    eval::check_hashable(&k);
+                    match d.iter_mut().find(|(l, _)| eval::py_eq(l, &k)) {
+                        Some((_, old)) => *old = v,
+                        None => d.push((k, v)),
+                    }
+                }
+                Obj::Dict(Rc::new(d.into()))
+            }
+            _ => type_error("dict expected at most 1 argument"),
+        },
         "list" | "tuple" | "set" => {
             args.no_more_keywords();
             let v = match args.pos.as_slice() {
@@ -1366,6 +1395,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {
+            [a, b] if let Some(v) = super::domainmatrix::divmod(a, b) => v,
             [Obj::Expr(a), b] => divmod(a, &sympify_strict(b)),
             [a, Obj::Expr(b)] => divmod(&sympify_strict(a), b),
             _ => return Err(args),
@@ -1417,6 +1447,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                         })
                         .is_some());
                 Obj::Bool(has)
+            }
+            [o, Obj::Str(name)] if let Some(v) = super::domainmatrix::hasattr(o, name) => {
+                Obj::Bool(v)
             }
             _ => not_ported("hasattr of this object"),
         },

@@ -188,6 +188,8 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
     if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
+    } else if let Obj::Py(o) = obj {
+        o.set_item(index, value);
     } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }

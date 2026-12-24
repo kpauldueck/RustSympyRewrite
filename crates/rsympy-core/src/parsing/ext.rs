@@ -111,6 +111,12 @@ pub trait PyObject {
         not_ported(format!("indexing a {}", self.class()))
     }
 
+    /// `obj[idx] = value`.
+    fn set_item(&self, idx: &Obj, value: &Obj) {
+        let _ = (idx, value);
+        not_ported(format!("item assignment to a {}", self.class()))
+    }
+
     /// `len(obj)`.
     fn length(&self) -> usize {
         not_ported(format!("len() of a {}", self.class()))

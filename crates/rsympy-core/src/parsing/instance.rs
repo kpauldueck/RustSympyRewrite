@@ -28,15 +28,12 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 
-use super::dispatch;
+use super::{dispatch, domainmatrix};
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
 use crate::testing::class_by_name;
 
-/// A sparse `DomainMatrix`: its base is the dict of its rows, and it has the
-/// attributes `shape` and `domain`.
-pub const DOMAIN_MATRIX: &str = "sympy.polys.matrices.domainmatrix.DomainMatrix";
 
 /// An object by its class, contents and attributes.
 pub struct Instance {
@@ -390,7 +387,7 @@ impl Reader<'_> {
             self.objects.insert(n, Obj::Inst(v.clone()));
             let cls = match self.value() {
                 Obj::Str(path) => {
-                    if !super::objects::known(&path) {
+                    if !(super::objects::known(&path) || domainmatrix::is_class(&path)) {
                         let name = path.rsplit('.').next().unwrap_or_default();
                         not_ported(format!("class {name} in an encoded expression"));
                     }
@@ -406,6 +403,11 @@ impl Reader<'_> {
             let attributes = self.attributes();
             *v.attributes.borrow_mut() = attributes;
             self.expect(")");
+            if domainmatrix::is_class(&v.path()) {
+                let made = domainmatrix::from_instance(&v);
+                self.objects.insert(n, made.clone());
+                return made;
+            }
             return Obj::Inst(v);
         }
         if self.eat("Class_(") {
@@ -436,16 +438,6 @@ impl Reader<'_> {
             self.expect(")");
             return Obj::MadeClass(c);
         }
-        if self.eat("DomainMatrix_(SDM_(") {
-            let rows = self.value();
-            self.expect(", ");
-            let shape = self.value();
-            self.expect(", ");
-            let domain = self.value();
-            self.expect("))");
-            let attributes = vec![("shape", shape), ("domain", domain)];
-            return Obj::Inst(Instance::new(DOMAIN_MATRIX, rows, attributes));
-        }
         if self.eat("Cycle_(") {
             let d = self.value();
             self.expect(")");
@@ -475,6 +467,7 @@ impl Reader<'_> {
             _ if text.starts_with(|c: char| c == '-' || c.is_ascii_digit()) => {
                 match text.parse::<Int>() {
                     Ok(i) => Obj::Int(i),
+                    Err(_) if text == "-oo" => Obj::Expr(crate::testing::parse(text)),
                     Err(_) => not_ported("a Python number in an object"),
                 }
             }
@@ -646,8 +639,9 @@ impl Writer {
             Obj::Matrix(m) => crate::testing::encode_matrix(&m.borrow()),
             Obj::Order(o) => format!("sympy.{}", o.name()),
             _ => match crate::testing::encode_obj(v) {
-                Some((_, text)) => text,
-                None => not_ported(format!("writing {v:?}")),
+                // (its parts have numbers of their own)
+                Some((_, text)) if !text.starts_with("New_(") => text,
+                _ => not_ported(format!("writing {v:?}")),
             },
         }
     }
@@ -666,13 +660,6 @@ impl Writer {
 
     fn instance(&mut self, i: &Rc<Instance>) -> String {
         let path = i.path();
-        if path == DOMAIN_MATRIX {
-            let rows = self.value(&i.base());
-            let (shape, domain) = (self.value(&i.get("shape")), self.value(&i.get("domain")));
-            // (Python's own way to write the shape)
-            let shape = shape.replace(", )", ")");
-            return format!("DomainMatrix_(SDM_({rows}, {shape}, {domain}))");
-        }
         if path == super::objects::CYCLE {
             let base = self.value(&i.base());
             return format!("Cycle_({base})");

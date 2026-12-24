@@ -54,6 +54,11 @@ pub trait ExOps: Send + Sync {
     fn integer(&self, n: &Int) -> Obj;
     /// `a <op> b` in EX (which simplifies) or, for `raw`, in EXRAW.
     fn binary(&self, raw: bool, op: ExBin, a: &Obj, b: &Obj) -> Obj;
+    /// `Add(*items)`.
+    fn sum(&self, items: &[Obj]) -> Obj {
+        let _ = items;
+        not_ported("EXRAW.sum")
+    }
     fn neg(&self, raw: bool, a: &Obj) -> Obj;
     fn abs(&self, raw: bool, a: &Obj) -> Obj;
     fn pow(&self, raw: bool, a: &Obj, n: i64) -> Obj;
@@ -1203,7 +1208,15 @@ impl Dom {
     /// `K.sum(items)` (EXRAW adds them all at once).
     pub fn sum(&self, items: &[El]) -> El {
         if self.is_exraw() {
-            not_ported("EXRAW.sum");
+            let Dom::EXRAW(ops) = self else {
+                unreachable!("just asked")
+            };
+            let items = items.iter().filter_map(|e| match e {
+                El::Ex(e) => Some(e.clone()),
+                _ => None,
+            });
+            let items: Vec<Obj> = items.collect();
+            return El::Ex(ops.sum(&items));
         }
         items.iter().fold(self.zero(), |a, b| self.add(&a, b))
     }

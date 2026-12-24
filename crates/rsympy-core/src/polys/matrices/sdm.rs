@@ -1,0 +1,1040 @@
+//! `sympy/polys/matrices/sdm.py`: sparse matrices over a domain, a dict of
+//! the rows that are not zero.
+//!
+//! The rows and columns keep the order Python's dicts have. Where SymPy walks
+//! a set of indices, this goes in ascending order, which is Python's for
+//! sets of small ints. (Two such dicts are equal in any order.)
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use rsympy_poly::{Dom, El};
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::py::PyDict;
+
+use super::ddm::{Ddm, Rows};
+use super::{Shape, elements_differ, shape_text, tolerated};
+
+pub type Row = PyDict<usize, El>;
+/// `{i: {j: element}}`.
+pub type Map = PyDict<usize, Row>;
+
+/// `SDM`.
+#[derive(Clone, Debug)]
+pub struct Sdm {
+    pub map: Map,
+    pub shape: Shape,
+    pub domain: Dom,
+}
+
+impl PartialEq for Sdm {
+    /// `dict.__eq__`: neither the shape nor the domain counts.
+    fn eq(&self, other: &Sdm) -> bool {
+        self.map == other.map
+    }
+}
+
+fn sorted_keys<T>(m: &PyDict<usize, T>) -> Vec<usize> {
+    let mut v: Vec<usize> = m.keys().copied().collect();
+    v.sort_unstable();
+    v
+}
+
+/// `set(a) & set(b)`.
+fn common<A, B>(a: &PyDict<usize, A>, b: &PyDict<usize, B>) -> Vec<usize> {
+    let mut v = sorted_keys(a);
+    v.retain(|k| b.contains_key(k));
+    v
+}
+
+/// `set(a) - set(b)`.
+fn minus<A, B>(a: &PyDict<usize, A>, b: &PyDict<usize, B>) -> Vec<usize> {
+    let mut v = sorted_keys(a);
+    v.retain(|k| !b.contains_key(k));
+    v
+}
+
+fn insert_nonzero(row: &mut Row, j: usize, e: El) {
+    if e.truthy() {
+        row.insert(j, e);
+    }
+}
+
+fn insert_row(m: &mut Map, i: usize, row: Row) {
+    if !row.is_empty() {
+        m.insert(i, row);
+    }
+}
+
+/// `min(row)`.
+fn first(row: &Row) -> usize {
+    match row.keys().min() {
+        Some(j) => *j,
+        None => raise(ErrorKind::ValueError, "min() iterable argument is empty"),
+    }
+}
+
+/// `dict(enumerate(rows))`.
+fn enumerate(rows: Vec<Row>) -> Map {
+    rows.into_iter().enumerate().collect()
+}
+
+impl Sdm {
+    /// `SDM(elemsdict, shape, domain)`.
+    pub fn new(map: Map, shape: Shape, domain: &Dom) -> Sdm {
+        if map.keys().any(|i| *i >= shape.0) {
+            raise(ErrorKind::DMBadInputError, "Row out of range");
+        }
+        if map.values().any(|r| r.keys().any(|j| *j >= shape.1)) {
+            raise(ErrorKind::DMBadInputError, "Column out of range");
+        }
+        Sdm {
+            map,
+            shape,
+            domain: domain.clone(),
+        }
+    }
+
+    fn with(&self, map: Map) -> Sdm {
+        Sdm::new(map, self.shape, &self.domain)
+    }
+
+    pub fn from_list(rows: &[Vec<El>], shape: Shape, domain: &Dom) -> Sdm {
+        if rows.len() != shape.0 || rows.iter().any(|r| r.len() != shape.1) {
+            raise(ErrorKind::DMBadInputError, "Inconsistent row-list/shape");
+        }
+        let mut map = Map::new();
+        for (i, r) in rows.iter().enumerate() {
+            let row = r
+                .iter()
+                .enumerate()
+                .filter(|(_, e)| e.truthy())
+                .map(|(j, e)| (j, e.clone()))
+                .collect();
+            insert_row(&mut map, i, row);
+        }
+        Sdm::new(map, shape, domain)
+    }
+
+    pub fn to_list(&self) -> Rows {
+        let mut rows = vec![vec![self.domain.zero(); self.shape.1]; self.shape.0];
+        for (i, row) in self.map.iter() {
+            for (j, e) in row.iter() {
+                rows[*i][*j] = e.clone();
+            }
+        }
+        rows
+    }
+
+    pub fn from_list_flat(elements: &[El], shape: Shape, domain: &Dom) -> Sdm {
+        if elements.len() != shape.0 * shape.1 {
+            raise(ErrorKind::DMBadInputError, "Inconsistent flat-list shape");
+        }
+        let n = shape.1.max(1);
+        let items = elements.iter().enumerate();
+        Sdm::from_dok(
+            items.map(|(at, e)| ((at / n, at % n), e.clone())),
+            shape,
+            domain,
+        )
+    }
+
+    /// `from_dok`, and with its items `from_dod`.
+    pub fn from_dok(
+        dok: impl IntoIterator<Item = ((usize, usize), El)>,
+        shape: Shape,
+        domain: &Dom,
+    ) -> Sdm {
+        let mut map = Map::new();
+        for ((i, j), e) in dok {
+            if !e.truthy() {
+                continue;
+            }
+            match map.get_mut(&i) {
+                Some(row) => {
+                    row.insert(j, e);
+                }
+                None => {
+                    map.insert(i, [(j, e)].into_iter().collect());
+                }
+            }
+        }
+        Sdm::new(map, shape, domain)
+    }
+
+    /// `iter_items`.
+    pub fn items(&self) -> Vec<((usize, usize), El)> {
+        let row = |(i, r): (&usize, &Row)| {
+            let i = *i;
+            r.iter().map(move |(j, e)| ((i, *j), e.clone())).collect::<Vec<_>>()
+        };
+        self.map.iter().flat_map(row).collect()
+    }
+
+    pub fn to_ddm(&self) -> Ddm {
+        Ddm::new(self.to_list(), self.shape, &self.domain)
+    }
+
+    pub fn zeros(shape: Shape, domain: &Dom) -> Sdm {
+        Sdm::new(Map::new(), shape, domain)
+    }
+
+    pub fn ones(shape: Shape, domain: &Dom) -> Sdm {
+        let row: Row = (0..shape.1).map(|j| (j, domain.one())).collect();
+        Sdm::new((0..shape.0).map(|i| (i, row.clone())).collect(), shape, domain)
+    }
+
+    pub fn eye(shape: Shape, domain: &Dom) -> Sdm {
+        let n = shape.0.min(shape.1);
+        Sdm::diag(&vec![domain.one(); n], domain, Some(shape))
+    }
+
+    pub fn diag(diagonal: &[El], domain: &Dom, shape: Option<Shape>) -> Sdm {
+        let shape = shape.unwrap_or((diagonal.len(), diagonal.len()));
+        let map = diagonal
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.truthy())
+            .map(|(i, e)| (i, [(i, e.clone())].into_iter().collect()))
+            .collect();
+        Sdm::new(map, shape, domain)
+    }
+
+    pub fn get(&self, i: usize, j: usize) -> El {
+        let e = self.map.get(&i).and_then(|r| r.get(&j));
+        e.cloned().unwrap_or_else(|| self.domain.zero())
+    }
+
+    pub fn set(&mut self, i: usize, j: usize, value: El) {
+        if value.truthy() {
+            match self.map.get_mut(&i) {
+                Some(row) => {
+                    row.insert(j, value);
+                }
+                None => {
+                    self.map.insert(i, [(j, value)].into_iter().collect());
+                }
+            }
+        } else if let Some(row) = self.map.get_mut(&i)
+            && row.remove(&j).is_some()
+            && row.is_empty()
+        {
+            self.map.remove(&i);
+        }
+    }
+
+    /// `extract_slice`: the rows and columns at these places, each at most
+    /// once.
+    pub fn extract_slice(&self, rows: &[usize], cols: &[usize]) -> Sdm {
+        let place = |v: &[usize]| -> BTreeMap<usize, usize> {
+            v.iter().enumerate().map(|(n, i)| (*i, n)).collect()
+        };
+        let (ri, ci) = (place(rows), place(cols));
+        let mut map = Map::new();
+        for (i, row) in self.map.iter() {
+            if let Some(i) = ri.get(i) {
+                let row = row
+                    .iter()
+                    .filter_map(|(j, e)| Some((*ci.get(j)?, e.clone())))
+                    .collect();
+                insert_row(&mut map, *i, row);
+            }
+        }
+        Sdm::new(map, (rows.len(), cols.len()), &self.domain)
+    }
+
+    /// `extract(rows, cols)`: a negative index counts from the end.
+    pub fn extract(&self, rows: &[i64], cols: &[i64]) -> Sdm {
+        let shape = (rows.len(), cols.len());
+        if self.map.is_empty() || rows.is_empty() || cols.is_empty() {
+            return Sdm::zeros(shape, &self.domain);
+        }
+        let place = |v: &[i64], n: usize, what: &str| {
+            let mut m: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+            for (new, old) in v.iter().enumerate() {
+                let old = super::place(*old, n).unwrap_or_else(|| {
+                    raise(ErrorKind::IndexError, format!("{what} index out of range"))
+                });
+                m.entry(old).or_default().push(new);
+            }
+            m
+        };
+        let rowmap = place(rows, self.shape.0, "Row");
+        let colmap = place(cols, self.shape.1, "Column");
+        let mut map = Map::new();
+        for (i1, i2s) in &rowmap {
+            let Some(row1) = self.map.get(i1) else {
+                continue;
+            };
+            let mut row2 = Row::new();
+            for (j1, j2s) in &colmap {
+                if let Some(e) = row1.get(j1) {
+                    row2.extend(j2s.iter().map(|j2| (*j2, e.clone())));
+                }
+            }
+            for i2 in i2s {
+                insert_row(&mut map, *i2, row2.clone());
+            }
+        }
+        Sdm::new(map, shape, &self.domain)
+    }
+
+    pub fn transpose(&self) -> Sdm {
+        let mut map = Map::new();
+        for (i, row) in self.map.iter() {
+            for (j, e) in row.iter() {
+                match map.get_mut(j) {
+                    Some(r) => {
+                        r.insert(*i, e.clone());
+                    }
+                    None => {
+                        map.insert(*j, [(*i, e.clone())].into_iter().collect());
+                    }
+                }
+            }
+        }
+        Sdm::new(map, (self.shape.1, self.shape.0), &self.domain)
+    }
+
+    /// `unop_dict`: `f` of every element that is there.
+    fn map(&self, f: impl Fn(&El) -> El) -> Map {
+        let mut out = Map::new();
+        for (i, row) in self.map.iter() {
+            let mut new = Row::new();
+            for (j, e) in row.iter() {
+                insert_nonzero(&mut new, *j, f(e));
+            }
+            insert_row(&mut out, *i, new);
+        }
+        out
+    }
+
+    pub fn convert_to(&self, k: &Dom) -> Sdm {
+        if *k == self.domain {
+            return self.clone();
+        }
+        Sdm::new(
+            self.map(|e| k.convert_from(e, &self.domain)),
+            self.shape,
+            k,
+        )
+    }
+
+    pub fn neg(&self) -> Sdm {
+        self.with(self.map(|e| self.domain.neg(e)))
+    }
+
+    pub fn mul(&self, b: &El) -> Sdm {
+        self.with(self.map(|e| self.domain.mul(e, b)))
+    }
+
+    pub fn rmul(&self, b: &El) -> Sdm {
+        self.with(self.map(|e| self.domain.mul(b, e)))
+    }
+
+    /// `binop_dict(A, B, fab, fa, fb)`.
+    fn combine(
+        &self,
+        other: &Sdm,
+        fab: impl Fn(&El, &El) -> El,
+        fa: impl Fn(&El) -> El,
+        fb: impl Fn(&El) -> El,
+    ) -> Sdm {
+        if self.domain != other.domain {
+            not_ported("SDMs over two domains in one operation");
+        }
+        let (a, b) = (&self.map, &other.map);
+        let mut out = Map::new();
+        for i in common(a, b) {
+            let (ai, bi) = (&a[&i], &b[&i]);
+            let mut row = Row::new();
+            for j in common(ai, bi) {
+                insert_nonzero(&mut row, j, fab(&ai[&j], &bi[&j]));
+            }
+            for j in minus(ai, bi) {
+                insert_nonzero(&mut row, j, fa(&ai[&j]));
+            }
+            for j in minus(bi, ai) {
+                insert_nonzero(&mut row, j, fb(&bi[&j]));
+            }
+            insert_row(&mut out, i, row);
+        }
+        let mut alone = |keys: Vec<usize>, m: &Map, f: &dyn Fn(&El) -> El| {
+            for i in keys {
+                let mut row = Row::new();
+                for (j, e) in m[&i].iter() {
+                    insert_nonzero(&mut row, *j, f(e));
+                }
+                insert_row(&mut out, i, row);
+            }
+        };
+        alone(minus(a, b), a, &fa);
+        alone(minus(b, a), b, &fb);
+        self.with(out)
+    }
+
+    pub fn add(&self, b: &Sdm) -> Sdm {
+        self.combine(b, |x, y| self.domain.add(x, y), El::clone, El::clone)
+    }
+
+    pub fn sub(&self, b: &Sdm) -> Sdm {
+        let k = &self.domain;
+        self.combine(b, |x, y| k.sub(x, y), El::clone, |y| k.neg(y))
+    }
+
+    /// `A + B` and `A - B`.
+    pub fn check_same_shape(&self, op: &str, b: &Sdm) {
+        if self.shape != b.shape {
+            raise(
+                ErrorKind::DMShapeError,
+                format!(
+                    "Matrix size mismatch: {} {op} {}",
+                    shape_text(self.shape),
+                    shape_text(b.shape)
+                ),
+            );
+        }
+    }
+
+    pub fn mul_elementwise(&self, b: &Sdm) -> Sdm {
+        if self.domain != b.domain {
+            raise(ErrorKind::DMDomainError, "");
+        }
+        if self.shape != b.shape {
+            raise(ErrorKind::DMShapeError, "");
+        }
+        let k = &self.domain;
+        self.combine(b, |x, y| k.mul(x, y), |_| k.zero(), |_| k.zero())
+    }
+
+    pub fn matmul(&self, b: &Sdm) -> Sdm {
+        if self.domain != b.domain {
+            raise(ErrorKind::DMDomainError, "");
+        }
+        if self.shape.1 != b.shape.0 {
+            raise(ErrorKind::DMShapeError, "");
+        }
+        let (m, o) = (self.shape.0, b.shape.1);
+        let k = &self.domain;
+        let map = if k.is_exraw() {
+            matmul_exraw(&self.map, &b.map, k, m, o)
+        } else {
+            matmul(&self.map, &b.map, k)
+        };
+        Sdm::new(map, (m, o), k)
+    }
+
+    pub fn nnz(&self) -> usize {
+        self.map.values().map(PyDict::len).sum()
+    }
+
+    /// `scc()`: the strongly connected components.
+    pub fn scc(&self) -> Vec<Vec<usize>> {
+        let (rows, cols) = self.shape;
+        if rows != cols {
+            raise(ErrorKind::AssertionError, "");
+        }
+        let edges: Vec<Vec<usize>> = (0..rows)
+            .map(|v| self.map.get(&v).map_or(vec![], |r| r.keys().copied().collect()))
+            .collect();
+        crate::parsing::utilities::iterables::strongly_connected(&edges)
+    }
+
+    pub fn rref(&self) -> (Sdm, Vec<usize>) {
+        let (b, pivots, _) = irref(&self.map, &self.domain);
+        (self.with(b), pivots)
+    }
+
+    pub fn rref_den(&self) -> (Sdm, El, Vec<usize>) {
+        let (b, den, pivots) = rref_den(&self.map, &self.domain);
+        (self.with(b), den, pivots)
+    }
+
+    pub fn nullspace(&self) -> (Sdm, Vec<usize>) {
+        let n = self.shape.1;
+        let k = &self.domain;
+        let (b, pivots, nzcols) = irref(&self.map, k);
+        let (rows, nonpivots) = nullspace_from_rref(&b, k, n, &pivots, &nzcols);
+        let shape = (rows.len(), n);
+        (Sdm::new(enumerate(rows), shape, k), nonpivots)
+    }
+
+    pub fn nullspace_from_rref(&self, pivots: Option<&[usize]>) -> (Sdm, Vec<usize>) {
+        let n = self.shape.1;
+        let k = &self.domain;
+        let mut found: Vec<usize>;
+        let pivots = match pivots {
+            Some(p) => p,
+            None => {
+                found = self.map.values().map(first).collect();
+                found.sort_unstable();
+                &found
+            }
+        };
+        if pivots.is_empty() {
+            return (Sdm::eye((n, n), k), (0..n).collect());
+        }
+        if pivots.len() == n {
+            return (Sdm::zeros((0, n), k), vec![]);
+        }
+        let pivot = match self.map.get(&0).and_then(|r| r.get(&pivots[0])) {
+            Some(p) => p.clone(),
+            None => raise(ErrorKind::KeyError, "0"),
+        };
+        if k.is_zero(&pivot) {
+            raise(ErrorKind::AssertionError, "");
+        }
+        let mut columns: BTreeMap<usize, Vec<(usize, &El)>> = BTreeMap::new();
+        for (i, row) in self.map.iter() {
+            for (j, e) in row.iter() {
+                columns.entry(*j).or_default().push((*i, e));
+            }
+        }
+        let mut basis = vec![];
+        let mut nonpivots = vec![];
+        for j in (0..n).filter(|j| !pivots.contains(j)) {
+            nonpivots.push(j);
+            let mut vec: Row = [(j, pivot.clone())].into_iter().collect();
+            for (ip, e) in columns.get(&j).into_iter().flatten() {
+                vec.insert(pivots[*ip], k.neg(e));
+            }
+            basis.push(vec);
+        }
+        let shape = (basis.len(), n);
+        (Sdm::new(enumerate(basis), shape, k), nonpivots)
+    }
+
+    pub fn particular(&self) -> Sdm {
+        let n = self.shape.1;
+        let (b, pivots, _) = irref(&self.map, &self.domain);
+        let p = particular_from_rref(&b, &self.domain, n, &pivots);
+        let mut map = Map::new();
+        insert_row(&mut map, 0, p);
+        let Some(cols) = n.checked_sub(1) else {
+            not_ported("SDM.particular of a matrix without columns");
+        };
+        Sdm::new(map, (1, cols), &self.domain)
+    }
+
+    pub fn hstack(&self, others: &[&Sdm]) -> Sdm {
+        let mut out = self.clone();
+        for b in others {
+            if b.shape.0 != out.shape.0 || b.domain != out.domain {
+                raise(ErrorKind::AssertionError, "");
+            }
+            let cols = out.shape.1;
+            for (i, row) in b.map.iter() {
+                let more = row.iter().map(|(j, e)| (j + cols, e.clone()));
+                match out.map.get_mut(i) {
+                    Some(r) => r.extend(more),
+                    None => {
+                        out.map.insert(*i, more.collect());
+                    }
+                }
+            }
+            out.shape.1 += b.shape.1;
+        }
+        out
+    }
+
+    pub fn vstack(&self, others: &[&Sdm]) -> Sdm {
+        let mut out = self.clone();
+        for b in others {
+            if b.shape.1 != out.shape.1 || b.domain != out.domain {
+                raise(ErrorKind::AssertionError, "");
+            }
+            let rows = out.shape.0;
+            out.map
+                .extend(b.map.iter().map(|(i, r)| (i + rows, r.clone())));
+            out.shape.0 += b.shape.0;
+        }
+        out
+    }
+
+    pub fn charpoly(&self) -> Vec<El> {
+        let n = self.shape.0;
+        let mut out = vec![self.domain.zero(); n + 1];
+        for (i, e) in berk(&self.map, n, &self.domain).iter() {
+            out[*i] = e.clone();
+        }
+        out
+    }
+
+    fn all_places(&self, at: impl Fn(usize, usize) -> bool) -> bool {
+        self.map
+            .iter()
+            .all(|(i, row)| row.keys().all(|j| at(*i, *j)))
+    }
+
+    pub fn is_upper(&self) -> bool {
+        self.all_places(|i, j| i <= j)
+    }
+
+    pub fn is_lower(&self) -> bool {
+        self.all_places(|i, j| i >= j)
+    }
+
+    pub fn is_diagonal(&self) -> bool {
+        self.all_places(|i, j| i == j)
+    }
+
+    /// `diagonal()`, which leaves out the rows that are zero.
+    pub fn diagonal(&self) -> Vec<El> {
+        self.map
+            .iter()
+            .filter(|(i, _)| **i < self.shape.1)
+            .map(|(i, r)| r.get(i).cloned().unwrap_or_else(|| self.domain.zero()))
+            .collect()
+    }
+}
+
+/// `sdm_dotvec(A, B, K)`.
+fn dotvec(a: &Row, b: &Row, k: &Dom) -> El {
+    let items: Vec<El> = common(a, b)
+        .iter()
+        .map(|j| k.mul(&a[j], &b[j]))
+        .collect();
+    k.sum(&items)
+}
+
+/// `sdm_matmul`, for a domain whose zero times anything is zero.
+fn matmul(a: &Map, b: &Map, k: &Dom) -> Map {
+    let mut out = Map::new();
+    for (i, ai) in a.iter() {
+        let mut ci = Row::new();
+        for r in common(ai, b) {
+            for (j, brj) in b[&r].iter() {
+                let p = k.mul(&ai[&r], brj);
+                match ci.get_mut(j) {
+                    Some(c) => {
+                        *c = k.add(c, &p);
+                        if !c.truthy() {
+                            ci.remove(j);
+                        }
+                    }
+                    None => insert_nonzero(&mut ci, *j, p),
+                }
+            }
+        }
+        insert_row(&mut out, *i, ci);
+    }
+    out
+}
+
+/// `sdm_matmul_exraw`: `0*oo` is `nan`.
+fn matmul_exraw(a: &Map, b: &Map, k: &Dom, m: usize, o: usize) -> Map {
+    let zero = k.zero();
+    let mut out = Map::new();
+    for (i, ai) in a.iter() {
+        let mut lists: PyDict<usize, Vec<El>> = PyDict::new();
+        let mut push = |j: usize, e: El| match lists.get_mut(&j) {
+            Some(l) => l.push(e),
+            None => {
+                lists.insert(j, vec![e]);
+            }
+        };
+        for r in common(ai, b) {
+            let (air, br) = (&ai[&r], &b[&r]);
+            if k.mul(&zero, air) == zero {
+                for (j, brj) in br.iter() {
+                    push(*j, k.mul(air, brj));
+                }
+            } else {
+                for j in 0..o {
+                    push(j, k.mul(air, br.get(&j).unwrap_or(&zero)));
+                }
+            }
+        }
+        for r in minus(ai, b) {
+            let z = k.mul(&zero, &ai[&r]);
+            if z != zero {
+                for j in 0..o {
+                    push(j, z.clone());
+                }
+            }
+        }
+        let mut ci = Row::new();
+        for (j, l) in lists.iter() {
+            insert_nonzero(&mut ci, *j, k.sum(l));
+        }
+        insert_row(&mut out, *i, ci);
+    }
+    for (r, br) in b.iter() {
+        for (j, brj) in br.iter() {
+            if k.mul(&zero, brj) == zero {
+                continue;
+            }
+            for i in 0..m {
+                let air = a.get(&i).and_then(|row| row.get(r)).unwrap_or(&zero);
+                if *air != zero {
+                    continue;
+                }
+                let mut ci = out.get(&i).cloned().unwrap_or_default();
+                let old = ci.get(j).cloned().unwrap_or_else(|| zero.clone());
+                let new = k.add(&old, &k.mul(air, brj));
+                if new != zero {
+                    ci.insert(*j, new);
+                } else {
+                    ci.remove(j);
+                }
+                if ci.is_empty() {
+                    out.remove(&i);
+                } else {
+                    out.insert(i, ci);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `{column: rows}` of the elements outside the pivot columns.
+pub type Columns = PyDict<usize, BTreeSet<usize>>;
+
+fn column(m: &mut Columns, j: usize) -> &mut BTreeSet<usize> {
+    if !m.contains_key(&j) {
+        m.insert(j, BTreeSet::new());
+    }
+    m.get_mut(&j).expect("just added")
+}
+
+/// `sdm_irref(A)`: the reduced row echelon form, the pivots, and the rows of
+/// the nonzero elements of the other columns.
+pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
+    let mut todo: Vec<Row> = a.values().cloned().collect();
+    todo.sort_by_key(first);
+    let mut pivot_rows: BTreeMap<usize, Row> = BTreeMap::new();
+    let mut reduced: BTreeSet<usize> = BTreeSet::new();
+    let mut nonreduced: BTreeSet<usize> = BTreeSet::new();
+    let mut columns = Columns::new();
+    while let Some(ai) = todo.pop() {
+        let mut ai: Row = ai
+            .iter()
+            .filter(|(j, _)| !reduced.contains(j))
+            .map(|(j, e)| (*j, e.clone()))
+            .collect();
+        let cancel: Vec<usize> = nonreduced
+            .iter()
+            .copied()
+            .filter(|j| ai.contains_key(j))
+            .collect();
+        for j in cancel {
+            let aj = &pivot_rows[&j];
+            let aij = ai[&j].clone();
+            let (new, mut both) = (minus(aj, &ai), common(aj, &ai));
+            both.retain(|x| *x != j);
+            for c in new {
+                ai.insert(c, k.mul(&k.neg(&aij), &aj[&c]));
+            }
+            ai.remove(&j);
+            for c in both {
+                let e = k.sub(&ai[&c], &k.mul(&aij, &aj[&c]));
+                if e.truthy() {
+                    ai.insert(c, e);
+                } else {
+                    ai.remove(&c);
+                }
+            }
+        }
+        if ai.is_empty() {
+            continue;
+        }
+        let j = first(&ai);
+        let inv = k.pow(&ai[&j], -1);
+        let ai: Row = ai.iter().map(|(l, e)| (*l, k.mul(e, &inv))).collect();
+        // use the new pivot to cancel its column in the rows before
+        for r in columns.remove(&j).unwrap_or_default() {
+            let ar = pivot_rows.get_mut(&r).expect("a pivot row");
+            let arj = ar[&j].clone();
+            let (new, mut both) = (minus(&ai, ar), common(&ai, ar));
+            both.retain(|x| *x != j);
+            for l in new {
+                ar.insert(l, k.mul(&k.neg(&arj), &ai[&l]));
+                column(&mut columns, l).insert(r);
+            }
+            ar.remove(&j);
+            for l in both {
+                let e = k.sub(&ar[&l], &k.mul(&arj, &ai[&l]));
+                if e.truthy() {
+                    ar.insert(l, e);
+                } else {
+                    ar.remove(&l);
+                    column(&mut columns, l).remove(&r);
+                }
+            }
+            if ar.len() == 1 {
+                reduced.insert(r);
+                nonreduced.remove(&r);
+            }
+        }
+        if ai.len() == 1 {
+            reduced.insert(j);
+        } else {
+            nonreduced.insert(j);
+            for l in ai.keys().filter(|l| **l != j) {
+                column(&mut columns, *l).insert(j);
+            }
+        }
+        pivot_rows.insert(j, ai);
+    }
+    let pivots: Vec<usize> = pivot_rows.keys().copied().collect();
+    let place: BTreeMap<usize, usize> = pivots.iter().enumerate().map(|(n, p)| (*p, n)).collect();
+    let columns = columns
+        .iter()
+        .map(|(c, s)| (*c, s.iter().map(|p| place[p]).collect()))
+        .collect();
+    (
+        enumerate(pivot_rows.into_values().collect()),
+        pivots,
+        columns,
+    )
+}
+
+/// `sdm_rref_den(A, K)`: fraction-free; `(A_rref, denom, pivots)`.
+pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
+    if a.is_empty() {
+        return (Map::new(), k.one(), vec![]);
+    }
+    if a.len() == 1 {
+        let ai = a.values().next().expect("one row");
+        let j = first(ai);
+        return (enumerate(vec![ai.clone()]), ai[&j].clone(), vec![j]);
+    }
+    let exact = k.is_exact();
+    let exquo = |a: &El, b: &El| if exact { k.exquo(a, b) } else { k.quo(a, b) };
+    let mut reduced: PyDict<usize, usize> = PyDict::new();
+    let mut unreduced: PyDict<usize, usize> = PyDict::new();
+    let mut rows: Vec<Row> = vec![];
+    let mut denom: Option<El> = None;
+    let mut divisor: Option<El> = None;
+    let mut order: Vec<Row> = sorted_keys(a).iter().map(|i| a[i].clone()).collect();
+    order.sort_by_key(first);
+    for ai in order {
+        let mut ai: Row = ai
+            .iter()
+            .filter(|(j, _)| !reduced.contains_key(j))
+            .map(|(j, e)| (*j, e.clone()))
+            .collect();
+        let mut cancel = Row::new();
+        for j in common(&unreduced, &ai) {
+            let aij = ai.remove(&j).expect("it is there");
+            for (c, ajc) in rows[unreduced[&j]].iter() {
+                let p = k.mul(&aij, ajc);
+                match cancel.get_mut(c) {
+                    None => {
+                        cancel.insert(*c, p);
+                    }
+                    Some(e) => {
+                        *e = k.add(e, &p);
+                        if !e.truthy() {
+                            cancel.remove(c);
+                        }
+                    }
+                }
+            }
+        }
+        // (`denom or K.one`)
+        let d = denom.clone().filter(El::truthy).unwrap_or_else(|| k.one());
+        let (new, old, both) = (minus(&cancel, &ai), minus(&ai, &cancel), common(&cancel, &ai));
+        for c in new {
+            ai.insert(c, k.neg(&cancel[&c]));
+        }
+        for c in old {
+            let e = k.mul(&ai[&c], &d);
+            ai.insert(c, e);
+        }
+        for c in both {
+            let e = k.sub(&k.mul(&ai[&c], &d), &cancel[&c]);
+            if e.truthy() {
+                ai.insert(c, e);
+            } else {
+                ai.remove(&c);
+            }
+        }
+        if ai.is_empty() {
+            continue;
+        }
+        let j = first(&ai);
+        let aij = ai.remove(&j).expect("the pivot");
+        let divide = |e: El| match &divisor {
+            Some(d) => exquo(&e, d),
+            None => e,
+        };
+        let before: Vec<(usize, usize)> = unreduced.iter().map(|(p, r)| (*p, *r)).collect();
+        for (pk, r) in before {
+            let ar = &mut rows[r];
+            let Some(arj) = ar.remove(&j) else {
+                let keys: Vec<usize> = ar.keys().copied().collect();
+                for l in keys {
+                    let e = divide(k.mul(&ar[&l], &aij));
+                    ar.insert(l, e);
+                }
+                continue;
+            };
+            let (new, old, both) = (minus(&ai, ar), minus(ar, &ai), common(&ai, ar));
+            for l in new {
+                ar.insert(l, divide(k.mul(&k.neg(&arj), &ai[&l])));
+            }
+            for l in old {
+                let e = divide(k.mul(&aij, &ar[&l]));
+                ar.insert(l, e);
+            }
+            for l in both {
+                let e = k.sub(&k.mul(&aij, &ar[&l]), &k.mul(&arj, &ai[&l]));
+                if e.truthy() {
+                    ar.insert(l, divide(e));
+                } else {
+                    ar.remove(&l);
+                }
+            }
+            if ar.is_empty() {
+                unreduced.remove(&pk);
+                reduced.insert(pk, r);
+            }
+        }
+        if ai.is_empty() {
+            reduced.insert(j, rows.len());
+        } else {
+            unreduced.insert(j, rows.len());
+        }
+        rows.push(ai);
+        if !k.is_one(&aij) {
+            denom = Some(match &denom {
+                None => aij,
+                Some(d) => k.mul(d, &aij),
+            });
+        }
+        if let Some(by) = &divisor {
+            denom = denom.map(|d| exquo(&d, by));
+        }
+        divisor = denom.clone();
+    }
+    let denom = denom.unwrap_or_else(|| k.one());
+    let mut place: Vec<(usize, usize)> = reduced
+        .iter()
+        .chain(unreduced.iter())
+        .map(|(j, i)| (*j, *i))
+        .collect();
+    if place.is_empty() {
+        // `pivots, A_rref = zip(*[])`
+        raise(
+            ErrorKind::ValueError,
+            "not enough values to unpack (expected 2, got 0)",
+        );
+    }
+    place.sort_unstable();
+    let pivots: Vec<usize> = place.iter().map(|(j, _)| *j).collect();
+    let rows = place
+        .iter()
+        .map(|(j, i)| {
+            let mut row = std::mem::take(&mut rows[*i]);
+            row.insert(*j, denom.clone());
+            row
+        })
+        .collect();
+    (enumerate(rows), denom, pivots)
+}
+
+/// `sdm_nullspace_from_rref(A, one, ncols, pivots, nonzero_cols)`.
+pub fn nullspace_from_rref(
+    a: &Map,
+    k: &Dom,
+    ncols: usize,
+    pivots: &[usize],
+    columns: &Columns,
+) -> (Vec<Row>, Vec<usize>) {
+    let nonpivots: Vec<usize> = (0..ncols).filter(|j| !pivots.contains(j)).collect();
+    let rows = nonpivots
+        .iter()
+        .map(|j| {
+            let mut row: Row = [(*j, k.one())].into_iter().collect();
+            for i in columns.get(j).into_iter().flatten() {
+                row.insert(pivots[*i], k.neg(&a[i][j]));
+            }
+            row
+        })
+        .collect();
+    (rows, nonpivots)
+}
+
+/// `sdm_particular_from_rref(A, ncols, pivots)`.
+pub fn particular_from_rref(a: &Map, k: &Dom, ncols: usize, pivots: &[usize]) -> Row {
+    let mut p = Row::new();
+    for (i, j) in pivots.iter().enumerate() {
+        if let Some(last) = ncols.checked_sub(1).and_then(|n| a[&i].get(&n)) {
+            p.insert(*j, k.truediv(last, &a[&i][j]));
+        }
+    }
+    p
+}
+
+/// `sdm_berk(M, n, K)`: `{i: coefficient}` of the characteristic polynomial.
+pub fn berk(m: &Map, n: usize, k: &Dom) -> Row {
+    let one = k.one();
+    if n == 0 {
+        return [(0, one)].into_iter().collect();
+    }
+    // (for n == 1 SymPy goes on too, and gets the same)
+    let mut a = k.zero();
+    let (mut r, mut c, mut rest) = (Row::new(), Row::new(), Map::new());
+    for (i, row) in m.iter() {
+        let mut below = Row::new();
+        for (j, e) in row.iter() {
+            match (*i, *j) {
+                (0, 0) => a = e.clone(),
+                (0, j) => {
+                    r.insert(j - 1, e.clone());
+                }
+                (i, 0) => {
+                    c.insert(i - 1, e.clone());
+                }
+                (_, j) => {
+                    below.insert(j - 1, e.clone());
+                }
+            }
+        }
+        if *i > 0 {
+            insert_row(&mut rest, i - 1, below);
+        }
+    }
+    let mut anc = c.clone();
+    let mut t = vec![one, k.neg(&a), k.neg(&dotvec(&r, &c, k))];
+    for _ in 3..=n {
+        let mut next = Row::new();
+        for (i, row) in rest.iter() {
+            insert_nonzero(&mut next, *i, dotvec(row, &anc, k));
+        }
+        anc = next;
+        if anc.is_empty() {
+            break;
+        }
+        t.push(k.neg(&dotvec(&r, &anc, k)));
+    }
+    while t.last().is_some_and(|e| !e.truthy()) {
+        t.pop();
+    }
+    let q = berk(&rest, n - 1, k);
+    // a Toeplitz matrix with the column t, times q
+    let (low, high) = (first(&q), *q.keys().max().expect("one coefficient"));
+    let mut out = Row::new();
+    for i in low..(high + t.len()).min(n + 1) {
+        let row: Row = t
+            .iter()
+            .enumerate()
+            .rev()
+            .filter(|(d, _)| *d <= i)
+            .map(|(d, e)| (i - d, e.clone()))
+            .collect();
+        insert_nonzero(&mut out, i, dotvec(&row, &q, k));
+    }
+    out
+}
+
+/// Raises `NotPortedYet` for elements that are not of the domain, or are
+/// zero: SymPy computes with whatever the dicts hold.
+pub fn check_elements(m: &Map, k: &Dom) {
+    let foreign = |e: &El| elements_differ(e, k) && !tolerated(e, k);
+    if m.values().any(|r| r.values().any(foreign)) {
+        not_ported("an SDM with elements of another domain");
+    }
+}

@@ -159,6 +159,10 @@ impl ExOps for CoreOps {
         })
     }
 
+    fn sum(&self, items: &[Obj]) -> Obj {
+        wrap(&crate::add::add(unwrap_all(items)))
+    }
+
     fn neg(&self, _raw: bool, a: &Obj) -> Obj {
         wrap(&ops::neg(&unwrap(a)))
     }
