@@ -1025,6 +1025,10 @@ fn write_expr(out: &mut String, e: &Expr) {
         C::Pi => "pi",
         C::BooleanTrue => "true",
         C::BooleanFalse => "false",
+        C::CoordinateSymbol => {
+            write_coordinate_symbol(out, e);
+            return;
+        }
         C::Symbol | C::Dummy | C::Wild => {
             let d = e.symbol_data().expect("a symbol");
             out.push_str(e.class_name());
@@ -1201,6 +1205,24 @@ fn write_area_node(out: &mut String, e: &Expr) {
 /// facts have no place in a [`Fact`] list.
 fn fact(name: &str) -> Fact {
     Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
+}
+
+/// A `CoordinateSymbol` with what [`Parser::coordinate_symbol`] reads.
+/// (Nothing refers to its number.)
+fn write_coordinate_symbol(out: &mut String, e: &Expr) {
+    let d = e.symbol_data().expect("a CoordinateSymbol");
+    let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+    let facts: Vec<String> = (d.assumptions_orig.iter())
+        .map(|(f, v)| format!("'{}': {}", f.name(), py_bool(*v)))
+        .collect();
+    out.push_str(&format!(
+        "New_({index}, '{}', (), {{'name': {}, '_assumptions_orig': {{{}}}, 'coord_sys': ",
+        e.info().path,
+        crate::py::repr_str(&d.name),
+        facts.join(", ")
+    ));
+    write_expr(out, &sys);
+    out.push_str(&format!(", 'index': {index}}})"));
 }
 
 /// `Function('f', fact=bool, ...)`.

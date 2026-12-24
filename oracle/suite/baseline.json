@@ -224,8 +224,8 @@
     3797
   ],
   "core/tests/test_args.py": [
-    283,
-    3925
+    300,
+    4031
   ],
   "core/tests/test_arit.py": [
     90,
@@ -237,7 +237,7 @@
   ],
   "core/tests/test_basic.py": [
     12,
-    353
+    354
   ],
   "core/tests/test_complex.py": [
     18,
@@ -256,8 +256,8 @@
     316
   ],
   "core/tests/test_diff.py": [
-    6,
-    312
+    7,
+    319
   ],
   "core/tests/test_equal.py": [
     4,
@@ -284,8 +284,8 @@
     872
   ],
   "core/tests/test_function.py": [
-    53,
-    2058
+    54,
+    2060
   ],
   "core/tests/test_kind.py": [
     0,
@@ -705,7 +705,7 @@
   ],
   "matrices/expressions/tests/test_derivatives.py": [
     0,
-    742
+    744
   ],
   "matrices/expressions/tests/test_determinant.py": [
     3,
@@ -788,8 +788,8 @@
     78
   ],
   "matrices/tests/test_commonmatrix.py": [
-    8,
-    575
+    9,
+    578
   ],
   "matrices/tests/test_decompositions.py": [
     6,
@@ -820,12 +820,12 @@
     72
   ],
   "matrices/tests/test_matrices.py": [
-    91,
-    3609
+    92,
+    3643
   ],
   "matrices/tests/test_matrixbase.py": [
-    115,
-    3897
+    117,
+    3934
   ],
   "matrices/tests/test_normalforms.py": [
     0,
@@ -1997,7 +1997,7 @@
   ],
   "stats/tests/test_finite_rv.py": [
     0,
-    1344
+    1346
   ],
   "stats/tests/test_joint_rv.py": [
     0,
