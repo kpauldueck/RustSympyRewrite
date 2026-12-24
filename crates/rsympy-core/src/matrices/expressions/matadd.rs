@@ -77,7 +77,7 @@ fn glom(e: &Expr) -> Expr {
     if same { e.clone() } else { new(args) }
 }
 
-fn merge_explicit(e: &Expr) -> Expr {
+pub fn merge_explicit(e: &Expr) -> Expr {
     let (explicit, mut rest): (Vec<Expr>, Vec<Expr>) =
         e.args().iter().cloned().partition(is_explicit);
     if explicit.len() < 2 {

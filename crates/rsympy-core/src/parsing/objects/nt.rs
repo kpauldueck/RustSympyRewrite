@@ -184,7 +184,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "generate.primorial" => {
             let [n, nth] = args.bind(["n", "nth"], 1);
-            Obj::Int(ok(nt::primorial(&need(n), flag(nth, true))))
+            let nth = flag(nth, true);
+            let n = match required(n) {
+                // int(n)
+                Obj::Expr(e) if !nth && e.is_number() => {
+                    let e = crate::functions::call(C::Floor, vec![e]);
+                    need(Some(expr(e)))
+                }
+                n => need(Some(n)),
+            };
+            Obj::Int(ok(nt::primorial(&n, nth)))
         }
         "generate.composite" => {
             let [n] = args.bind(["nth"], 1);
@@ -1017,14 +1026,26 @@ fn multiplicity(p: &Obj, n: &Obj) -> Int {
     value_error("expecting ints or fractions")
 }
 
+/// `_randint(a + b)` takes no SymPy Integer. (`n` below `least` fails before.)
+fn check_seed(n: &Int, least: i64, terms: [&Option<Obj>; 2]) {
+    if *n >= least && terms.iter().any(|t| matches!(t, Some(Obj::Expr(_)))) {
+        value_error("_randint got an unexpected arg");
+    }
+}
+
 fn perfect_power(mut args: Args) -> Obj {
     let [n, candidates, big, factor] = args.bind(["n", "candidates", "big", "factor"], 1);
     let n = required(n);
-    let candidates: Option<Vec<Int>> =
-        given(candidates).map(|c| items(&c).iter().map(|i| whole(Some(i.clone()))).collect());
+    let candidates_given = given(candidates);
+    let candidates: Option<Vec<Int>> = (candidates_given.as_ref())
+        .map(|c| items(c).iter().map(|i| whole(Some(i.clone()))).collect());
+    // (the exponent is one of them)
+    let of_expr = |c: &Obj| items(c).iter().any(|i| matches!(i, Obj::Expr(_)));
+    let integer = candidates_given.as_ref().is_some_and(of_expr);
     let (big, factor) = (flag(big, true), flag(factor, true));
     let answer = |r: Option<(Obj, Int)>| match r {
         None => Obj::Bool(false),
+        Some((b, e)) if integer => Obj::tuple(vec![b, expr(Expr::integer(e))]),
         Some((b, e)) => Obj::tuple(vec![b, Obj::Int(e)]),
     };
     let of_int = |n: &Int, c: Option<&[Int]>, big: bool| {
@@ -1275,6 +1296,7 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("pollard_rho with F");
             }
             let n = whole(n);
+            check_seed(&n, 5, [&retries, &seed]);
             let (s, a) = (maybe(s, 2), maybe(a, 1));
             let (retries, seed) = (maybe(retries, 5), maybe(seed, 1234));
             let steps = given(steps).map(|o| whole(Some(o)));
@@ -1285,12 +1307,12 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         "pollard_pm1" => {
             let [n, b, a, retries, seed] = args.bind(["n", "B", "a", "retries", "seed"], 1);
             let n = whole(n);
-            let b = maybe(b, 10);
-            if maybe(a, 2) != 2 || !maybe(retries, 0).is_zero() {
-                not_ported("pollard_pm1 with a or retries");
-            }
-            let seed = maybe(seed, 1234);
-            option(ok(with_nt(|c| nt::pollard_pm1(c, &n, &b, &seed))))
+            check_seed(&n, 4, [&b, &seed]);
+            let (b, a, retries) = (maybe(b, 10), maybe(a, 2), maybe(retries, 0));
+            let (retries, seed) = (size(&retries).max(-1), maybe(seed, 1234));
+            option(ok(with_nt(|c| {
+                nt::pollard_pm1_from(c, &n, &b, a, retries, &seed)
+            })))
         }
         "divisors" => {
             let [n, generator, proper] = args.bind(["n", "generator", "proper"], 1);
@@ -1365,8 +1387,14 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "abundance" => {
             let [n] = args.bind(["n"], 1);
+            let of_expr = matches!(n, Some(Obj::Expr(_)));
             let n = whole(n);
-            Obj::Int(ok(with_nt(|c| nt::abundance(c, &n))))
+            let a = ok(with_nt(|c| nt::abundance(c, &n)));
+            if of_expr {
+                expr(Expr::integer(a))
+            } else {
+                Obj::Int(a)
+            }
         }
         "is_abundant" | "is_deficient" => {
             let [n] = args.bind(["n"], 1);

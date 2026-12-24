@@ -7,6 +7,7 @@ use rsympy_poly::{Dom, El, FracElem, Order, PolyElem, PolyRing, Sign};
 use super::latex::LatexPrinter;
 use super::modules;
 use super::obj_from_py;
+use super::others;
 use super::precedence::{PREC_ADD, PREC_ATOM, PREC_MUL};
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
@@ -235,7 +236,7 @@ impl StrPrinter {
             // _print_Cycle
             o => match cycle_text(o) {
                 Some(t) => t.replace(',', ""),
-                None => not_ported("printing this object of sympy.polys"),
+                None => others::str(o),
             },
         }
     }
@@ -396,10 +397,18 @@ impl LatexPrinter {
                     .unwrap_or_else(|| self.print_obj(&super::Obj::Str(py::str(o))))
             }
             o if modules::is_ours(o) => self.print_module(o),
+            Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
+                let items = others::word_items(i);
+                let items: Vec<String> = items
+                    .iter()
+                    .map(|x| self.print_obj(&obj_from_py(x)))
+                    .collect();
+                format!(r"\left( {}\right)", items.join(r", \  "))
+            }
             // _print_Cycle
             o => match cycle_array(o) {
                 Some(a) => perm::cycles_latex(&a),
-                None => not_ported("LatexPrinter for this object of sympy.polys"),
+                None => self.print_obj(&super::Obj::Str(others::latex(o))),
             },
         }
     }
@@ -552,7 +561,7 @@ impl PrettyPrinter {
             o if modules::is_ours(o) => self.print_module(o),
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),
-                None => not_ported("PrettyPrinter for this object of sympy.polys"),
+                None => Pict::from(others::pretty(o)),
             },
         }
     }

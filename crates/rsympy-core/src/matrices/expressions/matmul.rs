@@ -182,7 +182,7 @@ pub fn combine_powers(e: &Expr) -> Expr {
     newmul(factor, out)
 }
 
-fn merge_explicit(e: &Expr) -> Expr {
+pub fn merge_explicit(e: &Expr) -> Expr {
     if !e.args().iter().any(is_explicit) {
         return e.clone();
     }

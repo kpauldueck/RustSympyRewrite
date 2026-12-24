@@ -1,0 +1,256 @@
+//! How the printers see Python objects of classes that are no `Basic`: by
+//! the methods they have for the class and its bases, and by the rest of
+//! `Printer._print` (`emptyPrinter`).
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::parsing::eval::type_name;
+use crate::parsing::instance::{Instance, ObjClass, is_basic};
+use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
+
+/// The classes `StrPrinter`, `LatexPrinter` and `PrettyPrinter` have methods
+/// for, besides those that print as a list, a tuple, a dict or a set.
+const STR: &[&str] = &[
+    "Cycle",
+    "DMF",
+    "DMP",
+    "DenseNDimArray",
+    "FracElement",
+    "FracField",
+    "GaussianElement",
+    "MatrixBase",
+    "PolyElement",
+    "PolyRing",
+    "SparseNDimArray",
+    "TableForm",
+];
+const LATEX: &[&str] = &[
+    "ComplexField",
+    "Cycle",
+    "DMF",
+    "DMP",
+    "DiagramGrid",
+    "FiniteField",
+    "FracElement",
+    "FractionField",
+    "FreeModule",
+    "FreeModuleElement",
+    "IntegerRing",
+    "MatrixBase",
+    "MatrixHomomorphism",
+    "ModuleImplementedIdeal",
+    "NDimArray",
+    "PolyElement",
+    "PolynomialRing",
+    "PolynomialRingBase",
+    "PrimeIdeal",
+    "QuotientModule",
+    "QuotientModuleElement",
+    "QuotientRing",
+    "QuotientRingElement",
+    "RationalField",
+    "RealField",
+    "SubModule",
+    "SubQuotientModule",
+    "TableForm",
+];
+const PRETTY: &[&str] = &[
+    "ComplexField",
+    "Cycle",
+    "DMF",
+    "DMP",
+    "DiagramGrid",
+    "FiniteField",
+    "FracElement",
+    "FracField",
+    "FractionField",
+    "FreeModule",
+    "FreeModuleElement",
+    "IntegerRing",
+    "MatrixBase",
+    "MatrixHomomorphism",
+    "ModuleImplementedIdeal",
+    "NDimArray",
+    "PolyElement",
+    "PolyRing",
+    "PolynomialRing",
+    "PolynomialRingBase",
+    "QuotientModule",
+    "QuotientModuleElement",
+    "QuotientRing",
+    "QuotientRingElement",
+    "RationalField",
+    "RealField",
+    "SubModule",
+    "stringPict",
+];
+const REPR: &[&str] = &[
+    "Cycle",
+    "DMP",
+    "ExtensionElement",
+    "FracElement",
+    "FracField",
+    "FractionField",
+    "MatrixBase",
+    "MonogenicFiniteExtension",
+    "PolyElement",
+    "PolyRing",
+    "PolynomialRingBase",
+];
+
+/// The class's name and those of its bases.
+fn classes(o: &Obj) -> Vec<String> {
+    let short = |p: &str| p.rsplit('.').next().expect("a name").to_string();
+    match o {
+        Obj::Inst(i) => i.class.mro().map(short).collect(),
+        Obj::Py(p) => ObjClass::of_path(p.class()).mro().map(short).collect(),
+        o => vec![short(&type_name(o))],
+    }
+}
+
+/// An object of a class derived from `list`, `tuple`, `dict` or `set` that
+/// the printers have no method for: the plain one they print.
+pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
+    let i = match o {
+        Obj::Inst(i) => i,
+        Obj::Py(p) => {
+            return match p.class() {
+                "sympy.polys.matrices.ddm.DDM" => {
+                    let row = |r: &Obj| Obj::list(dispatch::iterate(r));
+                    Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
+                }
+                "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
+                _ => None,
+            };
+        }
+        _ => return None,
+    };
+    // (these have methods of their own in some printers)
+    let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
+    let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
+    if !python || is_basic(i) || classes(o).iter().any(|c| own(c)) {
+        return None;
+    }
+    let base = i.base();
+    match base {
+        Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) => Some(base),
+        _ => None,
+    }
+}
+
+/// `str(o)` or `repr(o)`, unless a printer that does so has no other way.
+fn python_text(o: &Obj) -> String {
+    thread_local!(static DEPTH: Cell<usize> = const { Cell::new(0) });
+    struct Up;
+    impl Drop for Up {
+        fn drop(&mut self) {
+            DEPTH.set(DEPTH.get() - 1);
+        }
+    }
+    DEPTH.set(DEPTH.get() + 1);
+    let _up = Up;
+    if DEPTH.get() > 40 {
+        not_ported(format!("printing <{}>", type_name(o)));
+    }
+    match o {
+        Obj::Kind(k) => k.to_string(),
+        Obj::Entry(e) if e.kind == NsKind::Type => format!("<class '{}'>", e.target),
+        Obj::Entry(_) => not_ported("printing a function"),
+        o => crate::physics::py::str(o),
+    }
+}
+
+/// `emptyPrinter(o)` as text, for a class without a method.
+fn plain(o: &Obj, methods: &[&str], printer: &str) -> String {
+    if let Some(c) = classes(o).iter().find(|c| methods.contains(&c.as_str())) {
+        not_ported(format!("{printer}._print_{c}"));
+    }
+    python_text(o)
+}
+
+pub(super) fn str(o: &Obj) -> String {
+    if let Obj::Inst(i) = o
+        && is_basic(i)
+        && i.path().starts_with("sympy.combinatorics.")
+        && !["Partition", "PermutationGroup"].contains(&i.class_name().as_str())
+    {
+        // _print_Basic
+        let args = dispatch::iterate(&dispatch::attribute(o, "args"));
+        let args: Vec<String> = args.iter().map(crate::physics::py::str).collect();
+        return format!("{}({})", i.class_name(), args.join(", "));
+    }
+    plain(o, STR, "StrPrinter")
+}
+
+pub(super) fn latex(o: &Obj) -> String {
+    if matches!(o, Obj::Dmp(_)) {
+        no_ring();
+    }
+    if let Obj::Inst(i) = o
+        && is_basic(i)
+    {
+        not_ported(format!("LatexPrinter._print_Basic of a {}", i.class_name()));
+    }
+    plain(o, LATEX, "LatexPrinter")
+}
+
+/// (`_print_DMP` asks for `p.ring`)
+fn no_ring() -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        "'DMP_Python' object has no attribute 'ring'",
+    )
+}
+
+pub(super) fn pretty(o: &Obj) -> String {
+    if matches!(o, Obj::Dmp(_)) {
+        no_ring();
+    }
+    if classes(o).iter().any(|c| c == "Partition") {
+        not_ported("PrettyPrinter._print_FiniteSet of a Partition");
+    }
+    plain(o, PRETTY, "PrettyPrinter")
+}
+
+/// The `(symbol, exponent)` pairs of a word of a free group, which
+/// `_print_tuple` prints.
+pub(super) fn word_items(word: &Rc<Instance>) -> Vec<Obj> {
+    // (`len` counts letters, and a word of one is its own first item)
+    let len = dispatch::object("builtins.len", false);
+    let len = dispatch::call(&len, vec![Obj::Inst(word.clone())], vec![]);
+    if matches!(len, Obj::Int(n) if n == 1) {
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
+    }
+    word.args().to_vec()
+}
+
+/// `ReprPrinter.emptyPrinter(o)`; `print` is the printer.
+pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
+    match o {
+        Obj::Entry(e) if e.kind == NsKind::Type => return format!("<'{}'>", e.target),
+        Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
+            let items: Vec<String> = word_items(i).iter().map(print).collect();
+            return format!("({})", items.join(", "));
+        }
+        Obj::Inst(i) if i.class_name() == "Prufer" => {
+            not_ported("ReprPrinter of the arrays of a Prufer")
+        }
+        // (those of these classes with `args`)
+        Obj::Inst(i)
+            if is_basic(i)
+                || ["Dyadic", "Vector", "ComplexInterval", "RealInterval"]
+                    .contains(&i.class_name().as_str()) =>
+        {
+            let args = dispatch::iterate(&dispatch::attribute(o, "args"));
+            let args: Vec<String> = args.iter().map(print).collect();
+            return format!("{}({})", i.class_name(), args.join(", "));
+        }
+        _ => {}
+    }
+    plain(o, REPR, "ReprPrinter")
+}

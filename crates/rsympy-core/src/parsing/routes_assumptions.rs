@@ -579,6 +579,19 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
 /// `predicate(*args)`.
 pub(super) fn call_predicate(p: &Expr, args: &Args) -> Obj {
     args.no_more_keywords();
+    // IsTruePredicate.__call__
+    if p.is_cls(C::IsTruePredicate)
+        && let [Obj::Expr(arg)] = args.pos.as_slice()
+    {
+        if asm::is_applied(arg) {
+            // No need to wrap another predicate
+            return Obj::Expr(arg.clone());
+        }
+        // Convert relational predicates instead of wrapping them
+        if let Some(r) = asm::relation_class(arg.cls()) {
+            return Obj::Expr(asm::apply(&asm::predicate(r), arg.args().to_vec()));
+        }
+    }
     Obj::Expr(asm::apply(p, args.sympify_strict()))
 }
 

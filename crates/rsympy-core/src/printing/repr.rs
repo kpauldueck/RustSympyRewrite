@@ -6,7 +6,7 @@ use rsympy_poly::{Dom, El, PolyElem, PolyRing};
 use std::rc::{Rc, Weak};
 
 use super::str::Derived;
-use super::{Obj, str_of, wild_function_name};
+use super::{Obj, obj_from_py, others, str_of, wild_function_name};
 use crate::codegen::printing::Printer;
 use crate::combinatorics::perm;
 use crate::error::not_ported;
@@ -226,7 +226,8 @@ impl ReprPrinter {
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
             Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
             Obj::UndefFunction(u) => undefined_function(&u.name),
-            Obj::Other(p) => self.print_polys(p).unwrap_or_else(|| o.py_str()),
+            Obj::Other(p) => (self.print_polys(p))
+                .unwrap_or_else(|| others::repr(p, &|x| self.print_obj(&obj_from_py(x)))),
             // _print_FunctionClass, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
@@ -271,7 +272,7 @@ impl ReprPrinter {
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             o if let Some(t) = self.print_old_ring(o) => t,
-            o if super::modules::is_ours(o) => crate::parsing::pyop::P(o.clone()).text(true),
+            o if super::modules::is_ours(o) => crate::parsing::pyop::P(o.clone()).text(false),
             _ => return None,
         })
     }
