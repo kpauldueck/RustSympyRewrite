@@ -1829,6 +1829,12 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
+        Obj::Entry(e)
+            if e.target == "sympy.functions.combinatorial.numbers.carmichael"
+                && name.contains("carmichael") =>
+        {
+            super::dispatch::object(&format!("sympy.ntheory.factor_.{name}"), false)
+        }
         Obj::Entry(e) if routes_matrices::class_attribute(e.target, name).is_some() => {
             routes_matrices::class_attribute(e.target, name).expect("just found")
         }
@@ -2355,7 +2361,7 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         return super::dispatch::call(&f, args.pos, args.kw);
     }
     let mut args = match areas::call(e.target, args) {
-        Ok(v) => return v,
+        Ok(v) => return as_generator(e.target, v),
         Err(args) => args,
     };
     Obj::Expr(match e.target {

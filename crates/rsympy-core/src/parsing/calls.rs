@@ -325,7 +325,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         Ok(v) => return v,
         Err(args) => args,
     };
-    let e = obj.as_expr().expect("a method of a SymPy object");
+    let Some(e) = obj.as_expr() else {
+        not_ported(format!("{name} of a {}", type_name(obj)))
+    };
     if super::routes_sequences::has_own_method(e, name) {
         return super::routes_sequences::call_method(e, name, args);
     }

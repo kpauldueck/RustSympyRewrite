@@ -710,7 +710,7 @@ class Problems:
             f"distribute_and_over_or({e})", f"distribute_or_over_and({e})", f"is_cnf({e})", f"is_dnf({e})", f"is_nnf({e})", f"to_int_repr([x | y, ~y], [x, y])", f"term_to_integer({[self.r.randint(0, 1) for _ in range(4)]})")
     def chain(self):
         """What one problem gives, handed to another function."""
-        kind = self.p("diff", "expand", "factor", "polys", "collect", "subs", "solve", "matrix", "integral", "limit", "series", "sums", "trig", "sets", "assume", "solvers", "logic", "numbers", "transforms", "ode")
+        kind = self.p(*("diff", "expand", "factor", "collect", "subs", "integral", "limit", "series", "sums", "trig", "simple", "transforms")*3, "polys", "solve", "matrix", "integral", "limit", "series", "sums", "trig", "sets", "assume", "solvers", "logic", "numbers", "transforms", "ode")
         code = getattr(self, kind)()
         for _ in range(self.p(1, 1, 2)):
             code = self.p(
