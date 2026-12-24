@@ -25,9 +25,10 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let g_s = rsympy_core::parsing::dispatch::iterate(&g_s.expect("required"));
             match g_s.as_slice() {
                 [first] => return Ok(first.clone()),
-                [Obj::Int(_) | Obj::Float(_), ..] => {
-                    raise(ErrorKind::AttributeError, "a number has no attribute 'subs'")
-                }
+                [Obj::Int(_) | Obj::Float(_), ..] => raise(
+                    ErrorKind::AttributeError,
+                    "a number has no attribute 'subs'",
+                ),
                 _ => {}
             }
             let g_s: Vec<Expr> = g_s.iter().map(sympify_expr).collect();

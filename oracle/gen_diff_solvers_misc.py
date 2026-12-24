@@ -7,9 +7,10 @@ decompogen, bivariate, and solveset over inequalities and other domains.
 Writes oracle/diff/core_solvers_misc.json, replayed by
 crates/rsympy-solvers/tests/diff_solvers_misc.rs.
 
-A problem is a line of Python (`PROBLEMS`), kept in the vector as `text`. Its
-call is recorded with the full name of the function as `op`, and the tuple of
-positional and the dict of keyword arguments. An answer is text, with sets
+A problem is a line of Python, kept in the vector as `text`. Its call is
+recorded with the full name of the function as `op` (`method:name` for a
+method of the first argument), and the tuple of positional and the dict of
+keyword arguments. An answer is text, with sets
 sorted and the Dummies that the call made numbered as they appear.
 
 `--screen` runs every problem under three hash seeds and writes
@@ -70,6 +71,9 @@ def namespace():
                       ("X Y Z W V", {"integer": True})):
         for s in names.split():
             ns[s] = sp.Symbol(s, **kw)
+    for name in "intersect union complement contains is_subset is_disjoint as_set".split():
+        ns[name] = Call(f"method:{name}")
+    ns["image"] = Call("sympy.sets.sets.imageset")
     ns["f"] = sp.Function("f")
     ns["gens"] = lambda e: sorted(bivariate._filtered_gens(sp.Poly(e), ns["x"]), key=sp.default_sort_key)
     for module, names in MODULES.items():
@@ -1091,8 +1095,11 @@ def stop(*_):
 def vector(problem, ns):
     op, args, kw = eval(problem, ns)
     vec = {"op": op, "params": {"text": problem}, "args": [value(tagged(args)), value(tagged(kw))]}
-    module, _, name = op.rpartition(".")
-    fn = getattr(importlib.import_module(module), name)
+    if op.startswith("method:"):
+        fn = lambda o, *args: getattr(o, op[7:])(*args)
+    else:
+        module, _, name = op.rpartition(".")
+        fn = getattr(importlib.import_module(module), name)
     fresh_state()
     args, kw = fresh(args), {i: fresh(j) for i, j in kw.items()}
     try:

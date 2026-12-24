@@ -42,9 +42,7 @@ fn obj(v: &Value) -> Obj {
                 }
                 ("set", _) => Obj::Set(Rc::new(all(rest))),
                 ("class", [Value::Str(path)]) => dispatch::object(path, true),
-                ("QQ<>", [Value::Expr(e)]) => {
-                    Obj::Domain(algebraic_field(std::slice::from_ref(e)))
-                }
+                ("QQ<>", [Value::Expr(e)]) => Obj::Domain(algebraic_field(std::slice::from_ref(e))),
                 _ => Obj::tuple(all(v)),
             },
             _ => Obj::tuple(all(v)),
@@ -126,8 +124,14 @@ fn answer(v: &Vector) -> Value {
         _ => panic!("the name of an argument"),
     });
     let kwargs = kwargs.collect();
+    let mut args: Vec<Obj> = args.iter().map(obj).collect();
+    if let Some(name) = v.op.strip_prefix("method:") {
+        let this = args.remove(0);
+        return Value::Str(numbered(&text(&dispatch::method(
+            &this, name, args, kwargs,
+        ))));
+    }
     let f = dispatch::object(&v.op, false);
-    let args = args.iter().map(obj).collect();
     Value::Str(numbered(&text(&dispatch::call(&f, args, kwargs))))
 }
 
@@ -144,7 +148,11 @@ fn solvers_misc() {
 fn replay() {
     rsympy_solvers::install();
     let only = std::env::var("RSYMPY_DIFF_TEXT").ok();
-    let not_ported = if only.is_some() { usize::MAX } else { NOT_PORTED };
+    let not_ported = if only.is_some() {
+        usize::MAX
+    } else {
+        NOT_PORTED
+    };
     let run = if only.is_some() {
         common::run_waiting
     } else {
