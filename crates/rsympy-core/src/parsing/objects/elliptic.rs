@@ -486,10 +486,15 @@ pub(super) fn call_inst(curve: &Rc<Instance>, mut args: Args) -> Obj {
 pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj> {
     if name == "points_x" && i.is(CURVE) {
         let [x] = args.bind(["x"], 1).map(required);
-        if over_rationals(i) {
-            not_ported("points_x of a curve over the rationals (solve)");
-        }
         let pair = |y: Obj| Obj::tuple(vec![x.clone(), y]);
+        if over_rationals(i) {
+            let call = super::super::dispatch::call;
+            let subs = super::super::eval::getattr(&i.get("_poly"), "subs");
+            let poly = call(&subs, vec![i.get("x"), x.clone()], vec![]);
+            let solve = object("sympy.solvers.solvers.solve", false);
+            let found = items(&call(&solve, vec![poly], vec![]));
+            return Some(Obj::list(found.into_iter().map(pair).collect()));
+        }
         return Some(Obj::list(solutions(i, &x).into_iter().map(pair).collect()));
     }
     if name == "point_at_infinity" && i.is(POINT) {

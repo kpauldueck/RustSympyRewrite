@@ -36,6 +36,46 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     .collect(),
             )
         }
+        "sympy.simplify.cse_main.tree_cse" => {
+            let names = ["exprs", "symbols", "opt_subs", "order", "ignore"];
+            let [e, symbols, opt_subs, order, ignore] = args.bind(names, 2);
+            if given(opt_subs).is_some_and(|o| o.truthy()) {
+                not_ported("tree_cse with opt_subs");
+            }
+            let (r, e) = cse::tree_cse(
+                &expressions(&e.expect("required")),
+                read_symbols(symbols.expect("required")),
+                &cse::OptSubs::default(),
+                read_order(&order),
+                &ignore.as_ref().map_or_else(Vec::new, expressions),
+            );
+            Obj::tuple(vec![pairs(r), Obj::list(exprs(e))])
+        }
+        "sympy.simplify.cse_main.match_common_args" => {
+            let [class, funcs, opt_subs] =
+                (args.bind(["func_class", "funcs", "opt_subs"], 3)).map(|o| o.expect("required"));
+            let class = match &class {
+                Obj::Entry(e) if e.target == "sympy.core.add.Add" => C::Add,
+                Obj::Entry(e) if e.target == "sympy.core.mul.Mul" => C::Mul,
+                _ => not_ported("match_common_args of another class"),
+            };
+            let Obj::Dict(d) = &opt_subs else {
+                not_ported("match_common_args with no dict");
+            };
+            let mut found = cse::OptSubs::default();
+            cse::match_common_args(class, &expressions(&funcs), &mut found);
+            for (e, by) in found.iter() {
+                let mut d = d.borrow_mut();
+                d.retain(|(k, _)| k.as_expr() != Some(e));
+                d.push((expr(e.clone()), cse_node(by)));
+            }
+            Obj::None
+        }
+        UNEVALUATED => {
+            let [func, a] = args.bind(["func", "args"], 2).map(|o| o.expect("required"));
+            let attributes = vec![("func", func), ("args", a)];
+            Obj::Inst(Instance::new(UNEVALUATED, Obj::None, attributes))
+        }
         "sympy.simplify.cse_main.reps_toposort" => {
             let [r] = args.bind(["r"], 1);
             tuples(&cse::reps_toposort(&replacements(&r.expect("required"))))
@@ -301,6 +341,23 @@ fn read_optimizations(o: &Obj) -> Vec<Optimization<'static>> {
         .collect()
 }
 
+/// The iterator that new symbols come from.
+fn read_symbols(o: Obj) -> cse::Symbols<'static> {
+    let name = |o| basic(Some(o), "cse symbols");
+    match o {
+        // (which may be endless)
+        Obj::Iter(it) => Box::new(std::iter::from_fn(move || it.next()).map(name)),
+        o => Box::new(dispatch::iterate(&o).into_iter().map(name)),
+    }
+}
+
+fn read_order(order: &Option<Obj>) -> Order {
+    match order {
+        Some(Obj::Str(t)) if &**t == "none" => Order::None,
+        _ => Order::Canonical,
+    }
+}
+
 /// `cse(exprs, symbols, optimizations, postprocess, order, ignore, list)`.
 fn call_cse(mut args: Args) -> Obj {
     let list = args.take("list").is_none_or(|v| v.truthy());
@@ -318,25 +375,13 @@ fn call_cse(mut args: Args) -> Obj {
     let e = e.expect("required");
     let call = |e: &Obj| {
         let options = CseOptions {
-            symbols: given(symbols.clone()).map(|v| {
-                let name = |o| basic(Some(o), "cse symbols");
-                match v {
-                    // (which may be endless)
-                    Obj::Iter(it) => {
-                        Box::new(std::iter::from_fn(move || it.next()).map(name)) as cse::Symbols
-                    }
-                    v => Box::new(dispatch::iterate(&v).into_iter().map(name)),
-                }
-            }),
+            symbols: given(symbols.clone()).map(read_symbols),
             optimizations: match given(optimizations.clone()) {
                 None => vec![],
                 Some(Obj::Str(t)) if &*t == "basic" => cse::basic_optimizations(),
                 Some(o) => read_optimizations(&o),
             },
-            order: match &order {
-                Some(Obj::Str(t)) if &**t == "none" => Order::None,
-                _ => Order::Canonical,
-            },
+            order: read_order(&order),
             ignore: ignore.as_ref().map_or_else(Vec::new, expressions),
         };
         let (r, e) = cse_list(e, options, matches!(&optimizations, Some(Obj::Str(_))));
@@ -471,6 +516,13 @@ pub(super) fn unevaluated_method(i: &Instance, name: &str, args: &Args) -> Optio
         dispatch::iterate(&i.get("args")),
         kw,
     ))
+}
+
+/// `unevaluated.free_symbols`.
+pub(super) fn unevaluated_free_symbols(i: &Instance) -> Obj {
+    let args = dispatch::iterate(&i.get("args"));
+    let all = (args.iter()).flat_map(|a| dispatch::iterate(&eval::getattr(a, "free_symbols")));
+    eval::new_set(all.collect())
 }
 
 /// `str(unevaluated)`.

@@ -112,6 +112,23 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 &as_tuple(vars),
             )))
         }
+        "sympy.calculus.singularities.monotonicity_helper" => {
+            let names = ["expression", "predicate", "interval", "symbol"];
+            let [e, predicate, interval, symbol] = args.bind(names, 2);
+            let predicate = predicate.expect("required");
+            let interval = interval.map_or_else(sets::reals, |i| basic(Some(i), "an interval"));
+            let holds = |d: &Expr| {
+                let v = super::dispatch::call(&predicate, vec![expr(d.clone())], vec![]);
+                sympify_expr(&v)
+            };
+            let symbol = optional(symbol);
+            fuzzy(singularities::monotonicity_helper(
+                &sympified(e),
+                &holds,
+                &interval,
+                symbol.as_ref(),
+            ))
+        }
         "sympy.calculus.util.continuous_domain" => on_domain(util::continuous_domain, args, false),
         "sympy.calculus.util.function_range" => on_domain(util::function_range, args, false),
         "sympy.calculus.util.stationary_points" => on_domain(util::stationary_points, args, true),
