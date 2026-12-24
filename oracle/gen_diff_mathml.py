@@ -10,12 +10,16 @@ expressions into DIR instead, for a stress run (RSYMPY_DIFF_DIR). The ops:
 - `both`: an object and settings; what `doprint` gives for the Content and the
   Presentation printer (`!TypeError` is an exception);
 - `pretty`: the same for `toprettyxml()`;
+- `print_mathml`: an object, whether the printer is the Presentation one, and
+  settings; what goes to stdout;
 - `tree`: `_print(e)`, read node by node;
 - `method`: a printer (`presentation` or not), its settings, the name of a
   method and its arguments;
 - `dom`: calls on the nodes of a document, by their numbers.
 """
 
+import contextlib
+import io
 import random
 import sys
 
@@ -26,7 +30,7 @@ from sympy import Eq, Float, Function, MatrixSymbol, Rational, S, Symbol, pi, sy
 from sympy.matrices import expressions as mex
 from sympy.physics.quantum import constants, gate, qubit, spin, state
 from sympy.physics.units import meter, speed_of_light
-from sympy.printing.mathml import MathMLContentPrinter, MathMLPresentationPrinter
+from sympy.printing.mathml import MathMLContentPrinter, MathMLPresentationPrinter, print_mathml
 from sympy.stats import Normal
 from sympy.stats.rv import RandomSymbol
 
@@ -67,6 +71,16 @@ def both(e, **settings):
 
 def pretty(e, **settings):
     add("pretty", [e, settings], lambda e, st: each(lambda cls: cls(st)._print(e).toprettyxml()))
+
+
+def printed(e, **settings):
+    def run(e, presentation, settings):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert print_mathml(e, printer=("content", "presentation")[presentation], **settings) is None
+        return out.getvalue()
+    for presentation in (False, True):
+        add("print_mathml", [e, presentation, settings], run)
 
 
 def walk(node):
@@ -249,7 +263,7 @@ def random_expressions(count, seed):
     while count:
         try:
             e = random_expression(r, r.randint(1, 4))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, AttributeError):  # (sec(pi).is_real raises the last)
             continue
         count -= 1
         yield e, r.choice(SETTINGS) if r.random() < 0.5 else {}
@@ -328,6 +342,10 @@ def main():
                 tree(e)
             if i % 11 == 0:
                 pretty(e)
+        for o in [x + 1, M, 3, True, "x**2 + y_1", x*y, S.EmptySet, 1.5]:
+            printed(o)
+            printed(o, order="rev-lex", mul_symbol="dot")
+        printed(x, nope=1)
         for name in NAMES:
             both(Symbol(name))
             both(MatrixSymbol(name, 2, 2), mat_symbol_style="bold")

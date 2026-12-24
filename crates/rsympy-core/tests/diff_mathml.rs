@@ -11,6 +11,7 @@ use route::{to_obj, to_value};
 use rsympy_core::ctx;
 use rsympy_core::error::{ErrorKind, catch, reraise};
 use rsympy_core::parsing::{Obj, dispatch, minidom};
+use rsympy_core::printing::mathml;
 
 /// `MathMLContentPrinter(settings)` or `MathMLPresentationPrinter(settings)`.
 fn printer(presentation: bool, settings: &Value) -> Obj {
@@ -142,6 +143,32 @@ fn replay(v: &Vector) -> Value {
                 let node = call(&printer, "_print", vec![o.clone()]);
                 call(&node, "toprettyxml", vec![])
             })
+        }
+        "print_mathml" => {
+            let [o, Value::Bool(presentation), settings] = &v.args[..] else {
+                panic!("(e, presentation, settings)")
+            };
+            let Obj::Dict(settings) = to_obj(settings) else {
+                unreachable!("a dict")
+            };
+            let printer = if *presentation {
+                "presentation"
+            } else {
+                "content"
+            };
+            let mut kw = vec![("printer".to_string(), Obj::str(printer))];
+            kw.extend(settings.borrow().iter().map(|(k, v)| match k {
+                Obj::Str(k) => (k.to_string(), v.clone()),
+                k => panic!("{k:?} as a keyword"),
+            }));
+            let f = dispatch::object("sympy.printing.mathml.print_mathml", false);
+            let o = to_obj(o);
+            assert!(matches!(dispatch::call(&f, vec![o.clone()], kw), Obj::None));
+            let sympify = dispatch::object("sympy.core.sympify.sympify", false);
+            let o = dispatch::call(&sympify, vec![o], vec![]);
+            let text = mathml::pretty_mathml(&o, *presentation, &settings.borrow());
+            // print() adds the newline
+            Value::Str(text + "\n")
         }
         "tree" => {
             let o = to_obj(&v.args[0]);

@@ -48378,6 +48378,874 @@
    }
   },
   {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Symbol('x'))"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<apply>\n\t<plus/>\n\t<ci>x</ci>\n\t<cn>1</cn>\n</apply>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Symbol('x'))"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<mi>x</mi>\n\t<mo>+</mo>\n\t<mn>1</mn>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Symbol('x'))"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<apply>\n\t<plus/>\n\t<cn>1</cn>\n\t<ci>x</ci>\n</apply>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Symbol('x'))"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<mn>1</mn>\n\t<mo>+</mo>\n\t<mi>x</mi>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "ImmutableDenseMatrix(2, 2, (Symbol('x'), Integer(1), Mul(Rational(1, 2), Symbol('y')), Mul(Integer(-1), Symbol('z')), ))"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<matrix>\n\t<matrixrow>\n\t\t<ci>x</ci>\n\t\t<cn>1</cn>\n\t</matrixrow>\n\t<matrixrow>\n\t\t<apply>\n\t\t\t<divide/>\n\t\t\t<ci>y</ci>\n\t\t\t<cn>2</cn>\n\t\t</apply>\n\t\t<apply>\n\t\t\t<minus/>\n\t\t\t<ci>z</ci>\n\t\t</apply>\n\t</matrixrow>\n</matrix>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "ImmutableDenseMatrix(2, 2, (Symbol('x'), Integer(1), Mul(Rational(1, 2), Symbol('y')), Mul(Integer(-1), Symbol('z')), ))"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<mo>[</mo>\n\t<mtable>\n\t\t<mtr>\n\t\t\t<mtd>\n\t\t\t\t<mi>x</mi>\n\t\t\t</mtd>\n\t\t\t<mtd>\n\t\t\t\t<mn>1</mn>\n\t\t\t</mtd>\n\t\t</mtr>\n\t\t<mtr>\n\t\t\t<mtd>\n\t\t\t\t<mrow>\n\t\t\t\t\t<mfrac>\n\t\t\t\t\t\t<mi>y</mi>\n\t\t\t\t\t\t<mn>2</mn>\n\t\t\t\t\t</mfrac>\n\t\t\t\t</mrow>\n\t\t\t</mtd>\n\t\t\t<mtd>\n\t\t\t\t<mrow>\n\t\t\t\t\t<mo>-</mo>\n\t\t\t\t\t<mi>z</mi>\n\t\t\t\t</mrow>\n\t\t\t</mtd>\n\t\t</mtr>\n\t</mtable>\n\t<mo>]</mo>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "ImmutableDenseMatrix(2, 2, (Symbol('x'), Integer(1), Mul(Rational(1, 2), Symbol('y')), Mul(Integer(-1), Symbol('z')), ))"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<matrix>\n\t<matrixrow>\n\t\t<ci>x</ci>\n\t\t<cn>1</cn>\n\t</matrixrow>\n\t<matrixrow>\n\t\t<apply>\n\t\t\t<divide/>\n\t\t\t<ci>y</ci>\n\t\t\t<cn>2</cn>\n\t\t</apply>\n\t\t<apply>\n\t\t\t<minus/>\n\t\t\t<ci>z</ci>\n\t\t</apply>\n\t</matrixrow>\n</matrix>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "ImmutableDenseMatrix(2, 2, (Symbol('x'), Integer(1), Mul(Rational(1, 2), Symbol('y')), Mul(Integer(-1), Symbol('z')), ))"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<mo>[</mo>\n\t<mtable>\n\t\t<mtr>\n\t\t\t<mtd>\n\t\t\t\t<mi>x</mi>\n\t\t\t</mtd>\n\t\t\t<mtd>\n\t\t\t\t<mn>1</mn>\n\t\t\t</mtd>\n\t\t</mtr>\n\t\t<mtr>\n\t\t\t<mtd>\n\t\t\t\t<mrow>\n\t\t\t\t\t<mfrac>\n\t\t\t\t\t\t<mi>y</mi>\n\t\t\t\t\t\t<mn>2</mn>\n\t\t\t\t\t</mfrac>\n\t\t\t\t</mrow>\n\t\t\t</mtd>\n\t\t\t<mtd>\n\t\t\t\t<mrow>\n\t\t\t\t\t<mo>-</mo>\n\t\t\t\t\t<mi>z</mi>\n\t\t\t\t</mrow>\n\t\t\t</mtd>\n\t\t</mtr>\n\t</mtable>\n\t<mo>]</mo>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "int": "3"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<cn>3</cn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "int": "3"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mn>3</mn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "int": "3"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<cn>3</cn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "int": "3"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mn>3</mn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "bool": true
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<true/>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "bool": true
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mi>True</mi>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "bool": true
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<true/>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "bool": true
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mi>True</mi>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "str": "x**2 + y_1"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<apply>\n\t<plus/>\n\t<apply>\n\t\t<power/>\n\t\t<ci>x</ci>\n\t\t<cn>2</cn>\n\t</apply>\n\t<ci>\n\t\t<mml:msub>\n\t\t\t<mml:mi>y</mml:mi>\n\t\t\t<mml:mi>1</mml:mi>\n\t\t</mml:msub>\n\t</ci>\n</apply>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "str": "x**2 + y_1"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<msup>\n\t\t<mi>x</mi>\n\t\t<mn>2</mn>\n\t</msup>\n\t<mo>+</mo>\n\t<msub>\n\t\t<mi>y</mi>\n\t\t<mi>1</mi>\n\t</msub>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "str": "x**2 + y_1"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<apply>\n\t<plus/>\n\t<ci>\n\t\t<mml:msub>\n\t\t\t<mml:mi>y</mml:mi>\n\t\t\t<mml:mi>1</mml:mi>\n\t\t</mml:msub>\n\t</ci>\n\t<apply>\n\t\t<power/>\n\t\t<ci>x</ci>\n\t\t<cn>2</cn>\n\t</apply>\n</apply>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "str": "x**2 + y_1"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<msub>\n\t\t<mi>y</mi>\n\t\t<mi>1</mi>\n\t</msub>\n\t<mo>+</mo>\n\t<msup>\n\t\t<mi>x</mi>\n\t\t<mn>2</mn>\n\t</msup>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<apply>\n\t<times/>\n\t<ci>x</ci>\n\t<ci>y</ci>\n</apply>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<mi>x</mi>\n\t<mo>&InvisibleTimes;</mo>\n\t<mi>y</mi>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<apply>\n\t<times/>\n\t<ci>x</ci>\n\t<ci>y</ci>\n</apply>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mrow>\n\t<mi>x</mi>\n\t<mo>&#xB7;</mo>\n\t<mi>y</mi>\n</mrow>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "EmptySet"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<emptyset/>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "EmptySet"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mo>&#x2205;</mo>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "EmptySet"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<emptyset/>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "EmptySet"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mo>&#x2205;</mo>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "float": "1.5"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<cn>1.5</cn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "float": "1.5"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "<mn>1.5</mn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "float": "1.5"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<cn>1.5</cn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "float": "1.5"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "str": "rev-lex"
+       }
+      ],
+      [
+       {
+        "str": "mul_symbol"
+       },
+       {
+        "str": "dot"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "<mn>1.5</mn>\n\n"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "bool": false
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "nope"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "print_mathml",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "bool": true
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "nope"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
    "op": "both",
    "args": [
     {
