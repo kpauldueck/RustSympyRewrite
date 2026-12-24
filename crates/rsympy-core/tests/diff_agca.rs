@@ -100,11 +100,35 @@ fn matches(r: &Json, o: &Obj) -> bool {
             match o {
                 // (a mutable matrix is no expression)
                 Obj::Matrix(_) => instance::encode(o) == text,
+                // (the text leaves out what the numbers also compare)
+                _ if text.contains("AlgebraicNumber(")
+                    && renumbered(&instance::encode(o)) == renumbered(text) =>
+                {
+                    true
+                }
                 _ => alike(&testing::parse_object(text), o),
             }
         }
         None => false,
     }
+}
+
+/// `text` with the indices of its Dummies counted from 0.
+fn renumbered(text: &str) -> String {
+    const KEY: &str = "dummy_index=";
+    let mut parts = text.split(KEY);
+    let mut out = parts.next().unwrap_or_default().to_string();
+    let mut known: Vec<&str> = vec![];
+    for part in parts {
+        let end = part.find(|c: char| !c.is_ascii_digit());
+        let (index, rest) = part.split_at(end.unwrap_or(part.len()));
+        let at = known.iter().position(|k| *k == index).unwrap_or_else(|| {
+            known.push(index);
+            known.len() - 1
+        });
+        out.push_str(&format!("{KEY}{at}{rest}"));
+    }
+    out
 }
 
 fn class_and_repr(o: &Obj) -> Option<String> {

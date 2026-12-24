@@ -348,6 +348,10 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             match (name, k) {
                 ("zero", _) => elem(k, k.zero()),
                 ("one", _) => elem(k, k.one()),
+                ("Expression", _) if k.is_ex() => dispatch::object(
+                    "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression",
+                    true,
+                ),
                 ("dom" | "domain", Dom::Alg(_)) => Obj::Domain(Dom::QQ),
                 ("dom" | "domain", _) if k.is_composite() || k.is_gaussian() => {
                     Obj::Domain(k.dom())
@@ -980,6 +984,14 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
                         .collect(),
                 ),
             ]);
+        }
+        "to_dict" => {
+            args.no_more_keywords();
+            let items =
+                p.d.iter()
+                    .map(|(m, a)| (monom_obj(m), c(a.clone())))
+                    .collect();
+            return Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(items)));
         }
         "as_expr_dict" => {
             args.no_more_keywords();

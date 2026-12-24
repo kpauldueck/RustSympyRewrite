@@ -14,7 +14,7 @@ use super::pyobj::Obj;
 use super::{dispatch, eval};
 
 #[derive(Clone, Debug)]
-pub(super) struct P(pub Obj);
+pub(crate) struct P(pub Obj);
 
 impl From<i64> for P {
     fn from(n: i64) -> P {

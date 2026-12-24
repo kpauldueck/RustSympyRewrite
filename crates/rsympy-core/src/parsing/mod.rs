@@ -33,7 +33,7 @@ pub(crate) mod numberfields;
 mod poly_dense;
 mod polymatrix;
 pub(crate) mod polyobj;
-mod pyop;
+pub(crate) mod pyop;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
 mod routes_algnum;

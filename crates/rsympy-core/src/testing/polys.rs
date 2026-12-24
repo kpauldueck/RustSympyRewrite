@@ -108,9 +108,8 @@ impl Parser<'_> {
                 Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
             }
             "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
-            | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" => {
-                Obj::Elem(Rc::new(self.elem()))
-            }
+            | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_"
+            | "ExtElement_" => Obj::Elem(Rc::new(self.elem())),
             "ANP_" => {
                 self.ident();
                 self.expect(b'(');

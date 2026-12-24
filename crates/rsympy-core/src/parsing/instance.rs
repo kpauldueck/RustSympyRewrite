@@ -33,7 +33,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::plotting::numeric;
-use crate::polys::options::Value;
+use crate::polys::options::{Options, Value};
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -482,6 +482,20 @@ pub(crate) fn set_decoded(n: u64, o: Obj) {
 // ---------------------------------------------------------------------------
 // writing
 
+/// The items of the dict that an `Options` is.
+pub(super) fn option_items(opt: &Options) -> Vec<(Obj, Obj)> {
+    let value = |v| match v {
+        Value::Flag(b) => Obj::Bool(b),
+        Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
+        Value::Domain(d) => Obj::Domain(d.clone()),
+        Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
+        Value::Order(o) => Obj::Order(o.clone()),
+        Value::Int(n) => Obj::Int(n.clone()),
+    };
+    let items = opt.items().into_iter();
+    items.map(|(k, v)| (Obj::str(k), value(v))).collect()
+}
+
 /// The numbers given to objects in the texts of one answer.
 #[derive(Default)]
 struct Writer {
@@ -677,19 +691,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::Inst(i) => write_instance(out, i),
         Obj::Options(opt) => {
-            let value = |v| match v {
-                Value::Flag(b) => Obj::Bool(b),
-                Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
-                Value::Domain(d) => Obj::Domain(d.clone()),
-                Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
-                Value::Order(o) => Obj::Order(o.clone()),
-                Value::Int(n) => Obj::Int(n.clone()),
-            };
-            let items = opt.items();
-            let items: Vec<_> = items
-                .into_iter()
-                .map(|(k, v)| (Obj::str(k), value(v)))
-                .collect();
+            let items = option_items(opt);
             let at = Rc::as_ptr(opt) as *const u8 as usize;
             let (n, _) = writer(|w| w.number(CONTAINER, at as u64));
             out.push_str(&format!("New_({n}, '{}', ", super::objects::OPTIONS));
