@@ -88,6 +88,9 @@ def described(o):
     for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo", "true", "false", "EmptySet", "Reals"):
         if isinstance(name, str) and name in sympy.__all__ and getattr(sympy, name) is o:
             return f"sympy {name}"
+    from sympy.assumptions.assume import global_assumptions
+    if o is global_assumptions:
+        return "function sympy.assumptions.assume.global_assumptions"
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
     if not (module and name and "." not in name):
         return None

@@ -153,12 +153,14 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             _ => Obj::Float(0.0),
         },
         ("callable", [o]) if plain && !matches!(o, Obj::Inst(_)) => Obj::Bool(o.callable()),
-        ("getattr", [o, Obj::Str(n)]) if plain => eval::getattr(o, n),
-        ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| eval::getattr(o, n)) {
-            Ok(v) => v,
-            Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
-            Err(e) => reraise(e),
-        },
+        ("getattr", [o, Obj::Str(n)]) if plain => crate::parsing::members::read(o, n),
+        ("getattr", [o, Obj::Str(n), default]) if plain => {
+            match catch(|| crate::parsing::members::read(o, n)) {
+                Ok(v) => v,
+                Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
+                Err(e) => reraise(e),
+            }
+        }
         ("setattr", [o, Obj::Str(n), v]) if plain => {
             classes::set_attribute(o, n, v.clone());
             Obj::None
@@ -696,6 +698,9 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
                 Some(i) => drop(d.borrow_mut().remove(i)),
                 None => raise(ErrorKind::KeyError, format!("{index:?}")),
             }
+        }
+        Obj::Entry(_) if crate::parsing::objects::involved(o) => {
+            dispatch::method(o, "__delitem__", vec![index.clone()], vec![]);
         }
         o => not_ported(format!("deleting an item of a {}", type_name(o))),
     }

@@ -90,7 +90,7 @@ pub fn generate_factor_base(
 }
 
 /// The state of `_generate_polynomial`.
-struct Polynomials {
+pub struct Polynomials {
     approx_val: f64,
     start: i64,
     end: i64,
@@ -99,9 +99,23 @@ struct Polynomials {
 }
 
 impl Polynomials {
-    fn next(
+    /// `_generate_polynomial(N, M, factor_base, idx_1000, idx_5000, randint)`
+    /// for a factor base of this length.
+    pub fn new(n: &Int, m: &Int, length: usize, i1000: Option<i64>, i5000: Option<i64>) -> Self {
+        Polynomials {
+            approx_val: ln_int(&(n * 2)) / 2.0 - ln_int(m),
+            start: i1000.unwrap_or(0),
+            end: match i5000 {
+                Some(i) if i != 0 => i,
+                _ => length as i64 - 1,
+            },
+            current: None,
+        }
+    }
+
+    pub fn next(
         &mut self,
-        nt: &mut NtCtx,
+        randint: &mut dyn FnMut(i64, i64) -> NtResult<Int>,
         n: &Int,
         base: &mut [FactorBaseElem],
     ) -> NtResult<SievePolynomial> {
@@ -129,12 +143,7 @@ impl Polynomials {
             while ln_int(&a) < self.approx_val {
                 let mut r = 0;
                 while r == 0 || q.contains(&r) {
-                    r = nt
-                        .rng
-                        .randint(&Int::from(self.start), &Int::from(self.end))
-                        .or_else(|_| value_err("empty range in randrange"))?
-                        .as_usize()
-                        .expect("an index");
+                    r = randint(self.start, self.end)?.as_usize().expect("an index");
                 }
                 a = &a * &base[r].prime;
                 q.push(r);
@@ -358,19 +367,16 @@ pub fn qs_factor(
     nt.rng.seed(seed);
     let (i1000, i5000, mut base) = generate_factor_base(nt, prime_bound, &n)?;
     let threshold = base.len() * 105 / 100;
-    let mut polys = Polynomials {
-        approx_val: ln_int(&(&n * 2)) / 2.0 - ln_int(&Int::from(m)),
-        start: i1000.unwrap_or(0),
-        end: match i5000 {
-            Some(i) if i != 0 => i,
-            _ => base.len() as i64 - 1,
-        },
-        current: None,
+    let mut polys = Polynomials::new(&n, &Int::from(m), base.len(), i1000, i5000);
+    let mut randint = |a: i64, b: i64| {
+        nt.rng
+            .randint(&Int::from(a), &Int::from(b))
+            .or_else(|_| value_err("empty range in randrange"))
     };
     let mut smooth: Vec<Relation> = Vec::new();
     let mut partial = Vec::new();
     loop {
-        let g = polys.next(nt, &n, &mut base)?;
+        let g = polys.next(&mut randint, &n, &mut base)?;
         let sieve = gen_sieve_array(m, &base);
         let (rel, proper) =
             trial_division_stage(&n, m as i64, &base, &sieve, &g, &mut partial, error_term)?;

@@ -28,6 +28,8 @@ pub enum ErrorKind {
     UnboundLocalError,
     /// `mpmath.libmp.NoConvergence`.
     NoConvergence,
+    /// `sympy.testing.pytest.Failed`: `raises` or `warns` that found nothing.
+    Failed,
     SyntaxError,
     /// `IndentationError` (a `SyntaxError` subclass).
     IndentationError,
@@ -119,8 +121,6 @@ pub enum ErrorKind {
     /// `sympy.crypto.crypto.NonInvertibleCipherWarning` (a `RuntimeWarning`
     /// subclass).
     NonInvertibleCipherWarning,
-    /// `sympy.testing.pytest.Failed`.
-    Failed,
     /// `sympy.polys.numberfields.galoisgroups.MaxTriesException`.
     MaxTriesException,
     ExtraneousFactors,
@@ -232,6 +232,7 @@ impl ErrorKind {
         ErrorKind::NameError,
         ErrorKind::UnboundLocalError,
         ErrorKind::NoConvergence,
+        ErrorKind::Failed,
         ErrorKind::SyntaxError,
         ErrorKind::IndentationError,
         ErrorKind::TabError,
@@ -310,7 +311,6 @@ impl ErrorKind {
         ErrorKind::SymPyDeprecationWarning,
         ErrorKind::AmbiguityWarning,
         ErrorKind::NonInvertibleCipherWarning,
-        ErrorKind::Failed,
         ErrorKind::MaxTriesException,
         ErrorKind::DMError,
         ErrorKind::DMBadInputError,
@@ -366,6 +366,7 @@ impl ErrorKind {
             ErrorKind::NameError => "NameError",
             ErrorKind::UnboundLocalError => "UnboundLocalError",
             ErrorKind::NoConvergence => "NoConvergence",
+            ErrorKind::Failed => "Failed",
             ErrorKind::SyntaxError => "SyntaxError",
             ErrorKind::IndentationError => "IndentationError",
             ErrorKind::TabError => "TabError",
@@ -421,7 +422,6 @@ impl ErrorKind {
             ErrorKind::SymPyDeprecationWarning => "SymPyDeprecationWarning",
             ErrorKind::AmbiguityWarning => "AmbiguityWarning",
             ErrorKind::NonInvertibleCipherWarning => "NonInvertibleCipherWarning",
-            ErrorKind::Failed => "Failed",
             ErrorKind::MaxTriesException => "MaxTriesException",
             ErrorKind::ExtraneousFactors => "ExtraneousFactors",
             ErrorKind::EvaluationFailed => "EvaluationFailed",

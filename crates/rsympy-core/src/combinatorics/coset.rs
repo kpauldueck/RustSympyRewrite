@@ -33,7 +33,18 @@ pub struct CosetTable {
 
 /// `coset_table_max_limit`.
 pub const MAX_LIMIT: usize = 4_096_000;
-const MAX_STACK: usize = 100;
+thread_local! {
+    static MAX_STACK: std::cell::Cell<usize> = const { std::cell::Cell::new(100) };
+}
+
+/// `CosetTable.max_stack_size`.
+pub fn max_stack() -> usize {
+    MAX_STACK.get()
+}
+
+pub fn set_max_stack(n: usize) {
+    MAX_STACK.set(n);
+}
 
 /// The ValueError of a table that grew too long.
 pub struct Full(usize);
@@ -474,7 +485,7 @@ impl CosetTable {
 
     pub fn process_deductions(&mut self, r_x: &[Vec<usize>], r_x_inv: &[Vec<usize>]) {
         while !self.deduction_stack.is_empty() {
-            if self.deduction_stack.len() >= MAX_STACK {
+            if self.deduction_stack.len() >= max_stack() {
                 self.look_ahead();
                 self.deduction_stack.clear();
                 continue;

@@ -14,6 +14,7 @@ mod free;
 pub(crate) mod groups;
 mod lie;
 pub(in crate::parsing) mod logic;
+pub(in crate::parsing) use logic::global_context;
 mod nt;
 pub(crate) mod perm;
 pub(crate) mod printing_helpers;
@@ -574,9 +575,25 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     }
     if let Obj::Entry(e) = o
         && e.target == "sympy.combinatorics.permutations.Permutation"
-        && name == "print_cyclic"
     {
-        return Some(crate::ctx::print_cyclic().map_or(Obj::None, Obj::Bool));
+        if name == "print_cyclic" {
+            return Some(perm::print_cyclic());
+        }
+        if perm::STATIC.contains(&name) {
+            let path = format!("{}.{name}", e.target);
+            return Some(super::dispatch::object(&path, false));
+        }
+    }
+    if let Obj::Entry(e) = o
+        && e.target == "sympy.combinatorics.coset_table.CosetTable"
+        && name == "max_stack_size"
+    {
+        return Some(int(crate::combinatorics::coset::max_stack() as i64));
+    }
+    if global(o) == Some("Sieve")
+        && let Some(v) = super::core::sieve::shared_attribute(name)
+    {
+        return Some(v);
     }
     if let Obj::Entry(e) = o
         && is_galois(o)
@@ -634,6 +651,11 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     {
         return Some(v);
     }
+    if name == "__doc__"
+        && let Some(v) = super::pyrun::dispatcher_doc(o)
+    {
+        return Some(v);
+    }
     if super::pyrun::is_dispatcher_method(o, name) {
         return Some(Obj::Method(Rc::new((o.clone(), name.to_string()))));
     }
@@ -682,6 +704,28 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
         Some(_) => nt::cache_item(i),
         None => not_ported(format!("indexing a {}", type_name(o))),
     }
+}
+
+/// `Class.name = v` or `sympy.factor_cache.maxsize = v`, if it is known here.
+pub(super) fn set_shared_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    let Obj::Entry(e) = o else { return false };
+    match (e.target, name) {
+        ("sympy.combinatorics.permutations.Permutation", "print_cyclic") => {
+            let v = (!matches!(v, Obj::None)).then(|| v.truthy());
+            crate::ctx::set_print_cyclic(v);
+        }
+        ("sympy.combinatorics.coset_table.CosetTable", "max_stack_size") => {
+            crate::combinatorics::coset::set_max_stack(perm::point(v));
+        }
+        _ if global(o) == Some("FactorCache") && name == "maxsize" => nt::set_cache_size(v),
+        _ => return false,
+    }
+    true
+}
+
+/// Whether `o` is an element of a free group.
+pub(super) fn is_word(o: &Obj) -> bool {
+    free::word(o).is_some()
 }
 
 /// `o[i] = v`, if the object can do it.
@@ -997,6 +1041,7 @@ pub(super) fn len(o: &Obj) -> Obj {
     }
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
+        _ if matches!(o, Obj::Inst(i) if i.is(logic::CONTEXT)) => int(items(o).len() as i64),
         _ if matches!(o, Obj::Expr(_)) => type_error("object of type 'Permutation' has no len()"),
         _ if groups::is_group(o) => int(items(o).len() as i64),
         _ if matches!(o, Obj::Inst(i) if free::ours(i)) => match o {
@@ -1125,7 +1170,22 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Some(t) = super::routes_sdm::order_text(o, repr) {
         return t;
     }
+    if super::pyrun::is_dispatcher_method(o, "add")
+        && let Obj::Str(name) = super::dispatch::attribute(o, "name")
+    {
+        return format!("<dispatched {name}>");
+    }
     match o {
+        // (that of a KeyError is the repr of its argument)
+        Obj::Inst(i)
+            if !repr
+                && i.path().starts_with("builtins.")
+                && i.path().ends_with("Error")
+                && !i.path().ends_with(".KeyError")
+                && matches!(items(&i.base()).as_slice(), [Obj::Str(_)]) =>
+        {
+            return py_str(&items(&i.base())[0], false);
+        }
         Obj::Inst(i) if (i.is(FAILED) || super::pyrun::warns::is_warning(i.path())) && !repr => {
             let args = items(&i.base());
             let [Obj::Str(text)] = args.as_slice() else {
@@ -1226,6 +1286,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 .collect();
             format!("_IndexStructure({free}, {dum}, [{}])", types.join(", "))
         }
+        _ if global(o) == Some("Sieve") => super::core::sieve::shared_text(),
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }

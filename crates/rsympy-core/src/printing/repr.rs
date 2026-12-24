@@ -282,6 +282,7 @@ impl ReprPrinter {
                 printers::text(&self.object(), x, None, &|o| self.print_obj(o))
                     .expect("an object of Python code's class")
             }
+            Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
             Obj::Other(p) => (self.print_polys(p))
                 .unwrap_or_else(|| others::repr(p, &|x| self.print_obj(&obj_from_py(x)))),
             // _print_FunctionClass, and emptyPrinter: str(expr)

@@ -202,7 +202,7 @@ impl<T: Names> Evaluator<'_, T> {
             Kind::Call => self.call(n),
             Kind::Attribute => {
                 let obj = self.eval(&node.child("value"));
-                getattr(&obj, node.get("attr").str().expect("Attribute.attr"))
+                super::members::read(&obj, node.get("attr").str().expect("Attribute.attr"))
             }
             Kind::Subscript => {
                 let obj = self.eval(&node.child("value"));
@@ -625,6 +625,11 @@ pub fn sympify(o: &Obj) -> Obj {
                 .is_some() =>
         {
             not_ported(format!("sympify of a {}", i.class.name()))
+        }
+        // [sympify(x) for x in a] asks for `a[0]`
+        Obj::Domain(_) => {
+            super::routes_domains::parse_symbols(&Obj::Int(Int::ZERO));
+            unreachable!("0 is no symbol")
         }
         _ => instance_as_expr(o, sympify),
     }
@@ -1637,6 +1642,13 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
                 not_ported("whether a set holds a set");
             }
             check_hashable(item);
+            if let Obj::Int(i) = item {
+                // (sets of thousands of numbers are asked thousands of times)
+                return v.iter().any(|x| match x {
+                    Obj::Int(j) => i == j,
+                    x => py_eq(x, item),
+                });
+            }
             v.iter().any(|x| py_eq(x, item))
         }
         Obj::Str(s) => match item {
@@ -1955,7 +1967,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                     super::dispatch::object("sympy.assumptions.ask.AssumptionKeys", true)
                 }
                 None if name.starts_with("__") => not_ported(format!("Q.{name}")),
-                None if super::pyrun::nodes::is_registered(name) => {
+                None if super::pyrun::predicates::is_stale(name) => {
                     not_ported("a predicate that register_handler made")
                 }
                 None => raise(

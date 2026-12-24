@@ -153,12 +153,24 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
     // (these have methods of their own in some printers)
     let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
     let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
-    if !python || is_basic(i) || classes(o).iter().any(|c| own(c)) {
+    // (it has a `_sympystr`: see [`context_set`])
+    if !python || i.path() == CONTEXT || is_basic(i) || classes(o).iter().any(|c| own(c)) {
         return None;
     }
     let base = i.base();
     match base {
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) => Some(base),
+        _ => None,
+    }
+}
+
+const CONTEXT: &str = "sympy.assumptions.assume.AssumptionsContext";
+
+/// The set that the printers without a method for an `AssumptionsContext`
+/// print in its place.
+pub(super) fn context_set(o: &Obj) -> Option<super::Obj> {
+    match o {
+        Obj::Inst(i) if i.path() == CONTEXT => Some(super::obj_from_py(&i.base())),
         _ => None,
     }
 }

@@ -674,12 +674,63 @@ pub(super) fn call_object(o: &Obj, args: Args) -> Result<Obj, Args> {
     Ok(v.unwrap_or_else(|| no_signature(d, "none", &types)))
 }
 
+/// `f.__doc__`, empty for none.
+fn doc(f: &Obj) -> String {
+    match dispatch::attribute(f, "__doc__") {
+        Obj::Str(s) => s.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// `d.__doc__`.
+pub fn dispatcher_doc(o: &Obj) -> Option<Obj> {
+    let d = dispatcher(o)?;
+    let str = |o: &Obj| match o {
+        Obj::Str(s) => s.to_string(),
+        _ => not_ported("a dispatcher whose name is no str"),
+    };
+    let mut docs = vec![format!(
+        "Multiply dispatched method: {}",
+        str(&d.get("name"))
+    )];
+    if d.get("doc").truthy() {
+        docs.push(str(&d.get("doc")));
+    }
+    let functions = functions(d);
+    let mut other = Vec::new();
+    for s in dispatch::iterate(&d.get("ordering")).iter().rev() {
+        let s = signature(s);
+        let f = functions.iter().find(|(k, _)| same(k, &s));
+        let text = f.map_or(String::new(), |(_, f)| doc(f));
+        let types = str_signature(&s);
+        if text.is_empty() {
+            other.push(types);
+            continue;
+        }
+        let head = format!("Inputs: <{types}>\n");
+        let line = "-".repeat(head.chars().count());
+        docs.push(format!("{head}{line}\n{}", text.trim()));
+    }
+    if !other.is_empty() {
+        docs.push(format!("Other signatures:\n    {}", other.join("\n    ")));
+    }
+    Some(Obj::str(&docs.join("\n\n")))
+}
+
 /// Whether `o.name` is one of the methods below.
 pub fn is_dispatcher_method(o: &Obj, name: &str) -> bool {
     dispatcher(o).is_some()
         && matches!(
             name,
-            "add" | "register" | "reorder" | "dispatch" | "resolve"
+            "add"
+                | "register"
+                | "reorder"
+                | "dispatch"
+                | "resolve"
+                | "help"
+                | "_help"
+                | "source"
+                | "_source"
         )
 }
 
@@ -721,6 +772,20 @@ pub(super) fn method(o: &Obj, name: &str, args: &Args) -> Option<Obj> {
                 choose(d, &signature(types)).unwrap_or(Obj::None)
             }
             _ => type_error("Dispatcher.resolve() takes 2 positional arguments"),
+        },
+        "help" | "_help" => {
+            let v = match choose(d, &types_of(&given.pos)) {
+                Some(f) => dispatch::attribute(&f, "__doc__"),
+                None => not_ported("the docstring of None"),
+            };
+            if name == "_help" {
+                return Some(v);
+            }
+            dispatch::call(&dispatch::object("builtins.print", false), vec![v], vec![])
+        }
+        "source" | "_source" => match choose(d, &types_of(&given.pos)) {
+            Some(_) => not_ported("the source file of a function"),
+            None => type_error("No function found"),
         },
         "__str__" | "__repr__" => match d.get("name") {
             Obj::Str(n) => Obj::str(&format!("<dispatched {n}>")),
