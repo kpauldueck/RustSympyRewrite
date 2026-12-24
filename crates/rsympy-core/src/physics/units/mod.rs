@@ -84,6 +84,10 @@ pub fn module_path(o: &Obj) -> Option<&'static str> {
 
 /// The unit system that a module of the package holds under this path.
 pub(crate) fn module_object(path: &str) -> Option<Obj> {
+    if let Some(name) = path.strip_prefix("sympy.physics.units.definitions.dimension_definitions.")
+    {
+        return state::unit(name).map(Obj::Expr);
+    }
     let name = match path.strip_prefix("sympy.physics.units.systems.")? {
         "SI" | "si.SI" => "SI",
         "MKS" | "mks.MKS" => "MKS",

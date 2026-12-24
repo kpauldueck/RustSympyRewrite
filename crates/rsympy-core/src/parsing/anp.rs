@@ -152,7 +152,7 @@ impl Anp {
 }
 
 /// An `ANP` as such, or as an element of its field.
-fn to_anp(o: &Obj) -> Option<(Vec<El>, Vec<El>)> {
+pub(super) fn to_anp(o: &Obj) -> Option<(Vec<El>, Vec<El>)> {
     if let Some(a) = as_anp(o) {
         return Some((a.rep.rep.clone(), a.modulus.rep.clone()));
     }

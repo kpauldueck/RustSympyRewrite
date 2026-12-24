@@ -123,7 +123,7 @@ fn query(key: &Obj) -> Obj {
 }
 
 /// `polyconfig.setup(key, value)`.
-fn setup(key: &Obj, value: Option<Obj>) {
+pub(super) fn setup(key: &Obj, value: Option<Obj>) {
     let Obj::Str(key) = key else {
         not_ported("a key of polyconfig that is no string");
     };

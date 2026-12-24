@@ -222,7 +222,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("next", [Obj::Iter(it)]) if plain => match it.next() {
             Some(v) => v,
-            None => not_ported("StopIteration"),
+            None => raise(ErrorKind::StopIteration, ""),
         },
         ("next", [Obj::Iter(it), default]) if plain => it.next().unwrap_or(default.clone()),
         ("reversed", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))]) if plain => {

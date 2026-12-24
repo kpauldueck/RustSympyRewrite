@@ -461,11 +461,17 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 fn elem_attribute(a: &El, name: &str) -> Option<Obj> {
+    let mpf = |x: &rsympy_mpf::Mpf| {
+        super::core::mpnum::from_value(&rsympy_mpf::ctx::Value::Mpf(x.clone()))
+    };
     Some(match (a, name) {
         (El::Rat(q), "numerator") => Obj::Int(q.numer().clone()),
         (El::Rat(q), "denominator") => Obj::Int(q.denom().clone()),
         (El::Ex(_), "ex") => Obj::Expr(domains::ex(a)),
-        (El::Real(_) | El::Cplx(_), "real" | "imag") => not_ported("parts of an mpmath number"),
+        (El::Real(x), "real") => mpf(x),
+        (El::Real(_), "imag") => mpf(&rsympy_mpf::FZERO),
+        (El::Cplx(z), "real") => mpf(&z.0),
+        (El::Cplx(z), "imag") => mpf(&z.1),
         (El::Ff(v), "val") => Obj::Int(v.clone()),
         (El::GaussZ(z), "x" | "y") => Obj::Int(if name == "x" {
             z.0.clone()

@@ -1738,9 +1738,25 @@ impl Code {
                 classes::set_attribute(&o, node.get("attr").str().expect("Attribute.attr"), v);
             }
             Kind::Subscript => {
-                let o = self.eval(&node.child("value"));
+                let value = node.child("value");
+                let (o, row_of) = if ast::kind(&value) == Kind::Subscript {
+                    let value = value.borrow();
+                    let whole = self.eval(&value.child("value"));
+                    let row = self.eval(&value.child("slice"));
+                    let o = eval::subscript(&whole, &row);
+                    (
+                        o,
+                        super::domainmatrix::gives_rows(&whole).then_some((whole, row)),
+                    )
+                } else {
+                    (self.eval(&value), None)
+                };
                 let index = self.eval(&node.child("slice"));
                 methods::set_item(&o, &index, v);
+                if let Some((whole, row)) = row_of {
+                    // (a row of these is made from the matrix when asked for)
+                    methods::set_item(&whole, &row, o);
+                }
             }
             k => not_ported(format!("assignment to {}", k.name())),
         }
@@ -1773,6 +1789,12 @@ impl Code {
                 let more = dispatch::iterate(&v);
                 l.borrow_mut().extend(more);
                 old.clone()
+            }
+            // (of SymPy's own classes only EncodedCNF has operators of this kind)
+            (Obj::Inst(i), _)
+                if i.class.name() != "EncodedCNF" && i.class.path().starts_with("sympy.") =>
+            {
+                eval::binop(op, &old, &v)
             }
             // (matrices have no operators of this kind)
             (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
@@ -1865,6 +1887,17 @@ impl Code {
                 _ => args.push(self.eval(&a)),
             }
         }
+        let kw: Vec<(String, Obj)> = (call.children("keywords").iter())
+            .map(|k| {
+                let k = k.borrow();
+                let name = k.get("arg").str();
+                let name = name.unwrap_or_else(|| not_ported("this with statement"));
+                (name.to_string(), self.eval(&k.child("value")))
+            })
+            .collect();
+        if !kw.is_empty() && manager.target != "sympy.polys.polyconfig.using" {
+            not_ported("this with statement");
+        }
         let flag = || args.first().is_none_or(Obj::truthy);
         let mut run = || self.with(rest, body);
         match manager.target {
@@ -1877,6 +1910,17 @@ impl Code {
             "sympy.core.parameters._exp_is_pow" => crate::ctx::with_exp_is_pow(flag(), run),
             "sympy.matrices.utilities.dotprodsimp" => {
                 crate::matrices::simp::with_dotprodsimp(Some(flag()), run)
+            }
+            "sympy.polys.polyconfig.using" if args.is_empty() => {
+                for (k, v) in &kw {
+                    super::routes_polymisc::setup(&Obj::str(k), Some(v.clone()));
+                }
+                let flow = run();
+                // (not after an error)
+                for (k, _) in &kw {
+                    super::routes_polymisc::setup(&Obj::str(k), None);
+                }
+                flow
             }
             // (rsympy has no warnings)
             "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
