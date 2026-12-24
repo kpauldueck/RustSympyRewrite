@@ -694,10 +694,15 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         Obj::Printer(p) => printers::set_attribute(p, name, v),
         Obj::Inst(i) if class_of(o).is_some() => {
             let c = class_of(o).expect("checked");
-            let plain = matches!(
-                find(&c, "__setattr__", None),
-                Found::Outside(Obj::Entry(e)) if e.target == "builtins.object" || c.is_basic()
-            );
+            let plain = match find(&c, "__setattr__", None) {
+                Found::Outside(Obj::Entry(e)) if e.target == "builtins.object" || c.is_basic() => {
+                    true
+                }
+                // (every class has object's)
+                Found::Outside(b) => protocol::base_class(&b)
+                    .is_some_and(|b| b.lookup("__setattr__").is_none() && b.lookup(name).is_none()),
+                _ => false,
+            };
             let property = matches!(find(&c, name, None), Found::Own(Obj::Run(p))
                 if matches!(*p, PyObj::Property(_)));
             if let Found::Outside(b) = find(&c, name, None)
@@ -727,6 +732,9 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
+        Obj::Entry(e) if e.target == crate::physics::vector::functions::DYNAMICSYMBOLS => {
+            crate::physics::vector::functions::set_attribute(name, &v);
+        }
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)

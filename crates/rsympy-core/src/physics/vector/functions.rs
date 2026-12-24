@@ -1,6 +1,10 @@
 //! `sympy.physics.vector.functions`.
 
-use crate::error::{ErrorKind, raise};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
 use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, type_error};
@@ -18,9 +22,41 @@ use super::vector::{self, is_vector};
 
 pub(crate) const DYNAMICSYMBOLS: &str = "sympy.physics.vector.functions.dynamicsymbols";
 
+thread_local! {
+    /// `dynamicsymbols._t` and `dynamicsymbols._str`, once they were set.
+    static TIME: RefCell<Option<Expr>> = const { RefCell::new(None) };
+    static MARK: RefCell<Option<Rc<str>>> = const { RefCell::new(None) };
+}
+
+/// `dynamicsymbols._t`.
+pub(crate) fn time_symbol() -> Expr {
+    TIME.with_borrow(Clone::clone)
+        .unwrap_or_else(|| symbol("t"))
+}
+
 /// `dynamicsymbols._t`.
 pub(crate) fn time() -> Obj {
-    Obj::Expr(symbol("t"))
+    Obj::Expr(time_symbol())
+}
+
+/// `dynamicsymbols._str`: what `vprint` writes for each time derivative.
+pub(crate) fn mark() -> String {
+    MARK.with_borrow(|m| m.as_deref().unwrap_or("'").to_string())
+}
+
+/// `dynamicsymbols.name = v`.
+pub(crate) fn set_attribute(name: &str, v: &Obj) {
+    match (name, v) {
+        ("_t", Obj::Expr(t)) if t.is_Symbol() => TIME.set(Some(t.clone())),
+        ("_str", Obj::Str(s)) => MARK.set(Some(Rc::from(&**s))),
+        _ => not_ported(format!("setting {name} of dynamicsymbols to this")),
+    }
+}
+
+/// Both as they were in the beginning.
+pub(crate) fn reset() {
+    TIME.set(None);
+    MARK.set(None);
 }
 
 /// `dynamicsymbols(names)`.
