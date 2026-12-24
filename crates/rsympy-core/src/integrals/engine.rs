@@ -246,7 +246,6 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
         return done(s::zero());
     }
     if let Some(m) = function.as_mat() {
-        
         let each = |f: &Expr| doit(&concrete::with_limits(e.cls(), f, limits), hints);
         return done(m.applyfunc(&mut { each }).to_expr());
     }

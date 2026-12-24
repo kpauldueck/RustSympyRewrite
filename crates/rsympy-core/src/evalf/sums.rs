@@ -228,11 +228,7 @@ fn shanks(seq: &[Mpf], table: &mut Vec<Vec<Mpf>>, prec: i64) {
 
 /// `adaptive_extrapolation(update, emfun, {'method': 'richardson'})`, or
 /// with `'r+s'`.
-fn adaptive_extrapolation(
-    f: &mut dyn FnMut(i64) -> Mpf,
-    orig: i64,
-    mut try_shanks: bool,
-) -> Mpf {
+fn adaptive_extrapolation(f: &mut dyn FnMut(i64) -> Mpf, orig: i64, mut try_shanks: bool) -> Mpf {
     let tol = mlib::mpf_shift(&FONE, 1 - orig - 10);
     let maxterms = mlib::prec_to_dps(orig) * 10;
     let prec = (orig + 10) * 4;

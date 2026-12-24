@@ -32,14 +32,14 @@ fn dispatch(v: &Vector) -> Value {
     let (f, x) = (v.expr(0), v.expr(1));
     match v.op.as_str() {
         "steps" => {
-            let steps = dispatch::object(
-                "sympy.integrals.manualintegrate.integral_steps",
-                false,
-            );
+            let steps = dispatch::object("sympy.integrals.manualintegrate.integral_steps", false);
             let rule = dispatch::call(&steps, vec![Obj::Expr(f), Obj::Expr(x)], vec![]);
             let text = number_objects(&instance::text(&rule));
             instance::forget();
-            assert_eq!(number_objects(&instance::text(&instance::parse(&text))), text);
+            assert_eq!(
+                number_objects(&instance::text(&instance::parse(&text))),
+                text
+            );
             instance::forget();
             Value::Str(number_dummies(&text))
         }

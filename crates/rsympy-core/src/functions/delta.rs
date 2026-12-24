@@ -167,7 +167,10 @@ fn rewrite_singularity(e: &Expr, arg: &Expr, n: &Expr) -> Expr {
     let Some(at) = solutions.first() else {
         raise(ErrorKind::IndexError, "list index out of range");
     };
-    call(C::SingularityFunction, vec![x.clone(), at.clone(), n.clone()])
+    call(
+        C::SingularityFunction,
+        vec![x.clone(), at.clone(), n.clone()],
+    )
 }
 
 /// `DiracDelta._eval_rewrite_as_SingularityFunction(*args)`.
@@ -186,9 +189,9 @@ pub(crate) fn dirac_rewrite_singularity(e: &Expr, args: &[Expr], _h: &Hints) -> 
     if *e == call(C::DiracDelta, vec![zero.clone(), s::one()]) {
         return at_zero(-2);
     }
-    let n = args.get(1).map_or(s::negative_one(), |k| {
-        ops::sub(&ops::neg(k), &s::one())
-    });
+    let n = args
+        .get(1)
+        .map_or(s::negative_one(), |k| ops::sub(&ops::neg(k), &s::one()));
     Some(rewrite_singularity(e, &args[0], &n))
 }
 

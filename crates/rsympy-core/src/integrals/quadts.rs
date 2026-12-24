@@ -99,9 +99,7 @@ fn quad(rule: Rule, f: &mut dyn FnMut(&Value) -> Value, a: &Value, b: &Value) ->
     // ctx.eps/8
     let epsilon = Value::Mpf(mpf_shift(&FONE, 1 - prec - 3));
     let max_degree = guess_degree(prec);
-    let (v, err) = ctx::extraprec(20, || {
-        summation(rule, f, a, b, prec, &epsilon, max_degree)
-    });
+    let (v, err) = ctx::extraprec(20, || summation(rule, f, a, b, prec, &epsilon, max_degree));
     (ctx::pos(&v), err.real())
 }
 

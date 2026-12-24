@@ -186,7 +186,9 @@ pub fn roots(f: &Expr, x: &Expr) -> Vec<(Expr, i64)> {
 /// The rational roots of `c`, if they are easy to find, and what is left
 /// after dividing by them.
 #[allow(clippy::type_complexity)]
-pub(crate) fn divide_rational_roots(mut c: Vec<Rational>) -> Option<(Vec<(Rational, usize)>, Vec<Rational>)> {
+pub(crate) fn divide_rational_roots(
+    mut c: Vec<Rational>,
+) -> Option<(Vec<(Rational, usize)>, Vec<Rational>)> {
     let mut found: Vec<(Rational, usize)> = Vec::new();
     let push = |r: Rational, found: &mut Vec<(Rational, usize)>| match found
         .iter_mut()

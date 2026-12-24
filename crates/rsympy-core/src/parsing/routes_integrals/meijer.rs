@@ -2,8 +2,8 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::generated::Tag;
 use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
+use crate::generated::Tag;
 use crate::parsing::eval::{Args, sympify_expr};
 use crate::parsing::pyobj::Obj;
 
