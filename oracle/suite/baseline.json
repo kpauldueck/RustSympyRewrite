@@ -48,8 +48,8 @@
     112
   ],
   "calculus/tests/test_finite_diff.py": [
-    3,
-    292
+    4,
+    294
   ],
   "calculus/tests/test_singularities.py": [
     7,
@@ -220,12 +220,12 @@
     592
   ],
   "concrete/tests/test_sums_products.py": [
-    88,
-    4096
+    89,
+    4097
   ],
   "core/tests/test_args.py": [
     350,
-    4481
+    4482
   ],
   "core/tests/test_arit.py": [
     94,
@@ -1864,8 +1864,8 @@
     1587
   ],
   "simplify/tests/test_function.py": [
-    4,
-    60
+    5,
+    61
   ],
   "simplify/tests/test_gammasimp.py": [
     2,
@@ -1892,8 +1892,8 @@
     88
   ],
   "simplify/tests/test_simplify.py": [
-    54,
-    3096
+    55,
+    3101
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -2201,7 +2201,7 @@
   ],
   "utilities/tests/test_wester.py": [
     216,
-    4066
+    4067
   ],
   "vector/tests/test_coordsysrect.py": [
     10,

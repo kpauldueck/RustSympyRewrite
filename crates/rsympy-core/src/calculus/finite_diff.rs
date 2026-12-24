@@ -113,7 +113,7 @@ pub fn differentiate_finite(
     };
     let dexpr = derivative::diff_with(expr, symbols, options);
     if evaluate {
-        // (deprecated)
+        crate::ctx::warn_deprecated();
         return replace_where(&dexpr, &Expr::is_Derivative, &|arg| {
             as_finite_difference(arg, points, x0, wrt)
         });
