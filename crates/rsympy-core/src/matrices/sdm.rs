@@ -115,6 +115,20 @@ impl Sdm {
         }
     }
 
+    /// The entries, no zeros among them, of a matrix over `dom`.
+    pub fn with_domain(
+        rows: usize,
+        cols: usize,
+        dom: Dom,
+        items: Vec<((usize, usize), Expr)>,
+    ) -> Sdm {
+        let mut m = Sdm::zeros(rows, cols, dom);
+        for ((i, j), e) in items {
+            m.put(i, j, e);
+        }
+        m
+    }
+
     pub fn eye(rows: usize, cols: usize) -> Sdm {
         let mut m = Sdm::zeros(rows, cols, Dom::ZZ);
         for i in 0..rows.min(cols) {

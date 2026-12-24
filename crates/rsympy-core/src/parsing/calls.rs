@@ -29,7 +29,7 @@ use super::routes;
 use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 10] = [
+const METHODS: [&str; 9] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
@@ -38,7 +38,6 @@ const METHODS: [&str; 10] = [
     "has",
     "is_polynomial",
     "n",
-    "rewrite",
     "subs",
 ];
 
@@ -157,7 +156,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         }
         "kind" => return crate::kind::kind(e).to_obj(),
         "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
-        "has" | "n" | "evalf" | "doit" | "expand" | "rewrite" | "subs" => {
+        "has" | "n" | "evalf" | "doit" | "expand" | "subs" => {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
         }
         _ => {}
@@ -453,24 +452,6 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 None => e.expand(deep, &hints),
                 Some(m) => crate::expand::expand_modulus(e, deep, &hints, &m),
             })
-        }
-        "rewrite" => {
-            let deep = args.take("deep").is_none_or(|v| v.truthy());
-            let hints = Hints::from_kwargs(&args.kw);
-            let Some((rule, pattern)) = args.pos.split_last() else {
-                return Obj::Expr(e.clone());
-            };
-            if !pattern.is_empty() {
-                not_ported("rewrite with a pattern");
-            }
-            let rule = match rule {
-                Obj::Str(s) => s.to_string(),
-                Obj::Entry(t) if t.kind == super::namespace::NsKind::Type => {
-                    t.target.rsplit('.').next().expect("a name").to_string()
-                }
-                _ => not_ported("rewrite to this object"),
-            };
-            Obj::Expr(crate::rewrite::rewrite(e, &[], &rule, deep, &hints))
         }
         "conjugate" => {
             no_arguments(args);

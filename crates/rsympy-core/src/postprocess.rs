@@ -14,7 +14,7 @@ use crate::physics::quantum::transforms::{state_mul, state_pow, tensor_product_p
 /// `None` stands for Python's, which then is the value of the call.
 type Row = (&'static str, &'static str, fn(&Expr) -> Option<Expr>);
 
-const MAPPING: [Row; 7] = [
+const MAPPING: [Row; 6] = [
     ("sympy.physics.quantum.state.StateBase", "Mul", state_mul),
     ("sympy.physics.quantum.state.StateBase", "Pow", state_pow),
     (
@@ -28,7 +28,7 @@ const MAPPING: [Row; 7] = [
         tensor_product_pow,
     ),
     ("sympy.physics.quantum.operator.Operator", "Mul", state_mul),
-    ("sympy.vector.vector.Vector", "Add", unported),
+    // (Vector's, for an Add, is in add.rs)
     ("sympy.tensor.tensor.TensExpr", "Mul", unported),
 ];
 

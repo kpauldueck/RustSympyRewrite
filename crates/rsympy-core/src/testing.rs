@@ -39,7 +39,9 @@ use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
-pub use polys::{domain_type, element_type, encode_obj, parse_obj, with_sorted_terms};
+pub use polys::{
+    domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
+};
 
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
 ///
@@ -588,25 +590,6 @@ impl Parser<'_> {
                             let cycle = Inst::with_base(objects::CYCLE, self.object(v));
                             return Val::Obj(Obj::Inst(cycle));
                         }
-                        "DomainMatrix_" => {
-                            self.expect(b'(');
-                            self.literal("SDM_(");
-                            let v = self.value();
-                            let rows = self.object(v);
-                            self.expect(b',');
-                            let v = self.value();
-                            let shape = self.object(v);
-                            self.expect(b',');
-                            let v = self.value();
-                            let domain = self.object(v);
-                            self.literal("))");
-                            let attributes = vec![("shape", shape), ("domain", domain)];
-                            return Val::Obj(Obj::Inst(Inst::new(
-                                instance::DOMAIN_MATRIX,
-                                rows,
-                                attributes,
-                            )));
-                        }
                         "ImmutableDenseNDimArray" => {
                             let args = self.objects();
                             return Val::Obj(Obj::Inst(Inst::plain(objects::NDARRAY, args)));
@@ -1016,7 +999,14 @@ impl Parser<'_> {
                 }
                 o
             }
-            _ => self.new_object(n, known.is_none()),
+            _ => match self.new_object(n, known.is_none()) {
+                Obj::Inst(i) if crate::parsing::domainmatrix::is_class(i.path()) => {
+                    let made = crate::parsing::domainmatrix::from_instance(&i);
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
+                o => o,
+            },
         };
         self.expect(b')');
         known.unwrap_or(out)
@@ -1043,7 +1033,11 @@ impl Parser<'_> {
                 let path = self.string();
                 match instance::class_row(&path) {
                     Some(row) => ObjClass::Known(row),
-                    None if crate::parsing::objects::known(&path) => ObjClass::of_path(&path),
+                    None if crate::parsing::objects::known(&path)
+                        || crate::parsing::domainmatrix::is_class(&path) =>
+                    {
+                        ObjClass::of_path(&path)
+                    }
                     None => {
                         // a Basic that its args do not rebuild
                         self.expect(b',');
@@ -1493,6 +1487,10 @@ fn write_expr(out: &mut String, e: &Expr) {
                         C::BaseVector
                             | C::BaseScalar
                             | C::CoordSys3D
+                            | C::VectorAdd
+                            | C::VectorMul
+                            | C::DyadicAdd
+                            | C::DyadicMul
                             | C::Dimension
                             | C::PhysicalConstant
                             | C::Prefix
@@ -1585,6 +1583,10 @@ fn needs_state(e: &Expr) -> bool {
         C::BaseVector
             | C::BaseScalar
             | C::CoordSys3D
+            | C::VectorAdd
+            | C::VectorMul
+            | C::DyadicAdd
+            | C::DyadicMul
             | C::Dimension
             | C::PhysicalConstant
             | C::Prefix

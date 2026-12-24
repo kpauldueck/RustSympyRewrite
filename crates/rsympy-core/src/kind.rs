@@ -149,6 +149,7 @@ pub fn kind(e: &Expr) -> Kind {
         return Kind::from_obj(&k)
             .unwrap_or_else(|| not_ported(format!("this kind of a {}", e.class_name())));
     }
+    e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));
     let args = || e.args().iter().map(kind);
     if e.is_a(Tag::Number) || e.is_a(Tag::NumberSymbol) {

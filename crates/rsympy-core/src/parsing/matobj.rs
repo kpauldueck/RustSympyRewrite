@@ -22,6 +22,7 @@ use crate::ops;
 
 use super::ast::Kind;
 use super::calls;
+use super::domainmatrix;
 use super::eval::{self, Args, index, py_eq, sympify_expr, sympify_strict, type_error, type_name};
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
@@ -771,6 +772,7 @@ pub(super) fn is_class_method(name: &str) -> bool {
         "hstack",
         "vstack",
         "irregular",
+        "_fromrep",
     ]
     .contains(&name)
 }
@@ -795,6 +797,13 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
             })
         }
         "diag" => diag(cls, args, false, true),
+        "_fromrep" => {
+            let [rep] = args.bind(["rep"], 1);
+            match domainmatrix::domain_matrix(&required(rep)) {
+                Some(rep) => wrap(domainmatrix::from_rep(cls, &rep)),
+                None => not_ported("_fromrep of another object"),
+            }
+        }
         "jordan_block" => {
             let cls = target(&mut args);
             let band = args.take("band");
@@ -1389,7 +1398,7 @@ fn size(m: &Mat, n: usize) -> Obj {
 
 fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
     Some(match name {
-        "_rep" => not_ported("the DomainMatrix of a matrix"),
+        "_rep" => domainmatrix::wrap(domainmatrix::rep_of(m)),
         "T" => wrap(m.transpose()),
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
@@ -1641,6 +1650,10 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
         Ok(v) => return v,
         Err(args) => args,
     };
+    if name == "to_DM" {
+        let domain = given(args.take("domain")).or_else(|| args.pos.pop());
+        return domainmatrix::to_dm_call(&m, domain, args);
+    }
     if ELEMENTWISE.contains(&name) {
         return elementwise(o, &m, name, args);
     }

@@ -39,10 +39,6 @@ use super::generated_objects::OBJECT_CLASSES;
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 
-/// A sparse `DomainMatrix`: its base is the dict of its rows, and it has the
-/// attributes `shape` and `domain`.
-pub const DOMAIN_MATRIX: &str = "sympy.polys.matrices.domainmatrix.DomainMatrix";
-
 /// A row of the table of classes.
 pub struct ClassRow {
     /// `module.qualname`.
@@ -617,8 +613,9 @@ fn write(out: &mut String, o: &Obj) {
         }
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
         o => match crate::testing::encode_obj(o) {
-            Some((_, text)) => out.push_str(&text),
-            None => not_ported(format!("writing a {}", type_name(o))),
+            // (its parts have numbers of their own)
+            Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),
+            _ => not_ported(format!("writing a {}", type_name(o))),
         },
     }
 }
@@ -643,17 +640,6 @@ fn anonymous(o: &Obj) -> String {
 
 fn write_instance(out: &mut String, i: &Rc<Instance>) {
     let path = i.path();
-    if path == DOMAIN_MATRIX {
-        out.push_str("DomainMatrix_(SDM_(");
-        write(out, &i.base());
-        let mut shape = String::new();
-        write(&mut shape, &i.get("shape"));
-        // (Python's own way to write the shape)
-        out.push_str(&format!(", {}, ", shape.replace(", )", ")")));
-        write(out, &i.get("domain"));
-        out.push_str("))");
-        return;
-    }
     if path == super::objects::CYCLE {
         out.push_str("Cycle_(");
         write(out, &i.base());

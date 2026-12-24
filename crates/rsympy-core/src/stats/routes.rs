@@ -8,7 +8,9 @@ use crate::functions::HintValue;
 use crate::generated::ClassId as C;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
+use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_name};
+use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, exprs, flag, fuzzy, given};
 use crate::symbol::symbol;
@@ -18,9 +20,12 @@ use crate::{containers, sets};
 use super::rv::{self, Answer, Given, Kwargs};
 use super::rv_interface as ri;
 use super::{
-    frv, frv_types, routes_compound, routes_crv, routes_drv, routes_frv, routes_joint,
+    crv, frv, frv_types, routes_compound, routes_crv, routes_drv, routes_frv, routes_joint,
     routes_matrix, routes_stochastic, routes_symbolic, symbolic_probability,
 };
+
+/// `frv.FiniteDensity`, a dict that can be called.
+pub(crate) const FINITE_DENSITY: &str = "sympy.stats.frv.FiniteDensity";
 
 /// The hooks of the modules, asked before the common ones below.
 static MODULES: [&Area; 8] = [
@@ -199,7 +204,9 @@ pub(crate) fn answer(a: Answer) -> Obj {
     match a {
         Answer::Expr(e) => expr(e),
         Answer::Dict(d) => dict_obj(&d, false),
-        Answer::FiniteDensity(_) => not_ported("answers that are a FiniteDensity"),
+        Answer::FiniteDensity(d) => {
+            Obj::Inst(Instance::new(FINITE_DENSITY, dict_obj(&d, false), vec![]))
+        }
     }
 }
 
@@ -608,6 +615,18 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     };
     if rv::stats_class(e).is_none() {
         return Err(args);
+    }
+    if e.is_cls(C::SingleContinuousDomain) && name == "compute_expectation" {
+        let ([x, variables], kw) = bind_kwargs(&mut args, ["expr", "variables"], 1);
+        let variables = given(variables).map(|v| {
+            (dispatch::iterate(&v).iter())
+                .map(sympify_expr)
+                .collect::<Vec<_>>()
+        });
+        let x = crate::parsing::routes::sympified(x).into();
+        return Ok(expr(
+            crv::domain_expectation(e, &x, variables.as_deref(), &kw).expr(),
+        ));
     }
     if rv::is_domain(e) && name == "as_boolean" {
         args.bind::<0>([], 0);

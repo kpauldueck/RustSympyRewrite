@@ -20,7 +20,8 @@ const BEAM: &str = "sympy.physics.optics.gaussopt.BeamParameter";
 /// `Matrix(x)`.
 fn matrix(x: &V) -> V {
     match &x.0 {
-        Obj::Inst(_) => not_ported("a RayTransferMatrix as a matrix"),
+        Obj::Inst(i) => v(crate::parsing::protocol::matrix_of(i)
+            .unwrap_or_else(|| not_ported("this object as a matrix"))),
         _ => f("Matrix", args![x]),
     }
 }

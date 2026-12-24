@@ -66,6 +66,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
             let roots = need_systems::nsort(&roots);
             Ok(Obj::list(roots.into_iter().map(Obj::Expr).collect()))
         }
+        "polys.matrices.linsolve" => solveset::linsolve_route(name, args),
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
         "solvers.deutils" => deutils::route(name, args),
