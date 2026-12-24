@@ -410,17 +410,18 @@ fn rcall(e: &Expr, on: &[Obj]) -> Expr {
     if e.is_Symbol() {
         return e.clone(); // XXX Calling a Symbol creates an UndefinedFunction
     }
-    if e.is_cls(C::Lambda) || e.is_a(Tag::Predicate) {
+    if matches!(e.cls(), C::Lambda | C::IdentityFunction) || e.is_a(Tag::Predicate) {
         return sympify_expr(&super::dispatch::call(
             &expr(e.clone()),
             on.to_vec(),
             vec![],
         ));
     }
-    if e.args().is_empty() && !e.info().area {
+    let callable = crate::parsing::members::owner(e.info().path, "__call__").is_some();
+    if e.args().is_empty() && !callable && e.python().is_none() {
         return e.clone();
     }
-    if e.info().area {
+    if callable && e.info().area || e.python().is_some() {
         not_ported(format!("rcall of a {}", e.class_name()));
     }
     let args: Vec<Expr> = e.args().iter().map(|a| rcall(a, on)).collect();

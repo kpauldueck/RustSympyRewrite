@@ -533,6 +533,22 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["MultiFactorial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MultiFactorial
     &["carmichael", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Carmichael
     &["BooleanFunction", "Application", "Boolean", "Basic", "Printable", "object"], // BooleanFunction
+    &["BooleanAtom", "Boolean", "Basic", "Printable", "object"], // BooleanAtom
+    &["CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CombinatorialFunction
+    &["ExpBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ExpBase
+    &["HyperbolicFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperbolicFunction
+    &["InverseHyperbolicFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseHyperbolicFunction
+    &["TrigonometricFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TrigonometricFunction
+    &["InverseTrigonometricFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseTrigonometricFunction
+    &["AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AiryBase
+    &["BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BesselBase
+    &["SphericalBesselBase", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SphericalBesselBase
+    &["SphericalHankelBase", "SphericalBesselBase", "BesselBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SphericalHankelBase
+    &["FresnelIntegral", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FresnelIntegral
+    &["HyperRep", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperRep
+    &["TupleParametersBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // TupleParametersBase
+    &["MathieuBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MathieuBase
+    &["OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // OrthogonalPolynomial
     &["Manifold", "Basic", "Printable", "object"], // Manifold
     &["Patch", "Basic", "Printable", "object"], // Patch
     &["CoordSystem", "Basic", "Printable", "object"], // CoordSystem

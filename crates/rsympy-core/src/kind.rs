@@ -202,7 +202,7 @@ pub fn kind(e: &Expr) -> Kind {
             }
         }
         C::Derivative => of(0),
-        C::Tuple => Kind::Tuple(args().collect()),
+        C::Tuple | C::ExprCondPair => Kind::Tuple(args().collect()),
         C::MatDeterminant => match of(0) {
             Kind::Matrix(k) => *k,
             k => not_ported(format!("{k}.element_kind")),

@@ -615,6 +615,14 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
             let v = dispatch::iterate(&it.expect("required"));
             expr(containers::tuple(v.iter().map(sympify_expr).collect()))
         }
+        // cls(*args, **assumptions)
+        (_, "fromiter") if !args.pos.is_empty() => {
+            let items = dispatch::iterate(&args.pos.remove(0));
+            if !args.pos.is_empty() {
+                type_error("fromiter() takes 2 positional arguments");
+            }
+            dispatch::call(obj, items, args.kw)
+        }
         (C::Derivative, "_sort_variable_count") => {
             let [vc] = args.bind(["vc"], 1);
             let vc = items(&vc.expect("required"), name)

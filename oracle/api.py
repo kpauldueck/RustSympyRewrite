@@ -18,6 +18,7 @@ than `api_baseline.json` says (`--update` lowers its numbers).
 import ast
 import collections
 import contextlib
+import gzip
 import importlib
 import inspect
 import io
@@ -107,7 +108,7 @@ HINTS = {
     "mapping dict subs rule rules": ["{x: y}", "{x: int_2}"],
 }
 GENERAL = ["x", "int_2", "x**2 + 2*x", "[int_1, int_2, int_3]", "Matrix([[1, 2], [3, 4]])", "sin(x)", "[x, y]",
-           "Poly(x**2 - 1, x)", "x > 1", "'x'", "ZZ", "Interval(0, 1)", "x & y", "int_7", "Rational(1, 2)",
+           "Poly(x**2 - 1, x)", "x > 1", "'x'", "Interval(0, 1)", "x & y", "int_7", "Rational(1, 2)",
            "Symbol('n', integer=True)", "MatrixSymbol('A', 2, 2)", "{x: y}", "f(x)", "True", "None"]
 # Objects that no docstring makes
 OBJECTS = [
@@ -213,6 +214,73 @@ def timed(f, *args):
         return None
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
+
+
+class Named(ast.NodeTransformer):
+    """Gives `sympy.core.mod.Mod` the name `Mod`, with a line before the code."""
+
+    def __init__(self):
+        self.heads = {}
+
+    def visit_Attribute(self, node):
+        path = ast.unparse(node)
+        if not path.startswith(("sympy.", "builtins.")):
+            return self.generic_visit(node)
+        module, _, name = path.rpartition(".")
+        o = getattr(importlib.import_module(module), name)
+        self.heads[name] = f"{'class' if isinstance(o, type) else 'function'} {path} as {name}"
+        return ast.Name(name)
+
+
+def code_of(v):
+    """The code for a value as `suite/codec.py` writes it; ValueError for one
+    that has none."""
+    (kind, x), = v.items()
+    if kind == "expr" or kind == "obj" and x[0].startswith("sympy."):
+        text = x if kind == "expr" else x[1]
+        if any(w in text for w in ("New_(", "Ref_(", "PyFunc_(", "PyClass_(", "Dummy(")):
+            raise ValueError(text)
+        named = Named()
+        text = ast.unparse(named.visit(ast.parse(text, mode="eval")))
+        return "\n".join([*named.heads.values(), text])
+    if kind in ("class", "global"):
+        return code_of({"expr": x}) if "." in x else x
+    if kind in ("int", "float"):
+        name = f"{kind}_{''.join(c if c.isalnum() else '_' for c in x)}"
+        return f"{kind} {x} as {name}\n{name}"
+    if kind in ("str", "bool", "none"):
+        return repr(x)
+    brackets = {"tuple": "({},)" if len(x) == 1 else "({})", "list": "[{}]", "set": "{{{}}}", "dict": "{{{}}}"}
+    items = [join("{}: {}", list(map(code_of, i))) for i in x] if kind == "dict" else list(map(code_of, x))
+    if kind not in brackets or None in items or kind == "set" and not x:
+        raise ValueError(kind)
+    made = join(brackets[kind].format(", ".join(["{}"] * len(x))) if kind in ("tuple", "list")
+                else "{{" + ", ".join(["{}"] * len(x)) + "}}", items)
+    if made is None:
+        raise ValueError(kind)
+    return made
+
+
+def recorded(path):
+    """{function or class: its shortest calls} in one file of SymPy's recorded tests."""
+    calls = collections.defaultdict(list)
+    with gzip.open(path, "rt") as events:
+        for line in events:
+            if len(line) > 1500 or '"o":"call"' not in line or '"error"' in line:
+                continue
+            e = json.loads(line)
+            f = e.get("f") or {}
+            target = f.get("class") or f.get("global") or ""
+            some = calls[target]
+            if not target.startswith("sympy.") or len(some) == 3 and len(some[-1][1]) < len(line):
+                continue
+            with contextlib.suppress(ValueError, SyntaxError, AttributeError, ImportError):
+                kw = e.get("k") or {}
+                args = [code_of(a) for a in [{"class": target}, *e["a"], *kw.values()]]
+                shape = ["{}"] * len(e["a"]) + [f"{k}={{}}" for k in kw]
+                if code := join("{}(" + ", ".join(shape) + ")", args):
+                    calls[target] = sorted({*some, (code, line)}, key=lambda c: len(c[1]))[:3]
+    return {t: [c for c, _ in some] for t, some in calls.items()}
 
 
 def samples(code):
@@ -401,6 +469,11 @@ def find_all(prefixes):
     for name, code in docs:
         if name.rpartition(".")[2] in split(code)[1]:
             own[name].append(code)
+    # (the calls that SymPy's own tests make, see `suite/record.py`)
+    for calls in each(recorded, sorted((HERE / "suite" / "events").rglob("*.gz"))):
+        for name, some in (calls or {}).items():
+            own[name].extend(some)
+            codes.update(some)
     names = [p for p in api if not python_only(p)
              and not (isinstance(api[p][1], type) and issubclass(api[p][1], BaseException))]
     calls = json.loads(CALLS.read_text()) if CALLS.exists() else {}
@@ -410,7 +483,7 @@ def find_all(prefixes):
     # {class: codes of its objects}, the shortest first
     made = collections.defaultdict(list)
     sources = [*OBJECTS, *map(with_ints, GENERAL), *sorted(codes, key=lambda c: (len(c), c))]
-    for turn in (1, 2, 3):  # (what is found gives more objects to ask)
+    for turn in (1, 2):  # (what is found gives more objects to ask)
         for found in each(samples, sources):
             for c, code in found or []:
                 if len(made[c]) < 3 and code not in made[c]:
@@ -425,9 +498,9 @@ def find_all(prefixes):
         new = dict.fromkeys(todo, []) | dict(filter(None, each(find, jobs)))
         calls.update(new)
         todo = [p for p in todo if not new[p]]
+        CALLS.write_text(json.dumps(dict(sorted(calls.items())), indent=0) + "\n")
         sources = sorted({c for codes in new.values() for c in codes}, key=lambda c: (len(c), c))
         print(f"turn {turn}: {len(new) - len(todo)} found, {len(todo)} not", file=sys.stderr, flush=True)
-    CALLS.write_text(json.dumps(dict(sorted(calls.items())), indent=0) + "\n")
 
 
 def job(api, path, own, objects):
@@ -447,6 +520,49 @@ def job(api, path, own, objects):
     return path, kind, sorted(own, key=len)[:6], near, instances
 
 
+def inherit(code):
+    """(`Class.method`, code) for each public method and property that the
+    object of this code inherits from a class of SymPy."""
+    o = timed(value, code)
+    c, out = type(o), []
+    if not c.__module__.startswith("sympy."):
+        return out
+    for name in dir(c):
+        home = next((k for k in c.__mro__ if name in vars(k)), None)
+        if name.startswith("_") or home in (c, None) or not str(home.__module__).startswith("sympy."):
+            continue
+        kind = member(vars(home)[name])
+        if kind == "property":
+            asked = [join("({})." + name, [code])]
+        elif kind == "method":
+            ways = [a for a in arguments(vars(home)[name], [], True) if len(a) < 4]
+            made = (join("({})." + name + "(" + ", ".join(["{}"] * len(a)) + ")", [code, *a]) for a in ways[:12])
+            asked = [next((m for m in made if m and usable(m) == "answer"), None)]
+        else:
+            continue
+        out += [(f"{home.__module__}.{home.__qualname__}.{name}", a) for a in asked if a and usable(a)]
+    return out
+
+
+def inherited(calls, prefixes):
+    """Compares what one object of each class inherits. Nothing here must pass."""
+    of = {}
+    for code in sorted((c for p, codes in calls.items() if p.startswith(prefixes) for c in codes), key=len):
+        with contextlib.suppress(Exception):
+            of.setdefault(split(code)[1], code)
+    kinds = {}
+    for some in each(samples, sorted(of.values(), key=len)):
+        for c, code in some or ():
+            if c.startswith(prefixes):
+                kinds.setdefault(c, code)
+    print(f"{len(kinds)} classes", file=sys.stderr)
+    jobs = [j for some in each(inherit, list(kinds.values())) for j in some or ()]
+    made = {c: (n, w) for n, c, w in filter(None, each(docs_variations.ask, jobs)) if w}
+    bad = collections.Counter(made[c][0] for c in fuzz.report(made, len(jobs)))
+    for name, n in bad.most_common():
+        print(f"{n:5} {name}")
+
+
 # ---------------------------------------------------------------------------
 
 
@@ -457,7 +573,10 @@ def main(args):
         os.chdir(scratch)  # (some functions write files)
         if "--find" in args:
             find_all(prefixes)
-        calls = {p: c for p, c in json.loads(CALLS.read_text()).items() if p.startswith(prefixes)}
+        calls = json.loads(CALLS.read_text())
+        if "--inherited" in args:
+            return inherited(calls, prefixes)
+        calls = {p: c for p, c in calls.items() if p.startswith(prefixes)}
         jobs = [(p, c) for p, codes in calls.items() for c in codes]
         made = {c: (n, w) for n, c, w in filter(None, each(docs_variations.ask, jobs)) if w}
         missing = set(fuzz.report(made, len(jobs)))

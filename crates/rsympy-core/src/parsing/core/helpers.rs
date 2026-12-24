@@ -1,0 +1,301 @@
+//! Functions of `sympy.core` and `sympy.functions` that SymPy's own code
+//! uses and that anyone can call: `cos_257`, `check_convergence`,
+//! `transitive_closure`, `bottom_up`, ...
+
+use crate::ctx;
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::functions::{Hints, special, trigonometric::special as roots};
+use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
+use crate::ops;
+use crate::parsing::ast::Kind;
+use crate::parsing::eval::{Args, binop, index, py_eq, sympify, sympify_expr};
+use crate::parsing::pyobj::Obj;
+use crate::parsing::routes::small;
+use crate::parsing::{dispatch, members};
+use crate::polys::polyroots;
+
+use super::{class, expr, function, int, required};
+
+/// `hasattr(o, "__iter__")`.
+fn has_iter(o: &Obj) -> bool {
+    match o {
+        Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Dict(_) => true,
+        Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None => false,
+        Obj::Expr(e) if e.python().is_none() => members::owner(e.info().path, "__iter__").is_some(),
+        o => not_ported(format!("iter_copy of a {}", crate::parsing::eval::type_name(o))),
+    }
+}
+
+/// `iter_copy(structure)`.
+fn iter_copy(structure: &Obj) -> Obj {
+    if matches!(structure, Obj::Str(_)) {
+        not_ported("iter_copy of a string, which does not end");
+    }
+    let copy = |i: Obj| if has_iter(&i) { iter_copy(&i) } else { i };
+    Obj::list(dispatch::iterate(structure).into_iter().map(copy).collect())
+}
+
+/// `bottom_up(rv, F, atoms, nonbasic)`.
+fn bottom_up(rv: &Obj, f: &Obj, atoms: bool, nonbasic: bool) -> Obj {
+    let apply = |rv: Obj| dispatch::call(f, vec![rv], vec![]);
+    let Obj::Expr(e) = rv else {
+        if nonbasic || !matches!(rv, Obj::Int(_) | Obj::Str(_) | Obj::Float(_) | Obj::None) {
+            not_ported("bottom_up of an object that is not Basic");
+        }
+        return rv.clone();
+    };
+    if e.args().is_empty() {
+        return if atoms { apply(rv.clone()) } else { rv.clone() };
+    }
+    let old: Vec<Obj> = e.args().iter().cloned().map(expr).collect();
+    let args: Vec<Obj> = (old.iter())
+        .map(|a| bottom_up(a, f, atoms, nonbasic))
+        .collect();
+    let same = args.iter().zip(&old).all(|(a, b)| py_eq(a, b));
+    apply(if same {
+        rv.clone()
+    } else {
+        dispatch::call(&dispatch::attribute(rv, "func"), args, vec![])
+    })
+}
+
+/// `transitive_closure(implications)`.
+fn transitive_closure(implications: &Obj) -> Obj {
+    let mut full: Vec<(Obj, Obj)> = vec![];
+    let mut literals: Vec<Obj> = vec![];
+    let has = |full: &[(Obj, Obj)], a: &Obj, b: &Obj| {
+        full.iter().any(|(x, y)| py_eq(x, a) && py_eq(y, b))
+    };
+    for pair in dispatch::iterate(implications) {
+        let pair = dispatch::iterate(&pair);
+        let [a, b] = pair.as_slice() else {
+            not_ported("transitive_closure of other than pairs");
+        };
+        for l in [a, b] {
+            if !literals.iter().any(|x| py_eq(x, l)) {
+                literals.push(l.clone());
+            }
+        }
+        if !has(&full, a, b) {
+            full.push((a.clone(), b.clone()));
+        }
+    }
+    for k in &literals {
+        for i in &literals {
+            if has(&full, i, k) {
+                for j in &literals {
+                    if has(&full, k, j) && !has(&full, i, j) {
+                        full.push((i.clone(), j.clone()));
+                    }
+                }
+            }
+        }
+    }
+    let pairs = full.into_iter().map(|(a, b)| Obj::tuple(vec![a, b]));
+    Obj::Set(pairs.collect::<Vec<_>>().into())
+}
+
+/// `check_convergence(numer, denom, n)`.
+fn check_convergence(numer: Obj, denom: Obj, n: &Obj) -> Obj {
+    let poly = |e: Obj| class("sympy.polys.polytools.Poly", vec![e, n.clone()]);
+    let get = |p: &Obj, name: &str| dispatch::method(p, name, vec![], vec![]);
+    let (npol, dpol) = (poly(numer), poly(denom));
+    let (p, q) = (get(&npol, "degree"), get(&dpol, "degree"));
+    let rate = binop(Kind::Sub, &q, &p);
+    if rate.truthy() {
+        return Obj::tuple(vec![rate, Obj::None, Obj::None]);
+    }
+    let lc = sympify_expr(&get(&dpol, "LC"));
+    let constant = ops::div(&lc, &sympify_expr(&get(&npol, "LC")));
+    let abs = crate::functions::call(C::Abs, vec![constant.clone()]);
+    if !crate::numbers::equal_valued(&abs, &s::one()) {
+        return Obj::tuple(vec![rate, expr(constant), Obj::None]);
+    }
+    if !p.truthy() && !q.truthy() {
+        return Obj::tuple(vec![rate, expr(constant), int(0)]);
+    }
+    let second = |p: &Obj| sympify_expr(&dispatch::iterate(&get(p, "all_coeffs"))[1]);
+    let slope = ops::div(&(second(&dpol) - second(&npol)), &lc);
+    Obj::tuple(vec![rate, expr(constant), expr(slope)])
+}
+
+/// `iszero(mpf, scaled)`.
+fn iszero(mpf: &Obj, scaled: bool) -> Obj {
+    let (Obj::Tuple(_) | Obj::List(_) | Obj::None) = mpf else {
+        not_ported("iszero of this object");
+    };
+    if scaled {
+        not_ported("iszero of a scaled zero");
+    }
+    if !mpf.truthy() {
+        return Obj::Bool(true);
+    }
+    let v = dispatch::iterate(mpf);
+    let [_, man, .., last] = v.as_slice() else {
+        not_ported("iszero of a short tuple");
+    };
+    // not mpf[1] and not mpf[-1]
+    Obj::Bool(!man.truthy() && !last.truthy())
+}
+
+pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    let Some((module, name)) = target.rsplit_once('.') else {
+        return Err(args);
+    };
+    Ok(match (module, name) {
+        ("sympy.functions.elementary._trigonometric_special", "fermat_coords") => {
+            let [n] = args.bind(["n"], 1);
+            let n = index(&required(n)).unwrap_or_else(|| not_ported("fermat_coords of this"));
+            if n.is_zero() {
+                not_ported("fermat_coords(0)");
+            }
+            match roots::fermat_coords(&n) {
+                Some(v) => Obj::list(v.into_iter().map(int).collect()),
+                None => Obj::None,
+            }
+        }
+        ("sympy.functions.elementary._trigonometric_special", _) if name.starts_with("cos_") => {
+            let Some(e) = (name[4..].parse().ok()).and_then(|q: i64| roots::cos_table(&q.into()))
+            else {
+                return Err(args);
+            };
+            args.bind::<0>([], 0);
+            expr(e)
+        }
+        ("sympy.functions.special.gamma_functions", "intlike") => {
+            let [n] = args.bind(["n"], 1);
+            Obj::Bool(match required(n) {
+                Obj::Int(_) | Obj::Bool(_) => true,
+                Obj::Expr(e) => crate::evalf::as_int_nonstrict(&e),
+                _ => not_ported("intlike of this object"),
+            })
+        }
+        ("sympy.functions.special.beta_functions", "betainc_mpmath_fix") => {
+            let v = args.bind(["a", "b", "x1", "x2", "reg"], 4);
+            let [a, b, x1, x2, reg] = v;
+            let (x1, x2) = (required(x1), required(x2));
+            if py_eq(&x1, &x2) {
+                return Ok(super::mpnum::read("mpf", vec![int(0)]));
+            }
+            let args = vec![required(a), required(b), x1, x2, reg.unwrap_or_else(|| int(0))];
+            function("mpmath.betainc", args)
+        }
+        ("sympy.functions.special.error_functions", "real_to_real_as_real_imag") => {
+            if !args.kw.is_empty() || args.pos.len() != 1 {
+                not_ported("real_to_real_as_real_imag with options");
+            }
+            let e = sympify_expr(&args.pos[0]);
+            if e.args().is_empty() {
+                not_ported("real_to_real_as_real_imag of an atom");
+            }
+            let Some((re, im)) = special::real_to_real_as_real_imag(&e, true, &Hints::default())
+            else {
+                return Err(args);
+            };
+            Obj::tuple(vec![expr(re), expr(im)])
+        }
+        ("sympy.functions.special.tensor_functions", "eval_levicivita") => {
+            args.no_more_keywords();
+            if args.pos.is_empty() {
+                return Ok(int(1));
+            }
+            let given: Vec<Expr> = (args.pos.iter())
+                .map(|o| match o {
+                    Obj::Expr(e) if e.is_a(Tag::Expr) => e.clone(),
+                    Obj::Int(_) => sympify_expr(o),
+                    _ => not_ported("eval_levicivita of this object"),
+                })
+                .collect();
+            if given.len() == 1 && matches!(args.pos[0], Obj::Int(_)) {
+                return Ok(int(1));
+            }
+            expr(crate::functions::tensor::eval_levicivita(&given))
+        }
+        ("sympy.core.mul", "expand_2arg") => {
+            let [e] = args.bind(["e"], 1);
+            match required(e) {
+                Obj::Expr(e) => expr(polyroots::expand_2arg(&e)),
+                e @ (Obj::Str(_) | Obj::Int(_)) => e,
+                _ => not_ported("expand_2arg of this object"),
+            }
+        }
+        ("sympy.core.traversal", "bottom_up") => {
+            let [rv, f, atoms, nonbasic] = args.bind(["rv", "F", "atoms", "nonbasic"], 2);
+            let yes = |o: Option<Obj>| o.is_some_and(|o| o.truthy());
+            bottom_up(&required(rv), &required(f), yes(atoms), yes(nonbasic))
+        }
+        ("sympy.core.multidimensional", "iter_copy") => {
+            let [structure] = args.bind(["structure"], 1);
+            iter_copy(&required(structure))
+        }
+        ("sympy.core.multidimensional", "structure_copy") => {
+            let [structure] = args.bind(["structure"], 1);
+            let o = required(structure);
+            match &o {
+                Obj::Tuple(_) | Obj::Str(_) => iter_copy(&o),
+                Obj::List(_) | Obj::Dict(_) | Obj::Set(_) => {
+                    dispatch::method(&o, "copy", vec![], vec![])
+                }
+                Obj::Expr(e) if members::owner(e.info().path, "copy").is_some() => {
+                    dispatch::method(&o, "copy", vec![], vec![])
+                }
+                _ => not_ported("structure_copy of this object"),
+            }
+        }
+        ("sympy.core.numbers", "sympify_fractions") => {
+            let [f] = args.bind(["f"], 1);
+            let f = required(f);
+            let part = |name: &str| {
+                let o = dispatch::attribute(&f, name);
+                index(&o).unwrap_or_else(|| not_ported("sympify_fractions of this object"))
+            };
+            // Rational._new(p, q, 1), which does not reduce
+            let (p, q) = (part("numerator"), part("denominator"));
+            if !p.gcd(&q).is_one() {
+                not_ported("sympify_fractions of an unreduced fraction");
+            }
+            expr(ops::div(&Expr::integer(p), &Expr::integer(q)))
+        }
+        ("sympy.core.numbers", "sympify_complex") => {
+            let [a] = args.bind(["a"], 1);
+            let a = required(a);
+            let part = |name: &str| sympify_expr(&dispatch::attribute(&a, name));
+            expr(part("real") + s::imaginary_unit() * part("imag"))
+        }
+        ("sympy.core.assumptions", "as_property") => {
+            let [fact] = args.bind(["fact"], 1);
+            let fact = crate::parsing::objects::py_str(&required(fact), false);
+            Obj::str(&format!("is_{fact}"))
+        }
+        ("sympy.core.facts", "transitive_closure") => {
+            let [implications] = args.bind(["implications"], 1);
+            transitive_closure(&required(implications))
+        }
+        ("sympy.core.evalf", "check_convergence") => {
+            let [numer, denom, n] = args.bind(["numer", "denom", "n"], 3);
+            ctx::with_evaluate(true, || {
+                check_convergence(required(numer), required(denom), &required(n))
+            })
+        }
+        ("sympy.core.evalf", "evalf_subs") => {
+            let [prec, subs] = args.bind(["prec", "subs"], 2);
+            let prec = small(&required(prec), "a precision");
+            let Obj::Dict(d) = required(subs) else {
+                not_ported("evalf_subs of other than a dict");
+            };
+            let pairs = d.borrow().iter().cloned().collect::<Vec<_>>();
+            let float = |b: Obj| match sympify(&b) {
+                Obj::Expr(b) if b.is_Float() => expr(crate::evalf::float_to_prec(&b, prec as i64)),
+                b => b,
+            };
+            super::dict(pairs.into_iter().map(|(a, b)| (a, float(b))).collect())
+        }
+        ("sympy.core.evalf", "iszero") => {
+            let [mpf, scaled] = args.bind(["mpf", "scaled"], 1);
+            iszero(&required(mpf), scaled.is_some_and(|s| s.truthy()))
+        }
+        _ => return Err(args),
+    })
+}

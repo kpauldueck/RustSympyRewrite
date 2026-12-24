@@ -4,7 +4,6 @@
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::generated::ClassId as C;
 
 use super::super::dispatch;
 use super::super::eval::{Args, py_eq, sympify};
@@ -212,7 +211,11 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     match assumptions0(e) {
         Some(v) => Some(dict(v)),
         // Basic.assumptions0
-        None if e.info().area || matches!(e.cls(), C::Indexed | C::IndexedBase) => None,
+        None if crate::parsing::members::owner(e.info().path, name)
+            != Some("sympy.core.basic.Basic") =>
+        {
+            None
+        }
         None => Some(dict(vec![])),
     }
 }

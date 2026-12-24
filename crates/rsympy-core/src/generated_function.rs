@@ -115,6 +115,12 @@ pub(crate) struct FunctionInfo {
     pub iterable: bool,
     /// `getattr(cls, 'unbranched', False)`, which `unpolarify` reads.
     pub unbranched: bool,
+    /// The numbers of arguments `cls.eval` takes (no upper bound: `None`).
+    pub eval_args: (usize, Option<usize>),
+    /// `cls.eval` gives the same for Python's ints as for Integers.
+    pub eval_takes_ints: bool,
+    /// The default of `fdiff`'s argindex; 0 when it has none.
+    pub fdiff_index: usize,
 }
 
 /// Indexed by `ClassId`.
@@ -177,6 +183,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Zero
     FunctionInfo {
@@ -237,6 +246,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // One
     FunctionInfo {
@@ -297,6 +309,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NegativeOne
     FunctionInfo {
@@ -357,6 +372,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Rational
     FunctionInfo {
@@ -415,6 +433,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Half
     FunctionInfo {
@@ -474,6 +495,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Float
     FunctionInfo {
@@ -532,6 +556,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Infinity
     FunctionInfo {
@@ -590,6 +617,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NegativeInfinity
     FunctionInfo {
@@ -648,6 +678,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NaN
     FunctionInfo {
@@ -706,6 +739,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ComplexInfinity
     FunctionInfo {
@@ -764,6 +800,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImaginaryUnit
     FunctionInfo {
@@ -822,6 +861,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Exp1
     FunctionInfo {
@@ -881,6 +923,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Pi
     FunctionInfo {
@@ -940,6 +985,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // EulerGamma
     FunctionInfo {
@@ -999,6 +1047,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Catalan
     FunctionInfo {
@@ -1058,6 +1109,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GoldenRatio
     FunctionInfo {
@@ -1117,6 +1171,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TribonacciConstant
     FunctionInfo {
@@ -1176,6 +1233,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Symbol
     FunctionInfo {
@@ -1235,6 +1295,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Dummy
     FunctionInfo {
@@ -1295,6 +1358,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Wild
     FunctionInfo {
@@ -1355,6 +1421,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DeferredVector
     FunctionInfo {
@@ -1415,6 +1484,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Add
     FunctionInfo {
@@ -1432,6 +1504,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Mul
     FunctionInfo {
@@ -1449,6 +1524,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Pow
     FunctionInfo {
@@ -1477,6 +1555,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AppliedUndef
     FunctionInfo {
@@ -1535,6 +1616,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Exp
     FunctionInfo {
@@ -1546,6 +1630,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::ExpBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -1600,6 +1685,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Log
     FunctionInfo {
@@ -1659,6 +1747,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Sin
     FunctionInfo {
@@ -1670,6 +1761,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -1731,6 +1823,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Cos
     FunctionInfo {
@@ -1742,6 +1837,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -1802,6 +1898,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Tan
     FunctionInfo {
@@ -1813,6 +1912,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -1873,6 +1973,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Cot
     FunctionInfo {
@@ -1884,6 +1987,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -1944,6 +2048,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Sec
     FunctionInfo {
@@ -1955,6 +2062,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2018,6 +2126,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Csc
     FunctionInfo {
@@ -2029,6 +2140,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2092,6 +2204,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Asin
     FunctionInfo {
@@ -2103,6 +2218,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2159,6 +2275,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Acos
     FunctionInfo {
@@ -2170,6 +2289,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2226,6 +2346,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Atan
     FunctionInfo {
@@ -2237,6 +2360,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2293,6 +2417,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Acot
     FunctionInfo {
@@ -2304,6 +2431,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2360,6 +2488,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Asec
     FunctionInfo {
@@ -2371,6 +2502,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2427,6 +2559,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Acsc
     FunctionInfo {
@@ -2438,6 +2573,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2494,6 +2630,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Sinc
     FunctionInfo {
@@ -2553,6 +2692,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Sinh
     FunctionInfo {
@@ -2564,6 +2706,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2621,6 +2764,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Cosh
     FunctionInfo {
@@ -2632,6 +2778,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2689,6 +2836,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Tanh
     FunctionInfo {
@@ -2700,6 +2850,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -2756,6 +2907,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Abs
     FunctionInfo {
@@ -2820,6 +2974,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Sign
     FunctionInfo {
@@ -2883,6 +3040,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Re
     FunctionInfo {
@@ -2942,6 +3102,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Im
     FunctionInfo {
@@ -3001,6 +3164,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Arg
     FunctionInfo {
@@ -3060,6 +3226,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Conjugate
     FunctionInfo {
@@ -3119,6 +3288,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Floor
     FunctionInfo {
@@ -3178,6 +3350,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Ceiling
     FunctionInfo {
@@ -3237,6 +3412,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Frac
     FunctionInfo {
@@ -3296,6 +3474,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Factorial
     FunctionInfo {
@@ -3307,6 +3488,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::CombinatorialFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -3355,6 +3537,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Binomial
     FunctionInfo {
@@ -3366,6 +3551,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::CombinatorialFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -3419,6 +3605,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Mod
     FunctionInfo {
@@ -3478,6 +3667,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Min
     FunctionInfo {
@@ -3539,6 +3731,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Max
     FunctionInfo {
@@ -3600,6 +3795,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Rem
     FunctionInfo {
@@ -3659,6 +3857,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Asinh
     FunctionInfo {
@@ -3670,6 +3871,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseHyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -3725,6 +3927,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Acosh
     FunctionInfo {
@@ -3736,6 +3941,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseHyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -3791,6 +3997,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Atanh
     FunctionInfo {
@@ -3802,6 +4011,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseHyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -3850,6 +4060,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Coth
     FunctionInfo {
@@ -3861,6 +4074,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -3915,6 +4129,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Atan2
     FunctionInfo {
@@ -3926,6 +4143,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -3974,6 +4192,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Gamma
     FunctionInfo {
@@ -4033,6 +4254,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // RisingFactorial
     FunctionInfo {
@@ -4044,6 +4268,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::CombinatorialFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -4098,6 +4323,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FallingFactorial
     FunctionInfo {
@@ -4109,6 +4337,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::CombinatorialFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -4163,6 +4392,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // KroneckerDelta
     FunctionInfo {
@@ -4222,6 +4454,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Heaviside
     FunctionInfo {
@@ -4285,6 +4520,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // DiracDelta
     FunctionInfo {
@@ -4347,6 +4585,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Piecewise
     FunctionInfo {
@@ -4406,6 +4647,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // ExprCondPair
     FunctionInfo {
@@ -4458,6 +4702,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Lambda
     FunctionInfo {
@@ -4475,6 +4722,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Derivative
     FunctionInfo {
@@ -4527,6 +4777,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Subs
     FunctionInfo {
@@ -4579,6 +4832,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Integral
     FunctionInfo {
@@ -4631,6 +4887,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Sum
     FunctionInfo {
@@ -4683,6 +4942,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Product
     FunctionInfo {
@@ -4735,6 +4997,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Limit
     FunctionInfo {
@@ -4787,6 +5052,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Order
     FunctionInfo {
@@ -4839,6 +5107,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Equality
     FunctionInfo {
@@ -4891,6 +5162,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Unequality
     FunctionInfo {
@@ -4943,6 +5217,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StrictLessThan
     FunctionInfo {
@@ -4999,6 +5276,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LessThan
     FunctionInfo {
@@ -5051,6 +5331,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StrictGreaterThan
     FunctionInfo {
@@ -5107,6 +5390,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GreaterThan
     FunctionInfo {
@@ -5159,12 +5445,20 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BooleanTrue
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::BooleanTrue, ClassId::Basic, ClassId::BooleanBase],
+        supers: &[
+            ClassId::BooleanTrue,
+            ClassId::Basic,
+            ClassId::BooleanBase,
+            ClassId::BooleanAtom,
+        ],
         hooks: [
             "BooleanTrue",
             "",
@@ -5211,12 +5505,20 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BooleanFalse
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::BooleanFalse, ClassId::Basic, ClassId::BooleanBase],
+        supers: &[
+            ClassId::BooleanFalse,
+            ClassId::Basic,
+            ClassId::BooleanBase,
+            ClassId::BooleanAtom,
+        ],
         hooks: [
             "BooleanFalse",
             "",
@@ -5263,6 +5565,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // And
     FunctionInfo {
@@ -5321,6 +5626,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Or
     FunctionInfo {
@@ -5379,6 +5687,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Not
     FunctionInfo {
@@ -5437,6 +5748,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Tuple
     FunctionInfo {
@@ -5454,6 +5768,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Str
     FunctionInfo {
@@ -5471,6 +5788,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Interval
     FunctionInfo {
@@ -5488,6 +5808,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FiniteSet
     FunctionInfo {
@@ -5540,6 +5863,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Union
     FunctionInfo {
@@ -5557,6 +5883,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Intersection
     FunctionInfo {
@@ -5609,6 +5938,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Complement
     FunctionInfo {
@@ -5661,6 +5993,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // EmptySet
     FunctionInfo {
@@ -5678,6 +6013,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Range
     FunctionInfo {
@@ -5695,6 +6033,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Indexed
     FunctionInfo {
@@ -5747,6 +6088,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IndexedBase
     FunctionInfo {
@@ -5799,6 +6143,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Idx
     FunctionInfo {
@@ -5851,6 +6198,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AccumulationBounds
     FunctionInfo {
@@ -5907,6 +6257,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IdentityFunction
     FunctionInfo {
@@ -5964,6 +6317,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WildFunction
     FunctionInfo {
@@ -6024,6 +6380,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Xor
     FunctionInfo {
@@ -6082,6 +6441,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Nand
     FunctionInfo {
@@ -6140,6 +6502,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Nor
     FunctionInfo {
@@ -6198,6 +6563,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Xnor
     FunctionInfo {
@@ -6256,6 +6624,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Implies
     FunctionInfo {
@@ -6314,6 +6685,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Equivalent
     FunctionInfo {
@@ -6372,6 +6746,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // ITE
     FunctionInfo {
@@ -6430,6 +6807,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Exclusive
     FunctionInfo {
@@ -6488,6 +6868,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // ExpPolar
     FunctionInfo {
@@ -6499,6 +6882,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::ExpBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -6547,6 +6931,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // LambertW
     FunctionInfo {
@@ -6606,6 +6993,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Transpose
     FunctionInfo {
@@ -6665,6 +7055,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Adjoint
     FunctionInfo {
@@ -6724,6 +7117,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // PolarLift
     FunctionInfo {
@@ -6783,6 +7179,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // PeriodicArgument
     FunctionInfo {
@@ -6842,6 +7241,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // PrincipalBranch
     FunctionInfo {
@@ -6901,6 +7303,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Acoth
     FunctionInfo {
@@ -6912,6 +7317,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseHyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -6965,6 +7371,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Sech
     FunctionInfo {
@@ -6976,6 +7385,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -7036,6 +7446,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Csch
     FunctionInfo {
@@ -7047,6 +7460,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -7107,6 +7521,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Asech
     FunctionInfo {
@@ -7118,6 +7535,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseHyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -7173,6 +7591,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Acsch
     FunctionInfo {
@@ -7184,6 +7605,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::InverseHyperbolicFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -7238,6 +7660,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Subfactorial
     FunctionInfo {
@@ -7249,6 +7674,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::CombinatorialFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -7301,6 +7727,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Factorial2
     FunctionInfo {
@@ -7312,6 +7741,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::CombinatorialFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -7360,6 +7790,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Fibonacci
     FunctionInfo {
@@ -7423,6 +7856,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Lucas
     FunctionInfo {
@@ -7482,6 +7918,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Tribonacci
     FunctionInfo {
@@ -7541,6 +7980,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Bernoulli
     FunctionInfo {
@@ -7600,6 +8042,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Bell
     FunctionInfo {
@@ -7659,6 +8104,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Harmonic
     FunctionInfo {
@@ -7725,6 +8173,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Euler
     FunctionInfo {
@@ -7784,6 +8235,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // CatalanNumber
     FunctionInfo {
@@ -7849,6 +8303,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Genocchi
     FunctionInfo {
@@ -7908,6 +8365,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Andre
     FunctionInfo {
@@ -7967,6 +8427,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Partition
     FunctionInfo {
@@ -8026,6 +8489,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Motzkin
     FunctionInfo {
@@ -8085,6 +8551,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // DivisorSigma
     FunctionInfo {
@@ -8144,6 +8613,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // LegendreSymbol
     FunctionInfo {
@@ -8203,6 +8675,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // JacobiSymbol
     FunctionInfo {
@@ -8262,6 +8737,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // KroneckerSymbol
     FunctionInfo {
@@ -8321,6 +8799,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Mobius
     FunctionInfo {
@@ -8380,6 +8861,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Primenu
     FunctionInfo {
@@ -8439,6 +8923,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Primeomega
     FunctionInfo {
@@ -8498,6 +8985,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Totient
     FunctionInfo {
@@ -8557,6 +9047,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // ReducedTotient
     FunctionInfo {
@@ -8616,6 +9109,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Primepi
     FunctionInfo {
@@ -8675,6 +9171,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Loggamma
     FunctionInfo {
@@ -8734,6 +9233,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Polygamma
     FunctionInfo {
@@ -8793,6 +9295,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Digamma
     FunctionInfo {
@@ -8852,6 +9357,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Trigamma
     FunctionInfo {
@@ -8915,6 +9423,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Lowergamma
     FunctionInfo {
@@ -8974,6 +9485,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Uppergamma
     FunctionInfo {
@@ -9037,6 +9551,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Zeta
     FunctionInfo {
@@ -9100,6 +9617,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // LeviCivita
     FunctionInfo {
@@ -9159,6 +9679,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Chebyshevt
     FunctionInfo {
@@ -9170,6 +9693,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -9218,6 +9742,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Chebyshevu
     FunctionInfo {
@@ -9229,6 +9756,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -9277,6 +9805,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // UniversalSet
     FunctionInfo {
@@ -9329,6 +9860,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SymmetricDifference
     FunctionInfo {
@@ -9385,6 +9919,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ProductSet
     FunctionInfo {
@@ -9437,6 +9974,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Naturals
     FunctionInfo {
@@ -9454,6 +9994,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Naturals0
     FunctionInfo {
@@ -9511,6 +10054,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Integers
     FunctionInfo {
@@ -9528,6 +10074,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Rationals
     FunctionInfo {
@@ -9580,6 +10129,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Reals
     FunctionInfo {
@@ -9602,6 +10154,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Complexes
     FunctionInfo {
@@ -9659,6 +10214,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CartesianComplexRegion
     FunctionInfo {
@@ -9715,6 +10273,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImageSet
     FunctionInfo {
@@ -9732,6 +10293,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ConditionSet
     FunctionInfo {
@@ -9784,6 +10348,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PowerSet
     FunctionInfo {
@@ -9801,6 +10368,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Contains
     FunctionInfo {
@@ -9818,6 +10388,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Dict
     FunctionInfo {
@@ -9835,6 +10408,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // EmptySequence
     FunctionInfo {
@@ -9887,6 +10463,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SeqExpr
     FunctionInfo {
@@ -9904,6 +10483,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SeqPer
     FunctionInfo {
@@ -9921,6 +10503,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SeqFormula
     FunctionInfo {
@@ -9973,6 +10558,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RecursiveSeq
     FunctionInfo {
@@ -10025,6 +10613,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SeqExprOp
     FunctionInfo {
@@ -10042,6 +10633,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SeqAdd
     FunctionInfo {
@@ -10059,6 +10653,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SeqMul
     FunctionInfo {
@@ -10076,6 +10673,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FourierSeries
     FunctionInfo {
@@ -10128,6 +10728,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FiniteFourierSeries
     FunctionInfo {
@@ -10185,6 +10788,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FormalPowerSeries
     FunctionInfo {
@@ -10241,6 +10847,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FiniteFormalPowerSeries
     FunctionInfo {
@@ -10298,6 +10907,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FormalPowerSeriesProduct
     FunctionInfo {
@@ -10356,6 +10968,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FormalPowerSeriesCompose
     FunctionInfo {
@@ -10414,6 +11029,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FormalPowerSeriesInverse
     FunctionInfo {
@@ -10472,6 +11090,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Coeff
     FunctionInfo {
@@ -10530,6 +11151,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Basic
     FunctionInfo {
@@ -10547,6 +11171,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AppliedPredicate
     FunctionInfo {
@@ -10603,6 +11230,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AppliedBinaryRelation
     FunctionInfo {
@@ -10660,6 +11290,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UndefinedPredicate
     FunctionInfo {
@@ -10716,6 +11349,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AlgebraicPredicate
     FunctionInfo {
@@ -10772,6 +11408,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AntihermitianPredicate
     FunctionInfo {
@@ -10828,6 +11467,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CommutativePredicate
     FunctionInfo {
@@ -10884,6 +11526,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ComplexElementsPredicate
     FunctionInfo {
@@ -10940,6 +11585,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ComplexPredicate
     FunctionInfo {
@@ -10996,6 +11644,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CompositePredicate
     FunctionInfo {
@@ -11052,6 +11703,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiagonalPredicate
     FunctionInfo {
@@ -11108,6 +11762,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // EqualityPredicate
     FunctionInfo {
@@ -11164,6 +11821,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // EvenPredicate
     FunctionInfo {
@@ -11216,6 +11876,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExtendedNegativePredicate
     FunctionInfo {
@@ -11272,6 +11935,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExtendedNonNegativePredicate
     FunctionInfo {
@@ -11328,6 +11994,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExtendedNonPositivePredicate
     FunctionInfo {
@@ -11384,6 +12053,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExtendedNonZeroPredicate
     FunctionInfo {
@@ -11440,6 +12112,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExtendedPositivePredicate
     FunctionInfo {
@@ -11496,6 +12171,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExtendedRealPredicate
     FunctionInfo {
@@ -11552,6 +12230,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FinitePredicate
     FunctionInfo {
@@ -11608,6 +12289,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FullRankPredicate
     FunctionInfo {
@@ -11664,6 +12348,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GreaterThanPredicate
     FunctionInfo {
@@ -11720,6 +12407,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HermitianPredicate
     FunctionInfo {
@@ -11776,6 +12466,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImaginaryPredicate
     FunctionInfo {
@@ -11832,6 +12525,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // InfinitePredicate
     FunctionInfo {
@@ -11888,6 +12584,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IntegerElementsPredicate
     FunctionInfo {
@@ -11944,6 +12643,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IntegerPredicate
     FunctionInfo {
@@ -12000,6 +12702,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // InvertiblePredicate
     FunctionInfo {
@@ -12056,6 +12761,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IrrationalPredicate
     FunctionInfo {
@@ -12112,6 +12820,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IsTruePredicate
     FunctionInfo {
@@ -12168,6 +12879,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LessThanPredicate
     FunctionInfo {
@@ -12224,6 +12938,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LowerTriangularPredicate
     FunctionInfo {
@@ -12280,6 +12997,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NegativeInfinitePredicate
     FunctionInfo {
@@ -12336,6 +13056,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NegativePredicate
     FunctionInfo {
@@ -12392,6 +13115,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NonIntegerPredicate
     FunctionInfo {
@@ -12448,6 +13174,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NonNegativePredicate
     FunctionInfo {
@@ -12504,6 +13233,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NonPositivePredicate
     FunctionInfo {
@@ -12560,6 +13292,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NonZeroPredicate
     FunctionInfo {
@@ -12616,6 +13351,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NormalPredicate
     FunctionInfo {
@@ -12672,6 +13410,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OddPredicate
     FunctionInfo {
@@ -12724,6 +13465,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OrthogonalPredicate
     FunctionInfo {
@@ -12780,6 +13524,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PositiveDefinitePredicate
     FunctionInfo {
@@ -12836,6 +13583,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PositiveInfinitePredicate
     FunctionInfo {
@@ -12892,6 +13642,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PositivePredicate
     FunctionInfo {
@@ -12948,6 +13701,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PrimePredicate
     FunctionInfo {
@@ -13004,6 +13760,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RationalPredicate
     FunctionInfo {
@@ -13060,6 +13819,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RealElementsPredicate
     FunctionInfo {
@@ -13116,6 +13878,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RealPredicate
     FunctionInfo {
@@ -13168,6 +13933,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingularPredicate
     FunctionInfo {
@@ -13224,6 +13992,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SquarePredicate
     FunctionInfo {
@@ -13280,6 +14051,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StrictGreaterThanPredicate
     FunctionInfo {
@@ -13336,6 +14110,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StrictLessThanPredicate
     FunctionInfo {
@@ -13392,6 +14169,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SymmetricPredicate
     FunctionInfo {
@@ -13448,6 +14228,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TranscendentalPredicate
     FunctionInfo {
@@ -13504,6 +14287,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TriangularPredicate
     FunctionInfo {
@@ -13560,6 +14346,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UnequalityPredicate
     FunctionInfo {
@@ -13616,6 +14405,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UnitTriangularPredicate
     FunctionInfo {
@@ -13672,6 +14464,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UnitaryPredicate
     FunctionInfo {
@@ -13728,6 +14523,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UpperTriangularPredicate
     FunctionInfo {
@@ -13784,6 +14582,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ZeroPredicate
     FunctionInfo {
@@ -13836,6 +14637,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AssumptionsWrapper
     FunctionInfo {
@@ -13888,6 +14692,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TypeCast
     FunctionInfo {
@@ -13940,6 +14747,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FloatFloor
     FunctionInfo {
@@ -14000,6 +14810,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // FloatCeiling
     FunctionInfo {
@@ -14060,6 +14873,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Permutation
     FunctionInfo {
@@ -14112,6 +14928,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AppliedPermutation
     FunctionInfo {
@@ -14168,6 +14987,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UnevaluatedExpr
     FunctionInfo {
@@ -14220,6 +15042,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UdivisorSigma
     FunctionInfo {
@@ -14279,6 +15104,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // DisjointUnion
     FunctionInfo {
@@ -14331,6 +15159,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Ordinal
     FunctionInfo {
@@ -14348,6 +15179,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OmegaPower
     FunctionInfo {
@@ -14400,6 +15234,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OrdinalZero
     FunctionInfo {
@@ -14417,6 +15254,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OrdinalOmega
     FunctionInfo {
@@ -14469,6 +15309,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SetExpr
     FunctionInfo {
@@ -14521,6 +15364,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PolarComplexRegion
     FunctionInfo {
@@ -14577,6 +15423,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AtomBase
     FunctionInfo {
@@ -14594,6 +15443,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExprBase
     FunctionInfo {
@@ -14646,6 +15498,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BooleanBase
     FunctionInfo {
@@ -14663,6 +15518,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SetBase
     FunctionInfo {
@@ -14680,6 +15538,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Erf
     FunctionInfo {
@@ -14749,6 +15610,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Erfc
     FunctionInfo {
@@ -14818,6 +15682,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Erfi
     FunctionInfo {
@@ -14887,6 +15754,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Erf2
     FunctionInfo {
@@ -14956,6 +15826,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Erfinv
     FunctionInfo {
@@ -15015,6 +15888,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Erfcinv
     FunctionInfo {
@@ -15074,6 +15950,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Erf2inv
     FunctionInfo {
@@ -15133,6 +16012,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Ei
     FunctionInfo {
@@ -15202,6 +16084,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Expint
     FunctionInfo {
@@ -15269,6 +16154,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Li
     FunctionInfo {
@@ -15339,6 +16227,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // LiOffset
     FunctionInfo {
@@ -15398,6 +16289,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Si
     FunctionInfo {
@@ -15463,6 +16357,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Ci
     FunctionInfo {
@@ -15527,6 +16424,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Shi
     FunctionInfo {
@@ -15590,6 +16490,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Chi
     FunctionInfo {
@@ -15653,6 +16556,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Fresnels
     FunctionInfo {
@@ -15664,6 +16570,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Fresnels,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FresnelIntegral,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -15717,6 +16624,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Fresnelc
     FunctionInfo {
@@ -15728,6 +16638,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Fresnelc,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::FresnelIntegral,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -15781,6 +16692,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // DirichletEta
     FunctionInfo {
@@ -15840,6 +16754,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // RiemannXi
     FunctionInfo {
@@ -15899,6 +16816,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Stieltjes
     FunctionInfo {
@@ -15958,6 +16878,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Polylog
     FunctionInfo {
@@ -16017,6 +16940,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Lerchphi
     FunctionInfo {
@@ -16076,6 +17002,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Beta
     FunctionInfo {
@@ -16135,6 +17064,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Betainc
     FunctionInfo {
@@ -16194,6 +17126,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // BetaincRegularized
     FunctionInfo {
@@ -16256,6 +17191,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // Besselj
     FunctionInfo {
@@ -16267,6 +17205,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Besselj,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16319,6 +17258,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Bessely
     FunctionInfo {
@@ -16330,6 +17272,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Bessely,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16382,6 +17325,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Besseli
     FunctionInfo {
@@ -16393,6 +17339,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Besseli,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16446,6 +17393,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Besselk
     FunctionInfo {
@@ -16457,6 +17407,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Besselk,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16511,6 +17462,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Hankel1
     FunctionInfo {
@@ -16522,6 +17476,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hankel1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16570,6 +17525,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
     },
     // Hankel2
     FunctionInfo {
@@ -16581,6 +17539,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hankel2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16629,6 +17588,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
     },
     // Jn
     FunctionInfo {
@@ -16640,6 +17602,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Jn,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
+            ClassId::SphericalBesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16688,6 +17652,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Yn
     FunctionInfo {
@@ -16699,6 +17666,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Yn,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
+            ClassId::SphericalBesselBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16747,6 +17716,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
     },
     // Hn1
     FunctionInfo {
@@ -16758,6 +17730,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hn1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
+            ClassId::SphericalBesselBase,
+            ClassId::SphericalHankelBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16812,6 +17787,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
     },
     // Hn2
     FunctionInfo {
@@ -16823,6 +17801,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hn2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::BesselBase,
+            ClassId::SphericalBesselBase,
+            ClassId::SphericalHankelBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16877,6 +17858,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
     },
     // Airyai
     FunctionInfo {
@@ -16888,6 +17872,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airyai,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::AiryBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -16940,6 +17925,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Airybi
     FunctionInfo {
@@ -16951,6 +17939,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airybi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::AiryBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17003,6 +17992,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Airyaiprime
     FunctionInfo {
@@ -17014,6 +18006,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airyaiprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::AiryBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17066,6 +18059,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Airybiprime
     FunctionInfo {
@@ -17077,6 +18073,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Airybiprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::AiryBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17129,6 +18126,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Marcumq
     FunctionInfo {
@@ -17192,6 +18192,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Multigamma
     FunctionInfo {
@@ -17251,6 +18254,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Jacobi
     FunctionInfo {
@@ -17262,6 +18268,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Jacobi,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17310,6 +18317,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (4, Some(4)),
+        eval_takes_ints: false,
+        fdiff_index: 4,
     },
     // Gegenbauer
     FunctionInfo {
@@ -17321,6 +18331,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Gegenbauer,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17369,6 +18380,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 3,
     },
     // ChebyshevtRoot
     FunctionInfo {
@@ -17428,6 +18442,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // ChebyshevuRoot
     FunctionInfo {
@@ -17487,6 +18504,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Legendre
     FunctionInfo {
@@ -17498,6 +18518,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Legendre,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17546,6 +18567,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // AssocLegendre
     FunctionInfo {
@@ -17605,6 +18629,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 3,
     },
     // Hermite
     FunctionInfo {
@@ -17616,6 +18643,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hermite,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17668,6 +18696,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // HermiteProb
     FunctionInfo {
@@ -17679,6 +18710,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HermiteProb,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17731,6 +18763,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // Laguerre
     FunctionInfo {
@@ -17742,6 +18777,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Laguerre,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17790,6 +18826,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 2,
     },
     // AssocLaguerre
     FunctionInfo {
@@ -17801,6 +18840,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::AssocLaguerre,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -17849,6 +18889,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 3,
     },
     // Ynm
     FunctionInfo {
@@ -17908,6 +18951,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (4, Some(4)),
+        eval_takes_ints: false,
+        fdiff_index: 4,
     },
     // Znm
     FunctionInfo {
@@ -17967,6 +19013,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (4, Some(4)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // EllipticK
     FunctionInfo {
@@ -18030,6 +19079,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // EllipticF
     FunctionInfo {
@@ -18089,6 +19141,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // EllipticE
     FunctionInfo {
@@ -18152,6 +19207,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // EllipticPi
     FunctionInfo {
@@ -18211,6 +19269,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Hyper
     FunctionInfo {
@@ -18222,6 +19283,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Hyper,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TupleParametersBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18270,6 +19332,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: true,
+        fdiff_index: 3,
     },
     // Meijerg
     FunctionInfo {
@@ -18281,6 +19346,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Meijerg,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::TupleParametersBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18329,6 +19395,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 3,
     },
     // Appellf1
     FunctionInfo {
@@ -18388,6 +19457,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (6, Some(6)),
+        eval_takes_ints: true,
+        fdiff_index: 5,
     },
     // SingularityFunction
     FunctionInfo {
@@ -18452,6 +19524,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Mathieus
     FunctionInfo {
@@ -18463,6 +19538,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieus,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::MathieuBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18511,6 +19587,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Mathieuc
     FunctionInfo {
@@ -18522,6 +19601,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieuc,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::MathieuBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18570,6 +19650,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Mathieusprime
     FunctionInfo {
@@ -18581,6 +19664,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieusprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::MathieuBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18629,6 +19713,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Mathieucprime
     FunctionInfo {
@@ -18640,6 +19727,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Mathieucprime,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::MathieuBase,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18688,6 +19776,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: true,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // TupleArg
     FunctionInfo {
@@ -18705,6 +19796,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HyperRepPower1
     FunctionInfo {
@@ -18716,6 +19810,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepPower1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18764,6 +19859,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepPower2
     FunctionInfo {
@@ -18775,6 +19873,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepPower2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18823,6 +19922,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepLog1
     FunctionInfo {
@@ -18834,6 +19936,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepLog1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18882,6 +19985,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepAtanh
     FunctionInfo {
@@ -18893,6 +19999,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepAtanh,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -18941,6 +20048,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepAsin1
     FunctionInfo {
@@ -18952,6 +20062,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepAsin1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -19000,6 +20111,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepAsin2
     FunctionInfo {
@@ -19011,6 +20125,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepAsin2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -19059,6 +20174,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepSqrts1
     FunctionInfo {
@@ -19070,6 +20188,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepSqrts1,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -19118,6 +20237,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepSqrts2
     FunctionInfo {
@@ -19129,6 +20251,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepSqrts2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -19177,6 +20300,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepLog2
     FunctionInfo {
@@ -19188,6 +20314,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepLog2,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -19236,6 +20363,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepCosasin
     FunctionInfo {
@@ -19247,6 +20377,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepCosasin,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -19295,6 +20426,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HyperRepSinasin
     FunctionInfo {
@@ -19306,6 +20440,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::HyperRepSinasin,
             ClassId::Application,
             ClassId::DefinedFunction,
+            ClassId::HyperRep,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -19354,6 +20489,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Erfs
     FunctionInfo {
@@ -19413,6 +20551,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Eis
     FunctionInfo {
@@ -19472,6 +20613,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // BesseliScaled
     FunctionInfo {
@@ -19531,6 +20675,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // BesselkScaled
     FunctionInfo {
@@ -19590,6 +20737,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Poly
     FunctionInfo {
@@ -19607,6 +20757,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PurePoly
     FunctionInfo {
@@ -19624,6 +20777,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImmutableDenseMatrix
     FunctionInfo {
@@ -19680,6 +20836,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImmutableSparseMatrix
     FunctionInfo {
@@ -19736,6 +20895,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixSymbol
     FunctionInfo {
@@ -19788,6 +20950,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixElement
     FunctionInfo {
@@ -19840,6 +21005,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatAdd
     FunctionInfo {
@@ -19897,6 +21065,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatMul
     FunctionInfo {
@@ -19954,6 +21125,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatPow
     FunctionInfo {
@@ -20006,6 +21180,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatTranspose
     FunctionInfo {
@@ -20058,6 +21235,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatAdjoint
     FunctionInfo {
@@ -20110,6 +21290,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatInverse
     FunctionInfo {
@@ -20167,6 +21350,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatTrace
     FunctionInfo {
@@ -20219,6 +21405,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatDeterminant
     FunctionInfo {
@@ -20271,6 +21460,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatPermanent
     FunctionInfo {
@@ -20323,6 +21515,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Identity
     FunctionInfo {
@@ -20375,6 +21570,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GenericIdentity
     FunctionInfo {
@@ -20432,6 +21630,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ZeroMatrix
     FunctionInfo {
@@ -20484,6 +21685,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GenericZeroMatrix
     FunctionInfo {
@@ -20541,6 +21745,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OneMatrix
     FunctionInfo {
@@ -20593,6 +21800,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HadamardProduct
     FunctionInfo {
@@ -20645,6 +21855,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HadamardPower
     FunctionInfo {
@@ -20697,6 +21910,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // KroneckerProduct
     FunctionInfo {
@@ -20752,6 +21968,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BlockMatrix
     FunctionInfo {
@@ -20804,6 +22023,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BlockDiagMatrix
     FunctionInfo {
@@ -20861,6 +22083,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiagonalMatrix
     FunctionInfo {
@@ -20913,6 +22138,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiagonalOf
     FunctionInfo {
@@ -20965,6 +22193,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiagMatrix
     FunctionInfo {
@@ -21017,6 +22248,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixSlice
     FunctionInfo {
@@ -21069,6 +22303,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FunctionMatrix
     FunctionInfo {
@@ -21121,6 +22358,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PermutationMatrix
     FunctionInfo {
@@ -21177,6 +22417,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixPermute
     FunctionInfo {
@@ -21229,6 +22472,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixSet
     FunctionInfo {
@@ -21281,6 +22527,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CompanionMatrix
     FunctionInfo {
@@ -21333,6 +22582,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DotProduct
     FunctionInfo {
@@ -21385,6 +22637,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ElementwiseApplyFunction
     FunctionInfo {
@@ -21441,6 +22696,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DFT
     FunctionInfo {
@@ -21493,6 +22751,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IDFT
     FunctionInfo {
@@ -21550,6 +22811,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Factorization
     FunctionInfo {
@@ -21602,6 +22866,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LofLU
     FunctionInfo {
@@ -21659,6 +22926,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UofLU
     FunctionInfo {
@@ -21716,6 +22986,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LofCholesky
     FunctionInfo {
@@ -21774,6 +23047,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UofCholesky
     FunctionInfo {
@@ -21832,6 +23108,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QofQR
     FunctionInfo {
@@ -21889,6 +23168,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RofQR
     FunctionInfo {
@@ -21946,6 +23228,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // EigenVectors
     FunctionInfo {
@@ -22003,6 +23288,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // EigenValues
     FunctionInfo {
@@ -22060,6 +23348,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UofSVD
     FunctionInfo {
@@ -22117,6 +23408,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SofSVD
     FunctionInfo {
@@ -22174,6 +23468,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // VofSVD
     FunctionInfo {
@@ -22231,6 +23528,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Quaternion
     FunctionInfo {
@@ -22283,6 +23583,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImmutableDenseNDimArray
     FunctionInfo {
@@ -22335,6 +23638,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImmutableSparseNDimArray
     FunctionInfo {
@@ -22387,6 +23693,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayComprehension
     FunctionInfo {
@@ -22439,6 +23748,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayComprehensionMap
     FunctionInfo {
@@ -22495,6 +23807,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayDerivative
     FunctionInfo {
@@ -22552,6 +23867,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorProduct
     FunctionInfo {
@@ -22604,6 +23922,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArraySymbol
     FunctionInfo {
@@ -22656,6 +23977,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayElement
     FunctionInfo {
@@ -22708,6 +24032,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ZeroArray
     FunctionInfo {
@@ -22760,6 +24087,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OneArray
     FunctionInfo {
@@ -22812,6 +24142,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayTensorProduct
     FunctionInfo {
@@ -22864,6 +24197,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayAdd
     FunctionInfo {
@@ -22916,6 +24252,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PermuteDims
     FunctionInfo {
@@ -22968,6 +24307,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayDiagonal
     FunctionInfo {
@@ -23020,6 +24362,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayContraction
     FunctionInfo {
@@ -23072,6 +24417,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayElementwiseApplyFunc
     FunctionInfo {
@@ -23124,6 +24472,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Reshape
     FunctionInfo {
@@ -23141,6 +24492,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CategoryClass
     FunctionInfo {
@@ -23158,6 +24512,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CategoryObject
     FunctionInfo {
@@ -23218,6 +24575,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NamedMorphism
     FunctionInfo {
@@ -23270,6 +24630,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IdentityMorphism
     FunctionInfo {
@@ -23322,6 +24685,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CompositeMorphism
     FunctionInfo {
@@ -23374,6 +24740,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Category
     FunctionInfo {
@@ -23391,6 +24760,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Diagram
     FunctionInfo {
@@ -23408,6 +24780,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Expm1
     FunctionInfo {
@@ -23466,6 +24841,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Log1p
     FunctionInfo {
@@ -23524,6 +24902,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Exp2
     FunctionInfo {
@@ -23582,6 +24963,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Log2
     FunctionInfo {
@@ -23640,6 +25024,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // Fma
     FunctionInfo {
@@ -23698,6 +25085,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Log10
     FunctionInfo {
@@ -23756,6 +25146,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // SqrtFunction
     FunctionInfo {
@@ -23814,6 +25207,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // CbrtFunction
     FunctionInfo {
@@ -23872,6 +25268,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Hypot
     FunctionInfo {
@@ -23930,6 +25329,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // IsNan
     FunctionInfo {
@@ -23988,6 +25390,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IsInf
     FunctionInfo {
@@ -24046,6 +25451,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Logaddexp
     FunctionInfo {
@@ -24104,6 +25512,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Logaddexp2
     FunctionInfo {
@@ -24162,6 +25573,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Maximum
     FunctionInfo {
@@ -24220,6 +25634,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Minimum
     FunctionInfo {
@@ -24278,6 +25695,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Cosm1
     FunctionInfo {
@@ -24336,6 +25756,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Powm1
     FunctionInfo {
@@ -24394,6 +25817,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Token
     FunctionInfo {
@@ -24411,6 +25837,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BreakToken
     FunctionInfo {
@@ -24428,6 +25857,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ContinueToken
     FunctionInfo {
@@ -24445,6 +25877,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NoneToken
     FunctionInfo {
@@ -24462,6 +25897,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Assignment
     FunctionInfo {
@@ -24514,6 +25952,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AddAugmentedAssignment
     FunctionInfo {
@@ -24566,6 +26007,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SubAugmentedAssignment
     FunctionInfo {
@@ -24618,6 +26062,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MulAugmentedAssignment
     FunctionInfo {
@@ -24670,6 +26117,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DivAugmentedAssignment
     FunctionInfo {
@@ -24722,6 +26172,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ModAugmentedAssignment
     FunctionInfo {
@@ -24774,6 +26227,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CodeBlock
     FunctionInfo {
@@ -24826,6 +26282,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ForLoop
     FunctionInfo {
@@ -24843,6 +26302,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StringToken
     FunctionInfo {
@@ -24865,6 +26327,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QuotedString
     FunctionInfo {
@@ -24888,6 +26353,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Comment
     FunctionInfo {
@@ -24911,6 +26379,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NodeToken
     FunctionInfo {
@@ -24928,6 +26399,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TypeToken
     FunctionInfo {
@@ -24945,6 +26419,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IntBaseType
     FunctionInfo {
@@ -24967,6 +26444,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SizedIntType
     FunctionInfo {
@@ -24990,6 +26470,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SignedIntType
     FunctionInfo {
@@ -25014,6 +26497,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UnsignedIntType
     FunctionInfo {
@@ -25038,6 +26524,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FloatBaseType
     FunctionInfo {
@@ -25060,6 +26549,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FloatType
     FunctionInfo {
@@ -25083,6 +26575,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ComplexBaseType
     FunctionInfo {
@@ -25106,6 +26601,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ComplexType
     FunctionInfo {
@@ -25131,6 +26629,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Attribute
     FunctionInfo {
@@ -25183,6 +26684,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Variable
     FunctionInfo {
@@ -25205,6 +26709,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Pointer
     FunctionInfo {
@@ -25228,6 +26735,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Element
     FunctionInfo {
@@ -25245,6 +26755,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Declaration
     FunctionInfo {
@@ -25262,6 +26775,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // While
     FunctionInfo {
@@ -25279,6 +26795,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Scope
     FunctionInfo {
@@ -25296,6 +26815,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StreamToken
     FunctionInfo {
@@ -25313,6 +26835,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PrintToken
     FunctionInfo {
@@ -25330,6 +26855,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FunctionPrototype
     FunctionInfo {
@@ -25352,6 +26880,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FunctionDefinition
     FunctionInfo {
@@ -25375,6 +26906,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Return
     FunctionInfo {
@@ -25392,6 +26926,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FunctionCall
     FunctionInfo {
@@ -25449,6 +26986,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Raise
     FunctionInfo {
@@ -25466,6 +27006,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RuntimeErrorToken
     FunctionInfo {
@@ -25483,6 +27026,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CodegenList
     FunctionInfo {
@@ -25500,6 +27046,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CommaOperator
     FunctionInfo {
@@ -25552,6 +27101,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Label
     FunctionInfo {
@@ -25574,6 +27126,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CGoto
     FunctionInfo {
@@ -25591,6 +27146,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PreDecrement
     FunctionInfo {
@@ -25608,6 +27166,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PostDecrement
     FunctionInfo {
@@ -25625,6 +27186,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PreIncrement
     FunctionInfo {
@@ -25642,6 +27206,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PostIncrement
     FunctionInfo {
@@ -25659,6 +27226,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CStruct
     FunctionInfo {
@@ -25681,6 +27251,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CUnion
     FunctionInfo {
@@ -25704,6 +27277,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UsingAlias
     FunctionInfo {
@@ -25721,6 +27297,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Program
     FunctionInfo {
@@ -25738,6 +27317,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UseRename
     FunctionInfo {
@@ -25755,6 +27337,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UseModule
     FunctionInfo {
@@ -25772,6 +27357,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Module
     FunctionInfo {
@@ -25789,6 +27377,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Subroutine
     FunctionInfo {
@@ -25811,6 +27402,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SubroutineCall
     FunctionInfo {
@@ -25828,6 +27422,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Do
     FunctionInfo {
@@ -25845,6 +27442,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArrayConstructor
     FunctionInfo {
@@ -25862,6 +27462,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImpliedDoLoop
     FunctionInfo {
@@ -25879,6 +27482,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Extent
     FunctionInfo {
@@ -25896,6 +27502,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GoTo
     FunctionInfo {
@@ -25913,6 +27522,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FortranReturn
     FunctionInfo {
@@ -25930,6 +27542,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FFunction
     FunctionInfo {
@@ -25988,6 +27603,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // F95Function
     FunctionInfo {
@@ -26047,6 +27665,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Isign
     FunctionInfo {
@@ -26106,6 +27727,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Dsign
     FunctionInfo {
@@ -26165,6 +27789,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Cmplx
     FunctionInfo {
@@ -26224,6 +27851,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FKind
     FunctionInfo {
@@ -26283,6 +27913,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FMerge
     FunctionInfo {
@@ -26343,6 +27976,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FortranLiteral
     FunctionInfo {
@@ -26402,6 +28038,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LiteralSp
     FunctionInfo {
@@ -26462,6 +28101,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LiteralDp
     FunctionInfo {
@@ -26522,6 +28164,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FSum
     FunctionInfo {
@@ -26579,6 +28224,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FProduct
     FunctionInfo {
@@ -26636,6 +28284,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PyList
     FunctionInfo {
@@ -26658,6 +28309,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NumExprEvaluate
     FunctionInfo {
@@ -26675,6 +28329,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixSolve
     FunctionInfo {
@@ -26732,6 +28389,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Amin
     FunctionInfo {
@@ -26749,6 +28409,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Amax
     FunctionInfo {
@@ -26766,6 +28429,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AtomicExpr
     FunctionInfo {
@@ -26823,6 +28489,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Application
     FunctionInfo {
@@ -26875,6 +28544,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
     },
     // DefinedFunction
     FunctionInfo {
@@ -26933,6 +28605,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // NumberSymbol
     FunctionInfo {
@@ -26991,6 +28666,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MultiFactorial
     FunctionInfo {
@@ -27002,6 +28680,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Application,
             ClassId::DefinedFunction,
             ClassId::MultiFactorial,
+            ClassId::CombinatorialFunction,
             ClassId::FunctionBase,
         ],
         hooks: [
@@ -27050,6 +28729,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Carmichael
     FunctionInfo {
@@ -27109,6 +28791,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // BooleanFunction
     FunctionInfo {
@@ -27166,6 +28851,1002 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 0,
+    },
+    // BooleanAtom
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Basic, ClassId::BooleanBase, ClassId::BooleanAtom],
+        hooks: [
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "BooleanAtom",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "BooleanAtom",
+            "",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
+    },
+    // CombinatorialFunction
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::CombinatorialFunction,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "CombinatorialFunction",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // ExpBase
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::ExpBase,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "ExpBase",
+            "Application",
+            "Function",
+            "ExpBase",
+            "ExpBase",
+            "ExpBase",
+            "ExpBase",
+            "ExpBase",
+            "ExpBase",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr"), ("power_exp", "ExpBase")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: true,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // HyperbolicFunction
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::HyperbolicFunction,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: true,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // InverseHyperbolicFunction
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::InverseHyperbolicFunction,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // TrigonometricFunction
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::TrigonometricFunction,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "TrigonometricFunction")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: true,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // InverseTrigonometricFunction
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::InverseTrigonometricFunction,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // AiryBase
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::AiryBase,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "AiryBase",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "AiryBase",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "AiryBase")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // BesselBase
+    FunctionInfo {
+        nargs: Some(&[2]),
+        instance_nargs: Some(&[2]),
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::BesselBase,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "BesselBase",
+            "Function",
+            "Function",
+            "BesselBase",
+            "",
+            "Application",
+            "Function",
+            "BesselBase",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "BesselBase",
+            "BesselBase",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr"), ("func", "BesselBase")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
+    },
+    // SphericalBesselBase
+    FunctionInfo {
+        nargs: Some(&[2]),
+        instance_nargs: Some(&[2]),
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::BesselBase,
+            ClassId::SphericalBesselBase,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "BesselBase",
+            "Function",
+            "Function",
+            "SphericalBesselBase",
+            "",
+            "Application",
+            "Function",
+            "BesselBase",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "BesselBase",
+            "BesselBase",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr"), ("func", "SphericalBesselBase")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
+    },
+    // SphericalHankelBase
+    FunctionInfo {
+        nargs: Some(&[2]),
+        instance_nargs: Some(&[2]),
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::BesselBase,
+            ClassId::SphericalBesselBase,
+            ClassId::SphericalHankelBase,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "BesselBase",
+            "Function",
+            "Function",
+            "SphericalBesselBase",
+            "",
+            "Application",
+            "SphericalHankelBase",
+            "BesselBase",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "BesselBase",
+            "BesselBase",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[
+            ("besselj", "SphericalHankelBase"),
+            ("bessely", "SphericalHankelBase"),
+            ("jn", "SphericalHankelBase"),
+            ("yn", "SphericalHankelBase"),
+        ],
+        expand_hints: &[("complex", "Expr"), ("func", "SphericalHankelBase")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: true,
+        fdiff_index: 2,
+    },
+    // FresnelIntegral
+    FunctionInfo {
+        nargs: Some(&[1]),
+        instance_nargs: Some(&[1]),
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::FresnelIntegral,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "FresnelIntegral",
+            "Function",
+            "Function",
+            "FresnelIntegral",
+            "",
+            "Application",
+            "Function",
+            "FresnelIntegral",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FresnelIntegral",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: true,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
+    },
+    // HyperRep
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::HyperRep,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "HyperRep",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[("nonrep", "HyperRep"), ("nonrepsmall", "HyperRep")],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // TupleParametersBase
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::TupleParametersBase,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "TupleParametersBase",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // MathieuBase
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::MathieuBase,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "MathieuBase",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: true,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
+    },
+    // OrthogonalPolynomial
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Application,
+            ClassId::DefinedFunction,
+            ClassId::OrthogonalPolynomial,
+            ClassId::FunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "OrthogonalPolynomial",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Manifold
     FunctionInfo {
@@ -27183,6 +29864,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Patch
     FunctionInfo {
@@ -27200,6 +29884,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CoordSystem
     FunctionInfo {
@@ -27252,6 +29939,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CoordinateSymbol
     FunctionInfo {
@@ -27312,6 +30002,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiffgeomPoint
     FunctionInfo {
@@ -27329,6 +30022,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BaseScalarField
     FunctionInfo {
@@ -27381,6 +30077,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BaseVectorField
     FunctionInfo {
@@ -27433,6 +30132,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiffgeomCommutator
     FunctionInfo {
@@ -27489,6 +30191,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Differential
     FunctionInfo {
@@ -27541,6 +30246,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiffgeomTensorProduct
     FunctionInfo {
@@ -27597,6 +30305,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WedgeProduct
     FunctionInfo {
@@ -27654,6 +30365,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LieDerivative
     FunctionInfo {
@@ -27706,6 +30420,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BaseCovarDerivativeOp
     FunctionInfo {
@@ -27762,6 +30479,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CovarDerivativeOp
     FunctionInfo {
@@ -27818,6 +30538,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GeometryEntity
     FunctionInfo {
@@ -27870,6 +30593,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Curve
     FunctionInfo {
@@ -27892,6 +30618,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Ellipse
     FunctionInfo {
@@ -27949,6 +30678,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Circle
     FunctionInfo {
@@ -28007,6 +30739,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Line
     FunctionInfo {
@@ -28064,6 +30799,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Ray
     FunctionInfo {
@@ -28121,6 +30859,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Segment
     FunctionInfo {
@@ -28178,6 +30919,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Line2D
     FunctionInfo {
@@ -28236,6 +30980,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Ray2D
     FunctionInfo {
@@ -28294,6 +31041,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Segment2D
     FunctionInfo {
@@ -28352,6 +31102,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Line3D
     FunctionInfo {
@@ -28410,6 +31163,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Ray3D
     FunctionInfo {
@@ -28468,6 +31224,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Segment3D
     FunctionInfo {
@@ -28526,6 +31285,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Parabola
     FunctionInfo {
@@ -28583,6 +31345,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Plane
     FunctionInfo {
@@ -28635,6 +31400,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Point
     FunctionInfo {
@@ -28687,6 +31455,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Point2D
     FunctionInfo {
@@ -28744,6 +31515,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Point3D
     FunctionInfo {
@@ -28801,6 +31575,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Polygon
     FunctionInfo {
@@ -28858,6 +31635,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RegularPolygon
     FunctionInfo {
@@ -28916,6 +31696,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Triangle
     FunctionInfo {
@@ -28974,6 +31757,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HyperFunction
     FunctionInfo {
@@ -29026,6 +31812,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GFunction
     FunctionInfo {
@@ -29078,6 +31867,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Rf
     FunctionInfo {
@@ -29136,6 +31928,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // LaplaceTransform
     FunctionInfo {
@@ -29194,6 +31989,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // InverseLaplaceTransform
     FunctionInfo {
@@ -29252,6 +32050,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // MellinTransform
     FunctionInfo {
@@ -29310,6 +32111,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // InverseMellinTransform
     FunctionInfo {
@@ -29368,6 +32172,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FourierTransform
     FunctionInfo {
@@ -29426,6 +32233,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // InverseFourierTransform
     FunctionInfo {
@@ -29484,6 +32294,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // SineTransform
     FunctionInfo {
@@ -29542,6 +32355,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // InverseSineTransform
     FunctionInfo {
@@ -29600,6 +32416,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // CosineTransform
     FunctionInfo {
@@ -29658,6 +32477,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // InverseCosineTransform
     FunctionInfo {
@@ -29716,6 +32538,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // HankelTransform
     FunctionInfo {
@@ -29774,6 +32599,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // InverseHankelTransform
     FunctionInfo {
@@ -29832,6 +32660,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // NonElementaryIntegral
     FunctionInfo {
@@ -29889,6 +32720,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IndexedIntegral
     FunctionInfo {
@@ -29946,6 +32780,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CharacteristicCurveFunction
     FunctionInfo {
@@ -30004,6 +32841,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, Some(0)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FiberForceLengthActiveDeGroote2016
     FunctionInfo {
@@ -30063,6 +32903,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (13, Some(13)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FiberForceLengthPassiveDeGroote2016
     FunctionInfo {
@@ -30122,6 +32965,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FiberForceLengthPassiveInverseDeGroote2016
     FunctionInfo {
@@ -30181,6 +33027,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (3, Some(3)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FiberForceVelocityDeGroote2016
     FunctionInfo {
@@ -30240,6 +33089,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (5, Some(5)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // FiberForceVelocityInverseDeGroote2016
     FunctionInfo {
@@ -30299,6 +33151,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (5, Some(5)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // TendonForceLengthDeGroote2016
     FunctionInfo {
@@ -30358,6 +33213,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (5, Some(5)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // TendonForceLengthInverseDeGroote2016
     FunctionInfo {
@@ -30417,6 +33275,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (5, Some(5)),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // Feedback
     FunctionInfo {
@@ -30474,6 +33335,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LinearTimeInvariant
     FunctionInfo {
@@ -30526,6 +33390,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MIMOFeedback
     FunctionInfo {
@@ -30583,6 +33450,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MIMOLinearTimeInvariant
     FunctionInfo {
@@ -30639,6 +33509,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MIMOParallel
     FunctionInfo {
@@ -30696,6 +33569,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MIMOSeries
     FunctionInfo {
@@ -30753,6 +33629,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PIDController
     FunctionInfo {
@@ -30811,6 +33690,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Parallel
     FunctionInfo {
@@ -30868,6 +33750,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SISOLinearTimeInvariant
     FunctionInfo {
@@ -30924,6 +33809,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Series
     FunctionInfo {
@@ -30981,6 +33869,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StateSpace
     FunctionInfo {
@@ -31037,6 +33928,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TransferFunction
     FunctionInfo {
@@ -31094,6 +33988,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TransferFunctionMatrix
     FunctionInfo {
@@ -31151,6 +34048,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BeamParameter
     FunctionInfo {
@@ -31203,6 +34103,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Medium
     FunctionInfo {
@@ -31220,6 +34123,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MediumN
     FunctionInfo {
@@ -31237,6 +34143,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MediumPP
     FunctionInfo {
@@ -31254,6 +34163,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TWave
     FunctionInfo {
@@ -31311,6 +34223,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Pauli
     FunctionInfo {
@@ -31371,6 +34286,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AntiCommutator
     FunctionInfo {
@@ -31423,6 +34341,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BosonCoherentBra
     FunctionInfo {
@@ -31484,6 +34405,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BosonCoherentKet
     FunctionInfo {
@@ -31545,6 +34469,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BosonFockBra
     FunctionInfo {
@@ -31606,6 +34533,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BosonFockKet
     FunctionInfo {
@@ -31667,6 +34597,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BosonOp
     FunctionInfo {
@@ -31725,6 +34658,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PositionBra3D
     FunctionInfo {
@@ -31787,6 +34723,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PositionKet3D
     FunctionInfo {
@@ -31849,6 +34788,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PositionState3D
     FunctionInfo {
@@ -31908,6 +34850,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PxBra
     FunctionInfo {
@@ -31969,6 +34914,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PxKet
     FunctionInfo {
@@ -32030,6 +34978,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PxOp
     FunctionInfo {
@@ -32089,6 +35040,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // XBra
     FunctionInfo {
@@ -32150,6 +35104,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // XKet
     FunctionInfo {
@@ -32211,6 +35168,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // XOp
     FunctionInfo {
@@ -32270,6 +35230,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // YOp
     FunctionInfo {
@@ -32329,6 +35292,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ZOp
     FunctionInfo {
@@ -32388,6 +35354,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CG
     FunctionInfo {
@@ -32445,6 +35414,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CGWigner3j
     FunctionInfo {
@@ -32497,6 +35469,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Wigner6j
     FunctionInfo {
@@ -32549,6 +35524,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Wigner9j
     FunctionInfo {
@@ -32601,6 +35579,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Mx
     FunctionInfo {
@@ -32662,6 +35643,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Mz
     FunctionInfo {
@@ -32723,6 +35707,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Commutator
     FunctionInfo {
@@ -32775,6 +35762,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HBar
     FunctionInfo {
@@ -32834,6 +35824,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Dagger
     FunctionInfo {
@@ -32894,6 +35887,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (1, Some(1)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // QuantumDensity
     FunctionInfo {
@@ -32953,6 +35949,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FermionFockBra
     FunctionInfo {
@@ -33014,6 +36013,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FermionFockKet
     FunctionInfo {
@@ -33075,6 +36077,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FermionOp
     FunctionInfo {
@@ -33133,6 +36138,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CGate
     FunctionInfo {
@@ -33193,6 +36201,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CGateS
     FunctionInfo {
@@ -33254,6 +36265,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CNotGate
     FunctionInfo {
@@ -33317,6 +36331,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Gate
     FunctionInfo {
@@ -33376,6 +36393,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HadamardGate
     FunctionInfo {
@@ -33438,6 +36458,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IdentityGate
     FunctionInfo {
@@ -33499,6 +36522,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OneQubitGate
     FunctionInfo {
@@ -33559,6 +36585,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PhaseGate
     FunctionInfo {
@@ -33620,6 +36649,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SwapGate
     FunctionInfo {
@@ -33681,6 +36713,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TGate
     FunctionInfo {
@@ -33742,6 +36777,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TwoQubitGate
     FunctionInfo {
@@ -33802,6 +36840,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UGate
     FunctionInfo {
@@ -33862,6 +36903,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // XGate
     FunctionInfo {
@@ -33924,6 +36968,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // YGate
     FunctionInfo {
@@ -33986,6 +37033,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ZGate
     FunctionInfo {
@@ -34048,6 +37098,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OracleGate
     FunctionInfo {
@@ -34108,6 +37161,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OracleGateFunction
     FunctionInfo {
@@ -34164,6 +37220,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WGate
     FunctionInfo {
@@ -34224,6 +37283,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ComplexSpace
     FunctionInfo {
@@ -34276,6 +37338,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DirectSumHilbertSpace
     FunctionInfo {
@@ -34332,6 +37397,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockSpace
     FunctionInfo {
@@ -34384,6 +37452,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HilbertSpace
     FunctionInfo {
@@ -34436,6 +37507,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // L2
     FunctionInfo {
@@ -34453,6 +37527,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorPowerHilbertSpace
     FunctionInfo {
@@ -34509,6 +37586,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorProductHilbertSpace
     FunctionInfo {
@@ -34565,6 +37645,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GateIdentity
     FunctionInfo {
@@ -34617,6 +37700,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // InnerProduct
     FunctionInfo {
@@ -34669,6 +37755,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DifferentialOperator
     FunctionInfo {
@@ -34727,6 +37816,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HermitianOperator
     FunctionInfo {
@@ -34785,6 +37877,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IdentityOperator
     FunctionInfo {
@@ -34843,6 +37938,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Operator
     FunctionInfo {
@@ -34900,6 +37998,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OuterProduct
     FunctionInfo {
@@ -34958,6 +38059,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UnitaryOperator
     FunctionInfo {
@@ -35016,6 +38120,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaMinus
     FunctionInfo {
@@ -35075,6 +38182,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaOpBase
     FunctionInfo {
@@ -35133,6 +38243,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaPlus
     FunctionInfo {
@@ -35192,6 +38305,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaX
     FunctionInfo {
@@ -35251,6 +38367,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaY
     FunctionInfo {
@@ -35310,6 +38429,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaZ
     FunctionInfo {
@@ -35369,6 +38491,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaZBra
     FunctionInfo {
@@ -35430,6 +38555,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SigmaZKet
     FunctionInfo {
@@ -35491,6 +38619,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PIABBra
     FunctionInfo {
@@ -35552,6 +38683,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PIABHamiltonian
     FunctionInfo {
@@ -35611,6 +38745,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PIABKet
     FunctionInfo {
@@ -35672,6 +38809,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QExpr
     FunctionInfo {
@@ -35724,6 +38864,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Fourier
     FunctionInfo {
@@ -35784,6 +38927,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IQFT
     FunctionInfo {
@@ -35845,6 +38991,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QFT
     FunctionInfo {
@@ -35906,6 +39055,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RkGate
     FunctionInfo {
@@ -35967,6 +39119,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IntQubit
     FunctionInfo {
@@ -36031,6 +39186,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IntQubitBra
     FunctionInfo {
@@ -36095,6 +39253,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IntQubitState
     FunctionInfo {
@@ -36155,6 +39316,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Qubit
     FunctionInfo {
@@ -36217,6 +39381,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QubitBra
     FunctionInfo {
@@ -36279,6 +39446,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QubitState
     FunctionInfo {
@@ -36338,6 +39508,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Hamiltonian
     FunctionInfo {
@@ -36401,6 +39574,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LoweringOp
     FunctionInfo {
@@ -36460,6 +39636,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NumberOp
     FunctionInfo {
@@ -36519,6 +39698,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RaisingOp
     FunctionInfo {
@@ -36578,6 +39760,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SHOBra
     FunctionInfo {
@@ -36640,6 +39825,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SHOKet
     FunctionInfo {
@@ -36702,6 +39890,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SHOOp
     FunctionInfo {
@@ -36760,6 +39951,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SHOState
     FunctionInfo {
@@ -36819,6 +40013,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CMod
     FunctionInfo {
@@ -36879,6 +40076,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CoupledSpinState
     FunctionInfo {
@@ -36943,6 +40143,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // J2Op
     FunctionInfo {
@@ -37002,6 +40205,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JminusOp
     FunctionInfo {
@@ -37060,6 +40266,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JplusOp
     FunctionInfo {
@@ -37118,6 +40327,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JxBra
     FunctionInfo {
@@ -37184,6 +40396,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JxBraCoupled
     FunctionInfo {
@@ -37251,6 +40466,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JxKet
     FunctionInfo {
@@ -37317,6 +40535,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JxKetCoupled
     FunctionInfo {
@@ -37384,6 +40605,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JxOp
     FunctionInfo {
@@ -37443,6 +40667,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JyBra
     FunctionInfo {
@@ -37509,6 +40736,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JyBraCoupled
     FunctionInfo {
@@ -37576,6 +40806,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JyKet
     FunctionInfo {
@@ -37642,6 +40875,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JyKetCoupled
     FunctionInfo {
@@ -37709,6 +40945,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JyOp
     FunctionInfo {
@@ -37768,6 +41007,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JzBra
     FunctionInfo {
@@ -37834,6 +41076,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JzBraCoupled
     FunctionInfo {
@@ -37901,6 +41146,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JzKet
     FunctionInfo {
@@ -37967,6 +41215,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JzKetCoupled
     FunctionInfo {
@@ -38034,6 +41285,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JzOp
     FunctionInfo {
@@ -38093,6 +41347,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Rotation
     FunctionInfo {
@@ -38152,6 +41409,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SpinState
     FunctionInfo {
@@ -38215,6 +41475,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WignerD
     FunctionInfo {
@@ -38267,6 +41530,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Bra
     FunctionInfo {
@@ -38327,6 +41593,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BraBase
     FunctionInfo {
@@ -38385,6 +41654,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Ket
     FunctionInfo {
@@ -38445,6 +41717,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // KetBase
     FunctionInfo {
@@ -38503,6 +41778,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OrthogonalBra
     FunctionInfo {
@@ -38564,6 +41842,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OrthogonalKet
     FunctionInfo {
@@ -38625,6 +41906,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // OrthogonalState
     FunctionInfo {
@@ -38684,6 +41968,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // State
     FunctionInfo {
@@ -38742,6 +42029,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StateBase
     FunctionInfo {
@@ -38799,6 +42089,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TimeDepBra
     FunctionInfo {
@@ -38859,6 +42152,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TimeDepKet
     FunctionInfo {
@@ -38919,6 +42215,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TimeDepState
     FunctionInfo {
@@ -38977,6 +42276,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Wavefunction
     FunctionInfo {
@@ -39035,6 +42337,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // QuantumTensorProduct
     FunctionInfo {
@@ -39091,6 +42396,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Tr
     FunctionInfo {
@@ -39143,6 +42451,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AnnihilateBoson
     FunctionInfo {
@@ -39202,6 +42513,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AnnihilateFermion
     FunctionInfo {
@@ -39261,6 +42575,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Annihilator
     FunctionInfo {
@@ -39318,6 +42635,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AntiSymmetricTensor
     FunctionInfo {
@@ -39375,6 +42695,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BosonState
     FunctionInfo {
@@ -39432,6 +42755,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BosonicOperator
     FunctionInfo {
@@ -39489,6 +42815,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SqCommutator
     FunctionInfo {
@@ -39547,6 +42876,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (2, Some(2)),
+        eval_takes_ints: false,
+        fdiff_index: 1,
     },
     // CreateBoson
     FunctionInfo {
@@ -39606,6 +42938,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CreateFermion
     FunctionInfo {
@@ -39665,6 +43000,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Creator
     FunctionInfo {
@@ -39722,6 +43060,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SqDagger
     FunctionInfo {
@@ -39774,6 +43115,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FermionState
     FunctionInfo {
@@ -39831,6 +43175,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FermionicOperator
     FunctionInfo {
@@ -39888,6 +43235,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockState
     FunctionInfo {
@@ -39940,6 +43290,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockStateBosonBra
     FunctionInfo {
@@ -39999,6 +43352,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockStateBosonKet
     FunctionInfo {
@@ -40058,6 +43414,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockStateBra
     FunctionInfo {
@@ -40115,6 +43474,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockStateFermionBra
     FunctionInfo {
@@ -40174,6 +43536,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockStateFermionKet
     FunctionInfo {
@@ -40233,6 +43598,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FockStateKet
     FunctionInfo {
@@ -40290,6 +43658,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SqInnerProduct
     FunctionInfo {
@@ -40342,6 +43713,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NO
     FunctionInfo {
@@ -40394,6 +43768,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PermutationOperator
     FunctionInfo {
@@ -40450,6 +43827,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SqOperator
     FunctionInfo {
@@ -40502,6 +43882,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorSymbol
     FunctionInfo {
@@ -40554,6 +43937,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Dimension
     FunctionInfo {
@@ -40606,6 +43992,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DimensionSystem
     FunctionInfo {
@@ -40658,6 +44047,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Prefix
     FunctionInfo {
@@ -40710,6 +44102,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PhysicalConstant
     FunctionInfo {
@@ -40769,6 +44164,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Quantity
     FunctionInfo {
@@ -40827,6 +44225,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CoordinateSym
     FunctionInfo {
@@ -40887,6 +44288,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Wigner3j
     FunctionInfo {
@@ -40945,6 +44349,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // GroebnerBasis
     FunctionInfo {
@@ -40997,6 +44404,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ComplexRootOf
     FunctionInfo {
@@ -41049,6 +44459,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RootSum
     FunctionInfo {
@@ -41067,6 +44480,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AlgebraicNumber
     FunctionInfo {
@@ -41119,6 +44535,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: true,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FunctionBase
     FunctionInfo {
@@ -41176,6 +44595,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: true,
+        fdiff_index: 1,
     },
     // CompoundPSpace
     FunctionInfo {
@@ -41228,6 +44650,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CompoundDistribution
     FunctionInfo {
@@ -41284,6 +44709,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingleContinuousDomain
     FunctionInfo {
@@ -41342,6 +44770,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ProductContinuousDomain
     FunctionInfo {
@@ -41400,6 +44831,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ConditionalContinuousDomain
     FunctionInfo {
@@ -41458,6 +44892,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ContinuousPSpace
     FunctionInfo {
@@ -41475,6 +44912,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingleContinuousPSpace
     FunctionInfo {
@@ -41532,6 +44972,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ContinuousDistributionHandmade
     FunctionInfo {
@@ -41588,6 +45031,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ArcsinDistribution
     FunctionInfo {
@@ -41644,6 +45090,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BeniniDistribution
     FunctionInfo {
@@ -41700,6 +45149,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BetaDistribution
     FunctionInfo {
@@ -41756,6 +45208,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BetaNoncentralDistribution
     FunctionInfo {
@@ -41812,6 +45267,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BetaPrimeDistribution
     FunctionInfo {
@@ -41868,6 +45326,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BoundedParetoDistribution
     FunctionInfo {
@@ -41924,6 +45385,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CauchyDistribution
     FunctionInfo {
@@ -41980,6 +45444,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ChiDistribution
     FunctionInfo {
@@ -42036,6 +45503,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ChiNoncentralDistribution
     FunctionInfo {
@@ -42092,6 +45562,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ChiSquaredDistribution
     FunctionInfo {
@@ -42148,6 +45621,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DagumDistribution
     FunctionInfo {
@@ -42204,6 +45680,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DavisDistribution
     FunctionInfo {
@@ -42260,6 +45739,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExGaussianDistribution
     FunctionInfo {
@@ -42316,6 +45798,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExponentialDistribution
     FunctionInfo {
@@ -42372,6 +45857,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExponentialPowerDistribution
     FunctionInfo {
@@ -42428,6 +45916,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FDistributionDistribution
     FunctionInfo {
@@ -42484,6 +45975,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FisherZDistribution
     FunctionInfo {
@@ -42540,6 +46034,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FrechetDistribution
     FunctionInfo {
@@ -42596,6 +46093,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GammaDistribution
     FunctionInfo {
@@ -42652,6 +46152,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GammaInverseDistribution
     FunctionInfo {
@@ -42708,6 +46211,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GumbelDistribution
     FunctionInfo {
@@ -42764,6 +46270,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GompertzDistribution
     FunctionInfo {
@@ -42820,6 +46329,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // KumaraswamyDistribution
     FunctionInfo {
@@ -42876,6 +46388,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LaplaceDistribution
     FunctionInfo {
@@ -42932,6 +46447,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LevyDistribution
     FunctionInfo {
@@ -42988,6 +46506,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LogCauchyDistribution
     FunctionInfo {
@@ -43044,6 +46565,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LogisticDistribution
     FunctionInfo {
@@ -43100,6 +46624,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LogLogisticDistribution
     FunctionInfo {
@@ -43156,6 +46683,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LogitNormalDistribution
     FunctionInfo {
@@ -43212,6 +46742,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LogNormalDistribution
     FunctionInfo {
@@ -43268,6 +46801,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LomaxDistribution
     FunctionInfo {
@@ -43324,6 +46860,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MaxwellDistribution
     FunctionInfo {
@@ -43380,6 +46919,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MoyalDistribution
     FunctionInfo {
@@ -43436,6 +46978,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NakagamiDistribution
     FunctionInfo {
@@ -43492,6 +47037,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NormalDistribution
     FunctionInfo {
@@ -43548,6 +47096,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GaussianInverseDistribution
     FunctionInfo {
@@ -43604,6 +47155,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ParetoDistribution
     FunctionInfo {
@@ -43660,6 +47214,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PowerFunctionDistribution
     FunctionInfo {
@@ -43716,6 +47273,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QuadraticUDistribution
     FunctionInfo {
@@ -43772,6 +47332,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RaisedCosineDistribution
     FunctionInfo {
@@ -43828,6 +47391,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RayleighDistribution
     FunctionInfo {
@@ -43884,6 +47450,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ReciprocalDistribution
     FunctionInfo {
@@ -43940,6 +47509,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ShiftedGompertzDistribution
     FunctionInfo {
@@ -43996,6 +47568,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StudentTDistribution
     FunctionInfo {
@@ -44052,6 +47627,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TrapezoidalDistribution
     FunctionInfo {
@@ -44108,6 +47686,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TriangularDistribution
     FunctionInfo {
@@ -44164,6 +47745,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UniformDistribution
     FunctionInfo {
@@ -44220,6 +47804,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // UniformSumDistribution
     FunctionInfo {
@@ -44276,6 +47863,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // VonMisesDistribution
     FunctionInfo {
@@ -44332,6 +47922,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WeibullDistribution
     FunctionInfo {
@@ -44388,6 +47981,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WignerSemicircleDistribution
     FunctionInfo {
@@ -44444,6 +48040,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingleDiscreteDomain
     FunctionInfo {
@@ -44502,6 +48101,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ConditionalDiscreteDomain
     FunctionInfo {
@@ -44560,6 +48162,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiscretePSpace
     FunctionInfo {
@@ -44577,6 +48182,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ProductDiscreteDomain
     FunctionInfo {
@@ -44635,6 +48243,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingleDiscretePSpace
     FunctionInfo {
@@ -44692,6 +48303,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiscreteDistributionHandmade
     FunctionInfo {
@@ -44748,6 +48362,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FlorySchulzDistribution
     FunctionInfo {
@@ -44804,6 +48421,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GeometricDistribution
     FunctionInfo {
@@ -44860,6 +48480,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HermiteDistribution
     FunctionInfo {
@@ -44916,6 +48539,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // LogarithmicDistribution
     FunctionInfo {
@@ -44972,6 +48598,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NegativeBinomialDistribution
     FunctionInfo {
@@ -45028,6 +48657,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PoissonDistribution
     FunctionInfo {
@@ -45084,6 +48716,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SkellamDistribution
     FunctionInfo {
@@ -45140,6 +48775,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // YuleSimonDistribution
     FunctionInfo {
@@ -45196,6 +48834,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ZetaDistribution
     FunctionInfo {
@@ -45252,6 +48893,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingleFiniteDomain
     FunctionInfo {
@@ -45309,6 +48953,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ProductFiniteDomain
     FunctionInfo {
@@ -45367,6 +49014,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ConditionalFiniteDomain
     FunctionInfo {
@@ -45427,6 +49077,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FinitePSpace
     FunctionInfo {
@@ -45479,6 +49132,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingleFinitePSpace
     FunctionInfo {
@@ -45536,6 +49192,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ProductFinitePSpace
     FunctionInfo {
@@ -45595,6 +49254,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FiniteDistributionHandmade
     FunctionInfo {
@@ -45651,6 +49313,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiscreteUniformDistribution
     FunctionInfo {
@@ -45707,6 +49372,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DieDistribution
     FunctionInfo {
@@ -45763,6 +49431,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BernoulliDistribution
     FunctionInfo {
@@ -45819,6 +49490,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BinomialDistribution
     FunctionInfo {
@@ -45875,6 +49549,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BetaBinomialDistribution
     FunctionInfo {
@@ -45931,6 +49608,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // HypergeometricDistribution
     FunctionInfo {
@@ -45987,6 +49667,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RademacherDistribution
     FunctionInfo {
@@ -46043,6 +49726,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IdealSolitonDistribution
     FunctionInfo {
@@ -46099,6 +49785,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RobustSolitonDistribution
     FunctionInfo {
@@ -46155,6 +49844,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JointPSpace
     FunctionInfo {
@@ -46212,6 +49904,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JointDistribution
     FunctionInfo {
@@ -46268,6 +49963,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JointRandomSymbol
     FunctionInfo {
@@ -46325,6 +50023,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MarginalDistribution
     FunctionInfo {
@@ -46381,6 +50082,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // JointDistributionHandmade
     FunctionInfo {
@@ -46438,6 +50142,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MultivariateNormalDistribution
     FunctionInfo {
@@ -46495,6 +50202,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MultivariateLaplaceDistribution
     FunctionInfo {
@@ -46552,6 +50262,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MultivariateTDistribution
     FunctionInfo {
@@ -46609,6 +50322,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NormalGammaDistribution
     FunctionInfo {
@@ -46666,6 +50382,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MultivariateBetaDistribution
     FunctionInfo {
@@ -46723,6 +50442,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MultivariateEwensDistribution
     FunctionInfo {
@@ -46780,6 +50502,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GeneralizedMultivariateLogGammaDistribution
     FunctionInfo {
@@ -46837,6 +50562,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MultinomialDistribution
     FunctionInfo {
@@ -46894,6 +50622,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // NegativeMultinomialDistribution
     FunctionInfo {
@@ -46951,6 +50682,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixPSpace
     FunctionInfo {
@@ -47003,6 +50737,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixGammaDistribution
     FunctionInfo {
@@ -47060,6 +50797,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WishartDistribution
     FunctionInfo {
@@ -47117,6 +50857,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixNormalDistribution
     FunctionInfo {
@@ -47174,6 +50917,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixStudentTDistribution
     FunctionInfo {
@@ -47231,6 +50977,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RandomMatrixPSpace
     FunctionInfo {
@@ -47283,6 +51032,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GaussianEnsembleModel
     FunctionInfo {
@@ -47339,6 +51091,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GaussianUnitaryEnsembleModel
     FunctionInfo {
@@ -47396,6 +51151,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GaussianOrthogonalEnsembleModel
     FunctionInfo {
@@ -47453,6 +51211,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GaussianSymplecticEnsembleModel
     FunctionInfo {
@@ -47510,6 +51271,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CircularEnsembleModel
     FunctionInfo {
@@ -47566,6 +51330,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CircularUnitaryEnsembleModel
     FunctionInfo {
@@ -47623,6 +51390,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CircularOrthogonalEnsembleModel
     FunctionInfo {
@@ -47680,6 +51450,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CircularSymplecticEnsembleModel
     FunctionInfo {
@@ -47737,6 +51510,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RandomDomain
     FunctionInfo {
@@ -47789,6 +51565,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SingleDomain
     FunctionInfo {
@@ -47841,6 +51620,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixDomain
     FunctionInfo {
@@ -47893,6 +51675,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PSpace
     FunctionInfo {
@@ -47910,6 +51695,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RandomSymbol
     FunctionInfo {
@@ -47962,6 +51750,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RandomIndexedSymbol
     FunctionInfo {
@@ -48019,6 +51810,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RandomMatrixSymbol
     FunctionInfo {
@@ -48077,6 +51871,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ProductPSpace
     FunctionInfo {
@@ -48094,6 +51891,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // IndependentProductPSpace
     FunctionInfo {
@@ -48151,6 +51951,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ProductDomain
     FunctionInfo {
@@ -48207,6 +52010,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Density
     FunctionInfo {
@@ -48224,6 +52030,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Distribution
     FunctionInfo {
@@ -48241,6 +52050,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StochasticPSpace
     FunctionInfo {
@@ -48298,6 +52110,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TransitionMatrixOf
     FunctionInfo {
@@ -48354,6 +52169,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GeneratorMatrixOf
     FunctionInfo {
@@ -48411,6 +52229,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StochasticStateSpaceOf
     FunctionInfo {
@@ -48467,6 +52288,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiscreteMarkovChain
     FunctionInfo {
@@ -48525,6 +52349,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ContinuousMarkovChain
     FunctionInfo {
@@ -48583,6 +52410,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BernoulliProcess
     FunctionInfo {
@@ -48640,6 +52470,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PoissonProcess
     FunctionInfo {
@@ -48698,6 +52531,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WienerProcess
     FunctionInfo {
@@ -48756,6 +52592,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // GammaProcess
     FunctionInfo {
@@ -48814,6 +52653,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ExpectationMatrix
     FunctionInfo {
@@ -48875,6 +52717,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // VarianceMatrix
     FunctionInfo {
@@ -48937,6 +52782,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CrossCovarianceMatrix
     FunctionInfo {
@@ -48999,6 +52847,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Probability
     FunctionInfo {
@@ -49051,6 +52902,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Expectation
     FunctionInfo {
@@ -49107,6 +52961,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Variance
     FunctionInfo {
@@ -49164,6 +53021,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Covariance
     FunctionInfo {
@@ -49221,6 +53081,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Moment
     FunctionInfo {
@@ -49277,6 +53140,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CentralMoment
     FunctionInfo {
@@ -49333,6 +53199,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ConditionalDomain
     FunctionInfo {
@@ -49389,6 +53258,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ContinuousDomain
     FunctionInfo {
@@ -49445,6 +53317,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiscreteDomain
     FunctionInfo {
@@ -49501,6 +53376,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // FiniteDomain
     FunctionInfo {
@@ -49553,6 +53431,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MatrixDistribution
     FunctionInfo {
@@ -49609,6 +53490,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // RandomMatrixEnsembleModel
     FunctionInfo {
@@ -49661,6 +53545,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // StochasticProcess
     FunctionInfo {
@@ -49713,6 +53600,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DiscreteTimeStochasticProcess
     FunctionInfo {
@@ -49769,6 +53659,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ContinuousTimeStochasticProcess
     FunctionInfo {
@@ -49825,6 +53718,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // MarkovProcess
     FunctionInfo {
@@ -49881,6 +53777,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CountingProcess
     FunctionInfo {
@@ -49938,6 +53837,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorIndexType
     FunctionInfo {
@@ -49990,6 +53892,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorIndex
     FunctionInfo {
@@ -50042,6 +53947,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WildTensorIndex
     FunctionInfo {
@@ -50098,6 +54006,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorSymmetry
     FunctionInfo {
@@ -50150,6 +54061,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorHead
     FunctionInfo {
@@ -50202,6 +54116,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WildTensorHead
     FunctionInfo {
@@ -50254,6 +54171,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Tensor
     FunctionInfo {
@@ -50306,6 +54226,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WildTensor
     FunctionInfo {
@@ -50363,6 +54286,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensMul
     FunctionInfo {
@@ -50381,6 +54307,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensAdd
     FunctionInfo {
@@ -50398,6 +54327,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // TensorElement
     FunctionInfo {
@@ -50450,6 +54382,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // WildTensExpr
     FunctionInfo {
@@ -50502,6 +54437,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // PartialDerivative
     FunctionInfo {
@@ -50558,6 +54496,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // CoordSys3D
     FunctionInfo {
@@ -50610,6 +54551,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: true,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Del
     FunctionInfo {
@@ -50627,6 +54571,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BaseDyadic
     FunctionInfo {
@@ -50685,6 +54632,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DyadicMul
     FunctionInfo {
@@ -50742,6 +54692,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DyadicAdd
     FunctionInfo {
@@ -50799,6 +54752,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // DyadicZero
     FunctionInfo {
@@ -50851,6 +54807,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ImplicitRegion
     FunctionInfo {
@@ -50903,6 +54862,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ParametricIntegral
     FunctionInfo {
@@ -50955,6 +54917,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Gradient
     FunctionInfo {
@@ -51007,6 +54972,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Divergence
     FunctionInfo {
@@ -51059,6 +55027,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Curl
     FunctionInfo {
@@ -51111,6 +55082,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Laplacian
     FunctionInfo {
@@ -51163,6 +55137,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // AxisOrienter
     FunctionInfo {
@@ -51215,6 +55192,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BodyOrienter
     FunctionInfo {
@@ -51267,6 +55247,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // SpaceOrienter
     FunctionInfo {
@@ -51319,6 +55302,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // QuaternionOrienter
     FunctionInfo {
@@ -51371,6 +55357,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // ParametricRegion
     FunctionInfo {
@@ -51423,6 +55412,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // VectorPoint
     FunctionInfo {
@@ -51440,6 +55432,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BaseScalar
     FunctionInfo {
@@ -51498,6 +55493,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // BaseVector
     FunctionInfo {
@@ -51556,6 +55554,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // VectorAdd
     FunctionInfo {
@@ -51613,6 +55614,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // VectorMul
     FunctionInfo {
@@ -51670,6 +55674,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // VectorZero
     FunctionInfo {
@@ -51722,6 +55729,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Cross
     FunctionInfo {
@@ -51774,6 +55784,9 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
     // Dot
     FunctionInfo {
@@ -51826,5 +55839,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         in_evalf_table: false,
         iterable: false,
         unbranched: false,
+        eval_args: (0, None),
+        eval_takes_ints: false,
+        fdiff_index: 0,
     },
 ];

@@ -65,15 +65,17 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "invert" if !e.is_Number() => {
             let g = args.pos.first().cloned();
-            let Some(g) = g.filter(|_| args.pos.len() == 1 && args.kw.is_empty()) else {
-                not_ported("invert with generators");
+            let Some(g) = g else {
+                type_error("invert() missing 1 required positional argument: 'g'");
             };
-            let g = sympify_expr(&g);
             // if self.is_number and getattr(g, 'is_number', True)
-            if !e.is_number() || !g.is_number() {
-                not_ported("invert of polynomials");
+            let number = !matches!(&g, Obj::Expr(g) if !g.is_number());
+            if !e.is_number() || !number {
+                args.pos.insert(0, expr(e.clone()));
+                let invert = dispatch::object("sympy.polys.polytools.invert", false);
+                return Ok(dispatch::call(&invert, args.pos, args.kw));
             }
-            super::routes_numbers::mod_inverse(e, &g)
+            super::routes_numbers::mod_inverse(e, &sympify_expr(&g))
         }
         "from_real" if matches!(e.cls(), C::CartesianComplexRegion | C::PolarComplexRegion) => {
             let [sets] = args.bind(["sets"], 1);
@@ -142,7 +144,7 @@ pub(super) fn class_method(cls: C, name: &str, mut args: Args) -> Result<Obj, Ar
                 parts(c, nc, o)
             }
         }
-        _ => return Err(args),
+        _ => return super::core::classmethods::call(cls, name, args),
     })
 }
 

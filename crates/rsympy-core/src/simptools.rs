@@ -8,6 +8,7 @@ use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::generated::{ClassId as C, Tag};
+use crate::generated_function::FUNCTION_INFO;
 use crate::ops;
 use crate::py::PyDict;
 pub use crate::radsimp::{collect, collect_dict};
@@ -73,7 +74,7 @@ fn count(expr: &Expr) -> Ops {
         for i in expr.args().iter().flat_map(|kv| kv.args()) {
             out.extend(count(i));
         }
-    } else if matches!(expr.cls(), C::Tuple | C::FiniteSet | C::EmptySet) {
+    } else if matches!(expr.cls(), C::Tuple | C::ExprCondPair | C::FiniteSet | C::EmptySet) {
         // iterable(expr)
         for i in expr.args() {
             out.extend(count(i));
@@ -85,6 +86,16 @@ fn count(expr: &Expr) -> Ops {
         }
     } else if matches!(expr.cls(), C::Union | C::Intersection | C::Complement) {
         not_ported(format!("count_ops of a {}", expr.class_name()));
+    } else if expr.is_a(Tag::Set)
+        && FUNCTION_INFO[expr.cls() as usize].iterable
+        && crate::sets::is_iterable(expr) == Some(true)
+    {
+        if crate::sets::is_finite_set(expr) != Some(true) {
+            not_ported("count_ops of a set without an end");
+        }
+        for i in crate::sets::iter::iter(expr) {
+            out.extend(count(&i));
+        }
     } else if expr.is_Relational() || expr.is_a(Tag::BooleanFunction) {
         for arg in expr.args() {
             out.extend(count(arg));

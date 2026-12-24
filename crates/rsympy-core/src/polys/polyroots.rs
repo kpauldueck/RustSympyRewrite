@@ -154,7 +154,7 @@ fn sqrt_of_factors(d: &Expr) -> Expr {
 }
 
 /// `expand_2arg(e)`.
-fn expand_2arg(e: &Expr) -> Expr {
+pub(crate) fn expand_2arg(e: &Expr) -> Expr {
     let f = |e: &Expr| {
         if e.is_Mul() {
             let (c, r) = e.as_coeff_Mul(false);
