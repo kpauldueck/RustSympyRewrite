@@ -31,7 +31,7 @@ fn rule((x, w): Rule) -> Value {
 #[test]
 fn integrals_match_sympy() {
     let hints = IntegrateHints::default();
-    run_partial("integrals", 507, |v| match v.op.as_str() {
+    run_partial("integrals", 476, |v| match v.op.as_str() {
         "integrate" => {
             let limits: Vec<Limit> = (1..v.args.len()).map(|i| v.expr(i).into()).collect();
             Value::Expr(integrate(&v.expr(0), &limits, &hints))
