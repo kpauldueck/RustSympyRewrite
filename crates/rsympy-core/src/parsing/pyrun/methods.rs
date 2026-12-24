@@ -627,6 +627,10 @@ fn hash(o: &Obj) -> Obj {
         Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Matrix(_) => {
             type_error(format!("unhashable type: '{}'", type_name(o)))
         }
+        // (a class with its own `__eq__` and no `__hash__`)
+        o if !crate::parsing::members::hashable(o) => {
+            type_error(format!("unhashable type: '{}'", type_name(o)))
+        }
         o => {
             let mut hasher = std::hash::DefaultHasher::new();
             let settings = ReprSettings {
@@ -953,7 +957,7 @@ pub(super) fn put(d: &RefCell<Vec<(Obj, Obj)>>, k: &Obj, v: Obj) {
 }
 
 /// `o[index] = v`.
-pub(super) fn set_item(o: &Obj, index: &Obj, v: Obj) {
+pub(in crate::parsing) fn set_item(o: &Obj, index: &Obj, v: Obj) {
     match o {
         Obj::List(_) if matches!(index, Obj::Slice(_)) => {
             not_ported("assignment to a slice of a list")
@@ -987,6 +991,7 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
                 None => raise(ErrorKind::KeyError, format!("{index:?}")),
             }
         }
+        Obj::Py(o) => o.delete_item(index),
         Obj::Entry(_) if crate::parsing::objects::involved(o) => {
             dispatch::method(o, "__delitem__", vec![index.clone()], vec![]);
         }

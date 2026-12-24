@@ -50,13 +50,21 @@ thread_local! {
 }
 
 thread_local! {
+    /// What the class body has for the name of the method that is decorated.
+    static SO_FAR: RefCell<Option<Obj>> = const { RefCell::new(None) };
     /// What Python code added to these functions of SymPy: the name, the
     /// types and the function.
     static CASES: RefCell<Vec<(String, Obj, Obj)>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Says what the class body whose method is decorated now has for its name.
+pub(super) fn found_in_body(o: Option<Obj>) {
+    SO_FAR.set(o);
+}
+
 /// Forgets what [`own_case`] knows.
 pub(super) fn reset() {
+    SO_FAR.take();
     CASES.take();
 }
 
@@ -457,11 +465,22 @@ pub(super) fn decorate(n: &Native, f: Obj) -> Obj {
             let Obj::Lambda(function) = &f else {
                 not_ported("dispatching this object")
             };
-            if function.parameters().iter().any(|p| p == "self") {
-                // (it looks into the class body for the method so far)
-                not_ported("dispatch() of a method");
-            }
             let name = Obj::str(&function.name);
+            if function.parameters().iter().any(|p| p == "self") {
+                let d = SO_FAR.take().unwrap_or_else(|| {
+                    let args = Args::new(vec![name], vec![]);
+                    call(METHOD_DISPATCHER, &args).expect("a class of this module")
+                });
+                if dispatcher(&d).is_none() {
+                    raise(
+                        ErrorKind::AttributeError,
+                        format!("'{}' object has no attribute 'add'", eval::type_name(&d)),
+                    );
+                }
+                let on = vec![("on_ambiguity".into(), callback.clone())];
+                dispatch::method(&d, "add", vec![types.clone(), f.clone()], on);
+                return d;
+            }
             let kept = |v: &(Obj, Obj)| eval::py_eq(&v.0, &name).then(|| v.1.clone());
             let kept = namespace.borrow().iter().find_map(kept);
             let d = kept.unwrap_or_else(|| {

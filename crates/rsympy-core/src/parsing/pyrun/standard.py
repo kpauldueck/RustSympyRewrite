@@ -467,3 +467,64 @@ def _enum__repr__(self):
 
 def _enum__str__(self):
     return '%s.%s' % (self.__class__.__name__, self.name)
+
+
+# bisect
+def bisect_right(a, x, lo=0, hi=None, *, key=None):
+    if lo < 0:
+        raise ValueError("lo must be non-negative")
+    if hi is None:
+        hi = len(a)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if x < (a[mid] if key is None else key(a[mid])):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def bisect_left(a, x, lo=0, hi=None, *, key=None):
+    if lo < 0:
+        raise ValueError("lo must be non-negative")
+    if hi is None:
+        hi = len(a)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if (a[mid] if key is None else key(a[mid])) < x:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+
+def insort_right(a, x, lo=0, hi=None, *, key=None):
+    a.insert(bisect_right(a, x if key is None else key(x), lo, hi, key=key), x)
+
+
+def insort_left(a, x, lo=0, hi=None, *, key=None):
+    a.insert(bisect_left(a, x if key is None else key(x), lo, hi, key=key), x)
+
+
+# pytest, for numbers and sequences of them
+class approx:
+    def __init__(self, expected):
+        self.expected = expected
+
+    def _near(self, a, b):
+        return a == b or abs(a - b) <= max(1e-6*abs(b), 1e-12)
+
+    def __eq__(self, actual):
+        if isinstance(self.expected, (list, tuple)) or hasattr(self.expected, "__len__"):
+            return len(actual) == len(self.expected) and all(
+                [self._near(a, b) for a, b in zip(actual, self.expected)])
+        return self._near(actual, self.expected)
+
+
+def importorskip(modname, minversion=None, reason=None):
+    from sympy.testing.pytest import Skipped
+    from sympy.external import import_module
+    module = import_module(modname)
+    if module is None:
+        raise Skipped("could not import %r" % modname)
+    return module

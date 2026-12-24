@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::parsing::core::pickle;
 use crate::parsing::dispatch;
@@ -16,6 +16,40 @@ use crate::parsing::utilities::textwrap;
 use super::glue;
 use super::items;
 use super::methods::int;
+
+/// `inspect.signature` of the functions that `print_function` made.
+const SIGNATURE: &str = "
+class Parameter:
+    def __init__(self, name, **default):
+        self.name = name
+        if default:
+            self.default = default['default']
+
+class Signature:
+    def __init__(self, parameters):
+        self.parameters = {p.name: p for p in parameters}
+
+def of_printer(settings):
+    return Signature([Parameter('expr')] + [Parameter(k, default=v) for k, v in settings.items()])
+";
+
+/// `preview(expr, viewer='BytesIO', outputbuffer=f)` without the program
+/// `latex`, which SymPy needs for it.
+fn preview(args: Args) -> Result<Obj, Args> {
+    let given = |name: &str| args.kw.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+    let simple = args.pos.len() == 1
+        && args.kw.len() == 3
+        && matches!(given("output"), Some(Obj::Str(_)))
+        && matches!(given("viewer"), Some(Obj::Str(s)) if &**s == "BytesIO")
+        && given("outputbuffer").is_some_and(|o| !matches!(o, Obj::None));
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    if !simple || std::env::split_paths(&path).any(|d| d.join("latex").exists()) {
+        return Err(args);
+    }
+    // (it makes the text first)
+    dispatch::call(&dispatch::object("sympy.latex", false), args.pos, vec![]);
+    raise(ErrorKind::RuntimeError, "latex program is not installed")
+}
 
 const FUNCTOOLS: &str = "
 from functools import update_wrapper
@@ -284,6 +318,8 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "random" if name == "Random" => STANDARD,
         "io" | "_io" if name == "BytesIO" => STANDARD,
         "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
+        "bisect" | "_bisect" => STANDARD,
+        "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
         "textwrap" if matches!(name, "wrap" | "fill" | "indent") => STANDARD,
         "sympy.core.power" if name == "power" => OBJECTS,
         "sympy.core.add" if name == "add" => OBJECTS,
@@ -292,6 +328,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.core.decorators" if name == "_sympifyit" => OBJECTS,
         "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
         "sympy.utilities.memoization" => OBJECTS,
+        "sympy.utilities.decorator" if name == "deprecated" => OBJECTS,
         _ => return None,
     };
     let there = |kind| {
@@ -440,7 +477,7 @@ def xthreaded(func):
 ";
 
 /// `copy.copy(o)` or `copy.deepcopy(o)`.
-fn copy(o: &Obj, deep: bool) -> Obj {
+pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
     let part = |o: &Obj| if deep { copy(o, deep) } else { o.clone() };
     match o {
         Obj::List(l) => Obj::list(l.borrow().iter().map(part).collect()),
@@ -462,7 +499,14 @@ fn copy(o: &Obj, deep: bool) -> Obj {
         | Obj::None
         | Obj::FrozenSet(_)
         | Obj::Entry(_)
+        | Obj::Domain(_)
+        | Obj::Order(_)
         | Obj::Lambda(_) => o.clone(),
+        Obj::Elem(e) => Obj::Elem(Rc::new((**e).clone())),
+        Obj::Dmp(p) => Obj::Dmp(Rc::new((**p).clone())),
+        Obj::Py(p) if p.class() == crate::parsing::domainmatrix::DOMAIN_MATRIX => {
+            dispatch::method(o, "copy", vec![], vec![])
+        }
         o if crate::parsing::matobj::is_matrix(o) => dispatch::method(o, "copy", vec![], vec![]),
         o => pickle::copied(o, &part),
     }
@@ -504,6 +548,18 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let f = glue::defined(FUNCTOOLS, &target["functools.".len()..]);
             eval::call(&f, args.pos, args.kw)
         }
+        "inspect.signature" => match args.pos.as_slice() {
+            [Obj::Entry(e)] if matches!(e.target, "sympy.latex" | "sympy.printing.latex.latex") => {
+                let settings = crate::parsing::printers::latex_defaults();
+                eval::call(
+                    &glue::defined(SIGNATURE, "of_printer"),
+                    vec![settings],
+                    vec![],
+                )
+            }
+            _ => return Err(args),
+        },
+        "sympy.printing.preview.preview" => return preview(args),
         "functools.update_wrapper" => {
             let [wrapper, wrapped] = args.bind(["wrapper", "wrapped"], 2);
             let wrapper = wrapper.expect("required");

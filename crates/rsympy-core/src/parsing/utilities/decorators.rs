@@ -168,7 +168,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Run(p) if let Some(c) = p.class() => Obj::Bool(c.own("__new__").is_some()),
             _ => crate::error::not_ported("deprecated for a class of SymPy"),
         },
-        "exceptions.sympy_deprecation_warning" => Obj::None,
         "timeutils.timed" => {
             let [func, _, limit] = args.bind(["func", "setup", "limit"], 1);
             let func = func.expect("required");

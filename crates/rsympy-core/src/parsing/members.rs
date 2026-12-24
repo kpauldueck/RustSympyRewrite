@@ -72,9 +72,25 @@ pub(super) fn is_matrix_method(path: &str, name: &str) -> bool {
         && row(path).is_some_and(|r| matches!(lookup(r, name), Some(Found::Plain | Found::Method)))
 }
 
+/// Whether the class of the object, if it is known, has a `__hash__`.
+pub(super) fn hashable(o: &Obj) -> bool {
+    let class = match o {
+        Obj::Py(p) => Some(p.class().to_string()),
+        o => path_of(o),
+    };
+    let class = class.as_deref().filter(|c| is_known(c));
+    class.is_none_or(|c| is_function(c, "__hash__"))
+}
+
 /// Whether the table has the class.
 pub(super) fn is_known(path: &str) -> bool {
     row(path).is_some()
+}
+
+/// How many classes are in the MRO of a class of SymPy, itself and `object`
+/// included.
+pub(super) fn mro_length(path: &str) -> Option<usize> {
+    row(path).map(|r| r.2.len() + 1)
 }
 
 /// The class in the MRO of `path` that defines `name`.
@@ -301,7 +317,9 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
     let class = |path| Some(dispatch::object(path, true));
     match (own, name) {
         ("sympy.core.basic.Basic", "__sympy__") => Some(Obj::Bool(true)),
-        ("sympy.core.basic.Basic", "is_comparable") => Some(Obj::Bool(false)),
+        ("sympy.core.basic.Basic", "is_comparable") => {
+            Some(Obj::Bool(e.is_a(Tag::Expr) && e.is_comparable()))
+        }
         ("sympy.core.basic.Basic", "canonical_variables")
             if owner(e.info().path, "bound_symbols").is_none() =>
         {
