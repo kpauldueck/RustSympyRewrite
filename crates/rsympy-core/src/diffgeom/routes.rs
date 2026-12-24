@@ -533,11 +533,16 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     }
 }
 
+/// Whether an object of `sympy.diffgeom` is in `e`.
+fn holds_ours(e: &Expr) -> bool {
+    e.info().path.starts_with("sympy.diffgeom.") || e.args().iter().any(holds_ours)
+}
+
 pub(crate) static AREA: Area = Area {
     call,
     method: |obj, name, mut args| match obj {
         Obj::Expr(e) if is_method(e, name) => Ok(method(e, name, args)),
-        Obj::Expr(e) if name == "rcall" => {
+        Obj::Expr(e) if name == "rcall" && holds_ours(e) => {
             args.no_more_keywords();
             let args: Vec<Option<Expr>> = args.pos.iter().map(field).collect();
             Ok(expr(rcall(e, &args)))

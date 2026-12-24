@@ -7,6 +7,7 @@ One row for each class: its bases in `__mro__` order, and the names in its own
 (`None`, numbers, strings) are written out.
 """
 
+import array
 import collections
 import importlib
 import pathlib
@@ -99,10 +100,11 @@ def main():
     found = classes()
     found["collections.defaultdict"] = collections.defaultdict
     found["collections.deque"] = collections.deque
+    found["array.array"] = array.array
     rows.append(f"pub(crate) static OBJECT_CLASSES: [ClassRow; {len(found)}] = [")
     for name, c in sorted(found.items()):
         mro = ", ".join(text(path(b)) for b in c.__mro__ if b is not object)
-        own = "" if name.startswith("collections.") else ", ".join(f"({text(k)}, Member::{member(v)})" for k, v in sorted(vars(c).items())
+        own = "" if name.startswith(("collections.", "array.")) else ", ".join(f"({text(k)}, Member::{member(v)})" for k, v in sorted(vars(c).items())
                         if k not in SKIP_NAMES)
         rows.append(f"ClassRow {{ path: {text(name)}, mro: &[{mro}], is_abstract: {str(bool(getattr(c, "__abstractmethods__", None))).lower()}, members: &[{own}] }},")
     rows.append("];")

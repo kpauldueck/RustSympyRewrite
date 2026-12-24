@@ -332,6 +332,28 @@ fn construct_class(cls: C, mut args: Args) -> Result<Obj, Args> {
     }))
 }
 
+/// A `SumApprox` whose object keeps the bounds that it finds.
+struct KeptSumApprox {
+    approx: super::approximations::SumApprox,
+    object: Rc<Instance>,
+}
+
+impl rewriting::Optimization for KeptSumApprox {
+    fn apply(&self, expr: &Expr) -> Expr {
+        let answer = self.approx.apply(expr);
+        if let Obj::Dict(kept) = self.object.get("bounds") {
+            let mut kept = kept.borrow_mut();
+            // (new ones come after those it was made with)
+            let known = kept.len();
+            for (term, (lo, hi)) in self.approx.bounds.borrow().iter().skip(known) {
+                let [term, lo, hi] = [term, lo, hi].map(|e| Obj::Expr(e.clone()));
+                kept.push((term, Obj::tuple(vec![lo, hi])));
+            }
+        }
+        answer
+    }
+}
+
 /// `optimizations`: the name of a tuple of the module, or a list.
 fn optims(o: &Obj) -> Vec<Optim> {
     match o {
@@ -353,9 +375,12 @@ fn optims(o: &Obj) -> Vec<Optim> {
                 };
                 known.insert(sympify_expr(k), (sympify_expr(lo), sympify_expr(hi)));
             }
-            vec![Rc::new(super::approximations::SumApprox {
-                bounds: std::cell::RefCell::new(known),
-                reltol: sympify_expr(&i.get("reltol")),
+            vec![Rc::new(KeptSumApprox {
+                approx: super::approximations::SumApprox {
+                    bounds: std::cell::RefCell::new(known),
+                    reltol: sympify_expr(&i.get("reltol")),
+                },
+                object: i.clone(),
             })]
         }
         Obj::Inst(i) if i.is(SERIES_APPROX) => {

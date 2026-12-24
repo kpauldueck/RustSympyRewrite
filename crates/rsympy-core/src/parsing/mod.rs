@@ -34,6 +34,7 @@ mod routes_classes;
 mod routes_core;
 mod routes_crypto;
 mod routes_cse;
+pub(crate) mod routes_discrete;
 mod routes_domains;
 mod routes_gaps;
 mod routes_groebner;
@@ -71,6 +72,7 @@ pub mod parser;
 pub mod protocol;
 pub mod pyobj;
 pub mod pyrepr;
+pub mod pyrun;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;
@@ -82,7 +84,7 @@ use crate::py::PyDict;
 pub(crate) use calls::class_has_attribute as has_attribute;
 pub use eval::call_global;
 pub use namespace::Namespace;
-pub use pyobj::Obj;
+pub use pyobj::{Obj, PyIter};
 pub use routes_printing::doprint;
 
 /// `sympify(text)` of a Python string.

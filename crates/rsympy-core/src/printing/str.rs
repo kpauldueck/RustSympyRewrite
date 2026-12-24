@@ -410,7 +410,7 @@ impl StrPrinter {
             }
             "_print_RootSum" => {
                 let mut args = vec![self.print_Add(e.arg(0), Some("lex"))];
-                if !crate::functions::lambda::is_identity(e.arg(1)) {
+                if !crate::functions::lambda::is_identity_function(e.arg(1)) {
                     args.push(self.print(e.arg(1)));
                 }
                 format!("RootSum({})", args.join(", "))

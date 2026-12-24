@@ -446,12 +446,17 @@ impl Session {
         }
         let free = group_for(&g.free);
         bind_generators(&free, &g.generators);
+        let relators = words_obj(&free, &g.relators);
+        let relators = match g.relators_tuple.get() {
+            true => Obj::tuple(items(&relators)),
+            false => relators,
+        };
         let i = Instance::new(
             FP_GROUP,
             Obj::None,
             vec![
                 ("free_group", Obj::Inst(free.clone())),
-                ("relators", words_obj(&free, &g.relators)),
+                ("relators", relators),
                 ("generators", free.get("generators")),
             ],
         );

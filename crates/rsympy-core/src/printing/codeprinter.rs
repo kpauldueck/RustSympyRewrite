@@ -19,6 +19,7 @@ use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::{PRINT_NAMES, PRINTERS};
 use crate::numbers::s;
+use crate::parsing::Obj as Py;
 
 // ===========================================================================
 // What the generated tables hold
@@ -94,6 +95,15 @@ fn lookup<T: Copy>(table: &[(&'static str, T)], key: &str) -> Option<T> {
 pub(crate) enum KnownFunction {
     Table(Known),
     User(String),
+    /// The user's functions, each with its condition on the arguments and
+    /// its style (see [`super::rust`]).
+    UserConds(Vec<(Py, String, u8)>),
+}
+
+/// `cond(*args)` of a user's function.
+fn user_holds(cond: &Py, args: &[Expr]) -> bool {
+    let args = args.iter().cloned().map(Py::Expr).collect();
+    crate::parsing::eval::call(cond, args, vec![]).truthy()
 }
 
 /// The value of a Piecewise printed as statements: an expression, or an
@@ -355,8 +365,8 @@ impl CodePrinter {
             None => {}
             Some(Obj::Dict(d)) => {
                 for (k, v) in d {
-                    if !matches!((k, v), (Obj::Str(_), Obj::Str(_))) {
-                        not_ported("user_functions other than names for names");
+                    if !matches!(k, Obj::Str(_)) || self.user_function(v).is_none() {
+                        not_ported("user_functions of this kind");
                     }
                 }
             }
@@ -447,14 +457,36 @@ impl CodePrinter {
         }
     }
 
+    /// A value of `user_functions`: a name, or a list of conditions and
+    /// names (with the style of the call, for Rust).
+    fn user_function(&self, v: &Obj) -> Option<KnownFunction> {
+        let styles = self.language() == "Rust";
+        match v {
+            Obj::Str(s) => Some(KnownFunction::User(s.clone())),
+            Obj::List(v) if !v.is_empty() => v
+                .iter()
+                .map(|o| match o {
+                    Obj::Tuple(t) => match t.as_slice() {
+                        [Obj::Other(c), Obj::Str(f)] if !styles => Some((c.clone(), f.clone(), 1)),
+                        [Obj::Other(c), Obj::Str(f), Obj::Int(style)] if styles => {
+                            Some((c.clone(), f.clone(), style.as_i64()?.try_into().ok()?))
+                        }
+                        _ => None,
+                    },
+                    _ => None,
+                })
+                .collect::<Option<_>>()
+                .map(KnownFunction::UserConds),
+            _ => None,
+        }
+    }
+
     /// `self.known_functions.get(name)`.
     pub(super) fn known_function(&self, name: &str) -> Option<KnownFunction> {
         if let Some(Obj::Dict(d)) = self.setting("user_functions") {
             for (k, v) in d {
-                if let (Obj::Str(k), Obj::Str(v)) = (k, v)
-                    && k == name
-                {
-                    return Some(KnownFunction::User(v.clone()));
+                if matches!(k, Obj::Str(k) if k == name) {
+                    return self.user_function(v);
                 }
             }
         }
@@ -476,6 +508,11 @@ impl CodePrinter {
     pub(super) fn choose(&self, known: &KnownFunction, args: &[Expr]) -> (String, u8) {
         match known {
             KnownFunction::User(s) => (s.clone(), 1),
+            KnownFunction::UserConds(v) => {
+                let found = v.iter().find(|c| user_holds(&c.0, args));
+                let c = found.or(v.last()).expect("a condition");
+                (c.1.clone(), c.2)
+            }
             KnownFunction::Table(Known::Name(s)) => (s.to_string(), 1),
             KnownFunction::Table(Known::Conds(v)) => {
                 let found = v.iter().find(|c| c.0.holds(args));
@@ -489,6 +526,7 @@ impl CodePrinter {
     pub(super) fn applies(&self, known: &KnownFunction, args: &[Expr]) -> bool {
         match known {
             KnownFunction::Table(Known::Conds(v)) => v.iter().any(|c| c.0.holds(args)),
+            KnownFunction::UserConds(v) => v.iter().any(|c| user_holds(&c.0, args)),
             _ => true,
         }
     }

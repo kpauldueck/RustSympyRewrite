@@ -57,8 +57,11 @@ pub enum Obj {
     /// An object of the default namespace or of `builtins` without a
     /// richer model, by identity.
     Entry(&'static NsEntry),
-    /// A function made by a `lambda` in the evaluated code.
-    Lambda(Rc<super::eval::PyLambda>),
+    /// A function that Python code defines (`lambda` or `def`).
+    Lambda(Rc<super::pyrun::Function>),
+    /// A class that Python code defines, or another object of the
+    /// interpreter.
+    Run(Rc<super::pyrun::PyObj>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
     /// An object of a Python class that is no `Basic`, from a crate built
@@ -137,7 +140,8 @@ impl fmt::Debug for Obj {
             Obj::Kind(k) => write!(f, "{k}"),
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
             Obj::Entry(e) => write!(f, "<{}>", e.target),
-            Obj::Lambda(_) => f.write_str("<lambda>"),
+            Obj::Lambda(l) => write!(f, "<function {}>", l.name),
+            Obj::Run(p) => write!(f, "<{}>", p.type_name()),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
             Obj::SubsSet(s) => write!(f, "{s:?}"),
             Obj::FrozenSet(v) => write!(f, "frozenset({v:?})"),
@@ -228,12 +232,15 @@ impl Obj {
             },
             Obj::UndefFunction(_)
             | Obj::Lambda(_)
+            | Obj::Run(_)
             | Obj::Method(_)
             | Obj::Kind(_)
             | Obj::Iter(_)
             | Obj::Printer(_)
             | Obj::MadeClass(_) => true,
-            Obj::Inst(_) => super::objects::truthy(self),
+            Obj::Inst(_) => {
+                super::pyrun::classes::truthy(self).unwrap_or_else(|| super::objects::truthy(self))
+            }
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Options(_) => true,
             Obj::Elem(e) => !e.0.is_zero(&e.1),
             Obj::Dmp(p) => !p.is_zero(),
@@ -252,6 +259,7 @@ impl Obj {
             Obj::Entry(e) => e.callable,
             Obj::Expr(e) => CALLABLE_CLASSES.contains(&e.info().name),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::Run(p) => p.callable(),
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) => true,
             Obj::Elem(e) => e.0.is_composite(),
             _ => false,
@@ -282,6 +290,7 @@ impl Obj {
         match self {
             Obj::Entry(e) => e.kind == NsKind::Type,
             Obj::UndefFunction(_) | Obj::MadeClass(_) => true,
+            Obj::Run(p) => p.class().is_some(),
             _ => false,
         }
     }

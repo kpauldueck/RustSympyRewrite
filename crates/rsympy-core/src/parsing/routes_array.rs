@@ -161,20 +161,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 o => not_ported(format!("diff of a {}", type_name(&o))),
             }
         }
-        "sympy.core.containers.Dict" => {
-            args.no_more_keywords();
-            let pair = |o: &Obj| match o {
-                Obj::List(l) => crate::containers::tuple(sympify_all(&l.borrow())),
-                Obj::Tuple(_) => sympify_expr(o),
-                Obj::Expr(e) if e.is_cls(C::Tuple) => e.clone(),
-                o => not_ported(format!("Dict of a {}", type_name(o))),
-            };
-            expr(match args.pos.as_slice() {
-                [d @ Obj::Dict(_)] => sympify_expr(d),
-                [Obj::Expr(d)] if d.is_cls(C::Dict) => d.clone(),
-                pairs => crate::containers::dict(pairs.iter().map(pair).collect()),
-            })
-        }
         "sympy.core.function.Subs" => {
             // (it takes assumptions and does not look at them)
             args.kw

@@ -88,6 +88,7 @@ static AREAS: &[&Area] = &[
     &super::routes_monomials::AREA,
     &super::domainmatrix::AREA,
     &super::numberfields::AREA,
+    &super::pyrun::AREA,
     &crate::geometry::routes::AREA,
     &crate::physics::biomechanics::AREA,
     &crate::physics::continuum_mechanics::AREA,
@@ -117,18 +118,23 @@ static AREAS: &[&Area] = &[
 
 /// Methods of the packages' classes that take no `self`: a first argument of
 /// the class is not the object they belong to.
-const STATIC: [&str; 12] = [
+const STATIC: [&str; 17] = [
     "affine_rank",
     "are_collinear",
     "are_concurrent",
     "are_coplanar",
     "check",
+    "deduced",
+    "from_FunctionDefinition",
+    "from_FunctionPrototype",
+    "from_expr",
     "is_collinear",
     "is_concyclic",
     "from_args",
     "locate_new",
     "project",
     "sample",
+    "topological_sort",
     "vector_coplanar",
 ];
 
@@ -265,7 +271,7 @@ pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
 }
 
 fn check_expr(e: &Expr, name: &str) {
-    if e.info().area && e.info().own.binary_search(&name).is_ok() {
+    if e.info().area && !in_core(e) && e.info().own.binary_search(&name).is_ok() {
         not_ported(format!("{}.{name}", e.class_name()));
     }
 }
@@ -389,8 +395,7 @@ pub(crate) fn text(e: &Expr, name: &str) -> Option<String> {
         return None;
     }
     let v = AREAS.iter().find_map(|r| (r.text)(e, name));
-    // (the printers know what GeometryEntity's own methods do)
-    if v.is_none() && !e.info().path.starts_with("sympy.geometry.") {
+    if v.is_none() {
         check_expr(e, name);
     }
     v

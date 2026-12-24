@@ -476,6 +476,9 @@ pub fn raw_rel(cls: C, lhs: &Expr, rhs: &Expr) -> Expr {
 /// `_Inequality._eval_relation(lhs, rhs)`: `_eval_fuzzy_relation`, or the
 /// unevaluated inequality.
 pub fn eval_relation(cls: C, lhs: &Expr, rhs: &Expr) -> Expr {
+    if matches!(cls, C::Equality | C::Unequality) {
+        return Fuzzy::Py(Some((lhs == rhs) == (cls == C::Equality))).sympify();
+    }
     let val = eval_fuzzy_relation(cls, lhs, rhs);
     if val.is_none() {
         return raw_rel(cls, lhs, rhs);

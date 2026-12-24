@@ -557,7 +557,7 @@ impl PrettyPrinter {
             "_print_ComplexRootOf" | "_print_RootSum" => {
                 let mut args = vec![Item::P(self.print_Add(arg(e, 0), Some("lex")))];
                 let root = e.is_cls(C::ComplexRootOf);
-                if root || !crate::functions::lambda::is_identity(arg(e, 1)) {
+                if root || !crate::functions::lambda::is_identity_function(arg(e, 1)) {
                     args.push(Item::P(self.print(arg(e, 1))));
                 }
                 let name = if root { "CRootOf" } else { "RootSum" };

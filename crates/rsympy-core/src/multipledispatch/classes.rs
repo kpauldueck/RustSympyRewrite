@@ -15,6 +15,7 @@ use crate::parsing::dispatch;
 use crate::parsing::instance::MadeClass;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun::{self, classes::PyClass};
 
 use super::generated_classes::KNOWN;
 
@@ -59,7 +60,26 @@ struct Data {
     above: Vec<Class>,
     hash: i64,
     /// The class object it was found from.
-    made: Option<Rc<MadeClass>>,
+    made: Option<Made>,
+}
+
+/// A class object that is in no table.
+#[derive(Clone)]
+enum Made {
+    /// `type(name, bases, attributes)`.
+    Called(Rc<MadeClass>),
+    /// By a `class` statement.
+    Stated(Rc<PyClass>),
+}
+
+impl Made {
+    fn is(&self, other: &Made) -> bool {
+        match (self, other) {
+            (Made::Called(a), Made::Called(b)) => Rc::ptr_eq(a, b),
+            (Made::Stated(a), Made::Stated(b)) => Rc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
 }
 
 /// A Python class. Two are equal when they are the same object.
@@ -121,7 +141,7 @@ impl Class {
         Class::make(name, bases, hash, None)
     }
 
-    fn make(name: &str, bases: &[Class], hash: i64, made: Option<Rc<MadeClass>>) -> Class {
+    fn make(name: &str, bases: &[Class], hash: i64, made: Option<Made>) -> Class {
         let bases = match bases {
             [] => vec![Class::object()],
             b => b.to_vec(),
@@ -181,19 +201,26 @@ impl Class {
     pub fn from_obj(o: &Obj) -> Option<Class> {
         match o {
             Obj::Entry(e) if e.kind == NsKind::Type => Some(Class::known(e.target)),
-            Obj::MadeClass(c) => Some(Class::of_made(c)),
+            Obj::MadeClass(c) => Some(Class::of_made(Made::Called(c.clone()))),
+            Obj::Run(p) => p.class().map(|c| Class::of_made(Made::Stated(c.clone()))),
             Obj::UndefFunction(_) => not_ported("multiple dispatch on an undefined function"),
             _ => None,
         }
     }
 
-    fn of_made(c: &Rc<MadeClass>) -> Class {
-        let same = |k: &&Class| matches!(&k.0.made, Some(m) if Rc::ptr_eq(m, c));
+    fn of_made(made: Made) -> Class {
+        let same = |k: &&Class| k.0.made.as_ref().is_some_and(|m| m.is(&made));
         if let Some(k) = OF_MADE.with_borrow(|t| t.iter().find(same).cloned()) {
             return k;
         }
-        let bases: Vec<Class> = c.bases.iter().map(|b| Class::known(b)).collect();
-        let class = Class::make(&c.name, &bases, next_hash(), Some(c.clone()));
+        let (name, bases): (_, Vec<Class>) = match &made {
+            Made::Called(c) => (&c.name, c.bases.iter().map(|b| Class::known(b)).collect()),
+            Made::Stated(c) => {
+                let base = |b| Class::from_obj(b).expect("a base is a class");
+                (&c.name, c.bases.iter().map(base).collect())
+            }
+        };
+        let class = Class::make(name, &bases, next_hash(), Some(made.clone()));
         OF_MADE.with_borrow_mut(|t| t.push(class.clone()));
         class
     }
@@ -201,7 +228,8 @@ impl Class {
     /// The class object.
     pub fn to_obj(&self) -> Obj {
         match (&self.0.made, self.0.known) {
-            (Some(m), _) => Obj::MadeClass(m.clone()),
+            (Some(Made::Called(c)), _) => Obj::MadeClass(c.clone()),
+            (Some(Made::Stated(c)), _) => pyrun::classes::object(c),
             (_, Some(row)) => dispatch::object(KNOWN[row].path, true),
             _ => not_ported(format!("the class object {}", self.name())),
         }
@@ -227,6 +255,7 @@ impl Class {
             Obj::Slice(_) => "slice",
             Obj::Lambda(_) => "function",
             Obj::MadeClass(_) => "type",
+            Obj::Run(p) if p.class().is_some() => "type",
             // (the class of an undefined function's value is that function)
             Obj::Expr(e) if e.cls() != ClassId::AppliedUndef => return Class::of(e.cls()),
             Obj::Inst(i) => {

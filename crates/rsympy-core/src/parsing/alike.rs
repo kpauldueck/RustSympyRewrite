@@ -1,82 +1,176 @@
 //! Comparing objects by all that they hold, for the replay of SymPy's tests.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
-use super::instance::{Instance, class_path};
+use super::instance::{Instance, begin_answer, class_path};
 use super::numberfields;
 use super::pyobj::Obj;
-
-thread_local! {
-    /// The pairs of objects that are being compared: objects can hold each
-    /// other.
-    static OPEN: RefCell<Vec<(*const Instance, *const Instance)>> = RefCell::default();
-}
+use super::pyrun::{Function, PyObj};
+use crate::expr::Expr;
+use crate::testing::encode;
 
 /// Whether two values are of the same types and hold the same, attributes
 /// included. The items of sets may come in any order. (Which of the objects
 /// inside are one and the same is not looked at.)
 pub fn alike(a: &Obj, b: &Obj) -> bool {
-    let all =
-        |x: &[Obj], y: &[Obj]| x.len() == y.len() && x.iter().zip(y).all(|(p, q)| alike(p, q));
-    if let (Some(x), Some(y)) = (numberfields::instance(a), numberfields::instance(b)) {
-        return instances(&x, &y);
-    }
-    match (a, b) {
-        (Obj::None, Obj::None) => true,
-        (Obj::Bool(x), Obj::Bool(y)) => x == y,
-        (Obj::Int(x), Obj::Int(y)) => x == y,
-        (Obj::Float(x), Obj::Float(y)) => x.to_bits() == y.to_bits(),
-        (Obj::Str(x), Obj::Str(y)) => x == y,
-        (Obj::Expr(x), Obj::Expr(y)) => {
-            x == y && crate::testing::encode(x) == crate::testing::encode(y)
-        }
-        (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
-        (Obj::Tuple(x), Obj::Tuple(y)) => all(x, y),
-        (Obj::List(x), Obj::List(y)) => all(&x.borrow(), &y.borrow()),
-        (Obj::Dict(x), Obj::Dict(y)) => {
-            let (x, y) = (x.borrow(), y.borrow());
-            x.len() == y.len()
-                && x.iter()
-                    .zip(y.iter())
-                    .all(|((k, v), (l, w))| alike(k, l) && alike(v, w))
-        }
-        (Obj::Set(x), Obj::Set(y)) | (Obj::FrozenSet(x), Obj::FrozenSet(y)) => {
-            // (items of a set that are alike are equal, so there are no two)
-            x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| alike(p, q)))
-        }
-        (
-            Obj::Elem(_) | Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Dmp(_) | Obj::Py(_),
-            _,
-        ) => {
-            let text =
-                |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
-            text(a).is_some_and(|x| text(b) == Some(x))
-        }
-        (Obj::Inst(x), Obj::Inst(y)) => instances(x, y),
-        (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
-        (Obj::Order(x), Obj::Order(y)) => x == y,
-        _ => false,
-    }
+    Comparison::default().alike(a, b)
 }
 
-fn instances(a: &Rc<Instance>, b: &Rc<Instance>) -> bool {
-    let pair = (Rc::as_ptr(a), Rc::as_ptr(b));
-    if OPEN.with_borrow(|o| o.contains(&pair)) {
-        return true;
-    }
-    OPEN.with_borrow_mut(|o| o.push(pair));
-    let same = hold_the_same(a, b);
-    OPEN.with_borrow_mut(|o| o.pop());
-    same
+/// [`alike`], but for the order of the items of dicts.
+pub fn alike_unordered(a: &Obj, b: &Obj) -> bool {
+    let mut c = Comparison {
+        any_order: true,
+        ..Comparison::default()
+    };
+    c.alike(a, b)
 }
 
-fn hold_the_same(a: &Instance, b: &Instance) -> bool {
-    let (x, y) = (a.attributes(), b.attributes());
-    a.path() == b.path()
-        && alike(&a.base(), &b.base())
-        && x.len() == y.len()
-        && x.iter()
-            .zip(&y)
-            .all(|((k, v), (l, w))| k == l && alike(v, w))
+/// Whether SymPy makes this tuple in the order of its items' hash values
+/// (`_HASH_ORDER` in oracle/suite/codec.py).
+fn hash_order(class: &str, attribute: &str) -> bool {
+    matches!(
+        (class, attribute),
+        ("sympy.core.logic.And" | "sympy.core.logic.Or", "args")
+            | ("sympy.physics.units.unitsystem.UnitSystem", "_units")
+    )
+}
+
+#[derive(Default)]
+struct Comparison {
+    any_order: bool,
+    /// The addresses of the pairs that are being compared: an object can hold
+    /// itself.
+    open: Vec<(usize, usize)>,
+}
+
+impl Comparison {
+    fn all(&mut self, x: &[Obj], y: &[Obj]) -> bool {
+        x.len() == y.len() && x.iter().zip(y).all(|(p, q)| self.alike(p, q))
+    }
+
+    fn alike(&mut self, a: &Obj, b: &Obj) -> bool {
+        if let (Some(x), Some(y)) = (numberfields::instance(a), numberfields::instance(b)) {
+            return self.within(&x, &y, Self::instances);
+        }
+        match (a, b) {
+            (Obj::None, Obj::None) => true,
+            (Obj::Bool(x), Obj::Bool(y)) => x == y,
+            (Obj::Int(x), Obj::Int(y)) => x == y,
+            (Obj::Float(x), Obj::Float(y)) => x.to_bits() == y.to_bits(),
+            (Obj::Str(x), Obj::Str(y)) => x == y,
+            (Obj::Expr(x), Obj::Expr(y)) => {
+                let text = |e: &Expr| {
+                    begin_answer(); // (the numbers of objects start over)
+                    encode(e)
+                };
+                x == y && text(x) == text(y)
+            }
+            (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
+            (Obj::UndefFunction(_), Obj::UndefFunction(_)) => super::eval::py_eq(a, b),
+            (Obj::Tuple(x), Obj::Tuple(y)) => self.all(x, y),
+            (Obj::List(x), Obj::List(y)) => self.all(&x.borrow(), &y.borrow()),
+            (Obj::Dict(x), Obj::Dict(y)) => self.dicts(&x.borrow(), &y.borrow()),
+            (Obj::Set(x), Obj::Set(y)) | (Obj::FrozenSet(x), Obj::FrozenSet(y)) => {
+                // (items of a set that are alike are equal, so there are no
+                // two)
+                x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| self.alike(p, q)))
+            }
+            (
+                Obj::Elem(_)
+                | Obj::Domain(_)
+                | Obj::Ring(_)
+                | Obj::Field(_)
+                | Obj::Dmp(_)
+                | Obj::Py(_)
+                | Obj::Array(_),
+                _,
+            ) => {
+                let text =
+                    |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+                text(a).is_some_and(|x| text(b) == Some(x))
+            }
+            (Obj::Matrix(x), Obj::Matrix(y)) => {
+                let (x, y) = (x.borrow(), y.borrow());
+                let items = |v: Vec<Expr>| v.into_iter().map(Obj::Expr).collect::<Vec<_>>();
+                (x.cls, x.rows(), x.cols()) == (y.cls, y.rows(), y.cols())
+                    && self.all(&items(x.flat()), &items(y.flat()))
+            }
+            (Obj::Order(x), Obj::Order(y)) => x == y,
+            (Obj::Inst(x), Obj::Inst(y)) => self.within(x, y, Self::instances),
+            (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
+            (Obj::Lambda(x), Obj::Lambda(y)) => self.within(x, y, Self::functions),
+            (Obj::Run(x), Obj::Run(y))
+                if let (PyObj::Native(m), PyObj::Native(n)) = (&**x, &**y) =>
+            {
+                m.target == n.target && self.all(&m.captured, &n.captured)
+            }
+            (Obj::Run(x), Obj::Run(y)) => match (x.class(), y.class()) {
+                (Some(x), Some(y)) => match (&x.source, &y.source) {
+                    (Some((s, names)), Some((t, more))) => s == t && self.named(names, more),
+                    _ => false,
+                },
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    fn dicts(&mut self, x: &[(Obj, Obj)], y: &[(Obj, Obj)]) -> bool {
+        let mut same =
+            |(k, v): &(Obj, Obj), (l, w): &(Obj, Obj)| self.alike(k, l) && self.alike(v, w);
+        if x.len() != y.len() {
+            return false;
+        }
+        if x.iter().zip(y).all(|(p, q)| same(p, q)) {
+            return true;
+        }
+        self.any_order
+            && x.iter()
+                .all(|(k, v)| y.iter().any(|(l, w)| self.alike(k, l) && self.alike(v, w)))
+    }
+
+    /// The same names with values that are alike.
+    fn named(&mut self, x: &[(String, Obj)], y: &[(String, Obj)]) -> bool {
+        x.len() == y.len()
+            && x.iter()
+                .zip(y)
+                .all(|((k, v), (l, w))| k == l && self.alike(v, w))
+    }
+
+    fn instances(&mut self, a: &Instance, b: &Instance) -> bool {
+        let (x, y) = (a.attributes(), b.attributes());
+        a.path() == b.path()
+            && self.alike(&a.base(), &b.base())
+            && x.len() == y.len()
+            && x.iter().zip(&y).all(|((k, v), (l, w))| {
+                k == l
+                    && match (v, w) {
+                        (Obj::Tuple(v), Obj::Tuple(w)) if hash_order(a.path(), k) => {
+                            v.len() == w.len()
+                                && v.iter().all(|p| w.iter().any(|q| self.alike(p, q)))
+                        }
+                        _ => self.alike(v, w),
+                    }
+            })
+    }
+
+    fn functions(&mut self, a: &Function, b: &Function) -> bool {
+        a.source.is_some()
+            && a.source == b.source
+            && self.named(&a.captured(), &b.captured())
+            && self.all(&a.defaults.borrow(), &b.defaults.borrow())
+            && self.named(&a.keyword_defaults.borrow(), &b.keyword_defaults.borrow())
+    }
+
+    /// `same(a, b)`, or true while that is being asked.
+    fn within<T>(&mut self, a: &Rc<T>, b: &Rc<T>, same: fn(&mut Self, &T, &T) -> bool) -> bool {
+        let pair = (Rc::as_ptr(a) as usize, Rc::as_ptr(b) as usize);
+        if self.open.contains(&pair) {
+            return true;
+        }
+        self.open.push(pair);
+        let out = same(self, a, b);
+        self.open.pop();
+        out
+    }
 }
