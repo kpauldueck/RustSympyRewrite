@@ -155,18 +155,30 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
     eval::unary(op, a)
 }
 
-/// The first `count` items `for x in obj` gives: a set need not end.
+/// `next(iterator)` for a generator: `None` at its end.
+pub fn next(iterator: &Obj) -> Option<Obj> {
+    match iterator {
+        Obj::Iter(i) => i.borrow_mut().next(),
+        o => not_ported(format!("next of a {}", eval::type_name(o))),
+    }
+}
+
+/// The first `count` items `for x in obj` gives: a set or a series need not
+/// end.
 pub fn iterate_some(obj: &Obj, count: usize) -> Vec<Obj> {
     match obj {
         Obj::Expr(e) if e.is_a(Tag::Set) => crate::sets::iter::iter(e)
             .take(count)
             .map(Obj::Expr)
             .collect(),
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
+            series_class::terms(e).take(count).map(Obj::Expr).collect()
+        }
         obj => iterate(obj),
     }
 }
 
-/// `list(obj)`.
+/// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
         Obj::Tuple(t) => t.to_vec(),

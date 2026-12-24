@@ -12,6 +12,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::add::add;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
@@ -146,40 +147,47 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
+    known_cancel(e).unwrap_or_else(|| hook("cancel", std::slice::from_ref(e)))
+}
+
+/// `cancel(e)` where it takes no gcd.
+fn known_cancel(original: &Expr) -> Option<Expr> {
+    let e = &signsimp(original, None);
     // built with evaluate=False: 1 + I*I
     if e.is_Add() && e.args().iter().all(is_gaussian) {
         let terms = e.args().iter().map(|t| match t.is_Mul() {
             true => crate::mul::mul(t.args().to_vec()),
             false => t.clone(),
         });
-        return crate::add::add(terms.collect());
+        return Some(crate::add::add(terms.collect()));
     }
-    if e.is_Number() || e.is_Relational() || !e.is_a(Tag::Expr) {
-        return e.clone();
+    if e.is_Number()
+        || e.is_Relational()
+        || !e.is_a(Tag::Expr)
+        || !e.has_cls(C::Piecewise) && is_cancelled(e)
+    {
+        return Some(e.clone());
     }
-    if !e.has_cls(C::Piecewise) {
-        let made = !e.mul_args().iter().any(Expr::is_Add);
-        let e = expand_generators(e);
-        if is_cancelled(&e) || is_quotient(&e, made) {
-            return e;
-        }
-        if let Some(e) = linear_quotient(&e) {
-            return e;
-        }
-    }
-    hook("cancel", std::slice::from_ref(e))
-}
-
-/// `factor(e)`. A Rational multiple of a NumberSymbol is its own
-/// factorization.
-pub fn factor(e: &Expr) -> Expr {
-    if e.is_a(Tag::Expr) {
-        let (c, g) = e.as_coeff_Mul(true);
-        if c.is_Rational() && g.is_NumberSymbol() {
-            return e.clone();
+    // SymPy factors, then the Poly expands: also inside of the generators
+    if e.is_commutative() == Some(true) && !e.has_cls(C::Piecewise) {
+        let f = factor_terms(e, true, false, false, true).expand(true, &Hints::default());
+        let is_polynomial = |t: &Expr| {
+            is_term_of(t, !f.is_Add(), &|_| true)
+                && !(f.is_Add() && t.mul_args().iter().any(|f| f.is_cls(C::ImaginaryUnit)))
+        };
+        if f.add_args().iter().all(is_polynomial) && f.expand(true, &Hints::default()) == f {
+            return Some(f);
         }
     }
-    hook("factor", std::slice::from_ref(e))
+    if e.has_cls(C::Piecewise) {
+        return None;
+    }
+    let made = !e.mul_args().iter().any(Expr::is_Add);
+    let e = expand_generators(e);
+    if is_quotient(&e, made) {
+        return Some(e);
+    }
+    linear_quotient(&e)
 }
 
 /// `e` with the functions among its factors as `cancel` has them in a Poly:
@@ -217,28 +225,6 @@ fn expand_generators(e: &Expr) -> Expr {
         true => e.clone(),
         false => crate::add::add(terms),
     }
-}
-
-/// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
-/// nothing in a denominator but integers.
-fn is_cancelled(e: &Expr) -> bool {
-    // a sum or product built with evaluate=False is worked out
-    let evaluated = |e: &Expr| !(e.is_Add() || e.is_Mul()) || e.func(e.args().to_vec()) == *e;
-    if !evaluated(e) || e.is_Add() && !e.args().iter().all(evaluated) {
-        return false;
-    }
-    if !e.is_Add() {
-        return is_term(e, true);
-    }
-    e.args()
-        .iter()
-        .all(|t| is_term(t, false) && !t.mul_args().iter().any(|f| f.is_cls(C::ImaginaryUnit)))
-}
-
-/// A product of Rationals and `I`.
-fn is_gaussian(t: &Expr) -> bool {
-    let known = |f: &Expr| f.is_Rational() || f.is_cls(C::ImaginaryUnit);
-    t.mul_args().iter().all(known)
 }
 
 /// Whether `e` is `S/(g*h**2*..)` for a sum `S` with integer coefficients
@@ -340,15 +326,66 @@ fn is_generator(g: &Expr) -> bool {
                 && g.expand(true, &Hints::default()) == *g)
 }
 
+/// `factor(e)`. A Rational multiple of a NumberSymbol is its own
+/// factorization.
+pub fn factor(e: &Expr) -> Expr {
+    if e.is_a(Tag::Expr) {
+        let (c, g) = e.as_coeff_Mul(true);
+        if c.is_Rational() && g.is_NumberSymbol() {
+            return e.clone();
+        }
+    }
+    hook("factor", std::slice::from_ref(e))
+}
+
+/// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
+/// nothing in a denominator but integers.
+fn is_cancelled(e: &Expr) -> bool {
+    // a sum or product built with evaluate=False is worked out
+    let evaluated = |e: &Expr| !(e.is_Add() || e.is_Mul()) || e.func(e.args().to_vec()) == *e;
+    if !evaluated(e) || e.is_Add() && !e.args().iter().all(evaluated) {
+        return false;
+    }
+    if !e.is_Add() {
+        return is_term(e, true);
+    }
+    e.args()
+        .iter()
+        .all(|t| is_term(t, false) && !t.mul_args().iter().any(|f| f.is_cls(C::ImaginaryUnit)))
+}
+
+/// A product of Rationals and `I`.
+fn is_gaussian(t: &Expr) -> bool {
+    let known = |f: &Expr| f.is_Rational() || f.is_cls(C::ImaginaryUnit);
+    t.mul_args().iter().all(known)
+}
+
 /// A rational times a product of rational powers of atoms and functions,
 /// each a polynomial generator.
 fn is_term(e: &Expr, denominators: bool) -> bool {
+    is_term_of(e, denominators, &|g| {
+        // a Poly expands its expression: log(4) is 2*log(2) there
+        g.expand(true, &Hints::default()) == *g
+            && g.args()
+                .iter()
+                .all(|a| a.is_a(Tag::Expr) && factor_terms(a, true, false, false, true) == *a)
+    })
+}
+
+/// [`is_term`] with a condition on the functions among the generators.
+fn is_term_of(e: &Expr, denominators: bool, stable: &dyn Fn(&Expr) -> bool) -> bool {
+    let generator = |g: &Expr| {
+        g.is_commutative() == Some(true)
+            && !g.is_Number()
+            && (g.is_Atom()
+                || g.is_Function() && !g.is_a(Tag::ExpBase) && !g.is_Piecewise() && stable(g))
+    };
     e.mul_args().iter().all(|f| {
         let power = f.is_Pow()
             && f.arg(1).is_Rational()
             && (denominators || f.arg(1).p().is_positive())
-            && (f.arg(0).is_Integer() || is_generator(f.arg(0)));
-        f.is_Rational() || f.is_cls(C::ImaginaryUnit) || is_generator(f) || power
+            && (f.arg(0).is_Integer() || generator(f.arg(0)));
+        f.is_Rational() || generator(f) || power
     })
 }
 
@@ -384,7 +421,39 @@ fn together_with(e: &Expr, deep: bool) -> Expr {
 
 /// `gcd(a, b)` of two expressions.
 pub fn gcd(a: &Expr, b: &Expr) -> Expr {
+    if let (Some((p, a)), Some((q, b))) = (monomial(a), monomial(b)) {
+        // ZZ.gcd, and the smaller exponent of each generator
+        let mut factors = vec![Expr::integer(p.gcd(&q))];
+        for (base, m) in &a {
+            if let Some((_, n)) = b.iter().find(|(other, _)| other == base) {
+                factors.push(crate::ops::pow(base, &Expr::integer(m.min(n).clone())));
+            }
+        }
+        return crate::mul::mul(factors);
+    }
     hook("gcd", &[a.clone(), b.clone()])
+}
+
+/// The coefficient and the generators with their exponents of an integer
+/// times positive powers of Symbols.
+fn monomial(e: &Expr) -> Option<(rsympy_num::Int, Vec<(Expr, rsympy_num::Int)>)> {
+    let (c, rest) = e.as_coeff_Mul(false);
+    if !c.is_Integer() || c.is_cls(C::Zero) {
+        return None;
+    }
+    let mut powers = Vec::new();
+    for f in rest.mul_args() {
+        let (base, exp) = f.as_base_exp();
+        if f.is_cls(C::One) {
+            continue;
+        }
+        let symbol = base.is_symbol() && base.is_commutative() == Some(true);
+        if !symbol || !exp.is_Integer() || !exp.p().is_positive() {
+            return None;
+        }
+        powers.push((base, exp.p()));
+    }
+    Some((c.p(), powers))
 }
 
 /// `gcd(seq)` of a list. Rational numbers have the gcd of their domain, ZZ or
@@ -506,6 +575,29 @@ pub fn ratsimpmodprime_zz(
     }
 }
 
+/// `apart(e, x, full=full)`.
+pub fn apart_with(e: &Expr, x: Option<&Expr>, full: bool) -> Expr {
+    if full {
+        not_ported("apart(full=True) (sympy.polys)");
+    }
+    apart(e, x)
+}
+
+/// `roots(p, k)`: each root and its multiplicity, as an Integer.
+pub fn roots(_p: &Expr, _k: &Expr) -> PyDict<Expr, Expr> {
+    not_ported("roots (sympy.polys)")
+}
+
+/// The solution in `linsolve(eqs, syms)`, a Tuple, or `None` for an empty set.
+pub fn linsolve(_eqs: &[Expr], _syms: &[Expr]) -> Option<Expr> {
+    not_ported("linsolve (sympy.solvers)")
+}
+
+/// `rsolve(f, y, init)` with the initial values as `(y(i), value)`.
+pub fn rsolve(_f: &Expr, _y: &Expr, _init: &[(Expr, Expr)]) -> Option<Expr> {
+    not_ported("rsolve (sympy.solvers)")
+}
+
 /// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
 /// `PolynomialError`.
 pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
@@ -577,29 +669,6 @@ pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
             None => not_ported("solve (sympy.solvers)"),
         }
     })
-}
-
-/// `apart(e, x, full=full)`.
-pub fn apart_with(e: &Expr, x: Option<&Expr>, full: bool) -> Expr {
-    if full {
-        not_ported("apart(full=True) (sympy.polys)");
-    }
-    apart(e, x)
-}
-
-/// `roots(p, k)`: each root and its multiplicity, as an Integer.
-pub fn roots(_p: &Expr, _k: &Expr) -> PyDict<Expr, Expr> {
-    not_ported("roots (sympy.polys)")
-}
-
-/// The solution in `linsolve(eqs, syms)`, a Tuple, or `None` for an empty set.
-pub fn linsolve(_eqs: &[Expr], _syms: &[Expr]) -> Option<Expr> {
-    not_ported("linsolve (sympy.solvers)")
-}
-
-/// `rsolve(f, y, init)` with the initial values as `(y(i), value)`.
-pub fn rsolve(_f: &Expr, _y: &Expr, _init: &[(Expr, Expr)]) -> Option<Expr> {
-    not_ported("rsolve (sympy.solvers)")
 }
 
 /// `degree(f, gen)` for an integer degree.
@@ -686,6 +755,30 @@ pub fn decompogen(f: &Expr, symbol: &Expr) -> Vec<Expr> {
 pub fn compogen(g_s: &[Expr], symbol: &Expr) -> Expr {
     let args: Vec<Expr> = g_s.iter().chain([symbol]).cloned().collect();
     hook_of("sympy.solvers", "compogen", &args)
+}
+
+/// The solution of `e` for `x` where `solveset(e, x)` has one and it is
+/// plain to see. Of `c + x` or `c - x` with a finite `c`, and
+/// of `c + a/x` with a Symbol `c` and a Rational or imaginary `a`, there is
+/// just one.
+pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
+    let (with_x, rest): (Vec<Expr>, Vec<Expr>) = e
+        .add_args()
+        .into_iter()
+        .partition(|t| t.free_symbols().contains(x));
+    let [term] = with_x.as_slice() else {
+        return None;
+    };
+    let (rest, one) = (add(rest), s::one());
+    let (a, power) = term.as_coeff_Mul(false);
+    if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
+        return Some(ops::mul(&ops::neg(&a), &rest));
+    }
+    let a = ops::mul(term, x);
+    if is_gaussian(&a) && rest.is_Symbol() {
+        return Some(ops::div(&ops::neg(&a), &rest));
+    }
+    None
 }
 
 #[cfg(test)]

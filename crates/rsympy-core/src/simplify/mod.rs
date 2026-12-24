@@ -17,6 +17,7 @@
 
 pub mod combsimp;
 pub mod constant;
+pub mod dotprod;
 mod eval;
 mod pipeline;
 pub mod ratsimp;

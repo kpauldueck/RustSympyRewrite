@@ -557,7 +557,7 @@ fn series_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [n] = args.bind(["n"], 0);
             let n = match n {
                 None => Some(3),
-                Some(Obj::None) => not_ported("truncate(None), a Python iterator"),
+                Some(Obj::None) => return Obj::iter(series_class::terms(e).map(expr)),
                 Some(n) => index(&n).and_then(|n| n.as_usize()),
             };
             return expr(fourier::truncate(e, n));
@@ -708,11 +708,20 @@ fn formal_attribute(e: &Expr, name: &str) -> Option<Obj> {
 fn formal_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     let finite = formal::is_finite_formal(e);
     // the order that `truncate` and the operations are asked for
-    let order = |n: Option<Obj>| match n {
-        None => Expr::integer(6),
-        Some(Obj::None) => not_ported(format!("{name} with n=None, a Python iterator")),
-        Some(n) => sympify_expr(&n),
+    let order = |n: Option<Obj>| n.map_or_else(|| Expr::integer(6), |n| sympify_expr(&n));
+    // ... which is None for `iter(self)`
+    let position = match name {
+        "truncate" => Some(0),
+        "inverse" => Some(1),
+        "product" | "compose" => Some(2),
+        _ => None,
     };
+    let given_n = position.and_then(|i| args.pos.get(i));
+    let keyword_n = || args.kw.iter().find(|(k, _)| k == "n");
+    let n = given_n.or_else(|| keyword_n().map(|(_, n)| n));
+    if position.is_some() && matches!(n, Some(Obj::None)) {
+        return Obj::iter(series_class::terms(e).map(expr));
+    }
     expr(match name {
         "zero_coeff" => {
             args.bind::<0>([], 0);
@@ -738,10 +747,13 @@ fn formal_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [x] = args.bind(["x"], usize::from(finite));
             match given(x) {
                 None => formal::integrate(e, formal::x(e)),
-                Some(Obj::Tuple(_) | Obj::List(_)) if !finite => {
-                    not_ported("FormalPowerSeries.integrate over an interval")
+                Some(Obj::Tuple(limits)) if !finite => {
+                    // `integrate(self.function, x)`
+                    let limits = limits.iter().map(sympify_expr).collect();
+                    let limits = construct::raw(C::Tuple, limits);
+                    crate::polyhooks::integrate(&formal::function(e), &limits)
                 }
-                Some(Obj::Tuple(_) | Obj::List(_)) => formal::integrate(e, &s::zero()),
+                Some(Obj::List(_)) => not_ported("a list as the variable of integration"),
                 Some(x) => formal::integrate(e, &sympify_expr(&x)),
             }
         }

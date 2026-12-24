@@ -324,6 +324,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
+        Obj::Iter(_) => "generator".into(),
     }
 }
 
@@ -1227,6 +1228,9 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
                 && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e) if super::routes_hooks::class_attribute(e, name).is_some() => {
+            super::routes_hooks::class_attribute(e, name).expect("just tested")
         }
         Obj::Entry(e) if e.target.ends_with(".global_parameters") => {
             super::routes_hooks::global_parameter(name)

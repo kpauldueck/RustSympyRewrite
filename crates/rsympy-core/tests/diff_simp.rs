@@ -9,9 +9,12 @@ mod common;
 use std::rc::Rc;
 
 use common::{Value, Vector, load_answers, run_partial};
+use rsympy_core::exprtools::factor_nc;
+use rsympy_core::inequality::solve_inequality;
 use rsympy_core::nfloat::nfloat;
 use rsympy_core::polyhooks::with_answers;
 use rsympy_core::py::PyDict;
+use rsympy_core::simplify::dotprod::dotprodsimp_with_flag;
 use rsympy_core::simplify::separate::{SeparateBy, VarKey, separatevars, separatevars_dict};
 use rsympy_core::simplify::sums::{
     CombineBy, product_mul, product_simplify, sum_add, sum_combine, sum_simplify,
@@ -123,6 +126,12 @@ fn dispatch(v: &Vector) -> Value {
         "sum_combine" => sum_combine((0..v.args.len()).map(|i| v.expr(i)).collect()),
         "sum_add" => combine(v, sum_add),
         "product_mul" => combine(v, product_mul),
+        "factor_nc" => factor_nc(&e),
+        "dotprodsimp" => {
+            let (e, simplified) = dotprodsimp_with_flag(&e);
+            return Value::Tuple(vec![Value::Expr(e), Value::Bool(simplified)]);
+        }
+        "solve_inequality" => solve_inequality(&e, &v.expr(1), flag(v, "linear").unwrap_or(false)),
         "combsimp" => combsimp::combsimp(&e),
         "ratsimp" => ratsimp::ratsimp(&e),
         "nfloat" => nfloat(
@@ -145,5 +154,5 @@ fn dispatch(v: &Vector) -> Value {
 #[test]
 fn simplify_matches_sympy() {
     let answers = load_answers("simp");
-    with_answers(answers, || run_partial("simp", 41, dispatch));
+    with_answers(answers, || run_partial("simp", 45, dispatch));
 }

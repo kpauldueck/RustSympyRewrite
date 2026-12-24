@@ -8,11 +8,11 @@ use crate::expr::Expr;
 use crate::functions::{FunctionClass, complexes, exponential, lambda, misc, piecewise};
 use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::numbers::s;
-use crate::{ops, relational};
+use crate::{ops, polyhooks, relational};
 
 use super::calls::{expand_hints, new_float};
-use super::eval::Args;
-use super::namespace::NsKind;
+use super::eval::{Args, basic_class};
+use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 use super::routes::{basic, dict, expr, exprs, flag, given, pair, pattern, sympified};
 
@@ -39,6 +39,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e] = args.bind(["expr"], 1);
             let e = basic(e, "piecewise_exclusive");
             expr(piecewise::piecewise_exclusive(&e, skip_nan, deep))
+        }
+        "sympy.polys.rationaltools.together" => {
+            let e = args.pos.first().cloned();
+            if !matches!(e, Some(Obj::Expr(_) | Obj::Int(_) | Obj::Float(_))) {
+                not_ported("together of a Python object");
+            }
+            together(args)
         }
         "sympy.functions.elementary.miscellaneous.root" => {
             let [arg, n, k, ev] = args.bind(["arg", "n", "k", "evaluate"], 2);
@@ -87,6 +94,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// `together(expr, deep=False, fraction=True)`.
+fn together(mut args: Args) -> Obj {
+    let [e, deep, fraction] = args.bind(["expr", "deep", "fraction"], 1);
+    if !flag(fraction, true) {
+        not_ported("together with fraction=False");
+    }
+    let e = sympified(e);
+    expr(if flag(deep, false) {
+        polyhooks::together_deep(&e)
+    } else {
+        polyhooks::together(&e)
+    })
+}
+
 /// The methods of [`call_method`].
 pub(super) const METHODS: &[&str] = &[
     "as_expr_set_pairs",
@@ -95,11 +116,16 @@ pub(super) const METHODS: &[&str] = &[
     "inverse",
     "period",
     "rewrite",
+    "together",
 ];
 
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
         "rewrite" => rewrite(e, args),
+        "together" => {
+            args.pos.insert(0, expr(e.clone()));
+            together(args)
+        }
         "as_set" => {
             args.bind::<0>([], 0);
             super::calls::check_attribute(e, name);
@@ -182,6 +208,18 @@ fn rewrite(e: &Expr, mut args: Args) -> Obj {
 
 /// `e.name` for the attributes of this area.
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    match (e.cls(), name) {
+        (_, "is_comparable") => return Some(Obj::Bool(e.is_comparable())),
+        // Args without default S.Half
+        (C::Heaviside, "pargs") => {
+            let count = if *e.arg(1) == s::half() { 1 } else { 2 };
+            return Some(Obj::tuple(exprs(e.args()[..count].to_vec())));
+        }
+        (C::KroneckerDelta, "delta_range") => {
+            return Some(e.args().get(2).cloned().map_or(Obj::None, expr));
+        }
+        _ => {}
+    }
     if matches!(e.cls(), C::Lambda | C::IdentityFunction) {
         return Some(match name {
             "expr" => expr(lambda::expr(e)),
@@ -197,6 +235,30 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::ExprCondPair, "cond") => e.arg(1).clone(),
         _ => return None,
     }))
+}
+
+/// `cls.name` for a class of the class table: `nargs` of a function class,
+/// and the `is_Mul` flags.
+pub(super) fn class_attribute(entry: &NsEntry, name: &str) -> Option<Obj> {
+    if entry.kind != NsKind::Type {
+        return None;
+    }
+    let class = basic_class(entry)?;
+    let info = &CLASSES[class as usize];
+    if name == "nargs" && info.tags >> Tag::Application as u8 & 1 == 1 {
+        // FunctionClass.nargs: FiniteSet(*self._nargs) if self._nargs else S.Naturals0
+        return Some(match crate::functions::head(class).class_nargs() {
+            Some(counts) if !counts.is_empty() => {
+                let counts = counts.iter().map(|&n| Expr::integer(n));
+                expr(crate::sets::finite_set(counts.collect()))
+            }
+            _ => expr(crate::sets::singleton(C::Naturals0).expect("a singleton")),
+        });
+    }
+    let flag = name
+        .strip_prefix("is_")
+        .and_then(super::routes::class_flag)?;
+    Some(Obj::Bool(info.flags >> flag as u8 & 1 == 1))
 }
 
 /// `global_parameters.name`.

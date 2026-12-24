@@ -17,11 +17,11 @@ import operator
 import random
 import sys
 
-from sympy import (Abs, E, Eq, Function, I, LambertW, Mod, Piecewise, Rational,
+from sympy import (Abs, E, Eq, Function, I, LambertW, Max, Min, Mod, Piecewise, Rational,
                    S, Symbol, acos, acosh, acot, acoth, acsc, acsch, arg,
                    asec, asech, asin, asinh, atan, atan2, atanh, binomial,
                    ceiling, conjugate, cos, cosh, cot, coth, csc, csch,
-                   digamma, exp, factorial, floor, frac, gamma, im, log, loggamma,
+                   diff, digamma, exp, factorial, floor, frac, gamma, im, log, loggamma,
                    lowergamma, oo, pi, polygamma, re, sec, sech, sign, sin,
                    sinc, sinh, sqrt, symbols, sympify, tan, tanh, together, trigamma,
                    uppergamma, zeta, zoo)
@@ -251,6 +251,13 @@ def main(share):
                     lambda e, q, op=op: sympify(op(e, q)), sign=name)
             add("Eq", [e, q], Eq)
             add("Eq", [q, e], Eq)
+
+    # the derivatives of Min and Max
+    for g in (Min, Max):
+        for a in ((1, x), (x, y), (x, x**2, 1), (0, -x, 1 - 2*x), (r, sin(r)),
+                  (1, x**2, 1 + x), (x*y, y, 2), (x, y, k, r), (y, 1)):
+            add("diff", [g(*a), x], diff)
+            add("diff", [g(*a)**2 + x*g(*a), y], diff)
 
     # dir
     for e in [x, x**2, -x**3, 1 + x, sin(x), y*x, S.Zero, y, 1/x, sqrt(x),

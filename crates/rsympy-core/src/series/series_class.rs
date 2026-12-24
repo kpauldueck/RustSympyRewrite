@@ -80,12 +80,12 @@ pub fn eval_term(e: &Expr, pt: &Expr) -> Expr {
 }
 
 /// `iter(series)`: the terms, computed one at a time.
-pub fn terms(e: &Expr) -> impl Iterator<Item = Expr> + '_ {
-    let length = length(e);
+pub fn terms(e: &Expr) -> impl Iterator<Item = Expr> + 'static {
+    let (e, length) = (e.clone(), length(e));
     (0i64..)
         .map(Expr::integer)
         .take_while(move |i| py_lt(i, &length))
-        .map(|i| term(e, &ith_point(e, &i)))
+        .map(move |i| term(&e, &ith_point(&e, &i)))
 }
 
 /// `series[start:stop:step]`.

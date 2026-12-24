@@ -635,6 +635,9 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
 /// `d.subs(dict(zip((d,), solveset(f, d))))`: the first solution of `f`, or
 /// `d` when there is none.
 fn first_solution(f: &Expr, d: &Expr) -> Expr {
+    if let Some(x) = crate::polyhooks::only_solution(f, d) {
+        return x;
+    }
     let sol = crate::polyhooks::solveset(f, Some(d), &sets::complexes());
     let mut items = if sol.is_cls(C::Complement) {
         // set(e1) - set(e2)

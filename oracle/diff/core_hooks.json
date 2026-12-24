@@ -56186,6 +56186,510 @@
    }
   },
   {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Integer(1), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Heaviside(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Integer(1), Symbol('x')), Integer(2)), Mul(Symbol('x'), Min(Integer(1), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Heaviside(Add(Symbol('y'), Mul(Integer(-1), Symbol('x'))), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Symbol('x'), Symbol('y')), Integer(2)), Mul(Symbol('x'), Min(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Heaviside(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Rational(1, 2))), Mul(Integer(2), Heaviside(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Rational(1, 2)), Min(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Symbol('x'), Heaviside(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Min(Integer(1), Symbol('x'))), Rational(1, 2))), Heaviside(Add(Mul(Integer(-1), Symbol('x')), Min(Integer(1), Pow(Symbol('x'), Integer(2)))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2))), Integer(2)), Mul(Symbol('x'), Min(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Integer(0), Mul(Integer(-1), Symbol('x')), Add(Integer(1), Mul(Integer(-2), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Heaviside(Add(Symbol('x'), Min(Integer(0), Add(Integer(1), Mul(Integer(-2), Symbol('x'))))), Rational(1, 2))), Mul(Integer(-2), Heaviside(Add(Integer(-1), Mul(Integer(2), Symbol('x')), Min(Integer(0), Mul(Integer(-1), Symbol('x')))), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Integer(0), Mul(Integer(-1), Symbol('x')), Add(Integer(1), Mul(Integer(-2), Symbol('x')))), Integer(2)), Mul(Symbol('x'), Min(Integer(0), Mul(Integer(-1), Symbol('x')), Add(Integer(1), Mul(Integer(-2), Symbol('x'))))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Symbol('r', real=True), sin(Symbol('r', real=True)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Symbol('r', real=True), sin(Symbol('r', real=True))), Integer(2)), Mul(Symbol('x'), Min(Symbol('r', real=True), sin(Symbol('r', real=True)))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Integer(1), Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Symbol('x'), Heaviside(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Min(Integer(1), Add(Integer(1), Symbol('x')))), Rational(1, 2))), Heaviside(Add(Integer(-1), Mul(Integer(-1), Symbol('x')), Min(Integer(1), Pow(Symbol('x'), Integer(2)))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Integer(1), Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x'))), Integer(2)), Mul(Symbol('x'), Min(Integer(1), Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x')))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), Heaviside(Add(Mul(Integer(-1), Symbol('x'), Symbol('y')), Min(Integer(2), Symbol('y'))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y'))), Integer(2)), Mul(Symbol('x'), Min(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y')))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Add(Mul(Symbol('x'), Heaviside(Add(Mul(Integer(-1), Symbol('x'), Symbol('y')), Min(Integer(2), Symbol('y'))), Rational(1, 2))), Heaviside(Add(Mul(Integer(-1), Symbol('y')), Min(Integer(2), Mul(Symbol('x'), Symbol('y')))), Rational(1, 2)))), Mul(Add(Mul(Integer(2), Heaviside(Add(Mul(Integer(-1), Symbol('y')), Min(Integer(2), Mul(Symbol('x'), Symbol('y')))), Rational(1, 2))), Mul(Integer(2), Symbol('x'), Heaviside(Add(Mul(Integer(-1), Symbol('x'), Symbol('y')), Min(Integer(2), Symbol('y'))), Rational(1, 2)))), Min(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Heaviside(Add(Mul(Integer(-1), Symbol('x')), Min(Symbol('k', integer=True), Symbol('r', real=True), Symbol('y'))), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y')), Integer(2)), Mul(Symbol('x'), Min(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Heaviside(Add(Mul(Integer(-1), Symbol('y')), Min(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'))), Rational(1, 2))), Mul(Integer(2), Heaviside(Add(Mul(Integer(-1), Symbol('y')), Min(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'))), Rational(1, 2)), Min(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Min(Integer(1), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Min(Integer(1), Symbol('y')), Integer(2)), Mul(Symbol('x'), Min(Integer(1), Symbol('y'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Heaviside(Add(Integer(1), Mul(Integer(-1), Symbol('y'))), Rational(1, 2))), Mul(Integer(2), Heaviside(Add(Integer(1), Mul(Integer(-1), Symbol('y'))), Rational(1, 2)), Min(Integer(1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Integer(1), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Heaviside(Add(Integer(-1), Symbol('x')), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Integer(1), Symbol('x')), Integer(2)), Mul(Symbol('x'), Max(Integer(1), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Heaviside(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Symbol('x'), Symbol('y')), Integer(2)), Mul(Symbol('x'), Max(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Heaviside(Add(Symbol('y'), Mul(Integer(-1), Symbol('x'))), Rational(1, 2))), Mul(Integer(2), Heaviside(Add(Symbol('y'), Mul(Integer(-1), Symbol('x'))), Rational(1, 2)), Max(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Symbol('x'), Heaviside(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Max(Integer(1), Symbol('x')))), Rational(1, 2))), Heaviside(Add(Symbol('x'), Mul(Integer(-1), Max(Integer(1), Pow(Symbol('x'), Integer(2))))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2))), Integer(2)), Mul(Symbol('x'), Max(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Integer(0), Mul(Integer(-1), Symbol('x')), Add(Integer(1), Mul(Integer(-2), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Heaviside(Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Max(Integer(0), Add(Integer(1), Mul(Integer(-2), Symbol('x')))))), Rational(1, 2))), Mul(Integer(-2), Heaviside(Add(Integer(1), Mul(Integer(-1), Max(Integer(0), Mul(Integer(-1), Symbol('x')))), Mul(Integer(-2), Symbol('x'))), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Integer(0), Mul(Integer(-1), Symbol('x')), Add(Integer(1), Mul(Integer(-2), Symbol('x')))), Integer(2)), Mul(Symbol('x'), Max(Integer(0), Mul(Integer(-1), Symbol('x')), Add(Integer(1), Mul(Integer(-2), Symbol('x'))))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Symbol('r', real=True), sin(Symbol('r', real=True)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Symbol('r', real=True), sin(Symbol('r', real=True))), Integer(2)), Mul(Symbol('x'), Max(Symbol('r', real=True), sin(Symbol('r', real=True)))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Integer(1), Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Symbol('x'), Heaviside(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Max(Integer(1), Add(Integer(1), Symbol('x'))))), Rational(1, 2))), Heaviside(Add(Integer(1), Symbol('x'), Mul(Integer(-1), Max(Integer(1), Pow(Symbol('x'), Integer(2))))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Integer(1), Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x'))), Integer(2)), Mul(Symbol('x'), Max(Integer(1), Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x')))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), Heaviside(Add(Mul(Integer(-1), Max(Integer(2), Symbol('y'))), Mul(Symbol('x'), Symbol('y'))), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y'))), Integer(2)), Mul(Symbol('x'), Max(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y')))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Add(Mul(Symbol('x'), Heaviside(Add(Mul(Integer(-1), Max(Integer(2), Symbol('y'))), Mul(Symbol('x'), Symbol('y'))), Rational(1, 2))), Heaviside(Add(Symbol('y'), Mul(Integer(-1), Max(Integer(2), Mul(Symbol('x'), Symbol('y'))))), Rational(1, 2)))), Mul(Add(Mul(Integer(2), Heaviside(Add(Symbol('y'), Mul(Integer(-1), Max(Integer(2), Mul(Symbol('x'), Symbol('y'))))), Rational(1, 2))), Mul(Integer(2), Symbol('x'), Heaviside(Add(Mul(Integer(-1), Max(Integer(2), Symbol('y'))), Mul(Symbol('x'), Symbol('y'))), Rational(1, 2)))), Max(Integer(2), Symbol('y'), Mul(Symbol('x'), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Heaviside(Add(Symbol('x'), Mul(Integer(-1), Max(Symbol('k', integer=True), Symbol('r', real=True), Symbol('y')))), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y')), Integer(2)), Mul(Symbol('x'), Max(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Heaviside(Add(Symbol('y'), Mul(Integer(-1), Max(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x')))), Rational(1, 2))), Mul(Integer(2), Heaviside(Add(Symbol('y'), Mul(Integer(-1), Max(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x')))), Rational(1, 2)), Max(Symbol('k', integer=True), Symbol('r', real=True), Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Max(Integer(1), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "diff",
+   "args": [
+    {
+     "expr": "Add(Pow(Max(Integer(1), Symbol('y')), Integer(2)), Mul(Symbol('x'), Max(Integer(1), Symbol('y'))))"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Heaviside(Add(Integer(-1), Symbol('y')), Rational(1, 2))), Mul(Integer(2), Heaviside(Add(Integer(-1), Symbol('y')), Rational(1, 2)), Max(Integer(1), Symbol('y'))))"
+   }
+  },
+  {
    "op": "dir",
    "args": [
     {

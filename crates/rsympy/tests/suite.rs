@@ -261,7 +261,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
-        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
+        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => {
             unported(format!("the answer {o:?}"))
         }
     }
@@ -455,6 +455,17 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
+    if let (Obj::Iter(_), Some(taken)) = (&answer, ev["r"]["iter"].as_array()) {
+        // What the test took from a generator, which may never end.
+        let next = || dispatch::next(&answer);
+        let items: Vec<Json> = taken
+            .iter()
+            .map_while(|_| next())
+            .map(|o| encode(&o))
+            .collect();
+        let done = items.len() < taken.len() || ev["r"]["done"] == json!(true) && next().is_none();
+        return json!({"iter": items, "done": done});
+    }
     let answer = encode(&answer);
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {

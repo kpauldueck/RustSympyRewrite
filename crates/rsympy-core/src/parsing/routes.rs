@@ -1589,6 +1589,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     if e.is_a(Tag::Set) && super::routes_sets::METHODS.contains(&name) {
         return super::routes_sets::call_method(e, name, args);
     }
+    // (a FormalPowerSeries has an `inverse` too)
+    if name == "inverse" && e.is_a(Tag::Application) {
+        return super::routes_hooks::call_method(e, name, args);
+    }
     let none = |args: &mut Args| {
         args.bind::<0>([], 0);
     };
@@ -1956,7 +1960,7 @@ pub(super) fn is_method(name: &str) -> bool {
 }
 
 /// The class attributes `is_Add`, `is_Symbol`, ...
-fn class_flag(name: &str) -> Option<Flag> {
+pub(super) fn class_flag(name: &str) -> Option<Flag> {
     Some(match name {
         "Add" => Flag::Add,
         "AlgebraicNumber" => Flag::AlgebraicNumber,

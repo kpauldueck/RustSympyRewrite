@@ -8,6 +8,7 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::py::PyDict;
 use crate::simplify::constant::{self, Constancy, ConstantFlags, Equality};
+use crate::simplify::dotprod::dotprodsimp_with_flag;
 use crate::simplify::separate::{self, SeparateBy, VarKey};
 use crate::simplify::sums::{self, CombineBy};
 use crate::simplify::{Measure, SimplifyOptions, combsimp, ratsimp, simplify_with, special};
@@ -180,6 +181,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         let e = e.expect("required");
         return Ok(nfloat(&e, n, flag(exponent, false), flag(dkeys, false)));
     }
+    if target == "sympy.solvers.inequalities._solve_inequality" {
+        let [ie, s, linear] = args.bind(["ie", "s", "linear"], 2);
+        let (ie, s) = (basic(ie, target), basic(s, target));
+        let linear = flag(linear, false);
+        return Ok(expr(crate::inequality::solve_inequality(&ie, &s, linear)));
+    }
     let Some(name) = target
         .strip_prefix("sympy.simplify.simplify.")
         .or_else(|| target.strip_prefix("sympy.simplify."))
@@ -214,6 +221,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let max_len = usize::try_from(max_len)
                 .unwrap_or_else(|_| not_ported("nthroot with a negative max_len"));
             expr(special::nthroot(&sympified(e), &sympified(n), max_len))
+        }
+        "dotprodsimp" => {
+            let [e, withsimp] = args.bind(["expr", "withsimp"], 1);
+            let (e, simplified) = dotprodsimp_with_flag(&sympified(e));
+            if flag(withsimp, false) {
+                Obj::tuple(vec![expr(e), Obj::Bool(simplified)])
+            } else {
+                expr(e)
+            }
         }
         "sum_combine" => {
             let [t] = args.bind(["s_t"], 1);
