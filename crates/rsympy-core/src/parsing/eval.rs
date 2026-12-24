@@ -1207,6 +1207,8 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 let has = |x: &Expr| v.iter().any(|y| py_eq(&Obj::Expr(x.clone()), y));
                 e.args().len() == v.len() && e.args().iter().all(has)
             }
+            // no converter for a set to a Set, and no Set is a set
+            Obj::Set(_) | Obj::FrozenSet(_) if !e.is_a(Tag::Set) => false,
             // no converter for the class of a class
             Obj::None => false,
             Obj::Entry(en) if en.kind == NsKind::Type => false,
@@ -1596,6 +1598,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             match crate::assumptions::q_attribute(name) {
                 Some(p) => Obj::Expr(p),
+                None if name == "__class__" => {
+                    super::dispatch::object("sympy.assumptions.ask.AssumptionKeys", true)
+                }
                 None if name.starts_with("__") => not_ported(format!("Q.{name}")),
                 None => raise(
                     ErrorKind::AttributeError,

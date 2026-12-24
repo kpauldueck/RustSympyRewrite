@@ -101,6 +101,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 pub(crate) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
+        || super::core::args::CLASSES.contains(&path)
         || path == super::routes_monomials::MONOMIAL
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
@@ -629,6 +630,9 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
                 type_name(b)
             ))
         });
+    }
+    if let Some(v) = logic::order(op, a, b) {
+        return v;
     }
     if let Some(v) = free::order(op, a, b) {
         return v;

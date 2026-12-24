@@ -735,14 +735,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
-    for (k, what) in [
-        ("seterr", "seterr(divide=True)"),
-        ("printer", "global settings of the printers"),
-    ] {
-        if ev["c"].get(k).is_some() {
-            unported(what);
-        }
+    if ev["c"].get("printer").is_some() {
+        unported("global settings of the printers");
     }
+    ctx::seterr(flag("seterr").unwrap_or(false));
     for (attribute, value) in ev["c"]
         .get("class")
         .and_then(Json::as_object)

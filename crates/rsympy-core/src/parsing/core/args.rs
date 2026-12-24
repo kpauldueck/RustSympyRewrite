@@ -7,7 +7,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::facts::Fact;
 use crate::functions;
-use crate::generated::{CLASSES as INFO, ClassId as C};
+use crate::generated::{CLASSES as INFO, ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::symbol;
@@ -61,6 +61,103 @@ fn multigamma(x: &Expr, p: &Expr) -> Expr {
     }
 }
 
+/// The classes whose constructor only looks at its arguments.
+fn checked(target: &str, args: &mut Args) -> Option<Expr> {
+    let cls = crate::testing::class_by_path(target)?;
+    let sympified = |o: Option<Obj>| sympify_strict(&o.expect("required"));
+    Some(match cls {
+        C::RandomDomain => {
+            args.no_more_keywords();
+            let mut v = std::mem::take(&mut args.pos).into_iter();
+            let Some(symbols) = v.next() else {
+                raise(
+                    ErrorKind::TypeError,
+                    "missing 1 required argument: 'symbols'",
+                )
+            };
+            let symbols = super::dispatch::iterate(&symbols);
+            let symbols = crate::sets::finite_set(symbols.iter().map(sympify_strict).collect());
+            let rest = v.map(|o| node_arg(&o));
+            node(cls, std::iter::once(symbols).chain(rest).collect())
+        }
+        C::MatrixDomain => {
+            let [symbol, set] = args.bind(["symbol", "set"], 2);
+            let symbol = match symbol {
+                Some(Obj::Str(_)) => not_ported("a MatrixDomain of a name"),
+                s => sympified(s),
+            };
+            node(cls, vec![symbol, sympified(set)])
+        }
+        C::SingleFiniteDomain if matches!(args.pos.get(1), Some(Obj::Set(_) | Obj::List(_))) => {
+            let [symbol, set] = args.bind(["symbol", "set"], 2);
+            let items = super::dispatch::iterate(&set.expect("required"));
+            let set = crate::sets::finite_set(items.iter().map(sympify_strict).collect());
+            node(cls, vec![sympified(symbol), set])
+        }
+        C::MediumPP => {
+            let v = args.bind(["name", "permittivity", "permeability"], 3);
+            node(cls, v.map(|o| node_arg(&o.expect("required"))).to_vec())
+        }
+        C::MediumN => {
+            let v = args.bind(["name", "n"], 2);
+            node(cls, v.map(|o| node_arg(&o.expect("required"))).to_vec())
+        }
+        C::CompanionMatrix => {
+            let [poly] = args.bind(["poly"], 1);
+            let e = sympified(poly);
+            let bad = |what: &str| -> ! {
+                raise(ErrorKind::ValueError, format!("{e} must {what}"));
+            };
+            let Some(p) = crate::polys::Poly::of(&e) else {
+                bad("be a Poly instance.")
+            };
+            if !p.rep.is_monic() {
+                bad("be a monic polynomial.");
+            }
+            if !p.is_univariate() {
+                bad("be a univariate polynomial.");
+            }
+            if p.rep.is_ground() {
+                bad("have degree not less than 1.");
+            }
+            node(cls, vec![e])
+        }
+        C::PermutationMatrix => {
+            let [perm] = args.bind(["perm"], 1);
+            let e = sympified(perm);
+            if e.permutation().is_none() {
+                raise(
+                    ErrorKind::ValueError,
+                    format!("{e} must be a SymPy Permutation instance."),
+                );
+            }
+            node(cls, vec![e])
+        }
+        C::MatrixPermute => {
+            let [mat, perm, axis] = args.bind(["mat", "perm", "axis"], 2);
+            let axis = axis.map_or_else(s::zero, |a| sympify_strict(&a));
+            crate::matrices::expressions::permutation::permute(
+                &sympified(mat),
+                &sympified(perm),
+                &axis,
+            )
+        }
+        C::TensorSymbol => {
+            args.no_more_keywords();
+            node(cls, args.pos.iter().map(node_arg).collect())
+        }
+        _ => return None,
+    })
+}
+
+/// An argument that the class takes as it is.
+fn node_arg(o: &Obj) -> Expr {
+    match o {
+        Obj::Expr(e) => e.clone(),
+        _ => not_ported("a SymPy object of Python objects"),
+    }
+}
+
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some((path, min_length, fixed_size)) = WILDS.iter().find(|w| w.0 == target) {
         let [name, optional] = args.bind(["variable_name", "optional"], 0);
@@ -109,6 +206,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         };
         return Ok(expr(node(cls, vec![])));
     }
+    if let Some(e) = checked(target, &mut args) {
+        return Ok(expr(e));
+    }
     let Some(cls) = BARE.into_iter().find(|c| path(*c) == target) else {
         return Err(args);
     };
@@ -136,7 +236,16 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     {
         let own = BARE.contains(&e.cls())
             || matches!(e.cls(), C::AtomicExpr | C::NumberSymbol | C::Multigamma);
+        let of_basic = |name| {
+            super::super::members::owner(e.info().path, name) == Some("sympy.core.basic.Basic")
+        };
+        // (`Application.func` is `self.__class__` too)
+        let of_application = super::super::members::owner(e.info().path, name)
+            == Some("sympy.core.function.Application");
         return match name {
+            "func" if !e.is_a(Tag::AppliedUndef) && (of_basic(name) || of_application) => {
+                Some(super::dispatch::object(e.info().path, true))
+            }
             "args" if own => Some(Obj::tuple(e.args().iter().cloned().map(expr).collect())),
             "func" if own => Some(super::dispatch::object(e.info().path, true)),
             // multigamma._eval_is_real

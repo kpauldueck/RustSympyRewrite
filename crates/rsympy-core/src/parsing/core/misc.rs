@@ -481,7 +481,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     };
     match name {
         "_sorted_args" => {
-            if e.args().is_empty() && !e.is_cls(C::Tuple) {
+            if e.is_Atom() {
                 raise(
                     ErrorKind::AttributeError,
                     "Atoms have no args. It might be necessary to make a check for Atoms in the \
