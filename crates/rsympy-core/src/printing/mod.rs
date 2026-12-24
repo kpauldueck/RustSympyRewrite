@@ -68,6 +68,22 @@ use crate::parsing::printers::python_class;
 use crate::parsing::protocol::handles;
 use crate::polys::domains;
 
+/// `e.base**e.exp` for a method that prints a power, which `exp(x)` can be
+/// too; an object of another class has no `exp`.
+pub(crate) fn power_of(e: &Expr) -> Expr {
+    if e.is_cls(C::Pow) {
+        return e.clone();
+    }
+    if !e.is_cls(C::Exp) {
+        let class = e.class_name();
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{class}' object has no attribute 'exp'"),
+        );
+    }
+    crate::power::from_args(&S::exp1(), e.arg(0))
+}
+
 /// A Python object handed to a printer: `sstr`, `srepr` and `latex` also
 /// print Python's containers and numbers, and classes.
 #[derive(Clone, Debug)]

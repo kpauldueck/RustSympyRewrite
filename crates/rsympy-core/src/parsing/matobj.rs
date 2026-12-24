@@ -44,6 +44,21 @@ pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
             let v = subscript(&protocol::matrix_of(obj)?, key);
             (!is_matrix(&v)).then_some(v)
         }
+        // (`Matrix.__add__` gives an object of the first one's class)
+        ("__add__" | "__sub__", [other]) => {
+            let op = match name {
+                "__add__" => Kind::Add,
+                _ => Kind::Sub,
+            };
+            let _: Obj = eval::binop(op, &protocol::matrix_of(obj)?, &plain(other));
+            None
+        }
+        ("__str__", []) => Some(Obj::str(&crate::physics::py::str(&protocol::matrix_of(
+            obj,
+        )?))),
+        ("__repr__", []) => Some(Obj::str(&crate::physics::py::repr(&protocol::matrix_of(
+            obj,
+        )?))),
         _ => None,
     },
     ..ObjectArea::NONE
@@ -1340,6 +1355,12 @@ fn operand(o: &Obj) -> Option<Operand> {
 
 /// `a <op> b` where one is an explicit matrix.
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    // NaN.__add__ and the like give nan, whatever the other is
+    if matches!(a, Obj::Expr(e) if e.is_cls(C::NaN))
+        && matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div)
+    {
+        return a.clone();
+    }
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {

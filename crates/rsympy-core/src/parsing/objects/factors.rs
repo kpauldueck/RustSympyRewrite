@@ -112,6 +112,27 @@ fn write_pair((a, b): (Factors, Factors)) -> Obj {
     Obj::tuple(vec![write(&a), write(&b)])
 }
 
+/// `Factors.__repr__` and `Term.__repr__`, which are their `str` too.
+pub(super) fn py_str(i: &Instance) -> Option<String> {
+    let str = crate::physics::py::str;
+    if i.is(TERM) {
+        let [coeff, numer, denom] = ["coeff", "numer", "denom"].map(|n| str(&i.get(n)));
+        return Some(format!("Term({coeff}, {numer}, {denom})"));
+    }
+    if !i.is(FACTORS) {
+        return None;
+    }
+    let pairs = pairs_of(&i.get("factors"))?;
+    let pairs = pairs.into_iter().map(|(k, v)| Obj::tuple(vec![k, v]));
+    let pairs = crate::parsing::routes_core::ordered(&Obj::list(pairs.collect()));
+    let item = |p: &Obj| match dispatch::iterate(p).as_slice() {
+        [k, v] => format!("{}: {}", str(k), str(v)),
+        _ => unreachable!("pairs"),
+    };
+    let items: Vec<String> = dispatch::iterate(&pairs).iter().map(item).collect();
+    Some(format!("Factors({{{}}})", items.join(", ")))
+}
+
 /// `Factors(d)` for a dict with Python numbers, which stay in it but for the
 /// powers of 1, -1 and I.
 fn new_keeping(d: &Obj) -> Obj {

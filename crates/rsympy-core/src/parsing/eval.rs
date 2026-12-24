@@ -494,6 +494,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         Obj::Expr(e) => e.clone(),
         // sympify_matrix: arg.as_immutable()
         Obj::Matrix(m) => m.borrow().to_expr(),
+        Obj::Inst(i) if let Some(m) = super::protocol::matrix_of(i) => return convert(&m),
         Obj::Bool(true) => s::true_(),
         Obj::Bool(false) => s::false_(),
         Obj::Int(i) => Expr::integer(i.clone()),
@@ -1937,8 +1938,19 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
-        _ => routes_gaps::class_attribute(obj, name)
-            .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
+        _ => routes_gaps::class_attribute(obj, name).unwrap_or_else(|| {
+            if let Obj::Entry(e) = obj
+                && e.kind == NsKind::Type
+                && super::members::hasattr(obj, name) == Some(false)
+            {
+                let class = e.target.rsplit('.').next().expect("a name");
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("type object '{class}' has no attribute '{name}'"),
+                );
+            }
+            not_ported(format!("the attribute {name} of a {}", type_name(obj)))
+        }),
     }
 }
 
@@ -2327,8 +2339,12 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
         }
-        Obj::Expr(e) if matches!(e.cls(), C::Lambda | C::IdentityFunction) => {
+        Obj::Expr(e) if e.is_cls(C::IdentityFunction) => {
             args.no_more_keywords();
+            // (xreplace gives the very object)
+            if let [o] = args.pos.as_slice() {
+                return o.clone();
+            }
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
@@ -2525,11 +2541,6 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                     );
                 }
                 Some(cls) => new_node(cls, args),
-                // `latex`, `pretty`, `sstr`, ... (`printer.print_function`)
-                None if e.target == "object:_PrintFunction" => {
-                    let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
-                    return super::dispatch::call(&f, args.pos, args.kw);
-                }
                 // (the functions behind functools' lru_cache)
                 None if e.target == "object:_lru_cache_wrapper" => {
                     let target = match e.name {
@@ -2926,8 +2937,10 @@ fn new_symbol(mut args: Args) -> Expr {
 pub fn assumptions(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
     let mut out = vec![];
     for (k, v) in kw {
+        // fuzzy_bool: None for what is not equal to True or False
+        let fuzzy = [true, false].iter().any(|b| py_eq(v, &Obj::Bool(*b)));
         match v {
-            Obj::None if k == "commutative" => raise(
+            _ if k == "commutative" && !fuzzy => raise(
                 ErrorKind::ValueError,
                 "commutativity must be True or False.",
             ),

@@ -64,8 +64,11 @@ fn answer(code: &str) -> Json {
 #[test]
 fn physics_and_printing_match_sympy() {
     run("physprint", |v| {
-        let ask = || answer(v.str(0));
-        let (mut out, printed) = with_adjoint_is_dagger(false, || capture_output(ask));
+        let code = v.str(0);
+        let ask = || answer(code);
+        // (these modules rename the class `adjoint`)
+        let dagger = code.contains("sympy.physics.quantum.");
+        let (mut out, printed) = with_adjoint_is_dagger(dagger, || capture_output(ask));
         out["printed"] = json!(printed);
         // (as a string, so that a difference shows)
         let Value::Str(want) = v.expected() else {

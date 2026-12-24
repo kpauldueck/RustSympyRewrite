@@ -411,7 +411,7 @@ impl ReprPrinter {
     fn print_element(&self, k: &Dom, c: &El) -> String {
         match c {
             El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
-            El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
+            El::Alg(_) | El::Real(_) | El::Cplx(_) => domains::elem_text(k, c, true),
             c => {
                 let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c.clone())));
                 self.print_obj(&Obj::Other(c))

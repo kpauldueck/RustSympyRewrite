@@ -208,7 +208,13 @@ fn rewrite(e: &Expr, mut args: Args) -> Obj {
         }
         patterns => patterns.to_vec(),
     };
-    let patterns: Vec<_> = patterns.iter().map(pattern).collect();
+    // (self.has(p) is False for a function that is no class)
+    let is_function = |p: &Obj| matches!(p, Obj::Entry(f) if f.kind == NsKind::Callable);
+    if !patterns.is_empty() && patterns.iter().all(is_function) {
+        return expr(e.clone());
+    }
+    let patterns = patterns.iter().filter(|p| !is_function(p));
+    let patterns: Vec<_> = patterns.map(pattern).collect();
     expr(crate::rewrite::rewrite(e, &patterns, &rule, deep, &hints))
 }
 

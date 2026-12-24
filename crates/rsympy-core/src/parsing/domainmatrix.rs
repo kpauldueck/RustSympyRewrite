@@ -2041,7 +2041,12 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, k] = args.bind(["a", "K"], 2);
             let (a, k) = (required(a), domain_of(&required(k)));
             let mut w = Work::new(&a, Some(&k));
-            if w.rows.iter().flatten().any(|e| elements_differ(e, &k)) {
+            let strange = |e: &El| match w.rows.len() {
+                // (nothing is divided)
+                0..=2 => elements_differ(e, &k) && !tolerated(e, &k),
+                _ => elements_differ(e, &k),
+            };
+            if w.rows.iter().flatten().any(strange) {
                 not_ported("ddm_idet of elements of another domain");
             }
             let det = ddm::idet(&mut w.rows, &k);

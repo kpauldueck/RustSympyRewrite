@@ -90,7 +90,7 @@ thread_local! {
 }
 
 /// Writes to `sys.stdout`: the text of the open `capture`, or the terminal.
-pub(in crate::parsing) fn print(text: &str) {
+pub(crate) fn print(text: &str) {
     PRINTED.with_borrow_mut(|p| match p.last_mut() {
         Some(p) => p.push_str(text),
         None => crate::ctx::write_out(text),

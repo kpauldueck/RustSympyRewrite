@@ -13,7 +13,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId;
 use crate::generated_codeprinters::PRINT_NAMES;
 pub(crate) use crate::parsing::pyrun::PyClass;
 use crate::parsing::pyrun::classes;
@@ -760,9 +759,10 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
         {
             let [expr, rational] = args.bind(["expr", "rational"], 1);
             match expr {
-                Some(Obj::Expr(x)) if x.is_cls(ClassId::Pow) => {
-                    Obj::str(&e.print_Pow(&x, rational.is_some_and(|r| r.truthy())))
-                }
+                Some(Obj::Expr(x)) => Obj::str(&e.print_Pow(
+                    &crate::printing::power_of(&x),
+                    rational.is_some_and(|r| r.truthy()),
+                )),
                 _ => not_ported("StrPrinter._print_Pow of no Pow"),
             }
         }
@@ -779,6 +779,7 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
             let strict = strict.is_some_and(|s| s.truthy());
             let level = match level {
                 Some(Obj::Int(n)) => n.to_f64().unwrap_or(f64::MAX),
+                Some(Obj::Expr(n)) if n.is_Integer() => n.p().to_f64().unwrap_or(f64::MAX),
                 Some(Obj::Float(x)) => x,
                 _ => not_ported("parenthesize with this level"),
             };
