@@ -847,6 +847,12 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
+            "_print_TensorIndex"
+            | "_print_Tensor"
+            | "_print_TensorElement"
+            | "_print_TensMul"
+            | "_print_TensAdd"
+            | "_print_PartialDerivative" => crate::tensor::printing::latex(self, e),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             m => self
                 .print_matrix_expr(m, e)

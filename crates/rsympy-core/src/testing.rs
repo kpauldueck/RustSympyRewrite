@@ -678,6 +678,7 @@ impl Parser<'_> {
         for a in args {
             match (a.key, a.val) {
                 (None, Val::Expr(e)) => exprs.push(e),
+                (None, Val::None) => exprs.push(Expr::py_none()),
                 (None, Val::Str(t)) => strings.push(AttrValue::Str(Arc::from(t.as_str()))),
                 (Some(k), Val::List(items)) => {
                     let items = items.into_iter().map(|v| match v {
@@ -876,6 +877,10 @@ fn write_expr(out: &mut String, e: &Expr) {
                 out.push_str(&format!(", dummy_index={i}"));
             }
             out.push(')');
+            return;
+        }
+        C::Str if e.is_py_none() => {
+            out.push_str("None");
             return;
         }
         C::Str => {
