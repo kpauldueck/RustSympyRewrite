@@ -1453,7 +1453,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     48,
-    7941
+    7943
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -2297,7 +2297,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    53029
+    56650
   ],
   "utilities/tests/test_source.py": [
     2,

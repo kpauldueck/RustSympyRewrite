@@ -1,5 +1,5 @@
-//! The parts of Python's `io`, `os`, `shutil`, `tempfile`, `textwrap`,
-//! `traceback` and `inspect` that SymPy's own tests use, and SymPy's record of
+//! The parts of Python's `os`, `shutil`, `tempfile`, `traceback`, `pickle`
+//! and `inspect` that SymPy's own tests use, and SymPy's record of
 //! the temporary files that they make.
 
 use std::any::Any;
@@ -11,18 +11,17 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
+use crate::parsing::lambdify;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::stringio::{STRING_IO, StringIO};
-use crate::parsing::utilities::textwrap;
 
 const MODULES: [&str; 8] = [
     "inspect",
-    "io",
     "os",
     "os.path",
+    "pathlib",
+    "pickle",
     "shutil",
     "tempfile",
-    "textwrap",
     "traceback",
 ];
 
@@ -35,6 +34,16 @@ struct Module(&'static str);
 pub(in crate::parsing) fn module(name: &str) -> Option<Obj> {
     let name = MODULES.into_iter().find(|m| *m == name)?;
     Some(Obj::Py(Rc::new(Module(name))))
+}
+
+/// `inspect.ismodule(o)`.
+pub(super) fn is_module(o: &Obj) -> bool {
+    match o {
+        o if crate::parsing::objects::module_name(o).is_some() => true,
+        Obj::Py(p) => p.as_any().is::<Module>(),
+        Obj::Entry(e) => lambdify::is_module(e.target),
+        _ => false,
+    }
 }
 
 impl PyObject for Module {
@@ -59,7 +68,6 @@ impl PyObject for Module {
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
-            ("io", "StringIO") => dispatch::object(STRING_IO, true),
             (module, name) => dispatch::object(&format!("{module}.{name}"), false),
         })
     }
@@ -233,7 +241,7 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     }
     if !matches!(
         name,
-        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "split"
+        "abspath" | "basename" | "dirname" | "exists" | "isdir" | "isfile" | "realpath" | "split"
     ) {
         return None;
     }
@@ -242,6 +250,14 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     let file = Path::new(&path);
     Some(match name {
         "abspath" => Obj::str(&abspath(&path)),
+        "realpath" => {
+            let path = abspath(&path);
+            match Path::new(&path).canonicalize() {
+                Ok(real) => Obj::str(&real.to_string_lossy()),
+                // (a path that is not there may still have links in it)
+                Err(_) => not_ported("os.path.realpath of what is not there"),
+            }
+        }
         "basename" => Obj::str(split(&path).1),
         "dirname" => Obj::str(split(&path).0),
         "exists" => Obj::Bool(file.exists()),
@@ -256,31 +272,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return path_function(name, &mut args).ok_or(args);
     }
     Ok(match target {
-        STRING_IO => {
-            let [initial, newline] = args.bind(["initial_value", "newline"], 0);
-            if newline.is_some() {
-                not_ported("StringIO with a newline");
-            }
-            match initial {
-                None | Some(Obj::None) => StringIO::object("", 0),
-                Some(Obj::Str(s)) => StringIO::object(&s, 0),
-                Some(o) => type_error(format!(
-                    "initial_value must be str or None, not {}",
-                    type_name(&o)
-                )),
-            }
-        }
-        "textwrap.dedent" => {
-            let [s] = args.bind(["text"], 1);
-            match s {
-                Some(Obj::Str(s)) => Obj::str(&textwrap::dedent(&s)),
-                _ => type_error("expected string or bytes-like object"),
-            }
-        }
         "pathlib.Path" | "pathlib._local.Path" => {
             let [path] = args.bind(["path"], 1);
             let path = text(path);
-            if path.is_empty() || path.contains("//") || path.contains("/.") {
+            if path.is_empty() || path.contains("//") || path.split('/').any(|p| p == ".") {
                 not_ported("a Path that is written in another way");
             }
             Obj::Py(Rc::new(FilePath(path)))

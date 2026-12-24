@@ -16,6 +16,7 @@ use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::instance::Instance;
+use crate::parsing::members;
 use crate::parsing::pyobj::{Obj, PyIter, Resume};
 use crate::parsing::routes_sets;
 use crate::printing::repr::{ReprSettings, srepr_obj};
@@ -199,14 +200,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             _ => Obj::Float(0.0),
         },
         ("callable", [o]) if plain && !matches!(o, Obj::Inst(_)) => Obj::Bool(o.callable()),
-        ("getattr", [o, Obj::Str(n)]) if plain => crate::parsing::members::read(o, n),
-        ("getattr", [o, Obj::Str(n), default]) if plain => {
-            match catch(|| crate::parsing::members::read(o, n)) {
-                Ok(v) => v,
-                Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
-                Err(e) => reraise(e),
-            }
-        }
+        ("getattr", [o, Obj::Str(n)]) if plain => members::attribute(o, n),
+        ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| members::attribute(o, n))
+        {
+            Ok(v) => v,
+            Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
+            Err(e) => reraise(e),
+        },
         ("setattr", [o, Obj::Str(n), v]) if plain => {
             classes::set_attribute(o, n, v.clone());
             Obj::None
@@ -221,6 +221,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             Ok(Some(_)) => Obj::Bool(true),
             Ok(None) => return Err(args),
             Err(e) if e.kind == ErrorKind::AttributeError => Obj::Bool(false),
+            Err(e) if e.kind == ErrorKind::NotPortedYet => return Err(args),
             Err(e) => reraise(e),
         },
         ("map", [f, rest @ ..]) if plain && !rest.is_empty() => {

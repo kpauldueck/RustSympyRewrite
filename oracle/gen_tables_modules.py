@@ -48,7 +48,7 @@ LONGEST, LONGEST_CODE = 20000, 4000
 def modules():
     yield sympy
     for m in pkgutil.walk_packages(sympy.__path__, "sympy."):
-        if not any(p in m.name for p in (".tests", ".benchmarks", "conftest", ".runtests")):
+        if not any(p in m.name for p in (".tests", ".benchmarks", "conftest", ".runtests_pytest")):
             with contextlib.suppress(ImportError, AttributeError):
                 yield importlib.import_module(m.name)
     yield from map(importlib.import_module, OTHERS)
