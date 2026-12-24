@@ -375,13 +375,14 @@ impl Kane<'_> {
         nonlin_vars.extend(qdot.items());
         nonlin_vars.retain(|x| dy_syms.contains(x));
         if !nonlin_vars.is_empty() {
+            let nonlin_vars: Vec<String> = nonlin_vars.iter().map(V::str).collect();
             raise(
                 ErrorKind::ValueError,
                 format!(
-                    "The provided kinematic differential equations are nonlinear in {}. They \
+                    "The provided kinematic differential equations are nonlinear in [{}]. They \
                      must be linear in the generalized speeds and derivatives of the \
                      generalized coordinates.",
-                    v(nonlin_vars).repr()
+                    nonlin_vars.join(", ")
                 ),
             );
         }

@@ -2401,7 +2401,14 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             if args.take("evaluate").is_some_and(|v| !v.truthy()) || !args.kw.is_empty() {
                 not_ported("diff of a matrix with options");
             }
-            let vars: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            let mut vars: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            if vars.is_empty() {
+                // by its only free symbol
+                vars = m.free_symbols();
+                if vars.len() != 1 {
+                    not_ported("diff of a matrix without variables");
+                }
+            }
             let simple = |e: &Expr| {
                 e.is_Symbol()
                     || e.is_Integer()
@@ -2409,7 +2416,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     || e.is_cls(C::Derivative)
                     || e.is_cls(C::Tuple) && e.args().len() == 2 && e.arg(0).is_Symbol()
             };
-            if vars.is_empty() || !vars.iter().all(simple) {
+            if !vars.iter().all(simple) {
                 not_ported("diff of a matrix with these variables");
             }
             wrap(m.applyfunc(&mut |e| crate::derivative::diff(e, &vars)))

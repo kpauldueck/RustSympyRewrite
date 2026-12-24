@@ -195,6 +195,12 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
 /// comparisons.
 pub fn binary(sign: &str, a: &Obj, b: &Obj) -> Obj {
+    if let ("+=", Obj::List(l)) = (sign, a) {
+        // in place
+        let items = iterate(b);
+        l.borrow_mut().extend(items);
+        return a.clone();
+    }
     let op = match sign {
         "+" => Kind::Add,
         "-" => Kind::Sub,
