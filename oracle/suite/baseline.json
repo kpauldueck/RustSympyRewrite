@@ -381,7 +381,7 @@
   ],
   "functions/elementary/tests/test_exponential.py": [
     32,
-    2526
+    2527
   ],
   "functions/elementary/tests/test_hyperbolic.py": [
     62,
@@ -1616,16 +1616,16 @@
     323
   ],
   "series/tests/test_gruntz.py": [
-    14,
-    654
+    15,
+    656
   ],
   "series/tests/test_kauers.py": [
     2,
     83
   ],
   "series/tests/test_limits.py": [
-    70,
-    2234
+    71,
+    2235
   ],
   "series/tests/test_limitseq.py": [
     4,
@@ -2032,8 +2032,8 @@
     11098
   ],
   "utilities/tests/test_wester.py": [
-    52,
-    2957
+    53,
+    2958
   ],
   "vector/tests/test_coordsysrect.py": [
     0,
