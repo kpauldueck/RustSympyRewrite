@@ -682,6 +682,9 @@ pub fn classify(
     {
         user_map.retain(|(h, _)| *h == user_hint);
     }
+    // (the vectors hold what `ode.py` asks, not what `single.py` does)
+    #[cfg(test)]
+    let paused = crate::recorded::pause();
     // (made here, where the first solver needs it)
     let ode = std::cell::OnceCell::new();
     for (hint, class) in user_map {
@@ -709,6 +712,9 @@ pub fn classify(
             }
         }
     }
+
+    #[cfg(test)]
+    drop(paused);
 
     let eq = expand(&eq);
     // Precondition to try remove f(x) from highest order derivative
