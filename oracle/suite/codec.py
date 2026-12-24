@@ -80,6 +80,7 @@ from sympy.core import numbers
 from sympy.core.singleton import S, Singleton
 from sympy.external.pythonmpq import PythonMPQ
 from sympy.matrices.matrixbase import MatrixBase
+from sympy.polys.agca.extensions import ExtElem, FiniteExtension
 from sympy.polys.domains.domain import Domain
 from sympy.polys.fields import FracElement, FracField
 from sympy.polys.matrices import DomainMatrix
@@ -727,6 +728,8 @@ def _domain_text(K, p):
         ext = _tuple(p(e) for e in K.orig_ext)
         alias = getattr(K.ext, "alias", None)
         return f"AlgField_({_domain_text(K.dom, p)}, {ext}, {p(alias) if alias is not None else None})"
+    if type(K) is FiniteExtension:
+        return f"ExtField_({_structured(K.modulus, p)})"
     raise Unencodable(f"a {type_path(type(K))}")
 
 
@@ -806,6 +809,9 @@ def _structured(v, p):
         return f"DMP_({_nested(v.to_list(), p)}, {_domain_text(v.dom, p)}, {v.lev})"
     if isinstance(v, DMF):
         return f"DMF_({_nested(v.num, p)}, {_nested(v.den, p)}, {_domain_text(v.dom, p)}, {v.lev})"
+    if type(v) is ExtElem:
+        # (inside a polynomial; as a value of its own it is a New_)
+        return f"ExtElement_({_nested(v.rep.to_list(), p)}, {_domain_text(v.ext, p)})"
     if isinstance(v, ANP):
         return (f"ANP_({_nested(v.to_list(), p)}, {_nested(v.mod_to_list(), p)}, "
                 f"{_domain_text(v.dom, p)})")
@@ -1013,7 +1019,8 @@ def _namespace():
         MPQ_=PythonMPQ, PolyElement_=poly_element,
         FracElement_=lambda f, n, d: f.raw_new(n, d),
         DMP_=DMP, DMF_=lambda n, d, dom, lev: DMF.new((n, d), dom, lev),
-        ANP_=ANP, Poly=poly,
+        ANP_=ANP, Poly=poly, ExtField_=FiniteExtension,
+        ExtElement_=lambda rep, K: ExtElem(DMP(rep, K.domain, 0), K),
         PurePoly=lambda *a: poly(*a, cls=sp.PurePoly),
         DomainMatrix_=DomainMatrix.from_rep,
         DDM_=lambda rows, shape, dom: DDM(rows, shape, dom),

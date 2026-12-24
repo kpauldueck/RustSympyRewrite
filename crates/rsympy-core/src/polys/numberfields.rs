@@ -955,7 +955,12 @@ pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec
     let n = f.degree(0).unwrap_or(-1);
     let m = modulus.len() as i64 - 1;
     if n == 1 {
-        let value = Dom::QQ.truediv(&f.rep.tc(), &f.rep.lc());
+        if !(f.rep.dom.is_zz() || f.rep.dom.is_qq()) {
+            // (an expression with symbols is no rational number)
+            return dup_strip(vec![domains::from_sympy(&Dom::QQ, &root)]);
+        }
+        let of = |c: &El| Dom::QQ.convert_from(c, &f.rep.dom);
+        let value = Dom::QQ.truediv(&of(&f.rep.tc()), &of(&f.rep.lc()));
         return dup_strip(vec![Dom::QQ.neg(&value)]);
     }
     let not_in = || -> ! {

@@ -20,6 +20,7 @@ use super::eval::{self, Args, type_error};
 use super::ext::PyObject;
 use super::polyobj::{self, elem, own_domain};
 use super::pyobj::Obj;
+use super::pyrun::Native;
 use super::routes_domains::items;
 use super::routes_poly::int;
 
@@ -421,6 +422,18 @@ fn anp_method(a: &Anp, name: &str, pos: &[Obj]) -> Option<Obj> {
         }
         ("convert", [Obj::Domain(k)]) => a.convert(k).obj(),
         ("neg", []) => a.per(a.rep.neg()).obj(),
+        ("unify", [g]) => {
+            let same = parts(g).is_some_and(|g| g.dom() == a.dom());
+            let (f, g) = a.unify(g);
+            let list = |p: &DMP| Obj::list(coefficients(p));
+            let k = Obj::Domain(f.dom().clone());
+            let per = if same {
+                Obj::Method(Rc::new((a.clone().obj(), "per".to_string())))
+            } else {
+                Native::closure(Native::UNIFY, vec![k.clone(), list(&f.modulus)])
+            };
+            Obj::tuple(vec![k, per, list(&f.rep), list(&g.rep), list(&f.modulus)])
+        }
         ("add", [g]) => unified(g, DMP::add),
         ("sub", [g]) => unified(g, DMP::sub),
         ("mul", [g]) => {

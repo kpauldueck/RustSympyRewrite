@@ -396,7 +396,7 @@ pub fn is_isomorphism_possible(a: &Expr, b: &Expr) -> bool {
             return true;
         }
         let odd = !modulo(&modulo(&da, &p), &Int::from(2)).is_zero();
-        if odd && !modulo(&db, &power).is_zero() {
+        if odd && modulo(&db, &power).is_zero() {
             return false;
         }
         p = rsympy_ntheory::nextprime(&p);

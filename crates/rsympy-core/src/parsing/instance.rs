@@ -950,10 +950,14 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
 
 fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
     let (module, name) = n.target.rsplit_once('.').expect("a path");
-    if let Some((module, name, k, v)) = n.place() {
+    if let Some((module, name, names)) = n.place() {
         if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
-            out.push_str(&format!("'{module}', '{name}', 0, {{'{k}': "));
-            write(out, v);
+            out.push_str(&format!("'{module}', '{name}', 0, {{"));
+            for (i, (k, v)) in names.iter().zip(&n.captured).enumerate() {
+                out.push_str(if i == 0 { "" } else { ", " });
+                out.push_str(&format!("'{k}': "));
+                write(out, v);
+            }
             out.push_str("})");
         }
         return;

@@ -198,8 +198,11 @@ pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
 
 /// An element that was read before its extension was complete.
 pub(crate) fn completed(o: &Obj, ext: &Rc<Instance>, made: &Obj) -> Option<Obj> {
-    let (Obj::Inst(i), Obj::Domain(k)) = (o, made) else {
+    let Obj::Inst(i) = o else {
         return None;
+    };
+    let Obj::Domain(k) = made else {
+        return super::routes_modules::completed(i, ext, made);
     };
     // (an element that is still being read has no attributes yet)
     let has = |name: &str| i.attributes().iter().any(|(k, _)| k == name);

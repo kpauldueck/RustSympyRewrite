@@ -2,6 +2,7 @@
 //! of the generators.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
@@ -17,8 +18,9 @@ pub struct Homomorphism {
     pub matrix: Vec<Element>,
     /// Whether it is a `SubModuleHomomorphism`.
     pub sub: bool,
-    kernel: RefCell<Option<Mod>>,
-    image: RefCell<Option<Mod>>,
+    /// (known to its clones too, which stand for the same object)
+    kernel: Rc<RefCell<Option<Mod>>>,
+    image: Rc<RefCell<Option<Mod>>>,
 }
 
 fn value_error(what: String) -> ! {
@@ -100,8 +102,8 @@ impl Homomorphism {
             codomain: codomain.clone(),
             matrix: matrix.iter().map(|x| to.convert(x)).collect(),
             sub,
-            kernel: RefCell::new(None),
-            image: RefCell::new(None),
+            kernel: Rc::default(),
+            image: Rc::default(),
         }
     }
 

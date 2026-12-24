@@ -242,6 +242,12 @@ pub(super) fn own(k: &Dom, o: &Obj) -> El {
     if k.is_exraw() {
         return convert(k, o);
     }
+    if let (Dom::Alg(f), Some(a)) = (k, super::anp::as_anp(o))
+        && a.rep.dom.is_qq()
+        && a.modulus.rep == f.modulus
+    {
+        return El::Alg(a.rep.rep.clone());
+    }
     match own_domain(o) {
         Some((k0, a)) if k0 == *k => a,
         Some((Dom::ZZ, a)) if k.is_qq() || k.is_rr() => k.convert_from(&a, &Dom::ZZ),

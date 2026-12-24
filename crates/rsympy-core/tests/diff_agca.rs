@@ -1,7 +1,8 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_agca.json`
 //! (`sympy.polys.agca`, the old polynomial rings, `DMF` and what goes with
 //! them), small programs whose every statement is compared; see
-//! `oracle/gen_diff_agca.py`. `RSYMPY_AGCA=<file>` replays another file of
+//! `oracle/gen_diff_agca.py`; and `core_algnum.json`, programs of the same
+//! kind. `RSYMPY_AGCA=<file>` replays another file of
 //! that script instead, for which any number of statements may be unported.
 
 use std::collections::BTreeMap;
@@ -30,6 +31,38 @@ fn names() -> Namespace {
         ),
         ("FreeModule", "agca.modules.FreeModule"),
         ("FreeModulePolyRing", "agca.modules.FreeModulePolyRing"),
+        (
+            "minimal_polynomial",
+            "numberfields.minpoly.minimal_polynomial",
+        ),
+        ("galois_group", "numberfields.galoisgroups.galois_group"),
+        (
+            "tschirnhausen_transformation",
+            "numberfields.galoisgroups.tschirnhausen_transformation",
+        ),
+        (
+            "field_isomorphism",
+            "numberfields.subfield.field_isomorphism",
+        ),
+        (
+            "primitive_element",
+            "numberfields.subfield.primitive_element",
+        ),
+        ("to_number_field", "numberfields.subfield.to_number_field"),
+        (
+            "is_isomorphism_possible",
+            "numberfields.subfield.is_isomorphism_possible",
+        ),
+        ("PowerBasis", "numberfields.modules.PowerBasis"),
+        (
+            "ModuleEndomorphism",
+            "numberfields.modules.ModuleEndomorphism",
+        ),
+        (
+            "InnerEndomorphism",
+            "numberfields.modules.InnerEndomorphism",
+        ),
+        ("PolyMatrix", "polymatrix.MutablePolyDenseMatrix"),
     ] {
         let class = name.starts_with(char::is_uppercase) && name != "FiniteExtension";
         let o = dispatch::object(&format!("sympy.polys.{target}"), class);
@@ -100,12 +133,24 @@ fn run<T>(f: impl FnOnce() -> T) -> Result<T, SympyError> {
 
 #[test]
 fn agca() {
-    const NOT_PORTED: usize = 38;
-    let other = std::env::var_os("RSYMPY_AGCA");
+    replay("core_agca.json", "RSYMPY_AGCA", 38);
+}
+
+/// Algebraic numbers and fields, Galois groups, endomorphisms of modules and
+/// polynomial matrices: `oracle/gen_diff_algnum.py`.
+#[test]
+fn algnum() {
+    replay("core_algnum.json", "RSYMPY_ALGNUM", 0);
+}
+
+/// Replays `oracle/diff/<file>`, or the file that `variable` names. Exactly
+/// `expected` statements are not ported.
+fn replay(file: &str, variable: &str, expected: usize) {
+    let other = std::env::var_os(variable);
     let path = other.clone().map_or_else(
         || {
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-            root.join("../../oracle/diff/core_agca.json")
+            root.join("../../oracle/diff").join(file)
         },
         Into::into,
     );
@@ -195,7 +240,7 @@ fn agca() {
     );
     println!("{compared} statements, {missing} not ported");
     assert!(
-        other.is_some() || missing == NOT_PORTED,
-        "{missing} statements are not ported, {NOT_PORTED} expected: update the number in diff_agca.rs if it went down"
+        other.is_some() || missing == expected,
+        "{missing} statements are not ported, {expected} expected: update the number in diff_agca.rs if it went down"
     );
 }

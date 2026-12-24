@@ -32,7 +32,7 @@ SKIP_NAMES = {"__doc__", "__module__", "__dict__", "__weakref__", "__static_attr
               "__firstlineno__", "__slots__", "__annotations__", "__abstractmethods__",
               "_abc_impl", "__orig_bases__", "__parameters__"}
 # Modules of the packages above whose classes are wanted.
-KEEP = ("sympy.parsing.mathematica", "sympy.parsing.sym_expr")
+KEEP = ("sympy.parsing.mathematica", "sympy.parsing.sym_expr", "sympy.polys.polymatrix")
 
 
 def modules():

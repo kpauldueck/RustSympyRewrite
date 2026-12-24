@@ -856,6 +856,17 @@ impl Element {
         Poly::from_list(c, &Dom::ZZ, &Options::with_gens(std::slice::from_ref(x)))
     }
 
+    /// `generator`: the alias of the field's primitive element, or the
+    /// variable of the polynomial of the power basis.
+    pub fn symbol(&self) -> Expr {
+        let basis = self.module.power_basis();
+        let alias = match &basis.field {
+            Some(Dom::Alg(k)) => k.alias.as_ref().map(crate::polys::domains::unwrap),
+            _ => None,
+        };
+        alias.unwrap_or_else(|| basis.t.gens[0].clone())
+    }
+
     /// `poly(x)`.
     pub fn poly(&self, x: Option<&Expr>) -> Poly {
         quo_int(&self.numerator(x), &self.denom)

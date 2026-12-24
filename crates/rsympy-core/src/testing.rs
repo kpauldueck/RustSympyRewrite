@@ -1148,18 +1148,24 @@ impl Parser<'_> {
             _ => match self.new_object(n, known.is_none()) {
                 Obj::Inst(i) if crate::parsing::domainmatrix::is_class(i.path()) => {
                     let made = crate::parsing::domainmatrix::from_instance(&i);
-                    instance::set_decoded(n, made.clone());
+                    if known.is_none() {
+                        instance::set_decoded(n, made.clone());
+                    }
                     made
                 }
                 Obj::Inst(i) if crate::parsing::numberfields::is_class(i.path()) => {
                     let made = crate::parsing::numberfields::from_instance(&i);
-                    instance::set_decoded(n, made.clone());
+                    if known.is_none() {
+                        instance::set_decoded(n, made.clone());
+                    }
                     made
                 }
                 Obj::Inst(i) if routes_agca::is_class(i.path()) => {
                     let made = routes_agca::from_instance(&i);
                     instance::complete(|o| routes_agca::completed(o, &i, &made));
-                    instance::set_decoded(n, made.clone());
+                    if known.is_none() {
+                        instance::set_decoded(n, made.clone());
+                    }
                     made
                 }
                 o => o,

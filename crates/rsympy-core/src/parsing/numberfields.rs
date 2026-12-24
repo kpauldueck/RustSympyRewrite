@@ -743,7 +743,7 @@ fn element_attribute(e: &Element, name: &str) -> Option<Obj> {
         "QQ_col" => wrap(e.qq_col()),
         "T" if e.power => poly(&e.module.power_basis().t),
         "is_rational" if e.power => Obj::Bool(e.is_rational()),
-        "generator" if e.power => Obj::Expr(e.module.power_basis().t.gens[0].clone()),
+        "generator" if e.power => Obj::Expr(e.symbol()),
         _ => return None,
     })
 }
@@ -795,7 +795,10 @@ fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
         }
         "as_expr" if e.power => {
             let [x] = args.bind(["x"], 0);
-            Obj::Expr(e.poly(expr_of(x).as_ref()).as_expr())
+            Obj::Expr(
+                e.poly(Some(&expr_of(x).unwrap_or_else(|| e.symbol())))
+                    .as_expr(),
+            )
         }
         "norm" if e.power => {
             let [t] = args.bind(["T"], 0);

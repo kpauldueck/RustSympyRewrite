@@ -409,11 +409,11 @@ AREAS = [(free, 8), (submodules, 26), (quotients, 18), (ideals, 22), (quotient_r
          (conversions, 14)]
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(out=HERE / "diff" / "core_agca.json", doc=__doc__):
+    p = argparse.ArgumentParser(description=doc.split("\n")[0])
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--times", type=int, default=1)
-    p.add_argument("--out", default=str(HERE / "diff" / "core_agca.json"))
+    p.add_argument("--out", default=str(out))
     p.add_argument("--only")
     args = p.parse_args()
     warnings.simplefilter("ignore")

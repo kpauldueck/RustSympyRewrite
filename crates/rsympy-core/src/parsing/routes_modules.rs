@@ -77,15 +77,30 @@ pub(super) enum Agca {
     Hom(Rc<Homomorphism>),
 }
 
+/// A zero or one that was read before its quotient ring was complete.
+pub(super) fn completed(i: &Rc<Instance>, ring: &Rc<Instance>, made: &Obj) -> Option<Obj> {
+    let has = i.attributes().iter().any(|(k, _)| k == "data");
+    if !i.is(RING_ELEMENT) || !has || !matches!(i.get("ring"), Obj::Inst(r) if Rc::ptr_eq(&r, ring))
+    {
+        return None;
+    }
+    let Some(Agca::Ring(q)) = agca(made) else {
+        return None;
+    };
+    Some(obj(Agca::RingEl(QuotientEl {
+        ring: q.clone(),
+        data: as_el(&i.get("data"))?,
+    })))
+}
+
 /// Whether objects of this class can be read ([`from_instance`]).
 pub(crate) fn is_class(path: &str) -> bool {
     CLASSES.contains(&path)
 }
 
-/// Whether objects of this class are never told apart when they are equal:
-/// all here but a quotient ring, whose zero and one hold it.
+/// Whether objects of this class are never told apart when they are equal.
 pub(super) fn is_value(path: &str) -> bool {
-    path != RING && (is_class(path) || path == MODULE_ORDER || routes_agca::is_ring(path))
+    is_class(path) || path == MODULE_ORDER || routes_agca::is_ring(path)
 }
 
 /// The object for what [`crate::testing::parse_object`] read.
@@ -564,6 +579,16 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         let (d, c) = (d.expect("required"), c.expect("required"));
         let (Some(Agca::Module(d)), Some(Agca::Module(c))) = (agca(&d), agca(&c)) else {
             // (freepres asks for the attributes of a submodule)
+            for (o, what) in [(&d, "Source"), (&c, "Target")] {
+                if agca(o).is_some() {
+                    continue;
+                }
+                let free = dispatch::attribute(o, "container");
+                dispatch::method(o, "submodule", vec![], vec![]);
+                if agca(&free).is_none() {
+                    type_error(format!("{what} must be a module"));
+                }
+            }
             not_ported("a homomorphism between these");
         };
         let m = all(&m.expect("required"));
@@ -766,7 +791,10 @@ fn module_method(m: &Mod, name: &str, mut args: Args) -> Obj {
             }
             let (i, a, b) = m.intersect(&n);
             if relations {
-                return Obj::tuple(vec![mod_obj(&i), vectors(&a), vectors(&b)]);
+                let tuples = |v: &[Vec<RingEl>]| {
+                    Obj::list(v.iter().map(|x| Obj::tuple(els_obj(x))).collect())
+                };
+                return Obj::tuple(vec![mod_obj(&i), tuples(&a), tuples(&b)]);
             }
             return mod_obj(&i);
         }

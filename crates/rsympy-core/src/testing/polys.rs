@@ -14,6 +14,7 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::parsing::{Obj, anp, domainmatrix, routes_agca};
+use crate::polys::agca::extensions;
 use crate::polys::dmf::Dmf;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
@@ -132,7 +133,9 @@ impl Parser<'_> {
                 Obj::Py(Rc::new(Dmf { num, den, lev, dom }))
             }
             "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_"
-            | "PolyDomain_" | "FracDomain_" | "AlgField_" => Obj::Domain(self.domain()),
+            | "PolyDomain_" | "FracDomain_" | "AlgField_" | "ExtField_" => {
+                Obj::Domain(self.domain())
+            }
             "DomainMatrix_" => {
                 self.ident();
                 self.expect(b'(');
@@ -283,6 +286,13 @@ impl Parser<'_> {
                 self.expect(b')');
                 return domains::algebraic_field_as(&ext, alias);
             }
+            "ExtField_" => {
+                self.expect(b'(');
+                let modulus = self.expr();
+                self.expect(b')');
+                let modulus = Poly::of(&modulus).unwrap_or_else(|| self.fail("a Poly"));
+                return extensions::finite_extension(modulus);
+            }
             _ => {}
         }
         self.pos = save;
@@ -380,6 +390,16 @@ impl Parser<'_> {
             "ANP_" => {
                 // (its field is known where the element stands)
                 (Dom::QQ, El::Alg(self.anp().0))
+            }
+            "ExtElement_" => {
+                let rep = self.nested();
+                self.expect(b',');
+                let k = self.domain();
+                let Dom::Ext(f) = &k else {
+                    self.fail("an extension")
+                };
+                let rep = in_domain(&f.domain, rep);
+                (k, El::Ext(rep))
             }
             _ => not_ported(format!("objects written {name}")),
         };
@@ -511,7 +531,11 @@ fn write_domain(out: &mut String, k: &Dom) {
             }
             out.push(')');
         }
-        Dom::Ext(_) => not_ported("the short text of a domain over an extension"),
+        Dom::Ext(f) => {
+            out.push_str("ExtField_(");
+            super::write_expr(out, &extensions::modulus(f).expr());
+            out.push(')');
+        }
         Dom::Poly(r) => {
             out.push_str("PolyDomain_(");
             write_ring(out, "PolyRing_", r);
@@ -623,7 +647,16 @@ fn write_elem(out: &mut String, k: &Dom, a: &El) {
             let of = |v: &[El]| DMP::new(v.to_vec(), &Dom::QQ, 0);
             out.push_str(&anp_text(&of(v), &of(&f.modulus)));
         }
-        El::Ext(_) => not_ported("the short text of an ExtensionElement"),
+        El::Ext(v) => {
+            let Dom::Ext(f) = k else {
+                unreachable!("an element of an extension")
+            };
+            out.push_str("ExtElement_(");
+            write_nested(out, &f.domain, v);
+            out.push_str(", ");
+            write_domain(out, k);
+            out.push(')');
+        }
         El::Poly(p) => write_poly_elem(out, p),
         El::Frac(f) => {
             out.push_str("FracElement_(");
