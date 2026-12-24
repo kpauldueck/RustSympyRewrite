@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{Value, Vector, run_partial};
+use common::{Value, Vector, run};
 use rsympy_core::exprtools::{self, Exponent, Factors, Term};
 use rsympy_core::py::PyDict;
 use rsympy_core::{Expr, testing};
