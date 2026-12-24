@@ -100,8 +100,24 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
 }
 
 fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
-    if name != "__new__" {
-        return None;
+    match (class, name) {
+        (_, "__new__") => {}
+        ("ComplexSpace", "eval") => {
+            check_dimension(&sympify_expr(&a.pos[0]));
+            return Some(Obj::None);
+        }
+        ("TensorPowerHilbertSpace", "eval") => {
+            let v = super::items(&a.pos[0]);
+            if v.len() < 2 {
+                raise(ErrorKind::IndexError, "tuple index out of range");
+            }
+            let exp = sympify_expr(&v[1]);
+            return Some(match tensor_power_eval(&v[0], &exp) {
+                Some(space) => space,
+                None => Obj::tuple(vec![v[0].clone(), Obj::Expr(exp)]),
+            });
+        }
+        _ => return None,
     }
     a.no_more_keywords();
     let count = |n: usize| {
@@ -246,11 +262,26 @@ fn product(v: Vec<Expr>) -> Expr {
 
 /// `TensorPowerHilbertSpace(base, exp)`.
 fn tensor_power(base: &Obj, exp: &Expr) -> Obj {
+    if let Some(space) = tensor_power_eval(base, exp) {
+        return space;
+    }
+    match base {
+        Obj::Expr(b) => Obj::Expr(raw(
+            C::TensorPowerHilbertSpace,
+            vec![b.clone(), exp.clone()],
+        )),
+        _ => not_ported("TensorPowerHilbertSpace of this base"),
+    }
+}
+
+/// `TensorPowerHilbertSpace.eval((base, exp))`: `None` for a power that
+/// stays one.
+fn tensor_power_eval(base: &Obj, exp: &Expr) -> Option<Obj> {
     if exp.is_cls(C::One) {
-        return base.clone();
+        return Some(base.clone());
     }
     if exp.is_cls(C::Zero) {
-        return Obj::Expr(s::one());
+        return Some(Obj::Expr(s::one()));
     }
     let atoms = crate::basic::atoms(exp, &[]);
     let bad = |what: &str, e: &Expr| -> ! { raise(ErrorKind::ValueError, format!("{what}: {e}")) };
@@ -265,13 +296,7 @@ fn tensor_power(base: &Obj, exp: &Expr) -> Obj {
     } else if let Some(x) = atoms.iter().find(|x| !(x.is_Integer() || x.is_Symbol())) {
         bad("Tensor powers can only contain integers or Symbols", x);
     }
-    match base {
-        Obj::Expr(b) => Obj::Expr(raw(
-            C::TensorPowerHilbertSpace,
-            vec![b.clone(), exp.clone()],
-        )),
-        _ => not_ported("TensorPowerHilbertSpace of this base"),
-    }
+    None
 }
 
 fn printing(class: &str, name: &str, e: &Expr, p: &Printer) -> Option<String> {

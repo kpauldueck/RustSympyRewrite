@@ -2,11 +2,10 @@
 
 use std::cmp::Ordering;
 
-use super::commutator::{commutes, evaluate, pair_kind, pull_out, two_args};
+use super::commutator::{commutes, evaluate, new_or_eval, pair_kind, pull_out};
 use super::{Module, Printer, construct, doit};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
-use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::eval::Args;
@@ -21,26 +20,24 @@ pub(super) static MODULE: Module = Module {
 };
 
 fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
-    if (class, name) != ("AntiCommutator", "__new__") {
+    if class != "AntiCommutator" {
         return None;
     }
-    let Some((x, y)) = two_args(class, a) else {
-        return Some(Obj::Expr(s::zero()));
-    };
-    let two = Expr::integer(2);
-    Some(Obj::Expr(if x == y {
-        ops::mul(&two, &ops::pow(&x, &two))
-    } else if commutes(&x, &y) {
-        ops::mul(&ops::mul(&two, &x), &y)
-    } else if let Some(v) = pull_out(cls, &x, &y) {
+    new_or_eval(class, name, cls, a, |x, y| {
+        let two = Expr::integer(2);
+        if x == y {
+            return Some(ops::mul(&two, &ops::pow(x, &two)));
+        }
+        if commutes(x, y) {
+            return Some(ops::mul(&ops::mul(&two, x), y));
+        }
         // [xA,yB]  ->  xy*[A,B]
-        v
-    } else if crate::compare::compare_method(&x, &y) == Ordering::Greater {
-        // Canonical ordering of arguments
-        construct(cls, &[y, x])
-    } else {
-        crate::construct::raw(cls, vec![x, y])
-    }))
+        pull_out(cls, x, y).or_else(|| {
+            // Canonical ordering of arguments
+            (crate::compare::compare_method(x, y) == Ordering::Greater)
+                .then(|| construct(cls, &[y.clone(), x.clone()]))
+        })
+    })
 }
 
 fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {

@@ -102,6 +102,7 @@ const AREAS: &[&ObjectArea] = &[
     &super::objects::tableform::OBJECTS,
     &super::objects::printing_helpers::DOT,
     &super::objects::printing_helpers::SYMBOLOGY,
+    &super::objects::printing_helpers::PRECEDENCE,
     &super::objects::printing_helpers::CONVENTIONS,
     &super::objects::printing_helpers::GTK,
     &super::utilities::counting::OBJECTS,

@@ -11,6 +11,8 @@ use crate::parsing::pyobj::Obj;
 use crate::physics::py;
 
 const BASE: &str = "sympy.physics.mechanics.loads.LoadBase";
+/// The namedtuple that `LoadBase` is made from.
+const NAMED: &str = "sympy.physics.mechanics.loads.LoadBase#tuple";
 pub(crate) const FORCE: &str = "sympy.physics.mechanics.loads.Force";
 pub(crate) const TORQUE: &str = "sympy.physics.mechanics.loads.Torque";
 pub(crate) const BODY: &str = "sympy.physics.mechanics.body_base.BodyBase";
@@ -21,6 +23,11 @@ pub(crate) const VECTOR: &str = "sympy.physics.vector.vector.Vector";
 /// `Force.__new__` and `Torque.__new__`.
 pub(crate) fn class_method(owner: &str, name: &str, cls: &str, args: &mut Args) -> Option<Obj> {
     let (names, body_attribute, location_class) = match (owner, name) {
+        (NAMED, "__new__") => {
+            let fields = args.bind(["location", "vector"], 2);
+            let fields = fields.map(|v| v.expect("required")).to_vec();
+            return Some(Obj::Inst(Inst::with_base(cls, Obj::tuple(fields))));
+        }
         (FORCE, "__new__") => (["point", "force"], "masscenter", POINT),
         (TORQUE, "__new__") => (["frame", "torque"], "frame", FRAME),
         _ => return None,
@@ -61,6 +68,7 @@ pub(crate) fn method(owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -
                 type_name(&other.expect("required"))
             ))
         }
+        (NAMED, "__repr__") => show("location", "vector"),
         (FORCE, "__repr__") => show("point", "force"),
         (TORQUE, "__repr__") => show("frame", "torque"),
         _ => return None,

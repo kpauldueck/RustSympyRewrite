@@ -226,7 +226,7 @@ fn replay(v: &Vector) -> Value {
                 other => panic!("multiline_latex(.., {other:?})"),
             };
             Value::Str(latex::multiline_latex(
-                &v.expr(0),
+                &rsympy_core::printing::Obj::Expr(v.expr(0)),
                 &v.expr(1),
                 terms,
                 env,

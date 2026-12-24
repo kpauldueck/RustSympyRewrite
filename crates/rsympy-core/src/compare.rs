@@ -1253,6 +1253,9 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
 }
 
 fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
+    if e.is_cls(C::TypeCast) {
+        return sort_key(e.arg(0), order);
+    }
     match info(e).sort_key {
         // Number.sort_key: self.class_key(), (0, ()), (), self
         "Number.sort_key" => tup(vec![

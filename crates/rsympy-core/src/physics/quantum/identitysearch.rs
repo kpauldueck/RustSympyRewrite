@@ -38,8 +38,8 @@ type Rule = (Circuit, Circuit);
 
 /// `is_scalar_nonsparse_matrix(circuit, nqubits, identity_only)`, which is
 /// `is_scalar_matrix` where there is no NumPy.
-fn is_scalar_matrix(circuit: &[Expr], nqubits: &Expr, identity_only: bool) -> bool {
-    let options = vec![("nqubits".to_string(), Obj::Expr(nqubits.clone()))];
+fn is_scalar_matrix(circuit: &[Expr], nqubits: &Obj, identity_only: bool) -> bool {
+    let options = vec![("nqubits".to_string(), nqubits.clone())];
     let product = Obj::Expr(mul(circuit.to_vec()));
     let represented = run("represent.represent", vec![product], &options);
     // In some cases, represent returns a 1D scalar value in place
@@ -63,7 +63,7 @@ fn is_scalar_matrix(circuit: &[Expr], nqubits: &Expr, identity_only: bool) -> bo
         ops::div(&matrix_trace, &first)
     };
     let is_identity = !identity_only || equal_valued(&first, &s::one());
-    let has_correct_trace = trace == ops::pow(&Expr::integer(2), nqubits);
+    let has_correct_trace = trace == ops::pow(&Expr::integer(2), &expr(nqubits.clone()));
     // The matrix is scalar if it's diagonal and the adjusted trace
     // value is equal to 2^nqubits
     m.is_diagonal() == Some(true) && has_correct_trace && is_identity
@@ -79,7 +79,7 @@ impl Unitary {
         }
         let d = dagger(gate);
         let size = min_qubits(if gate.is_Pow() { gate.arg(0) } else { gate });
-        let v = is_scalar_matrix(&[d.clone(), gate.clone()], &size, true).then_some(d);
+        let v = is_scalar_matrix(&[d.clone(), gate.clone()], &Obj::Expr(size), true).then_some(d);
         self.0.insert(gate.clone(), v.clone());
         v
     }
@@ -216,7 +216,7 @@ fn bfs_identity_search(
     let mut is_scalar = |c: &[Expr], only: bool| {
         *scalar
             .entry((c.to_vec(), only))
-            .or_insert_with(|| is_scalar_matrix(c, nqubits, only))
+            .or_insert_with(|| is_scalar_matrix(c, &Obj::Expr(nqubits.clone()), only))
     };
     // Start with an empty sequence (implicitly contains an IdentityGate)
     let mut queue: VecDeque<Circuit> = VecDeque::from([vec![]]);
@@ -253,11 +253,16 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
     Some(match name {
         "is_scalar_nonsparse_matrix" => {
             let [c, nqubits, only, _] = a.bind(["circuit", "nqubits", "identity_only", "eps"], 3);
-            Obj::Bool(is_scalar_matrix(
-                &circuit(&c?),
-                &expr(nqubits?),
-                truthy(only),
-            ))
+            Obj::Bool(is_scalar_matrix(&circuit(&c?), &nqubits?, truthy(only)))
+        }
+        "is_scalar_sparse_matrix" => {
+            let [c, nqubits, only, _] = a.bind(["circuit", "nqubits", "identity_only", "eps"], 3);
+            let c = circuit(&c?);
+            if !c.iter().all(|e| e.is_a(Tag::Number)) {
+                crate::error::not_ported("a matrix of scipy.sparse");
+            }
+            // represent returns a number
+            Obj::Bool(is_scalar_matrix(&c, &nqubits?, truthy(only)))
         }
         "ll_op" | "lr_op" | "rl_op" | "rr_op" => {
             let [left, right] = a.bind(["left", "right"], 2);
@@ -322,7 +327,9 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
                 raise(ErrorKind::IndexError, "tuple index out of range");
             }
             let mut from = (begin..end).rev();
-            Obj::Bool(from.any(|i| is_scalar_matrix(&c[i..end], &nqubits, false)))
+            Obj::Bool(
+                from.any(|i| is_scalar_matrix(&c[i..end], &Obj::Expr(nqubits.clone()), false)),
+            )
         }
         "bfs_identity_search" => {
             let [gate_list, nqubits, depth, only] =
