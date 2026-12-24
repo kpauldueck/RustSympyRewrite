@@ -160,7 +160,7 @@ fn rescale(y: &[Option<Number>], h: usize, mi: Number, ma: Number) -> Vec<Option
 /// `textplot(expr, a, b, W, H)`, which prints the plot.
 pub(super) fn print(expr: &V, a: &V, b: &V, w: usize, h: usize) {
     for line in textplot_str(expr, a, b, w, h) {
-        println!("{line}");
+        crate::ctx::print_out(&line);
     }
 }
 
