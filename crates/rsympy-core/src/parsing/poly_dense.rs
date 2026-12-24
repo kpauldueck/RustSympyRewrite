@@ -670,6 +670,7 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         }
 
         // sqfreetools
+        "sqf_p" if dup => B(sq::dup_sqf_p(&x.p(0), k)),
         "sqf_p" => B(sq::dmp_sqf_p(&x.p(0), u, k)),
         "norm" => Below(sq::dmp_norm(&x.p(0), u, k)),
         "sqf_norm" => {

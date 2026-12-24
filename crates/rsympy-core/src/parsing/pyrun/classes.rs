@@ -197,7 +197,12 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     let bases: Vec<Obj> = node
         .children("bases")
         .iter()
-        .map(|b| code.eval(b))
+        .map(|b| match code.eval(b) {
+            Obj::Entry(e) if e.target == "sympy.polys.polyutils.PicklableWithSlots" => {
+                super::library::python_object(e.target).expect("it is written in Python")
+            }
+            b => b,
+        })
         .collect();
     for b in &bases {
         match b {

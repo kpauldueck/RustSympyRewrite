@@ -2073,6 +2073,15 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
             let a = required(a);
             let mut w = Work::new(&a, None);
             let k = w.k.clone();
+            if k.is_zz()
+                && !w.rows.is_empty()
+                && matches!(a, Obj::List(_))
+                && !flag(partial.clone(), false)
+            {
+                let path = "sympy.polys.matrices.dense._irref_of_numbers";
+                let f = super::pyrun::library::python_object(path).expect("it is there");
+                return Ok(super::eval::call(&f, vec![a], vec![]));
+            }
             let pivots = ddm::irref(&mut w.rows, &k, flag(partial, false));
             w.store(&a);
             Obj::list(ints(&pivots))
@@ -2144,7 +2153,9 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let row = items(r).unwrap_or_default();
                 Obj::list(row.iter().map(|_| elem(&k, k.zero())).collect())
             });
-            let mut w = Work::new(&Obj::list(rows.collect()), Some(&k));
+            let rows = Obj::list(rows.collect());
+            let read = if as_matrix(&x).is_some() { &x } else { &rows };
+            let mut w = Work::new(read, Some(&k));
             ddm::ilu_solve(
                 &mut w.rows,
                 &l,

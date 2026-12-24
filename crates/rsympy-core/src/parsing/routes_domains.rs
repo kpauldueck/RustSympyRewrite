@@ -484,6 +484,10 @@ fn elem_attribute(a: &El, name: &str) -> Option<Obj> {
         (El::Ex(_), "ex") => Obj::Expr(domains::ex(a)),
         (El::Real(x), "real") => mpf(x),
         (El::Real(_), "imag") => mpf(&rsympy_mpf::FZERO),
+        (El::Real(x), "_mpf_") => super::core::mpnum::mpf_tuple(x),
+        (El::Cplx(z), "_mpc_") => {
+            Obj::tuple([&z.0, &z.1].map(super::core::mpnum::mpf_tuple).to_vec())
+        }
         (El::Cplx(z), "real") => mpf(&z.0),
         (El::Cplx(z), "imag") => mpf(&z.1),
         (El::Ff(v), "val") => Obj::Int(v.clone()),

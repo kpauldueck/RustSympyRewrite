@@ -398,10 +398,12 @@ fn real(k: &Dom, o: &Obj) -> El {
         Obj::Elem(e) if matches!(e.0, Dom::RR(_)) => k.convert_from(&e.1, &e.0),
         Obj::Expr(e) if e.as_float().is_some() || e.is_Rational() => convert_expr(k, e),
         Obj::Expr(e) => type_error(format!("cannot create mpf from {e}")),
-        Obj::Str(_) => {
-            let r = eval::call_global("Float", vec![o.clone(), Obj::Int(Int::from(40))], vec![]);
-            let _ = r;
-            not_ported("an element of RR from a string")
+        Obj::Str(t) => {
+            let Dom::RR(p) = k else { unreachable!("RR") };
+            match rsympy_mpf::from_str(t, *p, rsympy_mpf::Rnd::Nearest) {
+                Ok(x) => El::Real(x),
+                Err(_) => raise(ErrorKind::ValueError, "could not convert string to float"),
+            }
         }
         _ => not_ported(format!("an element of RR from a {}", eval::type_name(o))),
     }

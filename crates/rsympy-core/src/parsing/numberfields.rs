@@ -929,9 +929,7 @@ impl PyObject for Field {
     fn same(&self, other: &Obj) -> Option<bool> {
         match (self, other) {
             (Field::Module(a), Obj::Py(b)) => match (a, b.as_any().downcast_ref()) {
-                (Module::Power(a), Some(Field::Module(Module::Power(b)))) => {
-                    Some(Rc::ptr_eq(a, b))
-                }
+                (Module::Power(a), Some(Field::Module(Module::Power(b)))) => Some(Rc::ptr_eq(a, b)),
                 (Module::Sub(a), Some(Field::Module(Module::Sub(b)))) => Some(Rc::ptr_eq(a, b)),
                 _ => None,
             },

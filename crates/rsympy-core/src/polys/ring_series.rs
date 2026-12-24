@@ -1432,7 +1432,13 @@ fn expr_series(e: &Expr, series_rs: &PolyElem, a: &Expr, prec: i64, scale: &Scal
         let Some(exp) = exp.as_rational() else {
             value_error(format!("{exp} is not an integer"));
         };
-        return rs_pow_rational(&inner, small(exp.numer()), small(exp.denom()), &x, prec * scale.a);
+        return rs_pow_rational(
+            &inner,
+            small(exp.numer()),
+            small(exp.denom()),
+            &x,
+            prec * scale.a,
+        );
     }
     if e.is_a(Tag::Expr) && crate::simplify::constant::is_constant(e, &[]) == Some(true) {
         return series_ring(e, Some(Dom::QQ)).1;
@@ -1465,7 +1471,12 @@ pub fn rs_series_in_roots(e: &Expr, a: &Expr, prec: i64) -> Option<Expr> {
         .map(|(x, n)| (x.clone(), Rational::from(n.clone())))
         .collect();
     let down: Vec<_> = (roots.iter())
-        .map(|(x, n)| (x.clone(), Rational::new(Int::ONE, n.clone()).expect("not 0")))
+        .map(|(x, n)| {
+            (
+                x.clone(),
+                Rational::new(Int::ONE, n.clone()).expect("not 0"),
+            )
+        })
         .collect();
     let series = scaled_series(&with_powers(e, &up), a, prec, &Scale { a: scale, roots });
     Some(with_powers(&poly_as_expr(&series, None), &down))

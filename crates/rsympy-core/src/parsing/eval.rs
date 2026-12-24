@@ -493,7 +493,10 @@ impl Changes {
                 let Obj::Expr(angle) = angle else {
                     not_ported("an angle of this type");
                 };
-                (Obj::Expr(crate::geometry::polygon::spun(e, &angle)), Obj::None)
+                (
+                    Obj::Expr(crate::geometry::polygon::spun(e, &angle)),
+                    Obj::None,
+                )
             }
             _ => {
                 let own = polyobj::poly_elem(as_poly(obj));
@@ -1816,9 +1819,9 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Tuple(x), Obj::Tuple(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::Py(x), _) if !x.eq(b) => false,
-        (Obj::Py(x), Obj::Py(_)) => x.same(b).unwrap_or_else(|| {
-            not_ported("whether two equal Python objects are the same object")
-        }),
+        (Obj::Py(x), Obj::Py(_)) => x
+            .same(b)
+            .unwrap_or_else(|| not_ported("whether two equal Python objects are the same object")),
         (Obj::Domain(x), Obj::Domain(y)) if x != y => false,
         // (there is one of each)
         (Obj::Domain(Dom::Ext(x)), Obj::Domain(Dom::Ext(y))) => std::sync::Arc::ptr_eq(x, y),

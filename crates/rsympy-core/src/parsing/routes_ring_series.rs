@@ -4,8 +4,8 @@ use rsympy_poly::{El, Obj as Symbol, PolyElem};
 
 use super::areas::Area;
 use super::eval::{Args, type_name};
-use super::polyobj::{poly_elem, py_eq, ring_index};
 use super::instance::Instance;
+use super::polyobj::{poly_elem, py_eq, ring_index};
 use super::pyobj::Obj;
 use super::routes::flag;
 use super::routes_domains::items;
@@ -13,7 +13,11 @@ use super::routes_poly::small;
 use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::polys::ring_series as rs;
 
-pub(super) const AREA: Area = Area { call, method, ..Area::NONE };
+pub(super) const AREA: Area = Area {
+    call,
+    method,
+    ..Area::NONE
+};
 
 /// The class of a series with fractional exponents. Elements of rings have
 /// integers for exponents here, so only its expression is known.
