@@ -15,7 +15,7 @@ use rsympy_num::Int;
 use super::generated_tokens::{Field, TOKENS, TokenInfo};
 use crate::construct;
 use crate::containers;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::functions;
 use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
@@ -144,8 +144,12 @@ pub(crate) fn items(o: &Obj) -> Vec<Obj> {
             type_error(format!("'{}' object is not iterable", eval::type_name(o)))
         }
         // (the order of a larger one is Python's)
-        Obj::Set(v) | Obj::FrozenSet(v) if v.len() <= 1 => v.to_vec(),
-        Obj::Set(_) | Obj::FrozenSet(_) => not_ported("the order of a set in a node"),
+        Obj::Set(v) | Obj::FrozenSet(v) => {
+            if v.len() > 1 {
+                needs_set_order("the order of a set in a node");
+            }
+            v.to_vec()
+        }
         o => dispatch::iterate(o),
     }
 }

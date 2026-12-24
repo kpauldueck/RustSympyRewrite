@@ -93,6 +93,57 @@ pub(crate) fn property_function(p: &WildProperty) -> Option<Obj> {
     PROPERTIES.with(|t| t.borrow().get(&at).map(|(f, _)| f.clone()))
 }
 
+thread_local! {
+    /// `Basic._constructor_postprocessor_mapping`, once Python code asks for
+    /// it. (What is there from SymPy is in `postprocess.rs`.)
+    static POSTPROCESSORS: RefCell<Option<Obj>> = const { RefCell::new(None) };
+}
+
+pub(super) fn postprocessors() -> Obj {
+    POSTPROCESSORS.with_borrow_mut(|p| p.get_or_insert_with(|| eval::new_dict(vec![])).clone())
+}
+
+pub(super) fn forget_postprocessors() {
+    POSTPROCESSORS.take();
+}
+
+pub(super) fn postprocess(e: Expr) -> Expr {
+    let Some(Obj::Dict(mapping)) = POSTPROCESSORS.with_borrow(Clone::clone) else {
+        return e;
+    };
+    let mut functions: Vec<Obj> = vec![];
+    for a in e.args().iter().filter(|a| a.python().is_some()) {
+        let Some(c) = object(a).as_ref().and_then(classes::class_of) else {
+            continue;
+        };
+        for class in classes::mro(&c) {
+            for (_, by_name) in mapping
+                .borrow()
+                .iter()
+                .filter(|(k, _)| classes::same_class(k, &class))
+            {
+                let Obj::Dict(by_name) = by_name else {
+                    continue;
+                };
+                for (_, new) in by_name
+                    .borrow()
+                    .iter()
+                    .filter(|(n, _)| matches!(n, Obj::Str(n) if **n == *e.class_name()))
+                {
+                    for f in crate::parsing::dispatch::iterate(new) {
+                        if !functions.iter().any(|g| eval::py_eq(g, &f)) {
+                            functions.push(f);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    functions.iter().fold(e, |e, f| {
+        eval::sympify_expr(&eval::call(f, vec![Obj::Expr(e)], vec![]))
+    })
+}
+
 /// The Python object that a node stands for.
 pub(crate) fn object(e: &Expr) -> Option<Obj> {
     let id = e.python()?.object;

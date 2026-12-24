@@ -167,7 +167,7 @@ fn half_less(e: &Expr) -> Expr {
 }
 
 /// `trig_sincos_rule(integral)`.
-fn trig_sincos_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
+pub(super) fn trig_sincos_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     if !(integrand.has_cls(C::Sin) || integrand.has_cls(C::Cos)) {
         return None;
     }
@@ -201,7 +201,7 @@ fn subs_dict(e: &Expr, pairs: Vec<(Expr, Expr)>) -> Expr {
 }
 
 /// `trig_tansec_rule(integral)`.
-fn trig_tansec_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
+pub(super) fn trig_tansec_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     let one = s::one();
     let integrand = &subs_dict(integrand, vec![(&one / &cos(symbol), sec(symbol))]);
     if !(integrand.has_cls(C::Tan) || integrand.has_cls(C::Sec)) {
@@ -228,7 +228,7 @@ fn trig_tansec_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
 }
 
 /// `trig_cotcsc_rule(integral)`.
-fn trig_cotcsc_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
+pub(super) fn trig_cotcsc_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     let one = s::one();
     let pairs = vec![
         (&one / &sin(symbol), csc(symbol)),
@@ -257,7 +257,7 @@ fn trig_cotcsc_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
 }
 
 /// `trig_sindouble_rule(integral)`.
-fn trig_sindouble_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
+pub(super) fn trig_sindouble_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     let sin2 = sin(&(int(2) * symbol));
     let a = wild_with("a", vec![Pattern::Expr(sin2.clone())], vec![], &[]);
     match_truthy(integrand, &(&sin2 * &a))?;

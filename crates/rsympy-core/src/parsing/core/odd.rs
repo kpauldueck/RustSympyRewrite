@@ -102,6 +102,10 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             let more = dispatch::iterate(&v[3]);
             Ok(apply_pairs(&v[0], &v[1], &v[2], &more, u, &zero))
         }
+        "sympy.testing.pytest.raises" => match args.pos.as_slice() {
+            [e, code] => Ok(pyrun::raises(e, code)),
+            _ => Err(args),
+        },
         // (rsympy has none of these packages)
         "sympy.external.importtools.import_module" => match args.pos.first() {
             Some(Obj::Str(name))

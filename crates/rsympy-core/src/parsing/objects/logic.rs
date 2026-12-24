@@ -431,9 +431,13 @@ pub(super) fn static_method(name: &str, mut args: Args) -> Obj {
             let Some((first, rest)) = args.pos.split_first() else {
                 raise(ErrorKind::IndexError, "tuple index out of range");
             };
-            // (`cnfs[0].copy()`)
+            // cnfs[0].copy()
             let Obj::Inst(i) = first else {
-                super::attribute_error(first, "copy");
+                let copy = crate::parsing::dispatch::method(first, "copy", vec![], vec![]);
+                if rest.is_empty() {
+                    return copy;
+                }
+                super::attribute_error(&copy, &name.replace("all", ""));
             };
             let mut all = cnf_of(i);
             for c in rest.iter().map(cnf) {

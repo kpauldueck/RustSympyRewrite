@@ -252,7 +252,14 @@ fn method(owner: &str, name: &str, i: &Rc<Inst>, args: &mut Args) -> Option<Obj>
             let slash = Pict::from(slash.join("\n")).base(height / 2);
             pair(&next(&[object(&slash), me]))
         }
-        (_, "root") => not_ported("stringPict.root"),
+        // (`above` gives a tuple, which has no baseline)
+        (_, "root") => {
+            args.bind(["n"], 0);
+            raise(
+                ErrorKind::AttributeError,
+                "'tuple' object has no attribute 'baseline'",
+            )
+        }
         (_, "render") => {
             let mut wrap = true;
             let mut columns = None;
@@ -328,6 +335,14 @@ fn property(_owner: &str, name: &str, i: &Rc<Inst>) -> Option<Obj> {
 
 fn class_method(_owner: &str, name: &str, _cls: &str, args: &mut Args) -> Option<Obj> {
     Some(match name {
+        // (no picture has the `__pretty__` that it asks for)
+        "apply" => match &args.pos[..] {
+            [_, o, ..] => raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute '__pretty__'", type_name(o)),
+            ),
+            _ => not_ported("prettyForm.apply without arguments"),
+        },
         "next" => pair(&next(&args.pos)),
         "stack" => pair(&stack(&args.pos)),
         "equalLengths" => {

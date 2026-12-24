@@ -125,6 +125,97 @@ fn obj_field(o: &Obj) -> Field {
     }
 }
 
+/// `repr(rule)`, as a dataclass writes it, and that of a named tuple.
+pub(super) fn text(i: &Instance) -> Option<String> {
+    let name = i.path().strip_prefix(MODULE)?;
+    let shown = |(name, value): (&str, Obj)| {
+        format!("{name}={}", crate::parsing::objects::py_str(&value, true))
+    };
+    let fields: Vec<String> = if name == INFO {
+        let Obj::Tuple(t) = i.base() else {
+            return None;
+        };
+        INFO_FIELDS.into_iter().zip(t.to_vec()).map(shown).collect()
+    } else {
+        let class = RuleClass::by_name(name)?;
+        field_names(class).map(|n| shown((n, i.get(n)))).collect()
+    };
+    Some(format!("{name}({})", fields.join(", ")))
+}
+
+const INFO: &str = "IntegralInfo";
+const INFO_FIELDS: [&str; 2] = ["integrand", "symbol"];
+
+fn field_names(class: RuleClass) -> impl Iterator<Item = &'static str> {
+    ["integrand", "variable"]
+        .into_iter()
+        .chain(class.fields().iter().copied())
+}
+
+/// The arguments for the parameters `names`, all of them required.
+fn all_of(args: &mut Args, names: &[&str]) -> Vec<Obj> {
+    if args.pos.len() > names.len() {
+        raise(
+            ErrorKind::TypeError,
+            format!("{}() takes {} arguments", args.name, names.len()),
+        );
+    }
+    let mut pos = std::mem::take(&mut args.pos).into_iter();
+    let found: Vec<Option<Obj>> = names
+        .iter()
+        .map(|n| match (pos.next(), args.take(n)) {
+            (Some(_), Some(_)) => raise(
+                ErrorKind::TypeError,
+                format!("{}() got multiple values for argument '{n}'", args.name),
+            ),
+            (p, k) => p.or(k),
+        })
+        .collect();
+    args.no_more_keywords();
+    let missing = || -> Vec<Obj> {
+        raise(
+            ErrorKind::TypeError,
+            format!("{}() missing a required positional argument", args.name),
+        )
+    };
+    (found.into_iter().collect::<Option<Vec<Obj>>>()).unwrap_or_else(missing)
+}
+
+/// `sincos_pattern(symbol)` and the others: the pattern and its wilds.
+fn pattern(name: &str, symbol: &Expr) -> Option<Vec<Expr>> {
+    use crate::basic::Pattern;
+    use crate::expr::WildProperty;
+    use crate::functions::call;
+    use crate::generated::ClassId as C;
+    use crate::symbol::wild_with;
+    let wild = |name| wild_with(name, vec![Pattern::Expr(symbol.clone())], vec![], &[]);
+    if name == "heaviside_pattern" {
+        let (m, b, g) = (wild("m"), wild("b"), wild_with("g", vec![], vec![], &[]));
+        let pattern = call(C::Heaviside, vec![&m * symbol + &b]) * &g;
+        return Some(vec![pattern, m, b, g]);
+    }
+    let integer = |name| {
+        let is_integer = WildProperty::new("isinstance(n, Integer)", |e| e.is_a(Tag::Integer));
+        wild_with(
+            name,
+            vec![Pattern::Expr(symbol.clone())],
+            vec![is_integer],
+            &[],
+        )
+    };
+    let wilds = vec![wild("a"), wild("b"), integer("m"), integer("n")];
+    let (f, g) = match name {
+        "make_wilds" => return Some(wilds),
+        "sincos_pattern" => (C::Sin, C::Cos),
+        "tansec_pattern" => (C::Tan, C::Sec),
+        "cotcsc_pattern" => (C::Cot, C::Csc),
+        _ => return None,
+    };
+    let power = |f, a: &Expr, n: &Expr| call(f, vec![a * symbol]).pow(n);
+    let product = power(f, &wilds[0], &wilds[2]) * power(g, &wilds[1], &wilds[3]);
+    Some(std::iter::once(product).chain(wilds).collect())
+}
+
 /// `rule.name(*args)`.
 pub(super) fn object_method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     if !matches!(name, "eval" | "contains_dont_know") {
@@ -241,6 +332,43 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 &basic(Some(e.clone()), "manual_subs"),
                 &pairs,
             ))
+        }
+        "make_wilds" | "sincos_pattern" | "tansec_pattern" | "cotcsc_pattern"
+        | "heaviside_pattern" => {
+            let [x] = args.bind(["symbol"], 1);
+            let found = pattern(name, &basic(x, "the symbol")).expect("one of these");
+            Obj::tuple(found.into_iter().map(expr).collect())
+        }
+        INFO => {
+            let v = all_of(&mut args, &INFO_FIELDS);
+            Obj::Inst(Instance::new(target, Obj::tuple(v), vec![]))
+        }
+        _ if let Some(class) = RuleClass::by_name(name) => {
+            let names: Vec<&'static str> = field_names(class).collect();
+            let values = all_of(&mut args, &names);
+            let attributes = names.into_iter().zip(values).collect();
+            Obj::Inst(Instance::new(target, Obj::None, attributes))
+        }
+        _ if name.ends_with("_rule") => {
+            let [integral, degenerate] = args.bind(["integral", "degenerate"], 1);
+            let integral = integral.expect("required");
+            let v = dispatch::iterate(&integral);
+            let [f, x] = v.as_slice() else {
+                raise(ErrorKind::ValueError, "an integral is of two values")
+            };
+            let degenerate = degenerate.is_none_or(|d| d.truthy());
+            if name == "derivative_rule"
+                && !matches!(f, Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Derivative))
+            {
+                raise(ErrorKind::AttributeError, "no attribute 'variables'");
+            }
+            let (f, x) = (basic(Some(f.clone()), name), basic(Some(x.clone()), name));
+            match manual::rule_by_name(name, &f, &x, degenerate) {
+                // (`do_one` without a rule that does something)
+                Some(None) if name == "trig_powers_products_rule" => integral,
+                Some(rule) => rule.map_or(Obj::None, |r| rule_obj(&r)),
+                None => return Err(args),
+            }
         }
         _ => return Err(args),
     })

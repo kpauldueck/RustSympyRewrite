@@ -9,7 +9,7 @@ use crate::construct::raw;
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::relational::CmpOp;
 use crate::sets::{self, arith, ordinals};
@@ -232,6 +232,30 @@ fn set_function(f: C, x: &Expr) -> Expr {
 /// `sympy.sets.fancysets.ComplexRegion(sets, polar=False)` and the other
 /// functions of these modules.
 pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("sympy.sets.sets.") {
+        let op = match name {
+            "set_add" => sets::arith::set_add,
+            "set_sub" => sets::arith::set_sub,
+            "set_mul" => sets::arith::set_mul,
+            "set_div" => sets::arith::set_div,
+            "set_pow" => sets::arith::set_pow,
+            "simplify_union" | "simplify_intersection" => {
+                let [v] = args.bind(["args"], 1);
+                let v = super::dispatch::iterate(&v.expect("required"));
+                let v: Vec<Expr> = v.iter().map(sympify_strict).collect();
+                if !v.iter().all(|e| e.is_a(Tag::Set)) {
+                    raise(ErrorKind::TypeError, "Input args must be Sets");
+                }
+                return Ok(expr(match name {
+                    "simplify_union" => sets::handlers::simplify_union(v),
+                    _ => sets::handlers::simplify_intersection(v),
+                }));
+            }
+            _ => return Err(args),
+        };
+        let [x, y] = args.bind(["x", "y"], 2).map(|a| a.expect("required"));
+        return Ok(expr(op(&sympify_expr(&x), &sympify_expr(&y))));
+    }
     Ok(expr(match target {
         "sympy.sets.fancysets.ComplexRegion" => {
             let [e, polar] = args.bind(["sets", "polar"], 1);
@@ -244,12 +268,32 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let e = sympify_expr(&e.expect("required"));
             sets::regions::complex_region(&e, flag(polar, false))
         }
+        "sympy.sets.ordinals.Ordinal.convert" => {
+            let [n] = args.bind(["integer_value"], 1);
+            let n = sympify_expr(&n.expect("required"));
+            if n.is_zero() == Some(true) {
+                return Ok(expr(ordinals::ord0()));
+            }
+            // Ordinal(OmegaPower(0, integer_value))
+            ordinals::ordinal(vec![ordinals::omega_power(&s::zero(), &n)])
+        }
         "sympy.sets.fancysets.normalize_theta_set" => {
             let [e] = args.bind(["theta"], 1);
             sets::regions::normalize_theta_set(&sympify_expr(&e.expect("required")))
         }
         _ => return Err(args),
     }))
+}
+
+/// `variables`, the same two Dummies for all of a class.
+fn region_variables(polar: bool) -> (Expr, Expr) {
+    thread_local! {
+        static VARIABLES: [(Expr, Expr); 2] = [("x", "y"), ("r", "theta")].map(|(a, b)| {
+            let dummy = |name| crate::symbol::dummy(Some(name), &[]);
+            (dummy(a), dummy(b))
+        });
+    }
+    VARIABLES.with(|v| v[usize::from(polar)].clone())
 }
 
 /// `e.name`.
@@ -287,6 +331,19 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             "a_interval" => Some(expr(sets::regions::axis_interval(e, 0))),
             "b_interval" => Some(expr(sets::regions::axis_interval(e, 1))),
             "polar" => Some(Obj::Bool(sets::regions::is_polar(e))),
+            "variables" => {
+                let (a, b) = region_variables(sets::regions::is_polar(e));
+                Some(Obj::tuple(vec![expr(a), expr(b)]))
+            }
+            "expr" => {
+                let i = s::imaginary_unit();
+                Some(expr(match region_variables(sets::regions::is_polar(e)) {
+                    (r, theta) if sets::regions::is_polar(e) => {
+                        &r * &(functions::cos(&theta) + i * functions::sin(&theta))
+                    }
+                    (x, y) => x + i * y,
+                }))
+            }
             _ => None,
         };
     }

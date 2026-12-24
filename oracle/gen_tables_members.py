@@ -71,9 +71,9 @@ def mark(v):
         return "+"
     if type(v).__name__ in PLAIN:
         return "("
-    if not hasattr(type(v), "__get__") or callable(v):
+    if callable(v):
         return ""
-    return "*"
+    return "*" if hasattr(type(v), "__get__") else "="
 
 
 def main():
@@ -89,7 +89,7 @@ def main():
         "/// Sorted by path: a class, the index of its metaclass, those of its MRO\n"
         "/// without itself, and the names in its own `__dict__`; `*` marks one that\n"
         "/// runs code when it is read from an object, `+` one of `__slots__`, `(` a\n"
-        "/// method.\n"
+        "/// method, `=` a value that is no function.\n"
         "#[rustfmt::skip]\n#[allow(clippy::type_complexity)]\n"
         "pub(crate) static MEMBERS: &[(&str, usize, &[usize], &str)] = &[\n"
         + "\n".join(rows) + "\n];\n")

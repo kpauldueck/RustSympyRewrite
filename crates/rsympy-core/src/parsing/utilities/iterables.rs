@@ -1870,7 +1870,9 @@ fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [seq, k, repetition] = args.bind(["seq", "k", "repetition"], 1);
             let seq = seq.expect("required");
             if matches!(&seq, Obj::Set(v) | Obj::FrozenSet(v) if v.len() > 1) {
-                not_ported("the subsets of a set, in the order of its hash table");
+                crate::error::needs_set_order(
+                    "the subsets of a set, in the order of its hash table",
+                );
             }
             if matches!(k, None | Some(Obj::None)) {
                 len(&seq); // (a TypeError for an iterator)

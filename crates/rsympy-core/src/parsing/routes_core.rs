@@ -391,6 +391,34 @@ fn iterable(o: &Obj) -> Option<Vec<Obj>> {
     }
 }
 
+/// `bottom_up(rv, F, atoms, nonbasic)` for any `F`.
+fn bottom_up(rv: &Obj, f: &Obj, atoms: bool, nonbasic: bool) -> Obj {
+    let apply = |o: Obj| super::eval::call(f, vec![o], vec![]);
+    let Obj::Expr(e) = rv else {
+        if matches!(rv, Obj::Inst(_) | Obj::Matrix(_)) {
+            not_ported(format!("bottom_up of a {}", type_name(rv)));
+        }
+        if !nonbasic {
+            return rv.clone();
+        }
+        return crate::error::catch_kind(ErrorKind::TypeError, || apply(rv.clone()))
+            .unwrap_or_else(|| rv.clone());
+    };
+    if e.args().is_empty() {
+        return match atoms {
+            true => apply(rv.clone()),
+            false => rv.clone(),
+        };
+    }
+    let args: Vec<Expr> = (e.args().iter())
+        .map(|a| sympify_expr(&bottom_up(&Obj::Expr(a.clone()), f, atoms, nonbasic)))
+        .collect();
+    apply(match args.as_slice() == e.args() {
+        true => rv.clone(),
+        false => Obj::Expr(e.func(args)),
+    })
+}
+
 /// `preorder_traversal(node)` (with `pre`) or `postorder_traversal(node)`;
 /// `basic` has the nodes of a `Basic`.
 pub(super) fn traverse(
@@ -617,6 +645,11 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Str(t) => kern_s(&t),
                 o => super::eval::sympify(&o), // (no parentheses to look at)
             }
+        }
+        "traversal.bottom_up" => {
+            let [rv, f, atoms, nonbasic] = args.bind(["rv", "F", "atoms", "nonbasic"], 2);
+            let (atoms, nonbasic) = (flag(atoms, false), flag(nonbasic, false));
+            bottom_up(&required(rv), &required(f), atoms, nonbasic)
         }
         "traversal.iterargs" => {
             let [e] = args.bind(["expr"], 1);

@@ -1,5 +1,7 @@
 //! `sympy.printing.smtlib`: `SMTLibPrinter` and `smtlib_code`.
 
+use std::rc::Rc;
+
 use rsympy_mpf as mlib;
 
 use super::str::format_of;
@@ -11,7 +13,7 @@ use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::PRINT_NAMES;
 use crate::numbers::s;
-use crate::parsing::eval::{basic_class, py_eq, sympify_strict};
+use crate::parsing::eval::{Args, basic_class, py_eq, sympify_strict};
 use crate::parsing::instance::Instance;
 use crate::parsing::namespace::{NsKind, builtin};
 use crate::parsing::protocol::ObjectArea;
@@ -24,17 +26,62 @@ const PRINTER: &str = "sympy.printing.smtlib.SMTLibPrinter";
 /// `SMTLibPrinter._s_expr`, for the methods `_smtlib` of Python code.
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: PRINTER,
-    method: |_, name, obj, args| {
-        (name == "_s_expr").then(|| {
+    method,
+    ..ObjectArea::NONE
+};
+
+fn method(_owner: &str, name: &str, obj: &Rc<Instance>, args: &mut Args) -> Option<Obj> {
+    Some(match name {
+        "__init__" => {
+            let [settings, symbols] = args.bind(["settings", "symbol_table"], 0);
+            let settings = table_of(&settings).unwrap_or_default();
+            let setting = |name: &str| get(&settings, &Obj::str(name)).cloned();
+            let options = Options {
+                auto_assert: true,
+                auto_declare: true,
+                precision: match setting("precision") {
+                    Some(Obj::Int(p)) => p.as_i64(),
+                    None | Some(Obj::None) => None,
+                    Some(o) => not_ported(format!("the precision {o:?}")),
+                },
+                symbol_table: None,
+                known_types: setting("known_types"),
+                known_constants: setting("known_constants"),
+                known_functions: setting("known_functions"),
+                prefix: vec![],
+                suffix: vec![],
+                log_warn: None,
+            };
+            let p = SmtLibPrinter::new(&options, table_of(&symbols).unwrap_or_default());
+            let Obj::Inst(p) = p.object() else {
+                unreachable!("an object of the class")
+            };
+            for (k, v) in p.attributes() {
+                obj.set(&k, v);
+            }
+            Obj::None
+        }
+        "doprint" | "_print" => {
+            let [e] = args.bind(["expr"], 1);
+            Obj::str(&SmtLibPrinter::of_object(obj).print_object(&e.expect("required")))
+        }
+        "emptyPrinter" => {
+            args.bind(["expr"], 1);
+            raise(
+                ErrorKind::NotImplementedError,
+                "Cannot convert this to SMT.",
+            )
+        }
+        "_s_expr" => {
             let [op, items] = args.bind(["op", "args"], 2);
             let p = SmtLibPrinter::of_object(obj);
             let items = dispatch::iterate(&items.expect("required"));
             let items: Vec<String> = items.iter().map(|x| p.print_object(x)).collect();
             Obj::str(&s_expr(&name_in(&op.expect("required")), &items))
-        })
-    },
-    ..ObjectArea::NONE
-};
+        }
+        _ => return None,
+    })
+}
 
 /// One of the expressions of `smtlib_code`, which can be of a class of
 /// Python code.

@@ -242,6 +242,8 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
         None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
             Pattern::Never
         }
+        // (the only class that derives from it)
+        None if e.target == "sympy.polys.rootoftools.RootOf" => Pattern::Class(C::ComplexRootOf),
         None => not_ported(format!("the class {}", e.target)),
     }
 }
@@ -389,6 +391,8 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         }
         Obj::Elem(x) if e.target == "sympy.external.pythonmpq.PythonMPQ" => x.0.is_qq(),
         o if polyobj::is_ours(o) => super::routes_polys::isinstance(o, e.target)
+            // (none is Basic)
+            .or_else(|| crate::testing::class_by_path(e.target).map(|_| false))
             .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
@@ -1669,10 +1673,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     | Obj::Tuple(_)
                     | Obj::Dict(_)
             );
-            if let Obj::Str(s) = &o
-                && name == "repr"
-            {
-                return Ok(Obj::str(&super::pyrepr::str_repr(s)));
+            if let Obj::Str(s) = &o {
+                return Ok(match name {
+                    "repr" => Obj::str(&super::pyrepr::str_repr(s)),
+                    _ => o,
+                });
             }
             if name == "repr" && !same || matches!(o, Obj::Set(_) | Obj::Run(_)) {
                 // (a set's order is Python's)
@@ -1711,24 +1716,16 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Tuple(_)
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
-            Obj::Iter(_) => super::dispatch::object("builtins.generator", true),
+            Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
-            o @ Obj::Elem(_) if type_name(&o) == "PolyElement" => {
-                super::dispatch::object("sympy.polys.rings.PolyElement", true)
+            // (a class of its own for each modulus)
+            Obj::Elem(x) if !matches!(x.0, rsympy_poly::Dom::FF(_)) => {
+                super::dispatch::object(crate::testing::element_type(&x.0), true)
             }
-            o @ Obj::Elem(_) if type_name(&o) == "FracElement" => {
-                super::dispatch::object("sympy.polys.fields.FracElement", true)
-            }
-            o @ Obj::Elem(_) if type_name(&o) == "PythonMPQ" => {
-                super::dispatch::object("sympy.external.pythonmpq.PythonMPQ", true)
-            }
-            o @ Obj::Elem(_) if type_name(&o) == "ANP" => {
-                super::dispatch::object("sympy.polys.polyclasses.ANP", true)
-            }
-            o @ Obj::Elem(_) if type_name(&o).starts_with("Gaussian") => {
-                let path = format!("sympy.polys.domains.gaussiandomains.{}", type_name(&o));
-                super::dispatch::object(&path, true)
-            }
+            Obj::Domain(k) => super::dispatch::object(crate::testing::domain_type(&k), true),
+            Obj::Dmp(_) => super::dispatch::object("sympy.polys.polyclasses.DMP_Python", true),
+            Obj::Ring(_) => super::dispatch::object("sympy.polys.rings.PolyRing", true),
+            Obj::Field(_) => super::dispatch::object("sympy.polys.fields.FracField", true),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
@@ -1776,7 +1773,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "iter" => {
             let v = dispatch::iterate(&one(&args));
-            Obj::Iter(Rc::new(super::pyobj::PyIter::new(v.into_iter())))
+            Obj::Iter(Rc::new(super::pyobj::PyIter::builtin(v.into_iter())))
         }
         "len" => match one(&args) {
             o if let Some(n) = super::areas::len(&o) => Obj::Int(Int::from(n as i64)),
@@ -1860,6 +1857,17 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 None => not_ported(format!("int() of a {}", type_name(&o))),
             },
         },
+        "complex" if args.kw.is_empty() && args.pos.len() == 2 => {
+            let part = |o: &Obj| match call_function(
+                "builtins.complex",
+                Args::new(vec![o.clone()], vec![]),
+            ) {
+                Ok(Obj::Complex(re, im)) => (re, im),
+                _ => not_ported("complex() of these"),
+            };
+            let ((a, b), (c, d)) = (part(&args.pos[0]), part(&args.pos[1]));
+            Obj::Complex(a - d, b + c)
+        }
         "float" | "complex" => match one(&args) {
             Obj::Str(t) if name == "float" => {
                 let word = t.trim().to_ascii_lowercase();
@@ -1931,6 +1939,40 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     let n = given(n).map(|n| small(&n, "ndigits"));
                     expr(rounding::round(&e, n))
                 }
+                Obj::Int(i) => {
+                    // to the nearest multiple of 10**-n, to the even one from the middle
+                    let places = given(n).map_or(0, |n| small(&n, "ndigits"));
+                    if places < -(1 << 16) {
+                        not_ported("round() to so many places");
+                    }
+                    let places = places.min(0);
+                    let unit = Int::from(10).pow(places.unsigned_abs());
+                    let below = i.floor_div(&unit).expect("not zero");
+                    let twice = &(&i - &(&below * &unit)) * &Int::from(2);
+                    let up = twice > unit || twice == unit && !below.is_even();
+                    let n = if up { &below + &Int::from(1) } else { below };
+                    Obj::Int(&n * &unit)
+                }
+                Obj::Float(x) if x.is_finite() => match given(n).map(|n| small(&n, "ndigits")) {
+                    None => Obj::Int(Int::from_f64_trunc(x.round_ties_even()).expect("finite")),
+                    Some(n) if n >= 0 => {
+                        // (both round the exact value, and to even from the middle)
+                        let text = format!("{x:.*}", n.min(400) as usize);
+                        Obj::Float(text.parse().expect("a number"))
+                    }
+                    Some(n) => {
+                        // (the exact value, and to even from the middle)
+                        let q = numbers::float_to_rational(&numbers::float_from_f64(x));
+                        let unit = Int::from(10).pow(n.unsigned_abs().min(400));
+                        let (p, q) = (q.p(), &q.q() * &unit);
+                        let below = p.floor_div(&q).expect("not zero");
+                        let twice = &(&p - &(&below * &q)) * &Int::from(2);
+                        let up = twice > q || twice == q && !below.is_even();
+                        let n = &(if up { &below + &Int::from(1) } else { below }) * &unit;
+                        let r = n.to_f64().expect("not larger than a float");
+                        Obj::Float(if x < 0.0 { -r.abs() } else { r })
+                    }
+                },
                 o => not_ported(format!("round() of a {}", type_name(&o))),
             }
         }
@@ -2774,11 +2816,18 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     let c = basic_class(en).expect("checked");
                     ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
                 }
-                v if v.as_expr().is_none() && v.callable() => match query {
-                    ReplaceQuery::Type(_) => ReplaceValue::Args(&of_args),
-                    ReplaceQuery::Expr(_) => ReplaceValue::Keywords(&of_match),
-                    ReplaceQuery::Callable(_) => ReplaceValue::Callable(&of_expr),
-                },
+                v if v.callable()
+                    && match v.as_expr() {
+                        None => true,
+                        Some(f) => f.is_cls(C::Lambda) && !matches!(query, ReplaceQuery::Expr(_)),
+                    } =>
+                {
+                    match query {
+                        ReplaceQuery::Type(_) => ReplaceValue::Args(&of_args),
+                        ReplaceQuery::Expr(_) => ReplaceValue::Keywords(&of_match),
+                        ReplaceQuery::Callable(_) => ReplaceValue::Callable(&of_expr),
+                    }
+                }
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
             let (new, changes) = crate::matching::replace(e, &query, &value, options);

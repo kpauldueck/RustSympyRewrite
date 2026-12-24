@@ -99,12 +99,186 @@ fn block_matrix(arg: &Obj) -> Expr {
     blockmatrix::from_rows(v)
 }
 
+/// The functions of `sympy.matrices.expressions` that rewrite one
+/// expression, and other helpers. They take whatever has what they look at.
+fn rule(path: &str, args: &mut Args) -> Option<Obj> {
+    use blockmatrix as block;
+    use mex::{matadd, matmul};
+    let of_matmul = |f: fn(&Expr) -> Expr| -> Rule { Rule::MatMul(f) };
+    let rule = match path {
+        "blockmatrix.bc_block_plus_ident" => Rule::Any(block::bc_block_plus_ident),
+        "blockmatrix.bc_dist" => Rule::Mmul(block::bc_dist),
+        "blockmatrix.bc_inverse" => Rule::Wrapper(block::bc_inverse),
+        "blockmatrix.bc_matadd" => Rule::Any(block::bc_matadd),
+        "blockmatrix.bc_matmul" => Rule::Power(block::bc_matmul),
+        "blockmatrix.bc_transpose" => Rule::Wrapper(block::bc_transpose),
+        "blockmatrix.bc_unpack" => Rule::Block(block::bc_unpack),
+        "blockmatrix.block_collapse" => Rule::Whatever(block::block_collapse),
+        "blockmatrix.blockinverse_1x1" => Rule::Wrapper(block::blockinverse_1x1),
+        "blockmatrix.blockinverse_2x2" => Rule::Wrapper(block::blockinverse_2x2),
+        "blockmatrix.deblock" => Rule::Whatever(block::deblock),
+        "blockmatrix.reblock_2x2" => Rule::Whatever(block::reblock_2x2),
+        "kronecker.explicit_kronecker_product" => Rule::Any(kronecker::explicit_kronecker_product),
+        "kronecker.extract_commutative" => Rule::Any(kronecker::extract_commutative),
+        "kronecker.kronecker_mat_add" => Rule::Any(kronecker::mat_add_rule),
+        "kronecker.kronecker_mat_mul" => of_matmul(kronecker::mat_mul_rule),
+        "kronecker.kronecker_mat_pow" => Rule::Base(kronecker::mat_pow_rule),
+        "matadd.merge_explicit" => Rule::Any(matadd::merge_explicit),
+        "matmul.any_zeros" => Rule::Any(matmul::any_zeros),
+        "matmul.combine_one_matrices" => of_matmul(matmul::combine_one_matrices),
+        "matmul.combine_permutations" => Rule::Any(matmul::combine_permutations),
+        "matmul.combine_powers" => of_matmul(matmul::combine_powers),
+        "matmul.distribute_monom" => Rule::Any(matmul::distribute_monom),
+        "matmul.factor_in_front" => of_matmul(matmul::factor_in_front),
+        "matmul.merge_explicit" => Rule::Any(matmul::merge_explicit),
+        "matmul.remove_ids" => Rule::Mmul(matmul::remove_ids),
+        _ => return helper(path, args),
+    };
+    let [e] = args.bind(["expr"], 1);
+    let o = e.expect("required");
+    let (Obj::Expr(e), f) = (&o, rule.function()) else {
+        // (anything but an expression is returned as it is)
+        return match rule {
+            Rule::Whatever(_) if !matches!(o, Obj::Matrix(_)) || path.ends_with("block") => Some(o),
+            Rule::Whatever(_) if path.ends_with("2x2") => Some(o),
+            _ => None,
+        };
+    };
+    let missing = |name: &str| -> ! {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", e.class_name()),
+        )
+    };
+    match rule {
+        Rule::MatMul(_) if !e.is_cls(C::MatMul) => missing("as_coeff_matrices"),
+        Rule::Mmul(_) if !mex::is_matrix(e) => missing("as_coeff_mmul"),
+        Rule::Power(_) if !e.is_cls(C::MatMul) && !mex::is_matpow(e) => {
+            missing("as_coeff_matrices")
+        }
+        Rule::Block(_) if !mex::is_block(e) => missing("blockshape"),
+        Rule::Wrapper(_)
+            if !matches!(e.cls(), C::MatInverse | C::MatTranspose | C::MatAdjoint)
+                && e.args().len() != 1 =>
+        {
+            missing("arg")
+        }
+        Rule::Base(_) if !mex::is_matpow(e) && !e.is_Pow() && !e.is_cls(C::HadamardPower) => {
+            missing("base")
+        }
+        _ => {}
+    }
+    Some(expr(f(e)))
+}
+
+/// What a function that rewrites an expression looks at.
+enum Rule {
+    /// The class of the object: others are given back.
+    Whatever(fn(&Expr) -> Expr),
+    /// `expr.args`.
+    Any(fn(&Expr) -> Expr),
+    /// `expr.as_coeff_matrices()`.
+    MatMul(fn(&Expr) -> Expr),
+    /// `expr.as_coeff_mmul()`.
+    Mmul(fn(&Expr) -> Expr),
+    /// The same for what is no `MatPow`.
+    Power(fn(&Expr) -> Expr),
+    /// `expr.blockshape`.
+    Block(fn(&Expr) -> Expr),
+    /// `expr.arg`.
+    Wrapper(fn(&Expr) -> Expr),
+    /// `expr.base`.
+    Base(fn(&Expr) -> Expr),
+}
+
+impl Rule {
+    fn function(&self) -> fn(&Expr) -> Expr {
+        match self {
+            Rule::Whatever(f)
+            | Rule::Any(f)
+            | Rule::MatMul(f)
+            | Rule::Mmul(f)
+            | Rule::Power(f)
+            | Rule::Block(f)
+            | Rule::Wrapper(f)
+            | Rule::Base(f) => *f,
+        }
+    }
+}
+
+/// The other functions of the same modules.
+fn helper(path: &str, args: &mut Args) -> Option<Obj> {
+    Some(match path {
+        "_shape.validate_matadd_integer" => {
+            args.no_more_keywords();
+            if args.pos.is_empty() {
+                raise(ErrorKind::ValueError, "not enough values to unpack");
+            }
+            mex::matadd::validate(&exprs(args));
+            Obj::None
+        }
+        "_shape.validate_matmul_integer" => {
+            args.no_more_keywords();
+            mex::matmul::validate(&exprs(args));
+            Obj::None
+        }
+        "kronecker.validate" => {
+            args.no_more_keywords();
+            if !exprs(args).iter().all(mex::is_matrix) {
+                type_error("Mix of Matrix and Scalar symbols");
+            }
+            Obj::None
+        }
+        "matadd.combine" => {
+            let [count, mat] = args.bind(["cnt", "mat"], 2);
+            let (count, mat) = (count.expect("required"), mat.expect("required"));
+            match super::eval::py_eq(&count, &Obj::Int(1.into())) {
+                true => mat,
+                false => super::eval::binop(super::ast::Kind::Mult, &count, &mat),
+            }
+        }
+        "matexpr.matrix_symbols" => {
+            let [e] = args.bind(["expr"], 1);
+            let found = required(e).free_symbols();
+            Obj::list(found.into_iter().filter(mex::is_matrix).map(expr).collect())
+        }
+        "matmul.newmul" => {
+            args.no_more_keywords();
+            let mut v = exprs(args);
+            match v.first() {
+                None => raise(ErrorKind::IndexError, "tuple index out of range"),
+                Some(one) if one.is_cls(C::One) => {
+                    v.remove(0);
+                }
+                _ => {}
+            }
+            expr(crate::construct::raw(C::MatMul, v))
+        }
+        _ if let Some(f) = path
+            .rsplit('.')
+            .next()
+            .and_then(crate::assumptions::refine::handler) =>
+        {
+            let [e, assumptions] = args.bind(["expr", "assumptions"], 2);
+            let (e, assumptions) = (required(e), required(assumptions));
+            if e.args().is_empty() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
+            expr(f(&e, &assumptions).unwrap_or(e))
+        }
+        _ => return None,
+    })
+}
+
 /// The functions and classes of `sympy.matrices.expressions`; gives the
 /// arguments back if `target` is none of them.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(path) = target.strip_prefix("sympy.matrices.expressions.") else {
         return Err(args);
     };
+    if let Some(v) = rule(path, &mut args) {
+        return Ok(v);
+    }
     let name = path.rsplit('.').next().expect("a name");
     Ok(expr(match name {
         "MatrixSymbol" => {

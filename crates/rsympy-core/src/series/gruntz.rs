@@ -478,8 +478,13 @@ fn limitinf_uncached(old: &Expr, x: &Expr) -> Expr {
     )
 }
 
+/// `moveup([e], x)[0]`: `x -> exp(x)`.
+pub fn moveup(e: &Expr, x: &Expr) -> Expr {
+    e.xreplace(&rule(x, exp(x)))
+}
+
 /// `moveup2(s, x)`: `x -> exp(x)` in a set.
-fn moveup2(s: &SubsSet, x: &Expr) -> SubsSet {
+pub fn moveup2(s: &SubsSet, x: &Expr) -> SubsSet {
     let up = rule(x, exp(x));
     SubsSet {
         vars: s
