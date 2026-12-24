@@ -12,6 +12,7 @@ use super::eval::{self, Args, sympify_expr, type_error, type_name};
 use super::instance::Instance;
 use super::polyobj::{convert, elem, monom_obj, own_domain};
 use super::pyobj::Obj;
+use super::pyrun::Closure;
 use super::routes::{flag, given};
 use super::routes_domains::items;
 use super::routes_poly::{int, small};
@@ -232,10 +233,31 @@ pub(super) fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
             ),
         );
     }
-    if gens.is_some() {
-        not_ported("monomial_key with generators, which is a function");
+    match gens {
+        Some(gens) => {
+            let captured = vec![("gens".to_string(), gens), ("order".to_string(), o)];
+            Closure::object("sympy.polys.orderings", BY_GENERATORS, 0, captured)
+        }
+        None => o,
     }
-    o
+}
+
+const BY_GENERATORS: &str = "monomial_key.<locals>._order";
+
+/// `_order(expr)`, the function that [`monomial_key`] returns for generators.
+pub(super) fn call_closure(f: &Closure, x: &Obj) -> Option<Obj> {
+    if (f.module.as_str(), f.name.as_str()) != ("sympy.polys.orderings", BY_GENERATORS) {
+        return None;
+    }
+    let get = |name: &str| {
+        let captured = f.captured.borrow();
+        let found = captured.iter().find(|(k, _)| k == name);
+        found.expect("it is captured").1.clone()
+    };
+    let gens = super::dispatch::iterate(&get("gens"));
+    let poly = super::dispatch::method(x, "as_poly", gens, vec![]);
+    let degrees = super::dispatch::method(&poly, "degree_list", vec![], vec![]);
+    Some(eval::call(&get("order"), vec![degrees], vec![]))
 }
 
 /// The [`Instance`] of an order that SymPy has no name for.

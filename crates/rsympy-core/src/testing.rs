@@ -1243,7 +1243,12 @@ impl Parser<'_> {
             if first {
                 instance::set_decoded(n, o.clone());
             }
-            let captured = self.attributes();
+            let mut captured = self.attributes();
+            if self.eat(b',') {
+                let defaults = self.value();
+                let defaults = self.object(defaults);
+                captured.push((pyrun::Closure::DEFAULTS.to_string(), defaults));
+            }
             if let Obj::Run(p) = &o
                 && let pyrun::PyObj::Closure(f) = &**p
                 && !captured.is_empty()

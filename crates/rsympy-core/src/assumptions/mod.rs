@@ -28,10 +28,13 @@ use crate::logic::dpll2;
 use crate::numbers::s;
 
 pub mod cnf;
+mod facts;
 pub mod handlers;
 pub mod lra_satask;
 pub mod refine;
 pub mod satask;
+
+pub use facts::single_fact_lookup;
 
 use cnf::{Clause, Cnf, EncodedCnf, Literal};
 

@@ -8,6 +8,7 @@ use rsympy_num::Int;
 
 use crate::combinatorics::group::{Group, P};
 use crate::combinatorics::perm as pm;
+use crate::combinatorics::pyset::PySet;
 use crate::combinatorics::tensor_can as tc;
 use crate::compare::{self, SortKey};
 use crate::ctx::with_py_random;
@@ -426,6 +427,11 @@ fn new_partition(args: &[Obj]) -> Obj {
     plain(PARTITION, exprs(whole.args()))
 }
 
+/// The `FiniteSet` of a `Partition`'s parts.
+pub(super) fn partition_set(i: &Instance) -> Expr {
+    finite_set(i.args().iter().map(sympify_strict).collect())
+}
+
 fn exprs(v: &[Expr]) -> Vec<Obj> {
     v.iter().cloned().map(Obj::Expr).collect()
 }
@@ -646,6 +652,25 @@ fn new_prufer(args: &[Obj]) -> Obj {
             _ => not_ported("Prufer of an array of this shape"),
         },
         o if is_list(o) => o.clone(),
+        // [list(e) for e in edges], in the order of Python's set
+        Obj::Set(v) => {
+            let pair = |o: &Obj| match (o, &items(o)[..]) {
+                (Obj::Tuple(_), [Obj::Int(a), Obj::Int(b)]) => {
+                    Some(vec![a.as_u64()? as usize, b.as_u64()? as usize])
+                }
+                _ => None,
+            };
+            let pairs: Option<PySet<Vec<usize>>> = v
+                .iter()
+                .map(pair)
+                .collect::<Option<Vec<_>>>()
+                .map(|v| v.into_iter().collect());
+            let pairs = pairs.unwrap_or_else(|| not_ported("Prufer of a set of other items"));
+            let row = |e: &Vec<usize>| {
+                Obj::list(e.iter().map(|&n| Obj::Int(Int::from(n as i64))).collect())
+            };
+            Obj::list(pairs.iter().map(row).collect())
+        }
         o => not_ported(format!("Prufer of a {}", type_name(o))),
     };
     let v = items(first);
