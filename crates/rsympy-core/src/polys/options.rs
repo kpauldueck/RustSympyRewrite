@@ -254,6 +254,7 @@ pub fn monomial_key(v: &Obj) -> Order {
     match v {
         Obj::Order(o) => o.clone(),
         Obj::Str(t) => Order::from_name(t),
+        Obj::Expr(e) if e.is_Symbol() => Order::from_name(&e.to_string()),
         Obj::None => Order::Lex,
         v => not_ported(format!("the monomial order {v:?}")),
     }

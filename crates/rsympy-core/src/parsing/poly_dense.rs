@@ -235,7 +235,7 @@ impl Src<'_> {
     }
 }
 
-fn plain(k: &Dom, c: El) -> Obj {
+pub(super) fn plain(k: &Dom, c: El) -> Obj {
     match c {
         El::List(v) => Obj::list(v.into_iter().map(|c| plain(k, c)).collect()),
         c => elem(k, c),

@@ -754,6 +754,17 @@ pub fn dmp_zz_wang_hensel_lifting(
 /// `dmp_zz_wang(f, u, K, mod)`: factors of a primitive square-free f in two
 /// or more variables, by the EEZ algorithm.
 pub fn dmp_zz_wang(f: &[El], u: usize, modulus: Option<i64>) -> Vec<Dmp> {
+    dmp_zz_wang_seeded(f, u, modulus, None)
+}
+
+/// `dmp_zz_wang(f, u, K, mod, seed)`, where the seed is a list of the random
+/// numbers to take.
+pub fn dmp_zz_wang_seeded(
+    f: &[El],
+    u: usize,
+    modulus: Option<i64>,
+    seed: Option<&[Int]>,
+) -> Vec<Dmp> {
     struct Config {
         s: Dup,
         cs: El,
@@ -789,15 +800,22 @@ pub fn dmp_zz_wang(f: &[El], u: usize, modulus: Option<i64>) -> Vec<Dmp> {
             c.eez_modulus_step,
         )
     });
+    let mut seed = seed.map(|s| s.iter());
+    // `_randint(seed)(-mod, mod)`
+    let mut draw = |modulus: i64| match &mut seed {
+        None => with_nt(|nt| {
+            let x = nt.rng.randint(&int(-modulus), &int(modulus));
+            x.unwrap_or_else(|_| unreachable!("-m <= m"))
+        }),
+        Some(given) => given
+            .find(|x| int(-modulus) <= **x && **x <= int(modulus))
+            .unwrap_or_else(|| raise(Kind::ValueError, "_randint sequence was too short"))
+            .clone(),
+    };
     while configs.len() < wanted {
         let mut full = false;
         for _ in 0..tries {
-            let a: Vec<El> = with_nt(|nt| {
-                let mut draw = || nt.rng.randint(&int(-modulus), &int(modulus));
-                (0..u)
-                    .map(|_| El::Int(draw().unwrap_or_else(|_| unreachable!("-m <= m"))))
-                    .collect()
-            });
+            let a: Vec<El> = (0..u).map(|_| El::Int(draw(modulus))).collect();
             if history.contains(&a) {
                 continue;
             }
