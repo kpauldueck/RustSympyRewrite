@@ -1474,8 +1474,10 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
                 return symbolic_order(e, op, relational::richcmp(e, &sympify_strict(o), op));
             }
             // (they convert only ints)
-            if matches!(e.cls(), C::Ordinal | C::OmegaPower | C::OrdinalZero | C::OrdinalOmega)
-                && matches!(o, Obj::Float(_) | Obj::None | Obj::Str(_))
+            if matches!(
+                e.cls(),
+                C::Ordinal | C::OmegaPower | C::OrdinalZero | C::OrdinalOmega
+            ) && matches!(o, Obj::Float(_) | Obj::None | Obj::Str(_))
                 && !matches!(o, Obj::Float(x) if *x == 0.0)
             {
                 fail();

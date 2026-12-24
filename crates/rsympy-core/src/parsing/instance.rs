@@ -445,6 +445,7 @@ pub fn is_instance(text: &str) -> bool {
         .iter()
         .any(|m| text.contains(m))
         || text.starts_with("Gen_(")
+        || text.starts_with("numbered_symbols_(")
         || text.starts_with("Class_(")
         || text.starts_with("Cycle_(")
         || super::objects::PLAIN.iter().any(|p| {

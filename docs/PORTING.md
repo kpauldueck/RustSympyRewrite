@@ -291,7 +291,7 @@ the number of events.
   there.
 
 **The recordings.** One gzipped file of JSON lines for each test file, in
-`oracle/suite/events/`: about 19 MB, in git. Two more are 19 MB between
+`oracle/suite/events/`: about 22 MB, in git. Two more are 19 MB between
 them, loops over hundreds of thousands of numbers
 (`external/tests/test_ntheory.py`, `ntheory/tests/test_primetest.py`), and
 stay out of git. The run says so when they are missing, and does not count
@@ -316,8 +316,9 @@ bug in the encoding.
 
 `./ci.sh suite-record --force` with no path makes all of them again, in about
 two hours with two processes (`-j 4` uses four). It saves file by file; run
-it without `--force` to go on after a stop. A test gets 60 seconds of CPU
-time on SymPy, else it is in the bucket `timeout`.
+it without `--force` to go on after a stop. A test gets 120 seconds of CPU
+time on SymPy, else it is in the bucket `timeout` (one that takes about that
+long can go either way).
 
 `cargo test`, and so the default `./ci.sh`, replays everything that is in
 git. `./ci.sh suite` adds the two large files, prints the same tables and

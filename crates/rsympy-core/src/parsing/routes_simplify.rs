@@ -272,6 +272,8 @@ fn run_cse(mut args: Args) -> Obj {
     let same_type = !flag(list, true);
     let (single, items) = match &exprs {
         Obj::List(_) | Obj::Tuple(_) => (false, dispatch::iterate(&exprs)),
+        // (matrices, which it would go through once more, are left out below)
+        Obj::Iter(_) if !same_type => (false, dispatch::iterate(&exprs)),
         Obj::Set(v) if v.len() <= 1 => (false, v.to_vec()),
         Obj::Set(_) => not_ported("cse of a set: hash order"),
         Obj::Dict(d) if same_type => (false, d.borrow().iter().map(|p| p.1.clone()).collect()),

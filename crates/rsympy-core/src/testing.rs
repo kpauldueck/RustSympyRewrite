@@ -555,6 +555,29 @@ impl Parser<'_> {
                                 vec![("typecode", typecode)],
                             )));
                         }
+                        "numbered_symbols_" => {
+                            // (prefix, cls, start, exclude, args, assumptions)
+                            let args = self.objects();
+                            let [prefix, cls, start, exclude, rest, facts] = args.as_slice() else {
+                                self.fail("numbered_symbols_ of six")
+                            };
+                            let (Obj::Tuple(rest), Obj::Dict(facts)) = (rest, facts) else {
+                                self.fail("the arguments of the symbols")
+                            };
+                            let mut pos =
+                                vec![prefix.clone(), cls.clone(), start.clone(), exclude.clone()];
+                            pos.extend(rest.iter().cloned());
+                            let facts = facts.borrow();
+                            let facts = facts.iter().map(|(k, v)| match k {
+                                Obj::Str(k) => (k.to_string(), v.clone()),
+                                _ => self.fail("an assumption"),
+                            });
+                            let f = dispatch::object(
+                                "sympy.utilities.iterables.numbered_symbols",
+                                false,
+                            );
+                            return Val::Obj(dispatch::call(&f, pos, facts.collect()));
+                        }
                         "Gen_" => {
                             self.expect(b'(');
                             let Obj::List(items) = self.list() else {
@@ -1046,7 +1069,9 @@ impl Parser<'_> {
                 match instance::class_row(&path) {
                     Some(row) => ObjClass::Known(row),
                     None if crate::parsing::objects::known(&path) => ObjClass::of_path(&path),
-                    None if path == objects::groups::GROUP => return self.permutation_group(n, first),
+                    None if path == objects::groups::GROUP => {
+                        return self.permutation_group(n, first);
+                    }
                     None => {
                         // a Basic that its args do not rebuild
                         self.expect(b',');

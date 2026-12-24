@@ -1,10 +1,10 @@
 //! Classes that Python code derives from the parts of `CommonMatrix`:
-//! `sympy/matrices/common.py` and `MatrixCalculus` of
+//! `sympy/matrices/common.py` and those (but `MatrixEigen`) of
 //! `sympy/matrices/matrices.py`.
 //!
 //! An object of such a class keeps `mat`, `rows` and `cols`, as
 //! `_MinimalMatrix` does. The methods of the parts are the ones that
-//! `MatrixBase` has too (their code is the same), so they are run on a
+//! `MatrixBase` has too (where their code differs, see `differs`), so they are run on a
 //! dense matrix with the same entries, and a matrix that they make goes
 //! through the class's `_new`.
 
@@ -95,6 +95,30 @@ const PARTS: &[Part] = &[
             "__rmul__", "rmultiply", "__rsub__", "__sub__",
         ],
     },
+    // (their internal names, `_eval_...`, are not listed)
+    Part {
+        name: "MatrixDeterminant",
+        properties: &[],
+        class_methods: &[],
+        methods: &[
+            "adjugate", "charpoly", "cofactor", "cofactor_matrix", "det", "per", "minor",
+            "minor_submatrix",
+        ],
+    },
+    Part {
+        name: "MatrixReductions",
+        properties: &["is_echelon"],
+        class_methods: &[],
+        methods: &[
+            "echelon_form", "rank", "rref_rhs", "rref", "elementary_col_op", "elementary_row_op",
+        ],
+    },
+    Part {
+        name: "MatrixSubspaces",
+        properties: &[],
+        class_methods: &["orthogonalize"],
+        methods: &["columnspace", "nullspace", "rowspace"],
+    },
     Part {
         name: "MatrixCalculus",
         properties: &[],
@@ -103,14 +127,22 @@ const PARTS: &[Part] = &[
     },
 ];
 
-/// The bases of `MatrixCalculus`, by way of `MatrixCommon`.
-const COMMON: &[&str] = &[
-    "MatrixArithmetic",
-    "MatrixOperations",
-    "MatrixProperties",
-    "MatrixSpecial",
-    "MatrixShaping",
-];
+/// The bases of the parts in `sympy/matrices/matrices.py`.
+fn bases(name: &str) -> &'static [&'static str] {
+    match name {
+        // (by way of `MatrixCommon`)
+        "MatrixDeterminant" | "MatrixCalculus" => &[
+            "MatrixArithmetic",
+            "MatrixOperations",
+            "MatrixProperties",
+            "MatrixSpecial",
+            "MatrixShaping",
+        ],
+        "MatrixReductions" => &["MatrixDeterminant"],
+        "MatrixSubspaces" => &["MatrixReductions"],
+        _ => &[],
+    }
+}
 
 fn part(name: &str) -> Option<&'static Part> {
     PARTS.iter().find(|p| p.name == name)
@@ -122,9 +154,11 @@ fn part_of(class: &Obj) -> Option<&'static Part> {
         return None;
     };
     let (module, name) = e.target.rsplit_once('.')?;
-    let calculus = module == "sympy.matrices.matrices" && name == "MatrixCalculus";
-    let common = module == "sympy.matrices.common" && name != "MatrixCalculus";
-    (calculus || common).then(|| part(name)).flatten()
+    let home = match bases(name) {
+        [] => "sympy.matrices.common",
+        _ => "sympy.matrices.matrices",
+    };
+    (module == home).then(|| part(name)).flatten()
 }
 
 pub(super) fn is_part(class: &Obj) -> bool {
@@ -147,19 +181,15 @@ fn role(p: &Part, name: &str) -> Option<Role> {
     if p.methods.contains(&name) {
         return Some(Role::Method);
     }
-    if p.name == "MatrixCalculus" {
-        return COMMON
-            .iter()
-            .find_map(|n| role(part(n).expect("a part"), name));
-    }
-    None
+    (bases(p.name).iter()).find_map(|n| role(part(n).expect("a part"), name))
 }
 
 /// Whether the part has the attribute; `None` if `class` is no part.
 pub(super) fn part_has(class: &Obj, name: &str) -> Option<bool> {
     let p = part_of(class)?;
     let internal = name.starts_with('_') && !name.starts_with("__");
-    if role(p, name).is_none() && (internal || name.starts_with("is_")) {
+    let elsewhere = || PARTS.iter().any(|p| role(p, name).is_some());
+    if role(p, name).is_none() && (internal || name.starts_with("is_")) && !elsewhere() {
         not_ported(format!("{}.{name}", p.name));
     }
     Some(role(p, name).is_some())
@@ -257,8 +287,55 @@ fn property(o: &Obj, name: &str) -> Obj {
         };
         return Obj::tuple(vec![i.get("rows"), i.get("cols")]);
     }
+    let none = Args {
+        name: name.to_string(),
+        pos: vec![],
+        kw: vec![],
+    };
+    if let Some(v) = differs(name, o, &none) {
+        return v;
+    }
     let class = classes::object(&classes::class_of(o).expect("an object of our class"));
     ours(&class, dispatch::attribute(&dense(o), name))
+}
+
+/// The methods of `MatrixProperties` and `MatrixOperations` that give other
+/// answers than those of `MatrixBase`.
+fn differs(name: &str, me: &Obj, args: &Args) -> Option<Obj> {
+    let zero = |e: &Obj| dispatch::attribute(e, "is_zero").truthy();
+    match name {
+        // (a False for the None there)
+        "is_anti_symmetric" => {
+            match dispatch::method(&dense(me), name, args.pos.clone(), args.kw.clone()) {
+                Obj::None => Some(Obj::Bool(false)),
+                v => Some(v),
+            }
+        }
+        // (what is not 0 as it is written)
+        "is_diagonal" if args.pos.is_empty() && args.kw.is_empty() => {
+            let cols = size(me, "cols");
+            let off = |(i, _): &(usize, &Obj)| i / cols != i % cols;
+            let m = entries(me);
+            Some(Obj::Bool(
+                !m.iter().enumerate().filter(off).any(|p| p.1.truthy()),
+            ))
+        }
+        "values" if args.pos.is_empty() && args.kw.is_empty() => {
+            let m = entries(me).into_iter().filter(|e| !zero(e));
+            Some(Obj::list(m.collect()))
+        }
+        "has" if args.kw.is_empty() => {
+            Some(Obj::Bool((entries(me).iter()).any(|e| {
+                dispatch::method(e, "has", args.pos.clone(), vec![]).truthy()
+            })))
+        }
+        "adjoint" | "H" | "is_hermitian"
+            if (entries(me).iter()).any(|e| !dispatch::attribute(e, "is_commutative").truthy()) =>
+        {
+            not_ported(format!("{name} of noncommutative entries"))
+        }
+        _ => None,
+    }
 }
 
 /// A call of the part's method `name` on `me`.
@@ -271,6 +348,11 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
         name: name.to_string(),
         ..args
     };
+    if !matches!(me, Obj::Py(_))
+        && let Some(v) = differs(name, me, &args)
+    {
+        return v;
+    }
     match name {
         "_new" => return eval::call(&class, args.pos, args.kw),
         "__init__" => {
@@ -301,6 +383,7 @@ pub(super) fn call(name: &str, me: &Obj, args: Args) -> Obj {
             return ours(&class, left);
         }
         "diff" => not_ported("diff of a matrix of another class"),
+        "orthogonalize" => not_ported("orthogonalize of matrices of another class"),
         "applyfunc" | "replace" => {
             if let Some(v) = by_entry(name, me, &class, &args) {
                 return v;
