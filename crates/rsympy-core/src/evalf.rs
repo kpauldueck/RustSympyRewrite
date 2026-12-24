@@ -1595,7 +1595,10 @@ fn assoc_eval_evalf(x: &Expr, prec: i64) -> Expr {
         let deps = [Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::AppliedUndef)];
         if !crate::basic::has(x, &deps) {
             // n is self, and n._evalf(prec) comes back here
-            raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
         }
         if x.is_cls(C::MatAdd) {
             raise(ErrorKind::TypeError, "Mix of Matrix and Scalar symbols");

@@ -2093,7 +2093,11 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             let [k] = args.bind(["k"], 0);
             match k {
                 // (no remainder modulo 4 is one of 0, 1, 2 and 3)
-                Some(Obj::Expr(e)) if !e.is_number() && !e.is_a(crate::generated::Tag::MatrixExpr) => Obj::None,
+                Some(Obj::Expr(e))
+                    if !e.is_number() && !e.is_a(crate::generated::Tag::MatrixExpr) =>
+                {
+                    Obj::None
+                }
                 Some(Obj::Matrix(_)) => Obj::None,
                 k => wrap(m.rot90(k.map_or(1, |k| whole(&k)))),
             }

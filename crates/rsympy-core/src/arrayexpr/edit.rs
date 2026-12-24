@@ -158,7 +158,7 @@ impl Editor {
     }
 
     /// `to_array_contraction()`.
-    pub fn to_array_contraction(mut self) -> Expr {
+    pub fn into_array_contraction(mut self) -> Expr {
         let mut counter = 0;
         let mut diagonals: Vec<(i64, Vec<usize>)> = Vec::new();
         let count = |i: Option<i64>| -> usize {
@@ -397,5 +397,5 @@ pub(super) fn split_multiple_contractions(e: &Expr) -> Expr {
         let one = editor.arg(one_array(vec![s::one()]), Some(vec![None]));
         editor.insert_after(id, one);
     }
-    editor.to_array_contraction()
+    editor.into_array_contraction()
 }

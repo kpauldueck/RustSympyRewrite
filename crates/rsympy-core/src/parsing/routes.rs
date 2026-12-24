@@ -2109,7 +2109,10 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             // (the type of a Python value is the type of no part)
             let foreign = |o: &&Obj| {
                 index(o).is_some() && o.as_expr().is_none()
-                    || matches!(o, Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::Matrix(_))
+                    || matches!(
+                        o,
+                        Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::Matrix(_)
+                    )
             };
             if !args.pos.is_empty() && args.pos.iter().all(|o| foreign(&o)) {
                 return Obj::Set(Rc::new(vec![]));

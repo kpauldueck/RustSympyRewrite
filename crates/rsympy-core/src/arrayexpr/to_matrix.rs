@@ -124,7 +124,7 @@ pub(super) fn recognize(groups: Groups, args: Vec<Expr>) -> Expr {
     editor.track_permutation_start();
     while recognize_one(&mut editor) {}
     editor.refresh_indices();
-    editor.to_array_contraction()
+    editor.into_array_contraction()
 }
 
 fn recognize_one(editor: &mut Editor) -> bool {
@@ -700,7 +700,7 @@ fn remove_diagonalized_identities(e: &Expr) -> (Expr, Vec<usize>) {
         .iter()
         .filter_map(|i| diagonal_up(&at, *i))
         .collect();
-    (editor.to_array_contraction(), removed)
+    (editor.into_array_contraction(), removed)
 }
 
 /// `_combine_removed(dim, removed1, removed2)`: the second ones are places
@@ -869,7 +869,7 @@ pub(crate) fn identify_hadamard_products(e: &Expr) -> Expr {
             editor.remove(*id);
         }
     }
-    editor.to_array_contraction()
+    editor.into_array_contraction()
 }
 
 // ---------------------------------------------------------------------------
@@ -879,7 +879,7 @@ pub(crate) fn identify_hadamard_products(e: &Expr) -> Expr {
 pub(crate) fn identify_removable_identity_matrices(e: &Expr) -> Expr {
     let mut editor = Editor::new(e);
     while remove_one_identity(&mut editor) {}
-    editor.to_array_contraction()
+    editor.into_array_contraction()
 }
 
 fn remove_one_identity(editor: &mut Editor) -> bool {
@@ -988,7 +988,7 @@ pub(crate) fn remove_identity_matrices(e: &Expr) -> (Expr, Vec<usize>) {
         permutation_map.insert(start + i, *last);
     }
     editor.sweep();
-    let new = editor.to_array_contraction();
+    let new = editor.into_array_contraction();
     let mut p = Vec::new();
     let (mut counter, mut counter2) = (0, 0);
     let targets: HashSet<usize> = permutation_map.values().copied().collect();
@@ -1078,5 +1078,5 @@ pub(crate) fn contraction_to_diagonal(e: &Expr) -> (Expr, Vec<usize>) {
             .collect(),
     );
     editor.sweep();
-    (editor.to_array_contraction(), removed)
+    (editor.into_array_contraction(), removed)
 }

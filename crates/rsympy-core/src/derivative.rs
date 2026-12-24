@@ -319,7 +319,7 @@ fn with_class(cls: C, expr: &Expr, variables: &[Expr], options: Options) -> Expr
             expr = canonical(&expr);
         }
         for (v, _) in &mut variable_count {
-            if is_derivative(&v) {
+            if is_derivative(v) {
                 *v = canonical(v);
             }
         }
