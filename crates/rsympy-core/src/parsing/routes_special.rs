@@ -17,12 +17,7 @@ use super::pyobj::Obj;
 
 /// The methods of [`call_method`]: those the classes here define, which
 /// `Expr` does not have.
-pub(super) const METHODS: &[&str] = &[
-    "_eval_expand_func",
-    "get_period",
-    "integrand",
-    "is_simple",
-];
+pub(super) const METHODS: &[&str] = &["_eval_expand_func", "get_period", "integrand", "is_simple"];
 
 /// `for x in o` of a list, tuple or SymPy tuple; Python's `TypeError` for
 /// what has no items.

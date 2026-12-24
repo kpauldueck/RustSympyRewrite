@@ -91,7 +91,7 @@ fn simplified(e: &Expr, dom: &Dom) -> Expr {
     } else if e.is_Atom() {
         e.clone()
     } else {
-        not_ported("simplify(expr)")
+        crate::polyhooks::simplify(e)
     }
 }
 

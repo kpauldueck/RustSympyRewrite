@@ -4,8 +4,9 @@
 use crate::add::add;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::{Hints, Nargs, ceiling, head_of};
+use crate::functions::{Hints, Nargs, ceiling, head_of, hook_owner};
 use crate::generated::ClassId as C;
+use crate::generated_function::Hook;
 use crate::numbers::s;
 use crate::ops;
 use crate::order::{contains, order};
@@ -70,6 +71,11 @@ pub(crate) fn eval_nseries(
         };
         if a0.iter().any(infinite) {
             let Some(n) = n.as_int().and_then(|n| n.as_i64()) else {
+                let head = head_of(slf);
+                if hook_owner(head, Hook::EvalAseries) == "Function" {
+                    // (it has no use for n)
+                    return super::protocol::function_eval_aseries(slf, &args0);
+                }
                 not_ported("_eval_aseries with an n that is no int")
             };
             return head_of(slf).eval_aseries(slf, n, &args0, x, logx);
