@@ -178,6 +178,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         ("str", [Obj::Inst(i)]) if plain && super::is_exception(&i.class()) => {
             match i.args().as_slice() {
                 [] => Obj::str(""),
+                // (that of a KeyError is the repr of its argument)
+                [o] if i.path() == "builtins.KeyError" && i.find(super::EXACT).is_none() => {
+                    Obj::str(&text(o, "repr"))
+                }
                 [o] => Obj::str(&text(o, "str")),
                 many => Obj::str(&text(&Obj::tuple(many.to_vec()), "str")),
             }
@@ -981,6 +985,9 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
                 Some(i) => drop(d.borrow_mut().remove(i)),
                 None => raise(ErrorKind::KeyError, format!("{index:?}")),
             }
+        }
+        Obj::Entry(_) if crate::parsing::objects::involved(o) => {
+            dispatch::method(o, "__delitem__", vec![index.clone()], vec![]);
         }
         o if classes::special(o, "__delitem__", vec![index.clone()]).is_some() => {}
         o => not_ported(format!("deleting an item of a {}", type_name(o))),

@@ -437,6 +437,11 @@ fn ranked(e: &Expr, rank: Int) {
     RANKED.with_borrow_mut(|r| r.insert(e.address(), (e.clone(), rank)));
 }
 
+/// `Permutation.print_cyclic`.
+pub(super) fn print_cyclic() -> Obj {
+    crate::ctx::print_cyclic().map_or(Obj::None, Obj::Bool)
+}
+
 /// An attribute of a `Permutation` that is no attribute of every `Basic`.
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let a = e.permutation()?;
@@ -451,10 +456,8 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             None => Obj::None,
         }),
         "_cyclic_form" | "_cycle_structure" => Obj::None,
-        "print_cyclic" => {
-            let set = crate::ctx::permutation_print_cyclic().get();
-            set.map_or(Obj::None, Obj::Bool)
-        }
+        "print_cyclic" => print_cyclic(),
+        "_hashable_content" => Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string()))),
         "is_Permutation" => Obj::Bool(true),
         "is_even" => Obj::Bool(!odd()),
         "is_odd" => Obj::Bool(odd()),
@@ -472,7 +475,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     })
 }
 
-const STATIC: &[&str] = &[
+pub(super) const STATIC: &[&str] = &[
     "rmul",
     "rmul_with_af",
     "from_sequence",
@@ -612,6 +615,10 @@ pub(super) fn perm_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "apply" => {
             let [i] = args.bind(["i"], 1);
             apply(e, &required(i))
+        }
+        "_hashable_content" => {
+            args.bind([], 0);
+            Obj::tuple(ints(a.iter().map(|&i| i as i64)))
         }
         "next_lex" => maybe_perm(pm::next_lex(a)),
         "rank_nonlex" => {

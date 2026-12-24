@@ -502,7 +502,15 @@ pub(super) fn items(e: &Expr) -> Vec<Obj> {
             _ => false,
         }
     }
-    let ends = ends(e);
+    // (its generator first takes the items of this one, which has none)
+    fn fails(e: &Expr) -> bool {
+        match e.cls() {
+            C::Complement => fails(e.arg(0)),
+            C::SymmetricDifference => e.args().iter().any(fails),
+            _ => sets::is_iterable(e) == Some(false),
+        }
+    }
+    let ends = ends(e) || fails(e);
     // (`is_iterable` is false for a Range without end, which has an `iter`)
     let endless = e.is_cls(C::Range)
         && range::size(e).is_cls(C::Infinity)

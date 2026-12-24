@@ -119,6 +119,7 @@ fn classes(o: &Obj) -> Vec<String> {
     match o {
         Obj::Inst(i) => i.class.mro().map(short).collect(),
         Obj::Py(p) => ObjClass::of_path(p.class()).mro().map(short).collect(),
+        Obj::Entry(e) if e.kind == NsKind::Type => vec!["type".to_string()],
         o => vec![short(&type_name(o))],
     }
 }
@@ -153,12 +154,24 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
     // (these have methods of their own in some printers)
     let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
     let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
-    if !python || is_basic(i) || classes(o).iter().any(|c| own(c)) {
+    // (it has a `_sympystr`: see [`context_set`])
+    if !python || i.path() == CONTEXT || is_basic(i) || classes(o).iter().any(|c| own(c)) {
         return None;
     }
     let base = i.base();
     match base {
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) => Some(base),
+        _ => None,
+    }
+}
+
+const CONTEXT: &str = "sympy.assumptions.assume.AssumptionsContext";
+
+/// The set that the printers without a method for an `AssumptionsContext`
+/// print in its place.
+pub(super) fn context_set(o: &Obj) -> Option<super::Obj> {
+    match o {
+        Obj::Inst(i) if i.path() == CONTEXT => Some(super::obj_from_py(&i.base())),
         _ => None,
     }
 }
@@ -339,7 +352,16 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
             if e.kind == NsKind::Type
                 || e.kind == NsKind::Callable && e.target.starts_with("sympy.") =>
         {
-            return format!("<'{}'>", e.target);
+            // (__module__ and __name__, without the class that it is in)
+            let mut parts: Vec<&str> = e.target.split('.').collect();
+            let name = parts.pop().expect("a name");
+            while parts
+                .last()
+                .is_some_and(|p| p.starts_with(char::is_uppercase))
+            {
+                parts.pop();
+            }
+            return format!("<'{}.{name}'>", parts.join("."));
         }
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();

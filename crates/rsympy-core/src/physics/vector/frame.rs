@@ -4,9 +4,6 @@
 //! their keys: all of it is the objects' own state, changed in place in the
 //! order SymPy changes it. `Vector.simp` is always `False` here: nothing in
 //! SymPy sets it.
-//!
-//! SymPy's `warn(...)`s about loops leave no trace in an answer, so they are
-//! left out.
 
 use std::rc::Rc;
 
@@ -321,11 +318,37 @@ fn set_dcm(this: &V, parent: &V, parent_orient: &V) {
         this.attr("_dlist").put(0, &new);
         this.set("_dcm_dict", new);
         this.set("_dcm_cache", dict::<Obj, Obj>([]));
+    } else {
+        warn_of_loop(&frames, parent);
     }
-    // (else SymPy looks for loops, only to warn)
     for name in ["_dcm_dict", "_dcm_cache"] {
         this.attr(name).put(parent, parent_orient.attr("T"));
         parent.attr(name).put(this, parent_orient);
+    }
+}
+
+/// Warns if a new orientation to `parent` closes a loop of these frames.
+fn warn_of_loop(frames: &[V], parent: &V) {
+    if !crate::warnings::is_heard() {
+        return;
+    }
+    let mut visited: Vec<V> = vec![];
+    let mut queue = std::collections::VecDeque::from(frames.to_vec());
+    while let Some(node) = queue.pop_front() {
+        if visited.contains(&node) {
+            continue;
+        }
+        for neighbor in node.attr("_dcm_dict").items() {
+            if neighbor == *parent {
+                return crate::warnings::warn(
+                    ErrorKind::UserWarning,
+                    "Loops are defined among the orientation of frames. This is likely not \
+                     desired and may cause errors in your calculations.",
+                );
+            }
+            queue.push_back(neighbor);
+        }
+        visited.push(node);
     }
 }
 

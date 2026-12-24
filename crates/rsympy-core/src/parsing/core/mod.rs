@@ -22,7 +22,7 @@ mod pyhash;
 pub(crate) mod registry;
 mod rules;
 mod sandbox;
-mod sieve;
+pub(super) mod sieve;
 mod small;
 pub(super) mod stdlib;
 pub(crate) mod views;

@@ -916,6 +916,18 @@ pub(super) fn base_attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
         "_settings" => return p.settings.borrow().clone(),
         "_print_level" => return Obj::Int((p.level.get() as i64).into()),
         "_context" => return Obj::dict(vec![]),
+        "_special_function_classes" if p.class == LATEX => {
+            let names = [
+                ("tensor_functions.KroneckerDelta", r"\delta"),
+                ("gamma_functions.gamma", r"\Gamma"),
+                ("gamma_functions.lowergamma", r"\gamma"),
+                ("beta_functions.beta", r"\operatorname{B}"),
+                ("delta_functions.DiracDelta", r"\delta"),
+                ("error_functions.Chi", r"\operatorname{Chi}"),
+            ];
+            let class = |c| dispatch::object(&format!("sympy.functions.special.{c}"), true);
+            return Obj::dict(names.map(|(c, s)| (class(c), Obj::str(s))).to_vec());
+        }
         "_delim_dict" if p.class == LATEX => {
             let pairs = [("(", ")"), ("[", "]")];
             return dict(pairs.map(|(a, b)| (a.to_string(), Obj::str(b))).to_vec());

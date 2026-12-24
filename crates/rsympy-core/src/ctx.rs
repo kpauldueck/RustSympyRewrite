@@ -86,20 +86,6 @@ fn with_flag<T>(
     f()
 }
 
-/// Whether to print a permutation as cycles, where the printer's own setting
-/// is `perm_cyclic`: `Permutation.print_cyclic` decides if it was set.
-pub(crate) fn print_cyclic(perm_cyclic: bool) -> bool {
-    PRINT_CYCLIC.get().map_or(perm_cyclic, |v| {
-        warn_deprecated();
-        v
-    })
-}
-
-/// `Permutation.print_cyclic`, to read and to set.
-pub(crate) fn permutation_print_cyclic() -> &'static std::thread::LocalKey<Cell<Option<bool>>> {
-    &PRINT_CYCLIC
-}
-
 /// `global_parameters.evaluate = value`.
 pub fn set_evaluate(value: bool) {
     EVALUATE.set(value);
@@ -171,15 +157,42 @@ pub fn capture_output<T>(f: impl FnOnce() -> T) -> (T, String) {
     (answer, printed.expect("open until here"))
 }
 
+/// `Permutation.print_cyclic`.
+pub fn print_cyclic() -> Option<bool> {
+    PRINT_CYCLIC.get()
+}
+
+/// Sets `Permutation.print_cyclic`.
+pub fn set_print_cyclic(v: Option<bool>) {
+    PRINT_CYCLIC.set(v);
+}
+
+/// `perm_cyclic` of the printers for a printer with this setting:
+/// `Permutation.print_cyclic` goes first.
+pub fn perm_cyclic(setting: bool) -> bool {
+    match print_cyclic() {
+        Some(v) => {
+            warn_deprecated();
+            v
+        }
+        None => setting,
+    }
+}
+
 /// `sympy_deprecation_warning(...)`: only that there was one is kept.
 pub fn warn_deprecated() {
     WARNED.with(|w| w.set(true));
+    crate::warnings::give(crate::warnings::Warning {
+        category: crate::error::ErrorKind::SymPyDeprecationWarning,
+        message: None,
+        of_user: true,
+    });
 }
 
 /// Runs `f`, which stands for no Python call: its warnings do not count.
 pub fn without_warnings<T>(f: impl FnOnce() -> T) -> T {
     let before = warned();
-    let answer = f();
+    let answer = crate::warnings::muted(f);
     WARNED.with(|w| w.set(before));
     answer
 }
@@ -202,6 +215,11 @@ pub fn set_class_attribute(name: &str, value: &str) -> bool {
 }
 
 /// The next `Dummy.dummy_index` (`Dummy._count += 1`).
+/// `Dummy._count`.
+pub(crate) fn dummy_count() -> u64 {
+    DUMMY_COUNT.get()
+}
+
 pub(crate) fn next_dummy_index() -> u64 {
     DUMMY_COUNT.with(|c| {
         let v = c.get();
@@ -218,9 +236,9 @@ pub fn reset() {
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
     ANY_SET_ORDER.set(false);
-    PRINT_CYCLIC.set(None);
     WARNED.with(|w| w.set(false));
     crate::utilities::codegen::routine::allow_complex(false);
+    crate::warnings::reset();
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();
     rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
@@ -242,6 +260,8 @@ pub fn reset() {
     crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
     crate::parsing::instance::reset();
+    crate::combinatorics::coset::set_max_stack(100);
+    set_print_cyclic(None);
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
     crate::physics::vector::functions::reset();

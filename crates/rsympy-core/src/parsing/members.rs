@@ -26,13 +26,15 @@ fn row(path: &str) -> Option<Row> {
     Some(&MEMBERS[i])
 }
 
-const MARKS: [char; 3] = ['*', '+', '='];
+const MARKS: [char; 4] = ['*', '+', '=', '('];
 
 /// How a class defines a name.
 #[derive(Clone, Copy, PartialEq)]
 enum Found {
-    /// A method, or another value that can be called: reading it cannot fail.
+    /// A value that can be called: reading it cannot fail.
     Plain,
+    /// A method.
+    Method,
     /// A value that cannot be called.
     Data,
     /// A property.
@@ -51,11 +53,23 @@ fn lookup(class: Row, name: &str) -> Option<Found> {
                 "*" => Some(Found::Code),
                 "+" => Some(Found::Slot),
                 "=" => Some(Found::Data),
+                "(" => Some(Found::Method),
                 _ => None,
             }
         })
     };
     own(class).or_else(|| class.2.iter().find_map(|i| own(&MEMBERS[*i])))
+}
+
+/// Whether `name` is a public method of this class of matrices. (Of what is
+/// none, the names are these.)
+pub(super) fn is_matrix_method(path: &str, name: &str) -> bool {
+    path.starts_with("sympy.matrices.")
+        && path.ends_with("Matrix")
+        && !name.starts_with('_')
+        && !name.starts_with("is_")
+        && !matches!(name, "one" | "zero" | "default_assumptions")
+        && row(path).is_some_and(|r| matches!(lookup(r, name), Some(Found::Plain | Found::Method)))
 }
 
 /// Whether the table has the class.
@@ -79,7 +93,7 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
 /// its MRO that has the name.
 pub(super) fn is_function(path: &str, name: &str) -> bool {
     let owner = owner(path, name).and_then(row);
-    owner.is_some_and(|r| r.3.split(' ').any(|n| n == name))
+    owner.is_some_and(|r| r.3.split(' ').any(|n| n.trim_end_matches('(') == name))
 }
 
 /// Whether the class `a` derives from `b`, for classes of the table. (Others
@@ -177,7 +191,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
             _ => &MEMBERS[class.1],
         };
         return Some(match lookup(meta, name) {
-            Some(Found::Plain | Found::Data) => true,
+            Some(Found::Plain | Found::Method | Found::Data) => true,
             Some(_) => readable(o, name),
             None if matches!(o, Obj::UndefFunction(_)) => readable(o, name),
             None => false,
@@ -190,7 +204,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         _ => false,
     };
     Some(match lookup(class, name) {
-        Some(Found::Plain | Found::Data) => true,
+        Some(Found::Plain | Found::Method | Found::Data) => true,
         Some(_) if safe => true,
         Some(Found::Slot) if set => true,
         Some(_) => readable(o, name),
@@ -502,10 +516,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         };
     }
     match (lookup(row, name), owner(row.0, name)) {
-        (Some(Found::Plain), Some(_)) if class.is_none() => {
+        (Some(Found::Plain | Found::Method), Some(_)) if class.is_none() => {
             Obj::Method(Rc::new((o.clone(), name.to_string())))
         }
-        (Some(Found::Plain), Some(c)) => dispatch::object(&format!("{c}.{name}"), false),
+        (Some(Found::Plain | Found::Method), Some(c)) => dispatch::object(&format!("{c}.{name}"), false),
         (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
         (Some(_), Some(c)) if class.is_some() => held(dispatch::object(c, true), name),
         _ => fail(),

@@ -414,6 +414,16 @@ impl PyObject for PuiseuxRing {
                 let [x] = args.bind(["x"], 1).map(need);
                 int(index(r, &x) as i64)
             }
+            // (a function that the ring of polynomials has)
+            "monomial_mul" => {
+                let [a, b] = args.bind(["A", "B"], 2).map(need);
+                let items = |o: &Obj| super::dispatch::iterate(o);
+                let sums = items(&a).into_iter().zip(items(&b));
+                Obj::tuple(
+                    sums.map(|(a, b)| super::eval::binop(super::ast::Kind::Add, &a, &b))
+                        .collect(),
+                )
+            }
             _ => not_ported(format!("the method {name} of a PuiseuxRing")),
         }
     }

@@ -393,6 +393,10 @@ fn hull(args: &[Expr], as_polygon: bool) -> Hull {
 /// `farthest_points(*args)`: pairs, in no particular order.
 pub fn farthest_points(args: &[Expr]) -> Vec<(Expr, Expr)> {
     let _ = points2(args);
+    if args.is_empty() {
+        // (no pair to look at, in no hull)
+        return vec![];
+    }
     let mut pairs: Vec<(Expr, Expr)> = Vec::new();
     match hull(args, false) {
         Hull::One(e) if point::is_point(&e) => raise(

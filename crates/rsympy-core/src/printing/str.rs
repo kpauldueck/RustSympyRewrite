@@ -440,7 +440,7 @@ impl StrPrinter {
             "_print_Str" => self.print_Str(e),
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                match crate::ctx::print_cyclic(self.settings.perm_cyclic) {
+                match crate::ctx::perm_cyclic(self.settings.perm_cyclic) {
                     true if a.is_empty() => "()".to_string(),
                     true => perm::cyclic_text(a).replace(',', ""),
                     false => perm::array_text(a),

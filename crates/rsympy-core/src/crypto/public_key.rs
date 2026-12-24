@@ -123,6 +123,7 @@ pub fn rsa_key(
     public: bool,
     carmichael: bool,
     index: Option<&Int>,
+    multipower: bool,
 ) -> Option<(Int, Int)> {
     let (e, primes) = args.split_last()?;
     if primes.is_empty() {
@@ -132,7 +133,8 @@ pub fn rsa_key(
         value_error("the 'index' keyword requires totient='Carmichael'");
     }
     let mut primes = primes.to_vec();
-    if !primes.iter().all(isprime) {
+    let was_prime = primes.iter().all(isprime);
+    if !was_prime {
         let mut new_primes = vec![];
         for i in &primes {
             if !i.is_positive() {
@@ -152,8 +154,26 @@ pub fn rsa_key(
         );
     }
     let n: Int = primes.iter().cloned().product();
+    let given = primes.iter().map(Int::to_string).collect::<Vec<_>>();
     primes.sort();
     let tally = primes.chunk_by(|a, b| a == b).map(|c| (&c[0], c.len()));
+    if !multipower && primes.windows(2).any(|w| w[0] == w[1]) {
+        // (a list, or a tuple if all were prime)
+        let given = match was_prime {
+            true => format!("({})", given.join(", ")),
+            false => format!("[{}]", given.join(", ")),
+        };
+        crate::warnings::warn(
+            ErrorKind::NonInvertibleCipherWarning,
+            format!(
+                "\n\tNon-distinctive primes found in the factors {given}. The cipher may not be \
+                 decryptable for some numbers in the complete residue system Z[{n}], but the \
+                 cipher can still be valid if you restrict the domain to be the reduced residue \
+                 system Z*[{n}]. You can pass the flag multipower=True if you want to suppress \
+                 this warning."
+            ),
+        );
+    }
     let phi = totient(tally, carmichael);
 
     if !e.gcd(&phi).is_one() {

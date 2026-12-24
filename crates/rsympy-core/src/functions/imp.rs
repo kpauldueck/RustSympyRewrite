@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::error::{ErrorKind, catch_any, not_ported};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::{Expr, UndefData};
 use crate::parsing::Obj;
 use crate::parsing::instance;
@@ -48,8 +48,20 @@ impl Imp {
 
     /// `f._imp_`: the implementation.
     pub fn get(self) -> Obj {
-        ALL.with_borrow(|v| v.get(self.0 as usize).cloned())
-            .unwrap_or_else(|| not_ported("an _imp_ of another thread"))
+        match ALL.with_borrow(|v| v.get(self.0 as usize).cloned()) {
+            Some(Obj::Ellipsis) => raise(
+                ErrorKind::AttributeError,
+                "type object has no attribute '_imp_'",
+            ),
+            Some(o) => o,
+            None => not_ported("an _imp_ of another thread"),
+        }
+    }
+
+    /// `del f._imp_`.
+    pub fn delete(self) {
+        self.get();
+        ALL.with_borrow_mut(|v| v[self.0 as usize] = Obj::Ellipsis);
     }
 
     /// `, _imp_=Static_(...)`, as the recordings write it.
@@ -78,7 +90,12 @@ pub(super) fn evalf(imp: Imp, e: &Expr, prec: i64) -> Option<Expr> {
             _ => unreachable!("a Float"),
         }
     };
-    catch_any(&[ErrorKind::TypeError, ErrorKind::ValueError], float).ok()
+    let caught = [
+        ErrorKind::AttributeError,
+        ErrorKind::TypeError,
+        ErrorKind::ValueError,
+    ];
+    catch_any(&caught, float).ok()
 }
 
 /// A function among the keywords of `Function('f', **kwargs)`, which becomes

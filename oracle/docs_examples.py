@@ -79,7 +79,7 @@ def importable(module, name):
 
 
 # modules of Python's own whose functions rsympy may know
-MODULES = {"math", "cmath", "itertools", "functools", "operator", "string", "textwrap"}
+MODULES = {"math", "cmath", "itertools", "functools", "operator", "string", "textwrap", "warnings"}
 
 
 def described(o):
@@ -91,8 +91,18 @@ def described(o):
     for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo", "true", "false", "EmptySet", "Reals"):
         if isinstance(name, str) and name in sympy.__all__ and getattr(sympy, name) is o:
             return f"sympy {name}"
+    from sympy.assumptions.assume import global_assumptions
+    if o is global_assumptions:
+        return "function sympy.assumptions.assume.global_assumptions"
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
-    return importable(module, name) if module and name and "." not in name else None
+    if not (module and name and "." not in name):
+        return None
+    if getattr(sys.modules.get(module), name, o) is not o and module.startswith("sympy."):
+        # (a deprecated name: a function around the other one, with its name)
+        for m, there in sorted(sys.modules.items()):
+            if m.startswith("sympy.") and vars(there).get(name) is o:
+                return f"function {m}.{name}"
+    return importable(module, name)
 
 
 def recorded(o):

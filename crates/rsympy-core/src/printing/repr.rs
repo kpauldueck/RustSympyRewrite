@@ -175,7 +175,7 @@ impl ReprPrinter {
             }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                match crate::ctx::print_cyclic(self.settings.perm_cyclic) {
+                match crate::ctx::perm_cyclic(self.settings.perm_cyclic) {
                     true if a.is_empty() => "Permutation()".to_string(),
                     true => format!("Permutation{}", perm::cyclic_text(a)),
                     false => perm::array_text(a),
@@ -284,6 +284,7 @@ impl ReprPrinter {
                 printers::text(&self.object(), x, None, &|o| self.print_obj(o))
                     .expect("an object of Python code's class")
             }
+            Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
             Obj::Other(p) => (self.print_polys(p))
                 .unwrap_or_else(|| others::repr(p, &|x| self.print_obj(&obj_from_py(x)))),
             // _print_FunctionClass, and emptyPrinter: str(expr)

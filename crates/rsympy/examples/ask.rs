@@ -158,7 +158,7 @@ fn session(steps: &[Json]) -> Vec<Json> {
                     && attempt(|| session.import_from(module, there, name)) == Ok(true) => {}
             ("value", name) => match attempt(|| {
                 // (each text numbers its objects from 1)
-                instance::forget();
+                instance::forget_numbers();
                 decode::decode(&step[2])
             }) {
                 Ok(o) => session.bind(name, o),

@@ -285,16 +285,26 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "io" | "_io" if name == "BytesIO" => STANDARD,
         "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
         "textwrap" if matches!(name, "wrap" | "fill" | "indent") => STANDARD,
+        "sympy.core.power" if name == "power" => OBJECTS,
+        "sympy.core.add" if name == "add" => OBJECTS,
+        "sympy.core.mul" if name == "mul" => OBJECTS,
+        "sympy.core.operations" if name == "AssocOpDispatcher" => OBJECTS,
+        "sympy.core.decorators" if name == "_sympifyit" => OBJECTS,
+        "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
+        "sympy.utilities.memoization" => OBJECTS,
         _ => return None,
     };
     let there = |kind| {
-        let start = format!("\n{kind} {name}");
-        source.contains(&format!("{start}(")) || source.contains(&format!("{start}:"))
+        let start = format!("\n{kind}{name}");
+        ["(", ":", " ="]
+            .into_iter()
+            .any(|end| source.contains(&format!("{start}{end}")))
     };
-    (there("class") || there("def")).then(|| glue::defined(source, name))
+    (there("class ") || there("def ") || there("")).then(|| glue::defined(source, name))
 }
 
 const STANDARD: &str = include_str!("standard.py");
+const OBJECTS: &str = include_str!("sympy_objects.py");
 
 /// A number of the classes in [`STANDARD`].
 pub(crate) enum StandardNumber {

@@ -14,6 +14,20 @@ use crate::matrices::expressions as mex;
 use crate::numbers::s;
 use crate::ops;
 
+/// `mat.is_MatrixExpr`, which only matrices have.
+pub(super) fn is_matrix_expr(m: &Expr) -> bool {
+    if !mex::is_matrix_expr(m) && m.as_mat().is_none() {
+        raise(
+            ErrorKind::AttributeError,
+            format!(
+                "'{}' object has no attribute 'is_MatrixExpr'",
+                m.class_name()
+            ),
+        );
+    }
+    mex::is_matrix_expr(m)
+}
+
 /// `str(M)`: `MatrixBase.__str__`.
 pub fn matrix_str(m: &Mat) -> String {
     if m.is_empty() {
@@ -246,7 +260,7 @@ impl LatexPrinter {
             m.cls(),
             C::MatrixSymbol | C::RandomMatrixSymbol | C::BlockMatrix | C::BlockDiagMatrix
         );
-        if !plain && mex::is_matrix_expr(m) {
+        if !plain && is_matrix_expr(m) {
             return format!(r"\left({}\right)^{{{sup}}}", self.print(m));
         }
         let t = self.parenthesize(m, precedence_traditional(e), true);

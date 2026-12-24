@@ -288,6 +288,7 @@ fn number_method(a: Number, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [radicals] = args.bind(["radicals"], 0);
             Obj::Expr(a.to_primitive_element(flag(radicals, true)))
         }
+        "minpoly" => super::eval::call(&node(a.data.minpoly.clone()), args.pos, args.kw),
         "minpoly_of_element" => {
             nothing(args);
             node(a.minpoly_of_element())

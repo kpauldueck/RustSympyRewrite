@@ -1,6 +1,7 @@
 //! `sympy.ntheory.generate`: `Sieve` objects other than `sympy.sieve`,
 //! whose lists of numbers grow, and `cycle_length`.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -279,6 +280,99 @@ fn cycle_length(f: &Obj, x0: &Obj, nmax: i64, values: bool) -> Obj {
             }
         }
     }))))
+}
+
+thread_local! {
+    /// What of `sympy.sieve` can be seen: how far `extend` and the like have
+    /// made it grow. (The primes that rsympy works with are kept elsewhere.)
+    static SHARED: Rc<Instance> = match new(Args::new(vec![], vec![])) {
+        Obj::Inst(i) => i,
+        _ => unreachable!("it makes an instance"),
+    };
+}
+
+thread_local! {
+    /// Whether something that uses `sympy.sieve` may have run since `_reset()`:
+    /// it does not say how far it made the sieve grow.
+    static USED: Cell<bool> = const { Cell::new(true) };
+}
+
+pub(in crate::parsing) fn used() {
+    USED.set(true);
+}
+
+/// `sympy.sieve.extend(n)`, for a call that does that.
+pub(in crate::parsing) fn grow(n: i64) {
+    if n <= 1_000_000 {
+        SHARED.with(|s| extend(s, n));
+    } else {
+        used();
+    }
+}
+
+/// `sympy.sieve.extend_to_no(n)`, likewise.
+pub(in crate::parsing) fn grow_to_no(n: i64) {
+    if n <= 80_000 {
+        SHARED.with(|s| extend_to_no(s, n));
+    } else {
+        used();
+    }
+}
+
+/// `prime(nth)`: how it makes the sieve grow.
+pub(in crate::parsing) fn grow_for(nth: i64) {
+    let known = SHARED.with(|s| numbers(s, "_list").len() as i64);
+    if nth > known && nth < 1000 {
+        grow(8 * nth);
+    }
+}
+
+/// A method of `sympy.sieve` that shows or changes how far it has grown.
+pub(in crate::parsing) fn shared_method(name: &str, args: Args) -> Option<Obj> {
+    if name == "_reset" && args.pos.is_empty() && args.kw.iter().all(|(k, _)| k == "prime") {
+        USED.set(false);
+    }
+    let o = Obj::Inst(SHARED.with(Rc::clone));
+    method(&o, name, args).ok()
+}
+
+/// An attribute of `sympy.sieve`.
+pub(in crate::parsing) fn shared_attribute(name: &str) -> Option<Obj> {
+    if USED.get() && name == "_list" {
+        not_ported("how far SymPy's functions have made the sieve grow");
+    }
+    SHARED.with(|s| s.find(name))
+}
+
+/// From here on nothing is known of what `sympy.sieve` was used for.
+pub(in crate::parsing) fn reset() {
+    used();
+}
+
+/// `repr(sympy.sieve)`.
+pub(in crate::parsing) fn shared_text() -> String {
+    let part = |(kind, name): (&str, &str)| {
+        if USED.get() {
+            not_ported("how far SymPy's functions have made the sieve grow");
+        }
+        let v = SHARED.with(|s| numbers(s, name));
+        let n = v.len();
+        format!(
+            "{kind} sieve ({n}): {}, {}, {}, ... {}, {}",
+            v[0],
+            v[1],
+            v[2],
+            v[n - 2],
+            v[n - 1]
+        )
+    };
+    let parts = [
+        ("prime", "_list"),
+        ("totient", "_tlist"),
+        ("mobius", "_mlist"),
+    ]
+    .map(part);
+    format!("<{}>", parts.join("\n"))
 }
 
 fn of(o: &Obj) -> Option<&Rc<Instance>> {

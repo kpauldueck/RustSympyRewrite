@@ -13,7 +13,7 @@
 
 pub(crate) mod class_nodes;
 pub mod classes;
-pub(super) mod derived;
+pub(crate) mod derived;
 mod format;
 mod generators;
 pub(crate) mod glue;
@@ -27,10 +27,11 @@ pub(crate) mod predicates;
 mod regex;
 mod steps;
 pub(crate) mod values;
+pub(super) mod warns;
 
 pub(crate) use classes::singleton;
 pub(crate) use multidispatch::own_case;
-pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
+pub(super) use multidispatch::{DISPATCH_CLASSES, dispatcher_doc, is_dispatcher_method};
 /// The value behind an object whose class derives from one of Python's.
 pub use values::value as python_value;
 
@@ -76,6 +77,7 @@ pub(crate) fn reset() {
     classes::reset();
     nodes::forget_postprocessors();
     multidispatch::reset();
+    predicates::reset();
 }
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
@@ -207,6 +209,8 @@ impl Native {
     pub const WRAPS: &'static str = "functools.wraps";
     /// What it returned makes these replacements in a string.
     pub const REPLACE: &'static str = "sympy.utilities.misc._replace";
+    /// What it returned makes a controlled gate of this gate's class.
+    pub const CONTROLLED: &'static str = "sympy.physics.quantum.circuitplot.CreateCGate";
     /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
     pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
     /// The functions whose result holds just their arguments: their module
@@ -216,7 +220,13 @@ impl Native {
         &'static str,
         &'static str,
         &'static [&'static str],
-    ); 8] = [
+    ); 9] = [
+        (
+            "sympy.physics.quantum.circuitplot",
+            Self::CONTROLLED,
+            "ControlledGate",
+            &["onequbitgate"],
+        ),
         (
             "sympy.polys.numberfields.modules",
             Self::MULTIPLY,
@@ -637,6 +647,35 @@ impl Function {
         found.map(|(_, v)| v.clone())
     }
 
+    /// The docstring as the compiler keeps it: without the spaces that all
+    /// lines after the first start with.
+    pub fn docstring(&self) -> Option<String> {
+        let Body::Block(body) = &self.body else {
+            return None;
+        };
+        let first = body.first()?.borrow();
+        if first.kind != Kind::ExprStmt {
+            return None;
+        }
+        let value = first.child("value");
+        let value = value.borrow();
+        let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
+            return None;
+        };
+        let margin = (text.split('\n').skip(1))
+            .filter(|l| !l.trim_start_matches(' ').is_empty())
+            .map(|l| l.len() - l.trim_start_matches(' ').len())
+            .min()
+            .unwrap_or(0);
+        let mut lines = text.split('\n');
+        let mut out = lines.next()?.trim_start_matches(' ').to_string();
+        for l in lines {
+            out.push('\n');
+            out.push_str(l.get(margin..).unwrap_or(""));
+        }
+        Some(out)
+    }
+
     /// How many positional arguments it needs and how many more it takes;
     /// None with `*args`.
     pub fn argument_counts(&self) -> Option<(usize, usize)> {
@@ -821,7 +860,7 @@ impl Scope {
         let own = names.iter().find(|(n, _)| n == name);
         match own {
             Some((_, v)) => Some(v.clone()),
-            // (`parse_expr` alone gives `max` the class `Max`)
+            // (`parse_expr` puts `Max` and `Min` in the place of these two)
             None if self.star.get() && !matches!(name, "max" | "min") => {
                 namespace::default_global_obj(name)
             }
@@ -1119,7 +1158,12 @@ impl Found {
 /// included, which nothing here counts.)
 const MAX_CALLS: usize = 200;
 
+/// On a caught exception whose text is known to be SymPy's, for `str(e)`.
+pub(in crate::parsing) const EXACT: &str = "<its text is exact>";
+
 thread_local! {
+    /// The text of the last exception that a `raise` of the code made.
+    static RAISED_TEXT: RefCell<Option<String>> = const { RefCell::new(None) };
     static CALLS: Cell<usize> = const { Cell::new(0) };
 }
 
@@ -1866,23 +1910,24 @@ impl Code {
             }
             Kind::Subscript => {
                 let value = node.child("value");
-                let inner = value.borrow();
-                if inner.kind == Kind::Subscript {
-                    // (a row of a DDM or SDM is the matrix's own)
-                    let m = self.eval(&inner.child("value"));
-                    let i = self.eval(&inner.child("slice"));
-                    let j = self.eval(&node.child("slice"));
-                    if matches!(eval::type_name(&m).as_ref(), "DDM" | "SDM") {
-                        super::dispatch::method(&m, "setitem", vec![i, j, v], vec![]);
-                    } else {
-                        methods::set_item(&eval::subscript(&m, &i), &j, v);
-                    }
-                    return;
-                }
-                drop(inner);
-                let o = self.eval(&value);
+                let (o, row_of) = if ast::kind(&value) == Kind::Subscript {
+                    let value = value.borrow();
+                    let whole = self.eval(&value.child("value"));
+                    let row = self.eval(&value.child("slice"));
+                    let o = eval::subscript(&whole, &row);
+                    (
+                        o,
+                        super::domainmatrix::gives_rows(&whole).then_some((whole, row)),
+                    )
+                } else {
+                    (self.eval(&value), None)
+                };
                 let index = self.eval(&node.child("slice"));
                 methods::set_item(&o, &index, v);
+                if let Some((whole, row)) = row_of {
+                    // (a row of these is made from the matrix when asked for)
+                    methods::set_item(&whole, &row, o);
+                }
             }
             k => not_ported(format!("assignment to {}", k.name())),
         }
@@ -1923,13 +1968,10 @@ impl Code {
                     None => eval::binop(op, &old, &v),
                 }
             }
-            (Obj::Inst(i), _)
-                if super::members::is_known(i.path())
-                    && super::members::owner(
-                        i.path(),
-                        &format!("__i{}__", classes::operator_name(op)),
-                    )
-                    .is_none() =>
+            // (neither matrices nor the words of a free group have
+            // operators of this kind)
+            (Obj::Inst(_), _)
+                if crate::parsing::objects::is_word(&old) || !changes_itself(&old, op) =>
             {
                 eval::binop(op, &old, &v)
             }
@@ -1966,6 +2008,19 @@ impl Code {
                 let index = self.eval(&node.child("slice"));
                 methods::delete_item(&o, &index);
             }
+            Kind::Attribute => {
+                let o = self.eval(&node.child("value"));
+                let name = node.get("attr").str().expect("Attribute.attr");
+                match &o {
+                    Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+                        predicates::delete_q_attribute(name);
+                    }
+                    Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
+                        f.imp.expect("just seen").delete();
+                    }
+                    o => not_ported(format!("deleting an attribute of a {}", type_name(o))),
+                }
+            }
             k => not_ported(format!("deleting {}", k.name())),
         }
     }
@@ -1987,7 +2042,10 @@ impl Code {
                 let args = call.children("args");
                 let args: Vec<Obj> = args.iter().map(|a| self.eval(a)).collect();
                 let message = match args.as_slice() {
-                    [Obj::Str(s)] => s.to_string(),
+                    [Obj::Str(s)] => {
+                        RAISED_TEXT.set(Some(s.to_string()));
+                        s.to_string()
+                    }
                     _ => String::new(),
                 };
                 raise(kind, message);
@@ -2020,7 +2078,7 @@ impl Code {
         };
         let target = first.get("optional_vars").node();
         let manager = match &manager {
-            Obj::Entry(manager) if target.is_none() => manager,
+            Obj::Entry(manager) => manager,
             _ => {
                 drop(call);
                 let manager = self.eval(&first.child("context_expr"));
@@ -2034,24 +2092,38 @@ impl Code {
                 _ => args.push(self.eval(&a)),
             }
         }
+        let kw = call.children("keywords");
+        let kw = kw.iter().map(|k| {
+            let k = k.borrow();
+            let name = k.get("arg").str().map(String::from);
+            let name = name.unwrap_or_else(|| not_ported("this with statement"));
+            (name, self.eval(&k.child("value")))
+        });
+        let mut args = Args::new(args, kw.collect());
+        if let Some(m) = warns::Manager::new(manager.target, &mut args) {
+            if let Some(name) = target {
+                self.assign(name, m.entered());
+            }
+            return m.run(|| self.with(rest, body));
+        }
+        let Args { pos: args, kw, .. } = args;
+        if target.is_some() || !kw.is_empty() && manager.target != "sympy.polys.polyconfig.using" {
+            drop(call);
+            let manager = self.eval(&first.child("context_expr"));
+            return self.with_object(&manager, target, rest, body);
+        }
         let flag = || args.first().is_none_or(Obj::truthy);
         let mut run = || self.with(rest, body);
         match manager.target {
             "sympy.assumptions.assume.assuming" => {
                 let facts = args.iter().map(eval::sympify_expr).collect();
-                let Some(object) = modules::global_assumptions() else {
-                    return crate::assumptions::assuming(facts, run);
-                };
-                let before = object.base();
+                let look = crate::parsing::objects::global_context;
                 let flow = crate::assumptions::assuming(facts, || {
-                    let facts = crate::assumptions::global_assumptions();
-                    object.set_base(Obj::Set(Rc::new(
-                        facts.into_iter().map(Obj::Expr).collect(),
-                    )));
-                    catch(run)
+                    look();
+                    run()
                 });
-                object.set_base(before);
-                flow.unwrap_or_else(|e| reraise(e))
+                look();
+                flow
             }
             "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
             "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
@@ -2064,19 +2136,19 @@ impl Code {
                 };
                 crate::matrices::simp::with_dotprodsimp(state, run)
             }
-            // (rsympy has no warnings)
-            "sympy.utilities.exceptions.ignore_warnings"
-            | "sympy.testing.pytest.warns"
-            | "sympy.testing.pytest.warns_deprecated_sympy"
-            | "warnings.catch_warnings" => run(),
-            "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
-                Ok(_) => {
-                    let failed = dispatch::object("sympy.testing.pytest.Failed", true);
-                    match eval::call(&failed, vec![Obj::str("DID NOT RAISE")], vec![]) {
-                        Obj::Inst(i) => raise_object(&i),
-                        _ => unreachable!("an object of the class"),
-                    }
+            "sympy.polys.polyconfig.using" if args.is_empty() => {
+                for (k, v) in &kw {
+                    super::routes_polymisc::setup(&Obj::str(k), Some(v.clone()));
                 }
+                let flow = run();
+                // (not after an error)
+                for (k, _) in &kw {
+                    super::routes_polymisc::setup(&Obj::str(k), None);
+                }
+                flow
+            }
+            "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
+                Ok(_) => raise(ErrorKind::Failed, "DID NOT RAISE"),
                 Err(e) if is_caught(&e, &args[0]) => Flow::Next,
                 Err(e) => reraise(e),
             },
@@ -2146,6 +2218,18 @@ impl Code {
                 continue;
             }
             let object = error_object(&e);
+            let by_code = RAISED_TEXT.take().is_some_and(|s| s == e.message);
+            match e.kind {
+                // (the message of one that rsympy raises is the repr already)
+                ErrorKind::KeyError if !by_code && raised(&e).is_none() => {
+                    object.set(EXACT, Obj::Bool(true));
+                }
+                ErrorKind::KeyError => {}
+                kind if by_code || kind == ErrorKind::PrintMethodNotImplementedError => {
+                    object.set(EXACT, Obj::Bool(true));
+                }
+                _ => {}
+            }
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));
             let name = h.get("name").str();
@@ -2170,6 +2254,17 @@ impl Code {
 
 /// The name for the exception that an `except` handles.
 const HANDLED: &str = "<the exception being handled>";
+/// Whether the class of `o` may have the method of `o op= x`.
+fn changes_itself(o: &Obj, op: Kind) -> bool {
+    let name = format!("__i{}__", classes::operator_name(op));
+    match o {
+        Obj::Inst(i) => {
+            let path = i.path();
+            !super::members::is_known(path) || super::members::owner(path, &name).is_some()
+        }
+        _ => true,
+    }
+}
 
 /// The exceptions of a Python class: its [`ErrorKind`].
 fn exception_class(o: &Obj) -> Option<ErrorKind> {
@@ -2198,7 +2293,13 @@ fn raised(e: &SympyError) -> Option<Rc<Instance>> {
 
 fn error_object(e: &SympyError) -> Rc<Instance> {
     raised(e).unwrap_or_else(|| {
-        let path = format!("builtins.{}", e.kind.python_name());
+        let path = match e.kind {
+            ErrorKind::PrintMethodNotImplementedError => {
+                "sympy.printing.codeprinter.PrintMethodNotImplementedError".to_string()
+            }
+            ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
+            kind => format!("builtins.{}", kind.python_name()),
+        };
         let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
         note_raised(&object);
         object
@@ -2273,6 +2374,9 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
     if let Obj::Tuple(t) = class {
         return t.iter().any(|c| is_caught(e, c));
     }
+    if matches!(class, Obj::Str(_) | Obj::Int(_)) {
+        type_error("catching classes that do not inherit from BaseException is not allowed");
+    }
     if let ErrorKind::OfPython(_) = e.kind {
         let class_of_it = raised(e).expect("it is kept").class();
         return is_catch_all(class) || derives_from(&class_of_it, class);
@@ -2307,6 +2411,9 @@ fn is_caught_kind(raised: ErrorKind, class: &Obj) -> bool {
         Some(kind) => raised.is_subclass_of(kind),
         // (no error of SymPy's is of a class that Python code defines)
         None if matches!(class, Obj::Run(p) if p.class().is_some()) => false,
+        None if !class.is_type() => {
+            type_error("catching classes that do not inherit from BaseException is not allowed")
+        }
         None => not_ported("except with this class"),
     }
 }
@@ -2334,6 +2441,9 @@ pub(crate) fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
         }
         Obj::Expr(e) if super::routes_sets::gives_items(e) => {
             Box::new(super::routes_sets::iterate(e))
+        }
+        Obj::Expr(e) if e.is_a(crate::generated::Tag::SeriesBase) => {
+            Box::new(crate::series::series_class::terms(e).map(Obj::Expr))
         }
         Obj::Expr(e) if e.is_cls(ClassId::RecursiveSeq) => {
             let (e, mut at) = (e.clone(), e.arg(4).clone());
