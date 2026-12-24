@@ -74,6 +74,38 @@ pub(crate) enum Data {
     RootSum(Arc<crate::polys::rootoftools::RootSum>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
+    /// An object of a class that Python code derives from the node's class.
+    Python(Arc<PythonObject>),
+}
+
+/// What a node says of the Python object it stands for (see
+/// `parsing::pyrun::nodes`). Two are equal if their classes are, as
+/// `Basic.__eq__` has it; the args count besides.
+#[derive(Clone, Debug)]
+pub struct PythonObject {
+    /// `type(obj).__name__`.
+    pub name: Arc<str>,
+    /// Tells the class from others.
+    pub class: u64,
+    /// The object.
+    pub object: u64,
+    /// The class of SymPy that it derives from.
+    pub base: ClassId,
+}
+
+impl PartialEq for PythonObject {
+    fn eq(&self, other: &PythonObject) -> bool {
+        self.class == other.class
+    }
+}
+
+impl Eq for PythonObject {}
+
+impl Hash for PythonObject {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        // (not the class's address, which differs from run to run)
+        self.name.hash(state);
+    }
 }
 
 /// The name of an assumption given to a `Symbol`. SymPy keeps every keyword
@@ -145,6 +177,8 @@ pub enum SymbolExtra {
     Coordinate { frame: u64, index: i64 },
     /// `Pauli.i` and `Pauli.label`.
     Pauli { i: i64, label: Arc<str> },
+    /// An object of a class that Python code derives from `Symbol`.
+    Python(PythonObject),
 }
 
 impl SymbolData {
@@ -152,7 +186,7 @@ impl SymbolData {
     pub(crate) fn coordinate(&self) -> Option<(u64, i64)> {
         match self.extra.as_deref()? {
             SymbolExtra::Coordinate { frame, index } => Some((*frame, *index)),
-            SymbolExtra::Pauli { .. } => None,
+            SymbolExtra::Pauli { .. } | SymbolExtra::Python(_) => None,
         }
     }
 }
@@ -408,7 +442,23 @@ static CLASS_DEFAULTS: LazyLock<[Kb; NUM_CLASSES]> = LazyLock::new(|| {
     })
 });
 
+pub(crate) fn class_defaults(cls: ClassId) -> Kb {
+    CLASS_DEFAULTS[cls as usize]
+}
+
 impl Expr {
+    /// The Python object that the node stands for.
+    pub(crate) fn python(&self) -> Option<&PythonObject> {
+        match &self.0.data {
+            Data::Python(p) => Some(p),
+            Data::Sym(s) => match s.extra.as_deref() {
+                Some(SymbolExtra::Python(p)) => Some(p),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Builds a node with its class's default assumptions.
     pub(crate) fn make(cls: ClassId, data: Data, args: Vec<Expr>) -> Expr {
         let kb = CLASS_DEFAULTS[cls as usize];
@@ -493,6 +543,9 @@ impl Expr {
 
     /// `type(self).__name__`.
     pub fn class_name(&self) -> &str {
+        if let Some(p) = self.python() {
+            return &p.name;
+        }
         match &self.0.data {
             Data::Undef(u) if self.0.cls == ClassId::AppliedUndef => &u.name,
             _ if self.0.cls == ClassId::Adjoint && crate::ctx::adjoint_is_dagger() => "Dagger",

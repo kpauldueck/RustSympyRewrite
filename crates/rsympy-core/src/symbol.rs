@@ -59,6 +59,24 @@ fn make_symbol(
     Expr::make_with_kb(cls, Data::Sym(Arc::new(data)), vec![], kb)
 }
 
+/// `cls(name, **assumptions)` for a class that Python code derives from
+/// `Symbol`; `defaults` are the facts of the class.
+pub(crate) fn python_symbol(
+    name: &str,
+    assumptions: &[(String, bool)],
+    extra: SymbolExtra,
+    defaults: Kb,
+) -> Expr {
+    let given = assumptions
+        .iter()
+        .map(|(k, v)| (AssumptionKey::new(k), *v))
+        .collect();
+    let extra = Some(Arc::new(extra));
+    let e = make_symbol(C::Symbol, name, given, None, None, extra);
+    e.merge_kb(defaults);
+    e
+}
+
 /// `Symbol(name)`.
 pub fn symbol(name: &str) -> Expr {
     make(C::Symbol, name, &[], None)

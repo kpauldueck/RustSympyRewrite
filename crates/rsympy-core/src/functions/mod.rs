@@ -632,6 +632,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
 pub fn head_of(e: &Expr) -> &dyn Head {
     match e.data() {
         Data::Undef(u) => u,
+        Data::Python(p) => &**p,
         _ => head(e.cls()),
     }
 }

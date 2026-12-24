@@ -181,9 +181,12 @@ fn uniquely_named_symbol(mut args: Args) -> Obj {
         *slot = Some(o);
     }
     let [name, v, compare, modify] = bound;
-    if given(compare).is_some() || given(modify).is_some() {
-        not_ported("uniquely_named_symbol with compare or modify");
-    }
+    // (`compare=str`)
+    let (compare, modify) = (given(compare), given(modify));
+    let key = |x: &str| match &compare {
+        Some(f) => super::eval::call(f, vec![Obj::str(x)], vec![]),
+        None => Obj::str(x),
+    };
     let Some(name) = name else {
         type_error("uniquely_named_symbol() missing 1 required positional argument");
     };
@@ -207,16 +210,29 @@ fn uniquely_named_symbol(mut args: Args) -> Obj {
         Some(Obj::Expr(e)) if e.is_a(Tag::Expr) => vec![e],
         Some(_) => not_ported("uniquely_named_symbol with these exprs"),
     };
-    let taken: Vec<String> = v
+    if compare.is_some() {
+        match key(&x) {
+            Obj::Str(t) => x = t.to_string(),
+            _ => not_ported("uniquely_named_symbol whose compare gives no str"),
+        }
+    }
+    let taken: Vec<Obj> = v
         .iter()
         .flat_map(|e| e.atoms_where(|a| a.is_a(Tag::Symbol) || a.is_a(Tag::AppliedUndef)))
         .map(|a| match a.is_a(Tag::Symbol) {
             true => a.name().expect("a Symbol").to_string(),
             false => a.class_name().to_string(),
         })
+        .map(|name| key(&name))
         .collect();
-    while taken.contains(&x) {
-        x = next_name(&x);
+    while taken.iter().any(|t| super::eval::py_eq(&Obj::str(&x), t)) {
+        x = match &modify {
+            None => next_name(&x),
+            Some(f) => match super::eval::call(f, vec![Obj::str(&x)], vec![]) {
+                Obj::Str(t) => t.to_string(),
+                _ => not_ported("uniquely_named_symbol whose modify gives no str"),
+            },
+        };
     }
     expr(symbol(&Obj::str(&x), default, &kw))
 }

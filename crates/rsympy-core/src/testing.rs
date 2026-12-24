@@ -860,7 +860,9 @@ impl Parser<'_> {
         if matches!(name.as_str(), "New_" | "Ref_") {
             return match self.numbered(&name) {
                 Obj::Expr(e) => e,
-                o => not_ported(format!("{o:?} among the args of an expression")),
+                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                    not_ported(format!("{o:?} among the args of an expression"))
+                }),
             };
         }
         if let "Poly" | "PurePoly" = name.as_str() {
@@ -1131,15 +1133,13 @@ impl Parser<'_> {
                     let Obj::Dict(d) = i.base() else {
                         unreachable!("a dict")
                     };
-                    let (mut gens, mut rest) = (vec![], vec![]);
-                    for (k, v) in d.borrow().iter() {
-                        match (k, v) {
-                            (Obj::Str(k), Obj::Tuple(v)) if &**k == "gens" => gens = v.to_vec(),
-                            (Obj::Str(k), v) => rest.push((k.to_string(), v.clone())),
+                    let items: Vec<(String, Obj)> = (d.borrow().iter())
+                        .map(|(k, v)| match k {
+                            Obj::Str(k) => (k.to_string(), v.clone()),
                             _ => unreachable!("the names of options"),
-                        }
-                    }
-                    let made = Options::build(&gens, &rest);
+                        })
+                        .collect();
+                    let made = Options::from_items(&items);
                     let made = Obj::Options(Rc::new(made));
                     instance::set_decoded(n, made.clone());
                     made
@@ -1291,7 +1291,9 @@ impl Parser<'_> {
                             .into_iter()
                             .map(|a| match self.object(a) {
                                 Obj::Expr(e) => e,
-                                o => not_ported(format!("{o:?} among the args of an expression")),
+                                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                                    not_ported(format!("{o:?} among the args of an expression"))
+                                }),
                             })
                             .collect();
                         self.expect(b',');
@@ -1623,7 +1625,7 @@ impl Parser<'_> {
                     Val::Expr(e) => exclude.push(Pattern::Expr(e)),
                     Val::Class(c) => exclude.push(c),
                     Val::Property(p) => properties.push(p),
-                    Val::Obj(_) => not_ported("a Wild with a Python function as a property"),
+                    Val::Obj(f) => properties.push(pyrun::nodes::property(&f)),
                     _ => self.fail("exclude=(expr or class, ...), properties=(prop_..., ...)"),
                 }
             }
@@ -1656,6 +1658,9 @@ impl Parser<'_> {
 // encoding
 
 fn write_expr(out: &mut String, e: &Expr) {
+    if let Some(o) = crate::parsing::pyrun::nodes::object(e) {
+        return instance::write(out, &o);
+    }
     let name = match e.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
             out.push_str(&format!("Integer({})", e.p()));
@@ -1786,8 +1791,8 @@ fn write_expr(out: &mut String, e: &Expr) {
             return;
         }
         C::GroebnerBasis
-            if let Some(g) = crate::polys::groebner::GroebnerBasis::of(e)
-                .filter(|g| g.opt.order() != rsympy_poly::Order::Lex) =>
+            if let Some(g) =
+                crate::polys::groebner::GroebnerBasis::of(e).filter(|g| !g.rebuilds()) =>
         {
             let basis = g.basis.iter().map(|p| Obj::Expr(p.expr())).collect();
             let attrs = [
@@ -1857,6 +1862,7 @@ fn write_symbol_state(
             attrs.push(("label", Obj::str(label)));
             "sympy.physics.paulialgebra.Pauli"
         }
+        X::Python(_) => unreachable!("written as the object that it stands for"),
     };
     instance::write_expr_state(out, e.address(), path, &[], &attrs);
 }
@@ -1986,7 +1992,10 @@ fn write_wild_data(out: &mut String, w: &WildData) {
     if !w.properties.is_empty() {
         out.push_str(", properties=(");
         for p in &w.properties {
-            out.push_str(p.name());
+            match pyrun::nodes::property_function(p) {
+                Some(f) => instance::write(out, &f),
+                None => out.push_str(p.name()),
+            }
             out.push_str(", ");
         }
         out.push(')');

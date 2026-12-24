@@ -560,14 +560,9 @@ class _Text(exprenc._Encoder):
         # and how its vectors and scalars print.
         if type(expr) in (BaseVector, BaseScalar):
             items += [repr(expr._pretty_form), repr(expr._latex_form)]
-        elif type(expr) is Quantity:
-            for key, name in (("latex_repr", "_latex_repr"),
-                              ("pretty_unicode_repr", "_unicode_repr"),
-                              ("pretty_ascii_repr", "_ascii_repr"),
-                              ("mathml_presentation_repr", "_mathml_repr"),
-                              ("is_prefixed", "_is_prefixed")):
-                if getattr(expr, name):
-                    items.append(f"{key}={getattr(expr, name)!r}")
+        elif type(expr) is Quantity and any(getattr(expr, name) for name in (
+                "_latex_repr", "_unicode_repr", "_ascii_repr", "_mathml_repr", "_is_prefixed")):
+            raise Unencodable("how a Quantity prints")  # (its state is written)
         elif type(expr) is CoordSys3D:
             if expr._vector_names != ["i", "j", "k"]:
                 items.append(f"vector_names={expr._vector_names!r}")

@@ -1,0 +1,407 @@
+//! Objects of Python code's classes inside expressions.
+//!
+//! An object of a class derived from `Expr`, `Function`, `Symbol`, ... is an
+//! [`Instance`]. In an expression it is a node of the class of SymPy that it
+//! derives from, which names the instance ([`PythonObject`]). The engine
+//! treats it as any node of that class; what the Python class defines is
+//! asked first, through the hooks of [`super::super::areas`].
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use crate::error::not_ported;
+use crate::expr::{Data, Expr, PythonObject, SymbolExtra, WildProperty};
+use crate::facts::{Fact, Kb};
+use crate::functions::{self, Head, Nargs};
+use crate::generated::{ALL_FACTS, ClassId as C};
+use crate::parsing::ast::Kind;
+use crate::parsing::eval::{self, Args};
+use crate::parsing::instance::Instance;
+use crate::parsing::pyobj::Obj;
+use crate::printing::str::StrPrinter;
+
+use super::classes::{self, PyClass};
+use super::derived;
+
+thread_local! {
+    /// The instances that nodes name, by [`Instance::id`].
+    static NAMED: RefCell<HashMap<u64, Rc<Instance>>> = RefCell::default();
+    /// The functions among the `properties` of a `Wild`, by their address.
+    static PROPERTIES: RefCell<HashMap<u64, (Obj, WildProperty)>> = RefCell::default();
+    /// The predicates that `register_handler` added to `Q`.
+    static REGISTERED: RefCell<Vec<String>> = RefCell::default();
+}
+
+/// Lets go of the objects of the expressions made so far.
+pub(in crate::parsing) fn forget() {
+    let named = NAMED.with(|t| std::mem::take(&mut *t.borrow_mut()));
+    drop(named);
+    let properties = PROPERTIES.with(|t| std::mem::take(&mut *t.borrow_mut()));
+    drop(properties);
+    REGISTERED.take();
+}
+
+/// `register_handler(key, handler)`, which is deprecated.
+fn register_handler(args: &Args) -> Obj {
+    match args.pos.first() {
+        Some(Obj::Str(key)) if crate::assumptions::q_attribute(key).is_none() => {
+            REGISTERED.with(|t| t.borrow_mut().push(key.to_string()));
+            Obj::None
+        }
+        _ => not_ported("register_handler for a predicate of Q"),
+    }
+}
+
+/// Whether `register_handler` added this predicate to `Q`.
+pub(in crate::parsing) fn is_registered(name: &str) -> bool {
+    REGISTERED.with(|t| t.borrow().iter().any(|n| n == name))
+}
+
+/// The function `f` of Python code as a property of a `Wild`.
+pub(crate) fn property(f: &Obj) -> WildProperty {
+    let Obj::Lambda(function) = f else {
+        not_ported("a Wild with a property that is no function of the test's code");
+    };
+    let at = Rc::as_ptr(function) as *const u8 as u64;
+    let call = move |e: &Expr| {
+        let f = PROPERTIES.with(|t| t.borrow().get(&at).map(|(f, _)| f.clone()));
+        let f = f.unwrap_or_else(|| not_ported("a function of Python code after its test"));
+        eval::call(&f, vec![Obj::Expr(e.clone())], vec![]).truthy()
+    };
+    PROPERTIES.with(|t| {
+        let mut t = t.borrow_mut();
+        let made = || (f.clone(), WildProperty::new(&format!("{at}"), call));
+        t.entry(at).or_insert_with(made).1.clone()
+    })
+}
+
+/// The function that [`property`] was given.
+pub(crate) fn property_function(p: &WildProperty) -> Option<Obj> {
+    let at = p.name().parse().ok()?;
+    PROPERTIES.with(|t| t.borrow().get(&at).map(|(f, _)| f.clone()))
+}
+
+/// The Python object that a node stands for.
+pub(crate) fn object(e: &Expr) -> Option<Obj> {
+    let id = e.python()?.object;
+    let i = NAMED.with(|t| t.borrow().get(&id).cloned());
+    match i {
+        Some(i) => Some(Obj::Inst(i)),
+        None => not_ported("an object of Python code after its test"),
+    }
+}
+
+/// `o`, as the Python object if it is a node that stands for one.
+pub(crate) fn plain(o: &Obj) -> Option<Obj> {
+    match o {
+        Obj::Expr(e) => object(e),
+        _ => None,
+    }
+}
+
+/// The class whose nodes objects of `c` are.
+fn node_class(c: &Rc<PyClass>) -> Option<C> {
+    let target = derived::base(c)?;
+    Some(match target {
+        "sympy.core.expr.Expr" => C::ExprBase,
+        "sympy.core.function.Function" => C::FunctionBase,
+        "sympy.core.function.DefinedFunction" => C::DefinedFunctionBase,
+        "sympy.core.symbol.Symbol" => C::Symbol,
+        "sympy.physics.quantum.operator.Operator" => C::Operator,
+        t => derived::function_class(t)?,
+    })
+}
+
+/// The facts among the attributes of the class: `is_real = True`, ...
+fn class_facts(c: &Rc<PyClass>, base: C) -> Kb {
+    let mut facts: Vec<(Fact, Option<bool>)> = Vec::new();
+    for f in ALL_FACTS {
+        match classes::own_attribute(c, &format!("is_{}", f.name())) {
+            Some(Obj::Bool(b)) => facts.push((f, Some(b))),
+            Some(Obj::None) => facts.push((f, None)),
+            _ => {}
+        }
+    }
+    let defaults = crate::expr::class_defaults(base);
+    if facts.is_empty() {
+        return defaults;
+    }
+    for (f, v) in defaults.items(true) {
+        if !facts.iter().any(|(g, _)| *g == f) {
+            facts.push((f, v));
+        }
+    }
+    Kb::deduced(&facts)
+}
+
+/// The node for an object whose class derives from one of SymPy's that has
+/// nodes: `None` for the others.
+pub(crate) fn node(o: &Obj) -> Option<Expr> {
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    let c = classes::class_of(o)?;
+    let cls = node_class(&c)?;
+    NAMED.with(|t| {
+        t.borrow_mut().entry(i.id).or_insert_with(|| i.clone());
+    });
+    let names = PythonObject {
+        name: Arc::from(c.name.as_str()),
+        class: Rc::as_ptr(&c) as *const u8 as u64,
+        object: i.id,
+        base: cls,
+    };
+    let kb = class_facts(&c, cls);
+    if cls == C::Symbol {
+        let Obj::Str(name) = i.get("name") else {
+            not_ported("a Symbol whose name is no str");
+        };
+        let mut given = Vec::new();
+        if let Obj::Dict(d) = i.get("_assumptions_orig") {
+            for (k, v) in d.borrow().iter() {
+                match (k, v) {
+                    (Obj::Str(k), Obj::Bool(v)) => given.push((k.to_string(), *v)),
+                    _ => not_ported("an assumption that is no bool"),
+                }
+            }
+        }
+        return Some(crate::symbol::python_symbol(
+            &name,
+            &given,
+            SymbolExtra::Python(names),
+            kb,
+        ));
+    }
+    let args = i.args().iter().map(eval::sympify_expr).collect();
+    Some(Expr::make_with_kb(
+        cls,
+        Data::Python(Arc::new(names)),
+        args,
+        kb,
+    ))
+}
+
+/// What the class of the node defines in Python code under this name.
+pub(crate) fn has_own(e: &Expr, name: &str) -> bool {
+    e.python().is_some()
+        && object(e)
+            .and_then(|o| classes::class_of(&o))
+            .is_some_and(|c| classes::own_attribute(&c, name).is_some())
+}
+
+/// `e.name(*args)`, if Python code defines it for the class of the node.
+pub(in crate::parsing) fn own_call(e: &Expr, name: &str, args: Vec<Obj>) -> Option<Obj> {
+    if !has_own(e, name) {
+        return None;
+    }
+    let o = object(e)?;
+    let f = classes::attribute(&o, name)?;
+    Some(match f.callable() {
+        true => eval::call(&f, args, vec![]),
+        false => f,
+    })
+}
+
+/// The same for a method that gives an expression or `None`.
+fn own_expr(e: &Expr, name: &str, args: Vec<Obj>) -> Option<Option<Expr>> {
+    own_call(e, name, args).map(|v| match v {
+        Obj::None => None,
+        v => Some(eval::sympify_expr(&v)),
+    })
+}
+
+/// `type(e)(*args)`.
+pub(crate) fn rebuild(e: &Expr, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
+    let o = object(e).expect("a node of a Python object");
+    let class = classes::object(&classes::class_of(&o).expect("it has a class"));
+    let args = args.into_iter().map(Obj::Expr).collect();
+    let kw = evaluate.map(|v| ("evaluate".to_string(), Obj::Bool(v)));
+    eval::sympify_expr(&eval::call(&class, args, kw.into_iter().collect()))
+}
+
+/// A class that Python code derives from `Function` or one of the functions.
+impl Head for PythonObject {
+    fn class_id(&self) -> C {
+        self.base
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn class_nargs(&self) -> Option<Vec<i64>> {
+        derived::nargs(&self.python_class())
+    }
+
+    fn instance_nargs(&self) -> Nargs {
+        self.nargs()
+    }
+
+    fn new(&self, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
+        let args = args.into_iter().map(Obj::Expr).collect();
+        let kw = evaluate.map(|v| ("evaluate".to_string(), Obj::Bool(v)));
+        let class = classes::object(&self.python_class());
+        eval::sympify_expr(&eval::call(&class, args, kw.into_iter().collect()))
+    }
+
+    fn raw(&self, args: Vec<Expr>) -> Expr {
+        self.new(args, Some(false))
+    }
+
+    fn is_instance(&self, e: &Expr) -> bool {
+        e.python().is_some_and(|p| p == self)
+    }
+
+    fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
+        match own_call(e, &format!("_eval_is_{}", fact.name()), vec![]) {
+            Some(Obj::Bool(b)) => Some(b),
+            Some(_) => None,
+            None if self.is_plain_function() => functions::default_eval_is(e, fact),
+            None => functions::head(self.base).eval_is(e, fact),
+        }
+    }
+
+    fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
+        let i = Obj::Int((argindex as i64).into());
+        match own_expr(e, "fdiff", vec![i]) {
+            Some(Some(v)) => v,
+            Some(None) => not_ported("an fdiff that returns None"),
+            None if self.is_plain_function() => functions::default_fdiff(self, e, argindex),
+            None => functions::head(self.base).fdiff(e, argindex),
+        }
+    }
+
+    fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
+        match own_expr(e, "_eval_evalf", vec![Obj::Int(prec.into())]) {
+            Some(v) => v,
+            // (no function of mpmath has the name, and there is no `_imp_`)
+            None if self.is_plain_function() => None,
+            None => functions::head(self.base).eval_evalf(e, prec),
+        }
+    }
+}
+
+impl PythonObject {
+    fn python_class(&self) -> Rc<PyClass> {
+        let i = NAMED.with(|t| t.borrow().get(&self.object).cloned());
+        i.and_then(|i| classes::class_of(&Obj::Inst(i)))
+            .unwrap_or_else(|| not_ported("an object of Python code after its test"))
+    }
+
+    /// Whether it derives from `Function` itself.
+    fn is_plain_function(&self) -> bool {
+        matches!(self.base, C::FunctionBase | C::DefinedFunctionBase)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// hooks
+
+/// `o.name` for a node: only what Python code defines; the rest is the
+/// engine's.
+fn own_of(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Expr(e) = o else {
+        return None;
+    };
+    e.python()?;
+    let me = object(e)?;
+    let own = has_own(e, name) || matches!(name, "func" | "__class__");
+    own.then(|| classes::attribute(&me, name)).flatten()
+}
+
+pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    own_of(o, name).or_else(|| classes::attribute(o, name))
+}
+
+pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    match own_of(o, name) {
+        Some(f) => Ok(eval::call(&f, args.pos, args.kw)),
+        None => classes::method(o, name, args),
+    }
+}
+
+pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    let own = |o: &Obj| match o {
+        Obj::Expr(e) if has_own(e, "__eq__") => object(e),
+        _ => None,
+    };
+    if let (Some(x), Some(y)) = (as_node(a), as_node(b))
+        && (x.python().is_some() || y.python().is_some())
+        && !has_own(&x, "__eq__")
+        && !has_own(&y, "__eq__")
+    {
+        return Some(x == y);
+    }
+    let (x, y) = (own(a), own(b));
+    classes::eq(x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b))
+}
+
+/// The expression that `o` is, or is a node of.
+fn as_node(o: &Obj) -> Option<Expr> {
+    match o {
+        Obj::Expr(e) => Some(e.clone()),
+        o => node(o),
+    }
+}
+
+/// `a op b` between nodes, whose classes leave the operator to `Expr`.
+pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let (x, y) = (node(a), node(b));
+    if x.is_none() && y.is_none() {
+        return None;
+    }
+    let name = classes::operator_name(op);
+    let defines = |e: &Option<Expr>| {
+        e.as_ref().is_some_and(|e| {
+            has_own(e, &format!("__{name}__"))
+                || has_own(e, &format!("__r{name}__"))
+                || has_own(e, "_op_priority")
+        })
+    };
+    if defines(&x) || defines(&y) {
+        return None;
+    }
+    let x = x.map_or_else(|| a.clone(), Obj::Expr);
+    let y = y.map_or_else(|| b.clone(), Obj::Expr);
+    Some(eval::binop(op, &x, &y))
+}
+
+/// The functions of `builtins` that look at the object itself get it; the
+/// functions of SymPy get the node.
+pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    if target == "sympy.assumptions.ask.register_handler" {
+        return Ok(register_handler(&args));
+    }
+    let to_object = target.starts_with("builtins.");
+    let change = |o: &Obj| match to_object {
+        true => plain(o),
+        false => node(o).map(Obj::Expr),
+    };
+    if !args.pos.iter().any(|o| change(o).is_some()) {
+        return super::methods::call(target, args);
+    }
+    if !to_object && let Some(v) = derived::call(target, &args) {
+        return Ok(v);
+    }
+    let changed = Args {
+        name: args.name.clone(),
+        pos: args
+            .pos
+            .iter()
+            .map(|o| change(o).unwrap_or_else(|| o.clone()))
+            .collect(),
+        kw: args.kw.clone(),
+    };
+    match super::methods::call(target, changed) {
+        Err(_) if to_object => Err(args),
+        v => v,
+    }
+}
+
+/// `printer._print(e)` where Python code has the method.
+pub(super) fn sympystr(_: &StrPrinter, e: &Expr) -> Option<String> {
+    let o = object(e)?;
+    derived::print("StrPrinter", vec![], &o)
+}

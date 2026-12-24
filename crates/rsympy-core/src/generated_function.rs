@@ -1454,7 +1454,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::AppliedUndef, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::AppliedUndef,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "AppliedUndef",
             "Application",
@@ -1506,7 +1511,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Exp, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Exp,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "exp",
@@ -1564,7 +1575,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Log, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Log,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "log",
@@ -1616,7 +1633,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Sin, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Sin,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "sin",
@@ -1681,7 +1704,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Cos, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Cos,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "cos",
@@ -1745,7 +1774,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Tan, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Tan,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "tan",
@@ -1809,7 +1844,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Cot, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Cot,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "cot",
@@ -1873,7 +1914,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Sec, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Sec,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "ReciprocalTrigonometricFunction",
@@ -1940,7 +1987,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Csc, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Csc,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "ReciprocalTrigonometricFunction",
@@ -2007,7 +2060,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Asin, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Asin,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "asin",
@@ -2067,7 +2126,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Acos, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Acos,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "acos",
@@ -2127,7 +2192,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Atan, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Atan,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "atan",
@@ -2187,7 +2258,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Acot, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Acot,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "acot",
@@ -2247,7 +2324,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Asec, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Asec,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "asec",
@@ -2307,7 +2390,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Acsc, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Acsc,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "acsc",
@@ -2367,7 +2456,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Sinc, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Sinc,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "sinc",
@@ -2419,7 +2514,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Sinh, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Sinh,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "sinh",
@@ -2480,7 +2581,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Cosh, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Cosh,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "cosh",
@@ -2541,7 +2648,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Tanh, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Tanh,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "tanh",
@@ -2601,7 +2714,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Abs, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Abs,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Abs",
@@ -2658,7 +2777,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Sign, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Sign,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "sign",
@@ -2714,7 +2839,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Re, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Re,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "re",
@@ -2766,7 +2897,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Im, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Im,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "im",
@@ -2818,7 +2955,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Arg, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Arg,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "arg",
@@ -2870,7 +3013,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Conjugate, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Conjugate,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "conjugate",
@@ -2922,7 +3071,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Floor, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Floor,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "RoundFunction",
@@ -2974,7 +3129,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Ceiling, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Ceiling,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "RoundFunction",
@@ -3026,7 +3187,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Frac, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Frac,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "frac",
@@ -3078,7 +3245,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Factorial, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Factorial,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "factorial",
@@ -3130,7 +3303,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Binomial, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Binomial,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "binomial",
@@ -3187,7 +3366,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Mod, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Mod,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Mod",
@@ -3351,7 +3536,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Rem, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Rem,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Rem",
@@ -3403,7 +3594,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Asinh, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Asinh,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "asinh",
@@ -3462,7 +3659,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Acosh, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Acosh,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "acosh",
@@ -3521,7 +3724,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Atanh, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Atanh,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "atanh",
@@ -3573,7 +3782,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Coth, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Coth,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "coth",
@@ -3631,7 +3846,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Atan2, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Atan2,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "atan2",
@@ -3683,7 +3904,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Gamma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Gamma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "gamma",
@@ -3735,7 +3962,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::RisingFactorial, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::RisingFactorial,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "RisingFactorial",
@@ -3793,7 +4026,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::FallingFactorial, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::FallingFactorial,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "FallingFactorial",
@@ -3851,7 +4090,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2, 3]),
         instance_nargs: Some(&[2, 3]),
-        supers: &[ClassId::KroneckerDelta, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::KroneckerDelta,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "KroneckerDelta",
@@ -3903,7 +4148,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Heaviside, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Heaviside,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "Heaviside",
             "Heaviside",
@@ -3959,7 +4210,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::DiracDelta, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::DiracDelta,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "DiracDelta",
@@ -4014,7 +4271,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Piecewise, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Piecewise,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "Piecewise",
             "Piecewise",
@@ -5611,6 +5874,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::AtomBase,
             ClassId::ExprBase,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -6079,7 +6343,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::ExpPolar, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::ExpPolar,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Application",
@@ -6131,7 +6401,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::LambertW, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::LambertW,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "LambertW",
@@ -6183,7 +6459,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Transpose, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Transpose,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "transpose",
@@ -6235,7 +6517,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Adjoint, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Adjoint,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "adjoint",
@@ -6287,7 +6575,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::PolarLift, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::PolarLift,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "polar_lift",
@@ -6339,7 +6633,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::PeriodicArgument, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::PeriodicArgument,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "periodic_argument",
@@ -6391,7 +6691,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::PrincipalBranch, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::PrincipalBranch,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "principal_branch",
@@ -6443,7 +6749,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Acoth, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Acoth,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "acoth",
@@ -6500,7 +6812,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Sech, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Sech,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "ReciprocalHyperbolicFunction",
@@ -6564,7 +6882,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Csch, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Csch,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "ReciprocalHyperbolicFunction",
@@ -6628,7 +6952,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Asech, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Asech,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "asech",
@@ -6687,7 +7017,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Acsch, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Acsch,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "acsch",
@@ -6745,7 +7081,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Subfactorial, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Subfactorial,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "subfactorial",
@@ -6801,7 +7143,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Factorial2, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Factorial2,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "factorial2",
@@ -6853,7 +7201,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Fibonacci, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Fibonacci,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "fibonacci",
@@ -6909,7 +7263,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Lucas, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Lucas,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "lucas",
@@ -6961,7 +7321,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Tribonacci, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Tribonacci,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "tribonacci",
@@ -7013,7 +7379,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Bernoulli, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Bernoulli,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "bernoulli",
@@ -7065,7 +7437,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2, 3]),
         instance_nargs: Some(&[1, 2, 3]),
-        supers: &[ClassId::Bell, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Bell,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "bell",
@@ -7117,7 +7495,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Harmonic, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Harmonic,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "harmonic",
@@ -7176,7 +7560,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Euler, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Euler,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "euler",
@@ -7228,7 +7618,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::CatalanNumber, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::CatalanNumber,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "catalan",
@@ -7286,7 +7682,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Genocchi, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Genocchi,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "genocchi",
@@ -7338,7 +7740,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Andre, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Andre,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "andre",
@@ -7390,7 +7798,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Partition, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Partition,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "partition",
@@ -7442,7 +7856,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Motzkin, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Motzkin,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "motzkin",
@@ -7494,7 +7914,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::DivisorSigma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::DivisorSigma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "divisor_sigma",
@@ -7546,7 +7972,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::LegendreSymbol, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::LegendreSymbol,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "legendre_symbol",
@@ -7598,7 +8030,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::JacobiSymbol, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::JacobiSymbol,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "jacobi_symbol",
@@ -7650,7 +8088,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::KroneckerSymbol, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::KroneckerSymbol,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "kronecker_symbol",
@@ -7702,7 +8146,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Mobius, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Mobius,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "mobius",
@@ -7754,7 +8204,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Primenu, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Primenu,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "primenu",
@@ -7806,7 +8262,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Primeomega, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Primeomega,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "primeomega",
@@ -7858,7 +8320,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Totient, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Totient,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "totient",
@@ -7910,7 +8378,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::ReducedTotient, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::ReducedTotient,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "reduced_totient",
@@ -7962,7 +8436,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Primepi, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Primepi,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "primepi",
@@ -8014,7 +8494,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Loggamma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Loggamma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "loggamma",
@@ -8066,7 +8552,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Polygamma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Polygamma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "polygamma",
@@ -8118,7 +8610,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Digamma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Digamma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "digamma",
@@ -8170,7 +8668,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Trigamma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Trigamma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "trigamma",
@@ -8226,7 +8730,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Lowergamma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Lowergamma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "lowergamma",
@@ -8278,7 +8788,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Uppergamma, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Uppergamma,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "uppergamma",
@@ -8334,7 +8850,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Zeta, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Zeta,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "zeta",
@@ -8390,7 +8912,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::LeviCivita, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::LeviCivita,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "LeviCivita",
@@ -8442,7 +8970,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Chebyshevt, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Chebyshevt,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "chebyshevt",
@@ -8494,7 +9028,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Chebyshevu, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Chebyshevu,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "chebyshevu",
@@ -9741,7 +10281,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Coeff, ClassId::Basic, ClassId::ExprBase],
+        supers: &[
+            ClassId::Coeff,
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Coeff",
@@ -13260,6 +13805,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::FloatFloor,
             ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -13317,6 +13864,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::FloatCeiling,
             ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -13529,7 +14078,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Basic, ClassId::UdivisorSigma, ClassId::ExprBase],
+        supers: &[
+            ClassId::Basic,
+            ClassId::UdivisorSigma,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "udivisor_sigma",
@@ -13982,7 +14537,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erf],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erf,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "erf",
@@ -14044,7 +14605,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erfc],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erfc,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "erfc",
@@ -14106,7 +14673,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erfi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erfi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "erfi",
@@ -14168,7 +14741,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erf2],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erf2,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "erf2",
@@ -14230,7 +14809,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erfinv],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erfinv,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "erfinv",
@@ -14282,7 +14867,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erfcinv],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erfcinv,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "erfcinv",
@@ -14334,7 +14925,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erf2inv],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erf2inv,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "erf2inv",
@@ -14386,7 +14983,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Ei],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Ei,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Ei",
@@ -14448,7 +15051,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Expint],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Expint,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "expint",
@@ -14508,7 +15117,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Li],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Li,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "li",
@@ -14571,7 +15186,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::LiOffset],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::LiOffset,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Li",
@@ -14623,7 +15244,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Si],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Si,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "TrigonometricIntegral",
@@ -14681,7 +15308,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Ci],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Ci,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "TrigonometricIntegral",
@@ -14738,7 +15371,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Shi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Shi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "TrigonometricIntegral",
@@ -14794,7 +15433,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Chi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Chi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "TrigonometricIntegral",
@@ -14850,7 +15495,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Fresnels],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Fresnels,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "FresnelIntegral",
@@ -14907,7 +15558,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Fresnelc],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Fresnelc,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "FresnelIntegral",
@@ -14964,7 +15621,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::DirichletEta],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::DirichletEta,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "dirichlet_eta",
@@ -15016,7 +15679,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::RiemannXi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::RiemannXi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "riemann_xi",
@@ -15068,7 +15737,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Stieltjes],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Stieltjes,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "stieltjes",
@@ -15120,7 +15795,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Polylog],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Polylog,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "polylog",
@@ -15172,7 +15853,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Lerchphi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Lerchphi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Application",
@@ -15224,7 +15911,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Beta],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Beta,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "beta",
@@ -15276,7 +15969,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Betainc],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Betainc,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Application",
@@ -15332,6 +16031,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::BetaincRegularized,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
         ],
         hooks: [
             "betainc_regularized",
@@ -15387,7 +16088,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Besselj],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Besselj,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "besselj",
@@ -15443,7 +16150,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Bessely],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Bessely,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "bessely",
@@ -15499,7 +16212,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Besseli],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Besseli,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "besseli",
@@ -15556,7 +16275,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Besselk],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Besselk,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "besselk",
@@ -15614,7 +16339,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Hankel1],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Hankel1,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "BesselBase",
@@ -15666,7 +16397,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Hankel2],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Hankel2,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "BesselBase",
@@ -15718,7 +16455,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Jn],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Jn,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "jn",
@@ -15770,7 +16513,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Yn],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Yn,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "BesselBase",
@@ -15822,7 +16571,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Hn1],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Hn1,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "BesselBase",
@@ -15880,7 +16635,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Hn2],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Hn2,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "BesselBase",
@@ -15938,7 +16699,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Airyai],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Airyai,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "airyai",
@@ -15994,7 +16761,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Airybi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Airybi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "airybi",
@@ -16050,7 +16823,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Airyaiprime],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Airyaiprime,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "airyaiprime",
@@ -16106,7 +16885,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Airybiprime],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Airybiprime,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "airybiprime",
@@ -16162,7 +16947,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Marcumq],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Marcumq,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "marcumq",
@@ -16218,7 +17009,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Multigamma],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Multigamma,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "multigamma",
@@ -16270,7 +17067,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Jacobi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Jacobi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "jacobi",
@@ -16322,7 +17125,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Gegenbauer],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Gegenbauer,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "gegenbauer",
@@ -16374,7 +17183,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::ChebyshevtRoot],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::ChebyshevtRoot,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "chebyshevt_root",
@@ -16426,7 +17241,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::ChebyshevuRoot],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::ChebyshevuRoot,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "chebyshevu_root",
@@ -16478,7 +17299,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Legendre],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Legendre,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "legendre",
@@ -16530,7 +17357,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::AssocLegendre],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::AssocLegendre,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "assoc_legendre",
@@ -16582,7 +17415,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Hermite],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Hermite,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "hermite",
@@ -16638,7 +17477,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HermiteProb],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HermiteProb,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "hermite_prob",
@@ -16694,7 +17539,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Laguerre],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Laguerre,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "laguerre",
@@ -16746,7 +17597,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::AssocLaguerre],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::AssocLaguerre,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "assoc_laguerre",
@@ -16798,7 +17655,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Ynm],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Ynm,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Ynm",
@@ -16850,7 +17713,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[4]),
         instance_nargs: Some(&[4]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Znm],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Znm,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Znm",
@@ -16902,7 +17771,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::EllipticK],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::EllipticK,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "elliptic_k",
@@ -16958,7 +17833,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::EllipticF],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::EllipticF,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "elliptic_f",
@@ -17010,7 +17891,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1, 2]),
         instance_nargs: Some(&[1, 2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::EllipticE],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::EllipticE,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "elliptic_e",
@@ -17066,7 +17953,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2, 3]),
         instance_nargs: Some(&[2, 3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::EllipticPi],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::EllipticPi,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "elliptic_pi",
@@ -17118,7 +18011,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Hyper],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Hyper,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "hyper",
             "hyper",
@@ -17170,7 +18069,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Meijerg],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Meijerg,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "meijerg",
             "Application",
@@ -17222,7 +18127,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[6]),
         instance_nargs: Some(&[6]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Appellf1],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Appellf1,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "appellf1",
@@ -17278,6 +18189,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::SingularityFunction,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
         ],
         hooks: [
             "DefinedFunction",
@@ -17335,7 +18248,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Mathieus],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Mathieus,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "mathieus",
@@ -17387,7 +18306,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Mathieuc],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Mathieuc,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "mathieuc",
@@ -17439,7 +18364,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Mathieusprime],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Mathieusprime,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "mathieusprime",
@@ -17491,7 +18422,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Mathieucprime],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Mathieucprime,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "mathieucprime",
@@ -17560,7 +18497,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepPower1],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepPower1,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17612,7 +18555,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepPower2],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepPower2,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17664,7 +18613,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepLog1],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepLog1,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17716,7 +18671,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepAtanh],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepAtanh,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17768,7 +18729,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepAsin1],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepAsin1,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17820,7 +18787,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepAsin2],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepAsin2,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17872,7 +18845,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepSqrts1],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepSqrts1,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17924,7 +18903,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepSqrts2],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepSqrts2,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -17976,7 +18961,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepLog2],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepLog2,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -18028,7 +19019,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepCosasin],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepCosasin,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -18080,7 +19077,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HyperRepSinasin],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HyperRepSinasin,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "HyperRep",
@@ -18132,7 +19135,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Erfs],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Erfs,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "_erfs",
@@ -18184,7 +19193,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Eis],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Eis,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Application",
@@ -18236,7 +19251,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::BesseliScaled],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::BesseliScaled,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Application",
@@ -18288,7 +19309,13 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::BesselkScaled],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::BesselkScaled,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
         hooks: [
             "DefinedFunction",
             "Application",
@@ -22736,7 +23763,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Rf],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Rf,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "_rf",
@@ -22788,7 +23820,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::LaplaceTransform],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::LaplaceTransform,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Application",
@@ -22844,6 +23881,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::InverseLaplaceTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "InverseLaplaceTransform",
@@ -22896,7 +23934,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::MellinTransform],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::MellinTransform,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Application",
@@ -22952,6 +23995,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::InverseMellinTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "InverseMellinTransform",
@@ -23004,7 +24048,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::FourierTransform],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FourierTransform,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Application",
@@ -23060,6 +24109,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::InverseFourierTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23112,7 +24162,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::SineTransform],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::SineTransform,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Application",
@@ -23168,6 +24223,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::InverseSineTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23220,7 +24276,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::CosineTransform],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::CosineTransform,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Application",
@@ -23276,6 +24337,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::InverseCosineTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23328,7 +24390,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::HankelTransform],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::HankelTransform,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Application",
@@ -23384,6 +24451,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::InverseHankelTransform,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23497,6 +24565,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23554,6 +24623,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceLengthActiveDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23611,6 +24681,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceLengthPassiveDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23668,6 +24739,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceLengthPassiveInverseDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23725,6 +24797,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceVelocityDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23782,6 +24855,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
             ClassId::FiberForceVelocityInverseDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23839,6 +24913,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
             ClassId::TendonForceLengthDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -23896,6 +24971,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::ExprBase,
             ClassId::CharacteristicCurveFunction,
             ClassId::TendonForceLengthInverseDeGroote2016,
+            ClassId::FunctionBase,
         ],
         hooks: [
             "Function",
@@ -26367,6 +27443,8 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             ClassId::Basic,
             ClassId::ExprBase,
             ClassId::Dagger,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
         ],
         hooks: [
             "Dagger",
@@ -32502,7 +33580,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Wavefunction],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Wavefunction,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Wavefunction",
             "Wavefunction",
@@ -33008,7 +34091,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::SqCommutator],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::SqCommutator,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Commutator",
@@ -34397,7 +35485,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::Wigner3j],
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::Wigner3j,
+            ClassId::FunctionBase,
+        ],
         hooks: [
             "Function",
             "Application",
@@ -34558,6 +35651,115 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
             "RootSum", "", "", "Basic", "", "", "Basic", "RootSum", "Expr", "Expr", "Expr", "Expr",
             "Expr", "Expr", "Expr", "RootSum", "Expr", "Expr", "", "", "Expr", "Basic", "", "",
             "RootSum", "", "", "", "", "", "", "", "Basic", "RootSum", "Expr", "", "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // FunctionBase
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Basic, ClassId::ExprBase, ClassId::FunctionBase],
+        hooks: [
+            "Function",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // DefinedFunctionBase
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Basic,
+            ClassId::ExprBase,
+            ClassId::FunctionBase,
+            ClassId::DefinedFunctionBase,
+        ],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
             "Basic",
         ],
         rewrites: &[],

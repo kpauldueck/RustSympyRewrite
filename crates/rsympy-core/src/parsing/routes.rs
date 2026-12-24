@@ -584,9 +584,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [Obj::Str(name)] = args.pos.as_slice() else {
                 not_ported("Wild with other than a name and keywords");
             };
-            if given(properties).is_some_and(|p| p.truthy()) {
-                not_ported("a Wild with properties");
-            }
+            let properties = given(properties).map_or_else(Vec::new, |p| {
+                dispatch::iterate(&p)
+                    .iter()
+                    .map(super::pyrun::nodes::property)
+                    .collect()
+            });
             let exclude = match &exclude {
                 None => vec![],
                 Some(Obj::List(l)) => l.borrow().iter().map(pattern).collect(),
@@ -594,7 +597,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(_) => not_ported("a Wild with this exclude"),
             };
             let facts = eval::assumptions(&args.kw);
-            expr(symbol::wild_keys(name, exclude, vec![], &facts))
+            expr(symbol::wild_keys(name, exclude, properties, &facts))
         }
         "sympy.core.sympify._sympify" => {
             let [a] = args.bind(["a"], 1);

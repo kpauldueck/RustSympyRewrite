@@ -74,6 +74,9 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
 
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
+    if let Some(v) = crate::parsing::areas::python_attribute(e, "_diff_wrt") {
+        return v.truthy();
+    }
     match e.cls() {
         C::AppliedUndef
         | C::Indexed

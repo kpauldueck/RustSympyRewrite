@@ -211,9 +211,21 @@ pub(crate) fn in_core(e: &Expr) -> bool {
     MODULES.iter().any(|m| e.info().path.starts_with(m))
 }
 
+/// The class attribute `name` of an object of Python code's class, if that
+/// code defines it.
+pub(crate) fn python_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    e.python()?;
+    super::pyrun::nodes::own_call(e, name, vec![])
+}
+
 /// `e.name(*args, **hints)` for core code that asks an object of any class:
 /// `None` if the class has no such method, or none but the core's own.
 pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) -> Option<Obj> {
+    if e.python().is_some() && super::pyrun::nodes::has_own(e, name) {
+        let o = super::pyrun::nodes::object(e)?;
+        let kw = hints.0.iter().map(|(k, v)| (k.clone(), v.to_obj()));
+        return Some(super::dispatch::method(&o, name, args, kw.collect()));
+    }
     if !e.info().area || e.info().own.binary_search(&name).is_err() || in_core(e) {
         return None;
     }

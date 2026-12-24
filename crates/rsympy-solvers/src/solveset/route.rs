@@ -4,6 +4,7 @@ use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::dispatch::iterate;
 use rsympy_core::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_error};
 use rsympy_core::parsing::matobj;
+use std::cell::RefCell;
 
 use super::transolve::{solve_exponential, solve_logarithm, term_factors};
 use super::*;
@@ -498,14 +499,23 @@ fn call_substitution(mut args: Args) -> Obj {
             o => items(o),
         })
     };
-    let result = result.map_or_else(|| vec![PyDict::new()], |r| dicts(&r));
+    let given_result = result;
+    let result = (given_result.as_ref()).map_or_else(|| vec![PyDict::new()], dicts);
+    let left = RefCell::new(result.clone());
     let all_symbols = given(all_symbols).map(|o| items(&o));
-    Obj::Expr(substitution(
+    let answer = substitution(
         &system,
         &items(&symbols),
         result,
+        &left,
         &list(known),
         &list(exclude),
         all_symbols.as_deref(),
-    ))
+    );
+    if let Some(Obj::List(l)) = &given_result {
+        let left = left.into_inner();
+        l.borrow_mut()
+            .retain(|d| left.contains(&dicts(&Obj::list(vec![d.clone()]))[0]));
+    }
+    Obj::Expr(answer)
 }

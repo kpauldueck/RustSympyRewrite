@@ -93,6 +93,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
 
 /// `e.func(*args)`.
 pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
+    if e.python().is_some() {
+        return crate::parsing::pyrun::nodes::rebuild(e, args, None);
+    }
     if e.info().area
         && !crate::parsing::areas::in_core(e)
         && let Some(v) = crate::parsing::areas::construct(e.info().path, args.clone())

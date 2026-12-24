@@ -1726,6 +1726,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             match crate::assumptions::q_attribute(name) {
                 Some(p) => Obj::Expr(p),
                 None if name.starts_with("__") => not_ported(format!("Q.{name}")),
+                None if super::pyrun::nodes::is_registered(name) => {
+                    not_ported("a predicate that register_handler made")
+                }
                 None => raise(
                     ErrorKind::AttributeError,
                     format!("'AssumptionKeys' object has no attribute '{name}'"),
