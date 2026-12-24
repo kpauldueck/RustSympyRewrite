@@ -1151,6 +1151,10 @@ impl LatexPrinter {
                     .class()
                     .unwrap_or_else(|| not_ported("LatexPrinter for a function"));
                 if !printers::is_function_class(c) {
+                    // emptyPrinter
+                    if let Some(text) = crate::parsing::pyrun::classes::class_text(c) {
+                        return monospace(&text);
+                    }
                     not_ported(format!("LatexPrinter for the class {}", c.name));
                 }
                 // (a class of the same name as the one of SymPy it derives from)

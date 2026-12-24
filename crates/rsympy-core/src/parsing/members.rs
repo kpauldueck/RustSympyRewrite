@@ -317,7 +317,9 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
     let class = |path| Some(dispatch::object(path, true));
     match (own, name) {
         ("sympy.core.basic.Basic", "__sympy__") => Some(Obj::Bool(true)),
-        ("sympy.core.basic.Basic", "is_comparable") => Some(Obj::Bool(e.is_comparable())),
+        ("sympy.core.basic.Basic", "is_comparable") => {
+            Some(Obj::Bool(e.is_a(Tag::Expr) && e.is_comparable()))
+        }
         ("sympy.core.basic.Basic", "canonical_variables")
             if owner(e.info().path, "bound_symbols").is_none() =>
         {

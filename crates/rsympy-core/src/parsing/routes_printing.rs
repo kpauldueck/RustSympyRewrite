@@ -543,6 +543,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     }
     Ok(match target {
         "sympy.pretty" | "sympy.printing.pretty.pretty.pretty" => {
+            super::printers::add_globals("PrettyPrinter", &mut args);
             let st = pretty_settings(&mut args);
             Obj::str(&pretty(&printed(&args), st))
         }
