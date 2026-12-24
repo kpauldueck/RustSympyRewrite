@@ -2176,6 +2176,17 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
                 type_error("an argument to replace() must be a type, an expression or a callable");
             }
+            let q = query(&q);
+            // `value(*expr.args)`
+            let called = |args: &[Expr]| {
+                let args = args.iter().cloned().map(expr).collect();
+                match eval::call(&v, args, vec![]) {
+                    Obj::None => None,
+                    Obj::Expr(e) => Some(e),
+                    o => not_ported(format!("replace with a {}", type_name(&o))),
+                }
+            };
+            let of_type = matches!(q, ReplaceQuery::Type(_));
             let value = match &v {
                 Obj::UndefFunction(f) => {
                     ReplaceValue::Type(functions::application::FunctionClass::Undefined(f.clone()))
@@ -2184,12 +2195,16 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     Some(c) if CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1 => {
                         ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
                     }
+                    _ if of_type => ReplaceValue::Args(&called),
                     _ => not_ported("replace with this class"),
                 },
+                o if of_type && (o.callable() || matches!(o, Obj::Entry(_))) => {
+                    ReplaceValue::Args(&called)
+                }
                 Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            expr(e.replace(&query(&q), &value))
+            expr(e.replace(&q, &value))
         }
         "round" => {
             let [n] = args.bind(["n"], 0);
