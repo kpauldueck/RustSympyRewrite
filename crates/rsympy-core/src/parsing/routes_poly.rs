@@ -65,7 +65,8 @@ pub(super) fn iterable(o: &Obj) -> Option<Vec<Obj>> {
         Obj::Set(_) | Obj::FrozenSet(_) | Obj::Iter(_) | Obj::Dict(_) => true,
         o if super::matobj::is_matrix(o) => true,
         Obj::Expr(e) => {
-            matches!(e.class_name(), "FiniteSet" | "Dict") || crate::tensor::array::is_array(e)
+            matches!(e.class_name(), "FiniteSet" | "EmptySet" | "Dict")
+                || crate::tensor::array::is_array(e)
         }
         _ => false,
     };

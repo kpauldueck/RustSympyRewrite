@@ -1122,6 +1122,9 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e, force] = args.bind(["expr", "force"], 1);
             match e.expect("required") {
                 Obj::Expr(e) => expr(simplify::logcombine(&e, flag(force, false))),
+                Obj::Entry(e) if e.kind == NsKind::Type => {
+                    type_error("'property' object is not iterable")
+                }
                 // (what has no args is given back)
                 e => e,
             }

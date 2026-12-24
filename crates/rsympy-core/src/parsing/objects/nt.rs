@@ -1433,8 +1433,14 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "is_carmichael" => {
             let [n] = args.bind(["n"], 1);
+            // `n % 2 and ...`: the 0 of an even number has the type of `n`
+            let integer = matches!(n, Some(Obj::Expr(_)));
             let n = whole(n);
-            with_nt(|c| nt::is_carmichael(c, &n)).map_or(int(0), Obj::Bool)
+            match with_nt(|c| nt::is_carmichael(c, &n)) {
+                Some(b) => Obj::Bool(b),
+                None if integer => Obj::Expr(Expr::integer(0)),
+                None => int(0),
+            }
         }
         "find_carmichael_numbers_in_range" => {
             let [x, y] = args.bind(["x", "y"], 2).map(whole);

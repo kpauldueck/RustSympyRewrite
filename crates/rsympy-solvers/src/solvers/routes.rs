@@ -23,8 +23,12 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                 type_error("solve() missing 1 required positional argument: 'f'");
             }
             let mut pos = std::mem::take(&mut args.pos).into_iter();
-            let f = equations(&pos.next().expect("not empty"));
+            let f = pos.next().expect("not empty");
             let symbols = symbols(pos.collect());
+            if let Obj::Dict(d) = &f {
+                refuse_dict(&d.borrow(), &symbols);
+            }
+            let f = equations(&f);
             solution(solve(f, symbols, flags))
         }
         "checksol" => {
@@ -286,6 +290,26 @@ fn equations(f: &Obj) -> Eqs {
         }
         f => sympify_expr(f).into(),
     }
+}
+
+/// What `solve` raises for a Python dict, which it takes for one equation: a
+/// `Dict` has free symbols, but neither `-` nor `is_constant`.
+fn refuse_dict(d: &[(Obj, Obj)], symbols: &Syms) -> ! {
+    let free: Vec<Expr> = (d.iter())
+        .flat_map(|(k, v)| [sympify_expr(k), sympify_expr(v)])
+        .flat_map(|e| e.free_symbols())
+        .collect();
+    let wanted = match symbols {
+        Syms::Free => !free.is_empty(),
+        Syms::Seq(v) | Syms::Set(v) => v.iter().any(|s| free.contains(s)),
+    };
+    if wanted {
+        type_error("unsupported operand type(s) for -: 'Dict' and 'int'")
+    }
+    raise(
+        ErrorKind::AttributeError,
+        "'Dict' object has no attribute 'is_constant'",
+    )
 }
 
 /// `*symbols` of `solve`.
