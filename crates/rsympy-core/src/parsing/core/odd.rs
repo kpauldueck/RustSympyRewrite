@@ -9,6 +9,7 @@ use super::super::eval::{self, Args, py_eq};
 use super::super::instance::Instance;
 use super::super::objects;
 use super::super::pyobj::Obj;
+use super::super::pyrun;
 use super::super::routes::given;
 use super::{int, required};
 
@@ -138,10 +139,12 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             Ok(objects::tuple_of(items.collect()))
         }
         "builtins.str" => match args.pos.as_slice() {
-            [Obj::Inst(i)] if i.path() == FAILED => match i.args().as_slice() {
-                [o @ Obj::Str(_)] => Ok(o.clone()),
-                _ => not_ported("str() of an exception with other than one argument"),
-            },
+            [Obj::Inst(i)] if i.path() == FAILED || i.find(pyrun::EXACT).is_some() => {
+                match i.args().as_slice() {
+                    [o @ Obj::Str(_)] => Ok(o.clone()),
+                    _ => not_ported("str() of an exception with other than one argument"),
+                }
+            }
             _ => Err(args),
         },
         _ => Err(args),

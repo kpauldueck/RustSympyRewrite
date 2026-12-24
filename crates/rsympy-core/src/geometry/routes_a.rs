@@ -336,8 +336,8 @@ fn new_point(cls: C, mut args: Args) -> Obj {
     let on_morph = match args.take("on_morph") {
         None => OnMorph::Ignore,
         Some(Obj::Str(t)) => match &*t {
-            // (a warning is not an error)
-            "ignore" | "warn" => OnMorph::Ignore,
+            "ignore" => OnMorph::Ignore,
+            "warn" => OnMorph::Warn,
             "error" => OnMorph::Error,
             _ => OnMorph::Invalid,
         },

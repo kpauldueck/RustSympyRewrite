@@ -293,7 +293,7 @@ fn new_curve(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
 }
 
 /// `module.qualname` of a code printer.
-pub(in crate::parsing) fn printer_target(name: &str) -> String {
+pub(crate) fn printer_target(name: &str) -> String {
     let module = match name {
         "RCodePrinter" => "rcode",
         "RustCodePrinter" => "rust",
@@ -1071,6 +1071,14 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 "solve",
                 vec![b],
                 vec![("method".into(), method.clone())],
+            )
+        }
+        (Native::CONTROLLED, [gate]) => {
+            let [ctrls, target] = args.bind(["ctrls", "target"], 2);
+            crate::physics::quantum::circuitplot::controlled_gate(
+                gate,
+                &ctrls.expect("required"),
+                target.expect("required"),
             )
         }
         (Native::WRAPS, [f]) => {

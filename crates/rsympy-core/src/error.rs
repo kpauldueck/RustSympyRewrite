@@ -109,6 +109,18 @@ pub enum ErrorKind {
     ModularGCDFailed,
     HomomorphismFailed,
     IsomorphismFailed,
+    /// The classes of warnings, which filters can turn into errors.
+    UserWarning,
+    RuntimeWarning,
+    DeprecationWarning,
+    /// (a `DeprecationWarning` subclass)
+    SymPyDeprecationWarning,
+    /// `sympy.multipledispatch.conflict.AmbiguityWarning`, a plain `Warning`
+    /// subclass.
+    AmbiguityWarning,
+    /// `sympy.crypto.crypto.NonInvertibleCipherWarning` (a `RuntimeWarning`
+    /// subclass).
+    NonInvertibleCipherWarning,
     /// `sympy.polys.numberfields.galoisgroups.MaxTriesException`.
     MaxTriesException,
     ExtraneousFactors,
@@ -293,6 +305,12 @@ impl ErrorKind {
         ErrorKind::ContractionAppliesOnlyToFermions,
         ErrorKind::SubstitutionOfAmbigousOperatorFailed,
         ErrorKind::ViolationOfPauliPrinciple,
+        ErrorKind::UserWarning,
+        ErrorKind::RuntimeWarning,
+        ErrorKind::DeprecationWarning,
+        ErrorKind::SymPyDeprecationWarning,
+        ErrorKind::AmbiguityWarning,
+        ErrorKind::NonInvertibleCipherWarning,
         ErrorKind::MaxTriesException,
         ErrorKind::DMError,
         ErrorKind::DMBadInputError,
@@ -398,6 +416,12 @@ impl ErrorKind {
             ErrorKind::ModularGCDFailed => "ModularGCDFailed",
             ErrorKind::HomomorphismFailed => "HomomorphismFailed",
             ErrorKind::IsomorphismFailed => "IsomorphismFailed",
+            ErrorKind::UserWarning => "UserWarning",
+            ErrorKind::RuntimeWarning => "RuntimeWarning",
+            ErrorKind::DeprecationWarning => "DeprecationWarning",
+            ErrorKind::SymPyDeprecationWarning => "SymPyDeprecationWarning",
+            ErrorKind::AmbiguityWarning => "AmbiguityWarning",
+            ErrorKind::NonInvertibleCipherWarning => "NonInvertibleCipherWarning",
             ErrorKind::MaxTriesException => "MaxTriesException",
             ErrorKind::ExtraneousFactors => "ExtraneousFactors",
             ErrorKind::EvaluationFailed => "EvaluationFailed",
@@ -481,6 +505,14 @@ impl ErrorKind {
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
                     | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)
                     | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
+                    | (
+                        ErrorKind::SymPyDeprecationWarning,
+                        ErrorKind::DeprecationWarning
+                    )
+                    | (
+                        ErrorKind::NonInvertibleCipherWarning,
+                        ErrorKind::RuntimeWarning
+                    )
                     | (ErrorKind::TabError, ErrorKind::SyntaxError)
                     | (ErrorKind::TabError, ErrorKind::IndentationError)
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)

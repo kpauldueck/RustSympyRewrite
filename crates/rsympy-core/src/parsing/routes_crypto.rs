@@ -116,8 +116,7 @@ fn digit(o: Option<Obj>) -> u64 {
 fn rsa_key(mut args: Args, public: bool) -> Obj {
     let totient = args.take("totient");
     let index = given(args.take("index"));
-    // (it only silences a warning)
-    args.take("multipower");
+    let multipower = args.take("multipower").is_some_and(|v| v.truthy());
     args.no_more_keywords();
     if args.pos.len() < 2 {
         return Obj::Bool(false);
@@ -133,7 +132,13 @@ fn rsa_key(mut args: Args, public: bool) -> Obj {
     };
     let index = index.map(|i| as_int(&i));
     let v: Vec<Int> = args.pos.iter().map(int).collect();
-    pair_or_false(pk::rsa_key(&v, public, carmichael, index.as_ref()))
+    pair_or_false(pk::rsa_key(
+        &v,
+        public,
+        carmichael,
+        index.as_ref(),
+        multipower,
+    ))
 }
 
 /// The `mapping` of the Morse functions, if one was given.

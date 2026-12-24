@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId as C;
+use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::parsing::ast::{self, Kind, N};
 use crate::parsing::calls;
 use crate::parsing::dispatch;
@@ -75,6 +75,14 @@ impl PyClass {
             })
             .cloned()
             .collect()
+    }
+
+    /// `cls.__name__`, which may have been set.
+    pub(super) fn current_name(&self) -> std::sync::Arc<str> {
+        match self.own("__name__") {
+            Some(Obj::Str(name)) => (&*name).into(),
+            _ => self.name.as_str().into(),
+        }
     }
 
     /// Adds names for the methods to look up.
@@ -145,6 +153,18 @@ pub fn class(source: &str, names: Vec<(String, Obj)>) -> Rc<PyClass> {
     c
 }
 
+/// `type(name, bases, attributes)`.
+pub(crate) fn made(name: &str, bases: Vec<Obj>, attributes: Vec<(String, Obj)>) -> Obj {
+    Obj::Run(Rc::new(PyObj::Class(Rc::new(PyClass {
+        name: name.to_string(),
+        bases,
+        attributes: RefCell::new(attributes),
+        source: None,
+        outer: Scope::module(vec![]),
+        singleton: false,
+    }))))
+}
+
 /// Runs a `class` statement.
 pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String, Obj)>)>) -> Obj {
     let node = n.borrow();
@@ -189,7 +209,27 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         SINGLETONS.with_borrow_mut(|s| s.push((made.clone(), None)));
     }
     *scope.class.borrow_mut() = Some(made.clone());
-    mro(&made); // (which can fail)
+    let line = mro(&made); // (which can fail)
+    // FunctionClass.__init__
+    let of_function = |b: &Obj| match b {
+        Obj::Entry(e) => {
+            e.target == "sympy.core.function.Function"
+                || eval::basic_class(e)
+                    .is_some_and(|c| CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1)
+        }
+        _ => false,
+    };
+    if line.iter().any(of_function)
+        && let Some(f) = made.own("eval")
+        && !matches!(&f, Obj::Run(p) if matches!(**p, PyObj::ClassMethod(_)))
+    {
+        type_error(
+            "eval on Function subclasses should be a class method (defined with @classmethod)",
+        );
+    }
+    if matrices::is_mixin(&made) {
+        crate::ctx::warn_deprecated();
+    }
     Obj::Run(Rc::new(PyObj::Class(made)))
 }
 
@@ -1217,6 +1257,10 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
         }
         Found::Outside(_) if let Some(v) = values::method(o, name, args.clone(), vec![]) => v,
         Found::Outside(b) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(&b), o) => {
+            // (what `object` has)
+            if OBJECT.contains(&name) && base.lookup(name).is_none() {
+                return None;
+            }
             let mut a = super::arguments(name, args);
             a.name = name.to_string();
             let v = protocol::call_inherited(&base, i, name, a);

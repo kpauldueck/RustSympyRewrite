@@ -8,7 +8,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, py_eq, type_name};
+use crate::parsing::eval::{self, Args, py_eq, type_name};
 use crate::parsing::instance::Inst;
 use crate::parsing::protocol::{dict_get, dict_set};
 
@@ -208,8 +208,22 @@ pub(super) fn method(owner: &str, name: &str, q: &Rc<Inst>, a: &mut Args) -> Opt
         }
         "qdef" => {
             let [name, ncontrols, symbol] = a.bind(["name", "ncontrols", "symbol"], 3);
-            let (_, _, _) = (name?, ncontrols?, symbol?);
-            not_ported("Qasm.qdef: makes a class of gates")
+            let command = fixcommand(&text(&name?));
+            let symbol = Obj::str(&text(&symbol?).replace(['"', '\''], ""));
+            let int = dispatch::object("builtins.int", true);
+            let made = match dispatch::call(&int, vec![ncontrols?], vec![]) {
+                Obj::Int(n) if n > rsympy_num::Int::ZERO => "CreateCGate",
+                _ => "CreateOneQubitGate",
+            };
+            let made = super::function("circuitplot", made, vec![symbol]);
+            let defs = q.attr("defs");
+            let mut defs = defs.as_dict().borrow_mut();
+            let command = Obj::str(&command);
+            match defs.iter_mut().find(|(k, _)| py_eq(k, &command)) {
+                Some(slot) => slot.1 = made,
+                None => defs.push((command, made)),
+            }
+            Obj::None
         }
         _ => return None,
     })
@@ -229,8 +243,16 @@ fn add(q: &Rc<Inst>, lines: &[Obj]) {
     for line in nonblank(lines) {
         let (command, rest) = fullsplit(&line);
         // defs come first, since you can override built-in
-        if dict_get(q.attr("defs").as_dict(), &Obj::str(&command)).is_some_and(|f| f.truthy()) {
-            not_ported("Qasm.add: a gate of a class made at run time");
+        let made = dict_get(q.attr("defs").as_dict(), &Obj::str(&command));
+        if let Some(f) = made.filter(Obj::truthy) {
+            let mut indices = items(&q_call(q, "indices", vec![Obj::list(rest)]));
+            let args = match (indices.pop(), indices.is_empty()) {
+                (Some(target), true) => vec![target],
+                (Some(target), false) => vec![Obj::list(indices), target],
+                (None, _) => raise(ErrorKind::IndexError, "list index out of range"),
+            };
+            append(q, eval::call(&f, args, vec![]));
+            continue;
         }
         match q.class.lookup(&command) {
             Some(_) => drop(q_call(q, &command, rest)),

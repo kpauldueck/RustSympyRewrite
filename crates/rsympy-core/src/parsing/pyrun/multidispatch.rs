@@ -355,9 +355,14 @@ pub(super) fn call(target: &str, args: &Args) -> Option<Obj> {
             }
             Obj::None
         }
-        // (it warns, which nothing here shows)
         "ambiguity_warn" => {
             let [_, _] = given.bind(["dispatcher", "ambiguities"], 2);
+            // (its text is in the order of a set)
+            crate::warnings::give(crate::warnings::Warning {
+                category: ErrorKind::AmbiguityWarning,
+                message: None,
+                of_user: true,
+            });
             Obj::None
         }
         "ambiguity_register_error_ignore_dup" => {
@@ -759,7 +764,13 @@ pub(super) fn method(o: &Obj, name: &str, args: &Args) -> Option<Obj> {
         _ if !given.kw.is_empty() => return None,
         "dispatch" => choose(d, &given.pos).unwrap_or(Obj::None),
         "resolve" => match given.pos.as_slice() {
-            [types] => choose(d, &signature(types)).unwrap_or(Obj::None),
+            [types] => {
+                crate::warnings::warn(
+                    ErrorKind::DeprecationWarning,
+                    "resolve() is deprecated, use dispatch(*types)",
+                );
+                choose(d, &signature(types)).unwrap_or(Obj::None)
+            }
             _ => type_error("Dispatcher.resolve() takes 2 positional arguments"),
         },
         "help" | "_help" => {

@@ -190,8 +190,10 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON];
 pub(crate) fn known(path: &str) -> bool {
     // (what an ExceptionInfo holds)
     let exception = |n: &str| n.ends_with("Error") || n == "Exception";
+    let warning = super::pyrun::warns::is_warning(path) || path == "warnings.WarningMessage";
     path.strip_prefix("builtins.").is_some_and(exception)
         || path == PRINT_ERROR
+        || warning
         || STATEFUL.contains(&path)
         || path.starts_with(crate::diffgeom::DEPRECATED)
         || crate::categories::grids::CLASSES.contains(&path)
@@ -1184,7 +1186,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         {
             return py_str(&items(&i.base())[0], false);
         }
-        Obj::Inst(i) if i.is(FAILED) && !repr => {
+        Obj::Inst(i) if (i.is(FAILED) || super::pyrun::warns::is_warning(i.path())) && !repr => {
             let args = items(&i.base());
             let [Obj::Str(text)] = args.as_slice() else {
                 not_ported("the text of an exception with these args");

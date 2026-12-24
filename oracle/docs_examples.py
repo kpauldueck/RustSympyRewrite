@@ -76,7 +76,7 @@ def importable(module, name):
 
 
 # modules of Python's own whose functions rsympy may know
-MODULES = {"math", "cmath", "itertools", "functools", "operator"}
+MODULES = {"math", "cmath", "itertools", "functools", "operator", "warnings"}
 
 
 def described(o):
@@ -92,7 +92,14 @@ def described(o):
     if o is global_assumptions:
         return "function sympy.assumptions.assume.global_assumptions"
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
-    return importable(module, name) if module and name and "." not in name else None
+    if not (module and name and "." not in name):
+        return None
+    if getattr(sys.modules.get(module), name, o) is not o and module.startswith("sympy."):
+        # (a deprecated name: a function around the other one, with its name)
+        for m, there in sorted(sys.modules.items()):
+            if m.startswith("sympy.") and vars(there).get(name) is o:
+                return f"function {m}.{name}"
+    return importable(module, name)
 
 
 class Modules(ast.NodeTransformer):
