@@ -574,6 +574,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Trigamma => &gamma::GammaOrderHead(ClassId::Trigamma),
         ClassId::Lowergamma => &gamma::LowergammaHead,
         ClassId::Uppergamma => &gamma::UppergammaHead,
+        ClassId::Multigamma => &gamma::MultigammaHead,
         ClassId::Zeta => &zeta::ZetaHead,
         ClassId::DiracDelta => &delta::DiracDeltaHead,
         ClassId::Heaviside => &delta::HeavisideHead,
@@ -1136,6 +1137,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
     ("atan2", "log", trigonometric::atan2_rewrite_log),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
     ("floor", "frac", integers::frac::floor_as_frac),
@@ -1237,6 +1239,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ),
     ("zeta", "bernoulli", zeta::zeta_rewrite_bernoulli),
     ("DiracDelta", "Piecewise", delta::dirac_rewrite_piecewise),
+    (
+        "DiracDelta",
+        "SingularityFunction",
+        delta::dirac_rewrite_singularity,
+    ),
+    (
+        "Heaviside",
+        "SingularityFunction",
+        delta::heaviside_rewrite_singularity,
+    ),
     ("Heaviside", "Piecewise", delta::heaviside_rewrite_piecewise),
     ("Heaviside", "sign", delta::heaviside_rewrite_sign),
     (
@@ -1284,6 +1296,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::catalan_rewrite_factorial,
     ),
     ("catalan", "gamma", combnumbers::catalan_rewrite_gamma),
+    ("catalan", "hyper", combnumbers::catalan_rewrite_hyper),
     (
         "harmonic",
         "polygamma",
@@ -1353,6 +1366,7 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("digamma", "func", gamma::digamma_expand_func),
     ("trigamma", "func", gamma::digamma_expand_func),
     ("loggamma", "func", gamma::loggamma_expand_func),
+    ("DiracDelta", "diracdelta", delta::dirac_expand_diracdelta),
     ("zeta", "func", zeta::zeta_expand_func),
     ("harmonic", "func", combnumbers::harmonic_expand_func),
 ];

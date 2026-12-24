@@ -313,6 +313,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["airyaiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airyaiprime
     &["airybiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airybiprime
     &["marcumq", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Marcumq
+    &["multigamma", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Multigamma
     &["jacobi", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Jacobi
     &["gegenbauer", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Gegenbauer
     &["chebyshevt_root", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ChebyshevtRoot

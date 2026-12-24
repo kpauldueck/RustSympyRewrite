@@ -2084,6 +2084,13 @@ fn new_node(cls: C, args: Args) -> Expr {
         Err(args) => args,
     };
     let evaluate = args.take("evaluate");
+    // Heaviside.__new__(cls, arg, H0=S.Half, **options)
+    if cls == C::Heaviside
+        && args.pos.len() == 1
+        && let Some(h0) = args.take("H0")
+    {
+        args.pos.push(h0);
+    }
     if matches!(
         cls,
         C::Equality
