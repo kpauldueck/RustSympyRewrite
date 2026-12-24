@@ -1004,8 +1004,7 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "rational_interpolate" => {
             let [data, degnum, x] = args.bind(["data", "degnum", "X"], 2);
-            let v = items(&data.expect("required"));
-            let (xs, ys) = columns(&v.unwrap_or_else(|| type_error("a list expected")));
+            let (xs, ys) = columns(&super::dispatch::iterate(&data.expect("required")));
             let x = x.map_or_else(|| symbol("x"), |x| sympify_expr(&x));
             let n = small(&degnum.expect("required")) as usize;
             Obj::Expr(polyfuncs::rational_interpolate(&xs, &ys, n, &x))

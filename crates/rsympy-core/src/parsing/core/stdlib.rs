@@ -1,5 +1,5 @@
-//! The parts of Python's `io`, `os`, `shutil`, `tempfile`, `textwrap`,
-//! `traceback` and `inspect` that SymPy's own tests use, and SymPy's record of
+//! The parts of Python's `os`, `shutil`, `tempfile`, `traceback`, `pickle`
+//! and `inspect` that SymPy's own tests use, and SymPy's record of
 //! the temporary files that they make.
 
 use std::any::Any;
@@ -13,19 +13,15 @@ use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::lambdify;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::stringio::{STRING_IO, StringIO};
-use crate::parsing::utilities::textwrap;
 
-const MODULES: [&str; 10] = [
-    "copy",
+const MODULES: [&str; 8] = [
     "inspect",
-    "io",
     "os",
     "os.path",
+    "pathlib",
     "pickle",
     "shutil",
     "tempfile",
-    "textwrap",
     "traceback",
 ];
 
@@ -43,6 +39,7 @@ pub(in crate::parsing) fn module(name: &str) -> Option<Obj> {
 /// `inspect.ismodule(o)`.
 pub(super) fn is_module(o: &Obj) -> bool {
     match o {
+        o if crate::parsing::objects::module_name(o).is_some() => true,
         Obj::Py(p) => p.as_any().is::<Module>(),
         Obj::Entry(e) => lambdify::is_module(e.target),
         _ => false,
@@ -71,7 +68,6 @@ impl PyObject for Module {
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
-            ("io", "StringIO") => dispatch::object(STRING_IO, true),
             (module, name) => dispatch::object(&format!("{module}.{name}"), false),
         })
     }
@@ -268,27 +264,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return path_function(name, &mut args).ok_or(args);
     }
     Ok(match target {
-        STRING_IO => {
-            let [initial, newline] = args.bind(["initial_value", "newline"], 0);
-            if newline.is_some() {
-                not_ported("StringIO with a newline");
-            }
-            match initial {
-                None | Some(Obj::None) => StringIO::object("", 0),
-                Some(Obj::Str(s)) => StringIO::object(&s, 0),
-                Some(o) => type_error(format!(
-                    "initial_value must be str or None, not {}",
-                    type_name(&o)
-                )),
-            }
-        }
-        "textwrap.dedent" => {
-            let [s] = args.bind(["text"], 1);
-            match s {
-                Some(Obj::Str(s)) => Obj::str(&textwrap::dedent(&s)),
-                _ => type_error("expected string or bytes-like object"),
-            }
-        }
         "pathlib.Path" | "pathlib._local.Path" => {
             let [path] = args.bind(["path"], 1);
             let path = text(path);

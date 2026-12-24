@@ -1,0 +1,75 @@
+//! Python code run statement by statement, as `./ci.sh direct` does it: what
+//! the replayed calls of SymPy's tests cannot show.
+
+use rsympy::core::parsing::pyrun::Session;
+
+/// What the statements print; each is one that must not fail.
+fn printed(code: &[&str]) -> String {
+    rsympy::install();
+    let mut session = Session::default();
+    let mut out = String::new();
+    for statement in code {
+        match session.run(statement) {
+            Ok((_, text)) => out.push_str(&text),
+            Err(e) => panic!("{statement}\n{e:?}"),
+        }
+    }
+    out
+}
+
+#[test]
+fn generators_pause_at_each_yield() {
+    let text = printed(&[
+        "def g(seen):\n    for i in range(3):\n        got = yield i\n        seen.append(got)\n    \
+         print('end')",
+        "seen = []",
+        "it = g(seen)",
+        "print(next(it), seen)",
+        "print(it.send('a'), seen)",
+        "print(list(it), seen)",
+    ]);
+    assert_eq!(text, "0 []\n1 ['a']\nend\n[2] ['a', None, None]\n");
+}
+
+#[test]
+fn context_managers_see_what_the_block_did() {
+    let text = printed(&[
+        "import contextlib",
+        "@contextlib.contextmanager\ndef collect():\n    found = []\n    try:\n        \
+         yield found.append\n    except ValueError:\n        found.append('caught')\n    \
+         finally:\n        print(found)",
+        "with collect() as add:\n    add(1)",
+        "with collect() as add:\n    add(2)\n    raise ValueError",
+    ]);
+    assert_eq!(text, "[1]\n[2, 'caught']\n");
+}
+
+#[test]
+fn enum_members_and_decorated_functions_keep_their_names() {
+    let text = printed(&[
+        "from enum import Enum",
+        "from sympy.core.cache import cacheit",
+        "class Color(Enum):\n    RED = 1\n    BLUE = 2",
+        "print(Color.RED, Color.BLUE.value, Color.RED == Color.BLUE, [Color.RED])",
+        "@cacheit\ndef f(x):\n    'What f does.'\n    return x",
+        "print(f.__name__, f.__doc__, f([1]))",
+    ]);
+    assert_eq!(
+        text,
+        "Color.RED 2 False [<Color.RED: 1>]\nf What f does. [1]\n"
+    );
+}
+
+#[test]
+fn the_order_of_a_set_can_be_left_open() {
+    let code = "S = {Symbol('a'), Symbol('b')}\nprint(S.pop() in (Symbol('a'), Symbol('b')))";
+    rsympy::install();
+    let run = || {
+        let mut session = Session::default();
+        session.import_all();
+        session.run(code)
+    };
+    assert!(run().is_err());
+    rsympy::core::ctx::allow_any_set_order();
+    assert_eq!(run().expect("it runs").1, "True\n");
+}

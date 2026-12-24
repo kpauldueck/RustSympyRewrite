@@ -67,6 +67,26 @@ fn guarded<T>(f: impl FnOnce() -> T) -> T {
     }
 }
 
+/// `name((integrand, symbol))` or `name(integrand, symbol, degenerate)` for
+/// a function of the module that gives a rule or None. (The outer Option:
+/// whether there is such a function.)
+pub fn rule_by_name(
+    name: &str,
+    integrand: &Expr,
+    symbol: &Expr,
+    degenerate: bool,
+) -> Option<Option<RuleRef>> {
+    let one = match name {
+        "inverse_trig_rule" => |e: &Expr, x: &Expr, d: bool| rules::inverse_trig_rule(e, x, d),
+        "sqrt_quadratic_rule" => |e: &Expr, x: &Expr, d: bool| rules::sqrt_quadratic_rule(e, x, d),
+        _ => {
+            let rule = rules::by_name(name)?;
+            return Some(guarded(|| rule(integrand, symbol)));
+        }
+    };
+    Some(guarded(|| one(integrand, symbol, degenerate)))
+}
+
 /// `integral_steps(integrand, symbol)`: the steps needed to compute an
 /// integral.
 pub fn integral_steps(integrand: &Expr, symbol: &Expr) -> RuleRef {

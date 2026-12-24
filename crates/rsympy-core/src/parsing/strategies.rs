@@ -745,6 +745,7 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
             )
         }
         ("branch.core" | "branch.traverse", name) => list(branch(name, &get, x)),
+        _ if f.name == "__cacheit.<locals>.func_wrapper" => super::pyrun::library::cacheit(&x),
         _ => not_ported(format!("calling {} that {} made", f.name, f.module)),
     }
 }

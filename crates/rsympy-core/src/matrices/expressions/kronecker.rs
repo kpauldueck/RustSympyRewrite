@@ -71,7 +71,7 @@ pub fn matrix_kronecker_product(m: &[Mat]) -> Mat {
     }
 }
 
-fn explicit_kronecker_product(e: &Expr) -> Expr {
+pub fn explicit_kronecker_product(e: &Expr) -> Expr {
     if !e.args().iter().all(is_explicit) {
         return e.clone();
     }
@@ -79,7 +79,7 @@ fn explicit_kronecker_product(e: &Expr) -> Expr {
     matrix_kronecker_product(&m).to_expr()
 }
 
-fn extract_commutative(e: &Expr) -> Expr {
+pub fn extract_commutative(e: &Expr) -> Expr {
     let mut c_part = Vec::new();
     let mut nc_part = Vec::new();
     for a in e.args() {
@@ -185,7 +185,7 @@ fn kron_pair(a: &Expr, b: &Expr, op: fn(&Expr, &Expr) -> Expr) -> Expr {
     kronecker_product_new(v.collect())
 }
 
-fn mat_add_rule(e: &Expr) -> Expr {
+pub fn mat_add_rule(e: &Expr) -> Expr {
     let is_kron = |a: &Expr| a.is_cls(C::KroneckerProduct);
     let mut groups: Vec<(Vec<(Expr, Expr)>, Expr)> = Vec::new();
     let mut rest = Vec::new();
@@ -216,7 +216,7 @@ fn mat_add_rule(e: &Expr) -> Expr {
     }
 }
 
-fn mat_mul_rule(e: &Expr) -> Expr {
+pub fn mat_mul_rule(e: &Expr) -> Expr {
     let (factor, mut m) = as_coeff_matrices(e);
     let is_kron = |a: &Expr| a.is_cls(C::KroneckerProduct);
     let mut i = 0;
@@ -241,7 +241,7 @@ fn mat_mul_rule(e: &Expr) -> Expr {
     ops::mul(&factor, &mat_mul(m))
 }
 
-fn mat_pow_rule(e: &Expr) -> Expr {
+pub fn mat_pow_rule(e: &Expr) -> Expr {
     let b = e.arg(0);
     if b.is_cls(C::KroneckerProduct) && b.args().iter().all(|a| is_square(a) == Some(true)) {
         kronecker_product_new(b.args().iter().map(|a| mat_pow(a, e.arg(1))).collect())

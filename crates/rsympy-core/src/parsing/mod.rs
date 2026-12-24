@@ -32,6 +32,7 @@ pub mod matobj;
 mod matobj_more;
 mod matrix_tools;
 mod members;
+mod modules;
 pub(crate) mod numberfields;
 mod poly_dense;
 mod polymatrix;

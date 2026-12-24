@@ -416,6 +416,7 @@ pub fn reset() {
     let kept = KEPT.with(|k| std::mem::take(&mut *k.borrow_mut()));
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop((kept, decoded));
+    super::modules::reset();
     pyrun::class_nodes::reset();
     pyrun::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
@@ -1159,6 +1160,9 @@ fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
 
 fn write_python_class(out: &mut String, c: &Rc<PyClass>) {
     let Some((source, early)) = &c.source else {
+        if let Some(path) = c.path_in_sympy() {
+            return out.push_str(&format!("'{path}'"));
+        }
         not_ported("writing a class made as Python code ran")
     };
     if !write_code(out, "PyClass_", Rc::as_ptr(c) as usize, &c.name) {

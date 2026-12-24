@@ -395,6 +395,11 @@ impl PrettyPrinter {
             }
             // emptyPrinter
             None => Pict::from(crate::physics::py::str(o)),
+            Some("_print_dict" | "_print_list" | "_print_tuple")
+                if let Some(v) = crate::parsing::pyrun::values::value(o) =>
+            {
+                self.print_obj(&super::obj_from_py(&v))
+            }
             Some(m) => not_ported(format!("PrettyPrinter.{m} for a {}", c.name)),
         }
     }
@@ -868,7 +873,7 @@ impl PrettyPrinter {
             }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                if !self.settings.perm_cyclic {
+                if !crate::ctx::print_cyclic(self.settings.perm_cyclic) {
                     let column = |(u, l): (usize, &usize)| {
                         let column = Pict::from(u.to_string()).below(Pict::from(l.to_string()));
                         if u == 0 { column } else { column.left(" ") }

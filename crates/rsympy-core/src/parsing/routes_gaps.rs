@@ -1082,9 +1082,13 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
                     let items = d.0.borrow().clone();
                     eval::convert(&Obj::Dict(Rc::new(RefCell::new(items)))).expect("a dict")
                 }
-                [Obj::Dict(_) | Obj::Inst(_)] => {
-                    eval::convert(&args.pos[0]).unwrap_or_else(|| not_ported("a Dict of this"))
-                }
+                [Obj::Dict(_) | Obj::Inst(_)] => match eval::convert(&args.pos[0]) {
+                    Some(e) => e,
+                    None => match super::pyrun::classes::converted(&args.pos[0]) {
+                        Some(d @ Obj::Dict(_)) => eval::sympify_strict(&d),
+                        _ => not_ported("a Dict of this"),
+                    },
+                },
                 _ => containers::dict(args.sympify()),
             }
         }

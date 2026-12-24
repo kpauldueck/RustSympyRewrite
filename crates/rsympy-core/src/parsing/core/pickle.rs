@@ -112,7 +112,7 @@ fn reduce_expr(o: &Obj, e: &Expr) -> Reduced {
         return new(cls(), args);
     }
     match path {
-        "sympy.core.symbol.Str" => return new(cls(), vec![dispatch::attribute(o, "name")]),
+        "sympy.core.symbol.Str" => return new(cls(), vec![members::attribute(o, "name")]),
         "sympy.core.numbers.Float" => {
             let mpf = dispatch::iterate(&dispatch::attribute(o, "_mpf_"));
             let [sign, Obj::Int(man), exp, bc] = &*mpf else {
@@ -130,6 +130,10 @@ fn reduce_expr(o: &Obj, e: &Expr) -> Reduced {
             not_ported(format!("pickling a {}", e.class_name()));
         }
         _ => {}
+    }
+    // (`Singleton.__init__` gives a class these)
+    if owner("_instance") == Some(path) {
+        return new(cls(), vec![]);
     }
     if owner("__getstate__") != Some("sympy.core.basic.Basic") {
         not_ported(format!("pickling a {}", e.class_name()));
@@ -432,9 +436,8 @@ fn with_state(o: &Obj, state: &Obj) -> Obj {
 }
 
 /// `copy.copy(obj)` and `copy.deepcopy(obj)` for an object that Python's
-/// `copy` has no rule of its own for.
-fn copied(o: &Obj, deep: bool) -> Obj {
-    let part = |o: &Obj| if deep { deepcopy(o) } else { o.clone() };
+/// `copy` has no rule of its own for; `part` copies what it holds.
+pub(in crate::parsing) fn copied(o: &Obj, part: &dyn Fn(&Obj) -> Obj) -> Obj {
     let Some(r) = reduce(o) else {
         not_ported(format!("copying a {}", type_name(o)));
     };
@@ -446,30 +449,6 @@ fn copied(o: &Obj, deep: bool) -> Obj {
     match r.state {
         Some(state) => with_state(&made, &part(&state)),
         None => made,
-    }
-}
-
-fn deepcopy(o: &Obj) -> Obj {
-    let all = |v: &[Obj]| v.iter().map(deepcopy).collect();
-    match o {
-        Obj::Tuple(t) => Obj::tuple(all(t)),
-        Obj::List(l) => Obj::list(all(&l.borrow())),
-        Obj::Dict(d) => {
-            let d = d.borrow();
-            Obj::dict(d.iter().map(|(k, v)| (deepcopy(k), deepcopy(v))).collect())
-        }
-        _ if is_atomic(o) => o.clone(),
-        o => copied(o, true),
-    }
-}
-
-/// What `copy` gives back as it is.
-fn is_atomic(o: &Obj) -> bool {
-    match o {
-        Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => true,
-        Obj::Str(_) | Obj::Bytes(_) | Obj::Ellipsis | Obj::Lambda(_) => true,
-        Obj::Entry(e) => e.target != "object:SingletonRegistry",
-        _ => false,
     }
 }
 
@@ -758,7 +737,7 @@ impl Pickler {
             Obj::List(l) => self.list(&l.borrow(), key),
             Obj::Dict(d) => self.dict(&d.borrow(), key),
             Obj::Set(_) | Obj::FrozenSet(_) => self.set(o, key.expect("made above")),
-            Obj::Entry(e) if matches!(e.kind, NsKind::Type | NsKind::Callable) => {
+            Obj::Entry(e) if e.kind == NsKind::Type || e.target != "object:SingletonRegistry" => {
                 self.global(e.target);
             }
             o => {
@@ -1229,18 +1208,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let (stack, memo) = (vec![], HashMap::new());
             Unpickler { bytes, at: 0, stack, memo }.run()
-        }
-        "copy.copy" | "copy.deepcopy" if args.pos.len() == 1 && args.kw.is_empty() => {
-            let o = &args.pos[0];
-            match o {
-                _ if is_atomic(o) => o.clone(),
-                _ if target == "copy.deepcopy" => deepcopy(o),
-                Obj::Tuple(_) => o.clone(),
-                Obj::List(l) => Obj::list(l.borrow().clone()),
-                Obj::Dict(d) => Obj::dict(d.borrow().clone()),
-                Obj::Set(s) => Obj::Set(Rc::new(s.to_vec())),
-                o => copied(o, false),
-            }
         }
         "inspect.ismodule" => {
             let [o] = args.bind(["object"], 1).map(required);

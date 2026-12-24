@@ -1113,11 +1113,14 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
         "rings.vring" => {
             let [symbols, k, order] = args.bind(["symbols", "domain", "order"], 2);
             let args = [symbols, k, order].into_iter().flatten().collect();
-            super::eval::call(
+            let ring = super::eval::call(
                 &super::dispatch::object("sympy.polys.rings.PolyRing", false),
                 args,
                 vec![],
-            )
+            );
+            // pollute([sym.name for sym in _ring.symbols], _ring.gens)
+            super::pyrun::inject_gens(&ring);
+            ring
         }
         "solvers.sympy_eqs_to_ring" => {
             let [eqs, symbols] = args.bind(["eqs", "symbols"], 2);

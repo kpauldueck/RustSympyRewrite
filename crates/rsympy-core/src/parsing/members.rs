@@ -5,13 +5,13 @@ use std::any::Any;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use crate::error::{ErrorKind, catch, catch_kind, not_ported, reraise};
+use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::generated::{CLASSES, Tag};
 use crate::testing;
 
 use super::dispatch;
-use super::eval::{getattr, py_eq, type_name};
+use super::eval::{getattr, new_set, py_eq, type_name};
 use super::ext::PyObject;
 use super::generated_members::MEMBERS;
 use super::namespace::NsKind;
@@ -71,6 +71,13 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     }))
     .map(|r| r.0)
     .next()
+}
+
+/// Whether `name` is a function in the class of this path, or in the first of
+/// its MRO that has the name.
+pub(super) fn is_function(path: &str, name: &str) -> bool {
+    let owner = owner(path, name).and_then(row);
+    owner.is_some_and(|r| r.3.split(' ').any(|n| n == name))
 }
 
 /// Whether the class `a` derives from `b`, for classes of the table. (Others
@@ -136,7 +143,7 @@ pub(super) fn path_of(o: &Obj) -> Option<String> {
 
 /// Whether reading the attribute raises no `AttributeError`.
 fn readable(o: &Obj, name: &str) -> bool {
-    catch_kind(ErrorKind::AttributeError, || getattr(o, name)).is_some()
+    catch_kind(ErrorKind::AttributeError, || attribute(o, name)).is_some()
 }
 
 /// `Basic.__new__` sets its slots.
@@ -149,8 +156,10 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
     // (an `AttributeError` of these properties is SymPy's own mistake)
     let safe =
         matches!(o, Obj::Expr(_)) && ["_eval_", "is_", "__"].iter().any(|p| name.starts_with(p));
-    if name == "__abstractmethods__" {
-        not_ported("hasattr of __abstractmethods__");
+    if name == "__abstractmethods__"
+        && let Some(row) = class_of(o)
+    {
+        return Some(own_names(row).any(|n| n == name));
     }
     let class = match o {
         Obj::Entry(e) if e.kind == NsKind::Type => Some(row(e.target)?),
@@ -242,10 +251,64 @@ fn class_of(o: &Obj) -> Option<Row> {
     }
 }
 
-/// Whether the class `o` has something under the name that cannot be called.
-fn value_of(o: &Obj, name: &str) -> bool {
-    let found = class_of(o).and_then(|row| lookup(row, name));
-    matches!(found, Some(Found::Data | Found::Code | Found::Slot))
+/// Whether the class of `o`, or the class `o`, has something under the name
+/// that cannot be called.
+fn is_value(o: &Obj, name: &str) -> bool {
+    let class = class_of(o);
+    let row = class.or_else(|| row(&path_of(o)?));
+    match row.and_then(|row| lookup(row, name)) {
+        Some(Found::Data) => true,
+        Some(Found::Code | Found::Slot) => class.is_some(),
+        _ => false,
+    }
+}
+
+/// Properties of `Basic` and `Expr` that code rarely reads.
+fn property(o: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Expr(e) = o else { return None };
+    let own = owner(e.info().path, name)?;
+    let class = |path| Some(dispatch::object(path, true));
+    match (own, name) {
+        ("sympy.core.basic.Basic", "__sympy__") => Some(Obj::Bool(true)),
+        ("sympy.core.basic.Basic", "is_comparable") => Some(Obj::Bool(false)),
+        ("sympy.core.basic.Basic", "_sorted_args") => Some(getattr(o, "args")),
+        ("sympy.core.basic.Basic", "expr_free_symbols") => {
+            crate::ctx::warn_deprecated();
+            Some(new_set(vec![]))
+        }
+        ("sympy.core.expr.Expr", "_add_handler") => class("sympy.core.add.Add"),
+        ("sympy.core.expr.Expr", "_mul_handler") => class("sympy.core.mul.Mul"),
+        ("sympy.sets.sets.Interval", "_boundary" | "_measure") => Some(getattr(o, &name[1..])),
+        ("sympy.core.symbol.Str", "name") => Some(Obj::str(e.name()?)),
+        ("sympy.core.symbol.Wild", "exclude" | "properties") => {
+            (e.symbol_data()?.wild.is_none()).then(|| Obj::tuple(vec![]))
+        }
+        ("sympy.core.add.Add" | "sympy.core.mul.Mul", "_mpc_") => {
+            let split = |o: &Obj, by: &str| dispatch::iterate(&dispatch::method(o, by, vec![], vec![]));
+            let (re, rest) = if own.ends_with("Add") {
+                let parts = split(o, "as_coeff_Add");
+                (parts[0].clone(), parts[1].clone())
+            } else {
+                (Obj::Int(0.into()), o.clone())
+            };
+            let parts = split(&rest, "as_coeff_Mul");
+            if !matches!(&parts[1], Obj::Expr(i) if *i == crate::numbers::s::imaginary_unit()) {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("Cannot convert {} to mpc.", e.class_name()),
+                );
+            }
+            let float = dispatch::object("sympy.core.numbers.Float", true);
+            let mpf = |x: &Obj| getattr(&dispatch::call(&float, vec![x.clone()], vec![]), "_mpf_");
+            Some(Obj::tuple(vec![mpf(&re), mpf(&parts[0])]))
+        }
+        _ => None,
+    }
+}
+
+/// The names in the `__dict__` of the class itself.
+fn own_names(row: Row) -> impl Iterator<Item = &'static str> {
+    row.3.split(' ').map(|n| n.trim_end_matches(MARKS))
 }
 
 /// What every object has.
@@ -262,6 +325,16 @@ fn own(o: &Obj, name: &str) -> Option<Obj> {
             (_, Obj::Printer(p)) if p.python.is_some() => return None,
             _ => dispatch::object(&path_of(o)?, true),
         }),
+        "_kwargs" if let Obj::UndefFunction(f) = o => {
+            let facts = f.kwargs.items(false).into_iter();
+            let mut kw: Vec<_> = facts.map(|(k, v)| (k.name().to_string(), v == Some(true))).collect();
+            if f.nargs.is_some() || f.imp.is_some() || f.args.is_some() || !f.methods.is_empty() {
+                return None;
+            }
+            kw.extend(f.attributes.iter().map(|(k, v)| (k.to_string(), *v)));
+            let item = |(k, v): (String, bool)| (Obj::str(&k), Obj::Bool(v));
+            Some(Obj::dict(kw.into_iter().map(item).collect()))
+        }
         "__dict__" if class.is_none() => {
             if lookup(row(&path_of(o)?)?, name).is_none() {
                 return None;
@@ -317,25 +390,46 @@ fn order_path(o: &rsympy_poly::Order) -> Option<String> {
 /// `getattr(o, name)`. Of an attribute that is not ported it says at least
 /// whose it is and whether it can be called.
 pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
-    if let Some(v) = own(o, name) {
+    if let Some(v) = own(o, name).or_else(|| property(o, name)) {
         return v;
     }
     let e = match catch(|| getattr(o, name)) {
-        // (a method is what a class seems to have under any name)
-        Ok(Obj::Method(_)) if value_of(o, name) => return held(o.clone(), name),
+        // (a method is what an object may seem to have under any name)
+        Ok(Obj::Method(_)) if is_value(o, name) => None,
         Ok(v) => return v,
-        Err(e) => e,
+        Err(e) => Some(e),
     };
-    if e.kind != ErrorKind::NotPortedYet {
-        reraise(e)
+    let fail = || -> ! {
+        match e.clone() {
+        Some(e) => reraise(e),
+        None => not_ported(format!("the attribute {name} of a {}", type_name(o))),
+        }
+    };
+    if e.as_ref().is_some_and(|e| e.kind != ErrorKind::NotPortedYet) {
+        fail()
     }
     let class = class_of(o);
     let Some(row) = class.or_else(|| row(&path_of(o)?)) else {
-        reraise(e)
+        fail()
     };
     // (a property of the metaclass goes first)
-    if class.is_some() && lookup(&MEMBERS[row.1], name) == Some(Found::Code) {
-        return held(o.clone(), name);
+    if class.is_some()
+        && matches!(lookup(&MEMBERS[row.1], name), Some(Found::Code | Found::Slot))
+    {
+        return match name {
+            "__base__" => match row.2 {
+                // (one base, which has all the others)
+                [base, rest @ ..] if MEMBERS[*base].2 == rest => {
+                    dispatch::object(MEMBERS[*base].0, true)
+                }
+                _ => fail(),
+            },
+            "__abstractmethods__" if !own_names(row).any(|n| n == name) => raise(
+                ErrorKind::AttributeError,
+                "__abstractmethods__".to_string(),
+            ),
+            _ => held(o.clone(), name),
+        };
     }
     match (lookup(row, name), owner(row.0, name)) {
         (Some(Found::Plain), Some(_)) if class.is_none() => {
@@ -344,7 +438,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         (Some(Found::Plain), Some(c)) => dispatch::object(&format!("{c}.{name}"), false),
         (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
         (Some(_), Some(c)) if class.is_some() => held(dispatch::object(c, true), name),
-        _ => reraise(e),
+        _ => fail(),
     }
 }
 
@@ -354,7 +448,7 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
     let row = class.or_else(|| row(&path_of(o)?))?;
     let mut names = BTreeSet::new();
     for r in std::iter::once(row).chain(row.2.iter().map(|i| &MEMBERS[*i])) {
-        names.extend(r.3.split(' ').map(|n| n.trim_end_matches(MARKS)));
+        names.extend(own_names(r));
     }
     let mut names: BTreeSet<String> = names.into_iter().map(str::to_string).collect();
     match o {
@@ -362,6 +456,8 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
         // (`UndefinedFunction.__new__` gives the class these)
         Obj::UndefFunction(f) => {
             names.extend(["_kwargs", "name", "nargs"].map(str::to_string));
+            let facts = f.kwargs.items(false).into_iter();
+            names.extend(facts.map(|(k, _)| format!("is_{}", k.name())));
             names.extend(f.attributes.iter().map(|(n, _)| n.to_string()));
             names.extend(f.methods.iter().map(|(n, _)| n.to_string()));
         }

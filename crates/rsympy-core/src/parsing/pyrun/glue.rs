@@ -1,6 +1,7 @@
 //! Functions and classes of SymPy that only pass Python functions around.
 //! They are run from their source, without what a call can't show.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::parsing::dispatch;
@@ -28,6 +29,171 @@ pub(crate) static METHODS: ObjectArea = ObjectArea {
     function: call,
     ..ObjectArea::NONE
 };
+
+pub(crate) static PYTEST: ObjectArea = ObjectArea {
+    prefix: "sympy.testing.pytest.",
+    function: call,
+    ..ObjectArea::NONE
+};
+
+/// Packages that are not installed: rsympy can't run any of them.
+pub(crate) const OTHERS: &[&str] = &[
+    "Cython",
+    "IPython",
+    "aesara",
+    "antlr4",
+    "autowrap",
+    "clang",
+    "cloudpickle",
+    "cupy",
+    "cython",
+    "flint",
+    "gmpy",
+    "gmpy2",
+    "hypothesis",
+    "jax",
+    "lark",
+    "latex2sympy2",
+    "lfortran",
+    "llvmlite",
+    "lxml",
+    "matchpy",
+    "matplotlib",
+    "mpl_toolkits",
+    "notebook",
+    "numba",
+    "numexpr",
+    "numpy",
+    "pycosat",
+    "pyglet",
+    "pymc",
+    "pysat",
+    "sage",
+    "scipy",
+    "setuptools",
+    "symengine",
+    "tensorflow",
+    "theano",
+    "torch",
+    "wurlitzer",
+    "z3",
+];
+
+pub(crate) static IMPORTTOOLS: ObjectArea = ObjectArea {
+    prefix: "sympy.external.importtools.",
+    function: |path, args| {
+        let module = match (path, args.pos.first()) {
+            ("sympy.external.importtools.import_module", Some(Obj::Str(m))) => m.clone(),
+            _ => return None,
+        };
+        let known = OTHERS.contains(&module.split('.').next()?);
+        known.then(|| {
+            args.pos.clear();
+            args.kw.clear();
+            Obj::None
+        })
+    },
+    ..ObjectArea::NONE
+};
+
+/// The class `sympy.testing.pytest.name`, which `raises` and the others use.
+pub(crate) fn pytest_class(name: &str) -> Option<Obj> {
+    let there = PYTEST_SOURCE.contains(&format!("class {name}"));
+    there.then(|| defined_in("sympy.testing.pytest", PYTEST_SOURCE, name))
+}
+
+/// (`slow` and the others only mark a test)
+const PYTEST_SOURCE: &str = "
+class ExceptionInfo:
+    def __init__(self, value):
+        self.value = value
+
+    def __repr__(self):
+        return '<ExceptionInfo {!r}>'.format(self.value)
+
+class Skipped(Exception):
+    pass
+
+class Failed(Exception):
+    pass
+
+class RaisesContext:
+    def __init__(self, expectedException):
+        self.expectedException = expectedException
+
+    def __enter__(self):
+        return None
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if exc_type is None:
+            raise Failed('DID NOT RAISE')
+        return issubclass(exc_type, self.expectedException)
+
+def raises(expectedException, code=None):
+    if code is None:
+        return RaisesContext(expectedException)
+    elif callable(code):
+        try:
+            code()
+        except expectedException as e:
+            return ExceptionInfo(e)
+        raise Failed('DID NOT RAISE')
+    elif isinstance(code, str):
+        raise TypeError('raises(xxx, \"code\") has been phased out')
+    else:
+        raise TypeError('raises() expects a callable for the 2nd argument.')
+
+def skip(str):
+    raise Skipped(str)
+
+def SKIP(reason):
+    def wrapper(func):
+        def func_wrapper():
+            raise Skipped(reason)
+        return func_wrapper
+    return wrapper
+
+class XFail(Exception):
+    pass
+
+class XPass(Exception):
+    pass
+
+def XFAIL(func):
+    def wrapper():
+        try:
+            func()
+        except Exception as e:
+            message = str(e)
+            if message != 'Timeout':
+                raise XFail(func.__name__)
+            else:
+                raise Skipped('Timeout')
+        raise XPass(func.__name__)
+    return wrapper
+
+def tooslow(func):
+    def func_wrapper():
+        skip('Too slow')
+    return func_wrapper
+
+def slow(func):
+    def func_wrapper():
+        func()
+    return func_wrapper
+
+def nocache_fail(func):
+    return func
+
+def _both_exp_pow(func):
+    from sympy.core.parameters import _exp_is_pow
+    def func_wrap():
+        with _exp_is_pow(True):
+            func()
+        with _exp_is_pow(False):
+            func()
+    return func_wrap
+";
 
 fn vectorize(_: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj> {
     let pos = std::mem::take(&mut args.pos);
@@ -164,22 +330,45 @@ fn call(path: &str, args: &mut Args) -> Option<Obj> {
     let source = match (module, name) {
         ("sympy.core.containers", "tuple_wrapper") => CONTAINERS,
         ("sympy.core.decorators", "sympify_return" | "sympify_method_args") => DECORATORS,
+        (
+            "sympy.testing.pytest",
+            "Failed" | "Skipped" | "SKIP" | "XFAIL" | "XFail" | "XPass" | "raises" | "skip"
+            | "slow" | "tooslow" | "nocache_fail" | "_both_exp_pow",
+        ) => PYTEST_SOURCE,
         _ => return None,
     };
-    let made = defined(source, name);
+    let made = defined_in(module, source, name);
     let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
     Some(dispatch::call(&made, pos, kw))
 }
 
-/// What `source` defines as `name`.
-fn defined(source: &str, name: &str) -> Obj {
-    let module = Scope::module(vec![]);
-    module.star.set(true);
+/// What `name` is after this source has run.
+pub(super) fn defined(source: &str, name: &str) -> Obj {
+    defined_in("", source, name)
+}
+
+thread_local! {
+    /// The definitions that ran, by the place of their source.
+    static DEFINED: RefCell<Vec<(usize, Rc<Scope>)>> = RefCell::default();
+}
+
+pub(super) fn defined_in(module: &str, source: &str, name: &str) -> Obj {
+    let at = source.as_ptr() as usize;
+    let known = DEFINED.with(|d| {
+        let d = d.borrow();
+        d.iter().find(|(a, _)| *a == at).map(|(_, s)| s.clone())
+    });
+    if let Some(scope) = known {
+        return scope.lookup(name);
+    }
+    let scope = Scope::module(vec![("__name__".to_string(), Obj::str(module))]);
+    scope.star.set(true);
     let body = crate::parsing::parser::parse_module(source);
     let body = body.borrow().children("body");
-    match Code(module.clone()).block(&body) {
+    match Code(scope.clone()).block(&body) {
         Flow::Next => {}
         _ => unreachable!("definitions only"),
     }
-    module.lookup(name)
+    DEFINED.with(|d| d.borrow_mut().push((at, scope.clone())));
+    scope.lookup(name)
 }

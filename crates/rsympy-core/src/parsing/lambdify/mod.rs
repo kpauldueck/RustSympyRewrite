@@ -9,7 +9,7 @@
 mod cmath;
 mod evaluator;
 mod generated_namespaces;
-mod math;
+pub(super) mod math;
 mod mp;
 pub(super) mod mpmatrix;
 mod namespace;
@@ -425,7 +425,9 @@ fn lambdify(mut args: Args) -> Obj {
     if let Obj::Set(v) = &args {
         crate::ctx::warn_deprecated();
         if v.len() > 1 {
-            not_ported("lambdify with a set of arguments, whose order depends on hashes");
+            crate::error::needs_set_order(
+                "lambdify with a set of arguments, whose order depends on hashes",
+            );
         }
     }
     // Get the names of the args, for creating a docstring

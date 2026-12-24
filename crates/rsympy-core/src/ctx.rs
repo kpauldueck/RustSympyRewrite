@@ -19,8 +19,11 @@ thread_local! {
     static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
         RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
     static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
+    static ANY_SET_ORDER: Cell<bool> = const { Cell::new(false) };
     /// What `print` printed, while someone asks for it.
     static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// `Permutation.print_cyclic`.
+    static PRINT_CYCLIC: Cell<Option<bool>> = const { Cell::new(None) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
@@ -83,6 +86,25 @@ fn with_flag<T>(
     f()
 }
 
+/// Whether to print a permutation as cycles, where the printer's own setting
+/// is `perm_cyclic`: `Permutation.print_cyclic` decides if it was set.
+pub(crate) fn print_cyclic(perm_cyclic: bool) -> bool {
+    PRINT_CYCLIC.get().map_or(perm_cyclic, |v| {
+        warn_deprecated();
+        v
+    })
+}
+
+/// `Permutation.print_cyclic`, to read and to set.
+pub(crate) fn permutation_print_cyclic() -> &'static std::thread::LocalKey<Cell<Option<bool>>> {
+    &PRINT_CYCLIC
+}
+
+/// `global_parameters.evaluate = value`.
+pub fn set_evaluate(value: bool) {
+    EVALUATE.set(value);
+}
+
 /// `with evaluate(value): f()`.
 pub fn with_evaluate<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EVALUATE, value, f)
@@ -107,6 +129,18 @@ pub fn adjoint_is_dagger() -> bool {
 /// `with` the modules of `sympy.physics.quantum` imported or not: `f()`.
 pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&ADJOINT_IS_DAGGER, value, f)
+}
+
+/// Whether an answer may depend on the order of a set, which Python changes
+/// from process to process. SymPy's own tests pass with any order, so
+/// `oracle/direct.py` allows it; a comparison of answers does not.
+pub fn any_set_order() -> bool {
+    ANY_SET_ORDER.get()
+}
+
+/// Until the next [`reset`].
+pub fn allow_any_set_order() {
+    ANY_SET_ORDER.set(true);
 }
 
 /// Runs `f` on the generator of Python's `random` module, which a few
@@ -183,6 +217,8 @@ pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
+    ANY_SET_ORDER.set(false);
+    PRINT_CYCLIC.set(None);
     WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();

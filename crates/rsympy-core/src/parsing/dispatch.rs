@@ -158,6 +158,9 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if name == "__hash__" && args.is_empty() && matches!(obj, Obj::Expr(_)) {
+        return eval::call(&object("builtins.hash", false), vec![obj.clone()], vec![]);
+    }
     if matches!(obj, Obj::Printer(_)) {
         return eval::call(&eval::getattr(obj, name), args, kwargs);
     }
@@ -181,7 +184,8 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
         });
     }
     if matobj::is_matrix(obj)
-        || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
+        || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()
+            || matobj::is_base_method(e.target, name))
     {
         return matobj::method(obj, name, args, kwargs);
     }
@@ -244,7 +248,10 @@ pub fn with_item(obj: &Obj, index: &Obj, value: &Obj) -> Option<Obj> {
 
 /// `obj[index] = value`.
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
-    if let Obj::Array(a) = obj {
+    let own = |name, args| super::pyrun::classes::special(obj, name, args);
+    if own("__setitem__", vec![index.clone(), value.clone()]).is_some() {
+        // (done)
+    } else if let Obj::Array(a) = obj {
         // (the value may be the array itself)
         let mut new = a.borrow().clone();
         new.setitem(index, value);
@@ -406,6 +413,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             (v, true) => v,
             _ => not_ported("listing the items of a long generator"),
         },
+        Obj::Bytes(b) => b.iter().map(|b| Obj::Int(i64::from(*b).into())).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
         // (the sequence protocol: __getitem__ until it raises IndexError)
         Obj::Expr(e) if crate::matrices::operators::is_symbolic(e) => {

@@ -383,7 +383,10 @@ fn rand_matrix(mut args: Args) -> Obj {
     let mut rng = match (&prng, given(seed)) {
         (Some(p), _) => generator(p),
         (None, Some(seed)) => PyRandom::new(&int(seed)),
-        (None, None) => not_ported("randMatrix without a seed"),
+        (None, None) => crate::ctx::with_py_random(|rng| {
+            // (`prng = prng or random.Random(seed)`, which starts anywhere)
+            PyRandom::new(&rng.getrandbits(64))
+        }),
     };
     let (min, max) = (min.map_or(0.into(), int), max.map_or(99.into(), int));
     let mut places: Vec<usize> = (0..rows * cols).collect();

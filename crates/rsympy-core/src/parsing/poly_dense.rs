@@ -104,6 +104,9 @@ impl Src<'_> {
         let Some(r) = self.ring else {
             return list(nested(&self.k, o));
         };
+        if matches!(o, Obj::List(_)) {
+            return list(nested(&self.k, o));
+        }
         let of = |p: &PolyElem| {
             let n = r.ngens();
             let own = p.ring == *r && u + 1 == n;
@@ -316,6 +319,11 @@ pub(super) fn ring_poly(ring: &Arc<PolyRing>, o: &Obj) -> Dmp {
         domain: true,
     };
     x.poly(o, u)
+}
+
+/// `f.to_dense()` of an element of the ring: nested lists of coefficients.
+pub(super) fn dense_list(ring: &Arc<PolyRing>, f: &Obj) -> Obj {
+    plain(&ring.domain, El::List(ring_poly(ring, f)))
 }
 
 /// A `dmp_*` or `dup_*` function by the rest of its name; `None` when it is

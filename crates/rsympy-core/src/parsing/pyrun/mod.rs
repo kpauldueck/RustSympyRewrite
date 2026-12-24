@@ -14,18 +14,25 @@
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(super) mod derived;
+mod format;
 mod generators;
 pub(crate) mod glue;
+mod itertools;
+pub(crate) mod library;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
-mod values;
+mod regex;
+mod steps;
+pub(crate) mod values;
 
 pub(crate) use classes::singleton;
 pub(crate) use multidispatch::own_case;
 pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
+/// The value behind an object whose class derives from one of Python's.
+pub use values::value as python_value;
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -38,11 +45,11 @@ use crate::plotting::numeric;
 
 use super::areas::Area;
 use super::ast::{self, Kind, N, V};
-use super::dispatch;
 use super::eval::{self, Args, Evaluator, Names, type_error, type_name};
 use super::instance::Instance;
 use super::namespace::{self, Namespace};
 use super::pyobj::{Obj, PyIter};
+use super::{dispatch, modules};
 
 pub use classes::PyClass;
 pub(crate) use classes::{is_basic_object, own_attribute};
@@ -67,6 +74,7 @@ pub(crate) static AREA: Area = Area {
 /// Forgets what Python code added to SymPy.
 pub(crate) fn reset() {
     classes::reset();
+    nodes::forget_postprocessors();
     multidispatch::reset();
 }
 
@@ -84,6 +92,17 @@ pub(in crate::parsing) fn same_class(a: &Obj, b: &Obj) -> bool {
 /// `issubclass(a, b)` where `a` is a class of Python code.
 pub(crate) fn issubclass(a: &Obj, b: &Obj) -> bool {
     classes::issubclass(a, b)
+}
+
+/// What the functions that Python code put into
+/// `Basic._constructor_postprocessor_mapping` make of `e`.
+pub(crate) fn postprocess(e: crate::expr::Expr) -> crate::expr::Expr {
+    nodes::postprocess(e)
+}
+
+/// `str.maketrans(*args)`.
+pub(in crate::parsing) fn make_translation(args: &[Obj]) -> Obj {
+    methods::make_translation(args)
 }
 
 /// `str(o)` or `repr(o)`, as `name` says.
@@ -555,6 +574,22 @@ pub struct Function {
 }
 
 impl Function {
+    /// `f.__doc__`.
+    fn doc(&self) -> Obj {
+        let Body::Block(body) = &self.body else {
+            return Obj::None;
+        };
+        let first = body.first().filter(|s| ast::kind(s) == Kind::ExprStmt);
+        let value = first.map(|s| s.borrow().child("value"));
+        match value.as_ref().map(|v| v.borrow()) {
+            Some(v) if v.kind == Kind::Constant => match v.get("value") {
+                V::Const(ast::Const::Str(s)) => Obj::str(s),
+                _ => Obj::None,
+            },
+            _ => Obj::None,
+        }
+    }
+
     /// The values that a function made by [`function`] was given for its
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
@@ -573,6 +608,26 @@ impl Function {
             Some(slot) => slot.1 = value,
             None => all.push((name.to_string(), value)),
         }
+    }
+
+    /// `functools.update_wrapper(f, wrapped)`.
+    pub(super) fn wrap(&self, wrapped: &Obj) {
+        if let Obj::Lambda(of) = wrapped {
+            let kept = of.attributes.borrow().clone();
+            self.set_attribute(
+                "__name__",
+                of.attribute("__name__")
+                    .unwrap_or_else(|| Obj::str(&of.name)),
+            );
+            self.set_attribute(
+                "__doc__",
+                of.attribute("__doc__").unwrap_or_else(|| of.doc()),
+            );
+            for (name, value) in kept {
+                self.set_attribute(&name, value);
+            }
+        }
+        self.set_attribute("__wrapped__", wrapped.clone());
     }
 
     /// `f.__dict__[name]`, or a `f.__doc__` that was set.
@@ -707,8 +762,6 @@ pub struct Scope {
     outer: Option<Rc<Scope>>,
     /// The names that code of this scope assigns.
     locals: Vec<String>,
-    /// What `yield` gave so far, in a generator.
-    yielded: RefCell<Vec<Obj>>,
     /// In a class body: the class, once it is made.
     class: RefCell<Option<Rc<PyClass>>>,
     /// Where `eval` runs: its scope has the locals, the module's the globals.
@@ -724,7 +777,6 @@ impl Scope {
             names: RefCell::default(),
             outer,
             locals,
-            yielded: RefCell::default(),
             class: RefCell::default(),
             names_of_eval: None,
             star: Cell::new(false),
@@ -739,7 +791,6 @@ impl Scope {
             names: RefCell::default(),
             outer,
             locals: vec![],
-            yielded: RefCell::default(),
             class: RefCell::default(),
             names_of_eval: Some(names.clone()),
             star: Cell::new(false),
@@ -770,7 +821,10 @@ impl Scope {
         let own = names.iter().find(|(n, _)| n == name);
         match own {
             Some((_, v)) => Some(v.clone()),
-            None if self.star.get() => namespace::default_global_obj(name),
+            // (`parse_expr` alone gives `max` the class `Max`)
+            None if self.star.get() && !matches!(name, "max" | "min") => {
+                namespace::default_global_obj(name)
+            }
             None => None,
         }
     }
@@ -1010,8 +1064,10 @@ impl Found {
                     .extend(node.get("name").str().map(String::from));
             }
             Kind::Alias => {
-                let name = node.get("asname").str().or(node.get("name").str());
-                self.assigned.extend(name.map(String::from));
+                let name = node.get("name").str().expect("a name");
+                let first = name.split('.').next().expect("a name");
+                let name = node.get("asname").str().unwrap_or(first);
+                self.assigned.push(name.to_string());
             }
             // these have names of their own
             Kind::FunctionDef | Kind::ClassDef => {
@@ -1095,7 +1151,7 @@ pub fn call(f: &Rc<Function>, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let scope = Scope::new(ScopeKind::Function, Some(f.outer.clone()), f.locals.clone());
     bind(f, &scope, pos, kw);
     if f.generator {
-        return generator(f.clone(), scope);
+        return steps::generator(f, steps::body(f), scope);
     }
     run(f, &scope)
 }
@@ -1109,41 +1165,6 @@ fn run(f: &Function, scope: &Rc<Scope>) -> Obj {
             _ => Obj::None,
         },
     }
-}
-
-/// A call of a generator function. Its body runs as a whole when the first
-/// item is asked for, which nothing can tell unless the body or its caller
-/// change an object that both see.
-fn generator(f: Rc<Function>, scope: Rc<Scope>) -> Obj {
-    let mut items: Option<std::vec::IntoIter<Obj>> = None;
-    let mut error: Option<SympyError> = None;
-    Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(move || {
-        let items = items.get_or_insert_with(|| {
-            let r = catch(|| run(&f, &scope));
-            error = r.err();
-            let items = std::mem::take(&mut *scope.yielded.borrow_mut());
-            let changes = |o: &Obj| {
-                matches!(
-                    o,
-                    Obj::List(_) | Obj::Dict(_) | Obj::Matrix(_) | Obj::Inst(_)
-                )
-            };
-            let twice = items.iter().enumerate().any(|(i, x)| {
-                changes(x)
-                    && items[..i]
-                        .iter()
-                        .any(|y| changes(y) && eval::is_same_object(x, y))
-            });
-            if twice {
-                not_ported("a generator that gives one object more than once");
-            }
-            items.into_iter()
-        });
-        items.next().or_else(|| match error.take() {
-            Some(e) => reraise(e),
-            None => None,
-        })
-    }))))
 }
 
 fn bind(f: &Function, scope: &Scope, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) {
@@ -1228,7 +1249,12 @@ pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
     Code(Scope::of_eval(names)).eval(n)
 }
 
+/// The items of a `dict`, which several may hold.
+type SharedDict = Rc<RefCell<Vec<(Obj, Obj)>>>;
+
 thread_local! {
+    /// The dicts in which code ran `from sympy import *`.
+    static STARRED: RefCell<Vec<SharedDict>> = const { RefCell::new(Vec::new()) };
     /// What `var` bound since a [`Session`] looked.
     static INJECTED: RefCell<Vec<(String, Obj)>> = const { RefCell::new(Vec::new()) };
 }
@@ -1248,6 +1274,73 @@ pub(in crate::parsing) fn inject(symbols: &Obj) {
 /// The same for one name.
 pub(in crate::parsing) fn inject_as(name: &str, o: Obj) {
     INJECTED.with_borrow_mut(|v| v.push((name.to_string(), o)));
+}
+
+/// `pollute(names, r.gens)` for the ring, field or group `r`.
+pub(in crate::parsing) fn inject_gens(r: &Obj) {
+    let names = items(&dispatch::attribute(r, "symbols"));
+    for (name, x) in names.zip(items(&dispatch::attribute(r, "gens"))) {
+        if let Some(name) = name.as_expr().and_then(|e| e.name()) {
+            inject_as(name, x);
+        }
+    }
+}
+
+/// `eval(source, names)`, or `exec` of statements.
+fn run_text(source: &str, names: &SharedDict, statements: bool) -> Obj {
+    let known = names.borrow().clone().into_iter().map(|(k, v)| match k {
+        Obj::Str(k) => (k.to_string(), v),
+        _ => type_error("a name is a string"),
+    });
+    let scope = Scope::module(known.collect());
+    let body = super::parser::parse_module(source);
+    let body = body.borrow().children("body");
+    let started = STARRED.with_borrow(|s| s.iter().any(|d| Rc::ptr_eq(d, names)));
+    scope.star.set(started);
+    let mut code = Code(scope.clone());
+    let before = INJECTED.take();
+    let v = match body.as_slice() {
+        [s] if !statements && ast::kind(s) == Kind::ExprStmt => {
+            code.eval(&s.borrow().child("value"))
+        }
+        _ if !statements => raise(ErrorKind::SyntaxError, "invalid syntax"),
+        body => {
+            code.block(body);
+            Obj::None
+        }
+    };
+    for (name, o) in INJECTED.replace(before) {
+        scope.set(&name, o);
+    }
+    let after = scope.names.borrow().clone();
+    let pairs = names;
+    let mut names = names.borrow_mut();
+    if scope.star.get() && !started {
+        for name in modules::star("sympy") {
+            if !after.iter().any(|(n, _)| n == name)
+                && let Ok(o) = catch(|| modules::import_from("sympy", name))
+            {
+                names.push((Obj::str(name), o));
+            }
+        }
+        // (what is not ported is looked for again)
+        STARRED.with_borrow_mut(|s| s.push(pairs.clone()));
+    }
+    for (at, (k, v)) in after.into_iter().enumerate() {
+        // (what was there keeps its place)
+        if matches!(names.get(at), Some((Obj::Str(n), _)) if **n == *k) {
+            names[at].1 = v;
+            continue;
+        }
+        match names
+            .iter_mut()
+            .find(|(n, _)| matches!(n, Obj::Str(n) if **n == *k))
+        {
+            Some(slot) => slot.1 = v,
+            None => names.push((Obj::str(&k), v)),
+        }
+    }
+    v
 }
 
 /// Statements that run one after the other, as at Python's prompt.
@@ -1271,6 +1364,26 @@ impl Session {
     pub fn bind(&mut self, name: &str, v: Obj) {
         self.broken.retain(|(n, _)| n != name);
         self.code.0.set(name, v);
+    }
+
+    /// `name` stands for something that is not ported.
+    pub fn missing(&mut self, name: &str, why: String) {
+        self.failed(
+            SympyError {
+                kind: ErrorKind::NotPortedYet,
+                message: why,
+            },
+            vec![name.to_string()],
+        );
+    }
+
+    /// `from module import there as name`; false if that is not ported.
+    pub fn import_from(&mut self, module: &str, there: &str, name: &str) -> bool {
+        match catch(|| modules::import_from(module, there)) {
+            Ok(o) => self.bind(name, o),
+            Err(_) => return false,
+        }
+        true
     }
 
     /// `from sympy import *`
@@ -1374,6 +1487,17 @@ impl Names for Code {
         self.0.lookup(id)
     }
 
+    fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {
+        if exec {
+            let body = super::parser::parse_module(text).borrow().children("body");
+            self.block(&body);
+            return Some(Obj::None);
+        }
+        let code = super::parser::parse_eval(text.trim_start_matches([' ', '\t']));
+        let body = code.borrow().child("body");
+        Some(self.eval(&body))
+    }
+
     fn other(ev: &mut Evaluator<'_, Self>, n: &N) -> Obj {
         ev.names.expression(n)
     }
@@ -1467,36 +1591,13 @@ impl Code {
                 let comp = self.comprehend(ScopeKind::Generator, &node.children("generators"));
                 Obj::Iter(Rc::new(PyIter::new(comp.map(move |mut c| c.eval(&elt)))))
             }
-            Kind::Yield => {
-                let v = match node.get("value").node() {
-                    Some(v) => self.eval(v),
-                    None => Obj::None,
-                };
-                self.give(v);
-                Obj::None
-            }
-            Kind::YieldFrom => {
-                let v = self.eval(&node.child("value"));
-                each(&v, |x| {
-                    self.give(x);
-                    true
-                });
-                Obj::None
-            }
+            Kind::Yield | Kind::YieldFrom => not_ported("a yield inside of an expression"),
             Kind::JoinedStr => {
                 let parts = node.children("values");
                 Obj::str(&parts.iter().map(|p| self.text_part(p)).collect::<String>())
             }
             k => not_ported(format!("{} in a Python function", k.name())),
         }
-    }
-
-    fn give(&mut self, v: Obj) {
-        let mut yielded = self.0.yielded.borrow_mut();
-        if yielded.len() > 100_000 {
-            not_ported("a generator function that gives this many items");
-        }
-        yielded.push(v);
     }
 
     /// A part of an f-string.
@@ -1655,18 +1756,42 @@ impl Code {
                     self.delete(&t);
                 }
             }
-            Kind::ImportFrom => {
-                let from_sympy = node.get("module").str() == Some("sympy");
+            Kind::Import => {
                 for a in node.children("names") {
                     let a = a.borrow();
-                    let name = a.get("name").str().expect("a name");
-                    let v = from_sympy
-                        .then(|| namespace::default_global_obj(name))
-                        .flatten();
-                    let Some(v) = v else {
-                        not_ported(format!("importing {name} in a Python function"));
-                    };
-                    self.assign_name(a.get("asname").str().unwrap_or(name), v);
+                    let path = a.get("name").str().expect("a name");
+                    let module = modules::module(path);
+                    match a.get("asname").str() {
+                        Some(name) => self.assign_name(name, module),
+                        // (`import a.b` gives the name `a`)
+                        None => {
+                            let first = path.split('.').next().expect("a name");
+                            self.assign_name(first, modules::module(first));
+                        }
+                    }
+                }
+            }
+            Kind::ImportFrom => {
+                let Some(module) = node.get("module").str() else {
+                    not_ported("a relative import");
+                };
+                for a in node.children("names") {
+                    let a = a.borrow();
+                    match a.get("name").str().expect("a name") {
+                        _ if module == "__future__" => {}
+                        "*" if module == "sympy" && self.0.kind == ScopeKind::Module => {
+                            self.0.star.set(true);
+                        }
+                        "*" => {
+                            for name in modules::star(module) {
+                                self.0.set(name, modules::import_from(module, name));
+                            }
+                        }
+                        name => {
+                            let v = modules::import_from(module, name);
+                            self.assign_name(a.get("asname").str().unwrap_or(name), v);
+                        }
+                    }
                 }
             }
             k => not_ported(format!("{} in a Python function", k.name())),
@@ -1740,7 +1865,22 @@ impl Code {
                 classes::set_attribute(&o, node.get("attr").str().expect("Attribute.attr"), v);
             }
             Kind::Subscript => {
-                let o = self.eval(&node.child("value"));
+                let value = node.child("value");
+                let inner = value.borrow();
+                if inner.kind == Kind::Subscript {
+                    // (a row of a DDM or SDM is the matrix's own)
+                    let m = self.eval(&inner.child("value"));
+                    let i = self.eval(&inner.child("slice"));
+                    let j = self.eval(&node.child("slice"));
+                    if matches!(eval::type_name(&m).as_ref(), "DDM" | "SDM") {
+                        super::dispatch::method(&m, "setitem", vec![i, j, v], vec![]);
+                    } else {
+                        methods::set_item(&eval::subscript(&m, &i), &j, v);
+                    }
+                    return;
+                }
+                drop(inner);
+                let o = self.eval(&value);
                 let index = self.eval(&node.child("slice"));
                 methods::set_item(&o, &index, v);
             }
@@ -1777,7 +1917,25 @@ impl Code {
                 old.clone()
             }
             // (matrices have no operators of this kind)
-            (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
+            (Obj::Inst(_), _) if let Some(c) = classes::class_of(&old) => {
+                match c.own_or_inherited(&format!("__i{}__", classes::operator_name(op))) {
+                    Some(_) => not_ported("an operator of this kind in Python code"),
+                    None => eval::binop(op, &old, &v),
+                }
+            }
+            (Obj::Inst(i), _)
+                if super::members::is_known(i.path())
+                    && super::members::owner(
+                        i.path(),
+                        &format!("__i{}__", classes::operator_name(op)),
+                    )
+                    .is_none() =>
+            {
+                eval::binop(op, &old, &v)
+            }
+            // (a set is changed by giving its variable another)
+            (Obj::Set(_), _) => eval::binop(op, &old, &v),
+            (Obj::List(_) | Obj::Dict(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
             _ => eval::binop(op, &old, &v),
@@ -1839,7 +1997,10 @@ impl Code {
             Obj::Inst(i) => raise_object(&i),
             v => match exception_class(&v) {
                 Some(kind) => raise(kind, ""),
-                None if v.is_type() => not_ported("raising an exception of this class"),
+                None if v.is_type() => match eval::call(&v, vec![], vec![]) {
+                    Obj::Inst(i) => raise_object(&i),
+                    _ => type_error("exceptions must derive from BaseException"),
+                },
                 None => type_error("exceptions must derive from BaseException"),
             },
         }
@@ -1853,12 +2014,18 @@ impl Code {
         let first = first.borrow();
         let call = first.child("context_expr");
         let call = call.borrow();
-        if first.get("optional_vars").node().is_some() || call.kind != Kind::Call {
-            not_ported("this with statement");
-        }
-        let manager = self.eval(&call.child("func"));
-        let Obj::Entry(manager) = &manager else {
-            not_ported("this with statement");
+        let manager = match call.kind {
+            Kind::Call => self.eval(&call.child("func")),
+            _ => Obj::None,
+        };
+        let target = first.get("optional_vars").node();
+        let manager = match &manager {
+            Obj::Entry(manager) if target.is_none() => manager,
+            _ => {
+                drop(call);
+                let manager = self.eval(&first.child("context_expr"));
+                return self.with_object(&manager, target, rest, body);
+            }
         };
         let mut args = vec![];
         for a in call.children("args") {
@@ -1872,22 +2039,79 @@ impl Code {
         match manager.target {
             "sympy.assumptions.assume.assuming" => {
                 let facts = args.iter().map(eval::sympify_expr).collect();
-                crate::assumptions::assuming(facts, run)
+                let Some(object) = modules::global_assumptions() else {
+                    return crate::assumptions::assuming(facts, run);
+                };
+                let before = object.base();
+                let flow = crate::assumptions::assuming(facts, || {
+                    let facts = crate::assumptions::global_assumptions();
+                    object.set_base(Obj::Set(Rc::new(
+                        facts.into_iter().map(Obj::Expr).collect(),
+                    )));
+                    catch(run)
+                });
+                object.set_base(before);
+                flow.unwrap_or_else(|e| reraise(e))
             }
             "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
             "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
             "sympy.core.parameters._exp_is_pow" => crate::ctx::with_exp_is_pow(flag(), run),
             "sympy.matrices.utilities.dotprodsimp" => {
-                crate::matrices::simp::with_dotprodsimp(Some(flag()), run)
+                let state = match args.first() {
+                    Some(Obj::None) => None,
+                    Some(o) => Some(o.truthy()),
+                    None => type_error("dotprodsimp() missing 1 required argument"),
+                };
+                crate::matrices::simp::with_dotprodsimp(state, run)
             }
             // (rsympy has no warnings)
-            "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
+            "sympy.utilities.exceptions.ignore_warnings"
+            | "sympy.testing.pytest.warns"
+            | "sympy.testing.pytest.warns_deprecated_sympy"
+            | "warnings.catch_warnings" => run(),
             "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
-                Ok(_) => not_ported("sympy.testing.pytest.Failed"),
+                Ok(_) => {
+                    let failed = dispatch::object("sympy.testing.pytest.Failed", true);
+                    match eval::call(&failed, vec![Obj::str("DID NOT RAISE")], vec![]) {
+                        Obj::Inst(i) => raise_object(&i),
+                        _ => unreachable!("an object of the class"),
+                    }
+                }
                 Err(e) if is_caught(&e, &args[0]) => Flow::Next,
                 Err(e) => reraise(e),
             },
-            name => not_ported(format!("with {name}")),
+            _ => {
+                drop(call);
+                let manager = self.eval(&first.child("context_expr"));
+                self.with_object(&manager, target, rest, body)
+            }
+        }
+    }
+
+    /// `with manager as target:` by the manager's own methods.
+    fn with_object(&mut self, manager: &Obj, target: Option<&N>, rest: &[N], body: &[N]) -> Flow {
+        if !matches!(manager, Obj::Inst(_)) {
+            not_ported("this with statement");
+        }
+        let entered = dispatch::method(manager, "__enter__", vec![], vec![]);
+        if let Some(target) = target {
+            self.assign(target, entered);
+        }
+        let exit = |args: Vec<Obj>| dispatch::method(manager, "__exit__", args, vec![]);
+        match catch(|| self.with(rest, body)) {
+            Ok(flow) => {
+                exit(vec![Obj::None, Obj::None, Obj::None]);
+                flow
+            }
+            Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
+            Err(e) => {
+                let object = error_object(&e);
+                if exit(vec![object.class(), Obj::Inst(object), Obj::None]).truthy() {
+                    Flow::Next
+                } else {
+                    reraise(e)
+                }
+            }
         }
     }
 
@@ -1921,9 +2145,7 @@ impl Code {
             if !matched {
                 continue;
             }
-            const HANDLED: &str = "<the exception being handled>";
-            let path = format!("builtins.{}", e.kind.python_name());
-            let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+            let object = error_object(&e);
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));
             let name = h.get("name").str();
@@ -1946,6 +2168,9 @@ impl Code {
     }
 }
 
+/// The name for the exception that an `except` handles.
+const HANDLED: &str = "<the exception being handled>";
+
 /// The exceptions of a Python class: its [`ErrorKind`].
 fn exception_class(o: &Obj) -> Option<ErrorKind> {
     match o {
@@ -1954,14 +2179,75 @@ fn exception_class(o: &Obj) -> Option<ErrorKind> {
     }
 }
 
-fn raise_object(i: &Instance) -> ! {
+thread_local! {
+    /// The object that Python code raised last, with the error made of it.
+    static RAISED: RefCell<Option<(SympyError, Rc<Instance>)>> = const { RefCell::new(None) };
+    /// The names of the exception classes that Python code defined.
+    static OWN_ERRORS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The object behind this error, if Python code raised one.
+fn raised(e: &SympyError) -> Option<Rc<Instance>> {
+    let same = |(r, i): &(SympyError, Rc<Instance>)| {
+        (r.kind == e.kind && r.message == e.message).then(|| i.clone())
+    };
+    RAISED.with_borrow(|r| r.as_ref().and_then(same))
+}
+
+fn error_object(e: &SympyError) -> Rc<Instance> {
+    raised(e).unwrap_or_else(|| {
+        let path = format!("builtins.{}", e.kind.python_name());
+        Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![])
+    })
+}
+
+fn raise_object(i: &Rc<Instance>) -> ! {
     let message = match i.args().first() {
         Some(Obj::Str(s)) => s.to_string(),
         _ => String::new(),
     };
-    match exception_class(&i.class()) {
-        Some(kind) => raise(kind, message),
-        None => not_ported("raising an exception of this class"),
+    let class = i.class();
+    let kind = match &class {
+        c if let Some(kind) = exception_class(c) => kind,
+        c if is_catch_all(c) => ErrorKind::OfPython("Exception"),
+        Obj::Run(p) if let Some(c) = p.class() => {
+            if !is_exception(&class) {
+                type_error("exceptions must derive from BaseException");
+            }
+            ErrorKind::OfPython(OWN_ERRORS.with_borrow_mut(|names| {
+                match names.iter().find(|n| **n == c.name) {
+                    Some(n) => n,
+                    None => {
+                        names.push(c.name.clone().leak());
+                        names[names.len() - 1]
+                    }
+                }
+            }))
+        }
+        _ => not_ported("raising an exception of this class"),
+    };
+    let error = SympyError { kind, message };
+    RAISED.set(Some((error.clone(), i.clone())));
+    reraise(error)
+}
+
+fn is_exception(class: &Obj) -> bool {
+    match class {
+        Obj::Entry(e) => {
+            matches!(e.target, "builtins.Exception" | "builtins.BaseException")
+                || exception_class(class).is_some()
+        }
+        Obj::Run(p) => (p.class()).is_some_and(|c| c.bases.iter().any(is_exception)),
+        _ => false,
+    }
+}
+
+/// `issubclass(a, b)` where `a` is the class of an exception.
+fn derives_from(a: &Obj, b: &Obj) -> bool {
+    match a {
+        a if classes::same_class(a, b) => true,
+        Obj::Run(p) => (p.class()).is_some_and(|c| c.bases.iter().any(|a| derives_from(a, b))),
+        a => exception_class(a).is_some_and(|kind| is_caught_kind(kind, b)),
     }
 }
 
@@ -1970,9 +2256,20 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
     if let Obj::Tuple(t) = class {
         return t.iter().any(|c| is_caught(e, c));
     }
-    if let Obj::Entry(c) = class
-        && matches!(c.target, "builtins.Exception" | "builtins.BaseException")
-    {
+    if let ErrorKind::OfPython(_) = e.kind {
+        let class_of_it = raised(e).expect("it is kept").class();
+        return is_catch_all(class) || derives_from(&class_of_it, class);
+    }
+    is_caught_kind(e.kind, class)
+}
+
+fn is_catch_all(class: &Obj) -> bool {
+    matches!(class, Obj::Entry(c)
+        if matches!(c.target, "builtins.Exception" | "builtins.BaseException"))
+}
+
+fn is_caught_kind(raised: ErrorKind, class: &Obj) -> bool {
+    if is_catch_all(class) {
         return true;
     }
     if let Obj::Entry(c) = class
@@ -1982,15 +2279,17 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
         )
     {
         return match c.name {
-            "LookupError" => matches!(e.kind, ErrorKind::KeyError | ErrorKind::IndexError),
+            "LookupError" => matches!(raised, ErrorKind::KeyError | ErrorKind::IndexError),
             _ => matches!(
-                e.kind,
+                raised,
                 ErrorKind::ZeroDivisionError | ErrorKind::OverflowError
             ),
         };
     }
     match exception_class(class) {
-        Some(kind) => e.kind.is_subclass_of(kind),
+        Some(kind) => raised.is_subclass_of(kind),
+        // (no error of SymPy's is of a class that Python code defines)
+        None if matches!(class, Obj::Run(p) if p.class().is_some()) => false,
         None => not_ported("except with this class"),
     }
 }

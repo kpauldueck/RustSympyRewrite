@@ -451,7 +451,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 crate::compare::sorted_default(&mut v);
                 Obj::tuple(exprs(v))
             } else if e.info().area {
-                not_ported(format!("_sorted_args of a {}", e.class_name()));
+                Obj::tuple(exprs(crate::compare::sorted_args(e)))
             } else {
                 Obj::tuple(exprs(e.args().to_vec()))
             })

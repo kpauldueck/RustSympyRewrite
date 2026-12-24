@@ -5,7 +5,7 @@
 
 use crate::construct::raw;
 use crate::containers;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, needs_set_order, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{self, lambda, piecewise::piecewise};
@@ -67,9 +67,13 @@ fn expr_elem(e: &Expr) -> Elem {
 /// `tuple(elem)[0][1]`.
 fn first_value(elem: &[(Expr, Expr)]) -> &Expr {
     match elem {
-        [(_, v)] => v,
+        [(_, v), more @ ..] => {
+            if !more.is_empty() {
+                needs_set_order("the first item of a Python set");
+            }
+            v
+        }
         [] => raise(ErrorKind::IndexError, "tuple index out of range"),
-        _ => not_ported("the first item of a Python set"),
     }
 }
 
@@ -261,12 +265,12 @@ impl DomainOps for Domains {
     fn contains(&self, d: &Expr, item: &[(Expr, Expr)]) -> bool {
         match d.cls() {
             C::SingleFiniteDomain => {
-                let [(sym, val)] = item else {
-                    match item {
-                        [] => raise(ErrorKind::IndexError, "tuple index out of range"),
-                        _ => not_ported("the first item of a Python set"),
-                    }
+                let [(sym, val), more @ ..] = item else {
+                    raise(ErrorKind::IndexError, "tuple index out of range")
                 };
+                if !more.is_empty() {
+                    needs_set_order("the first item of a Python set");
+                }
                 sym == d.arg(0) && sets::is_in(val, d.arg(1))
             }
             C::ProductFiniteDomain => rv::product_domain_contains(d, item),

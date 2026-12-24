@@ -16,7 +16,7 @@ pub(super) mod mpctx;
 pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
-mod pickle;
+pub(super) mod pickle;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
