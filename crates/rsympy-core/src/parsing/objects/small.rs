@@ -1801,6 +1801,9 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
         }
         "get_transversals" => {
             let [b, g] = a.bind(["base", "gens"], 2);
+            if b.as_ref().is_some_and(|b| !b.truthy()) {
+                return Obj::list(vec![]);
+            }
             let t = tc::get_transversals(&usizes(&required(b)), &ps(&required(g)));
             let one = |t: &crate::combinatorics::group::Transversal| {
                 dict(t.items().map(|(x, p)| (point_obj(x), points(p))).collect())

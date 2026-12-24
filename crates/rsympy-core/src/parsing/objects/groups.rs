@@ -627,7 +627,12 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         }
         "coset_unrank" => {
             let [r, af] = args.bind(["rank", "af"], 1);
-            match g.coset_unrank(&as_int(&required(r))) {
+            let r = match required(r) {
+                // (it is only divided)
+                Obj::Bool(b) => Int::from(i64::from(b)),
+                r => as_int(&r),
+            };
+            match g.coset_unrank(&r) {
                 None => Obj::None,
                 Some(q) if flag(af, false) => points(&q),
                 Some(q) => p_obj(&q),

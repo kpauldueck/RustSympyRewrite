@@ -569,7 +569,7 @@ pub(crate) fn distribution(p: &Expr, at: Option<&Expr>) -> Expr {
         C::BernoulliProcess => match at {
             None => {
                 crate::ctx::warn_deprecated();
-                bernoulli_distribution(p.arg(1), &s::one(), &s::zero())
+                raw(C::BernoulliDistribution, vec![p.arg(1).clone()])
             }
             Some(_) => bernoulli_distribution(p.arg(1), p.arg(2), p.arg(3)),
         },

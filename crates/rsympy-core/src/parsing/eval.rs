@@ -2408,6 +2408,10 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         {
             matobj::method(&m.0, &m.1, args.pos, args.kw)
         }
+        Obj::Method(m) if matches!(&m.0, Obj::Entry(e) if routes_gaps::evaluates(e, &m.1)) => {
+            let Obj::Entry(e) = &m.0 else { unreachable!() };
+            routes_gaps::evaluate(e, &m.1, args)
+        }
         _ if objects::involved(func) => objects::call(func, args),
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
             objects::call_method(&m.0, &m.1, args)

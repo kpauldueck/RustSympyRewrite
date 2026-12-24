@@ -251,7 +251,7 @@ fn equality_simplify(eq: &Expr, opts: &SimplifyOptions) -> Expr {
 
 /// `simplify_univariate(expr)`: `expr` in one symbol as the intervals it
 /// holds in, or `expr` itself.
-fn simplify_univariate(expr: &Expr) -> Expr {
+pub fn simplify_univariate(expr: &Expr) -> Expr {
     if !expr.is_a(Tag::BooleanFunction) {
         return expr.clone();
     }

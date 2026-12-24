@@ -621,6 +621,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Inst(i) = o
+        && name == "free_symbols"
+        && i.is(super::routes_cse::UNEVALUATED)
+    {
+        return Some(super::routes_cse::unevaluated_free_symbols(i));
+    }
+    if let Obj::Inst(i) = o
         && let Some(v) = logic::property(i, name).or_else(|| factors::property(i, name))
     {
         return Some(v);

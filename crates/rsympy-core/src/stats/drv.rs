@@ -415,6 +415,7 @@ impl DomainOps for Domains {
             C::ConditionalDiscreteDomain => {
                 crate::logic::boolalg::and(vec![rv::as_boolean(d.arg(0)), d.arg(1).clone()])
             }
+            _ if d.args().is_empty() => crate::numbers::s::true_(),
             // And(*[domain.as_boolean for ...]): of the bound methods
             _ => raise(
                 ErrorKind::SympifyError,
