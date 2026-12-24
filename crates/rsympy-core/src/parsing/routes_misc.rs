@@ -9,12 +9,10 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools;
-use crate::facts::Fact;
 use crate::generated::{ClassId as C, Tag};
 use crate::ops;
 use crate::printing::latex;
 use crate::sets;
-use crate::traversal::{Keys, PreorderTraversal, preorder_traversal};
 
 use super::dispatch;
 use super::eval::{self, Args, index, py_eq, sympify_expr, type_error};
@@ -217,7 +215,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.basic._atomic" => {
             let [e, recursive] = args.bind(["e", "recursive"], 1);
             match required(e) {
-                Obj::Expr(e) => set(atomic(&e, flag(recursive, false))),
+                Obj::Expr(e) => set(crate::derivative::atomic(&e, flag(recursive, false))),
                 _ => set(vec![]),
             }
         }
@@ -280,8 +278,12 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [x, a, b] = limits.as_slice() else {
                 raise(ErrorKind::ValueError, "not three values to unpack");
             };
-            inherited_dummy(&sympify_expr(x), &sympify_expr(a), &sympify_expr(b))
-                .map_or(Obj::None, expr)
+            crate::concrete_doit::dummy_with_inherited_properties(
+                &sympify_expr(x),
+                &sympify_expr(a),
+                &sympify_expr(b),
+            )
+            .map_or(Obj::None, expr)
         }
         "sympy.simplify.sqrtdenest._sqrt_numeric_denest" => {
             let [a, b, r, d2] = args.bind(["a", "b", "r", "d2"], 4);
@@ -302,30 +304,6 @@ fn routes_int(e: Expr) -> Result<Obj, Args> {
         vec![expr(e)],
         vec![],
     ))))
-}
-
-/// `_atomic(e, recursive=recursive)`.
-fn atomic(e: &Expr, recursive: bool) -> Vec<Expr> {
-    let free = e.free_symbols();
-    let mut seen: Vec<Expr> = Vec::new();
-    let mut atoms: Vec<Expr> = Vec::new();
-    let mut pot = preorder_traversal(e, Keys::None);
-    while let Some(p) = Iterator::next(&mut pot) {
-        if seen.contains(&p) {
-            PreorderTraversal::skip(&mut pot);
-            continue;
-        }
-        seen.push(p.clone());
-        if p.is_Symbol() && free.contains(&p) {
-            atoms.push(p);
-        } else if p.is_cls(C::Derivative) || p.is_a(Tag::Function) {
-            if !recursive {
-                PreorderTraversal::skip(&mut pot);
-            }
-            atoms.push(p);
-        }
-    }
-    atoms
 }
 
 /// `_nT(n, k)`: the partitions of `n` into `k` parts.
@@ -369,40 +347,6 @@ fn partitions_into(n: i64, k: i64) -> Int {
     // sum(p[1 - k:])
     let from = p.len().saturating_sub(k - 1);
     p[from..].iter().fold(Int::ONE, |a, b| &a + b)
-}
-
-/// `_dummy_with_inherited_properties_concrete((x, a, b))`.
-fn inherited_dummy(x: &Expr, a: &Expr, b: &Expr) -> Option<Expr> {
-    let consider = [
-        Fact::ExtendedNonnegative,
-        Fact::Nonnegative,
-        Fact::ExtendedNonpositive,
-        Fact::Nonpositive,
-        Fact::ExtendedPositive,
-        Fact::Positive,
-        Fact::ExtendedNegative,
-        Fact::Negative,
-        Fact::Integer,
-        Fact::Rational,
-        Fact::Finite,
-        Fact::Zero,
-        Fact::Real,
-        Fact::ExtendedReal,
-    ];
-    let known = x.assumptions_kb().items(false);
-    let (mut keep, mut add) = (vec![], vec![]);
-    for fact in consider {
-        if known.contains(&(fact, Some(true))) {
-            keep.push((fact, true));
-        } else if a.is(fact) == Some(true) && b.is(fact) == Some(true) {
-            add.push((fact, true));
-        }
-    }
-    if add.is_empty() {
-        return None;
-    }
-    keep.extend(add);
-    Some(crate::symbol::dummy(Some("d"), &keep))
 }
 
 /// `isinstance(e, _Inequality)`.

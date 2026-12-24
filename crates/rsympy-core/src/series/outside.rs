@@ -1,10 +1,7 @@
 //! Calls of the series code into parts of SymPy that other modules do not
 //! have yet, one function each, and small spellings of Python calls.
 
-use crate::basic::Pattern;
-use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::functions::Hints;
 use crate::numbers::s;
 
 /// `e.limit(x, x0, dir)`.
@@ -28,47 +25,6 @@ pub(crate) fn integrate(e: &Expr, limits: &[Expr]) -> Expr {
     limits
         .iter()
         .fold(e.clone(), |e, l| crate::polyhooks::integrate(&e, l))
-}
-
-/// `degree(f, x)`, for a polynomial whose leading coefficient cannot vanish:
-/// a single term, or a sum of different products of symbols.
-pub(crate) fn degree(f: &Expr, x: &Expr) -> Expr {
-    let unknown = || -> ! { not_ported("degree (sympy.polys)") };
-    if *f == s::zero() {
-        return s::negative_infinity();
-    }
-    if !f.free_symbols().contains(x) {
-        return s::zero();
-    }
-    if f.is_commutative() != Some(true) {
-        unknown();
-    }
-    let mut leading: (i64, Vec<Expr>) = (-1, vec![]);
-    for term in f.expand(true, &Hints::default()).add_args() {
-        let (c, power) = term.as_independent(&[Pattern::Expr(x.clone())], Some(false));
-        let (b, e) = power.as_base_exp();
-        let e = match e.as_int().and_then(|e| e.as_i64()) {
-            _ if power == s::one() => 0,
-            Some(e) if b == *x && e > 0 => e,
-            _ => unknown(),
-        };
-        if e > leading.0 {
-            leading = (e, vec![]);
-        }
-        if e == leading.0 {
-            leading.1.push(c);
-        }
-    }
-    let independent = |c: &Expr| {
-        c.mul_args().iter().all(|g| {
-            let (b, e) = g.as_base_exp();
-            g.is_Rational() || b.is_Symbol() && e.is_Integer() && e.p().is_positive()
-        })
-    };
-    if leading.1.len() > 1 && !leading.1.iter().all(independent) {
-        unknown();
-    }
-    Expr::integer(leading.0)
 }
 
 /// `powdenest(eq, force=True)`.

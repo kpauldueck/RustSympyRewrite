@@ -10,7 +10,7 @@ mod series;
 use crate::basic::{Pattern, atoms, has};
 use crate::compare::ordered;
 use crate::ctx;
-use crate::error::{ErrorKind, catch, raise, reraise};
+use crate::error::{ErrorKind, catch, catch_kind, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::minmax::{max, min};
 use crate::functions::{Head, Hints, call};
@@ -722,9 +722,20 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     if keys.iter().any(|r| !r.free_symbols().contains(sym)) {
         return None;
     }
+    let all_finite = and(vec![
+        ops::lt(&s::negative_infinity(), sym),
+        ops::lt(sym, &s::infinity()),
+    ]);
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
-        let mut rv = solve_inequality(&r, sym, false);
+        let solved = catch_kind(ErrorKind::NotImplementedError, || {
+            solve_inequality(&r, sym, false)
+        });
+        let mut rv = solved?;
+        if rv.is_a(Tag::Relational) && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
+        {
+            return None; // Unable to solve relational
+        }
         match rv.cls() {
             // this equality has been affirmed to have the form
             // Eq(sym, rhs) where rhs is sym-free; it represents
@@ -741,6 +752,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
                     Err(e) => reraise(e),
                 };
             }
+            C::And if rv == all_finite => rv = s::true_(),
             _ => {}
         }
         reps.insert(r, rv);
