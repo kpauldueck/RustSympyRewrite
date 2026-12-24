@@ -73,6 +73,23 @@ impl Order {
         }
     }
 
+    /// `self(m)`: the `IndexError` for a monomial that is too short for a
+    /// product order. ([`Order::cmp`] takes only what passes here.)
+    pub fn check(&self, m: &[i64]) {
+        match self {
+            Order::Inverse(o) => o.check(m),
+            Order::Product(v) => {
+                for (o, ix) in v {
+                    if ix.iter().any(|i| *i >= m.len()) {
+                        raise(Kind::IndexError, "tuple index out of range");
+                    }
+                    o.check(&ix.iter().map(|i| m[*i]).collect::<Vec<_>>());
+                }
+            }
+            Order::Lex | Order::Grlex | Order::Grevlex => {}
+        }
+    }
+
     /// `is_global`: whether 1 is the smallest monomial (`None`: a mixed
     /// product order).
     pub fn is_global(&self) -> Option<bool> {

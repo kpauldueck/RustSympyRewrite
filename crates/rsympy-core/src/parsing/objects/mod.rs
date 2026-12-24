@@ -98,6 +98,7 @@ pub(super) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
         || path == super::routes_monomials::MONOMIAL
+        || super::routes_sdm::known(path)
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
         || super::routes_integrals::known_object(path)
@@ -709,6 +710,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Obj::Inst(i) = o
         && let Some(t) = logic::text(i).or_else(|| crate::holonomic::text(i))
     {
+        return t;
+    }
+    if let Some(t) = super::routes_sdm::order_text(o, repr) {
         return t;
     }
     match o {
