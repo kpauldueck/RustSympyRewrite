@@ -66,6 +66,11 @@ fn parts(o: &Obj) -> Option<Anp> {
     })
 }
 
+/// An element of a field as the `ANP` that it is.
+pub(super) fn of_element(o: &Obj) -> Option<Obj> {
+    parts(o).map(Anp::obj)
+}
+
 /// `f._mod == g._mod`, where the integers of QQ may be of ZZ.
 fn same_modulus(m: &DMP, n: &DMP) -> bool {
     match m.dom.is_qq() && n.dom.is_qq() {
@@ -346,7 +351,7 @@ fn other_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 fn dict(d: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(std::cell::RefCell::new(d)))
+    Obj::Dict(Rc::new(std::cell::RefCell::new(d.into())))
 }
 
 fn dmp(p: DMP) -> Obj {

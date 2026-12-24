@@ -468,7 +468,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let v = variables(v);
             let s = match s {
                 Some(Obj::Dict(d)) => d.borrow().clone(),
-                _ => Vec::new(),
+                _ => Vec::new().into(),
             };
             let (x, y) = (required(x), required(y));
             let found = std::iter::once_with(move || matches(&x, &y, &s, &v)).flatten();
@@ -568,7 +568,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let names = ["x", "y", "s", "is_associative", "is_commutative"];
             let [x, y, s, associative, commutative] = args.bind(names, 2);
             let s: Vec<(Obj, Obj)> = match s {
-                Some(Obj::Dict(d)) => d.borrow().clone(),
+                Some(Obj::Dict(d)) => d.borrow().to_vec(),
                 _ => Vec::new(),
             };
             let term = |o: &Obj| match o {
@@ -631,11 +631,8 @@ pub(in crate::parsing) fn assoc(d: &Obj, key: Obj, val: Obj) -> Obj {
         not_ported("assoc of other than a dict");
     };
     let mut d = d.borrow().clone();
-    match d.iter_mut().find(|(k, _)| py_eq(k, &key)) {
-        Some(slot) => slot.1 = val,
-        None => d.push((key, val)),
-    }
-    dict(d)
+    d.put(key, val);
+    dict(d.to_vec())
 }
 
 /// `occur_check(var, x)`.

@@ -269,7 +269,7 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
                 "core",
                 "memoize.<locals>.memoized_rl",
                 vec![
-                    ("cache", Obj::Dict(Rc::new(RefCell::new(vec![])))),
+                    ("cache", Obj::Dict(Rc::new(RefCell::new(vec![].into())))),
                     ("rule", rule),
                 ],
             ),
@@ -483,7 +483,7 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
             let objective = objective
                 .unwrap_or_else(|| dispatch::object("sympy.strategies.core.identity", false));
             let captured = vec![
-                ("kwargs", Obj::Dict(Rc::new(RefCell::new(kwargs)))),
+                ("kwargs", Obj::Dict(Rc::new(RefCell::new(kwargs.into())))),
                 ("objective", objective),
                 ("tree", required(tree)),
             ];
@@ -757,12 +757,9 @@ fn log(file: &Obj, rule: &Obj, (label, before, out): (&str, &Obj, &str), after: 
         let f = dispatch::attribute(file, "write");
         eval::call(&f, vec![Obj::Str(text.into())], vec![]);
     };
-    let text = |o: &Obj| {
-        let str = dispatch::object("builtins.str", true);
-        match eval::call(&str, vec![o.clone()], vec![]) {
-            Obj::Str(s) => s.to_string(),
-            _ => unreachable!("str() gives a str"),
-        }
+    let text = |o: &Obj| match o {
+        Obj::Str(s) => s.to_string(),
+        o => super::objects::py_str(o, false),
     };
     write(format!(
         "Rule: {}\n",

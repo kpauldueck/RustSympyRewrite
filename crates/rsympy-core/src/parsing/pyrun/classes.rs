@@ -301,6 +301,24 @@ fn make_members(c: &Rc<PyClass>) {
     }
 }
 
+/// `str(c)` of a class whose metaclass is `type`.
+pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
+    // (FunctionClass.__repr__)
+    if printers::is_function_class(c) {
+        return Some(c.name.clone());
+    }
+    // (the classes that this port keeps as Python code know their module)
+    let of_module = c.outer.kind == super::ScopeKind::Module
+        && c.source.is_none()
+        && c.outer.own("__name__").is_none();
+    let plain = (c.bases.iter()).all(|b| match b {
+        Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
+        Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
+        _ => false,
+    });
+    (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+}
+
 /// The class object of a [`PyClass`].
 pub fn object(c: &Rc<PyClass>) -> Obj {
     Obj::Run(Rc::new(PyObj::Class(c.clone())))
@@ -769,6 +787,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             PyObj::Class(c) => match (name, find(c, name, None)) {
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
+                ("__mro__", _) => Obj::tuple(mro(c)),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(_))
                     if predicates::is_predicate(c)
@@ -829,9 +848,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
-                    None if name == "__doc__" && f.source.is_none() => {
-                        f.docstring().map_or(Obj::None, |s| Obj::str(&s))
-                    }
+                    None if name == "__doc__" => f.docstring().map_or(Obj::None, |s| Obj::str(&s)),
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))
                     }
@@ -936,10 +953,17 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        o if name == "COMPLEX_ALLOWED"
+            && crate::parsing::objects::module_name(o)
+                .is_some_and(|m| &*m == "sympy.utilities.codegen") =>
+        {
+            crate::utilities::codegen::routine::allow_complex(v.truthy());
+        }
         o if let Some(module) = crate::parsing::objects::module_name(o) => {
             not_ported(format!("setting {module}.{name}"));
         }
         o if crate::parsing::core::mpctx::set_attribute(o, name, &v) => {}
+        o if crate::parsing::core::stdlib::set_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             predicates::set_q_attribute(name, v);
         }
@@ -968,6 +992,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 type_name(o)
             ),
         ),
+        Obj::Matrix(m) => crate::parsing::matobj::give_attribute(m, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)
@@ -1301,19 +1326,22 @@ pub(super) fn mro_length(class: &Obj) -> usize {
     match class {
         Obj::Run(p) if p.class().is_some() => {
             let v = mro(p.class().expect("checked"));
-            let object = v
+            let is_object = |c: &&Obj| matches!(c, Obj::Entry(e) if e.target == "builtins.object");
+            let others: Vec<&Obj> = v
                 .iter()
-                .any(|c| matches!(c, Obj::Entry(e) if e.target == "builtins.object"));
-            if v.iter()
-                .any(|c| matches!(c, Obj::Entry(e) if e.target != "builtins.object"))
-            {
-                not_ported("the length of this mro");
+                .filter(|c| !is_object(c) && matches!(c, Obj::Entry(_)))
+                .collect();
+            let own = v.iter().filter(|c| matches!(c, Obj::Run(_))).count();
+            match others.as_slice() {
+                [] => own + 1,
+                [other] => own + mro_length(other),
+                _ => not_ported("the length of this mro"),
             }
-            v.len() + usize::from(!object)
         }
         Obj::Entry(e) if e.target == "builtins.object" => 1,
         Obj::Entry(e) if e.target == "builtins.bool" => 3,
         Obj::Entry(e) if plain_type(e.target) => 2,
+        Obj::Entry(e) if let Some(n) = crate::parsing::members::mro_length(e.target) => n,
         _ => not_ported("the length of this mro"),
     }
 }

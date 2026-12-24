@@ -21,7 +21,7 @@ pub(crate) mod glue;
 mod itertools;
 pub(crate) mod library;
 pub(super) mod matrices;
-mod methods;
+pub(in crate::parsing) mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
@@ -125,6 +125,12 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
 
 /// Writes to `sys.stdout`: the text of the open `capture`, or the terminal.
 pub(crate) fn print(text: &str) {
+    if !super::core::stdlib::write_out(text) {
+        print_out(text);
+    }
+}
+
+pub(in crate::parsing) fn print_out(text: &str) {
     if !crate::ctx::write_out(text) {
         print!("{text}");
     }
@@ -585,22 +591,6 @@ pub struct Function {
 }
 
 impl Function {
-    /// `f.__doc__`.
-    fn doc(&self) -> Obj {
-        let Body::Block(body) = &self.body else {
-            return Obj::None;
-        };
-        let first = body.first().filter(|s| ast::kind(s) == Kind::ExprStmt);
-        let value = first.map(|s| s.borrow().child("value"));
-        match value.as_ref().map(|v| v.borrow()) {
-            Some(v) if v.kind == Kind::Constant => match v.get("value") {
-                V::Const(ast::Const::Str(s)) => Obj::str(s),
-                _ => Obj::None,
-            },
-            _ => Obj::None,
-        }
-    }
-
     /// The values that a function made by [`function`] was given for its
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
@@ -632,7 +622,8 @@ impl Function {
             );
             self.set_attribute(
                 "__doc__",
-                of.attribute("__doc__").unwrap_or_else(|| of.doc()),
+                of.attribute("__doc__")
+                    .unwrap_or_else(|| of.docstring().map_or(Obj::None, |s| Obj::str(&s))),
             );
             for (name, value) in kept {
                 self.set_attribute(&name, value);
@@ -660,6 +651,9 @@ impl Function {
         }
         let value = first.child("value");
         let value = value.borrow();
+        if value.kind != Kind::Constant {
+            return None;
+        }
         let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
             return None;
         };
@@ -808,6 +802,56 @@ pub struct Scope {
     names_of_eval: Option<Rc<Namespace>>,
     /// Of a module: whether it did `from sympy import *`.
     star: Cell<bool>,
+}
+
+/// `globals()` of the code of a module.
+struct Globals(Rc<Scope>);
+
+impl super::ext::PyObject for Globals {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of globals()")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing globals()")
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        Some(matches!(item, Obj::Str(name) if self.0.own(name).is_some()))
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        let own = match idx {
+            Obj::Str(name) => self.0.own(name),
+            _ => None,
+        };
+        own.unwrap_or_else(|| raise(ErrorKind::KeyError, methods::text(idx, "repr")))
+    }
+
+    fn set_item(&self, idx: &Obj, value: &Obj) {
+        match idx {
+            Obj::Str(name) => self.0.set(name, value.clone()),
+            _ => not_ported("globals() with a key that is no string"),
+        }
+    }
+
+    fn delete_item(&self, idx: &Obj) {
+        if !matches!(idx, Obj::Str(name) if self.0.remove(name)) {
+            raise(ErrorKind::KeyError, methods::text(idx, "repr"));
+        }
+    }
 }
 
 impl Scope {
@@ -1295,7 +1339,7 @@ pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
 }
 
 /// The items of a `dict`, which several may hold.
-type SharedDict = Rc<RefCell<Vec<(Obj, Obj)>>>;
+type SharedDict = Rc<RefCell<crate::parsing::pydict::PyDict>>;
 
 thread_local! {
     /// The dicts in which code ran `from sympy import *`.
@@ -1530,6 +1574,15 @@ struct Code(Rc<Scope>);
 impl Names for Code {
     fn name(&mut self, id: &str) -> Obj {
         self.0.lookup(id)
+    }
+
+    fn globals(&mut self) -> Option<Obj> {
+        let mut scope = &self.0;
+        while let Some(outer) = &scope.outer {
+            scope = outer;
+        }
+        let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
+        known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
     }
 
     fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {
@@ -1849,10 +1902,14 @@ impl Code {
         let decorators = node.children("decorator_list");
         // (they are evaluated from the first, and called from the last)
         let decorators: Vec<Obj> = decorators.iter().map(|d| self.eval(d)).collect();
+        let name = node.get("name").str().expect("a name");
         for d in decorators.iter().rev() {
+            if self.0.kind == ScopeKind::Class {
+                multidispatch::found_in_body(self.0.set_here(name));
+            }
             v = eval::call(d, vec![v], vec![]);
         }
-        self.assign_name(node.get("name").str().expect("a name"), v);
+        self.assign_name(name, v);
     }
 
     fn assign_name(&mut self, name: &str, v: Obj) {
@@ -2043,14 +2100,14 @@ impl Code {
             if let Some(kind) = exception_class(&f) {
                 let args = call.children("args");
                 let args: Vec<Obj> = args.iter().map(|a| self.eval(a)).collect();
-                let message = match args.as_slice() {
-                    [Obj::Str(s)] => {
-                        RAISED_TEXT.set(Some(s.to_string()));
-                        s.to_string()
-                    }
-                    _ => String::new(),
-                };
-                raise(kind, message);
+                if let [Obj::Str(s)] = args.as_slice() {
+                    RAISED_TEXT.set(Some(s.to_string()));
+                    raise(kind, s.to_string());
+                }
+                match exception(&f, Args::new(args, vec![])) {
+                    Ok(Obj::Inst(i)) => raise_object(&i),
+                    _ => raise(kind, ""),
+                }
             }
         }
         match self.eval(e) {
@@ -2164,6 +2221,14 @@ impl Code {
 
     /// `with manager as target:` by the manager's own methods.
     fn with_object(&mut self, manager: &Obj, target: Option<&N>, rest: &[N], body: &[N]) -> Flow {
+        if super::stringio::StringIO::of(manager).is_some() {
+            if let Some(target) = target {
+                self.assign(target, manager.clone());
+            }
+            let flow = catch(|| self.with(rest, body));
+            dispatch::method(manager, "close", vec![], vec![]);
+            return flow.unwrap_or_else(|e| reraise(e));
+        }
         if !matches!(manager, Obj::Inst(_)) {
             not_ported("this with statement");
         }
@@ -2267,6 +2332,8 @@ fn exception_class(o: &Obj) -> Option<ErrorKind> {
 thread_local! {
     /// The object that Python code raised last, with the error made of it.
     static RAISED: RefCell<Option<(SympyError, Rc<Instance>)>> = const { RefCell::new(None) };
+    /// The objects that were raised.
+    static RAISED_ONCE: RefCell<Vec<std::rc::Weak<Instance>>> = const { RefCell::new(Vec::new()) };
     /// The names of the exception classes that Python code defined.
     static OWN_ERRORS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
@@ -2288,11 +2355,70 @@ fn error_object(e: &SympyError) -> Rc<Instance> {
             ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
             kind => format!("builtins.{}", kind.python_name()),
         };
-        Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![])
+        let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+        note_raised(&object);
+        object
     })
 }
 
+/// Whether Python code raised this object, or caught it.
+pub(super) fn was_raised(i: &Rc<Instance>) -> bool {
+    RAISED_ONCE.with_borrow(|r| r.iter().any(|o| o.ptr_eq(&Rc::downgrade(i))))
+}
+
+fn note_raised(i: &Rc<Instance>) {
+    RAISED_ONCE.with_borrow_mut(|r| {
+        r.retain(|o| o.strong_count() > 0);
+        r.push(Rc::downgrade(i));
+    });
+}
+
+/// `ValueError(*args)` and the like, for Python's own classes.
+pub(in crate::parsing) fn exception(class: &Obj, args: Args) -> Result<Obj, Args> {
+    match class {
+        Obj::Entry(e)
+            if e.target.starts_with("builtins.")
+                && (is_catch_all(class) || exception_class(class).is_some())
+                && args.kw.is_empty() =>
+        {
+            let made = Instance::new(e.target, Obj::tuple(args.pos), vec![]);
+            Ok(Obj::Inst(made))
+        }
+        _ => Err(args),
+    }
+}
+
+/// `issubclass(a, b)` where `a` is the class of one of Python's own
+/// exceptions; `None` for classes that are not known here.
+pub(in crate::parsing) fn exception_subclass(a: &Obj, b: &Obj) -> Option<bool> {
+    let (Obj::Entry(a), Obj::Entry(b)) = (a, b) else {
+        return None;
+    };
+    let kind = exception_class(&Obj::Entry(a))?;
+    if !a.target.starts_with("builtins.") {
+        return None;
+    }
+    match b.target {
+        "builtins.object" => Some(true),
+        "builtins.Warning" => Some(warns::is_warning(a.name)),
+        "builtins.LookupError" | "builtins.ArithmeticError" => {
+            Some(is_caught_kind(kind, &Obj::Entry(b)))
+        }
+        _ => (exception_class(&Obj::Entry(b)).is_some() || is_catch_all(&Obj::Entry(b)))
+            .then(|| is_caught_kind(kind, &Obj::Entry(b))),
+    }
+}
+
+/// Whether it is an exception of a class of Python's own whose arguments are
+/// known: a `KeyError` that rsympy raised has only its text.
+pub(crate) fn is_exception_object(i: &Instance) -> bool {
+    let name = i.path().strip_prefix("builtins.");
+    let kind = name.and_then(ErrorKind::from_python_name);
+    kind.is_some_and(|kind| kind != ErrorKind::KeyError || i.find(EXACT).is_none())
+}
+
 fn raise_object(i: &Rc<Instance>) -> ! {
+    note_raised(i);
     let message = match i.args().first() {
         Some(Obj::Str(s)) => s.to_string(),
         _ => String::new(),

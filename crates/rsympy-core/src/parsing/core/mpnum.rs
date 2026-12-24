@@ -48,6 +48,11 @@ pub(crate) fn read(class: &str, args: Vec<Obj>) -> Obj {
     Obj::Inst(Instance::new(class, base, vec![]))
 }
 
+/// Whether it is one of these.
+pub(crate) fn is_number(i: &Instance) -> bool {
+    WRITTEN.iter().any(|(_, p)| i.is(p))
+}
+
 /// The text of such an object.
 pub(crate) fn text(i: &Instance) -> Option<String> {
     let path = i.path();

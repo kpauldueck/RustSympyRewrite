@@ -321,7 +321,10 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 ("unit", Obj::str(&drawer.unit)),
                 ("default_curving_amount", int(drawer.default_curving_amount)),
                 ("default_curving_step", int(drawer.default_curving_step)),
-                ("arrow_formatters", Obj::Dict(Rc::new(RefCell::new(vec![])))),
+                (
+                    "arrow_formatters",
+                    Obj::Dict(Rc::new(RefCell::new(vec![].into()))),
+                ),
                 ("default_arrow_formatter", Obj::None),
             ];
             Obj::Inst(Instance::new(DRAWER, Obj::None, attributes))

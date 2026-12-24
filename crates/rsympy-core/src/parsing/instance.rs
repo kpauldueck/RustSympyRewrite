@@ -422,6 +422,7 @@ pub fn reset() {
     super::modules::reset();
     pyrun::class_nodes::reset();
     pyrun::reset();
+    super::printers::reset();
     super::core::sieve::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
@@ -728,6 +729,9 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
         Obj::Inst(i) if let Some(m) = super::matobj::shown(i) => write(out, &m),
+        Obj::Inst(i) if let Some(name) = super::core::plain::domain_text(i) => {
+            out.push_str(name);
+        }
         Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
             out.push_str("mpmatrix_(");
             write(out, &i.base());

@@ -1825,7 +1825,7 @@ fn lists_obj(v: Vec<Vec<Expr>>) -> Obj {
 }
 
 fn dict_obj(v: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(v)))
+    Obj::Dict(Rc::new(RefCell::new(v.into())))
 }
 
 /// A dict with string keys, without those that are missing.

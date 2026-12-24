@@ -287,6 +287,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.utilities.exceptions.sympy_deprecation_warning" => {
             let mut needed = |name: &str| match args.take(name) {
+                Some(v) if name == "deprecated_since_version" && !matches!(v, Obj::Str(_)) => {
+                    type_error(format!("'{name}' should be a string, got {v:?}"))
+                }
                 Some(v) => text(&v),
                 None => type_error(format!(
                     "sympy_deprecation_warning() missing 1 required keyword-only argument: '{name}'"

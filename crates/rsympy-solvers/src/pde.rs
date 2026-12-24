@@ -814,7 +814,7 @@ fn list_arg(o: Option<Obj>) -> Vec<Expr> {
 }
 
 fn dict_obj(items: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(std::cell::RefCell::new(items)))
+    Obj::Dict(Rc::new(std::cell::RefCell::new(items.into())))
 }
 
 fn hints_obj(h: Hints) -> Obj {

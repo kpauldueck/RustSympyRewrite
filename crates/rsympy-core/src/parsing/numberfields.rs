@@ -271,7 +271,7 @@ fn poly(p: &Poly) -> Obj {
 }
 
 fn dict(v: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(v)))
+    Obj::Dict(Rc::new(RefCell::new(v.into())))
 }
 
 fn exponents(v: Exponents) -> Obj {

@@ -23,7 +23,7 @@ use crate::polys::options::{self, FLAGS, Keywords, Options, excludes, option_err
 const MODULE: &str = "sympy.polys.polyoptions.";
 const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
-type Pairs = Rc<RefCell<Vec<(Obj, Obj)>>>;
+type Pairs = Rc<RefCell<crate::parsing::pydict::PyDict>>;
 
 pub(super) fn known(path: &str) -> bool {
     path == OPTIONS
@@ -387,7 +387,7 @@ fn pairs(o: &Obj) -> Option<Pairs> {
             Obj::Dict(d) => Some(d),
             _ => None,
         },
-        Obj::Options(x) => Some(Rc::new(RefCell::new(instance::option_items(x)))),
+        Obj::Options(x) => Some(Rc::new(RefCell::new(instance::option_items(x).into()))),
         _ => None,
     }
 }

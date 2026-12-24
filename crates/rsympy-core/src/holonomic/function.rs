@@ -48,7 +48,7 @@ pub(super) fn list_of(o: &Obj) -> Vec<Obj> {
 
 fn pairs_of(o: &Obj) -> Vec<(Obj, Obj)> {
     match o {
-        Obj::Dict(d) => d.borrow().clone(),
+        Obj::Dict(d) => d.borrow().to_vec(),
         // (`for i in None`, `y1[i]` of a list, ...)
         _ => raise(ErrorKind::TypeError, "initial conditions that are no dict"),
     }
