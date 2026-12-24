@@ -432,6 +432,23 @@ pub(crate) fn py_int_str(i: &Int) -> String {
     s
 }
 
+/// `s.a0` of a FourierSeries with nothing else in it, which the printers
+/// print alone.
+fn fourier_constant(e: &Expr) -> Option<Expr> {
+    use crate::series::{fourier, sequences};
+    let (a0, an, bn) = fourier::coefficients(e);
+    let is_zero = |q: &Expr| {
+        if !q.is_cls(C::SeqFormula) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'formula'", q.class_name()),
+            );
+        }
+        sequences::generator(q).is_cls(C::Zero)
+    };
+    (is_zero(an) && is_zero(bn)).then(|| a0.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::str::sstr;
@@ -461,21 +478,4 @@ mod tests {
         }
     }
     use rsympy_num::Int;
-}
-
-/// `s.a0` of a FourierSeries with nothing else in it, which the printers
-/// print alone.
-fn fourier_constant(e: &Expr) -> Option<Expr> {
-    use crate::series::{fourier, sequences};
-    let (a0, an, bn) = fourier::coefficients(e);
-    let is_zero = |q: &Expr| {
-        if !q.is_cls(C::SeqFormula) {
-            raise(
-                ErrorKind::AttributeError,
-                format!("'{}' object has no attribute 'formula'", q.class_name()),
-            );
-        }
-        sequences::generator(q).is_cls(C::Zero)
-    };
-    (is_zero(an) && is_zero(bn)).then(|| a0.clone())
 }

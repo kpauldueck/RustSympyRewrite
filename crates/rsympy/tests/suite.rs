@@ -332,7 +332,9 @@ fn printer(v: &Json) -> Option<Obj> {
     let text = v[1].as_str().expect("text");
     // (an object of a class that the test derives)
     let derived = target.starts_with("test.") && text.contains("'_settings': {");
-    if !target.starts_with("sympy.printing.") && !derived {
+    let known = target.starts_with("sympy.printing.")
+        || target.starts_with("sympy.physics.vector.printing.") && target.ends_with("Printer");
+    if !known && !derived {
         return None;
     }
     let settings = attribute(text, "_settings")?;

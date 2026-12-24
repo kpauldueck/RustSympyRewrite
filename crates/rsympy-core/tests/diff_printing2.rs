@@ -12,17 +12,19 @@ use route::{to_obj, to_value};
 use rsympy_core::parsing::pyrun::function;
 use rsympy_core::parsing::{Obj, dispatch, namespace, parse_expr_with};
 
+fn pair(x: &Value) -> (&str, &str) {
+    if let Value::Tuple(p) = x
+        && let [Value::Str(a), Value::Str(b)] = &p[..]
+    {
+        return (a, b);
+    }
+    panic!("a pair of strings expected")
+}
+
 /// The pairs of strings of a list.
 fn pairs(v: &Value) -> Vec<(&str, &str)> {
     let Value::List(v) = v else {
         panic!("a list expected");
-    };
-    let pair = |x| match x {
-        &Value::Tuple(ref p) => match &p[..] {
-            [Value::Str(a), Value::Str(b)] => (a.as_str(), b.as_str()),
-            _ => panic!("two strings expected"),
-        },
-        _ => panic!("a pair expected"),
     };
     v.iter().map(pair).collect()
 }
