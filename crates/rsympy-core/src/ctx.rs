@@ -165,8 +165,11 @@ pub fn reset() {
     rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
+    set_mp_prec(None);
     seterr(false);
     crate::assume::clear_shared_nodes();
+    crate::diffgeom::coords::reset();
+    crate::basic::clear_subs_cache();
     crate::compare::clear_sort_keys();
     crate::functions::complexes::clear_parts();
     crate::functions::application::clear_eval_memo();

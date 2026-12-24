@@ -26,6 +26,7 @@ use super::eval::{
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_array;
 use super::routes_gaps;
 use super::routes_hooks;
 
@@ -62,6 +63,7 @@ pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
 pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
         || routes::METHODS.contains(&name)
+        || routes_array::METHODS.contains(&name)
         || routes::AREAS.iter().any(|a| a.0.contains(&name))
         || super::routes_special::METHODS.contains(&name)
 }
@@ -111,6 +113,15 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     {
         return Obj::Bool(*v);
     }
+    // (`obj._name = obj.name = system._name + ...`)
+    if name == "name" && e.class_name() == "BaseScalar" {
+        return Obj::str(&e.to_string());
+    }
+    if name == "_imp_"
+        && let Some(i) = e.undef_data().and_then(|u| u.imp)
+    {
+        return i.get();
+    }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
         return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
@@ -147,7 +158,13 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if let Some(v) = routes_gaps::attribute(e, name) {
         return v;
     }
-    let known = is_plain(e) || e.is_a(Tag::SeqBase) || e.is_a(Tag::Set) || e.is_cls(C::Tuple);
+    // (what an array has of its own was asked for before)
+    let known = is_plain(e)
+        || e.is_a(Tag::SeqBase)
+        || e.is_a(Tag::Set)
+        || e.is_cls(C::Tuple)
+        || crate::tensor::is_array(e)
+        || e.is_cls(C::ArrayComprehension);
     if !known && !e.is_a(Tag::GeometryEntity) && !(e.is_cls(C::Indexed) && name == "subs") {
         // What Basic gives the classes of an area that have none of their own
         // (areas::attribute has looked).

@@ -9,8 +9,6 @@ use super::{
 };
 use crate::add::add as new_add;
 use crate::construct;
-use crate::discrete::Number;
-use crate::discrete::convolutions::{Options, convolution};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
@@ -114,17 +112,16 @@ pub(super) fn eval_terms(e: &Expr, n: &Expr) -> Expr {
     };
     match e.cls() {
         C::FormalPowerSeriesProduct => {
-            let from_zero = |series: &Expr| -> Vec<Number> {
+            let from_zero = |series: &Expr| -> Vec<Expr> {
                 let (k, f) = variable_and_formula(parts(series).0);
                 let seq = formula(&f, &k, s::zero(), s::infinity());
-                let items = sequences::slice(&seq, None, Some(n), None);
-                items.into_iter().map(Number::Expr).collect()
+                sequences::slice(&seq, None, Some(n), None)
             };
             let (a, b) = (from_zero(first), from_zero(gfps(e)));
-            let coefficients = convolution(&a, &b, &Options::default());
+            let coefficients = crate::parsing::routes_discrete::plain_convolution(a, b);
             let terms = (0..last)
                 .zip(&coefficients)
-                .map(|(i, c)| ops::mul(&c.to_expr(), &power(i)));
+                .map(|(i, c)| ops::mul(c, &power(i)));
             new_add(terms.collect())
         }
         C::FormalPowerSeriesCompose => composition(&bell_coeff_seq(first), gfps(e)),

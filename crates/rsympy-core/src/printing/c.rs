@@ -2,11 +2,71 @@
 //! C99, C11) and C++ (C++98, C++11, C++17).
 
 use super::Obj;
-use super::codeprinter::{CodePrinter, KnownFunction, Target, holds, is_valued, need_default};
+use super::codegen_nodes::has_assignment;
+use super::codeprinter::{
+    CodePrinter, KnownFunction, Target, float_of, holds, is_valued, need_default,
+};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::ClassId;
 use crate::numbers::s;
 use crate::ops;
+
+/// `C99CodePrinter._prec_funcs`: functions with versions with 'f' and 'l'
+/// suffixes.
+const PREC_FUNCS: &[&str] = &[
+    "fabs",
+    "fmod",
+    "remainder",
+    "remquo",
+    "fma",
+    "fmax",
+    "fmin",
+    "fdim",
+    "nan",
+    "exp",
+    "exp2",
+    "expm1",
+    "log",
+    "log10",
+    "log2",
+    "log1p",
+    "pow",
+    "sqrt",
+    "cbrt",
+    "hypot",
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "sinh",
+    "cosh",
+    "tanh",
+    "asinh",
+    "acosh",
+    "atanh",
+    "erf",
+    "erfc",
+    "tgamma",
+    "lgamma",
+    "ceil",
+    "floor",
+    "trunc",
+    "round",
+    "nearbyint",
+    "rint",
+    "frexp",
+    "ldexp",
+    "modf",
+    "scalbn",
+    "ilogb",
+    "logb",
+    "nextafter",
+    "copysign",
+];
 
 /// `settings['math_macros']`.
 pub(super) fn macros_of(o: &Obj) -> Vec<(Expr, String)> {
@@ -23,16 +83,17 @@ pub(super) fn macros_of(o: &Obj) -> Vec<(Expr, String)> {
 
 /// `get_math_macros()`: a dictionary with math-related macros from
 /// math.h/cmath.
-///
-/// Those of `log2` and `Sqrt` (`sympy.codegen.cfunctions`) are left out
-/// with these functions.
 pub(super) fn math_macros() -> Vec<(Expr, String)> {
     let n = |i: i64| Expr::integer(i);
     let log = |i: i64| crate::functions::log(&n(i));
     let sqrt = |x: &Expr| crate::power::pow(x, &Expr::rational(1, 2));
     let (one, pi) = (s::one(), s::pi());
+    // log2(E), Sqrt(x)
+    let log2 = crate::construct::raw(ClassId::Log2, vec![s::exp1()]);
+    let c_sqrt = |x: &Expr| crate::construct::raw(ClassId::SqrtFunction, vec![x.clone()]);
     [
         (s::exp1(), "M_E"),
+        (log2, "M_LOG2E"),
         (ops::div(&one, &log(2)), "M_LOG2E"),
         (log(2), "M_LN2"),
         (log(10), "M_LN10"),
@@ -42,8 +103,11 @@ pub(super) fn math_macros() -> Vec<(Expr, String)> {
         (ops::div(&one, &pi), "M_1_PI"),
         (ops::div(&n(2), &pi), "M_2_PI"),
         (ops::div(&n(2), &sqrt(&pi)), "M_2_SQRTPI"),
+        (ops::div(&n(2), &c_sqrt(&pi)), "M_2_SQRTPI"),
         (sqrt(&n(2)), "M_SQRT2"),
+        (c_sqrt(&n(2)), "M_SQRT2"),
         (ops::div(&one, &sqrt(&n(2))), "M_SQRT1_2"),
+        (ops::div(&one, &c_sqrt(&n(2))), "M_SQRT1_2"),
     ]
     .into_iter()
     .map(|(e, name)| (e, name.to_string()))
@@ -103,6 +167,9 @@ pub(super) fn ite_as_piecewise(e: &Expr) -> Expr {
 impl CodePrinter {
     /// The methods of the C and C++ printers.
     pub(super) fn c_method(&self, class: &str, name: &str, e: &Expr) -> String {
+        if name == "_print_math_func" {
+            self.require_math();
+        }
         // _as_macro_if_defined
         if matches!(
             name,
@@ -116,7 +183,10 @@ impl CodePrinter {
             (_, "_print_Pow") => self.print_c_Pow(e),
             (_, "_print_NumberSymbol") => self.print_NumberSymbol(e),
             (_, "_print_Mod") => self.print_c_Mod(e),
-            (_, "_print_Rational") => format!("{}.0/{}.0", e.p(), e.q()),
+            (_, "_print_Rational") => {
+                let suffix = self.real_suffix("type_literal_suffixes");
+                format!("{}.0{suffix}/{}.0{suffix}", e.p(), e.q())
+            }
             (_, "_print_Indexed") => {
                 let index = flat_index(e);
                 let base = self.print(e.arg(0).arg(0));
@@ -148,6 +218,7 @@ impl CodePrinter {
                 None => self.print_math_func(e, true, None),
             },
             ("_CXXCodePrinterBase", "_print_Max" | "_print_Min") => {
+                self.require("headers", "algorithm");
                 let first = self.print(e.arg(0));
                 if e.args().len() == 1 {
                     return first;
@@ -156,10 +227,11 @@ impl CodePrinter {
                 let rest = self.print(&e.func(e.args()[1..].to_vec()));
                 format!("{}{name}({first}, {rest})", self.info.ns)
             }
-            (_, "_print_Tuple") => format!("{{{}}}", self.comma(e.args())),
             (_, "_print_Float") => self.print_c_Float(e),
-            (_, "_print_BooleanTrue") => "true".to_string(),
-            (_, "_print_BooleanFalse") => "false".to_string(),
+            (_, "_print_BooleanTrue" | "_print_BooleanFalse") => {
+                self.require("headers", "stdbool.h");
+                (name == "_print_BooleanTrue").to_string()
+            }
             (_, "_print_math_func") => self.print_math_func(e, false, None),
             ("CXX17CodePrinter", _) => match self.math_macro(e) {
                 Some(m) => m,
@@ -169,10 +241,27 @@ impl CodePrinter {
         }
     }
 
+    /// What `requires` registers for `_print_math_func`.
+    fn require_math(&self) {
+        self.require("headers", "math.h");
+        self.require("libraries", "m");
+    }
+
+    /// `C89CodePrinter._declare_number_const`: a `Declaration` of a const
+    /// `Variable`.
+    pub(super) fn declare_c_const(&self, name: &Expr, value: &Expr) -> String {
+        use crate::codegen::ast;
+        let t = self.type_alias(&ast::real());
+        let dig = ast::decimal_dig(&t).as_int().and_then(|i| i.as_i64());
+        let value = float_of(value, dig.expect("digits"));
+        let (t, name) = (self.print(&t), self.print(name));
+        self.statement(format!("const {t} {name} = {}", self.print(&value)))
+    }
+
     /// The name of the macro for `e`.
     fn math_macro(&self, e: &Expr) -> Option<String> {
         let m = self.math_macros.iter().find(|(k, _)| k == e)?;
-        Some(m.1.clone())
+        Some(format!("{}{}", m.1, self.macro_suffix()))
     }
 
     /// `C89CodePrinter._print_Pow`.
@@ -181,14 +270,16 @@ impl CodePrinter {
             return self.method("Function", e);
         }
         let (base, exp, ns) = (e.arg(0), e.arg(1), self.info.ns);
+        let suffix = self.real_suffix("type_func_suffixes");
         if is_valued(exp, -1, 1) {
-            format!("1.0/{}", self.paren(base, e))
+            let one = self.print_c_Float(&crate::numbers::float_from_f64(1.0));
+            format!("{one}/{}", self.paren(base, e))
         } else if is_valued(exp, 1, 2) {
-            format!("{ns}sqrt({})", self.print(base))
+            format!("{ns}sqrt{suffix}({})", self.print(base))
         } else if *exp == Expr::rational(1, 3) && self.info.standard != "C89" {
-            format!("{ns}cbrt({})", self.print(base))
+            format!("{ns}cbrt{suffix}({})", self.print(base))
         } else {
-            format!("{ns}pow({}, {})", self.print(base), self.print(exp))
+            format!("{ns}pow{suffix}({}, {})", self.print(base), self.print(exp))
         }
     }
 
@@ -230,7 +321,10 @@ impl CodePrinter {
 
     /// `C89CodePrinter._print_Float`.
     fn print_c_Float(&self, e: &Expr) -> String {
-        let mut num = crate::evalf::evalf(e, 17).to_string();
+        let dig = crate::codegen::ast::decimal_dig(&self.c_real());
+        let dig = dig.as_int().and_then(|i| i.as_i64()).expect("digits");
+        let suffix = self.real_suffix("type_literal_suffixes");
+        let mut num = crate::evalf::evalf(e, dig).to_string();
         if !num.contains(['e', '.']) {
             num.push_str(".0");
         }
@@ -240,7 +334,7 @@ impl CodePrinter {
         };
         let mantissa = mantissa.trim_end_matches('0');
         let zero = if mantissa.ends_with('.') { "0" } else { "" };
-        format!("{mantissa}{zero}{exp}")
+        format!("{mantissa}{zero}{exp}{suffix}")
     }
 
     /// `C89CodePrinter._print_Max` and `_print_Min`.
@@ -263,6 +357,7 @@ impl CodePrinter {
 
     /// `C99CodePrinter._print_math_func(expr, nest, known)`.
     fn print_math_func(&self, e: &Expr, nest: bool, known: Option<&str>) -> String {
+        self.require_math();
         let name = match known {
             Some(name) => name.to_string(),
             None => {
@@ -280,12 +375,16 @@ impl CodePrinter {
             }
         };
         let ns = self.info.ns;
+        let suffix = match PREC_FUNCS.contains(&&*format!("{ns}{name}")) {
+            true => self.real_suffix("type_func_suffixes"),
+            false => String::new(),
+        };
         let args = if nest {
             let args = e.args();
             let mut text = self.print(&args[0]);
             if let [_, middle @ .., last] = args {
                 for x in middle {
-                    text += &format!(", {ns}{name}({}", self.print(x));
+                    text += &format!(", {ns}{name}{suffix}({}", self.print(x));
                 }
                 text += &format!(", {}", self.print(&e.func(vec![last.clone()])));
                 text += &")".repeat(middle.len());
@@ -294,12 +393,16 @@ impl CodePrinter {
         } else {
             self.comma(e.args())
         };
-        format!("{ns}{name}({args})")
+        format!("{ns}{name}{suffix}({args})")
     }
 
     /// The `_print_Piecewise` of C, JavaScript and GLSL.
     pub(super) fn print_c_piecewise(&self, e: &Expr, target: Target<'_>) -> String {
         need_default(e);
+        let target = match has_assignment(e) {
+            true => Target::Statements,
+            false => target,
+        };
         let pieces = e.args();
         let (last, rest) = pieces.split_last().expect("a Piecewise has pieces");
         if let Target::Expression = target {

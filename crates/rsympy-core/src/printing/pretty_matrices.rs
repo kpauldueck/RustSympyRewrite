@@ -22,7 +22,12 @@ impl PrettyPrinter {
             _ => m.tolist(),
         };
         let cells = |r: &Vec<Expr>| r.iter().map(|e| self.print(e)).collect();
-        let d = self.grid(&rows.iter().map(cells).collect::<Vec<_>>());
+        self.cells(&rows.iter().map(cells).collect::<Vec<_>>(), left, right)
+    }
+
+    /// A matrix of these cells.
+    fn cells(&self, rows: &[Vec<Pict>], left: &str, right: &str) -> Pict {
+        let d = self.grid(rows);
         let middle = d.height() / 2;
         d.base(middle).brackets(self.sym, left, right, false)
     }

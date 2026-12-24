@@ -150,7 +150,7 @@ pub fn double_coset_can_rep(
             .iter()
             .map(|t| low(&t.2))
             .min()
-            .unwrap_or_else(|| index_error());
+            .unwrap_or_else(|| value_error("min() arg is an empty sequence"));
         let dx: Option<Vec<Af>> = (!dsgs.is_empty()).then(|| {
             let t = Transversal::new(size, &dsgs, p_i);
             t.items().map(|(_, p)| pm::invert(p)).collect()
@@ -329,6 +329,15 @@ pub fn symmetric_group_sgs(n: usize, antisym: bool) -> (Vec<usize>, Vec<P>) {
     ((0..n - 1).collect(), gens)
 }
 
+/// `riemann_bsgs`.
+pub fn riemann_bsgs() -> (Vec<usize>, Vec<P>) {
+    let gens = [[1, 0, 2, 3, 5, 4], [0, 1, 3, 2, 5, 4], [2, 3, 0, 1, 4, 5]];
+    (
+        vec![0, 2],
+        gens.iter().map(|g| Rc::new(g.to_vec())).collect(),
+    )
+}
+
 /// `_is_minimal_bsgs(base, gens)`.
 pub fn is_minimal_bsgs(base: &[usize], gens: &[P]) -> bool {
     let size = gens.first().unwrap_or_else(|| index_error()).len();
@@ -448,6 +457,19 @@ fn counted(v: &[Counted]) -> Vec<Tensors> {
 
 /// `canonicalize(g, dummies, msym, *v)`; `None` for 0.
 pub fn canonicalize(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Option<Af> {
+    canonicalize_bases(g, dummies, v, false)
+}
+
+/// `canonicalize(g, dummies, msym, *v)`, where the bases in `v` may be SymPy
+/// `Tuple`s (as those of a `TensorSymmetry` are). `_is_minimal_bsgs` compares
+/// a base with a list, which a `Tuple` never equals, so another BSGS is
+/// worked out in any case.
+pub fn canonicalize_bases(
+    g: &[usize],
+    dummies: &Dummies,
+    v: &[Counted],
+    tuples: bool,
+) -> Option<Af> {
     let (dums, msym) = match dummies {
         Dummies::One(d, s) => (vec![d.clone()], vec![*s]),
         Dummies::Many(d, s) => (d.clone(), s.clone()),
@@ -460,7 +482,7 @@ pub fn canonicalize(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Option<Af>
     }
     let mut v1 = v.to_vec();
     for t in &mut v1 {
-        if !is_minimal_bsgs(&t.0, &t.1) {
+        if tuples || !is_minimal_bsgs(&t.0, &t.1) {
             match get_minimal_bsgs(&t.1) {
                 Some((b, g)) => (t.0, t.1) = (b, g),
                 None => return canonicalize_naive(g, dummies, v),
@@ -563,14 +585,22 @@ pub fn canonicalize(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Option<Af>
 pub fn canonicalize_naive(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Option<Af> {
     let (size, _, sgens) = gens_products(&counted(v));
     let dgens = match dummies {
-        Dummies::One(d, s) => dummy_sgs(d, *s, size - 2),
-        // dummy_sgs(dummies, sym, size - 2) comes first, with the lists
-        Dummies::Many(..) => {
-            raise(
-                ErrorKind::TypeError,
-                "list indices must be integers or slices, not list",
-            );
+        Dummies::One(d, s) => {
+            let gens = dummy_sgs(d, *s, size - 2);
+            if s.is_none() {
+                raise(
+                    ErrorKind::TypeError,
+                    "object of type 'NoneType' has no len()",
+                );
+            }
+            gens
         }
+        // `dummy_sgs` is first called with the lists themselves
+        Dummies::Many(d, _) if !d.is_empty() => raise(
+            ErrorKind::TypeError,
+            "list indices must be integers or slices, not list",
+        ),
+        Dummies::Many(..) => vec![],
     };
     let s = Group::new(sgens);
     let d = Group::new(dgens.into_iter().map(Rc::new).collect());

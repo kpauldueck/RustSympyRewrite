@@ -2042,14 +2042,6 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
-    // TensorProduct
-    PrintInfo {
-        repr_print: "emptyPrinter",
-        latex_print: "_print_TensorProduct",
-        latex_exp: false,
-        precedence: Precedence::Default,
-        traditional: Some(50),
-    },
     // AssumptionsWrapper
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -3154,6 +3146,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // Factorization
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // LofLU
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -3242,6 +3242,62 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // Quaternion
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Quaternion",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ImmutableDenseNDimArray
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_NDimArray",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ImmutableSparseNDimArray
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_NDimArray",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayComprehension
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayComprehensionMap
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayDerivative
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Derivative",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorProduct",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(50),
+    },
     // ArraySymbol
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -3306,7 +3362,7 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
-    // ArrayElementwiseApplyFunc
+    // ArrayContraction
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
@@ -3314,7 +3370,7 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
-    // ArrayContraction
+    // ArrayElementwiseApplyFunc
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
@@ -3330,10 +3386,834 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
-    // ArrayDerivative
+    // CategoryClass
     PrintInfo {
         repr_print: "emptyPrinter",
-        latex_print: "_print_Derivative",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CategoryObject
+    PrintInfo {
+        repr_print: "_print_Symbol",
+        latex_print: "_print_Object",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // NamedMorphism
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_NamedMorphism",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IdentityMorphism
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_IdentityMorphism",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CompositeMorphism
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_CompositeMorphism",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Category
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Category",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Diagram
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Diagram",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Expm1
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Log1p
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Exp2
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Log2
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Fma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Log10
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // SqrtFunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // CbrtFunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Hypot
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // IsNan
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IsInf
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Logaddexp
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Logaddexp2
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Maximum
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Minimum
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Cosm1
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Powm1
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Token
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BreakToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ContinueToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // NoneToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Assignment
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AddAugmentedAssignment
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SubAugmentedAssignment
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MulAugmentedAssignment
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DivAugmentedAssignment
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ModAugmentedAssignment
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CodeBlock
+    PrintInfo {
+        repr_print: "CodeBlock._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ForLoop
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // StringToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "String._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // QuotedString
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "String._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Comment
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "String._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // NodeToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TypeToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IntBaseType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SizedIntType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SignedIntType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // UnsignedIntType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FloatBaseType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FloatType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ComplexBaseType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ComplexType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Attribute
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Variable
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Pointer
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Element
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Declaration
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // While
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Scope
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // StreamToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PrintToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FunctionPrototype
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FunctionDefinition
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Return
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FunctionCall
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Raise
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RuntimeErrorToken
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CodegenList
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Tuple",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CommaOperator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Label
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CGoto
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PreDecrement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PostDecrement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PreIncrement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PostIncrement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CStruct
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CUnion
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // UsingAlias
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Program
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // UseRename
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // UseModule
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Module
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Subroutine
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SubroutineCall
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Do
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayConstructor
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ImpliedDoLoop
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Extent
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // GoTo
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FortranReturn
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FFunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // F95Function
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Isign
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Dsign
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Cmplx
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FKind
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FMerge
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FortranLiteral
+    PrintInfo {
+        repr_print: "_print_Float",
+        latex_print: "_print_Float",
+        latex_exp: false,
+        precedence: Precedence::Float,
+        traditional: None,
+    },
+    // LiteralSp
+    PrintInfo {
+        repr_print: "_print_Float",
+        latex_print: "_print_Float",
+        latex_exp: false,
+        precedence: Precedence::Float,
+        traditional: None,
+    },
+    // LiteralDp
+    PrintInfo {
+        repr_print: "_print_Float",
+        latex_print: "_print_Float",
+        latex_exp: false,
+        precedence: Precedence::Float,
+        traditional: None,
+    },
+    // FSum
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FProduct
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PyList
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Tuple",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // NumExprEvaluate
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatrixSolve
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Value(50),
+        traditional: None,
+    },
+    // Amin
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Amax
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,
@@ -3390,6 +4270,118 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Manifold
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Manifold",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Patch
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Patch",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CoordSystem
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_CoordSystem",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CoordinateSymbol
+    PrintInfo {
+        repr_print: "_print_CoordinateSymbol",
+        latex_print: "_print_Symbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiffgeomPoint
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BaseScalarField
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_BaseScalarField",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BaseVectorField
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_BaseVectorField",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiffgeomCommutator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Differential
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Differential",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiffgeomTensorProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorProduct",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(50),
+    },
+    // WedgeProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_WedgeProduct",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // LieDerivative
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BaseCovarDerivativeOp
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CovarDerivativeOp
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_CovarDerivativeOp",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,
@@ -6518,6 +7510,110 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorIndexType
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorIndex
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorIndex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensorIndex
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorIndex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorSymmetry
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensorHead
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensorHead
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Tensor
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Tensor",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensor
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Tensor",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // TensMul
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensMul",
+        latex_exp: false,
+        precedence: Precedence::Value(50),
+        traditional: None,
+    },
+    // TensAdd
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensAdd",
+        latex_exp: false,
+        precedence: Precedence::Value(40),
+        traditional: None,
+    },
+    // TensorElement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorElement",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // WildTensExpr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PartialDerivative
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_PartialDerivative",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,

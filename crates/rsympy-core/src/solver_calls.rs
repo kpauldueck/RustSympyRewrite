@@ -46,6 +46,13 @@ pub(crate) fn solve_dicts(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr
     dispatch::iterate(&found).iter().map(pairs).collect()
 }
 
+/// `solve(eqs, [*symbols], dict=True)`.
+pub(crate) fn solve_list_dicts(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<(Expr, Expr)>> {
+    let args = vec![list(eqs), list(symbols)];
+    let found = call("sympy.solvers.solvers.solve", args, &[("dict", true)]);
+    dispatch::iterate(&found).iter().map(pairs).collect()
+}
+
 /// `solve(eqs, dict=True, exclude=(x,))`.
 pub(crate) fn solve_dicts_without(eqs: &[Expr], x: &Expr) -> Vec<Vec<(Expr, Expr)>> {
     let found = dispatch::call(

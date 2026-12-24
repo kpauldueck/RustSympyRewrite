@@ -14,8 +14,10 @@
 //! the printers share: the Python objects they accept ([`Obj`]) and
 //! `Printer._as_ordered_terms`.
 
+mod arrays;
 mod c;
 mod code_matrices;
+mod codegen_nodes;
 pub mod codeprinter;
 pub mod conventions;
 pub mod dot;
@@ -27,6 +29,8 @@ mod latex_special;
 mod loops;
 mod mathematica;
 pub mod mathml;
+mod mathml_objects;
+pub(crate) use mathml_objects::{OBJECTS as MATHML_OBJECTS, PRINTER as PRINTER_OBJECTS};
 mod matrices;
 mod modules;
 mod others;
@@ -119,7 +123,10 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         | Py::Order(_)
         | Py::Elem(_)
         | Py::Dmp(_)
-        | Py::Kind(_) => Obj::Other(o.clone()),
+        | Py::Kind(_)
+        | Py::Array(_) => Obj::Other(o.clone()),
+        Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
+        Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
         o => match others::as_builtin(o) {
             Some(o) => obj_from_py(&o),
             None => Obj::Other(o.clone()),

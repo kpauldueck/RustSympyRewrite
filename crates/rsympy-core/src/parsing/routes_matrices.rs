@@ -237,6 +237,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             mex::try_construct(cls, exprs(&args))
                 .unwrap_or_else(|| not_ported(format!("the class {target}")))
         }
+        "Factorization" => {
+            args.no_more_keywords();
+            crate::construct::raw(C::Factorization, exprs(&args))
+        }
         "MatrixPermute" => {
             let [mat, perm, axis] = args.bind(["mat", "perm", "axis"], 2);
             let axis = axis.unwrap_or(Obj::Int(0.into()));
@@ -482,7 +486,7 @@ fn size(e: Expr) -> Obj {
 }
 
 /// `(e.rows, e.cols)`.
-fn dims(e: &Expr) -> (Obj, Obj) {
+pub(crate) fn dims(e: &Expr) -> (Obj, Obj) {
     let (r, c) = mex::shape(e);
     let (a, b) = mex::int_shape(e);
     let dim = |e: Expr, int: bool| match e.as_int() {
@@ -579,6 +583,9 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "is_ZeroMatrix") if matrix => Some(Obj::Bool(mex::is_zero_matrix(e))),
         (_, "is_Matrix" | "is_MatrixExpr") => Some(Obj::Bool(matrix)),
         (_, "is_commutative") => Some(fuzzy(e.is_commutative())),
+        (c, "arg") if mex::named::is_factorization(c) => arg(0),
+        (c, "predicates") => mex::named::factor_predicate(c)
+            .and_then(|p| tuple(vec![expr(crate::assumptions::predicate(p))])),
         (C::DotProduct, "is_scalar") => Some(Obj::Bool(true)),
         (_, "is_scalar") if matrix => Some(Obj::Bool(false)),
         (C::MatrixSymbol, "name") => Some(Obj::str(&mex::name(e))),
@@ -594,6 +601,7 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             | C::DiagonalOf,
             "arg",
         )
+        | (C::DFT | C::IDFT, "n")
         | (C::MatPow | C::MatInverse | C::HadamardPower, "base")
         | (C::MatrixElement, "parent" | "symbol")
         | (C::MatrixSlice, "parent") => arg(0),

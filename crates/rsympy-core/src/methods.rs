@@ -31,6 +31,13 @@ impl Expr {
                 "" => true,
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                "NDimArray" => {
+                    crate::tensor::array::NDimArray::of_expr(self).is_some_and(|a| !a.is_empty())
+                }
+                "ArrayComprehension" => {
+                    let n = crate::tensor::array::comprehension::len(self);
+                    n != rsympy_num::Int::ZERO
+                }
                 "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
                 // Point.__len__
                 "Point" => !self.args().is_empty(),
@@ -950,8 +957,12 @@ impl Expr {
             return self.is_extended_negative() == Some(true);
         }
         match self.cls() {
-            C::Add | C::MatAdd => crate::add::could_extract_minus_sign(self),
-            C::Mul | C::MatMul => crate::mul::could_extract_minus_sign(self),
+            C::Add | C::MatAdd | C::VectorAdd | C::DyadicAdd => {
+                crate::add::could_extract_minus_sign(self)
+            }
+            C::Mul | C::MatMul | C::VectorMul | C::DyadicMul => {
+                crate::mul::could_extract_minus_sign(self)
+            }
             _ => false,
         }
     }
