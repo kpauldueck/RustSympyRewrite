@@ -86,6 +86,14 @@ impl Anp {
         }
     }
 
+    /// The modulus to compute with: its integers are rational numbers.
+    fn divisor(&self) -> DMP {
+        match self.modulus.dom.is_qq() {
+            true => DMP::new(rationals(&self.modulus.rep), &Dom::QQ, 0),
+            false => self.modulus.clone(),
+        }
+    }
+
     fn per(&self, rep: DMP) -> Anp {
         Anp {
             rep,
@@ -115,7 +123,8 @@ impl Anp {
 
     fn exquo(&self, g: &Obj) -> Anp {
         let (f, g) = self.unify(g);
-        f.per(f.rep.mul(&g.rep.invert(&f.modulus)).rem(&f.modulus))
+        let m = f.divisor();
+        f.per(f.rep.mul(&g.rep.invert(&m)).rem(&m))
     }
 
     fn zero(&self) -> Anp {
@@ -123,7 +132,7 @@ impl Anp {
     }
 
     fn pow(&self, n: i64) -> Anp {
-        let m = &self.modulus;
+        let m = &self.divisor();
         let f = if n < 0 {
             self.rep.invert(m)
         } else {
@@ -350,6 +359,14 @@ fn coefficient(k: &Dom, o: &Obj, convert: bool) -> El {
     }
 }
 
+/// A coefficient of a modulus over `k`; integers stay what they are.
+fn of_modulus(k: &Dom, o: &Obj) -> El {
+    match o {
+        Obj::Int(n) if k.is_qq() => El::Int(n.clone()),
+        o => coefficient(k, o, false),
+    }
+}
+
 /// The `rep` or `mod` that `ANP.__new__` takes.
 fn dense(k: &Dom, o: &Obj, convert: bool) -> DMP {
     match o {
@@ -369,7 +386,10 @@ fn dense(k: &Dom, o: &Obj, convert: bool) -> DMP {
             let v = l
                 .borrow()
                 .iter()
-                .map(|c| coefficient(k, c, convert))
+                .map(|c| match convert {
+                    true => coefficient(k, c, true),
+                    false => of_modulus(k, c),
+                })
                 .collect();
             DMP::new(rsympy_poly::densebasic::dup_strip(v), k, 0)
         }
@@ -438,7 +458,7 @@ fn anp_method(a: &Anp, name: &str, pos: &[Obj]) -> Option<Obj> {
         ("sub", [g]) => unified(g, DMP::sub),
         ("mul", [g]) => {
             let (f, g) = a.unify(g);
-            f.per(f.rep.mul(&g.rep).rem(&f.modulus)).obj()
+            f.per(f.rep.mul(&g.rep).rem(&f.divisor())).obj()
         }
         ("exquo" | "quo", [g]) => a.exquo(g).obj(),
         ("div", [g]) => Obj::tuple(vec![a.exquo(g).obj(), a.zero().obj()]),
