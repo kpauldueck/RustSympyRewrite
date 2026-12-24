@@ -37,6 +37,21 @@ fn order_str(o: &Order) -> String {
     }
 }
 
+/// `_print_DiagramGrid` of the string and LaTeX printers, which are the same.
+fn latex_grid(rows: &[Vec<Option<Expr>>]) -> String {
+    let columns = "c".repeat(rows.first().map_or(0, Vec::len));
+    let row = |r: &Vec<Option<Expr>>| {
+        let cell = |c: &Option<Expr>| c.as_ref().map(super::latex::latex).unwrap_or_default();
+        let cells: Vec<String> = r.iter().map(|c| cell(c) + " ").collect();
+        cells.join("& ")
+    };
+    let rows: Vec<String> = rows.iter().map(row).collect();
+    format!(
+        "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
+        rows.join("\\\\\n")
+    )
+}
+
 #[allow(non_snake_case)]
 impl StrPrinter {
     /// `_print_GroebnerBasis`.
@@ -226,22 +241,7 @@ impl StrPrinter {
             }
             Obj::Array(a) => a.borrow().text(&|o| self.print_obj(&super::obj_from_py(o))),
             // _print_DiagramGrid
-            Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
-                let columns = "c".repeat(rows.first().map_or(0, Vec::len));
-                let row = |r: &Vec<Option<Expr>>| {
-                    let cell = |c: &Option<Expr>| c.as_ref().map(super::latex::latex);
-                    let cells: Vec<String> = r
-                        .iter()
-                        .map(|c| cell(c).unwrap_or_default() + " ")
-                        .collect();
-                    cells.join("& ")
-                };
-                let rows: Vec<String> = rows.iter().map(row).collect();
-                format!(
-                    "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
-                    rows.join("\\\\\n")
-                )
-            }
+            Obj::Inst(i) if let Some(rows) = grids::cells(i) => latex_grid(&rows),
             Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
                 self.print_obj(&obj_from_py(&m))
             }
@@ -424,6 +424,8 @@ impl LatexPrinter {
                 format!(r"{domain}\left[{}\right]", gens.join(", "))
             }
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
+            // _print_DiagramGrid
+            Obj::Inst(i) if let Some(rows) = grids::cells(i) => latex_grid(&rows),
             Obj::Inst(i) if let Some(m) = protocol::matrix_of(i) => {
                 self.print_obj(&obj_from_py(&m))
             }

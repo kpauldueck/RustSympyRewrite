@@ -270,8 +270,16 @@ fn is_called(class: &str, name: &str) -> bool {
         REPR => false,
         // (LaTeX and pretty: for a MatrixSymbol, which asks for it)
         STR | STR_REPR | LATEX | PRETTY => name != "_print_Symbol",
+        // (only _print_Zero with the setting 'sympy_integers' calls the first,
+        // and _print_Pow looks for the second)
+        _ if is_c(class) => !matches!(name, "_print_Integer" | "_print_Float"),
         _ => true,
     }
+}
+
+/// Whether the class is a printer of C or C++.
+fn is_c(class: &str) -> bool {
+    class.starts_with("sympy.printing.c.") || class.starts_with("sympy.printing.cxx.")
 }
 
 /// The names that the class (and those in Python before the printer class)
@@ -283,6 +291,7 @@ fn check_class(class: &str, c: &Rc<PyClass>) {
         for (name, _) in p.class().expect("a class").attributes() {
             let name = name.as_str();
             let known = FREE.contains(&name)
+                || name == "_ns" && is_c(class)
                 || name.starts_with("_print_")
                     && !(CALLED.contains(&name) && is_called(class, name))
                 || member(class, name).is_none() && !is_code(class);
@@ -299,7 +308,6 @@ fn check_class(class: &str, c: &Rc<PyClass>) {
                         | "printmethod"
                         | "_kf"
                         | "_kc"
-                        | "_ns"
                 );
             if !known && !attribute {
                 not_ported(format!("a printer class with its own {name}"));
@@ -1061,6 +1069,11 @@ impl Custom {
             .then(|| self.call("emptyPrinter", vec![py_from_obj(o)], level, running))
     }
 
+    /// The attribute `name` of the class the user derived from the printer.
+    pub(crate) fn attribute(&self, name: &str) -> Option<Obj> {
+        classes::own_attribute(self.0.python.as_ref()?, name)
+    }
+
     /// The class's own method `name`, called on `o`.
     pub(crate) fn own(
         &self,
@@ -1130,8 +1143,10 @@ pub(crate) fn text(
         {
             format!("{}({})", c.name, comma())
         }
-        None if is_str && !c.is_basic() => match classes::builtin("str", o) {
-            Some(Obj::Str(s)) => s.to_string(),
+        // `emptyPrinter`
+        None if (is_str || p.class == LATEX) && !c.is_basic() => match classes::builtin("str", o) {
+            Some(Obj::Str(s)) if is_str => s.to_string(),
+            Some(Obj::Str(s)) => crate::printing::latex::monospace(&s),
             _ => unreachable!("str() gives a string"),
         },
         m => not_ported(format!(

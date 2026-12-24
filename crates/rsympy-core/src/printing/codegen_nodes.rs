@@ -250,6 +250,21 @@ impl CodePrinter {
         })
     }
 
+    /// `RCodePrinter._print_For`.
+    pub(super) fn print_r_for(&self, e: &Expr) -> String {
+        let target = self.print(get(e, "target"));
+        let iterable = get(e, "iterable");
+        if !iterable.is_cls(C::Range) {
+            only_range();
+        }
+        let [start, stop, step] = iterable.args() else {
+            not_ported("a Range of other arguments")
+        };
+        let body = self.print(get(e, "body"));
+        let stop = ops::sub(stop, &Expr::integer(1));
+        format!("for({target} in seq(from={start}, to={stop}, by={step}){{\n{body}\n}}")
+    }
+
     // ----- C and C++ -----
 
     /// The methods of the C and C++ printers for the syntax tree.
@@ -369,7 +384,7 @@ impl CodePrinter {
             "_print_Raise" => format!("throw {}", first(e)),
             "_print_RuntimeError_" => {
                 self.require("headers", "stdexcept");
-                format!("{}runtime_error({})", self.info.ns, first(e))
+                format!("{}runtime_error({})", self.namespace(), first(e))
             }
             _ => return None,
         })
@@ -482,6 +497,9 @@ impl CodePrinter {
                 let (expr, counter) = (print("expr"), print("counter"));
                 let (first, last) = (print("first"), print("last"));
                 format!("({expr}, {counter} = {first}, {last}{})", step())
+            }
+            "_print_ArrayElement" => {
+                format!("{}({})", self.print(e.arg(0)), self.comma(e.arg(1).args()))
             }
             "_print_For" => {
                 let target = print("target");
@@ -824,8 +842,9 @@ impl CodePrinter {
                 format!("{f}('{}', truediv=True)", first(e))
             }
             ("NumExprPrinter", "_print_Return") => format!("return {}", self.evaluated(e.arg(0))),
-            ("NumExprPrinter", "_print_Assignment") => {
-                self.print_assignment(e.arg(0), &evaluate(e.arg(1)))
+            ("NumExprPrinter", "_print_Assignment") => self.print_assignment(e.arg(0), e.arg(1)),
+            ("ArrayPrinter", "_print_Assignment") => {
+                self.print_array_assignment(e.arg(0), e.arg(1))
             }
             ("NumExprPrinter", "_print_CodeBlock") => raise(
                 ErrorKind::TypeError,
@@ -894,7 +913,7 @@ fn declaration(var: &Expr) -> Expr {
 }
 
 /// `NumExprEvaluate(e)`, unless it is one.
-fn evaluate(e: &Expr) -> Expr {
+pub(super) fn evaluate(e: &Expr) -> Expr {
     match e.is_cls(C::NumExprEvaluate) {
         true => e.clone(),
         false => ast::token(C::NumExprEvaluate, vec![e.clone()]),

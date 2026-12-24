@@ -15,7 +15,7 @@
 //! `Printer._as_ordered_terms`.
 
 mod arrays;
-mod c;
+pub(crate) mod c;
 pub mod code_lists;
 mod code_matrices;
 mod codegen_nodes;
