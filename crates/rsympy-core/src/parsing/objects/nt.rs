@@ -1948,20 +1948,53 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
         }
         terms.push(number(&t));
     }
+    expr(reduce(terms, period))
+}
+
+fn reduce(mut terms: Vec<Expr>, mut period: Vec<Expr>) -> Expr {
+    let last = |terms: &[Expr]| convergents(terms).pop().unwrap_or_else(s::zero);
     if period.is_empty() {
-        let v = convergents(&terms).pop().unwrap_or_else(s::zero);
-        if v.is_Add() {
-            not_ported("continued_fraction_reduce with symbols");
+        return without_minus(last(&terms));
+    }
+    if let Some(e) = reduce_integers(&terms, &period) {
+        return e;
+    }
+    let y = crate::symbol::dummy(Some("y"), &[]);
+    period.push(y.clone());
+    let value = reduce(period, vec![]);
+    let mut solns = crate::polyhooks::solve(&ops::sub(&value, &y), &y);
+    // (`list.sort` puts each solution before the first one that it is less
+    // than; there are two at most)
+    match &solns[..] {
+        [] => raise(ErrorKind::IndexError, "list index out of range"),
+        [_] => {}
+        [a, b] => {
+            if crate::assumptions::truth(&ops::lt(b, a)) {
+                solns.swap(0, 1);
+            }
         }
-        return expr(v);
+        _ => not_ported("a period with more than two solutions"),
+    }
+    let pure = solns.pop().expect("a solution");
+    let x = crate::symbol::dummy(Some("x"), &[]);
+    terms.push(x.clone());
+    let v = last(&terms).subs(&x, &pure);
+    without_minus(crate::radsimp::radsimp(&v, true, 4))
+}
+
+/// The usual fraction (integers, all positive except possibly the first),
+/// whose value is a quadratic irrational: without `solve`.
+fn reduce_integers(terms: &[Expr], period: &[Expr]) -> Option<Expr> {
+    // (others need the forms that `solve` and `radsimp` give)
+    let positive = |t: &Expr| t.as_int().is_some_and(Int::is_positive);
+    if !terms.iter().skip(1).chain(period).all(positive) {
+        return None;
     }
     // the matrix [[p1, p2], [q1, q2]] of (p1*x + p2)/(q1*x + q2)
     let matrix = |terms: &[Expr]| {
         let mut m = [Int::ONE, Int::ZERO, Int::ZERO, Int::ONE];
         for t in terms {
-            let Some(a) = t.as_int() else {
-                not_ported("a periodic continued fraction with other than integers")
-            };
+            let a = t.as_int()?;
             m = [
                 &(a * &m[0]) + &m[1],
                 m[0].clone(),
@@ -1969,22 +2002,19 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
                 m[2].clone(),
             ];
         }
-        m
+        Some(m)
     };
     // the period's value y = (a*y + b)/(c*y + d)
-    let [a, b, c, d] = matrix(&period);
-    if !c.is_positive() {
-        not_ported("a period with numbers that are not positive");
-    }
+    let [a, b, c, d] = matrix(period)?;
     // c*y**2 + (d - a)*y - b = 0; the larger root is (h + sqrt(n))/(2*c)
     let h = &a - &d;
     let n = &(&h * &h) + &(&(&b * &c) * 4);
     let two_c = &c * 2;
-    if !n.is_positive() || root_of_square(&n).1 {
-        not_ported("a period whose value is rational");
+    if !c.is_positive() || !n.is_positive() || root_of_square(&n).1 {
+        return None;
     }
     // (e*y + f)/(g*y + j) with y = (h + r)/w, r**2 = n
-    let [e, f, g, j] = matrix(&terms);
+    let [e, f, g, j] = matrix(terms)?;
     let (top, bottom) = (&(&e * &h) + &(&f * &two_c), &(&g * &h) + &(&j * &two_c));
     // (top + e*r)/(bottom + g*r) = (top + e*r)*(bottom - g*r)/(bottom^2 - g^2*n)
     let mut den = &(&bottom * &bottom) - &(&(&g * &g) * &n);
@@ -1993,12 +2023,24 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
     if den.is_negative() {
         (den, u, v) = (-den, -u, -v);
     }
-    surd(u, v, n, den, g.is_zero())
+    Some(surd(u, v, n, den, g.is_zero()))
+}
+
+/// A sum through `factor_terms`, but -(a + b) as -a - b.
+fn without_minus(rv: Expr) -> Expr {
+    if !rv.is_Add() {
+        return rv;
+    }
+    let rv = exprtools::factor_terms(&rv, false, false, false, true);
+    if rv.is_Mul() && rv.arg(0).as_int().is_some_and(|i| *i == -1) {
+        return crate::mul::mul(rv.args().to_vec());
+    }
+    rv
 }
 
 /// `(u + v*sqrt(n))/den` as `radsimp` and `factor_terms` leave it; `pure` if
 /// it is a number and the sum that `solve` gave.
-fn surd(u: Int, v: Int, n: Int, den: Int, pure: bool) -> Obj {
+fn surd(u: Int, v: Int, n: Int, den: Int, pure: bool) -> Expr {
     let root = crate::power::pow(&Expr::integer(n), &Expr::rational(1, 2));
     // v*sqrt(n) = c*sqrt(m)
     let (c, root) = match root.args() {
@@ -2021,12 +2063,5 @@ fn surd(u: Int, v: Int, n: Int, den: Int, pure: bool) -> Obj {
     } else {
         mul_with(vec![Expr::rational(Int::ONE, den), sum], false)
     };
-    if !rv.is_Add() {
-        return expr(rv);
-    }
-    let rv = exprtools::factor_terms(&rv, false, false, false, true);
-    if rv.is_Mul() && rv.arg(0).as_int().is_some_and(|i| *i == -1) {
-        return expr(crate::mul::mul(rv.args().to_vec()));
-    }
-    expr(rv)
+    without_minus(rv)
 }

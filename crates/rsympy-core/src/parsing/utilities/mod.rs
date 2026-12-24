@@ -321,9 +321,7 @@ fn ordered_into(out: &mut Vec<Obj>, seq: Vec<Obj>, keys: &Obj, default: bool, wa
         if !default {
             value_error("if default=False then keys must be provided");
         }
-        let seq = Obj::list(seq);
-        out.extend(items(&super::routes_core::ordered(&seq, warn)));
-        return;
+        return super::routes_core::ordered_into(out, seq, warn);
     }
     let (f, keys) = match keys {
         Obj::List(_) | Obj::Tuple(_) => {

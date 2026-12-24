@@ -1902,6 +1902,8 @@ fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
             let mut out: Vec<(Obj, Obj)> = Vec::new();
             for d in &args.pos {
                 let Obj::Dict(d) = d else {
+                    // (a TypeError for what is not iterable)
+                    items(d);
                     not_ported("dict_merge of other than dicts");
                 };
                 for (k, v) in d.borrow().iter() {

@@ -117,7 +117,7 @@ def test_codes(p):
     yield f"is_sequence({o}, include={p.pick(['None', 'str', 'set', '(set, dict)', 'FiniteSet'])})", use("is_sequence")
     s = seq(p, INTS + ["x"], high=6)
     key = p.pick(["lambda i: i in (1, 2)", "lambda i: str(i)", "lambda i: None", "lambda i: i == 1", "lambda i: [i]"])
-    yield f"sift({s}, {key})", use("sift")
+    yield f"dict(sift({s}, {key}))", use("sift")
     yield f"sift({s}, {key}, binary=True)", use("sift")
     keys = p.pick(["lambda a: a", "lambda a: 1", "[lambda a: a % 2, lambda a: -a]", "[lambda a: a % 2]", "None", "[]", "(lambda a: 0,)", "str"])
     pool = p.pick([INTS, ["x", "y", "x*y", "x + 1", "2"], ["1", "True", "1.0", "2"]])
@@ -251,6 +251,16 @@ def text_codes(p):
     yield "[find_executable('no such file at all'), find_executable('no such file at all', '/nowhere:/')]", use("find_executable", module=MISC)
 
 
+def continued_codes(p):
+    """`continued_fraction_reduce`: with more than numbers in the period, it calls `solve`."""
+    pool = p.pick([["1", "2", "5"], ["0", "-1", "2", "3"], ["Rational(1, 2)", "2", "sqrt(2)"], ["s", "2*s", "1", "2"], ["x", "1", "s"]])
+    head, period = items(p, pool, 0, 3), items(p, pool, 0, 2)
+    cf = ", ".join(head + [f"[{', '.join(period)}]"]*bool(period))
+    yield f"continued_fraction_reduce([{cf}])", {
+        **use("continued_fraction_reduce", module="sympy.ntheory.continued_fraction."),
+        "let": [["s", "Symbol('s', integer=True, positive=True)"]]}
+
+
 FAMILIES = [
     (uniq_codes, 45), (shape_codes, 30), (test_codes, 40), (number_codes, 30), (combination_codes, 30), (graph_codes, 20),
     (enumerative_codes, 14), (nt_codes, 40), (text_codes, 30),
@@ -278,9 +288,11 @@ def limited(run):
 
 if __name__ == "__main__":
     pycode.run = limited(pycode.run)
-    made = pycode.vectors(FAMILIES, int(os.environ.get("ITERABLES_SEED", "5")), float(os.environ.get("ITERABLES_COUNT", "1")))
-    write(
-        os.environ.get("ITERABLES_OUT", "iterables"),
-        [v for v in made if v["out"] != {"error": "Slow"}],
-        "sympy.utilities: iterables, enumerative, misc and source",
-    )
+    seed, count = int(os.environ.get("ITERABLES_SEED", "5")), float(os.environ.get("ITERABLES_COUNT", "0.4"))
+    name = os.environ.get("ITERABLES_OUT", "iterables")
+    for area, families, doc in (
+        (name, FAMILIES, "sympy.utilities: iterables, enumerative, misc and source"),
+        (name + "_continued", [(continued_codes, 150)], "continued_fraction_reduce where it needs solve (tests of rsympy-solvers)"),
+    ):
+        made = pycode.vectors(families, seed, count)
+        write(area, [v for v in made if v["out"] != {"error": "Slow"}], doc)

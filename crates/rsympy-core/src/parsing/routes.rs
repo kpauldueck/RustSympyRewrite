@@ -991,16 +991,15 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let warn = flag(warn, false);
             let default = flag(default, true);
-            if given(keys.clone()).is_some() || !default {
+            if given(keys.clone()).is_some() || !default || warn {
                 let keys = keys.unwrap_or(Obj::None);
                 return Ok(super::utilities::ordered_with(seq, keys, default, warn));
             }
-            if warn
-                || dispatch::iterate(&seq)
-                    .iter()
-                    .any(|o| o.as_expr().is_none())
+            if dispatch::iterate(&seq)
+                .iter()
+                .any(|o| o.as_expr().is_none())
             {
-                return Ok(super::routes_core::ordered(&seq, warn));
+                return Ok(super::routes_core::ordered(&seq));
             }
             let items = match &seq {
                 Obj::List(l) => l.borrow().clone(),

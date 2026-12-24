@@ -266,6 +266,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         ("dict", [o]) => {
             let mut pairs = match o {
                 Obj::Dict(d) => d.borrow().clone(),
+                Obj::Inst(i) if i.is("collections.defaultdict") => {
+                    i.base().as_dict().borrow().clone()
+                }
                 Obj::List(_) | Obj::Tuple(_) | Obj::Iter(_) => items(o)
                     .map(|p| match <[Obj; 2]>::try_from(dispatch::iterate(&p)) {
                         Ok([k, v]) => (k, v),

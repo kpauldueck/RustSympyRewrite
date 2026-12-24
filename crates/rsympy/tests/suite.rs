@@ -260,6 +260,14 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
+                // the view of a dict as an argument: a list of its items (a
+                // test that compares one with a set would show as wrong)
+                text if ["Keys_(", "Values_(", "ItemsView_("]
+                    .iter()
+                    .any(|p| text.starts_with(p)) =>
+                {
+                    testing::parse_object(text)
+                }
                 text if instance::is_instance(text) => testing::parse_object(text),
                 _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
             }),
