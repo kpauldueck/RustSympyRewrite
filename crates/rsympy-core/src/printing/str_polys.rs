@@ -219,6 +219,7 @@ impl StrPrinter {
             }
             o if let Some(f) = routes_agca::as_dmf(o) => crate::polys::agca::modules::dmf_str(f),
             o if modules::is_ours(o) => P(o.clone()).text(false),
+            o if let Some(e) = others::as_integral(o) => self.print(&e),
             // _print_Cycle
             o => match cycle_text(o) {
                 Some(t) => t.replace(',', ""),
@@ -432,6 +433,7 @@ impl LatexPrinter {
                     .collect();
                 format!(r"\left( {}\right)", items.join(r", \  "))
             }
+            o if let Some(e) = others::as_integral(o) => self.print(&e),
             // _print_Basic
             Obj::Inst(i) if i.path() == "sympy.combinatorics.perm_groups.PermutationGroup" => {
                 let args = i.args();
@@ -615,6 +617,7 @@ impl PrettyPrinter {
             }
             o if let Some(p) = others::partition(o) => self.print(&p),
             o if modules::is_ours(o) => self.print_module(o),
+            o if let Some(e) = others::as_integral(o) => self.print(&e),
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),
                 None => Pict::from(others::pretty(o)),

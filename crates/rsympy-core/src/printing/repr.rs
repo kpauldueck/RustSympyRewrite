@@ -425,8 +425,7 @@ impl ReprPrinter {
         let terms = p.terms(None).into_iter().map(|(m, c)| {
             let m: Vec<String> = m.iter().map(ToString::to_string).collect();
             let comma = if m.len() == 1 { "," } else { "" };
-            let k = &p.ring.domain;
-            let c = self.print_coeff(&c, k);
+            let c = self.print_coeff(&c, &p.ring.domain);
             format!("(({}{comma}), {c})", m.join(", "))
         });
         format!("[{}]", terms.collect::<Vec<_>>().join(", "))
