@@ -76,6 +76,11 @@ fn perform(v: &Json) -> String {
             dispatch::call(&dispatch::object(f, class), args, keywords)
         }
     };
+    // (the script writes `list(r)` for a generator)
+    let answer = match answer {
+        Obj::Iter(_) => Obj::list(dispatch::iterate(&answer)),
+        answer => answer,
+    };
     let text = short_quantities(&text(&answer));
     number_dummies(&testing::number_objects(&text))
 }

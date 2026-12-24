@@ -953,7 +953,11 @@ fn fp_method(z: &Session, i: &Inst, name: &str, args: &mut Args) -> Option<Obj> 
             let h = required(h);
             let draft = read_draft(draft);
             let o = options(max, &draft, incomplete);
-            let v = words(&free, &h);
+            // (`if not H`)
+            let v = match name == "coset_table" && !h.truthy() {
+                true => vec![],
+                false => words(&free, &h),
+            };
             let strategy = by_relators(strategy);
             if name == "coset_table" {
                 return Some(rows_obj(&g.coset_table(&v, strategy, &o)));

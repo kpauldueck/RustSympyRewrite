@@ -9,8 +9,10 @@ use super::{curve, ellipse, entity, helpers, parabola, polygon};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
 use crate::parsing::areas::Area;
-use crate::parsing::eval::{Args, sympify_expr, type_error};
+use crate::parsing::ast::Kind;
+use crate::parsing::eval::{Args, binop, sympify_expr, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{dict, expr, exprs, fuzzy, given, small, string};
 use crate::py::PyDict;
@@ -127,10 +129,6 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.geometry.") else {
         return Err(args);
     };
-    let one = |mut args: Args, f: fn(&Expr) -> Expr| {
-        let [d] = args.bind(["d"], 1);
-        expr(f(&argument(d)))
-    };
     Ok(match name {
         "polygon.Polygon" => {
             let ev = evaluate(&mut args);
@@ -200,10 +198,17 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 "Triangle instantiates with three points or a valid keyword.",
             )
         }
-        "polygon.rad" => one(args, polygon::rad),
+        // d*pi/180
+        "polygon.rad" => {
+            let [d] = args.bind(["d"], 1);
+            let d = binop(Kind::Mult, &d.expect("required"), &expr(s::pi()));
+            binop(Kind::Div, &d, &Obj::Int(180.into()))
+        }
+        // r/pi*180
         "polygon.deg" => {
             let [r] = args.bind(["r"], 1);
-            expr(polygon::deg(&argument(r)))
+            let r = binop(Kind::Div, &r.expect("required"), &expr(s::pi()));
+            binop(Kind::Mult, &r, &Obj::Int(180.into()))
         }
         "ellipse.Ellipse" => {
             let ev = evaluate(&mut args);

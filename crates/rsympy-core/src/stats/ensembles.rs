@@ -216,14 +216,18 @@ pub(crate) fn joint_eigen_distribution(mat: &Expr) -> Expr {
     if !mat.is_cls(C::RandomMatrixSymbol) {
         raise(ErrorKind::ValueError, "is not of type, RandomMatrixSymbol.");
     }
-    let m = model_of(mat);
+    model_joint_eigen(&model_of(mat))
+}
+
+/// `model.joint_eigen_distribution()`.
+pub(crate) fn model_joint_eigen(m: &Expr) -> Expr {
     match m.cls() {
-        C::GaussianUnitaryEnsembleModel => gaussian_joint(&m, &int(2)),
-        C::GaussianOrthogonalEnsembleModel => gaussian_joint(&m, &int(1)),
-        C::GaussianSymplecticEnsembleModel => gaussian_joint(&m, &int(4)),
-        C::CircularUnitaryEnsembleModel => circular_joint(&m, &int(2)),
-        C::CircularOrthogonalEnsembleModel => circular_joint(&m, &int(1)),
-        C::CircularSymplecticEnsembleModel => circular_joint(&m, &int(4)),
+        C::GaussianUnitaryEnsembleModel => gaussian_joint(m, &int(2)),
+        C::GaussianOrthogonalEnsembleModel => gaussian_joint(m, &int(1)),
+        C::GaussianSymplecticEnsembleModel => gaussian_joint(m, &int(4)),
+        C::CircularUnitaryEnsembleModel => circular_joint(m, &int(2)),
+        C::CircularOrthogonalEnsembleModel => circular_joint(m, &int(1)),
+        C::CircularSymplecticEnsembleModel => circular_joint(m, &int(4)),
         _ => raise(
             ErrorKind::AttributeError,
             "no attribute 'joint_eigen_distribution'",
@@ -233,6 +237,11 @@ pub(crate) fn joint_eigen_distribution(mat: &Expr) -> Expr {
 
 /// `level_spacing_distribution(mat)`.
 pub(crate) fn level_spacing_distribution(mat: &Expr) -> Expr {
+    model_level_spacing(&model_of(mat))
+}
+
+/// `model.level_spacing_distribution()`.
+pub(crate) fn model_level_spacing(model: &Expr) -> Expr {
     let pi = s::pi();
     let x = dummy(Some("s"), &[]);
     let square = ops::pow(&x, &int(2));
@@ -241,7 +250,7 @@ pub(crate) fn level_spacing_distribution(mat: &Expr) -> Expr {
         let e = ops::mul(&scale, &if power == 1 { x.clone() } else { x.powi(power) });
         ops::mul(&e, &exp(&ops::mul(&rate, &square)))
     };
-    let f = match model_of(mat).cls() {
+    let f = match model.cls() {
         C::GaussianUnitaryEnsembleModel => {
             body(ops::div(&int(32), &pi.powi(2)), 2, ops::div(&int(-4), &pi))
         }

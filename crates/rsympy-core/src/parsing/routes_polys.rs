@@ -955,7 +955,30 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 polyroots::roots_list(&list(f), &o)
             } else {
                 o.flags = args.kw;
-                polyroots::roots(&sympify_expr(f), gens, &o)
+                // Poly(f, *gens, **flags)
+                let f = match super::routes_poly::iterable(f) {
+                    None => sympify_expr(f),
+                    Some(_) => {
+                        let mut pos = vec![f.clone()];
+                        pos.extend(gens.iter().cloned());
+                        let made = || {
+                            super::routes_poly::new(
+                                false,
+                                &Args {
+                                    name: "Poly".into(),
+                                    pos,
+                                    kw: o.flags.clone(),
+                                },
+                            )
+                        };
+                        match catch_kind(ErrorKind::GeneratorsNeeded, made) {
+                            Some(p) => sympify_expr(&p),
+                            None if multiple => return Ok(Obj::list(vec![])),
+                            None => return Ok(dict(vec![])),
+                        }
+                    }
+                };
+                polyroots::roots(&f, gens, &o)
             };
             if multiple {
                 Obj::list(polyroots::multiple(&v).into_iter().map(Obj::Expr).collect())

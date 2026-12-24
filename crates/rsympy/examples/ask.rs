@@ -216,6 +216,7 @@ fn main() {
     let main = std::thread::Builder::new()
         .stack_size(512 << 20)
         .spawn(|| {
+            rsympy::core::limit_stack(512 << 20);
             for line in std::io::stdin().lines() {
                 let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 next();

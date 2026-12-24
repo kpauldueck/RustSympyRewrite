@@ -86,42 +86,38 @@ fn variable(expression: &Expr, symbol: Option<&Expr>) -> Expr {
 }
 
 /// `monotonicity_helper(expression, predicate, interval, symbol)`: whether
-/// `predicate(derivative, 0)` holds on the whole interval. `None`: SymPy
+/// `predicate(derivative)` holds on the whole interval. `None`: SymPy
 /// cannot tell.
-fn monotonicity_helper(
+pub(crate) fn monotonicity_helper(
     expression: &Expr,
-    predicate: fn(&Expr, &Expr) -> Expr,
+    predicate: &dyn Fn(&Expr) -> Expr,
     interval: &Expr,
     symbol: Option<&Expr>,
 ) -> Option<bool> {
     let variable = variable(expression, symbol);
     let derivative = expression.diff(&variable);
-    let predicate_interval = solveset(
-        &predicate(&derivative, &s::zero()),
-        Some(&variable),
-        &reals(),
-    );
+    let predicate_interval = solveset(&predicate(&derivative), Some(&variable), &reals());
     is_subset(interval, &predicate_interval)
 }
 
 /// `is_increasing(expression, interval, symbol)`.
 pub fn is_increasing(e: &Expr, interval: &Expr, symbol: Option<&Expr>) -> Option<bool> {
-    monotonicity_helper(e, ops::ge, interval, symbol)
+    monotonicity_helper(e, &|d| ops::ge(d, &s::zero()), interval, symbol)
 }
 
 /// `is_strictly_increasing(expression, interval, symbol)`.
 pub fn is_strictly_increasing(e: &Expr, interval: &Expr, symbol: Option<&Expr>) -> Option<bool> {
-    monotonicity_helper(e, ops::gt, interval, symbol)
+    monotonicity_helper(e, &|d| ops::gt(d, &s::zero()), interval, symbol)
 }
 
 /// `is_decreasing(expression, interval, symbol)`.
 pub fn is_decreasing(e: &Expr, interval: &Expr, symbol: Option<&Expr>) -> Option<bool> {
-    monotonicity_helper(e, ops::le, interval, symbol)
+    monotonicity_helper(e, &|d| ops::le(d, &s::zero()), interval, symbol)
 }
 
 /// `is_strictly_decreasing(expression, interval, symbol)`.
 pub fn is_strictly_decreasing(e: &Expr, interval: &Expr, symbol: Option<&Expr>) -> Option<bool> {
-    monotonicity_helper(e, ops::lt, interval, symbol)
+    monotonicity_helper(e, &|d| ops::lt(d, &s::zero()), interval, symbol)
 }
 
 /// `is_monotonic(expression, interval, symbol)`.

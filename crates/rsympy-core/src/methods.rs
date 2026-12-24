@@ -1024,6 +1024,7 @@ impl Expr {
     /// `self.free_symbols`, as a list in first-seen order (SymPy returns a
     /// set; callers that iterate it in SymPy depend on hash order).
     pub fn free_symbols(&self) -> Vec<Expr> {
+        crate::stack::check();
         let mut out = Vec::new();
         let mut seen = HashSet::new();
         collect_free_symbols(self, &mut out, &mut seen);

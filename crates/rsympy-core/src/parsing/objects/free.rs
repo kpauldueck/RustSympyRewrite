@@ -664,6 +664,59 @@ pub(super) fn call(f: &str, a: &mut Args) -> Option<Obj> {
                 _ => Obj::tuple(vec![g, gens]),
             }
         }
+        // Used to combine two reduced words: the list is changed
+        "zero_mul_simp" => {
+            let [l, index] = a.bind(["l", "index"], 2).map(required);
+            let Obj::List(l) = &l else {
+                not_ported("zero_mul_simp of what is no list");
+            };
+            let mut index = as_int(&index).as_i64().expect("small");
+            let half = |o: &Obj, i: usize| items(o).swap_remove(i);
+            let mut l = l.borrow_mut();
+            while let Ok(i) = usize::try_from(index)
+                && i + 1 < l.len()
+                && py_eq(&half(&l[i], 0), &half(&l[i + 1], 0))
+            {
+                let exp = crate::parsing::eval::binop(
+                    crate::parsing::ast::Kind::Add,
+                    &half(&l[i], 1),
+                    &half(&l[i + 1], 1),
+                );
+                l[i] = Obj::tuple(vec![half(&l[i], 0), exp.clone()]);
+                l.remove(i + 1);
+                if !exp.truthy() {
+                    l.remove(i);
+                    index -= 1;
+                }
+            }
+            Obj::None
+        }
+        "letter_form_to_array_form" => {
+            let [form, group] = a.bind(["array_form", "group"], 2).map(required);
+            let symbols = items(&dispatch::attribute(&group, "symbols"));
+            let letters = items(&form);
+            let neg = |x: &Obj| crate::parsing::eval::unary(crate::parsing::ast::Kind::USub, x);
+            let mut out: Vec<Obj> = Vec::new();
+            let mut n = 0;
+            for (i, x) in letters.iter().enumerate() {
+                n += 1;
+                if letters.get(i + 1).is_some_and(|y| py_eq(x, y)) {
+                    continue;
+                }
+                // (a list of one letter compares it with itself: `a[-1]`)
+                let minus = neg(x);
+                out.push(match symbols.iter().any(|s| py_eq(s, &minus)) {
+                    true => Obj::tuple(vec![minus, int(-n)]),
+                    false => Obj::tuple(vec![x.clone(), int(n)]),
+                });
+                n = 0;
+            }
+            // (an empty list falls off the end of the function's loop)
+            match out.is_empty() {
+                true => Obj::None,
+                false => Obj::list(out),
+            }
+        }
         _ => return None,
     })
 }

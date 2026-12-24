@@ -118,7 +118,16 @@ fn call_sequences(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sequence" => {
             let [q, l] = args.bind(["seq", "limits"], 1);
-            new_sequence(sequences::sequence, q.expect("required"), l)
+            // is_sequence(seq, Tuple)
+            let q = match q.expect("required") {
+                Obj::Dict(d) => Obj::tuple(d.borrow().iter().map(|(k, _)| k.clone()).collect()),
+                q if super::matobj::is_matrix(&q) => Obj::tuple(super::dispatch::iterate(&q)),
+                Obj::Expr(e) if e.class_name() == "Dict" || crate::tensor::array::is_array(&e) => {
+                    Obj::tuple(super::dispatch::iterate(&Obj::Expr(e)))
+                }
+                q => q,
+            };
+            new_sequence(sequences::sequence, q, l)
         }
         "RecursiveSeq" => {
             let [recurrence, yn, n, initial, start] =

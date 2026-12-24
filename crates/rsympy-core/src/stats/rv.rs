@@ -554,7 +554,13 @@ pub(crate) fn domain_set(d: &Expr) -> Expr {
 
 /// `hasattr(domain, 'as_boolean')`.
 pub(crate) fn has_as_boolean(d: &Expr) -> bool {
-    !matches!(d.cls(), C::RandomDomain | C::MatrixDomain)
+    let without = [
+        C::RandomDomain,
+        C::MatrixDomain,
+        C::SingleDomain,
+        C::DiscreteDomain,
+    ];
+    !without.contains(&d.cls())
 }
 
 /// `domain.as_boolean()`.
@@ -565,12 +571,9 @@ pub(crate) fn as_boolean(d: &Expr) -> Expr {
 /// What `_print_RandomDomain` prints: the condition `as_boolean()`, or the
 /// symbols and the set of a class without that method.
 pub(crate) fn printed_domain(d: &Expr) -> Result<Expr, [Expr; 2]> {
-    match d.cls() {
-        C::RandomDomain | C::MatrixDomain | C::SingleDomain | C::DiscreteDomain => {
-            let set = domain_set(d);
-            Err([symbols(d), set])
-        }
-        _ => Ok(as_boolean(d)),
+    match has_as_boolean(d) {
+        true => Ok(as_boolean(d)),
+        false => Err([symbols(d), domain_set(d)]),
     }
 }
 
