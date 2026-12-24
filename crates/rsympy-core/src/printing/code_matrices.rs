@@ -41,6 +41,19 @@ fn dimension(e: &Expr) -> usize {
 /// `_check_args` of an assignment: whether both sides are matrices of the
 /// same shape, or neither is one.
 pub(super) fn check_shapes(lhs: &Expr, rhs: &Expr) {
+    // `hasattr(e, 'shape')` lets the IndexException of an Indexed through.
+    for e in [lhs, rhs] {
+        if e.is_cls(C::Indexed) {
+            crate::tensor::shape(e);
+        }
+    }
+    if rhs.is_cls(C::IndexedBase) {
+        let message = match mex::is_matrix(lhs) {
+            true => "Dimensions of lhs and rhs do not align.",
+            false => "Cannot assign a matrix to a scalar.",
+        };
+        raise(ErrorKind::ValueError, message)
+    }
     let shape = |e: &Expr| mex::is_matrix(e).then(|| mex::shape(e));
     let message = match (shape(lhs), shape(rhs)) {
         (Some(_), None) => "Cannot assign a scalar to a matrix.",

@@ -52,6 +52,10 @@ pub(super) fn choose(value: &Obj, args: &[Py], styles: bool) -> Chosen {
             v => no_iterable(v),
         }
     };
+    if styles && entries.is_empty() {
+        // `_print_Function` of Rust returns None then.
+        not_ported("an empty list among the user_functions of Rust")
+    }
     let mut last = None;
     for entry in entries {
         let (Obj::Tuple(entry) | Obj::List(entry)) = entry else {
