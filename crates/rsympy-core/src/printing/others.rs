@@ -128,7 +128,7 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                 | "sympy.physics.mechanics.inertia.Inertia" => {
                     Some(Obj::tuple(dispatch::iterate(o)))
                 }
-                _ => None,
+                _ => p.builtin(),
             };
         }
         _ => return None,
@@ -174,6 +174,10 @@ fn python_text(o: &Obj) -> String {
         Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")
+        }
+        // (a member of an Enum)
+        Obj::Entry(e) if e.target.starts_with("sympy.combinatorics.galois.S") => {
+            e.target["sympy.combinatorics.galois.".len()..].to_string()
         }
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
@@ -245,6 +249,10 @@ pub(super) fn pretty(o: &Obj) -> String {
     }
     if matches!(o, Obj::Inst(i) if i.class_name() == "Prufer" && is_plain_basic(i)) {
         return str(o);
+    }
+    if classes(o).iter().any(|c| c == "Tree") {
+        // (a `lark.Tree` has another method of this name)
+        raise(ErrorKind::TypeError, "Tree._pretty() takes 3 arguments");
     }
     plain(o, PRETTY, "PrettyPrinter")
 }

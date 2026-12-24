@@ -756,7 +756,14 @@ pub fn gf_edf_zassenhaus(f: &[Int], n: i64, p: &Int) -> Vec<Gf> {
     if gf_degree(f) <= n {
         return factors;
     }
-    let count = (gf_degree(f) / n) as usize;
+    if n == 0 {
+        raise(
+            Kind::ZeroDivisionError,
+            "integer division or modulo by zero",
+        );
+    }
+    // (fewer than none of a negative degree)
+    let count = (gf_degree(f) / n).max(0) as usize;
     let two = *p == int(2);
     let b = if two {
         vec![]

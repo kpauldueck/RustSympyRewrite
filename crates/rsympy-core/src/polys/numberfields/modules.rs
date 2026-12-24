@@ -396,7 +396,11 @@ impl PartialEq for Module {
     fn eq(&self, other: &Module) -> bool {
         match (self, other) {
             (Module::Power(a), Module::Power(b)) => {
-                a.t == b.t || crate::numbers::py_eq(&a.t.expr(), &b.t.expr())
+                // (the generators of a PurePoly do not matter)
+                let pure = a.t.pure && b.t.pure && a.t.gens.len() == b.t.gens.len();
+                a.t == b.t
+                    || pure && a.t.rep == b.t.rep
+                    || crate::numbers::py_eq(&a.t.expr(), &b.t.expr())
             }
             (Module::Sub(a), Module::Sub(b)) => {
                 a.is_compat(b) && {

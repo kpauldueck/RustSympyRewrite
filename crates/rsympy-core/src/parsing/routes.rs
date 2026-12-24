@@ -240,7 +240,7 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
         Some(c) => Pattern::Class(c),
         // (nothing in an expression is an object of these)
         None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
-            Pattern::Class(C::FunctionBase)
+            Pattern::Never
         }
         None => not_ported(format!("the class {}", e.target)),
     }
@@ -458,8 +458,10 @@ pub(crate) fn str_settings(args: &mut Args) -> StrSettings {
 fn fixed(v: &Obj, what: &str) -> Option<i64> {
     match v {
         Obj::None => None,
-        Obj::Int(i) => i.as_i64(),
-        _ => not_ported(format!("printing with this {what}")),
+        v => match index(v).and_then(|i| i.as_i64()) {
+            Some(i) => Some(i),
+            None => not_ported(format!("printing with this {what}")),
+        },
     }
 }
 
@@ -1608,8 +1610,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&crate::printing::matrix_str(&m)));
             }
-            if let Some(text) =
-                super::routes_puiseux::text(&o).or_else(|| super::routes_agca::text(&o))
+            if let Some(text) = super::routes_puiseux::text(&o)
+                .or_else(|| super::routes_agca::text(&o))
+                .or_else(|| super::routes_roots::text(&o))
             {
                 return Ok(Obj::str(&text));
             }
@@ -1637,23 +1640,27 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
             }
-            if name == "repr"
-                && matches!(
-                    o,
-                    Obj::Tuple(_)
-                        | Obj::List(_)
-                        | Obj::Dict(_)
-                        | Obj::Int(_)
-                        | Obj::Str(_)
-                        | Obj::Bool(_)
-                        | Obj::None
-                )
+            if let Obj::Py(p) = &o
+                && let Some(text) = p.repr()
             {
-                return Ok(Obj::str(&super::objects::py_str(&o, true)));
+                return Ok(Obj::str(&text));
             }
-            if name == "repr" && !matches!(o, Obj::Float(_))
-                || matches!(o, Obj::Set(_) | Obj::Run(_))
+            let same = matches!(
+                o,
+                Obj::None
+                    | Obj::Bool(_)
+                    | Obj::Int(_)
+                    | Obj::Float(_)
+                    | Obj::List(_)
+                    | Obj::Tuple(_)
+                    | Obj::Dict(_)
+            );
+            if let Obj::Str(s) = &o
+                && name == "repr"
             {
+                return Ok(Obj::str(&super::pyrepr::str_repr(s)));
+            }
+            if name == "repr" && !same || matches!(o, Obj::Set(_) | Obj::Run(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
             }
@@ -2542,6 +2549,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             // (the type of a Python value is the type of no part)
             let foreign = |o: &&Obj| {
                 index(o).is_some() && o.as_expr().is_none()
+                    || is_function_object(o)
                     || matches!(
                         o,
                         Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::Matrix(_)

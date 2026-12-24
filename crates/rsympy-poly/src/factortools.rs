@@ -229,6 +229,44 @@ fn test_pl(fc: &Int, q: &Int, pl: &Int) -> bool {
     q.is_zero() || divisible(fc, &q)
 }
 
+/// Whether the degrees of the factors of `f` modulo a few primes, `p` with
+/// the factors `known` and the next ones, leave no degree for a factor over
+/// the integers. SymPy doesn't ask this; it saves the lift to a power of `p`
+/// and gives what the lift would.
+fn irreducible_by_degrees(f: &[El], lc: &Int, p: &Int, known: &[Vec<Int>]) -> bool {
+    let n = f.len() - 1;
+    if n >= 128 {
+        return false;
+    }
+    // (bit i: whether some of the factors have the degree i together)
+    let sums = |degrees: &mut dyn Iterator<Item = usize>| degrees.fold(1u128, |s, d| s | s << d);
+    let only_all = 1u128 | 1 << n;
+    let mut left = sums(&mut known.iter().map(|g| g.len() - 1));
+    let mut q = p.clone();
+    for _ in 0..8 {
+        if left == only_all {
+            return true;
+        }
+        q = loop {
+            q = &q + &int(2);
+            if isprime(&q) && !divisible(lc, &q) {
+                break q;
+            }
+        };
+        let g = mod_p(f, &q);
+        if !gf::gf_sqf_p(&g, &q) {
+            continue;
+        }
+        let parts = gf::gf_ddf_zassenhaus(&gf::gf_monic(&g, &q).1, &q);
+        let degrees = |(h, d): &(Vec<Int>, i64)| {
+            let d = *d as usize;
+            std::iter::repeat_n(d, (h.len() - 1) / d)
+        };
+        left &= sums(&mut parts.iter().flat_map(degrees));
+    }
+    left == only_all
+}
+
 /// `dup_zz_zassenhaus(f, K)`: factors of a primitive square-free f.
 pub fn dup_zz_zassenhaus(f: &[El]) -> Vec<Dup> {
     let k = &Dom::ZZ;
@@ -267,6 +305,9 @@ pub fn dup_zz_zassenhaus(f: &[El]) -> Vec<Dup> {
     let Some((p, fsqf)) = best else {
         raise(Kind::ValueError, "min() iterable argument is empty");
     };
+    if irreducible_by_degrees(f, &b, &p, &fsqf) {
+        return vec![f.to_vec()];
+    }
     let two_b = int(2) * &bound_b + Int::ONE;
     let l = (log_of(&two_b, f64::ln) / log_of(&p, f64::ln)).ceil() as u64;
     let modular: Vec<Dup> = fsqf.iter().map(|g| from_p(g, &p)).collect();

@@ -205,6 +205,7 @@ pub fn reset() {
     crate::functions::complexes::clear_parts();
     crate::functions::application::clear_eval_memo();
     crate::numbers::clear_power_factors();
+    crate::power::clear_cache();
     crate::matrices::expressions::matpow::clear_cache();
     crate::series::gruntz::clear_cache();
     crate::series::expr::clear_cache();

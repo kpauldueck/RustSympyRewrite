@@ -389,6 +389,10 @@ impl<T: Names> Evaluator<'_, T> {
 fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
     match o {
         Obj::Dict(d) => d.borrow().clone(),
+        Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Int(_) | Obj::Str(_) | Obj::None => {
+            type_error("argument after ** must be a mapping")
+        }
+        Obj::Expr(e) if !e.is_cls(C::Dict) => type_error("argument after ** must be a mapping"),
         o => not_ported(format!("** of a {}", type_name(o))),
     }
 }
@@ -525,6 +529,14 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         Obj::Array(a) => a.borrow().to_expr(),
         // (a converter is looked up along the class's MRO)
         Obj::Inst(i) if i.is(super::objects::DEFAULTDICT) => return convert(&i.base()),
+        // sympify_mpmath_matrix
+        Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
+            match call_global("ImmutableDenseMatrix", vec![o.clone()], vec![]) {
+                Obj::Matrix(m) => m.borrow().to_expr(),
+                Obj::Expr(e) => e,
+                _ => unreachable!("ImmutableDenseMatrix makes a matrix"),
+            }
+        }
         // lambda x: FiniteSet(*x)
         Obj::Set(v) | Obj::FrozenSet(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -1571,6 +1583,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
         (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
         (Obj::Float(x), Obj::Float(y)) if x != y && !x.is_nan() => false,
+        (Obj::Elem(x), Obj::Elem(y)) if x.0 != y.0 || x.1 != y.1 => false,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ if super::pyrun::same_class(a, b) => true,
@@ -1951,8 +1964,19 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
-        _ => routes_gaps::class_attribute(obj, name)
-            .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
+        _ => routes_gaps::class_attribute(obj, name).unwrap_or_else(|| {
+            if let Obj::Entry(e) = obj
+                && e.kind == NsKind::Type
+                && super::members::hasattr(obj, name) == Some(false)
+            {
+                let class = e.target.rsplit('.').next().expect("a name");
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("type object '{class}' has no attribute '{name}'"),
+                );
+            }
+            not_ported(format!("the attribute {name} of a {}", type_name(obj)))
+        }),
     }
 }
 
@@ -2399,8 +2423,12 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
         }
-        Obj::Expr(e) if matches!(e.cls(), C::Lambda | C::IdentityFunction) => {
+        Obj::Expr(e) if e.is_cls(C::IdentityFunction) => {
             args.no_more_keywords();
+            // (xreplace gives the very object)
+            if let [o] = args.pos.as_slice() {
+                return o.clone();
+            }
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
@@ -2993,8 +3021,10 @@ fn new_symbol(mut args: Args) -> Expr {
 pub fn assumptions(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
     let mut out = vec![];
     for (k, v) in kw {
+        // fuzzy_bool: None for what is not equal to True or False
+        let fuzzy = [true, false].iter().any(|b| py_eq(v, &Obj::Bool(*b)));
         match v {
-            Obj::None if k == "commutative" => raise(
+            _ if k == "commutative" && !fuzzy => raise(
                 ErrorKind::ValueError,
                 "commutativity must be True or False.",
             ),

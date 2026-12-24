@@ -1261,6 +1261,12 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
             let j = j.into_iter().map(|i| int(i as i64)).collect();
             pair(Obj::list(j), dmp_obj(f))
         }
+        "permute" => {
+            let order = args.pos.first().and_then(items);
+            let order = order.unwrap_or_else(|| not_ported("a permutation of this type"));
+            let order = super::poly_dense::places(&order, p.lev + 1);
+            dmp_obj(p.permute(&order))
+        }
         "deflate" => {
             let (j, f) = p.deflate();
             pair(monom_obj(&j), dmp_obj(f))
@@ -1268,17 +1274,6 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "terms_gcd" => {
             let (j, f) = p.terms_gcd();
             pair(monom_obj(&j), dmp_obj(f))
-        }
-        "permute" => {
-            let order: Vec<usize> = pos
-                .first()
-                .map(super::dispatch::iterate)
-                .unwrap_or_default()
-                .iter()
-                .map(|i| small(i) as usize)
-                .collect();
-            let rep = rsympy_poly::densebasic::dmp_permute(&p.rep, &order, p.lev, &p.dom);
-            dmp_obj(p.per(rep))
         }
         "lift" => dmp_obj(p.lift()),
         "sturm" => list(p.sturm()),

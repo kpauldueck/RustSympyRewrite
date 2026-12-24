@@ -84,15 +84,10 @@ pub fn dup_sturm(f: &[El], k: &Dom) -> Vec<Dup> {
 /// `ZZ.log(a, 2)`: `int(math.log(a, 2))`, with the errors of that.
 fn log2(a: &Int) -> i64 {
     let ln2 = 2f64.ln();
-    let ln = match a.to_f64().filter(|x| x.is_finite()) {
-        Some(x) => x.ln(),
-        None => {
-            // `loghelper` of CPython: a == x * 2**e, 0.5 <= x < 1
-            let e = a.bit_length();
-            let two = Int::from(2).pow(e);
-            let x = Rational::new(a.clone(), two).expect("not 0").to_f64();
-            x.ln() + ln2 * e as f64
-        }
+    let ln = match a.frexp_abs() {
+        // (`loghelper` of CPython: only what is no float is split)
+        (x, e) if e > 1024 => x.ln() + ln2 * e as f64,
+        _ => a.to_f64().expect("not above 2**1024").ln(),
     };
     (ln / ln2) as i64
 }
@@ -501,6 +496,28 @@ fn interval(m: &Mobius, negative: bool) -> Pair {
     if negative { (-&v, -&u) } else { (u, v) }
 }
 
+/// The ends of [`interval`] over positive denominators, not in lowest terms:
+/// enough to compare them, without a gcd of large numbers.
+fn interval_ends([a, b, c, d]: &Mobius, negative: bool) -> [(Int, Int); 2] {
+    let end = |a: &Int, c: &Int| {
+        if c.is_zero() {
+            zero_division()
+        }
+        let a = if negative { -a } else { a.clone() };
+        if c.is_negative() {
+            (-a, -c)
+        } else {
+            (a, c.clone())
+        }
+    };
+    let (s, t) = (end(a, c), end(b, d));
+    if &s.0 * &t.1 <= &t.0 * &s.1 {
+        [s, t]
+    } else {
+        [t, s]
+    }
+}
+
 /// `dup_inner_isolate_positive_roots(f, K, ...)`, and the negative ones as
 /// the positive roots of `f(-x)`.
 fn inner_isolate(f: &[El], o: &Isolate, negative: bool) -> Vec<Root> {
@@ -521,11 +538,13 @@ fn inner_isolate(f: &[El], o: &Isolate, negative: bool) -> Vec<Root> {
     // _discard_if_outside_interval
     let inside = |(mut f, mut m): Root| {
         loop {
-            let (u, v) = interval(&m, negative);
-            if o.inf.as_ref().is_none_or(|x| u >= *x) && o.sup.as_ref().is_none_or(|x| v <= *x) {
+            let [u, v] = interval_ends(&m, negative);
+            let cmp = |(a, b): &(Int, Int), x: &Rational| (a * x.denom()).cmp(&(x.numer() * b));
+            let (inf, sup) = (o.inf.as_ref(), o.sup.as_ref());
+            if inf.is_none_or(|x| cmp(&u, x).is_ge()) && sup.is_none_or(|x| cmp(&v, x).is_le()) {
                 return Some((f, m));
             }
-            if o.sup.as_ref().is_some_and(|x| u > *x) || o.inf.as_ref().is_some_and(|x| v < *x) {
+            if sup.is_some_and(|x| cmp(&u, x).is_gt()) || inf.is_some_and(|x| cmp(&v, x).is_lt()) {
                 return None;
             }
             (f, m) = step_refine(f, m, o.fast);

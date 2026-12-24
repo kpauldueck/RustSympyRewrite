@@ -1,7 +1,5 @@
 //! `DataType`, `Variable` and its subclasses, `Result` and `Routine`.
 
-use std::any::Any;
-use std::cmp::Ordering;
 use std::rc::Rc;
 
 use crate::basic::Pattern;
@@ -11,7 +9,6 @@ use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions::matrix_symbol;
 use crate::parsing::Obj;
 use crate::parsing::eval::{Args, py_eq, type_error};
-use crate::parsing::ext::PyObject;
 use crate::parsing::instance::Inst;
 
 use super::{given, is_a, is_matrix, items, needed, repr_of, shape_of, sympified, text_of};
@@ -28,103 +25,47 @@ pub const ROUTINE: &str = "sympy.utilities.codegen.Routine";
 // ---------------------------------------------------------------------------
 // names that contain a hash
 
-/// `Symbol('result_%d' % abs(hash(expr)))` or `MatrixSymbol('out_%s' % ...)`:
-/// a name with the hash of an expression in it, which is another one in each
-/// run of Python. The object can be used as long as its name does not show.
-pub struct HashName {
-    /// `result_` or `out_`.
-    prefix: &'static str,
-    expr: Expr,
+/// `prefix + str(abs(hash(expr)))`. The hash is another number in each run
+/// of Python, so this one is as good: 17 to 19 digits that hang on nothing
+/// but `expr`.
+fn hash_name(prefix: &str, expr: &Expr) -> String {
+    // (the hash of an Integer is that of the int: itself, but for -1)
+    if let Some(i) = expr
+        .as_int()
+        .and_then(|i| i.as_i64())
+        .filter(|i| i.unsigned_abs() < (1 << 61) - 1)
+    {
+        let hash = if i == -1 { 2 } else { i.unsigned_abs() };
+        return format!("{prefix}{hash}");
+    }
+    // (FNV-1a)
+    let text = crate::printing::repr::srepr(expr);
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{prefix}{}", (hash >> 3) | 1 << 60)
 }
 
-impl HashName {
-    fn symbol(prefix: &'static str, expr: &Expr) -> Obj {
-        // (the hash of an Integer is that of the int: itself, but for -1)
-        if let Some(i) = expr
-            .as_int()
-            .and_then(|i| i.as_i64())
-            .filter(|i| i.unsigned_abs() < (1 << 61) - 1)
-        {
-            let hash = if i == -1 { 2 } else { i.unsigned_abs() };
-            return Obj::Expr(crate::symbol::symbol(&format!("{prefix}{hash}")));
-        }
-        let expr = expr.clone();
-        Obj::Py(Rc::new(HashName { prefix, expr }))
-    }
-
-    pub fn of(o: &Obj) -> Option<&HashName> {
-        match o {
-            Obj::Py(p) => p.as_any().downcast_ref(),
-            _ => None,
-        }
-    }
-
-    /// The name in the message of an error.
-    pub fn in_message(o: &Obj) -> Option<String> {
-        HashName::of(o).map(|n| format!("{}<hash of the expression>", n.prefix))
-    }
-
-    /// The name is asked for.
-    pub fn hidden() -> ! {
-        not_ported("a Result named by the hash of its expression")
-    }
-
-    /// How `out_123` compares with another text, if that does not hang on
-    /// the number.
-    fn order(&self, other: &str) -> Ordering {
-        let Some(rest) = other.strip_prefix(self.prefix) else {
-            return self.prefix.cmp(other);
-        };
-        match rest.chars().next() {
-            None => Ordering::Greater,
-            Some(c) if c.is_ascii_digit() => HashName::hidden(),
-            Some(c) => '0'.cmp(&c),
-        }
-    }
-}
-
-impl PyObject for HashName {
-    fn class(&self) -> &'static str {
-        "sympy.core.symbol.Symbol"
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn text(&self) -> String {
-        HashName::hidden()
-    }
-
-    /// (No symbol of a user has the name.)
-    fn eq(&self, other: &Obj) -> bool {
-        HashName::of(other).is_some_and(|o| o.prefix == self.prefix && o.expr == self.expr)
-    }
-
-    fn truthy(&self) -> bool {
-        true
-    }
-
-    fn attribute(&self, _: &str) -> Option<Obj> {
-        HashName::hidden()
-    }
+/// Whether [`hash_name`] made the name.
+fn has_hash(name: &str) -> bool {
+    let digits = name
+        .strip_prefix("result_")
+        .or_else(|| name.strip_prefix("out_"));
+    digits.is_some_and(|d| d.len() >= 17 && d.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// `list.sort(key=lambda x: str(x.name))`.
 pub(crate) fn sort_by_name(v: &mut [Obj]) {
     let name = |o: &Obj| match o {
-        Obj::Inst(i) => i.attr("_name"),
+        Obj::Inst(i) => text_of(&i.attr("_name")),
         _ => unreachable!("an argument"),
     };
     v.sort_by(|a, b| {
         let (a, b) = (name(a), name(b));
-        match (HashName::of(&a), HashName::of(&b)) {
-            (None, None) => text_of(&a).cmp(&text_of(&b)),
-            (Some(x), None) => x.order(&text_of(&b)),
-            (None, Some(y)) => y.order(&text_of(&a)).reverse(),
-            (Some(_), Some(_)) if py_eq(&a, &b) => Ordering::Equal,
-            _ => HashName::hidden(),
+        if a != b && has_hash(&a) && has_hash(&b) {
+            not_ported("arguments in the order of Python's hashes");
         }
+        a.cmp(&b)
     });
 }
 
@@ -156,8 +97,6 @@ fn set_names(o: &Inst, names: [Obj; 6]) {
 pub fn get_default_datatype(expr: &Obj, complex_allowed: bool) -> Rc<Inst> {
     let last = if complex_allowed { "complex" } else { "float" };
     default_datatype(match expr {
-        // (a MatrixSymbol)
-        o if HashName::of(o).is_some_and(|h| h.prefix == "out_") => last,
         Obj::Matrix(_) => raise(ErrorKind::AttributeError, "no attribute 'is_integer'"),
         Obj::Expr(e) if e.is_integer() == Some(true) => "int",
         Obj::Expr(e) if e.is_real() == Some(true) => "float",
@@ -200,7 +139,7 @@ struct Options {
 fn init_variable(o: &Inst, name: Obj, options: Options) {
     let symbol = match &name {
         Obj::Expr(e) => e.is_a(Tag::Symbol) || e.is_cls(C::MatrixSymbol),
-        o => HashName::of(o).is_some(),
+        _ => false,
     };
     if !symbol {
         type_error("The first argument must be a SymPy symbol.");
@@ -279,7 +218,12 @@ pub(crate) fn output_argument(
 
 /// The `OutputArgument` of a matrix without a name.
 pub(crate) fn unnamed_output(expr: &Expr) -> Obj {
-    let name = HashName::symbol("out_", expr);
+    let shape = shape_of(&Obj::Expr(expr.clone()));
+    let [rows, cols] = &shape[..] else {
+        unreachable!("the shape of a matrix")
+    };
+    let name = crate::symbol::str(&hash_name("out_", expr));
+    let name = Obj::Expr(matrix_symbol(&name, &sympified(rows), &sympified(cols)));
     let dims = dimensions(&Obj::Expr(expr.clone()));
     output_argument(
         false,
@@ -308,14 +252,14 @@ fn init_result(
     if !matches!(expr, Obj::Expr(_) | Obj::Matrix(_)) {
         type_error("The first argument must be a SymPy expression.");
     }
-    let name = given(name);
+    let hashed = || Obj::str(&hash_name("result_", &sympified(&expr)));
+    let name = given(name).unwrap_or_else(hashed);
     if given(options.datatype.clone()).is_none() {
         // try to infer data type from the expression
         options.datatype = Some(Obj::Inst(get_default_datatype(&expr, false)));
     }
     let name = match name {
-        None => HashName::symbol("result_", &sympified(&expr)),
-        Some(Obj::Str(s)) if is_matrix(&expr) => {
+        Obj::Str(s) if is_matrix(&expr) => {
             let shape = shape_of(&expr);
             let [rows, cols] = &shape[..] else {
                 unreachable!("the shape of a matrix")
@@ -323,8 +267,8 @@ fn init_result(
             let name = crate::symbol::str(&s);
             Obj::Expr(matrix_symbol(&name, &sympified(rows), &sympified(cols)))
         }
-        Some(Obj::Str(s)) => Obj::Expr(crate::symbol::symbol(&s)),
-        Some(name) => name,
+        Obj::Str(s) => Obj::Expr(crate::symbol::symbol(&s)),
+        name => name,
     };
     let result_var = given(result_var).unwrap_or_else(|| name.clone());
     init_variable(o, name, options);

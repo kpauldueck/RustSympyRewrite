@@ -11,6 +11,7 @@ mod evaluator;
 mod generated_namespaces;
 mod math;
 mod mp;
+pub(super) mod mpmatrix;
 mod namespace;
 
 use std::rc::Rc;
@@ -42,9 +43,16 @@ pub(crate) static AREA: Area = Area {
     call,
     method,
     attribute: |o, name| {
+        if let Some(v) = mpmatrix::attribute(o, name) {
+            return Some(v);
+        }
         let module = namespace::module(o)?;
         namespace::module_attribute(module, name)
     },
+    iterate: mpmatrix::iterate,
+    len: mpmatrix::len,
+    subscript: mpmatrix::subscript,
+    eq: mpmatrix::eq,
     ..Area::NONE
 };
 
