@@ -1,0 +1,1249 @@
+{
+ "doc": "objects of sympy.physics and sympy.printing, and what prints",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.optics.gaussopt.FlatMirror as FlatMirror\nFlatMirror()"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[\\\\begin{matrix}1 & 0\\\\\\\\0 & 1\\\\end{matrix}\\\\right]\", \"pretty\": \"⎡1  0⎤\\n⎢    ⎥\\n⎣0  1⎦\", \"printed\": \"\", \"repr\": \"FlatMirror([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])\", \"str\": \"Matrix([\\n[1, 0],\\n[0, 1]])\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.optics.gaussopt.FlatMirror as FlatMirror\n[latex(FlatMirror()), pretty([FlatMirror()]), srepr(FlatMirror()), sstr([FlatMirror()])]"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ \\\\mathtt{\\\\text{\\\\textbackslashleft[\\\\textbackslashbegin\\\\{matrix\\\\}1 \\\\& 0\\\\textbackslash\\\\textbackslash0 \\\\& 1\\\\textbackslashend\\\\{matrix\\\\}\\\\textbackslashright]}}, \\\\  \\\\mathtt{\\\\text{⎡⎡1  0⎤⎤\\n⎢⎢    ⎥⎥\\n⎣⎣0  1⎦⎦}}, \\\\  \\\\mathtt{\\\\text{FlatMirror([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])}}, \\\\  \\\\mathtt{\\\\text{[Matrix([\\n[1, 0],\\n[0, 1]])]}}\\\\right]\", \"pretty\": \"⎡\\\\left[\\\\begin{matrix}1 & 0\\\\\\\\0 & 1\\\\end{matrix}\\\\right], ⎡⎡1  0⎤⎤, FlatMirror([[I ↪\\n⎢                                                     ⎢⎢    ⎥⎥                 ↪\\n⎣                                                     ⎣⎣0  1⎦⎦                 ↪\\n\\n↪ nteger(1), Integer(0)], [Integer(0), Integer(1)]]), [Matrix([⎤\\n↪                                                      [1, 0], ⎥\\n↪                                                     [0, 1]])]⎦\", \"printed\": \"\", \"repr\": \"['\\\\\\\\left[\\\\\\\\begin{matrix}1 & 0\\\\\\\\\\\\\\\\0 & 1\\\\\\\\end{matrix}\\\\\\\\right]', '⎡⎡1  0⎤⎤\\\\n⎢⎢    ⎥⎥\\\\n⎣⎣0  1⎦⎦', 'FlatMirror([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])', '[Matrix([\\\\n[1, 0],\\\\n[0, 1]])]']\", \"str\": \"[\\\\left[\\\\begin{matrix}1 & 0\\\\\\\\0 & 1\\\\end{matrix}\\\\right], ⎡⎡1  0⎤⎤\\n⎢⎢    ⎥⎥\\n⎣⎣0  1⎦⎦, FlatMirror([[Integer(1), Integer(0)], [Integer(0), Integer(1)]]), [Matrix([\\n[1, 0],\\n[0, 1]])]]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.optics.gaussopt.ThinLens as ThinLens\nclass sympy.physics.optics.gaussopt.GeometricRay as GeometricRay\n[ThinLens(x), GeometricRay(x, 1)]"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ \\\\left[\\\\begin{matrix}1 & 0\\\\\\\\- \\\\frac{1}{x} & 1\\\\end{matrix}\\\\right], \\\\  \\\\left[\\\\begin{matrix}x\\\\\\\\1\\\\end{matrix}\\\\right]\\\\right]\", \"pretty\": \"⎡⎡ 1   0⎤     ⎤\\n⎢⎢      ⎥  ⎡x⎤⎥\\n⎢⎢-1    ⎥, ⎢ ⎥⎥\\n⎢⎢───  1⎥  ⎣1⎦⎥\\n⎣⎣ x    ⎦     ⎦\", \"printed\": \"\", \"repr\": \"[ThinLens([[Integer(1), Integer(0)], [Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Integer(1)]]), GeometricRay([[Symbol('x')], [Integer(1)]])]\", \"str\": \"[Matrix([\\n[   1, 0],\\n[-1/x, 1]]), Matrix([\\n[x],\\n[1]])]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.optics.gaussopt.FreeSpace as FreeSpace\nclass sympy.physics.optics.gaussopt.GeometricRay as GeometricRay\nFreeSpace(x) + GeometricRay(1, 2)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"ShapeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "nan*Matrix([1, 2])"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{NaN}\", \"pretty\": \"nan\", \"printed\": \"\", \"repr\": \"nan\", \"str\": \"nan\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "nan - Matrix([1, 2])"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{NaN}\", \"pretty\": \"nan\", \"printed\": \"\", \"repr\": \"nan\", \"str\": \"nan\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "nan/ImmutableMatrix([1, 2])"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{NaN}\", \"pretty\": \"nan\", \"printed\": \"\", \"repr\": \"nan\", \"str\": \"nan\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "Matrix([1, 2])*nan"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[\\\\begin{matrix}\\\\text{NaN}\\\\\\\\\\\\text{NaN}\\\\end{matrix}\\\\right]\", \"pretty\": \"⎡nan⎤\\n⎢   ⎥\\n⎣nan⎦\", \"printed\": \"\", \"repr\": \"MutableDenseMatrix([[nan], [nan]])\", \"str\": \"Matrix([\\n[nan],\\n[nan]])\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "Matrix([1, 2]) + nan"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"TypeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.represent.represent as represent\nclass sympy.physics.quantum.cartesian.XOp as XOp\nclass sympy.physics.quantum.cartesian.XKet as XKet\nrepresent(XOp()*XKet())"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"x \\\\delta\\\\left(x - x_{2}\\\\right)\", \"pretty\": \"x⋅δ(x - x₂)\", \"printed\": \"\", \"repr\": \"Mul(Symbol('x'), DiracDelta(Add(Symbol('x'), Mul(Integer(-1), Symbol('x_2')))))\", \"str\": \"x*DiracDelta(x - x_2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.represent.represent as represent\nclass sympy.physics.quantum.cartesian.XKet as XKet\nrepresent(XKet())"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\delta\\\\left(x - x_{1}\\\\right)\", \"pretty\": \"δ(x - x₁)\", \"printed\": \"\", \"repr\": \"DiracDelta(Add(Symbol('x'), Mul(Integer(-1), Symbol('x_1'))))\", \"str\": \"DiracDelta(x - x_1)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.represent.represent as represent\nclass sympy.physics.quantum.cartesian.PxOp as PxOp\nclass sympy.physics.quantum.cartesian.PxKet as PxKet\nrepresent(PxOp()*PxKet())"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"px \\\\delta\\\\left(px - px_{2}\\\\right)\", \"pretty\": \"px⋅δ(px - px₂)\", \"printed\": \"\", \"repr\": \"Mul(Symbol('px'), DiracDelta(Add(Symbol('px'), Mul(Integer(-1), Symbol('px_2')))))\", \"str\": \"px*DiracDelta(px - px_2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.quantum.state.Wavefunction as Wavefunction\nWavefunction(sqrt(2)*sin(x), x).is_commutative"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{False}\", \"pretty\": \"False\", \"printed\": \"\", \"repr\": \"False\", \"str\": \"False\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.quantum.state.Wavefunction as Wavefunction\nWavefunction(sin(x), (x, 0, pi)).norm"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\frac{\\\\sqrt{2} \\\\sqrt{\\\\pi}}{2}\", \"pretty\": \"√2⋅√π\\n─────\\n  2  \", \"printed\": \"\", \"repr\": \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)))\", \"str\": \"sqrt(2)*sqrt(pi)/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.grover.superposition_basis as superposition_basis\nint 2 as int_2\nsuperposition_basis(int_2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\frac{{\\\\left|0\\\\right\\\\rangle }}{2} + \\\\frac{{\\\\left|1\\\\right\\\\rangle }}{2} + \\\\frac{{\\\\left|2\\\\right\\\\rangle }}{2} + \\\\frac{{\\\\left|3\\\\right\\\\rangle }}{2}\", \"pretty\": \"❘0⟩   ❘1⟩   ❘2⟩   ❘3⟩\\n─── + ─── + ─── + ───\\n 2     2     2     2 \", \"printed\": \"\", \"repr\": \"Add(Mul(Rational(1, 2), IntQubit(0)), Mul(Rational(1, 2), IntQubit(1)), Mul(Rational(1, 2), IntQubit(2)), Mul(Rational(1, 2), IntQubit(3)))\", \"str\": \"|0>/2 + |1>/2 + |2>/2 + |3>/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.circuitplot.labeller as labeller\nint 3 as int_3\nlabeller(int_3, 'j')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ \\\\mathtt{\\\\text{j\\\\_2}}, \\\\  \\\\mathtt{\\\\text{j\\\\_1}}, \\\\  \\\\mathtt{\\\\text{j\\\\_0}}\\\\right]\", \"pretty\": \"[j_2, j_1, j_0]\", \"printed\": \"\", \"repr\": \"['j_2', 'j_1', 'j_0']\", \"str\": \"[j_2, j_1, j_0]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.circuitplot.labeller as labeller\nint 2 as int_2\nlabeller(int_2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ \\\\mathtt{\\\\text{q\\\\_1}}, \\\\  \\\\mathtt{\\\\text{q\\\\_0}}\\\\right]\", \"pretty\": \"[q_1, q_0]\", \"printed\": \"\", \"repr\": \"['q_1', 'q_0']\", \"str\": \"[q_1, q_0]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.circuitplot.render_label as render_label\nrender_label('q0', {'q0': '0'})"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{\\\\$\\\\textbackslashleft|q0\\\\textbackslashright\\\\textbackslashrangle=\\\\textbackslashleft|0\\\\textbackslashright\\\\textbackslashrangle\\\\$}}\", \"pretty\": \"$\\\\left|q0\\\\right\\\\rangle=\\\\left|0\\\\right\\\\rangle$\", \"printed\": \"\", \"repr\": \"'$\\\\\\\\left|q0\\\\\\\\right\\\\\\\\rangle=\\\\\\\\left|0\\\\\\\\right\\\\\\\\rangle$'\", \"str\": \"$\\\\left|q0\\\\right\\\\rangle=\\\\left|0\\\\right\\\\rangle$\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.circuitplot.render_label as render_label\nrender_label('q0')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{\\\\$\\\\textbackslashleft|q0\\\\textbackslashright\\\\textbackslashrangle\\\\$}}\", \"pretty\": \"$\\\\left|q0\\\\right\\\\rangle$\", \"printed\": \"\", \"repr\": \"'$\\\\\\\\left|q0\\\\\\\\right\\\\\\\\rangle$'\", \"str\": \"$\\\\left|q0\\\\right\\\\rangle$\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.control.lti.Feedback as Feedback\nclass sympy.physics.control.lti.StateSpace as StateSpace\nlatex(Feedback(StateSpace(Matrix([[-1]]), Matrix([[1]]), Matrix([[-1]]), Matrix([1])), StateSpace(Matrix([[0]]), Matrix([[1]]), Matrix([[1]]), Matrix([[0]]))))"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"AttributeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.vector.frame.ReferenceFrame as ReferenceFrame\nO.set_vel(ReferenceFrame('N'), 0)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"AttributeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.identitysearch.bfs_identity_search as bfs_identity_search\nint 1 as int_1\nint 2 as int_2\nclass sympy.physics.quantum.gate.XGate as X\nint 0 as int_0\nbfs_identity_search([X(int_0)], int_1, max_depth=int_2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left\\\\{\\\\operatorname{GateIdentity}\\\\left(X_{0}, X_{0}\\\\right)\\\\right\\\\}\", \"pretty\": \"{1}\", \"printed\": \"\", \"repr\": \"{GateIdentity(XGate(Integer(0)), XGate(Integer(0)))}\", \"str\": \"{GateIdentity(X(0), X(0))}\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.quantum.identitysearch.GateIdentity as GateIdentity\nclass sympy.physics.quantum.gate.XGate as X\n[pretty(GateIdentity(X(0), X(0))), sstr(GateIdentity(X(0), X(0))), latex(GateIdentity(X(0), X(0)))]"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ \\\\mathtt{\\\\text{1}}, \\\\  \\\\mathtt{\\\\text{GateIdentity(X(0), X(0))}}, \\\\  \\\\mathtt{\\\\text{\\\\textbackslashoperatorname\\\\{GateIdentity\\\\}\\\\textbackslashleft(X\\\\_\\\\{0\\\\}, X\\\\_\\\\{0\\\\}\\\\textbackslashright)}}\\\\right]\", \"pretty\": \"[1, GateIdentity(X(0), X(0)), \\\\operatorname{GateIdentity}\\\\left(X_{0}, X_{0}\\\\ri ↪\\n\\n↪ ght)]\", \"printed\": \"\", \"repr\": \"['1', 'GateIdentity(X(0), X(0))', '\\\\\\\\operatorname{GateIdentity}\\\\\\\\left(X_{0}, X_{0}\\\\\\\\right)']\", \"str\": \"[1, GateIdentity(X(0), X(0)), \\\\operatorname{GateIdentity}\\\\left(X_{0}, X_{0}\\\\right)]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.quantum.dagger.Dagger as Dagger\nsrepr(Dagger(x))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{conjugate(Symbol('x'))}}\", \"pretty\": \"conjugate(Symbol('x'))\", \"printed\": \"\", \"repr\": \"\\\"conjugate(Symbol('x'))\\\"\", \"str\": \"conjugate(Symbol('x'))\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.printing.pretty.pretty_symbology.is_subscriptable_in_unicode as is_subscriptable_in_unicode\nis_subscriptable_in_unicode('12')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{True}\", \"pretty\": \"True\", \"printed\": \"\", \"repr\": \"True\", \"str\": \"True\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.printing.pretty.pretty_symbology.is_subscriptable_in_unicode as is_subscriptable_in_unicode\nis_subscriptable_in_unicode('1w')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{False}\", \"pretty\": \"False\", \"printed\": \"\", \"repr\": \"False\", \"str\": \"False\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "Max(*(1, 2, x))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\max\\\\left(2, x\\\\right)\", \"pretty\": \"Max(2, x)\", \"printed\": \"\", \"repr\": \"Max(Integer(2), Symbol('x'))\", \"str\": \"Max(2, x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "[*(1, 2), *[x, y]]"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ 1, \\\\  2, \\\\  x, \\\\  y\\\\right]\", \"pretty\": \"[1, 2, x, y]\", \"printed\": \"\", \"repr\": \"[Integer(1), Integer(2), Symbol('x'), Symbol('y')]\", \"str\": \"[1, 2, x, y]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.mechanics.actuator.TorqueActuator as TorqueActuator\nclass sympy.physics.vector.frame.ReferenceFrame as ReferenceFrame\nclass sympy.physics.mechanics.rigidbody.RigidBody as RigidBody\nTorqueActuator(x, ReferenceFrame('N').z, *(RigidBody('child', frame=ReferenceFrame('A')), RigidBody('parent', frame=ReferenceFrame('N'))))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{TorqueActuator(x, axis=N.z, target\\\\_frame=A, reaction\\\\_frame=N)}}\", \"pretty\": \"TorqueActuator(x, axis=N.z, target_frame=A, reaction_frame=N)\", \"printed\": \"\", \"repr\": \"TorqueActuator(x, axis=N.z, target_frame=A, reaction_frame=N)\", \"str\": \"TorqueActuator(x, axis=N.z, target_frame=A, reaction_frame=N)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.wigner.wigner_d_small as wigner_d_small\nwigner_d_small(Integer(2)/3, x)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"TypeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.wigner.wigner_d_small as wigner_d_small\nwigner_d_small(-Integer(2), x)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"ValueError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.wigner.wigner_d_small as wigner_d_small\nfloat 1.5 as float_1_5\nwigner_d_small(float_1_5, x)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"TypeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.wigner.wigner_d_small as wigner_d_small\nwigner_d_small(Integer(1)/2, x)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[\\\\begin{matrix}\\\\cos{\\\\left(\\\\frac{x}{2} \\\\right)} & \\\\sin{\\\\left(\\\\frac{x}{2} \\\\right)}\\\\\\\\- \\\\sin{\\\\left(\\\\frac{x}{2} \\\\right)} & \\\\cos{\\\\left(\\\\frac{x}{2} \\\\right)}\\\\end{matrix}\\\\right]\", \"pretty\": \"⎡   ⎛x⎞      ⎛x⎞⎤\\n⎢cos⎜─⎟   sin⎜─⎟⎥\\n⎢   ⎝2⎠      ⎝2⎠⎥\\n⎢               ⎥\\n⎢    ⎛x⎞     ⎛x⎞⎥\\n⎢-sin⎜─⎟  cos⎜─⎟⎥\\n⎣    ⎝2⎠     ⎝2⎠⎦\", \"printed\": \"\", \"repr\": \"ImmutableDenseMatrix([[cos(Mul(Rational(1, 2), Symbol('x'))), sin(Mul(Rational(1, 2), Symbol('x')))], [Mul(Integer(-1), sin(Mul(Rational(1, 2), Symbol('x')))), cos(Mul(Rational(1, 2), Symbol('x')))]])\", \"str\": \"Matrix([\\n[ cos(x/2), sin(x/2)],\\n[-sin(x/2), cos(x/2)]])\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.spin.uncouple as uncouple\nclass sympy.physics.quantum.spin.JzKet as JzKet\nuncouple(JzKet(1, 0), (S(1), S(1)/2))"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"TypeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.physics.quantum.spin.uncouple as uncouple\nclass sympy.physics.quantum.spin.JzKet as JzKet\nuncouple(JzKet(1, 0), (S(1)/2, S(1)/2))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\frac{\\\\sqrt{2} {{\\\\left|\\\\frac{1}{2},- \\\\frac{1}{2}\\\\right\\\\rangle }}\\\\otimes {{\\\\left|\\\\frac{1}{2},\\\\frac{1}{2}\\\\right\\\\rangle }}}{2} + \\\\frac{\\\\sqrt{2} {{\\\\left|\\\\frac{1}{2},\\\\frac{1}{2}\\\\right\\\\rangle }}\\\\otimes {{\\\\left|\\\\frac{1}{2},- \\\\frac{1}{2}\\\\right\\\\rangle }}}{2}\", \"pretty\": \"√2⋅❘1/2,-1/2⟩⨂ ❘1/2,1/2⟩   √2⋅❘1/2,1/2⟩⨂ ❘1/2,-1/2⟩\\n──────────────────────── + ────────────────────────\\n           2                          2            \", \"printed\": \"\", \"repr\": \"Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), TensorProduct(JzKet(Rational(1, 2),Rational(1, 2)), JzKet(Rational(1, 2),Rational(-1, 2)))), Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), TensorProduct(JzKet(Rational(1, 2),Rational(-1, 2)), JzKet(Rational(1, 2),Rational(1, 2)))))\", \"str\": \"sqrt(2)*|1/2,-1/2>x|1/2,1/2>/2 + sqrt(2)*|1/2,1/2>x|1/2,-1/2>/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.control.lti.TransferFunction as TransferFunction\nTransferFunction(0, x + 1, x).zeros()"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"TypeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.physics.control.lti.TransferFunction as TransferFunction\nTransferFunction(0, x + 1, x).poles()"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ -1\\\\right]\", \"pretty\": \"[-1]\", \"printed\": \"\", \"repr\": \"[Integer(-1)]\", \"str\": \"[-1]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.integrals.laplace._fast_inverse_laplace as _fast_inverse_laplace\n_fast_inverse_laplace(1/(3*x + 8), x, y)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\frac{e^{- \\\\frac{8 y}{3}}}{3}\", \"pretty\": \" -8⋅y \\n ─────\\n   3  \\nℯ     \\n──────\\n  3   \", \"printed\": \"\", \"repr\": \"Mul(Rational(1, 3), exp(Mul(Rational(-8, 3), Symbol('y'))))\", \"str\": \"exp(-8*y/3)/3\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.integrals.laplace._fast_inverse_laplace as _fast_inverse_laplace\n_fast_inverse_laplace(apart(x/(x**2 + 5*x + 8), x, full=True), x, y).evalf(8)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"0.14285714 \\\\left(3.5 - 6.6143783 i\\\\right) e^{y \\\\left(-2.5 - 1.3228757 i\\\\right)} + 0.14285714 \\\\left(3.5 + 6.6143783 i\\\\right) e^{y \\\\left(-2.5 + 1.3228757 i\\\\right)}\", \"pretty\": \"                                y⋅(-2.5 - 1.3228757⋅ⅈ)                         ↪\\n0.14285714⋅(3.5 - 6.6143783⋅ⅈ)⋅ℯ                       + 0.14285714⋅(3.5 + 6.6 ↪\\n\\n↪            y⋅(-2.5 + 1.3228757⋅ⅈ)\\n↪ 143783⋅ⅈ)⋅ℯ                      \", \"printed\": \"\", \"repr\": \"Add(Mul(Float('0.14285714296', precision=30), Add(Float('3.5', precision=30), Mul(Float('6.6143782809', precision=30), I)), exp(Mul(Symbol('y'), Add(Float('-2.5', precision=30), Mul(Float('1.3228756562', precision=30), I))))), Mul(Float('0.14285714296', precision=30), Add(Float('3.5', precision=30), Mul(Float('-6.6143782809', precision=30), I)), exp(Mul(Symbol('y'), Add(Float('-2.5', precision=30), Mul(Float('-1.3228756562', precision=30), I))))))\", \"str\": \"0.14285714*(3.5 - 6.6143783*I)*exp(y*(-2.5 - 1.3228757*I)) + 0.14285714*(3.5 + 6.6143783*I)*exp(y*(-2.5 + 1.3228757*I))\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.integrals.laplace._fast_inverse_laplace as _fast_inverse_laplace\n_fast_inverse_laplace(1/(x**2 + 1), x, y)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"NotImplementedError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Pow(sqrt(x))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{sqrt(x)}}\", \"pretty\": \"sqrt(x)\", \"printed\": \"\", \"repr\": \"'sqrt(x)'\", \"str\": \"sqrt(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Pow(1/sqrt(x), rational=False)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{1/sqrt(x)}}\", \"pretty\": \"1/sqrt(x)\", \"printed\": \"\", \"repr\": \"'1/sqrt(x)'\", \"str\": \"1/sqrt(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Pow(sin(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"AttributeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Pow(exp(-x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{E**(-x)}}\", \"pretty\": \"E**(-x)\", \"printed\": \"\", \"repr\": \"'E**(-x)'\", \"str\": \"E**(-x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Pow(3*x)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"AttributeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter().doprint(x + y**2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x + y**2}}\", \"pretty\": \"x + y**2\", \"printed\": \"\", \"repr\": \"'x + y**2'\", \"str\": \"x + y**2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter({'order': 'old'}).doprint(x + y**2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x + y**2}}\", \"pretty\": \"x + y**2\", \"printed\": \"\", \"repr\": \"'x + y**2'\", \"str\": \"x + y**2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Add(x + 1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x + 1}}\", \"pretty\": \"x + 1\", \"printed\": \"\", \"repr\": \"'x + 1'\", \"str\": \"x + 1\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter()._print_Mul(x*y/2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x*y/2}}\", \"pretty\": \"x*y/2\", \"printed\": \"\", \"repr\": \"'x*y/2'\", \"str\": \"x*y/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter().parenthesize(x + 1, 50)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{(x + 1)}}\", \"pretty\": \"(x + 1)\", \"printed\": \"\", \"repr\": \"'(x + 1)'\", \"str\": \"(x + 1)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "StrPrinter().stringify([x, y], ', ')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x, y}}\", \"pretty\": \"x, y\", \"printed\": \"\", \"repr\": \"'x, y'\", \"str\": \"x, y\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.str.StrReprPrinter as StrReprPrinter\nStrReprPrinter().doprint(x/2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x/2}}\", \"pretty\": \"x/2\", \"printed\": \"\", \"repr\": \"'x/2'\", \"str\": \"x/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.repr.ReprPrinter as ReprPrinter\nReprPrinter().doprint(x + 1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{Add(Symbol('x'), Integer(1))}}\", \"pretty\": \"Add(Symbol('x'), Integer(1))\", \"printed\": \"\", \"repr\": \"\\\"Add(Symbol('x'), Integer(1))\\\"\", \"str\": \"Add(Symbol('x'), Integer(1))\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.repr.ReprPrinter as ReprPrinter\nReprPrinter().reprify([x, y], ', ')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{Symbol('x'), Symbol('y')}}\", \"pretty\": \"Symbol('x'), Symbol('y')\", \"printed\": \"\", \"repr\": \"\\\"Symbol('x'), Symbol('y')\\\"\", \"str\": \"Symbol('x'), Symbol('y')\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pretty.pretty.PrettyPrinter as PrettyPrinter\nPrettyPrinter().doprint(x**2/y)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{ 2\\nx \\n──\\ny }}\", \"pretty\": \" 2\\nx \\n──\\ny \", \"printed\": \"\", \"repr\": \"' 2\\\\nx \\\\n──\\\\ny '\", \"str\": \" 2\\nx \\n──\\ny \"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(sqrt(x), sqrt='numpy.sqrt')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{numpy.sqrt(x)}}\", \"pretty\": \"numpy.sqrt(x)\", \"printed\": \"\", \"repr\": \"'numpy.sqrt(x)'\", \"str\": \"numpy.sqrt(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(1/sqrt(x), rational=False)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{1/math.sqrt(x)}}\", \"pretty\": \"1/math.sqrt(x)\", \"printed\": \"\", \"repr\": \"'1/math.sqrt(x)'\", \"str\": \"1/math.sqrt(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(exp(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{math.e**x}}\", \"pretty\": \"math.e**x\", \"printed\": \"\", \"repr\": \"'math.e**x'\", \"str\": \"math.e**x\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.NumPyPrinter as NumPyPrinter\nNumPyPrinter()._print_Pow(x**(-2))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(-2.00000000000000)}}\", \"pretty\": \"x**(-2.00000000000000)\", \"printed\": \"\", \"repr\": \"'x**(-2.00000000000000)'\", \"str\": \"x**(-2.00000000000000)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.NumPyPrinter as NumPyPrinter\nNumPyPrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.NumPyPrinter as NumPyPrinter\nNumPyPrinter()._hprint_Pow(x**(-2))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(-2)}}\", \"pretty\": \"x**(-2)\", \"printed\": \"\", \"repr\": \"'x**(-2)'\", \"str\": \"x**(-2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.numpy.SciPyPrinter as SciPyPrinter\nSciPyPrinter()._print_Pow(1/sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(-1/2)}}\", \"pretty\": \"x**(-1/2)\", \"printed\": \"\", \"repr\": \"'x**(-1/2)'\", \"str\": \"x**(-1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.lambdarepr.LambdaPrinter as LambdaPrinter\nLambdaPrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(1/2)}}\", \"pretty\": \"x**(1/2)\", \"printed\": \"\", \"repr\": \"'x**(1/2)'\", \"str\": \"x**(1/2)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.lambdarepr.LambdaPrinter as LambdaPrinter\nLambdaPrinter()._print_Pow(sqrt(x))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{sqrt(x)}}\", \"pretty\": \"sqrt(x)\", \"printed\": \"\", \"repr\": \"'sqrt(x)'\", \"str\": \"sqrt(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.MpmathPrinter as MpmathPrinter\nMpmathPrinter()._print_Pow(sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{x**(mpmath.mpf(1)/mpmath.mpf(2))}}\", \"pretty\": \"x**(mpmath.mpf(1)/mpmath.mpf(2))\", \"printed\": \"\", \"repr\": \"'x**(mpmath.mpf(1)/mpmath.mpf(2))'\", \"str\": \"x**(mpmath.mpf(1)/mpmath.mpf(2))\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(cosh(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"AttributeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(Integer(0), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"AttributeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.printing.pycode.PythonCodePrinter as PythonCodePrinter\nPythonCodePrinter()._hprint_Pow(3/sqrt(x), rational=True)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"AttributeError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "TableForm([[5, 7], [4, 2], [10, 3]])"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\begin{tabular}{l l}\\n$5$ & $7$ \\\\\\\\\\n$4$ & $2$ \\\\\\\\\\n$10$ & $3$ \\\\\\\\\\n\\\\end{tabular}\", \"pretty\": \"5  7\\n4  2\\n10 3\", \"printed\": \"\", \"repr\": \"5  7\\n4  2\\n10 3\", \"str\": \"5  7\\n4  2\\n10 3\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "TableForm([[5, 7], [4, 2], [10, 3]], headings='automatic')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\begin{tabular}{r l l}\\n & 1 & 2 \\\\\\\\\\n\\\\hline\\n1 & $5$ & $7$ \\\\\\\\\\n2 & $4$ & $2$ \\\\\\\\\\n3 & $10$ & $3$ \\\\\\\\\\n\\\\end{tabular}\", \"pretty\": \"  | 1  2\\n--------\\n1 | 5  7\\n2 | 4  2\\n3 | 10 3\", \"printed\": \"\", \"repr\": \"  | 1  2\\n--------\\n1 | 5  7\\n2 | 4  2\\n3 | 10 3\", \"str\": \"  | 1  2\\n--------\\n1 | 5  7\\n2 | 4  2\\n3 | 10 3\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "TableForm([[5, 7], [4, 2], [10, 3]], headings=[None, ('y1', 'y2')], alignments='center')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\begin{tabular}{c c}\\ny1 & y2 \\\\\\\\\\n\\\\hline\\n$5$ & $7$ \\\\\\\\\\n$4$ & $2$ \\\\\\\\\\n$10$ & $3$ \\\\\\\\\\n\\\\end{tabular}\", \"pretty\": \"y1 y2\\n-----\\n5  7 \\n4  2 \\n10 3 \", \"printed\": \"\", \"repr\": \"y1 y2\\n-----\\n5  7 \\n4  2 \\n10 3 \", \"str\": \"y1 y2\\n-----\\n5  7 \\n4  2 \\n10 3 \"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "TableForm([['x', 0], [y, x/2]], headings=[('a', 'b'), None], wipe_zeros=False)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\begin{tabular}{r l l}\\na & $x$ & $0$ \\\\\\\\\\nb & $y$ & $\\\\frac{x}{2}$ \\\\\\\\\\n\\\\end{tabular}\", \"pretty\": \"a | x 0  \\nb | y x/2\", \"printed\": \"\", \"repr\": \"a | x 0  \\nb | y x/2\", \"str\": \"a | x 0  \\nb | y x/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "TableForm([[0, 1], [1, 0]], alignments='lr').as_matrix()"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[\\\\begin{matrix}0 & 1\\\\\\\\1 & 0\\\\end{matrix}\\\\right]\", \"pretty\": \"⎡0  1⎤\\n⎢    ⎥\\n⎣1  0⎦\", \"printed\": \"\", \"repr\": \"MutableDenseMatrix([[Integer(0), Integer(1)], [Integer(1), Integer(0)]])\", \"str\": \"Matrix([\\n[0, 1],\\n[1, 0]])\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "TableForm([[0, 1], [1, 0]], pad='.')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\begin{tabular}{l l}\\n  & $1$ \\\\\\\\\\n$1$ &   \\\\\\\\\\n\\\\end{tabular}\", \"pretty\": \"  1\\n1  \", \"printed\": \"\", \"repr\": \"  1\\n1  \", \"str\": \"  1\\n1  \"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "TableForm([[0, 1], [1, 0]], alignments='xx')"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"ValueError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "latex(TableForm([[0, x**3], ['c', S(1)/4], [sqrt(x), sin(x**2)]], column_formats=['', '%s']))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{\\\\textbackslashbegin\\\\{tabular\\\\}\\\\{l l\\\\}\\n  \\\\& \\\\$x\\\\textasciicircum\\\\{3\\\\}\\\\$ \\\\textbackslash\\\\textbackslash\\n\\\\$c\\\\$ \\\\& \\\\$\\\\textbackslashfrac\\\\{1\\\\}\\\\{4\\\\}\\\\$ \\\\textbackslash\\\\textbackslash\\n\\\\$\\\\textbackslashsqrt\\\\{x\\\\}\\\\$ \\\\& \\\\$\\\\textbackslashsin\\\\{\\\\textbackslashleft(x\\\\textasciicircum\\\\{2\\\\} \\\\textbackslashright)\\\\}\\\\$ \\\\textbackslash\\\\textbackslash\\n\\\\textbackslashend\\\\{tabular\\\\}}}\", \"pretty\": \"           \\\\begin{tabular}{l l}            \\n                & $x^{3}$ \\\\\\\\               \\n          $c$ & $\\\\frac{1}{4}$ \\\\\\\\           \\n$\\\\sqrt{x}$ & $\\\\sin{\\\\left(x^{2} \\\\right)}$ \\\\\\\\\\n               \\\\end{tabular}               \", \"printed\": \"\", \"repr\": \"'\\\\\\\\begin{tabular}{l l}\\\\n  & $x^{3}$ \\\\\\\\\\\\\\\\\\\\n$c$ & $\\\\\\\\frac{1}{4}$ \\\\\\\\\\\\\\\\\\\\n$\\\\\\\\sqrt{x}$ & $\\\\\\\\sin{\\\\\\\\left(x^{2} \\\\\\\\right)}$ \\\\\\\\\\\\\\\\\\\\n\\\\\\\\end{tabular}'\", \"str\": \"\\\\begin{tabular}{l l}\\n  & $x^{3}$ \\\\\\\\\\n$c$ & $\\\\frac{1}{4}$ \\\\\\\\\\n$\\\\sqrt{x}$ & $\\\\sin{\\\\left(x^{2} \\\\right)}$ \\\\\\\\\\n\\\\end{tabular}\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_mathml(x + 1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"<apply>\\n\\t<plus/>\\n\\t<ci>x</ci>\\n\\t<cn>1</cn>\\n</apply>\\n\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_mathml(x**2 + 1, printer='presentation')"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"<mrow>\\n\\t<msup>\\n\\t\\t<mi>x</mi>\\n\\t\\t<mn>2</mn>\\n\\t</msup>\\n\\t<mo>+</mo>\\n\\t<mn>1</mn>\\n</mrow>\\n\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_latex(sqrt(x)/2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"\\\\frac{\\\\sqrt{x}}{2}\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_python(sqrt(x) + y)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"x = Symbol('x')\\ny = Symbol('y')\\ne = sqrt(x) + y\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_ccode(sin(x)**2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"pow(sin(x), 2)\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_fcode(sin(x)**2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"      sin(x)**2\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_maple_code(sin(x)**2)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"sin(x)^2\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_tree(x + 1, assumptions=False)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"Add: x + 1\\n+-One: 1\\n+-Symbol: x\\n\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "print_tree(x**2*y, assumptions=False)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"Mul: x**2*y\\n+-Symbol: y\\n+-Pow: x**2\\n  +-Symbol: x\\n  +-Integer: 2\\n\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "pretty_print(x**2/y)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \" 2\\nx \\n──\\ny \\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "pprint(x**2/y, use_unicode=False)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \" 2\\nx \\n--\\ny \\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "textplot(sin(x)*x, 0, 15)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"     14 |                                                  ...  \\n        |                                                     . \\n        |                                                 .     \\n        |                                                      .\\n        |                                                .      \\n        |                            ...                        \\n        |                           /   .               .       \\n        |                          /                            \\n        |                         /      .                      \\n        |                        .        .            .        \\n    1.5 |----.......--------------------------------------------\\n        |....       \\\\           .          .                    \\n        |            \\\\         /                      .         \\n        |             ..      /             .                   \\n        |               \\\\    /                       .          \\n        |                ....                                   \\n        |                                    .                  \\n        |                                     .     .           \\n        |                                                       \\n        |                                      .   .            \\n    -11 |_______________________________________________________\\n         0                          7.5                        15\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "int 1 as int_1\nint 30 as int_30\nint 7 as int_7\ntextplot(x**2, -int_1, int_1, W=int_30, H=int_7)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{None}\", \"pretty\": \"None\", \"printed\": \"      1 |\\\\                            /\\n        | \\\\                          / \\n        |  ..                      ..  \\n    0.5 |----..------------------..----\\n        |      ..              ..      \\n        |        ...        ...        \\n      0 |______________________________\\n         -1             0.0344828     1\\n\", \"repr\": \"None\", \"str\": \"None\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.printing.dot.styleof as styleof\nstyleof(Basic(S(1)))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left\\\\{ \\\\mathtt{\\\\text{color}} : \\\\mathtt{\\\\text{blue}}, \\\\  \\\\mathtt{\\\\text{shape}} : \\\\mathtt{\\\\text{ellipse}}\\\\right\\\\}\", \"pretty\": \"{color: blue, shape: ellipse}\", \"printed\": \"\", \"repr\": \"{'color': 'blue', 'shape': 'ellipse'}\", \"str\": \"{color: blue, shape: ellipse}\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.printing.dot.styleof as styleof\nstyleof(x + 1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left\\\\{ \\\\mathtt{\\\\text{color}} : \\\\mathtt{\\\\text{black}}, \\\\  \\\\mathtt{\\\\text{shape}} : \\\\mathtt{\\\\text{ellipse}}\\\\right\\\\}\", \"pretty\": \"{color: black, shape: ellipse}\", \"printed\": \"\", \"repr\": \"{'color': 'black', 'shape': 'ellipse'}\", \"str\": \"{color: black, shape: ellipse}\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.printing.dot.attrprint as attrprint\nattrprint({'color': 'blue', 'shape': 'ellipse'})"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{\\\"color\\\"=\\\"blue\\\", \\\"shape\\\"=\\\"ellipse\\\"}}\", \"pretty\": \"\\\"color\\\"=\\\"blue\\\", \\\"shape\\\"=\\\"ellipse\\\"\", \"printed\": \"\", \"repr\": \"'\\\"color\\\"=\\\"blue\\\", \\\"shape\\\"=\\\"ellipse\\\"'\", \"str\": \"\\\"color\\\"=\\\"blue\\\", \\\"shape\\\"=\\\"ellipse\\\"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "dotprint(x + 2, styles=[(Basic, {'shape': 'box'})])"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{digraph\\\\{\\n\\n\\\\# Graph style\\n\\\"ordering\\\"=\\\"out\\\"\\n\\\"rankdir\\\"=\\\"TD\\\"\\n\\n\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\n\\\\# Nodes \\\\#\\n\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\n\\n\\\"Add(Integer(2), Symbol('x'))\\\\_()\\\" [\\\"label\\\"=\\\"Add\\\", \\\"shape\\\"=\\\"box\\\"];\\n\\\"Integer(2)\\\\_(0,)\\\" [\\\"label\\\"=\\\"2\\\", \\\"shape\\\"=\\\"box\\\"];\\n\\\"Symbol('x')\\\\_(1,)\\\" [\\\"label\\\"=\\\"x\\\", \\\"shape\\\"=\\\"box\\\"];\\n\\n\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\n\\\\# Edges \\\\#\\n\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\\\#\\n\\n\\\"Add(Integer(2), Symbol('x'))\\\\_()\\\" -> \\\"Integer(2)\\\\_(0,)\\\";\\n\\\"Add(Integer(2), Symbol('x'))\\\\_()\\\" -> \\\"Symbol('x')\\\\_(1,)\\\";\\n\\\\}}}\", \"pretty\": \"                            digraph{                             \\n                                                                 \\n                          # Graph style                          \\n                        \\\"ordering\\\"=\\\"out\\\"                         \\n                         \\\"rankdir\\\"=\\\"TD\\\"                          \\n                                                                 \\n                            #########                            \\n                            # Nodes #                            \\n                            #########                            \\n                                                                 \\n\\\"Add(Integer(2), Symbol('x'))_()\\\" [\\\"label\\\"=\\\"Add\\\", \\\"shape\\\"=\\\"box\\\"];\\n         \\\"Integer(2)_(0,)\\\" [\\\"label\\\"=\\\"2\\\", \\\"shape\\\"=\\\"box\\\"];         \\n        \\\"Symbol('x')_(1,)\\\" [\\\"label\\\"=\\\"x\\\", \\\"shape\\\"=\\\"box\\\"];         \\n                                                                 \\n                            #########                            \\n                            # Edges #                            \\n                            #########                            \\n                                                                 \\n     \\\"Add(Integer(2), Symbol('x'))_()\\\" -> \\\"Integer(2)_(0,)\\\";     \\n    \\\"Add(Integer(2), Symbol('x'))_()\\\" -> \\\"Symbol('x')_(1,)\\\";     \\n                                }                                \", \"printed\": \"\", \"repr\": \"'digraph{\\\\n\\\\n# Graph style\\\\n\\\"ordering\\\"=\\\"out\\\"\\\\n\\\"rankdir\\\"=\\\"TD\\\"\\\\n\\\\n#########\\\\n# Nodes #\\\\n#########\\\\n\\\\n\\\"Add(Integer(2), Symbol(\\\\'x\\\\'))_()\\\" [\\\"label\\\"=\\\"Add\\\", \\\"shape\\\"=\\\"box\\\"];\\\\n\\\"Integer(2)_(0,)\\\" [\\\"label\\\"=\\\"2\\\", \\\"shape\\\"=\\\"box\\\"];\\\\n\\\"Symbol(\\\\'x\\\\')_(1,)\\\" [\\\"label\\\"=\\\"x\\\", \\\"shape\\\"=\\\"box\\\"];\\\\n\\\\n#########\\\\n# Edges #\\\\n#########\\\\n\\\\n\\\"Add(Integer(2), Symbol(\\\\'x\\\\'))_()\\\" -> \\\"Integer(2)_(0,)\\\";\\\\n\\\"Add(Integer(2), Symbol(\\\\'x\\\\'))_()\\\" -> \\\"Symbol(\\\\'x\\\\')_(1,)\\\";\\\\n}'\", \"str\": \"digraph{\\n\\n# Graph style\\n\\\"ordering\\\"=\\\"out\\\"\\n\\\"rankdir\\\"=\\\"TD\\\"\\n\\n#########\\n# Nodes #\\n#########\\n\\n\\\"Add(Integer(2), Symbol('x'))_()\\\" [\\\"label\\\"=\\\"Add\\\", \\\"shape\\\"=\\\"box\\\"];\\n\\\"Integer(2)_(0,)\\\" [\\\"label\\\"=\\\"2\\\", \\\"shape\\\"=\\\"box\\\"];\\n\\\"Symbol('x')_(1,)\\\" [\\\"label\\\"=\\\"x\\\", \\\"shape\\\"=\\\"box\\\"];\\n\\n#########\\n# Edges #\\n#########\\n\\n\\\"Add(Integer(2), Symbol('x'))_()\\\" -> \\\"Integer(2)_(0,)\\\";\\n\\\"Add(Integer(2), Symbol('x'))_()\\\" -> \\\"Symbol('x')_(1,)\\\";\\n}\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.core.exprtools.Factors as Factors\nFactors(2*x**3/y)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{Factors(\\\\{2: 1, x: 3, y: -1\\\\})}}\", \"pretty\": \"Factors({2: 1, x: 3, y: -1})\", \"printed\": \"\", \"repr\": \"Factors({2: 1, x: 3, y: -1})\", \"str\": \"Factors({2: 1, x: 3, y: -1})\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.core.exprtools.Factors as Factors\n[Factors(0), Factors(1), Factors(sin(x)*x)]"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\left[ \\\\mathtt{\\\\text{Factors(\\\\{0: 1\\\\})}}, \\\\  \\\\mathtt{\\\\text{Factors(\\\\{\\\\})}}, \\\\  \\\\mathtt{\\\\text{Factors(\\\\{x: 1, sin(x): 1\\\\})}}\\\\right]\", \"pretty\": \"[Factors({0: 1}), Factors({}), Factors({x: 1, sin(x): 1})]\", \"printed\": \"\", \"repr\": \"[Factors({0: 1}), Factors({}), Factors({x: 1, sin(x): 1})]\", \"str\": \"[Factors({0: 1}), Factors({}), Factors({x: 1, sin(x): 1})]\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class sympy.core.exprtools.Term as Term\nTerm(4*x*(x + 1))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\mathtt{\\\\text{Term(4, Factors(\\\\{x: 1, x + 1: 1\\\\}), Factors(\\\\{\\\\}))}}\", \"pretty\": \"Term(4, Factors({x: 1, x + 1: 1}), Factors({}))\", \"printed\": \"\", \"repr\": \"Term(4, Factors({x: 1, x + 1: 1}), Factors({}))\", \"str\": \"Term(4, Factors({x: 1, x + 1: 1}), Factors({}))\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.core.function._coeff_isneg as _coeff_isneg\n_coeff_isneg(-sqrt(2)*MatrixSymbol('A', 2, 3))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{True}\", \"pretty\": \"True\", \"printed\": \"\", \"repr\": \"True\", \"str\": \"True\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.core.function._coeff_isneg as _coeff_isneg\n_coeff_isneg(sqrt(2)*MatrixSymbol('A', 2, 3))"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{False}\", \"pretty\": \"False\", \"printed\": \"\", \"repr\": \"False\", \"str\": \"False\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.core.function._coeff_isneg as _coeff_isneg\n_coeff_isneg(-3*x)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\text{True}\", \"pretty\": \"True\", \"printed\": \"\", \"repr\": \"True\", \"str\": \"True\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "int 2 as int_2\nSymbol('B', commutative=int_2)"
+    }
+   ],
+   "out": {
+    "str": "{\"error\": \"ValueError\", \"printed\": \"\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "int 1 as int_1\nSymbol('B', commutative=int_1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"B\", \"pretty\": \"B\", \"printed\": \"\", \"repr\": \"Symbol('B', commutative=True)\", \"str\": \"B\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "int 4 as int_4\nLambda(x, x)(int_4)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"4\", \"pretty\": \"4\", \"printed\": \"\", \"repr\": \"4\", \"str\": \"4\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "int 4 as int_4\nLambda(x, x + 1)(int_4)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"5\", \"pretty\": \"5\", \"printed\": \"\", \"repr\": \"Integer(5)\", \"str\": \"5\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "cos(x).rewrite(sqrt, exp)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\cos{\\\\left(x \\\\right)}\", \"pretty\": \"cos(x)\", \"printed\": \"\", \"repr\": \"cos(Symbol('x'))\", \"str\": \"cos(x)\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "cos(x).rewrite((sqrt, cos), exp)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"\\\\frac{e^{i x}}{2} + \\\\frac{e^{- i x}}{2}\", \"pretty\": \" ⅈ⋅x    -ⅈ⋅x\\nℯ      ℯ    \\n──── + ─────\\n 2       2  \", \"printed\": \"\", \"repr\": \"Add(Mul(Rational(1, 2), exp(Mul(I, Symbol('x')))), Mul(Rational(1, 2), exp(Mul(Integer(-1), I, Symbol('x')))))\", \"str\": \"exp(I*x)/2 + exp(-I*x)/2\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 7 as int_7\nint 1 as int_1\nint 3 as int_3\nstirling(int_7, int_1, int_3)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"1\", \"pretty\": \"1\", \"printed\": \"\", \"repr\": \"Integer(1)\", \"str\": \"1\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 4 as int_4\nint 1 as int_1\nstirling(int_4, int_1, int_4)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"0\", \"pretty\": \"0\", \"printed\": \"\", \"repr\": \"Integer(0)\", \"str\": \"0\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 4 as int_4\nint 1 as int_1\nint 5 as int_5\nstirling(int_4, int_1, int_5)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"0\", \"pretty\": \"0\", \"printed\": \"\", \"repr\": \"Integer(0)\", \"str\": \"0\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 1 as int_1\nstirling(int_1, -int_1, kind=int_1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"0\", \"pretty\": \"0\", \"printed\": \"\", \"repr\": \"Integer(0)\", \"str\": \"0\"}"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "function sympy.functions.combinatorial.numbers.stirling as stirling\nint 5 as int_5\nint 1 as int_1\nstirling(int_5, -int_1)"
+    }
+   ],
+   "out": {
+    "str": "{\"latex\": \"1\", \"pretty\": \"1\", \"printed\": \"\", \"repr\": \"Integer(1)\", \"str\": \"1\"}"
+   }
+  }
+ ]
+}

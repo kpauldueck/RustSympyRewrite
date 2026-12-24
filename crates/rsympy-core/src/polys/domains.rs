@@ -306,6 +306,61 @@ pub fn modular_repr(f: &rsympy_poly::domain::FiniteField, n: &rsympy_num::Int) -
     format!("{symmetric}ModularIntegerMod{}({n})", f.modulus)
 }
 
+/// `str(c)`, or `repr(c)`, for an element `c` of `k`.
+pub fn elem_text(k: &Dom, c: &El, repr: bool) -> String {
+    let rational = |q: &Rational| match repr {
+        true => format!("MPQ({},{})", q.numer(), q.denom()),
+        false => q.to_string(),
+    };
+    // `repr(mpf)`, with the digits of the element's context
+    let real = |x: &rsympy_mpf::Mpf, prec: i64| {
+        let digits = rsympy_mpf::repr_dps(prec);
+        let digits = rsympy_mpf::to_str(x, digits, true, None, None, false);
+        format!("'{digits}'")
+    };
+    let gauss = |name: &str, x: &dyn fmt::Display, y: &dyn fmt::Display| match repr {
+        true => format!("{name}({x}, {y})"),
+        false => crate::printing::str_of(&to_sympy(k, c)),
+    };
+    match (c, k) {
+        (El::Int(n), _) => n.to_string(),
+        (El::Rat(q), _) => rational(q),
+        (El::Ff(n), Dom::FF(f)) if repr => modular_repr(f, n),
+        (El::Ff(n), Dom::FF(f)) => format!("{n} mod {}", f.modulus),
+        (El::GaussZ(z), _) => gauss("ZZ_I", &z.0, &z.1),
+        (El::GaussQ(z), _) => gauss("QQ_I", &z.0, &z.1),
+        (El::Real(x), Dom::RR(prec)) if repr => format!("mpf({})", real(x, *prec)),
+        (El::Real(x), Dom::RR(prec)) => {
+            let digits = rsympy_mpf::prec_to_dps(*prec);
+            rsympy_mpf::to_str(x, digits, true, None, None, false)
+        }
+        (El::Cplx(z), Dom::CC(prec)) if repr => {
+            let (re, im) = (real(&z.0, *prec), real(&z.1, *prec));
+            format!("mpc(real={re}, imag={im})")
+        }
+        (El::Cplx(z), Dom::CC(prec)) => {
+            let digits = rsympy_mpf::prec_to_dps(*prec);
+            let text = rsympy_mpf::mpc_to_str(z, digits, true, None, None, false);
+            format!("({text})")
+        }
+        (El::Alg(v), Dom::Alg(a)) => anp_text(v, &a.modulus, &Dom::QQ),
+        (El::List(v), _) => nested_repr(k, v),
+        _ => crate::printing::elem_str(k, c),
+    }
+}
+
+/// `repr` of a nested list of elements of `k`.
+pub fn nested_repr(k: &Dom, v: &[El]) -> String {
+    let items: Vec<String> = v.iter().map(|c| elem_text(k, c, true)).collect();
+    format!("[{}]", items.join(", "))
+}
+
+/// `str` and `repr` of `ANP(rep, mod, dom)`.
+pub fn anp_text(rep: &[El], modulus: &[El], dom: &Dom) -> String {
+    let (rep, modulus) = (nested_repr(dom, rep), nested_repr(dom, modulus));
+    format!("ANP({rep}, {modulus}, {})", name(dom))
+}
+
 /// `K.poly_ring(*gens)`.
 pub fn poly_ring(k: &Dom, gens: &[Expr]) -> Dom {
     k.poly_ring(wrap_all(gens), Order::Lex)

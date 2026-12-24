@@ -294,20 +294,11 @@ fn run<T>(i: &Inst, f: impl FnOnce(&CodePrinter) -> T) -> T {
 
 /// `printer.doprint(expr, assign_to=assign_to)`.
 pub(crate) fn doprint(printer: &Inst, expr: &Obj, assign_to: &Obj) -> Obj {
-    if super::HashName::of(expr).is_some() {
-        super::HashName::hidden();
-    }
     if let Some(derived) = printer.find(DERIVED) {
-        if super::HashName::of(assign_to).is_some() {
-            super::HashName::hidden();
-        }
         let args = Args::new(vec![expr.clone(), assign_to.clone()], vec![]);
         return call_method(&derived, "doprint", args);
     }
-    let result = run(printer, |p| match assign_to {
-        o if super::HashName::of(o).is_some() => super::HashName::hidden(),
-        to => doprint_with(p, expr, to),
-    });
+    let result = run(printer, |p| doprint_with(p, expr, assign_to));
     printed(printer);
     result
 }

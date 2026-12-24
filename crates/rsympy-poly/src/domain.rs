@@ -9,6 +9,7 @@
 //! EX and EXRAW compute with expressions, which this crate does not know:
 //! the expression core supplies them as an [`ExOps`].
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt;
 use std::hash::{Hash, Hasher};
@@ -35,6 +36,13 @@ pub enum ExBin {
     Div,
     Gcd,
     Lcm,
+}
+
+/// The operands of an operator as Python sees them, if one is an `int`.
+enum Mixed<'a> {
+    Ints(&'a Int, &'a Int),
+    /// Both as elements of the domain.
+    Both(El, El),
 }
 
 /// Questions a domain asks about the sign of an element.
@@ -752,6 +760,25 @@ impl Dom {
         }
     }
 
+    /// What Python makes of an operator on elements of which some are plain
+    /// `int`s, as matrices over QQ may hold.
+    fn mixed<'a>(&self, a: &'a El, b: &'a El) -> Option<Mixed<'a>> {
+        match (self, a, b) {
+            (_, El::Int(a), El::Int(b)) => Some(Mixed::Ints(a, b)),
+            (Dom::QQ, El::Int(n), El::Rat(_)) => Some(Mixed::Both(self.from_int(n), b.clone())),
+            (Dom::QQ, El::Rat(_), El::Int(n)) => Some(Mixed::Both(a.clone(), self.from_int(n))),
+            _ => None,
+        }
+    }
+
+    /// `MPQ(a)`, for an element of QQ that may be an `int`.
+    fn as_rational<'a>(&self, a: &'a El) -> Cow<'a, El> {
+        match (self, a) {
+            (Dom::QQ, El::Int(n)) => Cow::Owned(self.from_int(n)),
+            _ => Cow::Borrowed(a),
+        }
+    }
+
     pub fn add(&self, a: &El, b: &El) -> El {
         match (self, a, b) {
             (Dom::ZZ, El::Int(a), El::Int(b)) => El::Int(a + b),
@@ -767,7 +794,11 @@ impl Dom {
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.add(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Add, a, b)),
             (Dom::EXRAW(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(true, ExBin::Add, a, b)),
-            _ => panic!("{a:?} + {b:?} in {self:?}"),
+            _ => match self.mixed(a, b) {
+                Some(Mixed::Ints(a, b)) => El::Int(a + b),
+                Some(Mixed::Both(a, b)) => self.add(&a, &b),
+                None => panic!("{a:?} + {b:?} in {self:?}"),
+            },
         }
     }
 
@@ -786,7 +817,11 @@ impl Dom {
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.sub(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Sub, a, b)),
             (Dom::EXRAW(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(true, ExBin::Sub, a, b)),
-            _ => panic!("{a:?} - {b:?} in {self:?}"),
+            _ => match self.mixed(a, b) {
+                Some(Mixed::Ints(a, b)) => El::Int(a - b),
+                Some(Mixed::Both(a, b)) => self.sub(&a, &b),
+                None => panic!("{a:?} - {b:?} in {self:?}"),
+            },
         }
     }
 
@@ -812,7 +847,11 @@ impl Dom {
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.mul(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Mul, a, b)),
             (Dom::EXRAW(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(true, ExBin::Mul, a, b)),
-            _ => panic!("{a:?} * {b:?} in {self:?}"),
+            _ => match self.mixed(a, b) {
+                Some(Mixed::Ints(a, b)) => El::Int(a * b),
+                Some(Mixed::Both(a, b)) => self.mul(&a, &b),
+                None => panic!("{a:?} * {b:?} in {self:?}"),
+            },
         }
     }
 
@@ -855,7 +894,7 @@ impl Dom {
     pub fn pow(&self, a: &El, n: i64) -> El {
         let zd = |r: Result<Rational, _>| r.unwrap_or_else(|_| zero_div());
         match (self, a) {
-            (Dom::ZZ, El::Int(a)) => {
+            (Dom::ZZ | Dom::QQ, El::Int(a)) => {
                 if n < 0 {
                     not_ported("a negative power of an int (a float)");
                 }
@@ -950,7 +989,11 @@ impl Dom {
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.div(b))),
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Div, a, b)),
             (Dom::EXRAW(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(true, ExBin::Div, a, b)),
-            _ => panic!("{a:?} / {b:?} in {self:?}"),
+            (Dom::QQ, El::Int(_), El::Int(_)) => not_ported("int / int (a float)"),
+            _ => match self.mixed(a, b) {
+                Some(Mixed::Both(a, b)) => self.truediv(&a, &b),
+                _ => panic!("{a:?} / {b:?} in {self:?}"),
+            },
         }
     }
 
@@ -1031,7 +1074,7 @@ impl Dom {
             return k.exquo(a, b);
         }
         if self.has_field_methods() {
-            return self.truediv(a, b);
+            return self.truediv(&self.as_rational(a), &self.as_rational(b));
         }
         let (q, r) = self.divmod(a, b);
         if r.truthy() {
@@ -1061,7 +1104,7 @@ impl Dom {
             return self.exquo(a, b);
         }
         if self.has_field_methods() {
-            self.truediv(a, b)
+            self.truediv(&self.as_rational(a), &self.as_rational(b))
         } else {
             self.floordiv(a, b)
         }
@@ -1079,7 +1122,8 @@ impl Dom {
     pub fn div(&self, a: &El, b: &El) -> (El, El) {
         self.no_ext_method("div");
         if self.has_field_methods() {
-            (self.truediv(a, b), self.zero())
+            let q = self.truediv(&self.as_rational(a), &self.as_rational(b));
+            (q, self.zero())
         } else {
             self.divmod(a, b)
         }
@@ -1150,6 +1194,7 @@ impl Dom {
             (Dom::QQI, El::GaussQ(z)) => gz(int_lcm(z.0.denom(), z.1.denom()), Int::ZERO),
             (_, El::Frac(f)) => El::Poly(Box::new(f.denom.clone())),
             (Dom::EX(o), El::Ex(e)) => El::Ex(o.numer_denom(e).1),
+            (_, El::Int(_)) => El::int(1),
             _ => self.one(),
         }
     }

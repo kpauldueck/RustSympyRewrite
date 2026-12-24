@@ -196,6 +196,19 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Bool(an::is_isomorphism_possible(&a, &b))
         }
         "subfield.to_number_field" => number_field(args),
+        "minpoly._minpoly_pow" => {
+            let [e, pw, x, dom] = args.bind(["ex", "pw", "x", "dom"], 4);
+            let [e, pw, x] = [e, pw, x].map(|o| sympify_expr(&o.expect("required")));
+            let Some(Obj::Domain(dom)) = dom else {
+                not_ported("a domain of this type")
+            };
+            Obj::Expr(nf::minpoly_pow(&e, &pw, &x, &dom))
+        }
+        "minpoly._minimal_polynomial_sq" => {
+            let v = args.bind(["p", "n", "x"], 3);
+            let [p, n, x] = v.map(|o| sympify_expr(&o.expect("required")));
+            nf::minimal_polynomial_sq(&p, &n, &x).map_or(Obj::None, Obj::Expr)
+        }
         "minpoly._minpoly_groebner" => {
             let [e, x, _] = args.bind(["ex", "x", "cls"], 3);
             let [e, x] = [e, x].map(|o| sympify_expr(&o.expect("required")));

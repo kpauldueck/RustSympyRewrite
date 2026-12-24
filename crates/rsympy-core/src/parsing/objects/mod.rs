@@ -1106,7 +1106,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Obj::Inst(i) = o
         && let Some(t) = (super::core::lra::repr(i)
             .or_else(|| super::routes_integrals::text(i, repr)))
-        .or_else(|| super::routes_roots::text(i))
+        .or_else(|| super::routes_roots::text(&Obj::Inst(i.clone())))
     {
         return t;
     }
@@ -1140,6 +1140,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         }
         Obj::Expr(e) => return e.to_string(),
         Obj::Inst(_) if let Some(t) = super::core::mpnum::py_str(o, repr) => return t,
+        Obj::Inst(_) if let Some(t) = super::lambdify::mpmatrix::py_str(o, repr) => return t,
         Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
         o if groups::is_group(o) => {
@@ -1153,6 +1154,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             return super::routes_monomials::py_str(i);
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
+        Obj::Inst(i) if factors::py_str(i).is_some() => {
+            return factors::py_str(i).unwrap_or_default();
+        }
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
         }

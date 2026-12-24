@@ -163,7 +163,7 @@ impl Poly {
         }
     }
 
-    fn per_gens(&self, rep: DMP, gens: Vec<Expr>) -> Poly {
+    pub(crate) fn per_gens(&self, rep: DMP, gens: Vec<Expr>) -> Poly {
         if rep.lev + 1 != gens.len() {
             polynomial_error("invalid arguments");
         }

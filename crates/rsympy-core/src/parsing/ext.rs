@@ -21,7 +21,20 @@ use super::areas::Area;
 use super::dispatch;
 use super::eval::{self, Args};
 use super::pyobj::Obj;
+use super::routes;
 use super::stringio::{STRING_IO, StringIO};
+use crate::basic::Pattern;
+
+/// An argument of `atoms`, `replace` or `count` that is a class or an
+/// object of a class; nothing in an expression is an object of the class of a
+/// function such as `sqrt`.
+pub fn pattern(o: &Obj) -> Pattern {
+    if routes::is_function_object(o) {
+        Pattern::Never
+    } else {
+        routes::pattern(o)
+    }
+}
 
 /// `f(target, args)` calls the function or class whose `module.qualname` is
 /// `target`, or hands the arguments back when it does not know it.
@@ -91,6 +104,17 @@ pub trait PyObject {
     /// The text that `oracle/suite/codec.py` writes for it; the first
     /// `New_` in it has the number 1.
     fn text(&self) -> String;
+
+    /// The value of the builtin base (`set`, ...) that the printers print,
+    /// for a class they have no method for.
+    fn builtin(&self) -> Option<Obj> {
+        None
+    }
+
+    /// `repr(obj)`, and `str(obj)` of a class without a `__str__`.
+    fn repr(&self) -> Option<String> {
+        None
+    }
 
     /// `a == b` in Python.
     fn eq(&self, other: &Obj) -> bool;

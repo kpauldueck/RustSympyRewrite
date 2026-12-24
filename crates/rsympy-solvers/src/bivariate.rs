@@ -14,6 +14,7 @@ use rsympy_core::numbers::s;
 use rsympy_core::ops;
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::eval::{Args, new_set, sympify_expr};
+use rsympy_core::parsing::ext::pattern;
 use rsympy_core::powsimp::{Combine, powsimp};
 use rsympy_core::simptools::collect;
 use rsympy_core::symbol::dummy;
@@ -43,15 +44,10 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_mostfunc" => {
             let [lhs, func, x] = args.bind(["lhs", "func", "X"], 2);
-            let func = match func {
-                Some(Obj::Entry(e)) if e.target.ends_with(".log") => C::Log,
-                Some(Obj::Entry(e)) if e.target.ends_with(".exp") => C::Exp,
-                Some(Obj::Entry(e)) if e.target.ends_with(".Pow") => C::Pow,
-                _ => not_ported("_mostfunc: this class"),
-            };
+            let func = pattern(&func.expect("required"));
             let lhs = sympify_expr(&lhs.expect("required"));
             let x = x.filter(|x| x.truthy()).map(|x| sympify_expr(&x));
-            mostfunc(&lhs, func, x.as_ref()).map_or(Obj::None, Obj::Expr)
+            mostfunc_of(&lhs, func, x.as_ref()).map_or(Obj::None, Obj::Expr)
         }
         "bivariate_type" => {
             let [f, x, y] = args
@@ -111,7 +107,10 @@ pub(crate) fn filtered_gens(poly: Poly, symbol: &Expr) -> Vec<Expr> {
 /// the `func`-type things (that have `X`, if given), e.g. `log(log(x))` wins
 /// over `log(x)` if both terms appear.
 pub(crate) fn mostfunc(lhs: &Expr, func: C, x: Option<&Expr>) -> Option<Expr> {
-    let class = Pattern::Class(func);
+    mostfunc_of(lhs, Pattern::Class(func), x)
+}
+
+fn mostfunc_of(lhs: &Expr, class: Pattern, x: Option<&Expr>) -> Option<Expr> {
     let mut fterms = atoms(lhs, std::slice::from_ref(&class));
     if let Some(x) = x {
         fterms.retain(|tmp| {

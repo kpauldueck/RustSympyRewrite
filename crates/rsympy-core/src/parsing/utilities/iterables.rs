@@ -7,7 +7,7 @@ use super::*;
 // itertools
 
 /// `itertools.permutations(v, r)`.
-pub(super) fn permutations(v: &[Obj], r: usize) -> Vec<Vec<Obj>> {
+pub(crate) fn permutations(v: &[Obj], r: usize) -> Vec<Vec<Obj>> {
     let mut out = Vec::new();
     let mut p = Vec::new();
     let mut used = vec![false; v.len()];

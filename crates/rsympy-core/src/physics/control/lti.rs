@@ -107,6 +107,12 @@ fn list_of(x: &V) -> Vec<V> {
 }
 
 pub(super) fn var(x: &V) -> V {
+    if matches!(&x.0, Obj::Expr(e) if e.is_cls(C::StateSpace)) {
+        raise(
+            ErrorKind::AttributeError,
+            "'StateSpace' object has no attribute 'var'",
+        );
+    }
     x.attr("var")
 }
 
@@ -1038,7 +1044,12 @@ fn roots(p: &Expr, var: &Expr) -> V {
         args![poly, var],
         vec![("multiple", Obj::Bool(true))],
     );
-    let n = int_of(&f("degree", args![poly]));
+    let n = f("degree", args![poly]);
+    if matches!(&n.0, Obj::Expr(e) if e.is_cls(C::NegativeInfinity)) {
+        // (the length of `roots` is no -oo, and so range is asked for)
+        type_error("'NegativeInfinity' object cannot be interpreted as an integer");
+    }
+    let n = int_of(&n);
     let len = r.items().len() as i64;
     if len != n {
         let all: Vec<V> = (0..n).map(|k| f("rootof", args![poly, var, k])).collect();

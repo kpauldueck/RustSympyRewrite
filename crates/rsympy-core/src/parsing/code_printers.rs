@@ -6,7 +6,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
-use crate::generated::ClassId;
 use crate::printing::codeprinter::CodePrinter;
 use crate::printing::{obj_from_py, setting_from_py};
 
@@ -251,10 +250,12 @@ fn call(p: &CodePrinter, name: &str, args: Args) -> Obj {
             let [expr, rational, sqrt] = args.bind(["expr", "rational", "sqrt"], 1);
             let rational = rational.is_some_and(|r| r.truthy());
             match (expr, sqrt) {
-                (Some(Obj::Expr(e)), None) if e.is_cls(ClassId::Pow) => {
+                (Some(Obj::Expr(e)), None) => {
+                    let e = crate::printing::power_of(&e);
                     Obj::str(&p.print_python_Pow(&e, rational, "math.sqrt"))
                 }
-                (Some(Obj::Expr(e)), Some(Obj::Str(sqrt))) if e.is_cls(ClassId::Pow) => {
+                (Some(Obj::Expr(e)), Some(Obj::Str(sqrt))) => {
+                    let e = crate::printing::power_of(&e);
                     Obj::str(&p.print_python_Pow(&e, rational, &sqrt))
                 }
                 _ => not_ported("_hprint_Pow of these arguments"),
