@@ -49,3 +49,8 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.physics.control.",
     ..ObjectArea::NONE
 };
+
+/// `self._eval_simplify(**kwargs)`.
+pub(crate) fn simplify(e: &crate::expr::Expr) -> crate::expr::Expr {
+    lti::simplify(&crate::physics::pyval::v(e)).expr()
+}

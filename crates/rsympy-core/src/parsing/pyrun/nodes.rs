@@ -137,7 +137,6 @@ fn node_class(c: &Rc<PyClass>) -> Option<C> {
         "sympy.core.function.Function" => C::FunctionBase,
         "sympy.core.function.DefinedFunction" => C::DefinedFunction,
         "sympy.core.symbol.Symbol" => C::Symbol,
-        "sympy.physics.quantum.operator.Operator" => C::Operator,
         t => derived::function_class(t)?,
     })
 }
@@ -613,11 +612,8 @@ pub(super) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
         not_ported("_latex with an exponent");
     }
     LATEX.with(|t| t.borrow_mut().push(p.clone()));
-    let printer = Obj::Printer(Rc::new(PrinterObj {
-        class: LATEX_PRINTER,
-        settings: vec![],
-        mangled: RefCell::default(),
-    }));
+    // (without settings: `latex_printed` answers for it)
+    let printer = Obj::Printer(PrinterObj::new(LATEX_PRINTER, None));
     let v = crate::error::catch(|| own_call(e, "_latex", vec![printer]));
     LATEX.with(|t| t.borrow_mut().pop());
     match v {
@@ -636,21 +632,8 @@ pub(in crate::parsing) fn latex_printed(name: &str, args: &Args) -> Obj {
     }
 }
 
-/// `printer._print(e)` of a code printer where Python code has the
-/// printer's method.
-pub(crate) fn code(
-    printer: &str,
-    settings: &[(String, crate::printing::Obj)],
-    e: &Expr,
-) -> Option<String> {
-    let settings = settings.iter();
-    let settings =
-        settings.map(|(k, v)| (k.clone(), crate::parsing::routes_printing::py_from_obj(v)));
-    derived::print(printer, settings.collect(), &object(e)?)
-}
-
 /// `printer._print(e)` where Python code has the method.
 pub(super) fn sympystr(_: &StrPrinter, e: &Expr) -> Option<String> {
     let o = object(e)?;
-    derived::print("StrPrinter", vec![], &o)
+    derived::print("sympy.printing.str.StrPrinter", "_sympystr", &o)
 }

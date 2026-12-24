@@ -11,8 +11,13 @@ use crate::numbers::s;
 impl CodePrinter {
     /// The text of `self.doprint(e)` in the middle of printing: this
     /// forgets the constants and unsupported objects seen so far.
-    fn doprint_text(&self, e: &Expr) -> String {
-        match self.doprint(e) {
+    pub(super) fn doprint_text(&self, e: &Expr) -> String {
+        self.text_of(self.doprint(e))
+    }
+
+    /// The answer of `doprint` as the item of a list of texts.
+    pub(super) fn text_of(&self, o: super::Obj) -> String {
+        match o {
             super::Obj::Str(s) => s,
             _ => raise(
                 ErrorKind::TypeError,

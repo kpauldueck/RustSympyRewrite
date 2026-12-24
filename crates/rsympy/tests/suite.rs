@@ -274,20 +274,20 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
-                // (the view of a dict as an argument is a list of its items: a
-                // test that compares one with a set would show as wrong)
-                text if [
-                    "PyFunction_(",
-                    "Closure_(",
-                    "Method_(",
-                    "mpmatrix_(",
-                    "Pattern_(",
-                    "Keys_(",
-                    "Values_(",
-                    "ItemsView_(",
-                ]
-                .iter()
-                .any(|p| text.starts_with(p)) =>
+                text if instance::is_instance(text)
+                    || [
+                        "PyFunction_(",
+                        "Closure_(",
+                        "Method_(",
+                        "mpmatrix_(",
+                        "Pattern_(",
+                        "Keys_(",
+                        "Values_(",
+                        "ItemsView_(",
+                        "Callable_(",
+                    ]
+                    .iter()
+                    .any(|p| text.starts_with(p)) =>
                 {
                     testing::parse_object(text)
                 }
@@ -304,7 +304,12 @@ const MPMATH_PI: &str = "mpf_((0, 884279719003555, -48, 50))";
 /// The dict that the attribute `name` of an object is, in the object's text.
 fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     let mark = format!("'{name}': {{");
-    let start = text.find(&mark)? + mark.len() - 1;
+    dict_from(&text[text.find(&mark)? + mark.len() - 1..])
+}
+
+/// The first dict in the text.
+fn dict_from(text: &str) -> Option<&str> {
+    let start = text.find('{')?;
     let (mut depth, mut quote, mut escaped) = (0, None, false);
     let end = text[start..].char_indices().find_map(|(i, c)| {
         match (quote, c) {
@@ -322,24 +327,123 @@ fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     Some(&text[start..end])
 }
 
-/// A recorded code printer of the kinds that `sympy.utilities.codegen` does not
-/// use, by its settings: what else it holds follows from them, or
-/// (`module_imports`) does not change what it prints.
+/// The text of the class in that of an object of a class derived in Python:
+/// `New_(1, PyClass_(...), ...)`.
+fn python_class(text: &str) -> Option<&str> {
+    let start = text.find("PyClass_(")?;
+    let (mut depth, mut quote, mut escaped) = (0, None, false);
+    let end = text[start..].char_indices().find_map(|(i, c)| {
+        match (quote, c) {
+            (Some(_), _) if escaped => escaped = false,
+            (Some(_), '\\') => escaped = true,
+            (Some(q), c) if q == c => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '(') => depth += 1,
+            (None, ')') => {
+                depth -= 1;
+                return (depth == 0).then_some(start + i + 1);
+            }
+            _ => {}
+        }
+        None
+    })?;
+    Some(&text[start..end])
+}
+
+/// A recorded code printer, by its settings and what printing has changed:
+/// what else it holds follows from the settings.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
-    if !target.starts_with("sympy.printing.") || target.ends_with(".LatexPrinter") {
+    let text = v[1].as_str().expect("text");
+    // (an object of a class that the test derives)
+    let derived = target.starts_with("test.") && text.contains("'_settings': {");
+    let known = target.starts_with("sympy.printing.")
+        || target.starts_with("sympy.physics.vector.printing.") && target.ends_with("Printer");
+    if !known && !derived {
         return None;
     }
-    let text = v[1].as_str().expect("text");
     let settings = attribute(text, "_settings")?;
     if settings.contains("New_(") || settings.contains("Ref_(") {
         return None;
     }
+    // (the constructor takes these out of the settings)
+    if let Some(aliases) = attribute(text, "type_aliases") {
+        const DEFAULT: [&str; 5] = ["real", "float64", "complex", "complex128", "integer"];
+        const FORTRAN: &str = "sympy.printing.fortran.FCodePrinter";
+        let fortran = target == FORTRAN || derived && python_class(text)?.contains(FORTRAN);
+        let integer = if fortran { "int32" } else { "intc" };
+        let default = |n: &str| DEFAULT.contains(&n) || n == integer;
+        let mut names = aliases.split("'text': '").skip(1);
+        if !names.all(|n| default(n.split('\'').next().unwrap_or_default())) {
+            return None;
+        }
+    }
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");
     let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
-    let p = dispatch::call(&dispatch::object(target, true), vec![settings], vec![]);
-    matches!(p, Obj::Printer(_)).then_some(p)
+    if let Obj::Dict(d) = &settings {
+        // (what `LatexPrinter` works out from the others)
+        const MADE: [&str; 4] = [
+            "mul_symbol_latex",
+            "mul_symbol_latex_numbers",
+            "imaginary_unit_latex",
+            "diff_operator_latex",
+        ];
+        let made = |k: &Obj| matches!(k, Obj::Str(s) if MADE.contains(&&**s));
+        d.borrow_mut().retain(|(k, _)| !made(k));
+    }
+    let class = match derived {
+        true => testing::parse_object(python_class(text)?),
+        false => dispatch::object(target, true),
+    };
+    let Obj::Printer(p) = dispatch::call(&class, vec![settings], vec![]) else {
+        return None;
+    };
+    if let Some(mangled) = attribute(text, "mangled_symbols") {
+        if mangled.contains("New_(") || mangled.contains("Ref_(") {
+            return None;
+        }
+        let Obj::Dict(d) = parsing::parse_expr_with(mangled, None, &[], None, true) else {
+            return None;
+        };
+        let pair = |(k, v): &(Obj, Obj)| Some((k.as_expr()?.clone(), v.as_expr()?.clone()));
+        *p.mangled.borrow_mut() = d.borrow().iter().map(pair).collect::<Option<_>>()?;
+    }
+    const MODULES: &str = "'module_imports': New_(";
+    if let Some((_, rest)) = text.split_once(MODULES)
+        && let Some(modules) = dict_from(rest)
+    {
+        let Obj::Dict(d) = testing::parse_object(modules) else {
+            return None;
+        };
+        p.module_imports().swap(&d);
+    }
+    for name in ["headers", "libraries", "macros"] {
+        if let Some((_, words)) = text.split_once(&format!("'{name}': Set_([")) {
+            let words = words.split("])").next().unwrap_or_default().split('\'');
+            let words: Vec<Obj> = words.skip(1).step_by(2).map(Obj::str).collect();
+            if !words.is_empty() {
+                p.set(name, Obj::Set(Rc::new(words)));
+            }
+        }
+    }
+    // (what tests set, for older versions of the printers)
+    for name in ["_not_c", "_not_r"] {
+        if text.contains(&format!("'{name}': Set_([])")) {
+            p.set(name, Obj::Set(Rc::default()));
+        }
+    }
+    // (the only one whose words are its own, not the class's)
+    if target == "sympy.printing.codeprinter.CodePrinter"
+        && let Some((_, words)) = text.split_once("'reserved_words': Set_([")
+    {
+        let words = words.split("])").next().unwrap_or_default().split('\'');
+        let words = words.skip(1).step_by(2).map(String::from);
+        *p.reserved.borrow_mut() = words.collect();
+    }
+    p.printed.set(text.contains("'_not_supported': "));
+    Some(Obj::Printer(p))
 }
 
 /// `hash(a) == hash(b)`. Equal objects have to have the same hash value here
@@ -484,6 +588,10 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::encode(o) }),
         Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
+        // list.append
+        Obj::Method(m) if matches!(m.0, Obj::List(_)) => {
+            json!({"obj": ["builtins.builtin_function_or_method", instance::encode(o)]})
+        }
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Run(p) => {
             let text = instance::encode(o);
@@ -528,7 +636,7 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Printer(p) => {
             let settings: Vec<Json> = p
-                .settings
+                .settings()
                 .iter()
                 .map(|(k, v)| json!([k, encode(v)]))
                 .collect();
@@ -538,10 +646,24 @@ fn encode(o: &Obj) -> Json {
                 .iter()
                 .map(|(k, v)| json!([expr(k), expr(v)]))
                 .collect();
-            json!({"obj": [p.class, settings, mangled]})
+            let class = match &p.python {
+                Some(c) => format!("test.{}", c.name),
+                None => p.class.to_string(),
+            };
+            let modules = encode(&Obj::Dict(p.module_imports()));
+            let reserved = json!(*p.reserved.borrow());
+            json!({"obj": [class, settings, mangled, modules, reserved]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         Obj::Slice(s) => json!({"slice": [encode(&s.0), encode(&s.1), encode(&s.2)]}),
+        // (inside another value: what it gives first)
+        Obj::Iter(it) => {
+            let first: Vec<Json> = (0..50)
+                .map_while(|_| it.next())
+                .map(|x| encode(&x))
+                .collect();
+            json!({"iter": first, "done": first.len() < 50})
+        }
         o => match testing::encode_obj(o) {
             Some((kind, text)) => json!({"obj": [kind, text]}),
             None => unported(format!("the answer {o:?}")),
@@ -700,12 +822,14 @@ fn same(got: &Json, want: &Json) -> bool {
             && got.get("error") == want.get("error")
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
-    // (a view of a dict can be a list of its items here)
+    // (a view of a dict can be a list of its items here, a generator its
+    // items)
     if let Some(y) = want.get("obj")
         && got.get("obj").is_none()
-        && y[0]
-            .as_str()
-            .is_some_and(|c| c.starts_with("builtins.dict_"))
+        && y[0].as_str().is_some_and(|c| {
+            c.starts_with("builtins.dict_")
+                || c == "builtins.generator" && got.get("iter").is_some()
+        })
     {
         let view = || {
             instance::forget();
@@ -756,7 +880,18 @@ fn same(got: &Json, want: &Json) -> bool {
             (Json::String(x), Json::String(y))
                 if a == "expr" && x.contains("New_(") && !by_args(x) =>
             {
-                same_text(x, y)
+                // (equal nodes may be one object or several, which only the
+                // text shows)
+                let read = |text: &str| {
+                    catch(|| {
+                        instance::forget();
+                        let e = testing::parse_object(text);
+                        testing::number_objects(&testing::with_sorted_terms(|| {
+                            testing::encode_object(&e)
+                        }))
+                    })
+                };
+                same_text(x, y) || matches!((read(x), read(y)), (Ok(x), Ok(y)) if x == y)
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
                 // (an object, or a function: no expression by itself)
@@ -915,8 +1050,15 @@ fn configure_polys(settings: Option<&Json>) {
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
-    if ev.get("p").is_some() {
-        unported("printing to the screen");
+    if let Some(want) = ev.get("p") {
+        // what it prints on the screen
+        let mut silent = ev.clone();
+        silent.as_object_mut().expect("an event").remove("p");
+        let (answer, printed) = ctx::capture_output(|| perform(&silent, keywords));
+        return match want.as_str() == Some(&printed) {
+            true => answer,
+            false => json!({"answer": answer, "printed": printed}),
+        };
     }
     let func = ev.get("f").map(decode);
     let args: Vec<Obj> = ev["a"].as_array().expect("a").iter().map(decode).collect();
@@ -1057,7 +1199,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     }
     // `ma`: the lists and dicts among the arguments that it changes.
     for (at, want) in ev.get("ma").and_then(Json::as_object).into_iter().flatten() {
-        let i: usize = at.parse().expect("a position");
+        // (a keyword argument is compared below)
+        let Ok(i) = at.parse::<usize>() else {
+            continue;
+        };
         let after = testing::number_objects(&encode(&args[i]).to_string());
         let after = number_all(&after, ev);
         let after: Json = serde_json::from_str(&after).expect("JSON");
@@ -1067,6 +1212,15 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             if same(&after, &encode(&decode(&ev["a"][i]))) {
                 unported(format!("changing the argument {at} of {name}"));
             }
+            return json!({"answer": answer, "argument afterwards": after});
+        }
+    }
+    // The keyword arguments among them: a `log_warn=warns.append`.
+    for (k, given) in &kwargs {
+        let before = &ev["k"][k];
+        if let Some(after) = appended(given, before)
+            && !same(&after, ev["ma"].get(k).unwrap_or(before))
+        {
             return json!({"answer": answer, "argument afterwards": after});
         }
     }
@@ -1085,6 +1239,24 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         out["error"] = e.clone();
     }
     out
+}
+
+/// `warns.append` after the call that it was given to, for the one written as
+/// `before`. What that call added is in the order of the texts, as in the
+/// recording: SymPy warns about the items of a set.
+fn appended(given: &Obj, before: &Json) -> Option<Json> {
+    let list = |o: &Obj| match o {
+        Obj::Method(m) => match &m.0 {
+            Obj::List(v) => Some(v.borrow().clone()),
+            _ => None,
+        },
+        _ => None,
+    };
+    let mut items = list(given)?;
+    let old = list(&decode(before))?.len();
+    items[old..].sort_by_cached_key(|o| format!("{o:?}"));
+    let method = (Obj::list(items), "append".to_string());
+    Some(encode(&Obj::Method(Rc::new(method))))
 }
 
 /// Before which events the test had called `halt_ordering()` of

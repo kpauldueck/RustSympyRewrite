@@ -63,7 +63,12 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
-        C::ExprCondPair | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+        C::ExprCondPair
+        | C::Integral
+        | C::NonElementaryIntegral
+        | C::IndexedIntegral
+        | C::Sum
+        | C::Product
             if !args.is_empty() =>
         {
             let c = args[0].is_commutative();
@@ -99,6 +104,15 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
 pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
     if e.python().is_some() {
         return crate::parsing::pyrun::nodes::rebuild(e, args, None);
+    }
+    if let Some(c) = crate::parsing::pyrun::class_nodes::class(e) {
+        let class = crate::parsing::pyrun::classes::object(&c);
+        let args = args.into_iter().map(Obj::Expr).collect();
+        return crate::parsing::eval::sympify_expr(&crate::parsing::eval::call(
+            &class,
+            args,
+            vec![],
+        ));
     }
     if e.info().area
         && !crate::parsing::areas::in_core(e)
@@ -136,6 +150,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         // Tuple.__new__: Basic.__new__ of the (sympified) args
         C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
+        C::AppliedUndef if e.undef_data().is_none() => raw(C::AppliedUndef, args),
         C::AppliedUndef => {
             let u = e
                 .undef_data()
@@ -327,6 +342,11 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
         _ => None,
     };
     match (path, get("name")) {
+        ("sympy.physics.quantum.grover.OracleGateFunction", _) => {
+            let f = get("function").unwrap_or_else(|| unknown());
+            let id = crate::parsing::pyrun::class_nodes::keep(f);
+            Expr::make(C::OracleGateFunction, Data::Function(id), args)
+        }
         ("sympy.polys.rootoftools.RootSum", _) => {
             let (Some(p), Some(Obj::Expr(fun)), Some(Obj::Bool(auto))) =
                 (get("poly").and_then(poly), get("fun"), get("auto"))
@@ -362,6 +382,24 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 own_minpoly: own.map_or_else(Default::default, Into::into),
             };
             crate::polys::algebraicnumber::with_args(a, args)
+        }
+        (
+            "sympy.tensor.tensor.TensorIndexType"
+            | "sympy.tensor.tensor.TensAdd"
+            | "sympy.tensor.tensor.TensMul",
+            _,
+        ) => crate::tensor::tensor::from_attributes(class, args, attrs),
+        ("sympy.combinatorics.permutations.Permutation", _) => {
+            // (`_cyclic_form`, `_rank`, ... follow from the array form)
+            let Some(Obj::List(form)) = get("_array_form") else {
+                unknown()
+            };
+            let form = form.borrow();
+            let form = form.iter().map(|i| match i {
+                Obj::Int(i) => i.as_usize().unwrap_or_else(|| unknown()),
+                _ => unknown(),
+            });
+            crate::combinatorics::perm::permutation(form.collect())
         }
         ("sympy.polys.polytools.GroebnerBasis", _) => {
             let opt = get("_options").and_then(crate::polys::options::Options::of);
@@ -419,15 +457,6 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
         ("sympy.tensor.indexed.IndexedBase", _) => {
             crate::tensor::indexed::with_state(args, attrs).unwrap_or_else(|| unknown())
         }
-        // (the indices follow from the args)
-        ("sympy.tensor.tensor.TensMul", _) => {
-            let canonical = matches!(get("_is_canon_bp"), Some(Obj::Bool(true)));
-            let Some(Obj::Expr(coeff)) = get("_coeff") else {
-                unknown()
-            };
-            let e = crate::tensor::tensor::tens_mul_with(args.clone(), canonical, coeff.clone());
-            if e.args() == args { e } else { unknown() }
-        }
         // (its assumptions are its base's)
         ("sympy.tensor.indexed.Indexed", _) if args.len() > 1 => {
             crate::tensor::indexed::indexed(&args[0], &args[1..])
@@ -475,10 +504,7 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 .collect();
             let e = Expr::make_with_attrs(cls, args, kept);
             if cls == C::DimensionSystem {
-                let maps = ["_quantity_dimension_map", "_quantity_scale_factors"].map(get);
-                if let [Some(dimensions), Some(scales)] = maps {
-                    crate::physics::units::state::read_maps(&e, dimensions, scales);
-                }
+                units::dimensions::remember_maps(&e, get);
             }
             e
         }

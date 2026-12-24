@@ -6,7 +6,6 @@
 //! Python class defines is asked first, as Python would; what no arm here
 //! knows is `NotPortedYet`.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -19,9 +18,11 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PrinterObj};
+use crate::parsing::routes_printing;
+use crate::printing::codeprinter::CodePrinter;
 
 use super::classes::{self, PyClass};
-use super::{Native, PyObj, multidispatch, nodes};
+use super::{Native, PyObj, class_nodes, multidispatch, nodes};
 
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
@@ -51,7 +52,7 @@ pub(super) fn function_class(target: &str) -> Option<C> {
     // (those whose `__new__` is Function's)
     matches!(
         c,
-        C::Abs | C::Re | C::Im | C::Sign | C::Tanh | C::Sin | C::Cos
+        C::Abs | C::Re | C::Im | C::Sign | C::Tanh | C::Sin | C::Cos | C::Gamma
     )
     .then_some(c)
 }
@@ -70,6 +71,16 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         Obj::Run(p) => p.class()?.clone(),
         _ => return None,
     };
+    if let Some(cls) = class_nodes::base(&c) {
+        if target != crate::generated::CLASSES[cls as usize].path {
+            not_ported(format!("{target}.__new__ of a {}", c.name));
+        }
+        return Some(if crate::physics::quantum::derivable(cls) {
+            crate::physics::quantum::construct_derived(cls, &c, args)
+        } else {
+            new_curve(&c, class, args)
+        });
+    }
     if target == EXPR && args.pos.is_empty() && args.kw.is_empty() && base(&c) == Some(INTEGER) {
         // (`q` is an attribute of the class)
         let q = vec![("q", Obj::Int(Int::from(1)))];
@@ -209,20 +220,54 @@ fn new_symbol(class: &Obj, args: &mut Args) -> Obj {
     Obj::Inst(Instance::of(class.clone(), Obj::tuple(vec![]), attributes))
 }
 
-/// The class of the code printer `name`.
-fn printer_target(name: &str) -> Option<String> {
+/// `CharacteristicCurveFunction.__new__`, which is `Function.__new__`.
+fn new_curve(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
+    let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+    let n = args.pos.len();
+    let own = classes::own_attribute(c, "eval");
+    let arity = own.as_ref().and_then(function_of).and_then(|f| f.arity());
+    let (Some(arity), true) = (arity, args.kw.is_empty()) else {
+        not_ported("this curve of Python code");
+    };
+    if n != arity {
+        type_error(format!("{} takes {arity} arguments ({n} given)", c.name));
+    }
+    let given: Vec<_> = args.pos.iter().map(eval::sympify_expr).collect();
+    if evaluate {
+        if given.iter().any(|e| e.has_cls(C::Float)) {
+            not_ported("a function of Python code at a Float");
+        }
+        let given = given.iter().cloned().map(Obj::Expr).collect();
+        let v = dispatch::method(class, "eval", given, vec![]);
+        if !matches!(v, Obj::None) {
+            return Obj::Expr(eval::sympify_strict(&v));
+        }
+    }
+    Obj::Expr(class_nodes::node(c, given))
+}
+
+/// `module.qualname` of a code printer.
+pub(in crate::parsing) fn printer_target(name: &str) -> String {
     let module = match name {
         "RCodePrinter" => "rcode",
         "RustCodePrinter" => "rust",
         "FCodePrinter" => "fortran",
-        "C89CodePrinter" | "C99CodePrinter" | "C11CodePrinter" => "c",
-        "NumPyPrinter" | "SciPyPrinter" => "numpy",
-        "MpmathPrinter" | "PythonCodePrinter" => "pycode",
-        "LambdaPrinter" | "NumExprPrinter" => "lambdarepr",
+        "NumPyPrinter" | "SciPyPrinter" | "CuPyPrinter" | "JaxPrinter" => "numpy",
+        "MpmathPrinter" | "CmathPrinter" | "SymPyPrinter" | "PythonCodePrinter" => "pycode",
+        "LambdaPrinter" | "NumExprPrinter" | "IntervalPrinter" => "lambdarepr",
         "TensorflowPrinter" => "tensorflow",
-        _ => return None,
+        "TorchPrinter" => "pytorch",
+        "JuliaCodePrinter" => "julia",
+        "OctaveCodePrinter" => "octave",
+        "MCodePrinter" => "mathematica",
+        "MapleCodePrinter" => "maple",
+        "JavascriptCodePrinter" => "jscode",
+        "GLSLPrinter" => "glsl",
+        "CodePrinter" => "codeprinter",
+        n if n.starts_with("CXX") => "cxx",
+        _ => "c",
     };
-    Some(format!("sympy.printing.{module}.{name}"))
+    format!("sympy.printing.{module}.{name}")
 }
 
 /// `cls._nargs` of a class derived from Function: what
@@ -532,7 +577,7 @@ pub(super) fn special(o: &Obj, base_class: &Obj, name: &str, args: &[Obj]) -> Op
             Some(Some(Obj::Bool(same)))
         }
         ("__str__" | "__repr__", []) => {
-            let text = print("StrPrinter", vec![], o)?;
+            let text = print("sympy.printing.str.StrPrinter", "_sympystr", o)?;
             Some(Some(Obj::str(&text)))
         }
         _ => None,
@@ -564,59 +609,34 @@ pub(super) fn has_class_method(c: &Rc<PyClass>, name: &str) -> bool {
     name == "make_args" && base(c) == Some(LATTICE)
 }
 
-/// The printer's method that an object is asked for
-/// (`Printer.printmethod`).
-fn print_method(printer: &str) -> Option<&'static str> {
-    Some(match printer {
-        "StrPrinter" => "_sympystr",
-        "ReprPrinter" => "_sympyrepr",
-        "RCodePrinter" => "_rcode",
-        "RustCodePrinter" => "_rust_code",
-        "FCodePrinter" => "_fcode",
-        "C89CodePrinter" | "C99CodePrinter" | "C11CodePrinter" => "_ccode",
-        "NumPyPrinter" | "SciPyPrinter" => "_numpycode",
-        "MpmathPrinter" => "_mpmathcode",
-        "LambdaPrinter" => "_lambdacode",
-        "TensorflowPrinter" => "_tensorflowcode",
-        "NumExprPrinter" => "_numexprcode",
-        "PythonCodePrinter" => "_pythoncode",
-        _ => return None,
-    })
+/// What the object's own method `method` writes for the printer.
+fn own_text(printer: Rc<PrinterObj>, method: &str, o: &Obj) -> Option<String> {
+    classes::own_attribute(&classes::class_of(o)?, method)?;
+    match dispatch::method(o, method, vec![Obj::Printer(printer)], vec![]) {
+        Obj::Str(t) => Some(t.to_string()),
+        _ => not_ported("a print method that returns no str"),
+    }
 }
 
-/// `printer._print(o)`: what the object's own method for the printer gives.
-pub(super) fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Option<String> {
+/// `StrPrinter()._print(o)` and `ReprPrinter()._print(o)`.
+pub(super) fn print(printer: &str, method: &str, o: &Obj) -> Option<String> {
     let c = classes::class_of(o)?;
-    let method = print_method(printer)?;
     if classes::own_attribute(&c, method).is_some() {
-        let module = match printer {
-            "StrPrinter" => "sympy.printing.str.StrPrinter".to_string(),
-            "ReprPrinter" => "sympy.printing.repr.ReprPrinter".to_string(),
-            p => printer_target(p)?,
-        };
-        let Obj::Entry(entry) = dispatch::object(&module, true) else {
-            return None;
-        };
-        let p = Obj::Printer(Rc::new(PrinterObj {
-            class: entry.target,
-            settings,
-            mangled: RefCell::default(),
-        }));
-        return match dispatch::method(o, method, vec![p], vec![]) {
-            Obj::Str(t) => Some(t.to_string()),
-            _ => not_ported("a print method that returns no str"),
-        };
+        let p = PrinterObj::with_settings(printer, vec![]);
+        p.level.set(1);
+        return own_text(p, method, o);
     }
-    if printer != "StrPrinter" || !settings.is_empty() {
+    if method != "_sympystr" {
         return None;
     }
-    // StrPrinter._print_LatticeOp and _print_Function
+    // StrPrinter._print_LatticeOp, _print_Function and _print_Basic
     let Obj::Inst(i) = o else {
         return None;
     };
     let args = i.args();
     let known = match base(&c)? {
         LATTICE => true,
+        "sympy.core.basic.Basic" => true,
         t => matches!(t, FUNCTION | DEFINED) || function_class(t).is_some(),
     };
     if !known || classes::own_attribute(&c, "func").is_some() {
@@ -633,40 +653,28 @@ pub(super) fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Opt
 pub(super) fn call(target: &str, args: &Args) -> Option<Obj> {
     let o = args.pos.first()?;
     let c = classes::class_of(o)?;
-    if !c.is_basic() || !args.kw.is_empty() {
+    if !c.is_basic() {
         return None;
     }
-    let text = |printer: &str| {
+    if target.starts_with("sympy.")
+        && let Some(v) = routes_printing::print_by_function(target, args)
+    {
+        return Some(v);
+    }
+    if !args.kw.is_empty() {
+        return None;
+    }
+    let text = |printer: &str, method: &str| {
         (args.pos.len() == 1)
-            .then(|| print(printer, vec![], o))
+            .then(|| print(printer, method, o))
             .flatten()
     };
-    let one_line = |t: String| {
-        // (`indent_code` and the like leave a line without braces alone)
-        let plain =
-            !t.contains(['\n', '{', '}', '(']) || !t.contains('\n') && !t.contains(['{', '}']);
-        if plain {
-            t
-        } else {
-            not_ported("this text of a print method")
-        }
-    };
     Some(match target {
-        "sympy.sstr" | "sympy.printing.str.sstr" => Obj::str(&text("StrPrinter")?),
-        "sympy.srepr" | "sympy.printing.repr.srepr" => Obj::str(&text("ReprPrinter")?),
-        "sympy.rcode" | "sympy.printing.rcode.rcode" => Obj::str(&one_line(text("RCodePrinter")?)),
-        "sympy.rust_code" | "sympy.printing.codeprinter.rust_code" => {
-            Obj::str(&one_line(text("RustCodePrinter")?))
+        "sympy.sstr" | "sympy.printing.str.sstr" => {
+            Obj::str(&text("sympy.printing.str.StrPrinter", "_sympystr")?)
         }
-        "sympy.ccode" | "sympy.printing.codeprinter.ccode" => {
-            Obj::str(&one_line(text("C99CodePrinter")?))
-        }
-        "sympy.fcode" | "sympy.printing.codeprinter.fcode" => {
-            let t = one_line(text("FCodePrinter")?);
-            if t.len() > 60 || t.starts_with(['!', 'C', 'c', '*', ' ']) {
-                not_ported("this Fortran line of a print method");
-            }
-            Obj::str(&format!("      {t}"))
+        "sympy.srepr" | "sympy.printing.repr.srepr" => {
+            Obj::str(&text("sympy.printing.repr.ReprPrinter", "_sympyrepr")?)
         }
         "sympy.refine" | "sympy.assumptions.refine.refine" => {
             let assumptions = args.pos.get(1).cloned().unwrap_or(Obj::Bool(true));
@@ -690,23 +698,49 @@ pub(super) fn call(target: &str, args: &Args) -> Option<Obj> {
     })
 }
 
-/// `printer.doprint(o)` for a code printer.
-pub(super) fn doprint(printer: &Obj, args: &Args) -> Option<Obj> {
+/// `printer.doprint(o)` or `printer._print(o)` for a code printer.
+pub(in crate::parsing) fn print_object(printer: &Obj, name: &str, args: &Args) -> Option<Obj> {
     let (Obj::Printer(p), [o]) = (printer, args.pos.as_slice()) else {
         return None;
     };
     if !args.kw.is_empty() || !classes::is_basic_object(o) {
         return None;
     }
-    let class = p.class.rsplit('.').next()?;
-    let t = print(class, p.settings.clone(), o)?;
-    if t.contains(['\n', '{', '}']) || class == "FCodePrinter" {
+    if p.python.is_some() || !CodePrinter::exists(p.code_name()) {
         return None;
     }
-    Some(match class {
-        "NumExprPrinter" => Obj::str(&format!("numexpr.evaluate('{t}', truediv=True)")),
-        _ => Obj::str(&t),
-    })
+    let code = p.code_printer();
+    match name {
+        "_print" => own_text(p.clone(), code.printmethod(), o).map(|t| Obj::str(&t)),
+        "doprint" => {
+            let print = || own_text(p.clone(), code.printmethod(), o);
+            let text = p.within_doprint(print)?;
+            let result = code.doprint_printed(text);
+            p.keep_modules(&code);
+            Some(routes_printing::py_from_obj(&result))
+        }
+        _ => None,
+    }
+}
+
+/// `printer(settings).doprint(o)`.
+pub(in crate::parsing) fn doprint(
+    class: &str,
+    settings: Vec<(String, Obj)>,
+    o: &Obj,
+) -> Option<Obj> {
+    let settings = settings.into_iter().map(|(k, v)| (Obj::str(&k), v));
+    let printer = dispatch::call(
+        &dispatch::object(&printer_target(class), true),
+        vec![Obj::dict(settings.collect())],
+        vec![],
+    );
+    let args = Args {
+        name: "doprint".to_string(),
+        pos: vec![o.clone()],
+        kw: vec![],
+    };
+    print_object(&printer, "doprint", &args)
 }
 
 /// `refine(o, assumptions)`.

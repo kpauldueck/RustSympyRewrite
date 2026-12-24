@@ -127,12 +127,40 @@ pub(crate) fn iter_domain(d: &Expr) -> Vec<Elem> {
             out.retain(|elem| test(d, elem));
             out
         }
+        // iter(self.elements), and dict(item) or its pairs
+        C::FiniteDomain => (sets::iter::list(d.arg(0)).iter().map(pairs)).collect(),
         _ => not_ported(format!("iterating over a {}", d.class_name())),
+    }
+}
+
+/// The pairs of an item of a bare `FiniteDomain`.
+fn pairs(item: &Expr) -> Elem {
+    let two = |t: &Expr| match t.args() {
+        [k, v] if t.is_cls(C::Tuple) => (k.clone(), v.clone()),
+        _ if t.is_cls(C::Tuple) => raise(ErrorKind::ValueError, "wrong number of values to unpack"),
+        _ if sets::is_set(t) => not_ported("a set as an item of a FiniteDomain"),
+        _ => raise(
+            ErrorKind::TypeError,
+            format!("cannot unpack non-iterable {} object", t.class_name()),
+        ),
+    };
+    if item.is_cls(C::Tuple) {
+        item.args().iter().map(two).collect()
+    } else if sets::is_set(item) {
+        sets::iter::list(item).iter().map(two).collect()
+    } else {
+        raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not iterable", item.class_name()),
+        )
     }
 }
 
 /// `domain.elements`.
 pub(crate) fn elements(d: &Expr) -> Expr {
+    if d.is_cls(C::FiniteDomain) {
+        return d.arg(0).clone();
+    }
     sets::finite_set(iter_domain(d).iter().map(|e| elem_expr(e)).collect())
 }
 
@@ -142,7 +170,8 @@ pub(crate) fn domain_dict(d: &Expr) -> Expr {
         .iter()
         .map(|elem| {
             containers::dict(
-                elem.iter()
+                elem_dict(elem)
+                    .iter()
                     .map(|(k, v)| containers::tuple(vec![k.clone(), v.clone()]))
                     .collect(),
             )
@@ -190,6 +219,11 @@ impl DomainOps for Domains {
         match d.cls() {
             C::SingleFiniteDomain => sets::finite_set(vec![d.arg(0).clone()]),
             C::ProductFiniteDomain => rv::product_domain_symbols(d),
+            // FiniteSet(sym for sym, val in self.elements): of one generator
+            C::FiniteDomain => raise(
+                ErrorKind::SympifyError,
+                "cannot sympify object of type <class 'generator'>",
+            ),
             _ => symbols(d.arg(0)),
         }
     }
@@ -198,6 +232,10 @@ impl DomainOps for Domains {
         match d.cls() {
             C::SingleFiniteDomain => d.arg(1).clone(),
             C::ProductFiniteDomain => rv::product_domain_set(d),
+            C::FiniteDomain => match d.args().get(1) {
+                Some(set) => set.clone(),
+                None => raise(ErrorKind::IndexError, "tuple index out of range"),
+            },
             _ => {
                 let full = d.arg(0);
                 if !full.is_cls(C::SingleFiniteDomain) {
@@ -232,6 +270,7 @@ impl DomainOps for Domains {
                 sym == d.arg(0) && sets::is_in(val, d.arg(1))
             }
             C::ProductFiniteDomain => rv::product_domain_contains(d, item),
+            C::FiniteDomain => sets::is_in(&elem_expr(item), d.arg(0)),
             _ => rv::domain_contains(d.arg(0), item) && test(d, item),
         }
     }

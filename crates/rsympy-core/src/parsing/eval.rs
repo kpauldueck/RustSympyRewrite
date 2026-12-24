@@ -318,6 +318,10 @@ impl<T: Names> Evaluator<'_, T> {
         };
         let func = match &of {
             None => Ok(self.eval(&func)),
+            // (called at once, it need not be known whether it is a method)
+            Some((obj, name)) if areas::may_be_method(obj, name) => {
+                Ok(Obj::Method(std::rc::Rc::new((obj.clone(), name.clone()))))
+            }
             Some((obj, name)) => match crate::error::catch(|| getattr(obj, name)) {
                 Err(e) if e.kind != ErrorKind::NotPortedYet => crate::error::reraise(e),
                 f => f,
@@ -467,7 +471,7 @@ pub fn type_name(o: &Obj) -> String {
         Obj::SubsSet(_) => "SubsSet".into(),
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
-        Obj::Printer(p) => p.class.rsplit('.').next().expect("a name").into(),
+        Obj::Printer(p) => p.name(),
         o => super::polyobj::type_name(o).into(),
     }
 }
@@ -516,7 +520,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         // (a converter is looked up along the class's MRO)
         Obj::Inst(i) if i.is(super::objects::DEFAULTDICT) => return convert(&i.base()),
         // lambda x: FiniteSet(*x)
-        Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
+        Obj::Set(v) | Obj::FrozenSet(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
             _ => unreachable!("FiniteSet makes a set"),
         },
@@ -1915,9 +1919,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             ErrorKind::AttributeError,
             format!("'NoneType' object has no attribute '{name}'"),
         ),
-        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
-            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        Obj::Entry(e) if super::printers::class_attribute(e.target, name).is_some() => {
+            super::printers::class_attribute(e.target, name).expect("just found")
         }
+        Obj::Printer(p) => super::printers::attribute(p, name),
         Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
             f.imp.expect("just seen").get()
         }
@@ -1927,6 +1932,14 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         ),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
+        // (what is no method is not called either: the call says so)
+        Obj::Entry(e)
+            if basic_class(e).is_some_and(|c| {
+                crate::generated::CLASSES[c as usize].area && calls::class_has(c, name)
+            }) =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         _ => routes_gaps::class_attribute(obj, name)
             .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
     }
@@ -2123,6 +2136,9 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         }
         Obj::Bytes(_) => not_ported(format!("indexing a {}", type_name(obj))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
+        Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
+            subscript(&super::printers::precedence_table(), idx)
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
         }
@@ -2295,9 +2311,7 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
             objects::call_method(&m.0, &m.1, args)
         }
-        Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
-            super::routes_printing::printer_method(&m.0, &m.1, args)
-        }
+        Obj::Method(m) if let Obj::Printer(p) = &m.0 => super::printers::method(p, &m.1, args),
         Obj::Method(m) if m.0.as_expr().is_none() => {
             let args = match areas::method(&m.0, &m.1, args) {
                 Ok(v) => return v,
@@ -2371,6 +2385,11 @@ pub fn application_class(o: &Obj) -> Option<C> {
 
 /// Calls a class or function of the namespace.
 fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
+    if e.target == "object:_PrintFunction" {
+        // `latex`, `sstr`, ...: objects that print, not functions
+        let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
+        return super::dispatch::call(&f, args.pos, args.kw);
+    }
     let mut args = match areas::call(e.target, args) {
         Ok(v) => return v,
         Err(args) => args,

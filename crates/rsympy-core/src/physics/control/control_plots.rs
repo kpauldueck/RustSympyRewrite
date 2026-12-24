@@ -79,10 +79,14 @@ fn pole_zero(system: &V) -> V {
 
 /// The rest of the `*_response_numerical_data` functions, for the Laplace
 /// transform of the response.
-fn response(expr: V, system: &V) -> ! {
+fn response(expr: V, system: &V, prec: Obj, ends: [Obj; 2], a: Args) -> V {
+    let x = f("Dummy", args!["x"]);
     let full = vec![("full", Obj::Bool(true))];
-    fk("apart", args![expr, var(system)], full);
-    not_ported("_fast_inverse_laplace")
+    let expr = fk("apart", args![expr, var(system)], full);
+    let inverse = "sympy.integrals.laplace._fast_inverse_laplace";
+    let y = call(inverse, args![expr, var(system), x], vec![]).m("evalf", args![prec]);
+    let [start, end] = ends.map(V);
+    points(y, [x, start, end], a.kw)
 }
 
 /// `system.to_expr()` at `I*w`, or at `2*pi*I*w` for a frequency in Hz.
@@ -146,20 +150,21 @@ pub(super) fn function(name: &str, mut a: Args) -> Result<Obj, Args> {
         | "impulse_response_numerical_data"
         | "ramp_response_numerical_data" => {
             let ramp = name.starts_with("ramp");
-            let (system, slope, lower) = if ramp {
+            let (system, slope, prec, lower, upper) = if ramp {
                 let names = ["system", "slope", "prec", "lower_limit", "upper_limit"];
-                let [system, slope, _, lower, _] = first(&mut a, names);
-                (system, slope, lower)
+                let [system, slope, prec, lower, upper] = first(&mut a, names);
+                (system, slope, prec, lower, upper)
             } else {
                 let names = ["system", "prec", "lower_limit", "upper_limit"];
-                let [system, _, lower, _] = first(&mut a, names);
-                (system, None, lower)
+                let [system, prec, lower, upper] = first(&mut a, names);
+                (system, None, prec, lower, upper)
             };
             let (system, slope) = (need(system), v(or(slope, 1)));
             if slope.cmp("<", 0) {
                 value_error("Slope must be greater than or equal to zero.");
             }
-            if v(or(lower, 0)).cmp("<", 0) {
+            let lower = or(lower, 0);
+            if v(&lower).cmp("<", 0) {
                 value_error("Lower limit of time must be greater than or equal to zero.");
             }
             check_system(&system);
@@ -171,6 +176,9 @@ pub(super) fn function(name: &str, mut a: Args) -> Result<Obj, Args> {
                     _ => slope * expr / s.squared(),
                 },
                 &system,
+                or(prec, 8),
+                [lower, or(upper, 10)],
+                a,
             )
         }
         "bode_magnitude_numerical_data" => {

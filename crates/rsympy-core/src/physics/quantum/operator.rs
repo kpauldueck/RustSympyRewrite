@@ -1,8 +1,8 @@
 //! `sympy.physics.quantum.operator`: operators.
 
 use super::{
-    Module, Printer, args_cnc, call, class_obj, construct, dispatch_method, expr, is, is_bra,
-    is_ket, not_implemented, option, print, qexpr,
+    Module, Printer, args_cnc, call, construct, dispatch_method, expr, is, is_bra, is_ket,
+    not_implemented, option, print, qexpr,
 };
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -24,8 +24,12 @@ pub(super) static MODULE: Module = Module {
 };
 
 /// `integrate(f, limit)`.
-pub(crate) fn integrate(_f: &Expr, _limit: &Expr) -> Expr {
-    not_ported("integrate")
+pub(crate) fn integrate(f: &Expr, limit: &Expr) -> Expr {
+    expr(super::call_path(
+        "sympy.integrals.integrals.integrate",
+        false,
+        vec![Obj::Expr(f.clone()), Obj::Expr(limit.clone())],
+    ))
 }
 
 fn is_unitary(e: &Expr) -> bool {
@@ -199,11 +203,12 @@ fn outer_product(ket: &Expr, bra: &Expr) -> Expr {
         if !is_bra(b) {
             type_error(format!("BraBase subclass expected, got: {b}"));
         }
-        if super::state::dual_class(k) != b.cls() {
+        let of_ket = super::state::dual_class(k);
+        if !crate::parsing::eval::py_eq(&of_ket, &super::class_of(b)) {
             type_error(format!(
                 "ket and bra are not dual classes: {:?}, {:?}",
-                class_obj(k.cls()),
-                class_obj(b.cls())
+                super::class_of(k),
+                super::class_of(b)
             ));
         }
         let v = vec![k.clone(), b.clone()];

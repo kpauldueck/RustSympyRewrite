@@ -4,6 +4,8 @@
 use super::codeprinter::{CodePrinter, Fraction, Target, holds, is_valued, need_default};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::functions::misc::sqrt;
+use crate::functions::special::bessel;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
@@ -78,6 +80,17 @@ impl CodePrinter {
                 };
                 let (a, x) = (self.print(e.arg(0)), self.print(e.arg(1)));
                 format!("(gammainc({x}, {a}{upper}).*gamma({a}))")
+            }
+            // expr2 = sqrt(S.Pi/(2*x))*besselj(expr.order + S.Half, x)
+            ("_print_jn" | "_print_yn", _) => {
+                let (order, x) = (e.arg(0), e.arg(1));
+                let half = ops::div(&s::pi(), &ops::mul(&Expr::integer(2), x));
+                let order = ops::add(order, &s::half());
+                let bessel = match name {
+                    "_print_jn" => bessel::besselj(&order, x),
+                    _ => bessel::bessely(&order, x),
+                };
+                self.print(&ops::mul(&sqrt(&half, None), &bessel))
             }
             ("_print_airyai", false) => unary("airy(0, "),
             ("_print_airyaiprime", false) => unary("airy(1, "),

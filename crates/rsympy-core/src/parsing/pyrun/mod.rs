@@ -11,8 +11,9 @@
 //! `with` and what else is missing raise `NotPortedYet` when they are
 //! reached, as every operation does that has no route.
 
+pub(crate) mod class_nodes;
 pub mod classes;
-mod derived;
+pub(super) mod derived;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;
@@ -38,6 +39,8 @@ use super::namespace::{self, Namespace};
 use super::pyobj::{Obj, PyIter};
 
 pub use classes::PyClass;
+pub(in crate::parsing) use classes::is_basic_object;
+pub(in crate::parsing) use derived::{doprint, print_object};
 
 /// The interpreter's hooks on the evaluator.
 pub(crate) static AREA: Area = Area {
@@ -86,33 +89,17 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
     classes::index(o)
 }
 
-thread_local! {
-    /// What `print` writes to: the open `capture`s' texts.
-    static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-}
-
-/// Writes to `sys.stdout`, which only `capture` puts anywhere.
+/// Writes to `sys.stdout`, which only `capture` and `capture_output` put
+/// anywhere.
 pub(in crate::parsing) fn print(text: &str) {
-    PRINTED.with_borrow_mut(|p| match p.last_mut() {
-        Some(p) => p.push_str(text),
-        None => not_ported("printing to the terminal"),
-    });
+    if !crate::ctx::write_out(text) {
+        not_ported("printing to the terminal");
+    }
 }
 
 /// `sympy.utilities.iterables.capture(func)`.
 pub(in crate::parsing) fn capture(func: &Obj) -> String {
-    struct Open;
-    impl Drop for Open {
-        fn drop(&mut self) {
-            PRINTED.with_borrow_mut(|p| p.pop());
-        }
-    }
-    PRINTED.with_borrow_mut(|p| p.push(String::new()));
-    let open = Open;
-    super::eval::call(func, vec![], vec![]);
-    let text = PRINTED.with_borrow_mut(|p| p.last_mut().map(std::mem::take));
-    drop(open);
-    text.expect("open until here")
+    crate::ctx::capture_output(|| super::eval::call(func, vec![], vec![])).1
 }
 
 /// Objects that only running code makes.
@@ -1251,14 +1238,17 @@ impl Session {
 
     /// Runs one statement: what an expression gives, and what was printed.
     pub fn run(&mut self, source: &str) -> Result<(Option<Obj>, String), SympyError> {
-        PRINTED.with_borrow_mut(|p| p.push(String::new()));
-        let depth = PRINTED.with_borrow(Vec::len);
+        let (made, printed) = crate::ctx::capture_output(|| self.statement(source));
+        Ok((made?, printed))
+    }
+
+    fn statement(&mut self, source: &str) -> Result<Option<Obj>, SympyError> {
         let tree = catch(|| {
             let module = super::parser::parse_module(source);
             let body = module.borrow().children("body");
             body
         });
-        let made = tree.and_then(|body| {
+        tree.and_then(|body| {
             let made = catch(|| match body.as_slice() {
                 [s] if ast::kind(s) == Kind::ExprStmt => {
                     Some(self.code.eval(&s.borrow().child("value")))
@@ -1278,12 +1268,7 @@ impl Session {
                     Ok(v)
                 }
             }
-        });
-        let printed = PRINTED.with_borrow_mut(|p| {
-            p.truncate(depth);
-            p.pop()
-        });
-        Ok((made?, printed.unwrap_or_default()))
+        })
     }
 
     fn failed(&mut self, mut e: SympyError, names: Vec<String>) -> SympyError {

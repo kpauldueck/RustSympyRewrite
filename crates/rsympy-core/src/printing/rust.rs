@@ -150,11 +150,10 @@ impl CodePrinter {
             return self.print(e);
         }
         // self._print(expr, _type=True)
-        let text = self.print(e);
         match e.cls() {
-            C::Float => text + "_f64",
-            C::Integer | C::One | C::NegativeOne => text + "_i32",
-            C::Exp1 | C::Pi | C::Infinity | C::NegativeInfinity | C::NaN => text,
+            C::Float => self.print(e) + "_f64",
+            C::Integer | C::One | C::NegativeOne => self.print(e) + "_i32",
+            C::Exp1 | C::Pi | C::Infinity | C::NegativeInfinity | C::NaN => self.print(e),
             _ => raise(
                 ErrorKind::TypeError,
                 format!(

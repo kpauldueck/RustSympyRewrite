@@ -102,8 +102,9 @@ fn texts(o: &Obj) -> Json {
     })
 }
 
-fn session(steps: &[Json], out: &mut Vec<Json>) {
+fn session(steps: &[Json]) -> Vec<Json> {
     fresh();
+    let mut out = vec![];
     let mut session = Session::default();
     for step in steps {
         let [Some(kind), Some(code)] = [step[0].as_str(), step[1].as_str()] else {
@@ -133,6 +134,7 @@ fn session(steps: &[Json], out: &mut Vec<Json>) {
             }),
         }
     }
+    out
 }
 
 fn answer(code: &str) -> Json {
@@ -178,14 +180,15 @@ fn main() {
             for line in std::io::stdin().lines() {
                 let code: Json = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 next();
-                let a = match &code {
-                    Json::Array(steps) => {
-                        let mut out = vec![];
-                        session(steps, &mut out);
-                        json!(out)
-                    }
-                    code => answer(code.as_str().expect("a string or a list")),
-                };
+                // (these modules rename the class `adjoint`)
+                let dagger = code.to_string().contains("sympy.physics.quantum.");
+                let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
+                    // (what the code prints)
+                    ctx::capture_output(|| match &code {
+                        Json::Array(steps) => json!(session(steps)),
+                        code => answer(code.as_str().expect("a string or a list")),
+                    })
+                });
                 LINE.store(0, Ordering::Relaxed);
                 println!("{a}");
             }

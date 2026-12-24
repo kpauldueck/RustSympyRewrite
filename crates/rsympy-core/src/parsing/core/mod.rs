@@ -91,7 +91,7 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 15] = [
+    let parts: [Method; 14] = [
         assume::method,
         basics::method,
         evalfs::method,
@@ -103,7 +103,6 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         odd::method,
         registry::method,
         rules::method,
-        sandbox::method,
         sieve::method,
         small::method,
         views::method,

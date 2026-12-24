@@ -1053,3 +1053,43 @@ pub(super) fn isqrt(n: &Obj) -> Obj {
         Obj::Int,
     )
 }
+
+/// `AppliedUndef(*args)`, the class itself: an application of a function
+/// that has no name.
+fn applied_undef(target: &str, args: Args) -> Result<Obj, Args> {
+    if target != "sympy.core.function.AppliedUndef" || !args.kw.is_empty() {
+        return Err(args);
+    }
+    let v: Vec<Obj> = args.pos.iter().map(super::eval::sympify).collect();
+    if v.iter().any(|a| matches!(a, Obj::UndefFunction(_))) {
+        type_error("Invalid argument: expecting an expression, not UndefinedFunction");
+    }
+    if v.iter().any(|a| matches!(a, Obj::List(_))) {
+        raise(
+            ErrorKind::AttributeError,
+            "'list' object has no attribute 'is_commutative'",
+        );
+    }
+    let v: Vec<Expr> = v.iter().map(sympify_expr).collect();
+    if v.iter().any(|a| a.has_cls(C::Float)) {
+        not_ported("AppliedUndef of a Float");
+    }
+    let class = C::AppliedUndef;
+    Ok(Obj::Expr(crate::construct::raw(class, v)))
+}
+
+/// `==` of two `Hyper_Function` or `G_Function`: their own
+/// `_hashable_content` adds nothing that the args do not say.
+fn equal(a: &Obj, b: &Obj) -> Option<bool> {
+    let (Obj::Expr(a), Obj::Expr(b)) = (a, b) else {
+        return None;
+    };
+    let known = |e: &Expr| matches!(e.cls(), C::HyperFunction | C::GFunction);
+    (known(a) && known(b)).then(|| a == b)
+}
+
+pub(super) const AREA: super::areas::Area = super::areas::Area {
+    eq: equal,
+    call: applied_undef,
+    ..super::areas::Area::NONE
+};

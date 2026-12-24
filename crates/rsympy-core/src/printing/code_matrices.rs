@@ -41,6 +41,19 @@ fn dimension(e: &Expr) -> usize {
 /// `_check_args` of an assignment: whether both sides are matrices of the
 /// same shape, or neither is one.
 pub(super) fn check_shapes(lhs: &Expr, rhs: &Expr) {
+    // `hasattr(e, 'shape')` lets the IndexException of an Indexed through.
+    for e in [lhs, rhs] {
+        if e.is_cls(C::Indexed) {
+            crate::tensor::indexed::shape(e);
+        }
+    }
+    if rhs.is_cls(C::IndexedBase) {
+        let message = match mex::is_matrix(lhs) {
+            true => "Dimensions of lhs and rhs do not align.",
+            false => "Cannot assign a matrix to a scalar.",
+        };
+        raise(ErrorKind::ValueError, message)
+    }
     let shape = |e: &Expr| mex::is_matrix(e).then(|| mex::shape(e));
     let message = match (shape(lhs), shape(rhs)) {
         (Some(_), None) => "Cannot assign a scalar to a matrix.",
@@ -251,38 +264,6 @@ impl CodePrinter {
         }
     }
 
-    /// `_print_SparseRepMatrix` of Julia (with columns) and of Octave (rows).
-    fn matlab_sparse(&self, m: &Mat, columns: bool) -> String {
-        // col_list()
-        let places = (0..m.cols()).flat_map(|j| (0..m.rows()).map(move |i| (i, j)));
-        let places: Vec<(usize, usize)> =
-            places.filter(|&(i, j)| m.get(i, j) != s::zero()).collect();
-        // make row vectors of the indices and entries
-        let vector = |f: &dyn Fn(&(usize, usize)) -> Expr| {
-            let v: Vec<Expr> = places.iter().map(f).collect();
-            let (rows, cols) = match (columns, v.len()) {
-                // Matrix([])
-                (true, 0) => (0, 0),
-                (true, n) => (n, 1),
-                (false, n) => (1, n),
-            };
-            let m = Mat::new(MatClass::Dense, rows, cols, v);
-            match columns {
-                true => self.julia_matrix(&m),
-                false => self.octave_matrix(&m),
-            }
-        };
-        let one_more = |i: usize| Expr::integer(i as i64 + 1);
-        format!(
-            "sparse({}, {}, {}, {}, {})",
-            vector(&|p| one_more(p.0)),
-            vector(&|p| one_more(p.1)),
-            vector(&|p| m.get(p.0, p.1)),
-            m.rows(),
-            m.cols()
-        )
-    }
-
     fn octave_matrix(&self, m: &Mat) -> String {
         match m.shape() {
             (0, 0) => "[]".to_string(),
@@ -367,6 +348,17 @@ impl CodePrinter {
             }
             "_print_ZeroMatrix" => format!("{}({})", f("zeros"), self.print_shape(e)),
             "_print_OneMatrix" => format!("{}({})", f("ones"), self.print_shape(e)),
+            // (`FunctionMatrix.__new__` makes a Lambda of any function)
+            "_print_FunctionMatrix" => {
+                let lamda = e.arg(2);
+                format!(
+                    "{}(lambda {}: {}, {})",
+                    f("fromfunction"),
+                    self.comma(lamda.arg(0).args()),
+                    self.print(lamda.arg(1)),
+                    self.print_shape(e)
+                )
+            }
             "_print_HadamardProduct" => nested("multiply"),
             "_print_KroneckerProduct" => nested("kron"),
             "_print_Adjoint" => format!("{}({}({}))", f("conjugate"), f("transpose"), arg(0)),
@@ -428,6 +420,10 @@ impl CodePrinter {
         };
         let next = |i: usize| str_of(&plus_one(e.arg(i)));
         Some(match (class, name) {
+            ("StrPrinter", "_print_BlockMatrix") if e.is_cls(C::BlockMatrix) => {
+                // expr.blocks
+                self.print(e.arg(0))
+            }
             ("StrPrinter" | "CodePrinter", _) => return None,
             (
                 "C89CodePrinter" | "JavascriptCodePrinter" | "RCodePrinter",
@@ -502,6 +498,30 @@ impl CodePrinter {
             ("OctaveCodePrinter", "_print_MatrixBase") => self.octave_matrix(mat()),
             ("OctaveCodePrinter", "_print_MatrixElement") => {
                 format!("{}({}, {})", self.parent(e), next(1), next(2))
+            }
+
+            ("SciPyPrinter", "_print_SparseRepMatrix") => {
+                let (mut rows, mut cols, mut data) = (vec![], vec![], vec![]);
+                for ((r, c), v) in mat().todok() {
+                    rows.push(r.to_string());
+                    cols.push(c.to_string());
+                    data.push(str_of(&v));
+                }
+                format!(
+                    "{}(([{}], ([{}], [{}])), shape=({}, {}))",
+                    self.module_format("scipy.sparse.coo_matrix"),
+                    data.join(", "),
+                    rows.join(", "),
+                    cols.join(", "),
+                    mat().rows(),
+                    mat().cols()
+                )
+            }
+            ("MCodePrinter", "_print_ImmutableDenseMatrix") => {
+                self.mathematica_matrix(mat(), false)
+            }
+            ("MCodePrinter", "_print_ImmutableSparseMatrix") => {
+                self.mathematica_matrix(mat(), true)
             }
 
             ("MapleCodePrinter", "_print_MatrixBase") => self.maple_matrix(mat(), false),
