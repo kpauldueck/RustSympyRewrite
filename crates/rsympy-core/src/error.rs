@@ -400,6 +400,26 @@ pub fn not_ported(what: impl Into<String>) -> ! {
     raise(ErrorKind::NotPortedYet, what)
 }
 
+/// For a loop that goes on until nothing changes. Under `evaluate(False)`
+/// the steps of some of them wrap the expression once more each time, until
+/// it is too deep for Python, which raises a RecursionError
+/// (`(a*b - c*d).expand()`). Loops that end take a few rounds.
+#[derive(Default)]
+pub(crate) struct Rounds(u32);
+
+impl Rounds {
+    /// One more round.
+    pub fn next(&mut self) {
+        self.0 += 1;
+        if self.0 > 100 && !crate::ctx::evaluate() {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+    }
+}
+
 /// Re-raises a caught error.
 pub fn reraise(err: SympyError) -> ! {
     install_quiet_hook();

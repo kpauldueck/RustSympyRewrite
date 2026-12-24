@@ -74,6 +74,11 @@ pub fn parse_object(text: &str) -> Obj {
     p.object(v)
 }
 
+/// The inverse of [`parse_object`].
+pub fn encode_object(o: &Obj) -> String {
+    instance::encode(o)
+}
+
 /// Parses `Function('f', ...)` on its own: the undefined function itself.
 /// `None` if the text goes on, applying it.
 pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
