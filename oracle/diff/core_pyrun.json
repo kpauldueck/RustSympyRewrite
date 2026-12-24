@@ -11462,6 +11462,349 @@
    "op": "run",
    "args": [
     {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn [l == 1, 1 == l, l == S(1), l != 2, l == S(3), l == x]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": true
+     },
+     {
+      "bool": false
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn type(x**l).__name__"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Pow"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn len((x**l).args)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "int": "2"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn (x**l).args[0]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn (x**l).args[1] == l"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn (l**x).args[1]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn (l - x).args[0] == l"
+    }
+   ],
+   "params": {},
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn -(l - x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Integer(-1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn type(l - x).__name__"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Add"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "class Lower(Integer):\n    _op_priority = 5.0\n    def __new__(cls, *args, **kwargs):\n        obj = Expr.__new__(cls)\n        obj.p = 1\n        return obj\nl = Lower()\nreturn type((l - x).args[0]).__name__"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Lower"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Function('g', eval=classmethod(lambda cls, a: a if a.is_Number else None))(3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Integer(3)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Function('g', eval=classmethod(lambda cls, a: a if a.is_Number else None))(x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "g(x)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Function('g', eval=classmethod(lambda cls, a: 2*a))(x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('x'))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Function('g', fdiff=lambda self, i: cos(self.args[0]))(x).diff(x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "cos(Symbol('x'))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Function('g', fdiff=lambda self, i: cos(self.args[0]))(x**2).diff(x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('x'), cos(Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Subs(fn(fn(x)).diff(x), fn, cos).doit()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(sin(Symbol('x')), sin(cos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Subs(fn(x).diff(x), fn, sin).doit()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "cos(Symbol('x'))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Subs(fn(x) + fn(y), fn, cos).doit()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(cos(Symbol('x')), cos(Symbol('y')))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return Subs(sin(x).diff(x, evaluate=False), sin, cos).doit()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Integer(-1), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Matrix([[x, y], [x*y, 1]]).diff(Matrix([[x, y]])))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "[[[[1, 0], [y, 0]], [[0, 1], [x, 0]]]]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(ImmutableMatrix([x, y]).diff([[x, y]]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "[[[1], [0]], [[0], [1]]]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return type(Matrix([[x, y]]).diff(Matrix([[x, y]]))).__name__"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "MutableDenseNDimArray"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return type(ImmutableMatrix([[x, y]]).diff([[x, y]])).__name__"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "ImmutableDenseNDimArray"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Matrix([[x**2, y]]).diff(x, evaluate=False))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Derivative(Matrix([[x**2, y]]), x)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return type(Matrix([[x**2, y]]).diff(x, evaluate=False)).__name__"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "ArrayDerivative"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Matrix([[x**2, y]]).diff((x, 2)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "Matrix([[2, 0]])"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return str(Matrix([[x**2, x*y]]).diff(x, Matrix([x, y])))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "[[[[2, 0]]], [[[0, 1]]]]"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "return dup_apply_pairs([1, 2, 3], [4, 5], lambda a, b: a - b, (), ZZ)"
     }
    ],

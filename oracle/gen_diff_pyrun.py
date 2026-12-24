@@ -28,6 +28,7 @@ x, y = sp.symbols("x y")
 NAMES = dict(
     x=x, y=y, Symbol=sp.Symbol, Function=sp.Function, Expr=sp.Expr, Basic=sp.Basic, Integer=sp.Integer,
     Abs=sp.Abs, Add=sp.Add, S=sp.S, sin=sp.sin, cos=sp.cos, Matrix=sp.Matrix, sympify=sp.sympify,
+    Subs=sp.Subs, ImmutableMatrix=sp.ImmutableMatrix, fn=sp.Function("f"),
     LatticeOp=LatticeOp, AssocOp=AssocOp, cached_property=cached_property,
     call_highest_priority=call_highest_priority, refine=sp.refine, sstr=sp.sstr, srepr=sp.srepr,
     ambiguous=ambiguous, consistent=consistent, ordering=ordering, super_signature=super_signature,
@@ -295,11 +296,40 @@ GIVEN = [
 ]
 
 
+# --- classes derived from Integer inside expressions, functions with their own
+# eval, Subs of a function by a class, derivatives of matrices ---------------
+LOWER = """class Lower(Integer):
+    _op_priority = 5.0
+    def __new__(cls, *args, **kwargs):
+        obj = Expr.__new__(cls)
+        obj.p = 1
+        return obj
+l = Lower()
+return """
+HELD = [LOWER + e for e in [
+    "[l == 1, 1 == l, l == S(1), l != 2, l == S(3), l == x]",
+    "type(x**l).__name__", "len((x**l).args)", "(x**l).args[0]", "(x**l).args[1] == l", "(l**x).args[1]",
+    "(l - x).args[0] == l", "-(l - x)", "type(l - x).__name__", "type((l - x).args[0]).__name__",
+]] + ["return " + e for e in [
+    "Function('g', eval=classmethod(lambda cls, a: a if a.is_Number else None))(3)",
+    "str(Function('g', eval=classmethod(lambda cls, a: a if a.is_Number else None))(x))",
+    "Function('g', eval=classmethod(lambda cls, a: 2*a))(x)",
+    "Function('g', fdiff=lambda self, i: cos(self.args[0]))(x).diff(x)",
+    "Function('g', fdiff=lambda self, i: cos(self.args[0]))(x**2).diff(x)",
+    "Subs(fn(fn(x)).diff(x), fn, cos).doit()", "Subs(fn(x).diff(x), fn, sin).doit()", "Subs(fn(x) + fn(y), fn, cos).doit()",
+    "Subs(fn(x)*x, fn, fn).doit()", "Subs(sin(x).diff(x, evaluate=False), sin, cos).doit()",
+    "str(Matrix([[x, y], [x*y, 1]]).diff(Matrix([[x, y]])))", "str(ImmutableMatrix([x, y]).diff([[x, y]]))",
+    "type(Matrix([[x, y]]).diff(Matrix([[x, y]]))).__name__", "type(ImmutableMatrix([[x, y]]).diff([[x, y]])).__name__",
+    "str(Matrix([[x**2, y]]).diff(x, evaluate=False))", "type(Matrix([[x**2, y]]).diff(x, evaluate=False)).__name__",
+    "str(Matrix([[x**2, y]]).diff((x, 2)))", "str(Matrix([[x**2, x*y]]).diff(x, Matrix([x, y])))",
+]]
+
+
 def bodies():
     yield from (s.replace("; ", "\n") for s in STATEMENTS)
     yield from BLOCKS
     yield from ("return " + b for b in BUILTINS)
-    yield from MUTATIONS + CLASSES + DERIVED + CONFLICT + PUISEUX
+    yield from MUTATIONS + CLASSES + DERIVED + CONFLICT + PUISEUX + HELD
     yield from ("return " + b for b in GIVEN)
 
 
