@@ -99,13 +99,6 @@ fn nested(f: &dyn Fn(usize) -> Obj, o: &Obj) -> Obj {
     }
 }
 
-fn position(p: &Position) -> Obj {
-    match p {
-        Position::One(i) => int(*i),
-        Position::Many(v) => Obj::Expr(tuple(v.iter().map(|i| mex::number(*i)).collect())),
-    }
-}
-
 fn groups_of(args: &[Obj]) -> Groups {
     args.iter().map(axes).collect()
 }
@@ -398,14 +391,22 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         ("ArrayDiagonal", "_push_indices_down" | "_push_indices_up") => {
             let [groups, indices, rank] = args.bind(["diagonal_indices", "indices", "rank"], 3);
-            let groups = groups_of(&items(&groups.expect("required")).unwrap_or_default());
+            let given = items(&groups.expect("required")).unwrap_or_default();
+            let groups = groups_of(&given);
             let rank = index(&rank.expect("required")).and_then(|i| i.as_usize());
             let at = positions(rank.expect("a rank"), &groups);
             let indices = indices.expect("required");
             Ok(if name == "_push_indices_up" {
                 nested(&|i| up_or_none(diagonal_up(&at, i)), &indices)
             } else {
-                nested(&|i| at.get(i).map_or(Obj::None, position), &indices)
+                // the groups come last, as they were given
+                let single = at.len() - given.len();
+                let down = |i: usize| match at.get(i) {
+                    None => Obj::None,
+                    Some(Position::One(i)) => int(*i),
+                    Some(Position::Many(_)) => given[i - single].clone(),
+                };
+                nested(&down, &indices)
             })
         }
         ("ArrayContraction", "_contraction_tuples_to_contraction_indices") => {

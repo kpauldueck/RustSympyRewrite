@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::operators::{self, Operand};
@@ -1351,6 +1351,14 @@ fn is_missing(cls: MatClass, name: &str) -> bool {
         || name == "_mat" && cls.is_sparse()
 }
 
+/// The dotted name of a mutable class.
+fn class_path(cls: MatClass) -> &'static str {
+    match cls {
+        MatClass::Dense => "sympy.matrices.dense.MutableDenseMatrix",
+        _ => "sympy.matrices.sparse.MutableSparseMatrix",
+    }
+}
+
 /// The `AttributeError` for a name that the class of `o` does not have.
 fn check_attribute(o: &Obj, name: &str) {
     let m = matrix(o).expect("a matrix");
@@ -1363,17 +1371,8 @@ fn check_attribute(o: &Obj, name: &str) {
     match o {
         Obj::Expr(e) => calls::check_attribute(e, name),
         _ => {
-            // (the tables only list the immutable classes, which have every
-            // attribute of the mutable ones but the in-place operations)
-            let e = m.to_expr();
-            if !name.starts_with("__")
-                && catch_kind(ErrorKind::AttributeError, || {
-                    calls::check_attribute(&e, name)
-                })
-                .is_none()
-                && !IN_PLACE.contains(&name)
-                && !SPARSE.contains(&name)
-            {
+            let class = super::instance::ObjClass::of_path(class_path(m.cls));
+            if !name.starts_with("__") && class.lookup(name).is_none() {
                 raise(
                     ErrorKind::AttributeError,
                     format!("'{}' object has no attribute '{name}'", m.cls.name()),

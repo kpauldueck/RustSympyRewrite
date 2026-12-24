@@ -1828,6 +1828,7 @@ fn split_ranges(name: &str) -> Vec<String> {
 
 /// The methods of [`call_method`]. Sorted by what they do, not by name.
 pub(crate) const METHODS: &[&str] = &[
+    "sort_key",
     "adjoint",
     "apart",
     "args_cnc",
@@ -1984,6 +1985,15 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "adjoint" => {
             none(&mut args);
             expr(e.adjoint())
+        }
+        "sort_key" => {
+            let [order] = args.bind(["order"], 0);
+            let order = match given(order) {
+                None => None,
+                Some(Obj::Str(t)) => Some(t.to_string()),
+                Some(_) => not_ported("sort_key with this order"),
+            };
+            super::objects::default_sort_key(&expr(e.clone()), order.as_deref())
         }
         "dummy_eq" => {
             let [other, symbol] = args.bind(["other", "symbol"], 1);

@@ -113,9 +113,12 @@ pub(super) fn attribute(m: &Mat, name: &str) -> Option<Obj> {
     })
 }
 
-const METHODS: [&str; 15] = [
+const METHODS: [&str; 18] = [
+    "__getitem__",
     "__matmul__",
     "__rmatmul__",
+    "__setitem__",
+    "_eval_Abs",
     "_eval_det_bareiss",
     "_eval_det_berkowitz",
     "_eval_det_bird",
@@ -170,6 +173,19 @@ pub(super) fn method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 (&other, o)
             };
             matobj::binop(super::ast::Kind::MatMult, a, b)
+        }
+        "__getitem__" => {
+            let [key] = args.bind(["key"], 1);
+            matobj::subscript(o, &key.expect("required"))
+        }
+        "__setitem__" => {
+            let [key, value] = args.bind(["key", "value"], 2);
+            matobj::set_item(o, &key.expect("required"), &value.expect("required"));
+            Obj::None
+        }
+        "_eval_Abs" => {
+            args.bind::<0>([], 0);
+            wrap(m.abs())
         }
         "_eval_det_bareiss" => {
             let [z] = args.bind(["iszerofunc"], 0);
