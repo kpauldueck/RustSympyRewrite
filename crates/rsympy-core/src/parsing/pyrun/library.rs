@@ -33,21 +33,60 @@ def of_printer(settings):
     return Signature([Parameter('expr')] + [Parameter(k, default=v) for k, v in settings.items()])
 ";
 
-/// `preview(expr, viewer='BytesIO', outputbuffer=f)` without the program
-/// `latex`, which SymPy needs for it.
-fn preview(args: Args) -> Result<Obj, Args> {
-    let given = |name: &str| args.kw.iter().find(|(k, _)| k == name).map(|(_, v)| v);
-    let simple = args.pos.len() == 1
-        && args.kw.len() == 3
-        && matches!(given("output"), Some(Obj::Str(_)))
-        && matches!(given("viewer"), Some(Obj::Str(s)) if &**s == "BytesIO")
-        && given("outputbuffer").is_some_and(|o| !matches!(o, Obj::None));
+/// `preview(expr, output, viewer, ...)` without the program `latex`, which
+/// SymPy needs for it.
+fn preview(mut args: Args) -> Result<Obj, Args> {
+    const OWN: [&str; 9] = [
+        "output",
+        "viewer",
+        "euler",
+        "packages",
+        "filename",
+        "outputbuffer",
+        "preamble",
+        "dvioptions",
+        "extra_preamble",
+    ];
     let path = std::env::var_os("PATH").unwrap_or_default();
-    if !simple || std::env::split_paths(&path).any(|d| d.join("latex").exists()) {
+    let program = |name: &str| std::env::split_paths(&path).any(|d| d.join(name).exists());
+    let (own, settings): (Vec<_>, Vec<_>) =
+        (args.kw.iter().cloned()).partition(|(k, _)| OWN.contains(&k.as_str()));
+    let given = |name: &str| {
+        let v = own.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+        v.filter(|v| !matches!(v, Obj::None))
+    };
+    let viewer = match given("viewer") {
+        Some(Obj::Str(v)) => Some(v.to_string()),
+        _ => None,
+    };
+    // (the text is written to a file `outputTexFile` first)
+    let simple = args.pos.len() == 1
+        && given("viewer").is_none_or(|v| matches!(v, Obj::Str(_) | Obj::Entry(_)))
+        && given("output").is_none_or(|v| matches!(v, Obj::Str(_)))
+        && (given("preamble").is_none() || given("extra_preamble").is_none())
+        && !settings
+            .iter()
+            .any(|(k, _)| k == "outputTexFile" || k == "fontsize");
+    if !simple || program("latex") {
         return Err(args);
     }
+    match viewer.as_deref() {
+        None => {}
+        Some("file") if given("filename").is_none() => raise(
+            ErrorKind::ValueError,
+            "filename has to be specified if viewer=\"file\"",
+        ),
+        Some("BytesIO") if given("outputbuffer").is_none() => raise(
+            ErrorKind::ValueError,
+            "outputbuffer has to be a BytesIO compatible object if viewer=\"BytesIO\"",
+        ),
+        Some("file" | "BytesIO") => {}
+        Some(v) if !program(v) => return Err(args),
+        Some(_) => {}
+    }
     // (it makes the text first)
-    dispatch::call(&dispatch::object("sympy.latex", false), args.pos, vec![]);
+    let latex = dispatch::object("sympy.latex", false);
+    dispatch::call(&latex, std::mem::take(&mut args.pos), settings);
     raise(ErrorKind::RuntimeError, "latex program is not installed")
 }
 

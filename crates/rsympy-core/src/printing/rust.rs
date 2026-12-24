@@ -233,6 +233,7 @@ impl CodePrinter {
     /// The methods of `RustCodePrinter`.
     pub(super) fn rust_method(&self, name: &str, e: &Expr) -> String {
         match name {
+            "_print_Assignment" => self.print_assignment(e.arg(0), e.arg(1)),
             "_print_Function" => self.print_rust_Function(e),
             "_print_Mul" if contains_floats(e) => {
                 let casts = e.args().iter().map(|a| match a.is_cls(C::NegativeOne) {
@@ -242,16 +243,7 @@ impl CodePrinter {
                 self.print_Mul(&casts.reduce(|a, b| ops::mul(&a, &b)).expect("factors"))
             }
             "_print_Mul" => self.print_Mul(e),
-            "_print_Add" => {
-                let sum = match contains_floats(e) {
-                    true => {
-                        let casts = e.args().iter().map(cast_to_float);
-                        casts.reduce(|a, b| ops::add(&a, &b)).expect("terms")
-                    }
-                    false => e.clone(),
-                };
-                self.base.method("_print_Add", &sum)
-            }
+            "_print_Add" => self.base.method("_print_Add", &with_float_terms(e)),
             "_print_Pow" => {
                 let (base, exp) = (e.arg(0), e.arg(1));
                 if holds(base.is_integer()) && !holds(exp.is_integer()) {
@@ -324,5 +316,16 @@ impl CodePrinter {
             }
             name => crate::error::not_ported(format!("RustCodePrinter.{name}")),
         }
+    }
+}
+
+/// The sum that `_print_Add` prints: with a float in it, all terms are.
+pub(super) fn with_float_terms(e: &Expr) -> Expr {
+    match contains_floats(e) {
+        true => {
+            let casts = e.args().iter().map(cast_to_float);
+            casts.reduce(|a, b| ops::add(&a, &b)).expect("terms")
+        }
+        false => e.clone(),
     }
 }

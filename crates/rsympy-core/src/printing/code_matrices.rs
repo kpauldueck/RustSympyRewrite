@@ -2,7 +2,7 @@
 
 use super::codeprinter::CodePrinter;
 use super::precedence::{PREC_ATOM, PREC_MUL};
-use super::str_of;
+use super::{Obj, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
@@ -59,9 +59,17 @@ pub(super) fn check_shapes(lhs: &Expr, rhs: &Expr) {
         (Some(_), None) => "Cannot assign a scalar to a matrix.",
         (Some(l), Some(r)) if l != r => "Dimensions of lhs and rhs do not align.",
         (None, Some(_)) => "Cannot assign a matrix to a scalar.",
+        // (an array)
+        (None, None) if !rhs.is_cls(C::Indexed) && has_shape(rhs) => {
+            "Cannot assign a matrix to a scalar."
+        }
         _ => return,
     };
     raise(ErrorKind::ValueError, message)
+}
+
+fn has_shape(e: &Expr) -> bool {
+    crate::parsing::calls::class_has_attribute(e, "shape")
 }
 
 /// The settings of the `table` method.
@@ -397,6 +405,10 @@ impl CodePrinter {
                 format!("{}({})", f("eye"), self.print(&n))
             }
             "_print_BlockMatrix" => {
+                // (the first argument is one of the blocks)
+                if e.is_cls(C::BlockDiagMatrix) && e.arg(0).as_mat().is_none() {
+                    raise(ErrorKind::AttributeError, "no attribute 'tolist'");
+                }
                 let blocks = mex::blockmatrix::blocks(e);
                 format!("{}({})", f("block"), self.nested_list(&blocks))
             }
@@ -601,6 +613,41 @@ impl CodePrinter {
                     _ => "tensorflow.linalg.matmul",
                 };
                 self.fold_binary(op, &vec![e.arg(0).clone(); n])
+            }
+            ("TorchPrinter", "_print_Transpose") => {
+                let (rows, cols) = mex::shape(e.arg(0));
+                let m = self.print(e.arg(0));
+                match rows == cols {
+                    true => format!("torch.transpose({m}).t()"),
+                    // (the text "0, 1" from its end to its start)
+                    false => format!("{m}.permute(1 ,0)"),
+                }
+            }
+            ("TorchPrinter", "_print_MatrixBase") => {
+                let mut params = vec![self.nested_list(mat())];
+                params.push(format!("dtype={}", self.str_setting("dtype")));
+                if self.flag("requires_grad") {
+                    params.push("requires_grad=True".to_string());
+                }
+                let f = self.module_format("torch.tensor");
+                format!("{f}({})", params.join(", "))
+            }
+            ("TorchPrinter", "_print_Identity") => {
+                let (rows, cols) = mex::shape(e);
+                let f = self.module_format("torch.eye");
+                match rows.is_Integer() && cols.is_Integer() {
+                    true => format!("{f}({})", self.print(&rows)),
+                    false => format!("{f}({}, {})", self.print(&rows), self.print(&cols)),
+                }
+            }
+            ("TorchPrinter", "_print_ZeroMatrix" | "_print_OneMatrix") => {
+                let f = self.module_format(match name {
+                    "_print_ZeroMatrix" => "torch.zeros",
+                    _ => "torch.ones",
+                });
+                let (rows, cols) = mex::shape(e);
+                let shape = Obj::Tuple(vec![Obj::Expr(rows), Obj::Expr(cols)]);
+                format!("{f}({})", self.base.print_obj(&shape))
             }
             ("TensorflowPrinter", "_print_MatrixBase") => {
                 let f = match e.free_symbols().is_empty() {

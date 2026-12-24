@@ -68,6 +68,11 @@ impl ReprPrinter {
         }
     }
 
+    /// Whether this is the `ReprPrinter` part of a `PythonPrinter`.
+    pub(crate) fn is_derived(&self) -> bool {
+        self.derived.is_some()
+    }
+
     fn derived(&self) -> Option<Rc<dyn Derived>> {
         self.derived.as_ref()?.upgrade()
     }
@@ -288,6 +293,10 @@ impl ReprPrinter {
                     .expect("an object of Python code's class")
             }
             Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
+            // NDimArray.__repr__
+            Obj::Other(crate::parsing::Obj::Array(_)) => {
+                super::str::sstr_obj(o, super::str::StrSettings::default())
+            }
             Obj::Other(p) => (self.print_polys(p))
                 .unwrap_or_else(|| others::repr(p, &|x| self.print_obj(&obj_from_py(x)))),
             // _print_FunctionClass, and emptyPrinter: str(expr)
