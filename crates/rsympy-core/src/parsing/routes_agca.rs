@@ -305,7 +305,10 @@ impl Instances {
     }
 
     fn matrix(&mut self, m: &domainmatrix::MatrixObj) -> Option<Rc<Instance>> {
-        let (m, whole) = (m.m.borrow().clone(), m.wrapper == domainmatrix::Wrapper::DomainMatrix);
+        let (m, whole) = (
+            m.m.borrow().clone(),
+            m.wrapper == domainmatrix::Wrapper::DomainMatrix,
+        );
         let k = m.domain();
         if !over_extension(k) {
             return None;
@@ -335,9 +338,7 @@ impl Instances {
         }
         let i = Instance::new(EXTENSION, Obj::None, vec![]);
         self.extensions.insert(at, i.clone());
-        for (name, v) in extension_attributes(e, &|rep| {
-            Obj::Inst(element_instance(rep, e, &i))
-        }) {
+        for (name, v) in extension_attributes(e, &|rep| Obj::Inst(element_instance(rep, e, &i))) {
             i.set(name, v);
         }
         i
@@ -382,10 +383,7 @@ fn element_instance(v: &[El], k: &ExtField, ext: &Rc<Instance>) -> Rc<Instance> 
 
 /// What `MonogenicFiniteExtension.__init__` sets, with `element` for
 /// `ExtElem(rep, self)`.
-fn extension_attributes(
-    e: &ExtField,
-    element: &dyn Fn(&[El]) -> Obj,
-) -> Vec<(&'static str, Obj)> {
+fn extension_attributes(e: &ExtField, element: &dyn Fn(&[El]) -> Obj) -> Vec<(&'static str, Obj)> {
     let k = &e.domain;
     let made = |rep: Vec<El>| match e.reduce(&rep) {
         El::Ext(v) => element(&v),
@@ -454,7 +452,10 @@ pub(super) fn is_ours(o: &Obj) -> bool {
 fn coercion_failed(what: &Obj, to: &str) -> ! {
     raise(
         ErrorKind::CoercionFailed,
-        format!("Cannot convert {what:?} of type {} to {to}", type_name(what)),
+        format!(
+            "Cannot convert {what:?} of type {} to {to}",
+            type_name(what)
+        ),
     )
 }
 
@@ -474,6 +475,10 @@ fn ring_from_domain(r: &OldRing, a: &El, k0: &Dom) -> OldEl {
         _ => r.ground_new(c),
     };
     match (k0, a) {
+        (Dom::QQ, _) if r.class == Class::Frac => raise(
+            ErrorKind::AttributeError,
+            "'FractionField' object has no attribute 'from_QQ'",
+        ),
         (Dom::ZZ | Dom::QQ | Dom::RR(_), _) => ground(r.dom.convert_from(a, k0)),
         (Dom::Alg(_), _) if r.class != Class::Frac && r.dom == *k0 => ground(a.clone()),
         (Dom::Alg(_) | Dom::FF(_) | Dom::CC(_), _) => fail(),
@@ -501,10 +506,7 @@ fn ring_from_domain(r: &OldRing, a: &El, k0: &Dom) -> OldEl {
             Class::Frac if f.symbols.is_empty() => not_ported("a field without generators"),
             Class::Frac => fail(),
             // a.denom() calls a PolyElement without a value
-            Class::Global => raise(
-                ErrorKind::ValueError,
-                "expected at least 1 values, got 0",
-            ),
+            Class::Global => raise(ErrorKind::ValueError, "expected at least 1 values, got 0"),
             Class::Local => raise(
                 ErrorKind::AttributeError,
                 "'NoneType' object has no attribute 'num'",
@@ -531,7 +533,10 @@ pub(super) fn ring_convert(r: &OldRing, a: &Obj, base: Option<&Obj>) -> OldEl {
                 Some(a) => r.convert_from(&a, &k0),
                 None => not_ported(format!("a {} for an element of an old ring", type_name(a))),
             },
-            base => not_ported(format!("converting from a {}", type_name(base))),
+            base => {
+                routes_modules::from_quotient_ring(base, &type_name(&ring_obj(r)));
+                not_ported(format!("converting from a {}", type_name(base)))
+            }
         };
     }
     // of_type
@@ -636,7 +641,10 @@ fn domain_from_ring(k: &Dom, a: &OldEl, r: &OldRing) -> El {
             Dom::Ext(e) => ext_reduce(e, extensions::ring(e).convert_from(a, r)),
             Dom::Poly(_) => {
                 if r.class == Class::Local {
-                    raise(ErrorKind::AttributeError, "'DMF' object has no attribute 'div'");
+                    raise(
+                        ErrorKind::AttributeError,
+                        "'DMF' object has no attribute 'div'",
+                    );
                 }
                 if f.numer().div(&f.denom()).1.is_zero() {
                     raise(ErrorKind::AttributeError, "no attribute 'field'");
@@ -735,14 +743,15 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => type_error("modulus must be a univariate Poly"),
             }
         }
-        EXT_ELEMENT | "sympy.polys.agca.extensions.ExtElem" => {
-            match args.bind(["rep", "ext"], 2) {
-                [Some(Obj::Dmp(p)), Some(Obj::Domain(k))] if as_ext(&Obj::Domain(k.clone())).is_some_and(|e| e.domain == p.dom && p.lev == 0) => {
-                    elem(&k, El::Ext(p.rep.clone()))
-                }
-                _ => not_ported("an ExtensionElement of these"),
+        EXT_ELEMENT | "sympy.polys.agca.extensions.ExtElem" => match args.bind(["rep", "ext"], 2) {
+            [Some(Obj::Dmp(p)), Some(Obj::Domain(k))]
+                if as_ext(&Obj::Domain(k.clone()))
+                    .is_some_and(|e| e.domain == p.dom && p.lev == 0) =>
+            {
+                elem(&k, El::Ext(p.rep.clone()))
             }
-        }
+            _ => not_ported("an ExtensionElement of these"),
+        },
         DMF => {
             let [rep, dom, lev] = args.bind(["rep", "dom", "lev"], 2);
             let Some(Obj::Domain(k)) = dom else {
@@ -794,9 +803,10 @@ fn old_poly_ring(k: &Dom, mut args: Args) -> Obj {
     let gens: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
     let order = order.map(|o| match &o {
         // (a Symbol or a string is not iterable; an order neither)
-        Obj::Tuple(_) | Obj::List(_) => {
-            order_arg(&routes_sdm::build_product_order(&o, &Obj::tuple(args.pos.clone())))
-        }
+        Obj::Tuple(_) | Obj::List(_) => order_arg(&routes_sdm::build_product_order(
+            &o,
+            &Obj::tuple(args.pos.clone()),
+        )),
         o => order_arg(o),
     });
     ring_obj(&OldRing::poly_ring(k, &gens, order))
@@ -820,7 +830,14 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     match o {
         Obj::Domain(Dom::Ext(e)) => {
             let known = [
-                "rank", "mod", "modulus", "domain", "ring", "symbol", "generator", "basis",
+                "rank",
+                "mod",
+                "modulus",
+                "domain",
+                "ring",
+                "symbol",
+                "generator",
+                "basis",
             ];
             if !known.contains(&name) {
                 return None;
@@ -831,6 +848,9 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 .find(|(n, _)| *n == name)
                 .map(|(_, v)| v)
         }
+        Obj::Entry(class) if class.target == DMP_CLASS && DMP_CLASS_METHODS.contains(&name) => {
+            Some(Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))))
+        }
         Obj::Elem(x) => match (&x.0, name) {
             (Dom::Ext(e), "rep") => Some(dmp_obj(DMP::new(ext_rep(&x.1).to_vec(), &e.domain, 0))),
             (k @ Dom::Ext(_), "ext") => Some(Obj::Domain(k.clone())),
@@ -839,10 +859,113 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         },
         o => {
             let r = as_ring(o)?;
-            ring_attribute(&r, name)
+            ring_attribute(&r, name).or_else(|| {
+                let own = r.class != Class::Frac || !BASE_METHODS.contains(&name);
+                (own && (RING_METHODS.contains(&name) || BASE_METHODS.contains(&name)))
+                    .then(|| Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))))
+            })
         }
     }
 }
+
+/// The methods that only `PolynomialRingBase` has.
+const BASE_METHODS: &[&str] = &[
+    "_from_dict",
+    "_ground_new",
+    "_sdm_to_dics",
+    "_sdm_to_vector",
+    "_vector_to_sdm",
+    "from_QQ",
+];
+
+/// The methods of the old rings and fields.
+const RING_METHODS: &[&str] = &[
+    "abs",
+    "add",
+    "alg_field_from_poly",
+    "algebraic_field",
+    "almosteq",
+    "canonical_unit",
+    "characteristic",
+    "cofactors",
+    "convert",
+    "convert_from",
+    "cyclotomic_field",
+    "denom",
+    "div",
+    "drop",
+    "evalf",
+    "exquo",
+    "exsqrt",
+    "factorial",
+    "frac_field",
+    "free_module",
+    "from_AlgebraicField",
+    "from_ComplexField",
+    "from_ExpressionDomain",
+    "from_ExpressionRawDomain",
+    "from_FF",
+    "from_FF_gmpy",
+    "from_FF_python",
+    "from_FractionField",
+    "from_GeneralizedPolynomialRing",
+    "from_GlobalPolynomialRing",
+    "from_MonogenicFiniteExtension",
+    "from_PolynomialRing",
+    "from_QQ_gmpy",
+    "from_QQ_python",
+    "from_RealField",
+    "from_ZZ",
+    "from_ZZ_gmpy",
+    "from_ZZ_python",
+    "from_sympy",
+    "gcd",
+    "gcdex",
+    "get_exact",
+    "get_field",
+    "get_ring",
+    "half_gcdex",
+    "ideal",
+    "imag",
+    "inject",
+    "invert",
+    "is_negative",
+    "is_nonnegative",
+    "is_nonpositive",
+    "is_one",
+    "is_positive",
+    "is_square",
+    "is_unit",
+    "is_zero",
+    "lcm",
+    "log",
+    "map",
+    "mul",
+    "n",
+    "neg",
+    "new",
+    "normal",
+    "numer",
+    "of_type",
+    "old_frac_field",
+    "old_poly_ring",
+    "poly_ring",
+    "pos",
+    "pow",
+    "quo",
+    "quotient_ring",
+    "real",
+    "rem",
+    "revert",
+    "set_domain",
+    "sqrt",
+    "sub",
+    "sum",
+    "to_sympy",
+    "unify",
+    "unify_composite",
+    "unify_with_symbols",
+];
 
 fn ring_attribute(r: &OldRing, name: &str) -> Option<Obj> {
     let (global, frac) = (r.class == Class::Global, r.class == Class::Frac);
@@ -852,11 +975,29 @@ fn ring_attribute(r: &OldRing, name: &str) -> Option<Obj> {
         "is_Ring" | "is_Composite" | "has_assoc_Ring" | "has_assoc_Field" => Obj::Bool(true),
         "is_Exact" => Obj::Bool(r.dom.is_exact()),
         "has_CharacteristicZero" => Obj::Bool(r.dom.has_characteristic_zero()),
-        "is_FiniteField" | "is_FF" | "is_IntegerRing" | "is_ZZ" | "is_RationalField" | "is_QQ"
-        | "is_GaussianRing" | "is_ZZ_I" | "is_GaussianField" | "is_QQ_I" | "is_RealField"
-        | "is_RR" | "is_ComplexField" | "is_CC" | "is_AlgebraicField" | "is_Algebraic"
-        | "is_SymbolicDomain" | "is_EX" | "is_SymbolicRawDomain" | "is_EXRAW"
-        | "is_FiniteExtension" | "is_Numerical" | "is_Simple" => Obj::Bool(false),
+        "is_FiniteField"
+        | "is_FF"
+        | "is_IntegerRing"
+        | "is_ZZ"
+        | "is_RationalField"
+        | "is_QQ"
+        | "is_GaussianRing"
+        | "is_ZZ_I"
+        | "is_GaussianField"
+        | "is_QQ_I"
+        | "is_RealField"
+        | "is_RR"
+        | "is_ComplexField"
+        | "is_CC"
+        | "is_AlgebraicField"
+        | "is_Algebraic"
+        | "is_SymbolicDomain"
+        | "is_EX"
+        | "is_SymbolicRawDomain"
+        | "is_EXRAW"
+        | "is_FiniteExtension"
+        | "is_Numerical"
+        | "is_Simple" => Obj::Bool(false),
         "alias" | "rep" => Obj::None,
         "default_order" if !frac => Obj::str("grevlex"),
         _ => return None,
@@ -881,7 +1022,7 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match o {
         Obj::Domain(k) => domain_method(k, name, args),
         Obj::Elem(x) if let Dom::Ext(e) = &x.0 => Ok(ext_element_method(o, e, &x.1, name, args)),
-        Obj::Entry(class) if [DMP_PYTHON, "sympy.polys.polyclasses.DMP"].contains(&class.target) => {
+        Obj::Entry(class) if [DMP_PYTHON, DMP_CLASS].contains(&class.target) => {
             dmp_class_method(name, args)
         }
         o => match as_ring(o) {
@@ -1012,7 +1153,11 @@ fn ring_method(r: &OldRing, name: &str, mut args: Args) -> Result<Obj, Args> {
     if name == "convert" {
         let [a, base] = args.bind(["element", "base"], 1);
         let base = given(base);
-        return Ok(el_obj(ring_convert(r, &a.expect("required"), base.as_ref())));
+        return Ok(el_obj(ring_convert(
+            r,
+            &a.expect("required"),
+            base.as_ref(),
+        )));
     }
     if !args.kw.is_empty() {
         return Err(args);
@@ -1046,7 +1191,10 @@ fn ring_method(r: &OldRing, name: &str, mut args: Args) -> Result<Obj, Args> {
     };
     let dmps = || match ab() {
         (OldEl::Dmp(a), OldEl::Dmp(b)) => (a, b),
-        _ => raise(ErrorKind::AttributeError, "'DMF' object has no such attribute"),
+        _ => raise(
+            ErrorKind::AttributeError,
+            "'DMF' object has no such attribute",
+        ),
     };
     let pair = |a, b| Obj::tuple(vec![a, b]);
     Ok(match name {
@@ -1074,7 +1222,18 @@ fn ring_method(r: &OldRing, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [] = args.bind([], 0);
             Obj::Int(k.characteristic())
         }
-        "get_ring" if r.class == Class::Frac => ring_obj(&OldRing::poly_ring(k, &r.gens, None)),
+        // PolynomialRing(self.dom, *self.gens): (domain, symbols, order)
+        "get_ring" if r.class == Class::Frac => match &r.gens[..] {
+            [_] if k.is_field() && k.is_exact() => {
+                type_error("object of type 'Symbol' has no len()")
+            }
+            [_] => Obj::Domain(domains::poly_ring(k, &r.gens)),
+            [_, y] => raise(
+                ErrorKind::ValueError,
+                format!("supported monomial orderings are 'lex', 'grlex' and 'grevlex', got '{y}'"),
+            ),
+            _ => type_error("PolynomialRing.__init__() takes from 2 to 4 positional arguments"),
+        },
         "get_ring" => this(),
         "get_field" => ring_obj(&r.get_field()),
         "poly_ring" | "frac_field" => {
@@ -1114,7 +1273,9 @@ fn ring_method(r: &OldRing, name: &str, mut args: Args) -> Result<Obj, Args> {
         "exquo" => el_obj(r.exquo(&ab().0, &ab().1)),
         "quo" if r.class == Class::Frac => el_obj(ab().0.arith('/', &ab().1)),
         "rem" if r.class == Class::Frac => el_obj(r.zero()),
-        "div" if r.class == Class::Frac => pair(el_obj(ab().0.arith('/', &ab().1)), el_obj(r.zero())),
+        "div" if r.class == Class::Frac => {
+            pair(el_obj(ab().0.arith('/', &ab().1)), el_obj(r.zero()))
+        }
         "quo" | "rem" | "div" if r.class == Class::Local => {
             type_error("unsupported operand type(s): 'DMF' and 'DMF'")
         }
@@ -1125,7 +1286,9 @@ fn ring_method(r: &OldRing, name: &str, mut args: Args) -> Result<Obj, Args> {
             let (q, s) = a.div(&b);
             pair(dmp_obj(q), dmp_obj(s))
         }
-        "gcd" | "lcm" | "gcdex" | "half_gcdex" | "cofactors" | "invert" if r.class == Class::Frac => {
+        "gcd" | "lcm" | "gcdex" | "half_gcdex" | "cofactors" | "invert"
+            if r.class == Class::Frac =>
+        {
             return Err(args);
         }
         "gcd" => dmp_obj(dmps().0.gcd(&dmps().1)),
@@ -1189,7 +1352,9 @@ fn ring_method(r: &OldRing, name: &str, mut args: Args) -> Result<Obj, Args> {
 
 fn contains(o: &Obj, item: &Obj) -> Option<bool> {
     let r = as_ring(o)?;
-    let made = catch_any(&[ErrorKind::CoercionFailed], || ring_convert(&r, item, None));
+    let made = catch_any(&[ErrorKind::CoercionFailed], || {
+        ring_convert(&r, item, None)
+    });
     Some(match (made, r.class) {
         (Err(_), _) => false,
         (Ok(OldEl::Dmf(f)), Class::Local) => r.holds(&f),
@@ -1208,6 +1373,13 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
             (Class::Frac, _) | (_, Class::Frac) => false,
             _ => x == y,
         });
+    }
+    for (r, o) in [(a, b), (b, a)] {
+        if matches!(o, Obj::Domain(_) | Obj::Int(_) | Obj::None | Obj::Str(_))
+            && as_ring(r).is_some()
+        {
+            return Some(false);
+        }
     }
     // (DMP and DMF both know each other: DMF.__eq__(DMP))
     match (as_dmf(a), as_dmf(b)) {
@@ -1320,11 +1492,12 @@ fn dmf_method(op: Kind, f: &Dmf, g: &Obj) -> Option<Obj> {
     }
 }
 
+const DMP_CLASS: &str = "sympy.polys.polyclasses.DMP";
+const DMP_CLASS_METHODS: &[&str] = &["from_dict", "from_list", "from_sympy_list"];
+
 /// `DMP.from_...(rep, lev, dom)`.
 fn dmp_class_method(name: &str, mut args: Args) -> Result<Obj, Args> {
-    if !["from_dict", "from_list", "from_sympy_list"].contains(&name)
-        || !matches!(args.pos.get(2), Some(Obj::Domain(_)))
-    {
+    if !DMP_CLASS_METHODS.contains(&name) || !matches!(args.pos.get(2), Some(Obj::Domain(_))) {
         return Err(args);
     }
     let [rep, lev, dom] = args.bind(["rep", "lev", "dom"], 3);
@@ -1557,10 +1730,37 @@ impl PyObject for Dmf {
     }
 }
 
+/// `repr` of a nested list of elements of `k`.
+fn nested_repr(k: &Dom, v: &[El]) -> String {
+    let item = |c: &El| match (k, c) {
+        (_, El::List(v)) => nested_repr(k, v),
+        (Dom::ZZ, El::Int(n)) => n.to_string(),
+        (Dom::QQ, El::Rat(q)) => format!("MPQ({},{})", q.numer(), q.denom()),
+        (Dom::FF(f), El::Ff(n)) => {
+            let class = if f.symmetric {
+                "SymmetricModularInteger"
+            } else {
+                "ModularInteger"
+            };
+            format!("{class}Mod{}({n})", f.modulus)
+        }
+        _ => not_ported("repr() of a DMP over this domain"),
+    };
+    format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))
+}
+
 /// `str(o)` and `repr(o)`, which are the same for what is here.
 pub(super) fn text(o: &Obj) -> Option<String> {
     if let Some(r) = as_ring(o) {
         return Some(r.name());
+    }
+    if let Some(f) = as_dmf(o) {
+        let (p, q) = (nested_repr(&f.dom, &f.num), nested_repr(&f.dom, &f.den));
+        return Some(format!("DMF(({p}, {q}), {})", domains::name(&f.dom)));
+    }
+    if let Obj::Dmp(p) = o {
+        let rep = nested_repr(&p.dom, &p.rep);
+        return Some(format!("DMP_Python({rep}, {})", domains::name(&p.dom)));
     }
     routes_modules::text(o)
 }

@@ -239,9 +239,7 @@ fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
 pub(super) fn instance_of(o: &Order) -> Obj {
     match parts(&Obj::Order(o.clone())) {
         Some((PRODUCT, what)) => product(items(&what).unwrap_or_default()),
-        Some((INVERSE, what)) => {
-            Obj::Inst(Instance::new(INVERSE, Obj::None, vec![("O", what)]))
-        }
+        Some((INVERSE, what)) => Obj::Inst(Instance::new(INVERSE, Obj::None, vec![("O", what)])),
         _ => Obj::Order(o.clone()),
     }
 }

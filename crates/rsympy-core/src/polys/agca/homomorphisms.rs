@@ -153,7 +153,10 @@ impl Homomorphism {
 
     pub fn restrict_domain(self, sm: &Mod) -> Homomorphism {
         if !self.domain.is_submodule(sm) {
-            value_error(format!("sm must be a submodule of {}, got {sm}", self.domain));
+            value_error(format!(
+                "sm must be a submodule of {}, got {sm}",
+                self.domain
+            ));
         }
         if sm.py_eq(&self.domain) {
             return self;
@@ -163,7 +166,10 @@ impl Homomorphism {
 
     pub fn restrict_codomain(self, sm: &Mod) -> Homomorphism {
         if !sm.is_submodule(&self.image()) {
-            value_error(format!("the image {} must contain sm, got {sm}", self.image()));
+            value_error(format!(
+                "the image {} must contain sm, got {sm}",
+                self.image()
+            ));
         }
         if sm.py_eq(&self.codomain) {
             return self;
@@ -173,7 +179,10 @@ impl Homomorphism {
 
     pub fn quotient_domain(self, sm: &Mod) -> Homomorphism {
         if !self.kernel().is_submodule(sm) {
-            value_error(format!("kernel {} must contain sm, got {sm}", self.kernel()));
+            value_error(format!(
+                "kernel {} must contain sm, got {sm}",
+                self.kernel()
+            ));
         }
         if sm.is_zero() {
             return self;
@@ -198,6 +207,8 @@ impl Homomorphism {
             None => &q,
         };
         let matrix: Vec<Element> = self.matrix.iter().map(|x| to.convert(&x.into())).collect();
+        // (SymPy makes it twice, and an element of the other one is compared)
+        let q = self.codomain.quotient_module(sm, &Options::default());
         self.made(&self.domain, &q, &matrix)
     }
 
@@ -224,9 +235,7 @@ impl Homomorphism {
             return None;
         }
         let sums = self.matrix.iter().zip(&g.matrix);
-        let sums: Option<Vec<Element>> = sums
-            .map(|(x, y)| coerced(|| x.add(&y.into())))
-            .collect();
+        let sums: Option<Vec<Element>> = sums.map(|(x, y)| coerced(|| x.add(&y.into()))).collect();
         let sums = sums.unwrap_or_else(|| raise(ErrorKind::TypeError, "unsupported operand"));
         Some(self.made(&self.domain, &self.codomain, &sums))
     }

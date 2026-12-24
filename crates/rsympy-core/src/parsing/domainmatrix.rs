@@ -10,6 +10,8 @@ use rsympy_poly::{Dom, El};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::matrices::{Mat, MatClass, sdm as storage};
+use crate::polys::DMP;
+use crate::polys::agca::extensions::finite_extension;
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{ex, ex_el, exraw_domain, to_sympy};
 use crate::polys::matrices::ddm::{self, Ddm, Rows};
@@ -17,8 +19,6 @@ use crate::polys::matrices::sdm::{self, Map, Row, Sdm};
 use crate::polys::matrices::{
     DomainMatrix, Factors, Fmt, Rep, Shape, eigen, lll, normalforms, tolerated,
 };
-use crate::polys::DMP;
-use crate::polys::agca::extensions::finite_extension;
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
 use crate::testing::{matrix_text, scalar_text};
@@ -1061,9 +1061,8 @@ impl PyObject for MatrixObj {
     }
 
     fn text(&self) -> String {
-        super::routes_agca::matrix_text(self).unwrap_or_else(|| {
-            matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix)
-        })
+        super::routes_agca::matrix_text(self)
+            .unwrap_or_else(|| matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix))
     }
 
     fn eq(&self, other: &Obj) -> bool {
@@ -2246,7 +2245,9 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "eigen.dom_eigenvects_to_sympy" => {
             let names = ["rational_eigenvects", "algebraic_eigenvects", "Matrix"];
-            let options = args.kw.extract_if(.., |(k, _)| !names.contains(&k.as_str()));
+            let options = args
+                .kw
+                .extract_if(.., |(k, _)| !names.contains(&k.as_str()));
             let options = options.collect();
             let [r, a, m] = args.bind(names, 3);
             eigen_to_sympy(&required(r), &required(a), &required(m), options)

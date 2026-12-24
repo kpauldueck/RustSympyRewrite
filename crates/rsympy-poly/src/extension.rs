@@ -34,9 +34,7 @@ impl fmt::Debug for ExtField {
 
 impl PartialEq for ExtField {
     fn eq(&self, other: &ExtField) -> bool {
-        self.symbol == other.symbol
-            && self.domain == other.domain
-            && self.modulus == other.modulus
+        self.symbol == other.symbol && self.domain == other.domain && self.modulus == other.modulus
     }
 }
 
@@ -194,9 +192,8 @@ impl ExtField {
         } else {
             a.to_vec()
         };
-        let times = |a: &Dup, b: &Dup| {
-            dup_rem(&dup_mul(a, b, &self.domain), &self.modulus, &self.domain)
-        };
+        let times =
+            |a: &Dup, b: &Dup| dup_rem(&dup_mul(a, b, &self.domain), &self.modulus, &self.domain);
         let mut n = n.unsigned_abs();
         let El::Ext(mut r) = self.reduce(&[self.domain.one()]) else {
             unreachable!("an element")

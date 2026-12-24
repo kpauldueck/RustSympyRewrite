@@ -14,11 +14,11 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::parsing::{Obj, domainmatrix, numberfields, routes_agca};
+use crate::polys::dmf::Dmf;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
 use crate::polys::matrices::sdm::Sdm;
 use crate::polys::matrices::{DomainMatrix, Rep, Shape};
-use crate::polys::dmf::Dmf;
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
@@ -761,7 +761,10 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             let _ = write!(out, ", {})", p.lev);
             "sympy.polys.polyclasses.DMP_Python"
         }
-        Obj::Py(p) if domainmatrix::is_ours(o) || [numberfields::ANP, routes_agca::DMF].contains(&p.class()) => {
+        Obj::Py(p)
+            if domainmatrix::is_ours(o)
+                || [numberfields::ANP, routes_agca::DMF].contains(&p.class()) =>
+        {
             out = p.text();
             p.class()
         }

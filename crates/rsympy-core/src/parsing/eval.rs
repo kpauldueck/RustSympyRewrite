@@ -1308,6 +1308,14 @@ fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
 }
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if let Some(o) = super::routes_agca::order(a, b) {
+        return Obj::Bool(match op {
+            CmpOp::Lt => o.is_lt(),
+            CmpOp::Le => o.is_le(),
+            CmpOp::Gt => o.is_gt(),
+            CmpOp::Ge => o.is_ge(),
+        });
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::order(op, a, b);
     }

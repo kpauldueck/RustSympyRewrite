@@ -61,7 +61,9 @@ pub(super) fn from_instance(i: &Rc<Instance>) -> Obj {
         VECTOR => {
             let data = i.get("data");
             let data = dispatch::iterate(&data);
-            let data = data.iter().map(|a| ring_el(a).unwrap_or_else(|| not_ported("this vector")));
+            let data = data
+                .iter()
+                .map(|a| ring_el(a).unwrap_or_else(|| not_ported("this vector")));
             obj(Agca::Element(Element {
                 module: module("module"),
                 data: Data::Vector(data.collect()),
@@ -71,7 +73,10 @@ pub(super) fn from_instance(i: &Rc<Instance>) -> Obj {
             if !matches!((i.get("_ker"), i.get("_img")), (Obj::None, Obj::None)) {
                 not_ported("a homomorphism with its kernel or image");
             }
-            let matrix: Vec<Arg> = dispatch::iterate(&i.get("matrix")).iter().map(arg).collect();
+            let matrix: Vec<Arg> = dispatch::iterate(&i.get("matrix"))
+                .iter()
+                .map(arg)
+                .collect();
             let h = Homomorphism::new(&module("domain"), &module("codomain"), &matrix, false);
             hom_obj(h)
         }
@@ -249,9 +254,10 @@ pub(crate) fn ring_convert(r: &Ring, o: &Obj, base: Option<&Obj>) -> RingEl {
     let from_domain = |k0: &Dom, c: &El| {
         let c = super::polyobj::elem(k0, c.clone());
         match (k0, own_domain(&c)) {
-            (Dom::ZZ | Dom::QQ | Dom::RR(_) | Dom::Frac(_), _) => {
-                through(&c, &Obj::Domain(k0.clone()))
+            (Dom::QQ | Dom::ZZI | Dom::QQI, _) => {
+                no_attribute("QuotientRing", &format!("from_{}", domains::name(k0)))
             }
+            (Dom::ZZ | Dom::RR(_) | Dom::Frac(_), _) => through(&c, &Obj::Domain(k0.clone())),
             (Dom::Poly(p), Some((_, El::Poly(f)))) if f.is_ground() => {
                 let lc = super::polyobj::elem(&p.domain, f.lc());
                 ring_convert(r, &lc, Some(&Obj::Domain(p.domain.clone())))
@@ -260,9 +266,7 @@ pub(crate) fn ring_convert(r: &Ring, o: &Obj, base: Option<&Obj>) -> RingEl {
                 let p = OldEl::Dmp(DMP::new(v, &e.domain, 0));
                 through(&el_obj(p), &ring_obj(&extensions::ring(e)))
             }
-            (Dom::EX(_) | Dom::EXRAW(_), Some((_, a))) => {
-                r.make(q.from_sympy(&domains::ex(&a)))
-            }
+            (Dom::EX(_) | Dom::EXRAW(_), Some((_, a))) => r.make(q.from_sympy(&domains::ex(&a))),
             _ => fail(),
         }
     };
@@ -301,8 +305,18 @@ pub(crate) fn ring_convert(r: &Ring, o: &Obj, base: Option<&Obj>) -> RingEl {
             }
             _ => from_domain(&k0, &c),
         },
-        Obj::None | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Str(_) | Obj::Py(_) => fail(),
+        Obj::None | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Str(_) | Obj::Py(_) => {
+            fail()
+        }
         o => not_ported(format!("converting a {} to a quotient ring", type_name(o))),
+    }
+}
+
+/// The `AttributeError` of converting from a quotient ring: no domain has a
+/// `from_QuotientRing`.
+pub(super) fn from_quotient_ring(base: &Obj, class: &str) {
+    if let Some(Agca::Ring(_)) = agca(base) {
+        no_attribute(class, "from_QuotientRing");
     }
 }
 
@@ -442,7 +456,11 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [ring, base, sub] = args.bind(["ring", "base", "submodule"], 3);
             let ring = ring.as_ref().and_then(ring_of);
             let ring = ring.unwrap_or_else(|| not_ported("a module over this ring"));
-            Module::quotient(&ring, &need_module(base.as_ref()), &need_module(sub.as_ref()))
+            Module::quotient(
+                &ring,
+                &need_module(base.as_ref()),
+                &need_module(sub.as_ref()),
+            )
         }
         _ => return Err(args),
     }))
@@ -681,7 +699,9 @@ fn ideal_method(i: &Ideal, name: &str, mut args: Args) -> Obj {
         }
         "in_terms_of_generators" => {
             let [e] = args.bind(["e"], 1);
-            Obj::list(els_obj(&i.in_terms_of_generators(&item(&e.expect("required")))))
+            Obj::list(els_obj(
+                &i.in_terms_of_generators(&item(&e.expect("required"))),
+            ))
         }
         "reduce_element" => {
             let [x, nf] = args.bind(["x", "NF"], 1);
@@ -778,7 +798,9 @@ fn hom_method(h: &Rc<Homomorphism>, name: &str, mut args: Args) -> Obj {
 /// `f._sympy_matrix()`.
 fn sympy_matrix(h: &Homomorphism) -> Obj {
     let rows = h.rows();
-    let rows = rows.into_iter().map(|r| Obj::list(r.into_iter().map(Obj::Expr).collect()));
+    let rows = rows
+        .into_iter()
+        .map(|r| Obj::list(r.into_iter().map(Obj::Expr).collect()));
     let class = dispatch::object("sympy.matrices.dense.MutableDenseMatrix", true);
     let m = dispatch::call(&class, vec![Obj::list(rows.collect())], vec![]);
     dispatch::method(&m, "transpose", vec![], vec![])
@@ -940,9 +962,7 @@ fn backward(op: Kind, a: &Obj, b: &Agca) -> Option<Obj> {
         (Kind::Mult | Kind::Add, b) => forward(op, b, a),
         (Kind::Sub, Agca::Element(e)) => forward(Kind::Add, &Agca::Element(e.neg()), a),
         (Kind::Sub, Agca::RingEl(e)) => forward(Kind::Add, &Agca::RingEl(e.neg()), a),
-        (Kind::Div, Agca::RingEl(e)) => {
-            forward(Kind::Mult, &Agca::RingEl(e.ring.revert(e)), a)
-        }
+        (Kind::Div, Agca::RingEl(e)) => forward(Kind::Mult, &Agca::RingEl(e.ring.revert(e)), a),
         _ => None,
     }
 }
@@ -1012,10 +1032,7 @@ pub(crate) const AREA: Area = Area {
 };
 
 /// The attributes that `oracle/suite/codec.py` writes.
-fn state(
-    o: &Obj,
-    module: &mut dyn FnMut(&Mod) -> Rc<Instance>,
-) -> Option<Rc<Instance>> {
+fn state(o: &Obj, module: &mut dyn FnMut(&Mod) -> Rc<Instance>) -> Option<Rc<Instance>> {
     let mut vector = |e: &Element| {
         let attributes = vec![
             ("module", Obj::Inst(module(&e.module))),
@@ -1074,6 +1091,14 @@ fn module_order_obj(o: &Order) -> Obj {
     not_ported("a ModuleOrder")
 }
 
+fn no_attribute(class: &str, name: &str) -> ! {
+    let class = class.rsplit('.').next().unwrap_or_default();
+    raise(
+        ErrorKind::AttributeError,
+        format!("'{class}' object has no attribute '{name}'"),
+    )
+}
+
 impl PyObject for Agca {
     fn class(&self) -> &'static str {
         match self {
@@ -1130,6 +1155,7 @@ impl PyObject for Agca {
             (Agca::Module(m), _) => match name {
                 "ring" => any_ring_obj(&m.ring),
                 "rank" => int(m.rank as i64),
+                "gens" | "container" if m.sub().is_none() => no_attribute(self.class(), name),
                 "gens" => elements(&m.sub()?.gens),
                 "container" => mod_obj(&m.sub()?.container),
                 "killed_module" if m.is_quotient() => mod_obj(m.killed()),
@@ -1144,8 +1170,10 @@ impl PyObject for Agca {
                 }
                 "order" => match &m.kind {
                     ModKind::SubPoly { order, .. } => module_order_obj(order),
-                    _ => return None,
+                    _ => no_attribute(self.class(), name),
                 },
+                "killed_module" | "base" | "quot" => no_attribute(self.class(), name),
+                "dtype" => not_ported("the class of the elements of a module"),
                 _ => return None,
             },
             (Agca::Element(e), "module") => mod_obj(&e.module),

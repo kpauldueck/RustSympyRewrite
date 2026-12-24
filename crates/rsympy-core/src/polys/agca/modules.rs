@@ -102,10 +102,15 @@ impl QuotientRing {
         if ideal.ring != Ring::Old(ring.clone()) {
             value_error(format!("Ideal must belong to {}, got {ideal}", ring.name()));
         }
-        Rc::new(QuotientRing {
+        let r = Rc::new(QuotientRing {
             ring: ring.clone(),
             base_ideal: ideal.clone(),
-        })
+        });
+        // self.zero and self.one, which a zero generator of the ideal or its
+        // order can make fail
+        r.make(ring.zero());
+        r.make(ring.one());
+        r
     }
 }
 
@@ -168,7 +173,9 @@ impl Ring {
             (_, Item::El(_)) => coercion_failed(),
             (_, Item::Int(i)) => {
                 let r = self.base();
-                let c = r.dom.convert_from(&rsympy_poly::El::Int(Int::from(*i)), &Dom::ZZ);
+                let c = r
+                    .dom
+                    .convert_from(&rsympy_poly::El::Int(Int::from(*i)), &Dom::ZZ);
                 self.make(r.ground_new(c))
             }
             (_, Item::Obj(o)) => crate::parsing::routes_modules::ring_convert(self, o, None),
@@ -257,7 +264,8 @@ impl QuotientRing {
     }
 
     pub fn is_zero(&self, a: &QuotientEl) -> bool {
-        self.base_ideal.contains(&Item::El(RingEl::Old(a.data.clone())))
+        self.base_ideal
+            .contains(&Item::El(RingEl::Old(a.data.clone())))
     }
 
     pub fn revert(self: &Rc<Self>, a: &QuotientEl) -> QuotientEl {
@@ -269,7 +277,11 @@ impl QuotientRing {
             Ok(e) => self.make(old(&e).clone()),
             Err(_) => raise(
                 ErrorKind::NotReversible,
-                format!("{} not a unit in {}", a.name(), Ring::Quotient(self.clone())),
+                format!(
+                    "{} not a unit in {}",
+                    a.name(),
+                    Ring::Quotient(self.clone())
+                ),
             ),
         }
     }
@@ -278,7 +290,11 @@ impl QuotientRing {
 impl QuotientEl {
     /// `str(a)`.
     pub fn name(&self) -> String {
-        format!("{} + {}", self.ring.ring.to_sympy(&self.data), self.ring.base_ideal)
+        format!(
+            "{} + {}",
+            self.ring.ring.to_sympy(&self.data),
+            self.ring.base_ideal
+        )
     }
 
     pub fn neg(&self) -> QuotientEl {
@@ -352,9 +368,7 @@ impl RingEl {
     /// `1 / a`.
     pub fn one_over(&self) -> RingEl {
         match self {
-            RingEl::Old(OldEl::Dmp(p)) => {
-                RingEl::Old(OldEl::Dmp(DMP::one(p.lev, &p.dom).exquo(p)))
-            }
+            RingEl::Old(OldEl::Dmp(p)) => RingEl::Old(OldEl::Dmp(DMP::one(p.lev, &p.dom).exquo(p))),
             RingEl::Old(OldEl::Dmf(_)) => raise(
                 ErrorKind::TypeError,
                 "unsupported operand type(s) for *: 'DMF' and 'int'",
@@ -372,11 +386,15 @@ fn dmf_str(f: &Dmf) -> String {
     fn list(k: &Dom, v: &[rsympy_poly::El]) -> String {
         let item = |c: &rsympy_poly::El| match c {
             rsympy_poly::El::List(v) => list(k, v),
+            rsympy_poly::El::Ff(n) => match k {
+                Dom::FF(f) => format!("{n} mod {}", f.modulus),
+                _ => unreachable!("an element of a finite field"),
+            },
             c => domains::to_sympy(k, c).to_string(),
         };
         format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))
     }
-    if !matches!(f.dom, Dom::ZZ | Dom::QQ) {
+    if !matches!(f.dom, Dom::ZZ | Dom::QQ | Dom::FF(_)) {
         not_ported("the str of a DMF over this domain");
     }
     let (p, q) = (list(&f.dom, &f.num), list(&f.dom, &f.den));
@@ -470,7 +488,9 @@ impl Element {
             (Data::Vector(a), Data::Vector(b)) => {
                 Data::Vector(a.iter().zip(b).map(|(x, y)| x.arith('+', y)).collect())
             }
-            (Data::Quotient(a), Data::Quotient(b)) => Data::Quotient(Box::new(a.add(&(&**b).into()))),
+            (Data::Quotient(a), Data::Quotient(b)) => {
+                Data::Quotient(Box::new(a.add(&(&**b).into())))
+            }
             _ => unreachable!("elements of one module"),
         })
     }
@@ -619,7 +639,11 @@ impl Options {
 /// monomials, which `TOP` puts first.
 fn module_order(o1: Order, o2: Order, top: bool, ngens: usize) -> Order {
     let (first, rest) = ((o1, vec![0]), (o2, (1..=ngens).collect()));
-    Order::Product(if top { vec![rest, first] } else { vec![first, rest] })
+    Order::Product(if top {
+        vec![rest, first]
+    } else {
+        vec![first, rest]
+    })
 }
 
 /// What `module_quotient` gives.
@@ -628,9 +652,20 @@ pub enum ModuleQuotient {
     Relations(Ideal, Vec<Vec<RingEl>>),
 }
 
-/// `a == b`, where a module that is itself equals itself.
+/// `a == b`: SymPy goes through the generators also when `a is b`, and that
+/// fails if one of them is zero.
 fn same(a: &Mod, b: &Mod) -> bool {
-    Rc::ptr_eq(a, b) || a.py_eq(b)
+    a.py_eq(b)
+}
+
+/// `order((i, ...))` where `order` compares generators, by their number:
+/// only `lex`, turned around or not, takes an int.
+fn takes_int(o: &Order) -> bool {
+    match o {
+        Order::Lex => true,
+        Order::Inverse(o) => takes_int(o),
+        _ => false,
+    }
 }
 
 impl Module {
@@ -694,7 +729,11 @@ impl Module {
     /// `SubModuleQuotientRing(gens, container)`.
     pub fn sub_quotient_ring(gens: &[Arg], container: &Mod) -> Mod {
         let sub = Sub::new(gens, container);
-        let lifted: Vec<Arg> = sub.gens.iter().map(|g| (&container.lift(g)).into()).collect();
+        let lifted: Vec<Arg> = sub
+            .gens
+            .iter()
+            .map(|g| (&container.lift(g)).into())
+            .collect();
         let quot = container.quot().submodule(&lifted, &Options::default());
         let kind = Kind::SubQuotientRing { sub, quot };
         Module::of(&container.ring, container.rank, kind)
@@ -886,7 +925,14 @@ impl Module {
             not_implemented();
         };
         let x: Vec<OldEl> = x.iter().map(|a| old(a).clone()).collect();
-        self.ring.base().vector_to_sdm(&x, order)
+        let s = self.ring.base().vector_to_sdm(&x, order);
+        if let Order::Product(v) = order
+            && !s.is_empty()
+            && v.iter().any(|(o, ix)| ix == &[0] && !takes_int(o))
+        {
+            raise(ErrorKind::TypeError, "'int' object is not iterable");
+        }
+        s
     }
 
     fn from_sdm(&self, s: &Sdm, n: usize) -> Vec<RingEl> {
@@ -947,7 +993,9 @@ impl Module {
     pub fn groebner_vec_extended(self: &Rc<Self>) -> (Vec<Element>, Vec<Vec<RingEl>>) {
         let (gb, gbe) = self.groebner_extended();
         let n = self.need_sub().gens.len();
-        let gb = gb.iter().map(|x| self.convert(&vector(&self.from_sdm(x, self.rank))));
+        let gb = gb
+            .iter()
+            .map(|x| self.convert(&vector(&self.from_sdm(x, self.rank))));
         let gb = gb.collect();
         (gb, gbe.iter().map(|x| self.from_sdm(x, n)).collect())
     }
@@ -971,7 +1019,9 @@ impl Module {
                     })
                 };
                 let gens: Vec<Arg> = sub.gens.iter().enumerate().map(new).collect();
-                let g = free.submodule(&gens, &Options::elimination()).groebner_vec();
+                let g = free
+                    .submodule(&gens, &Options::elimination())
+                    .groebner_vec();
                 g.iter()
                     .map(Element::vector)
                     .filter(|x| x[..r].iter().all(|y| *y == zero))
@@ -1047,7 +1097,10 @@ impl Module {
         };
         let x = self.sdm(x);
         let x = nf.apply(&x, &self.groebner(), order, &self.ring.base().dom);
-        Some(sub.container.convert(&vector(&self.from_sdm(&x, self.rank))))
+        Some(
+            sub.container
+                .convert(&vector(&self.from_sdm(&x, self.rank))),
+        )
     }
 
     /// `M.submodule(*gens, **o)`.
@@ -1103,9 +1156,7 @@ impl Module {
             _ => {
                 let container = &self.need_sub().container;
                 match other.sub() {
-                    Some(o) => {
-                        same(container, &o.container) && self.subset(&args(&o.gens))
-                    }
+                    Some(o) => same(container, &o.container) && self.subset(&args(&o.gens)),
                     None => same(container, other) && self.is_full_module(),
                 }
             }
@@ -1192,10 +1243,7 @@ impl Module {
 
     /// `M.intersect(other, relations=True)`: the intersection and how its
     /// generators come from those of both modules.
-    pub fn intersect(
-        &self,
-        other: &Mod,
-    ) -> (Mod, Vec<Vec<RingEl>>, Vec<Vec<RingEl>>) {
+    pub fn intersect(&self, other: &Mod) -> (Mod, Vec<Vec<RingEl>>, Vec<Vec<RingEl>>) {
         let (a, b) = self.same_container(other);
         if !matches!(self.kind, Kind::SubPoly { .. }) {
             not_implemented();
@@ -1208,8 +1256,16 @@ impl Module {
             gens.push(Arg::Items(c.collect()));
         }
         let items = |f: &Element| f.vector().iter().map(Item::from).collect::<Vec<_>>();
-        gens.extend(a.gens.iter().map(|f| Arg::Items(items(f).into_iter().chain(zeros()).collect())));
-        gens.extend(b.gens.iter().map(|h| Arg::Items(zeros().chain(items(h)).collect())));
+        gens.extend(
+            a.gens
+                .iter()
+                .map(|f| Arg::Items(items(f).into_iter().chain(zeros()).collect())),
+        );
+        gens.extend(
+            b.gens
+                .iter()
+                .map(|h| Arg::Items(zeros().chain(items(h)).collect())),
+        );
         let free = self.ring.free_module(2 * r);
         let syz = free.submodule(&gens, &Options::default()).syzygies();
         let zero = self.ring.zero();
@@ -1328,7 +1384,10 @@ impl PartialEq for Ideal {
 impl std::fmt::Display for Ideal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let gens = self.gens();
-        let gens: Vec<String> = gens.iter().map(|g| self.ring.to_sympy(g).to_string()).collect();
+        let gens: Vec<String> = gens
+            .iter()
+            .map(|g| self.ring.to_sympy(g).to_string())
+            .collect();
         write!(f, "<{}>", gens.join(","))
     }
 }
@@ -1424,7 +1483,8 @@ impl Ideal {
     }
 
     pub fn in_terms_of_generators(&self, e: &Item) -> Vec<RingEl> {
-        self.module.in_terms_of_generators(&Arg::Items(vec![e.clone()]))
+        self.module
+            .in_terms_of_generators(&Arg::Items(vec![e.clone()]))
     }
 
     /// `I.reduce_element(a)` for an element of an old ring.

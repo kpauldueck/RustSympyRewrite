@@ -518,7 +518,12 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
     let e = |a| elem(k, a);
     let given_dom = |o: &Obj| match o {
         Obj::Domain(d) => d.clone(),
-        o => not_ported(format!("a {} as a domain", type_name(o))),
+        o => {
+            if name.starts_with("convert") {
+                super::routes_modules::from_quotient_ring(o, "Domain");
+            }
+            not_ported(format!("a {} as a domain", type_name(o)))
+        }
     };
     let dom = Obj::Domain;
     match name {
