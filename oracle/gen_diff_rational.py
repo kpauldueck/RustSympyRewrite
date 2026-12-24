@@ -12,7 +12,6 @@ the integrands whose `heurisch` depends on the order of the set of kernels
 
 import inspect
 import random
-import signal
 
 from sympy import (Basic, Derivative, Dummy, Ei, Function, I, LambertW, Poly,
                    Rational, RootSum, S, acos, asin, asinh, atan, besselj, besselk,
@@ -24,6 +23,7 @@ from sympy.integrals.rationaltools import (ratint, ratint_logpart,
 import sympy.integrals.heurisch  # noqa: F401
 
 from exprenc import vector, write
+from slow import Slow, SlowList, text
 
 H = __import__("sys").modules["sympy.integrals.heurisch"]
 rng = random.Random(11)
@@ -34,20 +34,7 @@ f = Function("f")
 half = Rational(1, 2)
 
 
-class Slow(Exception):
-    pass
-
-
-def alarm(signum, frame):
-    raise Slow
-
-
-signal.signal(signal.SIGVTALRM, alarm)
-
-
-def limit(seconds):
-    """Raise Slow after so much CPU time (0: never mind)."""
-    signal.setitimer(signal.ITIMER_VIRTUAL, seconds)
+slow = SlowList("rational")
 
 
 vectors = []
@@ -60,7 +47,6 @@ def bad(v):
 
 
 def add(op, args, fn, **params):
-    limit(6)
     try:
         out = []
 
@@ -69,12 +55,11 @@ def add(op, args, fn, **params):
             if isinstance(out[0], Basic) and out[0].has(RootSum):
                 raise NotImplementedError
             return out[0]
-        v = vector(op, args, run, **params)
+        with slow.limit(text([op, args, params]), 6):
+            v = vector(op, args, run, **params)
     except (Slow, AssertionError, NameError):
         return
-    finally:
-        limit(0)
-    if v["out"].get("error") in ("Slow", "NotImplementedError"):
+    if v["out"].get("error") == "NotImplementedError":
         return
     if out and bad(out[0]):
         return
@@ -165,15 +150,13 @@ def stable(name, args, kw):
     out = []
     for step in (1, -1):
         other["ORDER"] = lambda terms: list(ordered(terms))[::step]
-        limit(6)
         try:
-            out.append(other[name](*args, **kw))
+            with slow.limit(text([name, args, kw, step]), 6):
+                out.append(other[name](*args, **kw))
         except Slow:
             return False
         except Exception as e:
             out.append(type(e).__name__)
-        finally:
-            limit(0)
     return out[0] == out[1]
 
 

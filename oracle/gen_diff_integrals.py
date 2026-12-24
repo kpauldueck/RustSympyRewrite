@@ -12,7 +12,6 @@ Dummy, or that take SymPy longer than a few seconds, are left out.
 """
 
 import random
-import signal
 
 from sympy import (E, Abs, Add, Basic, DiracDelta, Dummy, Eq, Float, Function,
                    Heaviside, I, Integer, Integral, Max, Min, Mul, Piecewise,
@@ -28,6 +27,7 @@ from sympy.integrals.trigonometry import trigintegrate
 from sympy.solvers.inequalities import _solve_inequality
 
 from exprenc import vector, write
+from slow import Slow, SlowList, text
 
 rng = random.Random(20)
 x, y, z, t, a, b, c = symbols("x y z t a b c")
@@ -38,15 +38,7 @@ f, g = Function("f"), Function("g")
 half = Rational(1, 2)
 
 
-class Slow(Exception):
-    pass
-
-
-def alarm(signum, frame):
-    raise Slow
-
-
-signal.signal(signal.SIGALRM, alarm)
+slow = SlowList("integrals")
 
 
 def dummies(v):
@@ -59,19 +51,17 @@ vectors = []
 
 
 def add(op, args, fn, seconds=3, **params):
-    signal.alarm(seconds)
     try:
         out = []
 
         def run(*args):
             out.append(fn(*args))
             return out[0]
-        v = vector(op, args, run, **params)
+        with slow.limit(text([op, args, params]), seconds):
+            v = vector(op, args, run, **params)
     except (Slow, AssertionError, NameError):
         return  # (hyper holds a class the encoding does not have)
-    finally:
-        signal.alarm(0)
-    if v["out"].get("error") in ("Slow", "NotImplementedError"):
+    if v["out"].get("error") == "NotImplementedError":
         return
     if out and dummies(out[0]):
         return

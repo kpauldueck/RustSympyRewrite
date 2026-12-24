@@ -19,7 +19,6 @@ guess.py.
 import os
 import pathlib
 import random
-import signal
 
 from sympy import (Eq, Float, Function, I, Integer, KroneckerDelta, Ne,
                    Piecewise, Product, Rational, S, Sum, Symbol, Tuple,
@@ -40,6 +39,7 @@ from sympy.simplify.simplify import factor_sum, sum_add, sum_combine
 
 import exprenc
 from exprenc import enc, vector, write
+from slow import Slow, SlowList
 
 # The families make more cases than a vector file should hold, so a random
 # share is kept. A throwaway run can take all of them:
@@ -64,14 +64,10 @@ V, SEEN = [], set()
 
 
 class Skip(BaseException):
-    """The result has a Dummy, or SymPy takes too long to find it."""
+    """The result has a Dummy."""
 
 
-def timeout(*_):
-    raise Skip
-
-
-signal.signal(signal.SIGALRM, timeout)
+slow = SlowList("concrete")
 
 
 def add(op, args, fn, share=1.0, **params):
@@ -94,13 +90,11 @@ def add(op, args, fn, share=1.0, **params):
                 # holds a class the encoding does not have
                 raise Skip from exc
         return r
-    signal.alarm(60)
     try:
-        V.append(vector(op, args, run, **params))
-    except Skip:
+        with slow.limit(key, 60):
+            V.append(vector(op, args, run, **params))
+    except (Skip, Slow):
         pass
-    finally:
-        signal.alarm(0)
 
 
 def doit(e, share=1.0, **hints):
@@ -309,11 +303,11 @@ for e in SERIES:
                    (-oo, 0), (2, n)]:
         for dps in (3, 15, 30, 60):
             # (the Euler-Maclaurin formula takes SymPy a while)
-            slow = lo in (half, -oo) or "log" in str(e) or "sqrt" in str(e)
+            hard = lo in (half, -oo) or "log" in str(e) or "sqrt" in str(e)
             stuck = lo == -oo or lo == 0 and e.subs(k, 0).is_finite is False
-            if dps < 30 and not stuck or not (slow or stuck):
+            if dps < 30 and not stuck or not (hard or stuck):
                 add("evalf", [Sum(e, (k, lo, hi)), dps],
-                    lambda e_, d: e_.evalf(d), 0.3 if slow else 0.7)
+                    lambda e_, d: e_.evalf(d), 0.3 if hard else 0.7)
 for e in [k, 1 + 1/k**2, k/(k + 1), S(2), 1/k, cos(1/k), sqrt(k)]:
     for lo, hi in [(1, 5), (2, 9), (1, oo), (half, 5 + half), (1, half), (1, n)]:
         if e in (k, 1/k, sqrt(k), k/(k + 1), S(2)) and (hi == oo or hi == half):

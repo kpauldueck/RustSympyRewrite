@@ -16,7 +16,6 @@ import json
 import operator
 import pathlib
 import random
-import signal
 import sys
 import warnings
 
@@ -26,6 +25,7 @@ sys.path.insert(0, str(HERE / "suite"))
 
 import codec  # noqa: E402
 import exprenc  # noqa: E402
+from slow import Slow, SlowList  # noqa: E402
 from sympy import (  # noqa: E402
     QQ, RR, ZZ, Ci, Float, I, Integer, Point, Polygon, Rational, Segment2D, Shi, Si, asinh, besselj, cos, cosh, erf, erfc,
     erfi, exp, hyper, log, meijerg, pi, sin, sinc, sinh, sqrt, symbols, tan)
@@ -44,8 +44,7 @@ x, y, z, a = symbols("x y z a")
 n = symbols("n", integer=True)
 
 
-class TooSlow(BaseException):
-    pass
+slow = SlowList("holonomic")
 
 
 _plain = codec._structured
@@ -61,10 +60,6 @@ def _sorted(v, p):
 
 
 codec._structured = _sorted
-
-
-def expire(*_):
-    raise TooSlow
 
 
 class Out:
@@ -89,24 +84,21 @@ class Out:
         v = {"f": f, "a": texts}
         if keywords:
             v["k"] = keywords
-        signal.setitimer(signal.ITIMER_PROF, self.limit)
         try:
             if f in SIGNS:
                 func = SIGNS[f]
             else:
                 func = getattr(args.pop(0), f[1:]) if f[0] == "." else codec.resolve(f)
-            r = func(*args, **kw)
-            signal.setitimer(signal.ITIMER_PROF, 0)
+            with slow.limit(key, self.limit):
+                r = func(*args, **kw)
             v["r"] = codec.Codec().text(r)
-        except TooSlow:
+        except Slow:
             return
         except codec.Unencodable as exc:
             self.left_out[f, str(exc)] = 1
             return
         except Exception as exc:  # noqa: BLE001: the exception is the answer
             v["r"] = {"error": type(exc).__name__}
-        finally:
-            signal.setitimer(signal.ITIMER_PROF, 0)
         if len(json.dumps(v)) < self.longest:
             self.vectors.append(v)
 
@@ -341,7 +333,6 @@ def main():
     p.add_argument("--only")
     args = p.parse_args()
     warnings.simplefilter("ignore")
-    signal.signal(signal.SIGPROF, expire)
     codec._global_names()
     o = Out(1.0, 7000)
     for area, times in AREAS:
