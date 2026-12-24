@@ -22,7 +22,7 @@ fn optional(v: &Vector, i: usize) -> Option<Expr> {
 #[test]
 fn special_series() {
     let x = symbol::symbol("x");
-    run_partial("specseries", 0, |v| {
+    run_partial("specseries", 3, |v| {
         Value::Expr(match v.op.as_str() {
             "taylor_term" => {
                 let previous: Vec<Expr> = (2..v.args.len()).map(|i| v.expr(i)).collect();

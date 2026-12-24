@@ -74,7 +74,7 @@ pub(crate) fn eval_nseries(
                 let head = head_of(slf);
                 if hook_owner(head, Hook::EvalAseries) == "Function" {
                     // (it has no use for n)
-                    return super::protocol::function_eval_aseries(slf, &args0);
+                    super::protocol::function_eval_aseries(slf, &args0)
                 }
                 not_ported("_eval_aseries with an n that is no int")
             };
