@@ -53,10 +53,11 @@ pub enum ErrorKind {
     AssertionError,
     /// `sympy.core.function.BadSignatureError` (a `TypeError` subclass).
     BadSignatureError,
+    /// `sympy.physics.vector.vector.VectorTypeError` (a `TypeError`
+    /// subclass).
+    VectorTypeError,
     /// `sympy.core.function.BadArgumentsError` (a `TypeError` subclass).
     BadArgumentsError,
-    /// `sympy.physics.vector.vector.VectorTypeError` (a `TypeError` subclass).
-    VectorTypeError,
     /// `sympy.core.function.ArgumentIndexError` (a `ValueError` subclass).
     ArgumentIndexError,
     /// `sympy.polys.polyerrors.PolynomialError` (`PolificationFailed`'s
@@ -165,8 +166,8 @@ impl ErrorKind {
             ErrorKind::KeyError => "KeyError",
             ErrorKind::AssertionError => "AssertionError",
             ErrorKind::BadSignatureError => "BadSignatureError",
-            ErrorKind::BadArgumentsError => "BadArgumentsError",
             ErrorKind::VectorTypeError => "VectorTypeError",
+            ErrorKind::BadArgumentsError => "BadArgumentsError",
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",

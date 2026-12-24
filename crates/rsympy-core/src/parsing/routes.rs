@@ -2196,6 +2196,18 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
             let mut r = r.expect("required");
+            if let Obj::List(_) | Obj::Tuple(_) = &r {
+                // `if self in rule: return rule[self]`
+                let items = dispatch::iterate(&r);
+                fn within(e: &Expr, items: &[Obj]) -> bool {
+                    items.iter().any(|i| py_eq(i, &expr(e.clone())))
+                        || e.args().iter().any(|a| within(a, items))
+                }
+                if within(e, &items) {
+                    type_error("list indices must be integers or slices");
+                }
+                return Obj::Expr(e.clone());
+            }
             if let Obj::Dict(d) = &mut r
                 && super::matobj::is_matrix_expr(e)
             {
