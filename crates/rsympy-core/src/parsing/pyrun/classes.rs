@@ -939,6 +939,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             not_ported(format!("setting {module}.{name}"));
         }
         o if crate::parsing::core::mpctx::set_attribute(o, name, &v) => {}
+        o if crate::parsing::core::stdlib::set_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             predicates::set_q_attribute(name, v);
         }

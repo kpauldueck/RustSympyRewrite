@@ -124,6 +124,12 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
 
 /// Writes to `sys.stdout`: the text of the open `capture`, or the terminal.
 pub(crate) fn print(text: &str) {
+    if !super::core::stdlib::write_out(text) {
+        print_out(text);
+    }
+}
+
+pub(in crate::parsing) fn print_out(text: &str) {
     if !crate::ctx::write_out(text) {
         print!("{text}");
     }

@@ -61,6 +61,7 @@ pub(super) fn reset() {
     let old = CONSTANTS.take();
     drop(old);
     OUTDATED.set(0);
+    stdlib::reset();
 }
 
 /// The modules that give a warning when they are first imported.

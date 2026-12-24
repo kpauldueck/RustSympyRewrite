@@ -18,7 +18,7 @@ use crate::parsing::pyrun::library;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 use crate::parsing::utilities::textwrap;
 
-const MODULES: [&str; 10] = [
+const MODULES: [&str; 11] = [
     "inspect",
     "io",
     "os",
@@ -26,6 +26,7 @@ const MODULES: [&str; 10] = [
     "pathlib",
     "pickle",
     "shutil",
+    "sys",
     "tempfile",
     "textwrap",
     "traceback",
@@ -61,6 +62,11 @@ impl PyObject for Module {
 
     fn attribute(&self, name: &str) -> Option<Obj> {
         Some(match (self.0, name) {
+            ("sys", "stdout" | "__stdout__") => match STDOUT.with_borrow(Clone::clone) {
+                Some(file) if name == "stdout" => file,
+                _ => Obj::Py(Rc::new(Terminal)),
+            },
+            ("sys", name) => not_ported(format!("sys.{name}")),
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
@@ -76,6 +82,74 @@ impl PyObject for Module {
         let f = self.attribute(name).expect("every name is one");
         dispatch::call(&f, args.pos, args.kw)
     }
+}
+
+thread_local! {
+    /// What `sys.stdout` was set to.
+    static STDOUT: RefCell<Option<Obj>> = const { RefCell::new(None) };
+}
+
+/// The `sys.stdout` that Python starts with.
+struct Terminal;
+
+impl PyObject for Terminal {
+    fn class(&self) -> &'static str {
+        "_io.TextIOWrapper"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of sys.stdout")
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        matches!(other, Obj::Py(p) if p.as_any().is::<Terminal>())
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn method(&self, name: &str, mut args: Args) -> Obj {
+        match name {
+            "write" => {
+                let [s] = args.bind(["s"], 1);
+                let s = text(s);
+                crate::parsing::pyrun::print_out(&s);
+                Obj::Int((s.chars().count() as i64).into())
+            }
+            "flush" => Obj::None,
+            _ => not_ported(format!("sys.stdout.{name}")),
+        }
+    }
+}
+
+/// `sys.stdout = file`; false for another module or name.
+pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    let sys = matches!(o, Obj::Py(p) if p.as_any().downcast_ref::<Module>().is_some_and(|m| m.0 == "sys"));
+    if !sys || name != "stdout" {
+        return false;
+    }
+    let first = matches!(v, Obj::Py(p) if p.as_any().is::<Terminal>());
+    STDOUT.set((!first).then(|| v.clone()));
+    true
+}
+
+/// Writes to what `sys.stdout` was set to; false if it was not.
+pub(in crate::parsing) fn write_out(text: &str) -> bool {
+    let Some(file) = STDOUT.with_borrow(Clone::clone) else {
+        return false;
+    };
+    dispatch::method(&file, "write", vec![Obj::str(text)], vec![]);
+    true
+}
+
+/// Forgets it.
+pub(in crate::parsing) fn reset() {
+    STDOUT.set(None);
 }
 
 /// `TmpFileManager.name`.
