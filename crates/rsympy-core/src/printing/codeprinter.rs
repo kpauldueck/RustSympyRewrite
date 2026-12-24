@@ -147,7 +147,9 @@ pub struct CodePrinter {
     /// `_not_supported`, a set.
     not_supported: RefCell<Vec<Expr>>,
     /// `mangled_symbols` of the Fortran printer.
-    pub(super) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
+    pub(crate) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
+    /// What was added to the sets `headers` and `libraries` of the C printers.
+    pub(crate) required: RefCell<Vec<(&'static str, &'static str)>>,
 }
 
 /// The error of the methods that a subclass must have.
@@ -323,6 +325,7 @@ impl CodePrinter {
             number_symbols: RefCell::default(),
             not_supported: RefCell::default(),
             mangled_symbols: RefCell::default(),
+            required: RefCell::default(),
         });
         p.check_settings();
         p

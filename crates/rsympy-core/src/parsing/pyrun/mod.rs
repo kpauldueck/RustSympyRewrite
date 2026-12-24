@@ -128,6 +128,31 @@ impl Native {
     pub const CACHED: &'static str = "sympy.core.cache.cached_property";
     pub const MEMOIZE: &'static str = "sympy.utilities.decorator.memoize_property";
 
+    /// The conditions in the `known_functions` of the C and Rust printers,
+    /// by their places in the module.
+    const LAMBDAS: [&str; 10] = [
+        "sympy.printing.c.<lambda>#0",
+        "sympy.printing.c.<lambda>#1",
+        "sympy.printing.rust.<lambda>#0",
+        "sympy.printing.rust.<lambda>#1",
+        "sympy.printing.rust.<lambda>#2",
+        "sympy.printing.rust.<lambda>#3",
+        "sympy.printing.rust.<lambda>#4",
+        "sympy.printing.rust.<lambda>#5",
+        "sympy.printing.rust.<lambda>#6",
+        "sympy.printing.rust.<lambda>#7",
+    ];
+
+    /// One of these conditions.
+    pub(crate) fn lambda(module: &str, index: impl std::fmt::Display) -> Option<Obj> {
+        let name = format!("{module}.<lambda>#{index}");
+        let target = Self::LAMBDAS.into_iter().find(|t| **t == *name)?;
+        Some(Obj::Run(Rc::new(PyObj::Native(Native {
+            target,
+            captured: vec![],
+        }))))
+    }
+
     /// The function by its module and name.
     pub fn named(module: &str, name: &str) -> Option<Obj> {
         [Self::PRIORITY, Self::CACHED, Self::MEMOIZE]

@@ -618,6 +618,16 @@ impl Parser<'_> {
                                 o => Val::Obj(o),
                             };
                         }
+                        "StringIO_" => {
+                            self.expect(b'(');
+                            let text = self.string();
+                            self.expect(b',');
+                            let at = self.int();
+                            self.expect(b')');
+                            let at = at.as_i64().and_then(|i| usize::try_from(i).ok());
+                            let at = at.expect("a place in the text");
+                            return Val::Obj(crate::parsing::stringio::StringIO::new(&text, at));
+                        }
                         "Array_" => {
                             self.expect(b'(');
                             let typecode = Obj::str(&self.string());
@@ -1153,11 +1163,20 @@ impl Parser<'_> {
         let name = self.string();
         self.expect(b',');
         // (which of the function objects made there it is)
-        self.int();
+        let index = self.int();
         self.expect(b',');
         let captured = self.attributes();
         while self.eat(b',') {
             self.value();
+        }
+        if captured.is_empty()
+            && name == "<lambda>"
+            && let Some(o) = pyrun::Native::lambda(&module, index)
+        {
+            if first {
+                instance::set_decoded(n, o.clone());
+            }
+            return o;
         }
         if !captured.is_empty() || name.contains('<') {
             not_ported(format!("the function {name} that {module} made"));

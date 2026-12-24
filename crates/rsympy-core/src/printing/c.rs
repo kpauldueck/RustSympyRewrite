@@ -158,8 +158,14 @@ impl CodePrinter {
             }
             (_, "_print_Tuple") => format!("{{{}}}", self.comma(e.args())),
             (_, "_print_Float") => self.print_c_Float(e),
-            (_, "_print_BooleanTrue") => "true".to_string(),
-            (_, "_print_BooleanFalse") => "false".to_string(),
+            (_, "_print_BooleanTrue") => {
+                self.requires("headers", "stdbool.h");
+                "true".to_string()
+            }
+            (_, "_print_BooleanFalse") => {
+                self.requires("headers", "stdbool.h");
+                "false".to_string()
+            }
             (_, "_print_math_func") => self.print_math_func(e, false, None),
             ("CXX17CodePrinter", _) => match self.math_macro(e) {
                 Some(m) => m,
@@ -261,8 +267,15 @@ impl CodePrinter {
         inner(self, e.args(), op)
     }
 
+    /// The decorator `requires`.
+    fn requires(&self, kind: &'static str, name: &'static str) {
+        self.required.borrow_mut().push((kind, name));
+    }
+
     /// `C99CodePrinter._print_math_func(expr, nest, known)`.
     fn print_math_func(&self, e: &Expr, nest: bool, known: Option<&str>) -> String {
+        self.requires("headers", "math.h");
+        self.requires("libraries", "m");
         let name = match known {
             Some(name) => name.to_string(),
             None => {

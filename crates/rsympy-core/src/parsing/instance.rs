@@ -883,7 +883,9 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
         not_ported(format!("writing what {} returned", n.target));
     }
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
-        out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+        // (`Native::lambda`)
+        let (name, index) = name.split_once('#').unwrap_or((name, "0"));
+        out.push_str(&format!("'{module}', '{name}', {index}, {{}})"));
     }
 }
 

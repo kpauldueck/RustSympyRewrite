@@ -60,7 +60,6 @@ pub mod assumptions;
 pub mod basic;
 pub mod binding;
 pub mod calculus;
-pub mod codegen;
 pub mod combinatorics;
 mod comp;
 pub mod compare;
@@ -152,6 +151,7 @@ pub mod testing;
 pub mod traversal;
 pub mod trigsimp;
 pub mod univariate;
+pub mod utilities;
 pub mod vector;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};
