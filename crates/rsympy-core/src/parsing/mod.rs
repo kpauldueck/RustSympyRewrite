@@ -48,6 +48,7 @@ mod routes_polys;
 mod routes_powrad;
 mod routes_printing;
 mod routes_roots;
+mod routes_sdm;
 mod routes_sequences;
 mod routes_series;
 mod routes_sets;
@@ -81,6 +82,7 @@ pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
 pub use routes_printing::doprint;
+pub(crate) use routes_sdm::order_option;
 
 /// `sympify(text)` of a Python string.
 pub(crate) fn sympify_text(text: &str) -> crate::expr::Expr {

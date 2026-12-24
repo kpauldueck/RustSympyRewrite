@@ -4,6 +4,8 @@
 //! `rsympy-poly`.
 
 pub mod constructor;
+
+pub mod distributedmodules;
 pub mod dmp;
 pub mod domains;
 pub mod groebner;
