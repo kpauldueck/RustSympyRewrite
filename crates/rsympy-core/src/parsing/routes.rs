@@ -13,6 +13,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
+use rsympy_poly::El;
 
 use crate::basic::{self, Pattern};
 use crate::compare;
@@ -357,6 +358,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
             }
             !basic || super::instance::is_basic(i)
         }
+        Obj::Elem(x) if e.target == "sympy.external.pythonmpq.PythonMPQ" => x.0.is_qq(),
         o if polyobj::is_ours(o) => super::routes_polys::isinstance(o, e.target)
             .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
         // A Python value is no instance of a SymPy class.
@@ -1458,6 +1460,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     StrSettings::default(),
                 )));
             }
+            if let Obj::Elem(e) = &o
+                && let El::Rat(q) = &e.1
+                && name == "repr"
+            {
+                return Ok(Obj::str(&format!("MPQ({},{})", q.numer(), q.denom())));
+            }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
@@ -1574,6 +1582,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o @ Obj::Elem(_) if type_name(&o) == "ModularInteger" => {
                 super::dispatch::attribute(&o, "val")
             }
+            // (it truncates towards zero)
+            Obj::Elem(ref e) if let El::Rat(q) = &e.1 => {
+                Obj::Int(if q.is_negative() { q.ceil() } else { q.floor() })
+            }
             Obj::Float(f) => match Int::from_f64_trunc(f) {
                 Some(i) => Obj::Int(i),
                 None if f.is_nan() => {
@@ -1596,6 +1608,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
+            Obj::Elem(ref e)
+                if name == "float"
+                    && let El::Rat(q) = &e.1 =>
+            {
+                Obj::Float(q.to_f64())
+            }
             o @ (Obj::Int(_) | Obj::Bool(_) | Obj::Float(_)) => {
                 let f = match o {
                     Obj::Float(f) => f,
