@@ -2,7 +2,6 @@
 //! systems and Weyl groups.
 
 use rsympy_num::Rational;
-use rsympy_poly::{Dom, El};
 
 use super::super::routes::expr;
 use super::*;
@@ -797,7 +796,16 @@ fn weyl_group(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
             let fac = rsympy_mpf::mpf_gamma(&n, 53, near, rsympy_mpf::GammaType::Factorial);
             let fac = fac.expect("the rank is positive");
             let order = rsympy_mpf::mpf_shift(&fac, shift);
-            Obj::Elem(Rc::new((Dom::RR(53), El::Real(order))))
+            // an mpf of mpmath's own context, no element of RR
+            let part = |i: i64| Obj::Int(Int::from(i));
+            let parts = vec![
+                part(order.sign.into()),
+                Obj::Int(order.man.clone()),
+                part(order.exp),
+                part(order.bc),
+            ];
+            let value = vec![("_mpf_", Obj::tuple(parts))];
+            Obj::Inst(Instance::new(MPF, Obj::None, value))
         }
         "group_order" => int(match (c.series, n) {
             ('E', 6) => 51_840,

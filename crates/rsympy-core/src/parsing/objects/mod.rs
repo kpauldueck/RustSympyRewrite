@@ -46,6 +46,9 @@ pub(super) const PLAIN: &[&str] = &[
     small::SCHUR,
 ];
 
+/// A number of mpmath, with its `_mpf_`.
+pub(super) const MPF: &str = "mpmath.ctx_mp_python.mpf";
+
 /// Arrays, which only `Prufer` holds here: their items and shape.
 pub(super) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
 

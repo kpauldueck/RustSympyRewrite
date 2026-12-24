@@ -664,6 +664,10 @@ impl Writer {
             };
             return format!("ImmutableDenseNDimArray({}, {shape})", self.value(&args[0]));
         }
+        if path == super::objects::MPF {
+            let parts = self.all(&dispatch::iterate(&i.get("_mpf_")));
+            return format!("mpf_(({}))", parts.join(", "));
+        }
         if i.plain {
             return format!("{path}({})", self.all(&i.args()).join(", "));
         }
