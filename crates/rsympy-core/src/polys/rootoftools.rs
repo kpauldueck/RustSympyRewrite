@@ -75,6 +75,11 @@ pub fn clear_cache() {
     CACHE.with_borrow_mut(|c| *c = Cache::default());
 }
 
+/// `p in _reals_cache`, whose keys are `PurePoly`s.
+pub fn has_reals(p: &Poly) -> bool {
+    p.pure && cached_reals(p).is_some()
+}
+
 fn cached_reals(p: &Poly) -> Option<Vec<RealInterval>> {
     CACHE.with_borrow(|c| c.reals.get(&p.rep).cloned())
 }

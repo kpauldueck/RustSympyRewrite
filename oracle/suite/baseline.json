@@ -1564,8 +1564,8 @@
     364
   ],
   "polys/tests/test_densetools.py": [
-    36,
-    539
+    37,
+    540
   ],
   "polys/tests/test_dispersion.py": [
     1,
@@ -1628,8 +1628,8 @@
     491
   ],
   "polys/tests/test_polyclasses.py": [
-    19,
-    489
+    20,
+    490
   ],
   "polys/tests/test_polyfuncs.py": [
     5,
@@ -1680,8 +1680,8 @@
     1061
   ],
   "polys/tests/test_rootoftools.py": [
-    31,
-    1030
+    32,
+    1031
   ],
   "polys/tests/test_solvers.py": [
     10,
