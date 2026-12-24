@@ -1357,6 +1357,13 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             if num(o).is_some() && e.is_cls(C::AccumulationBounds) {
                 return symbolic_order(e, op, relational::richcmp(e, &sympify_strict(o), op));
             }
+            // (the operators of a Set take sets alone; an ordinal compares
+            // with an int, but not with a float)
+            if e.is_a(Tag::Set) && num(o).is_some()
+                || e.is_cls(C::OmegaPower) && matches!(o, Obj::Float(_))
+            {
+                fail()
+            }
             if !is_plain(e)
                 || matches!(o, Obj::Dict(_) | Obj::Set(_))
                 || matches!(o, Obj::Entry(en) if !is_opaque(en))
@@ -2098,7 +2105,7 @@ fn new_node(cls: C, args: Args) -> Expr {
         let a = args.sympify_strict();
         return relational::new_rel_args(cls, &a, evaluate.map(|v| v.truthy()));
     }
-    let unknown = !args.kw.is_empty();
+    let mut unknown = !args.kw.is_empty();
     match cls {
         // (LatticeOp ignores its options)
         C::And | C::Or => return boolalg::new_boolfunc(cls, args.sympify_strict(), None),
@@ -2177,6 +2184,14 @@ fn new_node(cls: C, args: Args) -> Expr {
     let row = crate::generated_function::FUNCTION_INFO[cls as usize].supers;
     if !row.contains(&cls) || crate::generated::ClassId::Not == cls {
         not_ported(format!("calling the class {}", args.name));
+    }
+    // Heaviside.__new__(cls, arg, H0=S.Half, **options)
+    if cls == C::Heaviside
+        && args.pos.len() == 1
+        && let Some(at_zero) = args.take("H0")
+    {
+        args.pos.push(at_zero);
+        unknown = !args.kw.is_empty();
     }
     // Function._new_ counts the arguments before sympifying them.
     if !head(cls).valid_nargs(args.pos.len()) {

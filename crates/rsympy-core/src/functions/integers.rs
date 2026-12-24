@@ -132,30 +132,6 @@ pub(crate) fn frac_reached_by(other: &Expr) -> bool {
     other.is_integer() == Some(true) && other.is_positive() == Some(true)
 }
 
-/// `floor`, `ceiling` and `frac` in terms of one another: `x - floor(x)`
-/// is `frac(x)`.
-pub(crate) fn rewrite_with_frac(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    let x = &args[0];
-    let minus = ops::neg(x);
-    Some(if e.is_cls(C::Floor) {
-        ops::sub(x, &call(C::Frac, vec![x.clone()]))
-    } else {
-        // ceiling
-        ops::add(x, &call(C::Frac, vec![minus]))
-    })
-}
-
-/// `frac._eval_rewrite_as_floor(arg)`.
-pub(crate) fn frac_rewrite_floor(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    Some(ops::sub(&args[0], &call(C::Floor, vec![args[0].clone()])))
-}
-
-/// `frac._eval_rewrite_as_ceiling(arg)`.
-pub(crate) fn frac_rewrite_ceiling(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    let up = call(C::Ceiling, vec![ops::neg(&args[0])]);
-    Some(ops::add(&args[0], &up))
-}
-
 /// The `_eval_is_*` handlers of `RoundFunction`, `floor` and `ceiling`.
 pub(crate) fn round_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
     let a = e.arg(0);

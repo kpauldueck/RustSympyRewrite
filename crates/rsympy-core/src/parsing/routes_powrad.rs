@@ -1,7 +1,6 @@
 //! Routes of `simplify.powsimp`, `radsimp` and `sqrtdenest`: see [`super::routes`].
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expand::mexpand;
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::powsimp::{self, Combine, PowsimpOptions};
@@ -35,13 +34,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
             let (force, polar) = (flag(force, false), flag(polar, false));
             expr(powsimp::powdenest_with(&sympified(e), force, polar))
-        }
-        "sympy.core.function._mexpand" => {
-            let [e, recursive] = args.bind(["expr", "recursive"], 1);
-            if flag(recursive, false) {
-                not_ported("_mexpand with recursive");
-            }
-            expr(mexpand(&basic(e, "_mexpand")))
         }
         _ => return Err(args),
     })
