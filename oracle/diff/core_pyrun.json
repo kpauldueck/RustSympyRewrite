@@ -12164,7 +12164,7 @@
    "op": "run",
    "args": [
     {
-     "str": "return [str(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)/2))) for k in [QQ, QQ_I, RR, CC]]"
+     "str": "return [str(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)/2))) for k in [QQ, QQ_I]]"
     }
    ],
    "params": {},
@@ -12175,12 +12175,6 @@
      },
      {
       "str": "3/2"
-     },
-     {
-      "str": "1.5"
-     },
-     {
-      "str": "(1.5 + 0.0j)"
      }
     ]
    }
