@@ -43,9 +43,10 @@ pub fn parse_autolev(autolev_code: &str, include_numeric: bool) -> String {
         Ok(v) => v,
         Err(e) => crate::error::reraise(e),
     };
-    let mut l = listener::Listener::new(tree::Tree::new(&tree), include_numeric);
-    if let Err(kind) = l.walk(0) {
-        raise(kind, "parse_autolev");
-    }
-    l.output_code
+    let written = tree::Tree::new(tree).and_then(|tree| {
+        let mut l = listener::Listener::new(tree, include_numeric);
+        l.walk()?;
+        Ok(l.output_code)
+    });
+    written.unwrap_or_else(|kind| raise(kind, "parse_autolev"))
 }

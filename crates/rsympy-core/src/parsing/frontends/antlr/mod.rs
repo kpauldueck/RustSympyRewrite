@@ -13,13 +13,14 @@ mod lexer;
 mod parser;
 mod predict;
 
+use std::cell::Cell;
 use std::sync::OnceLock;
 
 use crate::error::{ErrorKind, SympyError, SympyResult};
 use atn::Atn;
 use grammar::Grammar;
-use lexer::Abort;
-use parser::Parser;
+use lexer::Report;
+use parser::{Memo, Parser, STACK_SIZE};
 
 /// `antlr4.Token`
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -188,25 +189,63 @@ impl Language {
             })
     }
 
-    fn parser(self, input: &str, raise: bool) -> Parser {
-        let (lexer, parser) = self.networks();
-        Parser::new(self.grammar(), lexer, parser, input, raise)
+    /// `parser.<rule>()`, or `None` if a listener raised, and the errors.
+    fn run(self, rule: usize, input: &str, raise: bool) -> Outcome {
+        self.run_here(rule, input, raise, false).unwrap_or_else(|| {
+            let thread = std::thread::Builder::new().stack_size(STACK_SIZE);
+            let run = || {
+                self.run_here(rule, input, raise, true)
+                    .expect("room enough")
+            };
+            let done = std::thread::scope(|scope| {
+                let thread = thread.spawn_scoped(scope, run);
+                thread.expect("cannot start the parser thread").join()
+            });
+            done.unwrap_or_else(|error| std::panic::resume_unwind(error))
+        })
     }
+
+    /// The same, or `None` if the input nests too deeply for a stack that is
+    /// not `roomy`.
+    fn run_here(self, rule: usize, input: &str, raise: bool, roomy: bool) -> Option<Outcome> {
+        let (lexer, parser) = self.networks();
+        let cell = match self {
+            Language::Latex => &LATEX_MEMO,
+            Language::Autolev => &AUTOLEV_MEMO,
+        };
+        let memo = cell.take();
+        let mut p = Parser::new(self.grammar(), lexer, parser, memo, input, raise, roomy);
+        let tree = p.run(rule).ok();
+        let overflowed = p.overflowed;
+        let (reports, memo) = p.memo();
+        if memo.contexts.count() < MAX_MEMO {
+            cell.set(memo);
+        }
+        (!overflowed).then_some((tree, reports))
+    }
+}
+
+type Outcome = (Option<Ctx>, Vec<Report>);
+
+/// Start again when the memo holds this many stacks.
+const MAX_MEMO: usize = 100_000;
+
+thread_local! {
+    static LATEX_MEMO: Cell<Memo> = Cell::default();
+    static AUTOLEV_MEMO: Cell<Memo> = Cell::default();
 }
 
 /// `parser.<rule>()` on the tokens of `input`, with the errors the runtime
 /// reports on the way (its console listener prints them) and recovers from.
 ///
-/// Every call starts afresh. In Python the parser class keeps what it worked
-/// out, and error recovery changes a part of that (see `Parser::sync`), so
-/// SymPy can recover differently after it has parsed other wrong input.
+/// The answer does not depend on earlier calls. In Python error recovery
+/// changes sets that the parser class keeps (see `Parser::sync`), so SymPy
+/// can recover differently after it has parsed other wrong input.
 pub fn parse(lang: Language, rule: &str, input: &str) -> SympyResult<(Ctx, Vec<Syntax>)> {
     let rule = lang.rule(rule)?;
-    let mut p = lang.parser(input, false);
-    let Ok(tree) = p.run(rule) else {
-        unreachable!("only a listener that raises stops the parser")
-    };
-    Ok((tree, p.stream.reports.into_iter().map(|r| r.0).collect()))
+    let (tree, reports) = lang.run(rule, input, false);
+    let tree = tree.expect("only a listener that raises stops the parser");
+    Ok((tree, reports.into_iter().map(|r| r.0).collect()))
 }
 
 /// The same with an error listener that raises: the first error, and for
@@ -215,9 +254,18 @@ pub(crate) fn parse_or_first_error(
     lang: Language,
     rule: &str,
     input: &str,
-) -> SympyResult<Result<Ctx, (Syntax, Vec<i32>)>> {
-    let rule = lang.rule(rule)?;
-    let mut p = lang.parser(input, true);
-    Ok(p.run(rule)
-        .map_err(|Abort| p.stream.reports.pop().expect("what the listener raised")))
+) -> Result<Ctx, (Syntax, Vec<i32>)> {
+    let rule = lang.rule(rule).expect("a rule of the grammar");
+    let (tree, mut reports) = lang.run(rule, input, true);
+    tree.ok_or_else(|| reports.pop().expect("what the listener raised"))
+}
+
+/// `parser.literalNames[kind]` with Python's index -1, or `None` past the end.
+pub(crate) fn literal_name(lang: Language, kind: i32) -> Option<&'static str> {
+    let names = lang.grammar().literal;
+    if kind < 0 {
+        names.last().copied()
+    } else {
+        names.get(kind as usize).copied()
+    }
 }

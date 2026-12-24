@@ -935,6 +935,10 @@ def main():
             add(WORLD + code)
         for code in BROKEN:
             add(code.replace("\\n", "\n").replace("\\r", "\r").replace("\\t", "\t"))
+        # a sum is as deep as it is long: RecursionError
+        for n in (900, 1100, 5000):
+            add("VARIABLES X\nE = " + "+".join(["X"] * n))
+        add("VARIABLES X\nE = " + "(" * 200 + "X" + ")" * 200)
     for _ in range(int(250 * FACTOR)):
         add(WORLD + "\n".join(statement() for _ in range(R.randint(1, 4))), R.random() < 0.5)
     pieces = [WORLD + s for s in lines(STATEMENTS)] + lines(DECLARATIONS)

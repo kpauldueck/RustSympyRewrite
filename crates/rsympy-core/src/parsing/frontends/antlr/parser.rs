@@ -1,6 +1,8 @@
 //! `antlr4.Parser` with its `DefaultErrorStrategy`, running the generated
 //! methods (`grammar::Op`).
 
+use std::collections::HashMap;
+
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -10,18 +12,26 @@ use super::atn::{
 };
 use super::contexts::{Contexts, CtxId, EMPTY};
 use super::grammar::{Grammar, Op};
-use super::lexer::{Abort, Report, Stream, Tok, escape};
+use super::lexer::{Abort, LexerMemo, Report, Stream, Tok, escape};
 use super::predict::Dfa;
 use super::{Ctx, Node, Syntax, Token};
 use crate::error::{ErrorKind, raise};
 
-/// Python's recursion limit, less what is on its stack anyway: every rule is
-/// at least one Python call.
-const MAX_DEPTH: usize = 950;
+/// Python's recursion limit, less what is on its stack anyway. Every rule is
+/// a Python call, and so is every step of `PredictionContextFromRuleContext`.
+/// (Its predictions nest too, so in some places it gives up earlier.)
+const MAX_DEPTH: usize = 990;
+
+/// This many nested rules fit on any thread's stack.
+const INLINE_DEPTH: usize = 150;
+
+/// The stack for more, also in an unoptimised build. Only the pages used are
+/// ever committed.
+pub(super) const STACK_SIZE: usize = 256 << 20;
 
 /// Why a rule did not run to its end.
 pub(super) enum Stop {
-    /// A listener raised.
+    /// A listener raised, or this stack is too small.
     Abort,
     /// `RecognitionException`; boxed, because it goes through every `Result`.
     Recognition(Box<Recognition>),
@@ -70,6 +80,15 @@ struct Context {
     fields: Vec<(&'static str, usize)>,
 }
 
+/// What a grammar's predictions have worked out so far, apart from any input:
+/// the `decisionsToDFA` and `sharedContextCache` of the generated classes.
+#[derive(Default)]
+pub(super) struct Memo {
+    pub lexer: LexerMemo,
+    pub contexts: Contexts,
+    pub dfas: Vec<Dfa>,
+}
+
 pub(super) struct Parser {
     grammar: &'static Grammar,
     pub atn: &'static Atn,
@@ -84,10 +103,21 @@ pub(super) struct Parser {
     tree: Vec<Context>,
     precedences: Vec<i32>,
     depth: usize,
+    /// Whether there is a stack of `STACK_SIZE`.
+    roomy: bool,
+    /// Whether it stopped because there is not.
+    pub overflowed: bool,
     // DefaultErrorStrategy
     recovering: bool,
     last_error_index: Option<usize>,
     last_error_states: Vec<i32>,
+}
+
+fn too_deep() -> ! {
+    raise(
+        ErrorKind::RecursionError,
+        "maximum recursion depth exceeded",
+    )
 }
 
 /// The local variables of a generated method.
@@ -105,21 +135,27 @@ impl Parser {
         grammar: &'static Grammar,
         lexer: &'static Atn,
         atn: &'static Atn,
+        mut memo: Memo,
         input: &str,
         raise: bool,
+        roomy: bool,
     ) -> Parser {
+        memo.contexts.tallest = 0;
+        memo.dfas.resize_with(atn.decisions.len(), Dfa::default);
         Parser {
             grammar,
             atn,
-            stream: Stream::new(lexer, input, raise),
-            contexts: Contexts::new(),
-            dfas: atn.decisions.iter().map(|_| Dfa::default()).collect(),
+            stream: Stream::new(lexer, memo.lexer, input, raise),
+            contexts: memo.contexts,
+            dfas: memo.dfas,
             next: vec![None; atn.states.len()],
             state: -1,
             ctx: None,
             tree: Vec::new(),
             precedences: vec![0],
             depth: 0,
+            roomy,
+            overflowed: false,
             recovering: false,
             last_error_index: None,
             last_error_states: Vec::new(),
@@ -133,6 +169,16 @@ impl Parser {
             Ok(c) => Ok(self.finish(c)),
             Err(_) => Err(Abort),
         }
+    }
+
+    /// What later parses can use.
+    pub fn memo(self) -> (Vec<Report>, Memo) {
+        let memo = Memo {
+            lexer: self.stream.lexer.memo,
+            contexts: self.contexts,
+            dfas: self.dfas,
+        };
+        (self.stream.reports, memo)
     }
 
     /// `getPrecedence()`
@@ -199,26 +245,55 @@ impl Parser {
         &mut self.tree[self.ctx.expect("inside a rule")]
     }
 
-    fn finish(&mut self, c: usize) -> Ctx {
-        let children = std::mem::take(&mut self.tree[c].children);
-        let children = children
-            .into_iter()
-            .map(|x| match x {
-                Child::Ctx(c) => Node::Ctx(self.finish(c)),
-                Child::Token(t) => Node::Token(t),
-                Child::Error(t) => Node::Error(t),
-            })
-            .collect();
-        let c = &self.tree[c];
-        let at = |i: Option<usize>| i.map(|i| self.token(&self.stream.tokens[i]));
-        Ctx {
-            rule: self.grammar.rules[c.rule].name,
-            label: c.label,
-            children,
-            start: at(c.start),
-            stop: at(c.stop),
-            fields: c.fields.clone(),
+    /// The tree below a context. No recursion: `a + a + a + ...` is as deep
+    /// as it is long.
+    fn finish(&mut self, root: usize) -> Ctx {
+        let mut order = vec![root];
+        let mut at = 0;
+        while let Some(&c) = order.get(at) {
+            for x in &self.tree[c].children {
+                if let Child::Ctx(c) = x {
+                    order.push(*c);
+                }
+            }
+            at += 1;
         }
+        let mut done: HashMap<usize, Ctx> = HashMap::new();
+        for i in order.into_iter().rev() {
+            let children = std::mem::take(&mut self.tree[i].children);
+            let children = children
+                .into_iter()
+                .map(|x| match x {
+                    Child::Ctx(c) => Node::Ctx(done.remove(&c).expect("made before its parent")),
+                    Child::Token(t) => Node::Token(t),
+                    Child::Error(t) => Node::Error(t),
+                })
+                .collect();
+            let c = &self.tree[i];
+            let at = |i: Option<usize>| i.map(|i| self.token(&self.stream.tokens[i]));
+            let c = Ctx {
+                rule: self.grammar.rules[c.rule].name,
+                label: c.label,
+                children,
+                start: at(c.start),
+                stop: at(c.stop),
+                fields: c.fields.clone(),
+            };
+            done.insert(i, c);
+        }
+        done.remove(&root).expect("the root")
+    }
+
+    /// Stop where a recursion as deep as `depth` rules would not fit.
+    pub fn check_depth(&mut self, depth: usize) -> Done {
+        if depth > MAX_DEPTH {
+            too_deep();
+        }
+        if depth > INLINE_DEPTH && !self.roomy {
+            self.overflowed = true;
+            return Err(Stop::Abort);
+        }
+        Ok(())
     }
 
     // -- the generated methods --
@@ -226,12 +301,7 @@ impl Parser {
     /// The method of a rule: `self.<rule>(precedence)`.
     fn rule(&mut self, index: usize, precedence: i32) -> Result<usize, Stop> {
         self.depth += 1;
-        if self.depth > MAX_DEPTH {
-            raise(
-                ErrorKind::RecursionError,
-                "maximum recursion depth exceeded",
-            );
-        }
+        self.check_depth(self.depth)?;
         let rule = &self.grammar.rules[index];
         let (parent, parent_state) = (self.ctx, self.state);
         let localctx = self.new_context(index, rule.label, parent, parent_state);
@@ -676,6 +746,9 @@ impl Parser {
             let Some(parent) = c.parent else { break };
             states.push(self.follow(c.invoking));
             ctx = Some(&self.tree[parent]);
+        }
+        if self.depth + states.len() > MAX_DEPTH {
+            too_deep();
         }
         let mut out = EMPTY;
         for s in states.into_iter().rev() {

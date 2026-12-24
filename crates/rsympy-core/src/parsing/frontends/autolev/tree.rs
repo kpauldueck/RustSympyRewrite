@@ -13,6 +13,9 @@ pub(super) type Py<T> = Result<T, ErrorKind>;
 /// A node, or Python's `None`.
 pub(super) type N = Option<usize>;
 
+/// Python's recursion limit, less what is on its stack anyway.
+const MAX_DEPTH: usize = 990;
+
 struct Data {
     /// The grammar rule of a context; the token's name otherwise.
     name: &'static str,
@@ -26,41 +29,58 @@ struct Data {
 pub(super) struct Tree(Vec<Data>);
 
 impl Tree {
-    pub(super) fn new(root: &antlr::Ctx) -> Tree {
+    /// A `RecursionError` if Python's `walk` could not reach the lowest
+    /// context: a sum of a thousand terms is that deep.
+    pub(super) fn new(root: antlr::Ctx) -> Py<Tree> {
         let mut t = Tree(Vec::new());
-        t.add(root, None);
-        t
+        t.push(root.rule, Some(root.label), None, String::new());
+        let mut todo = vec![(root, 0, 1)];
+        let mut deepest = 0;
+        // (takes the tree apart, so that dropping it does not recurse either)
+        while let Some((c, id, depth)) = todo.pop() {
+            deepest = deepest.max(depth);
+            for child in c.children {
+                let n = match child {
+                    antlr::Node::Ctx(c) => {
+                        let n = t.push(c.rule, Some(c.label), Some(id), String::new());
+                        todo.push((c, n, depth + 1));
+                        n
+                    }
+                    antlr::Node::Token(k) | antlr::Node::Error(k) => {
+                        t.push(k.name, None, Some(id), k.text)
+                    }
+                };
+                t.0[id].children.push(n);
+            }
+        }
+        if deepest > MAX_DEPTH {
+            return Err(ErrorKind::RecursionError);
+        }
+        // Children have higher numbers than their parent.
+        for id in (0..t.0.len()).rev() {
+            if t.0[id].label.is_some() {
+                let text = t.0[id].children.iter().map(|&n| &*t.0[n].text);
+                t.0[id].text = text.collect();
+            }
+        }
+        Ok(t)
     }
 
-    fn add(&mut self, c: &antlr::Ctx, parent: N) -> usize {
-        let id = self.0.len();
+    fn push(
+        &mut self,
+        name: &'static str,
+        label: Option<&'static str>,
+        parent: N,
+        text: String,
+    ) -> usize {
         self.0.push(Data {
-            name: c.rule,
-            label: Some(c.label),
+            name,
+            label,
             parent,
             children: Vec::new(),
-            text: String::new(),
+            text,
         });
-        for child in &c.children {
-            let n = match child {
-                antlr::Node::Ctx(c) => self.add(c, Some(id)),
-                antlr::Node::Token(t) | antlr::Node::Error(t) => {
-                    self.0.push(Data {
-                        name: t.name,
-                        label: None,
-                        parent: Some(id),
-                        children: Vec::new(),
-                        text: t.text.clone(),
-                    });
-                    self.0.len() - 1
-                }
-            };
-            self.0[id].children.push(n);
-        }
-        // (the text of a context is that of its children, in one string)
-        let text = self.0[id].children.iter().map(|&n| &*self.0[n].text);
-        self.0[id].text = text.collect();
-        id
+        self.0.len() - 1
     }
 
     pub(super) fn len(&self) -> usize {

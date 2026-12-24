@@ -244,18 +244,30 @@ impl Listener {
     }
 
     /// `ParseTreeWalker.walk`, for the events the listener handles.
-    pub(super) fn walk(&mut self, n: usize) -> Py<()> {
-        let Some(label) = self.t.label(n) else {
-            return Ok(());
-        };
-        match label {
-            "Inputs2" => self.in_inputs = true,
-            "Outputs" => self.in_outputs = true,
-            _ => {}
+    pub(super) fn walk(&mut self) -> Py<()> {
+        // nodes to enter, and those to leave after them
+        let mut todo = vec![(0, false)];
+        while let Some((n, entered)) = todo.pop() {
+            let Some(label) = self.t.label(n) else {
+                continue;
+            };
+            if entered {
+                self.exit(n, label)?;
+                continue;
+            }
+            match label {
+                "Inputs2" => self.in_inputs = true,
+                "Outputs" => self.in_outputs = true,
+                _ => {}
+            }
+            todo.push((n, true));
+            todo.extend(self.t.children(n).iter().rev().map(|&c| (c, false)));
         }
-        for i in 0..self.t.children(n).len() {
-            self.walk(self.t.children(n)[i])?;
-        }
+        Ok(())
+    }
+
+    /// `exit<label>`
+    fn exit(&mut self, n: usize, label: &str) -> Py<()> {
         match label {
             "VarDecl" => self.exit_var_decl(n),
             "VarType" => self.exit_var_type(n),

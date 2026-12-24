@@ -197,6 +197,7 @@ class _Text(exprenc._Encoder):
         super().__init__({"order": "none"})
         self.codec = codec
         self.written = set()
+        self.tokens = {}
         # Lists, dicts and sets that are in several places of an object's
         # state (`frame._dlist[0] is frame._dcm_dict`): `Shared_(8, {...})`
         # where they come first, and `Ref_(8)` after that.
@@ -225,6 +226,28 @@ class _Text(exprenc._Encoder):
         # in an order that depends neither on hashes nor on the numbers
         items = ", ".join(map(self._print, sorted(v, key=self._anonymous)))
         return ("Set_" if t is set else "FrozenSet_") + f"([{items}])"
+
+    # SymPy's Lark parser makes symbols and functions whose name is a
+    # `lark.Token`, a str that knows its terminal. They are written with the
+    # plain name: a Token is equal to the str, and what differs is only that
+    # it is not equal to a Token of the same text from another terminal
+    # (`\mathit{x} + x` has two unlike x). An object with two such names has
+    # no text.
+
+    def _name(self, name):
+        if type_path(type(name)) == "lark.lexer.Token" \
+                and self.tokens.setdefault(str(name), name.type) != name.type:
+            raise Unencodable("a lark.lexer.Token")
+
+    def _print_Symbol(self, expr):
+        self._name(expr.name)
+        if type(expr) is sp.Symbol and not expr._assumptions_orig:
+            return f"Symbol({str.__repr__(expr.name)})"
+        return super()._print_Symbol(expr)
+
+    def _print_UndefinedFunction(self, expr):
+        self._name(expr.__name__)
+        return super()._print_UndefinedFunction(expr)
 
     blank = False
 

@@ -868,6 +868,10 @@ fn nargs(n: &functions::Nargs) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`.
 pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
+    let args = match super::frontends::lark::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let args = match routes_classes::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
@@ -903,6 +907,7 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
         "sympy.parsing.autolev.parse_autolev" => super::frontends::autolev::route(args),
+        "sympy.parsing.latex.parse_latex" => super::frontends::latex::route(args),
         "sympy.functions.elementary.piecewise.piecewise_fold" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = match evaluate {

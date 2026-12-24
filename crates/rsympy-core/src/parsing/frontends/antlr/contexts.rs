@@ -16,14 +16,20 @@ const EMPTY_RETURN: usize = 0x7FFF_FFFF;
 type Paths = Vec<(usize, Option<CtxId>)>;
 
 pub(super) struct Contexts {
+    /// How many states the longest stack of each has.
+    heights: Vec<usize>,
+    /// The highest that was asked for since this was last set to 0.
+    pub tallest: usize,
     all: Vec<Paths>,
     ids: HashMap<Paths, CtxId>,
     merged: HashMap<(CtxId, CtxId, bool), CtxId>,
 }
 
-impl Contexts {
-    pub fn new() -> Contexts {
+impl Default for Contexts {
+    fn default() -> Contexts {
         let mut c = Contexts {
+            heights: Vec::new(),
+            tallest: 0,
             all: Vec::new(),
             ids: HashMap::new(),
             merged: HashMap::new(),
@@ -31,12 +37,22 @@ impl Contexts {
         c.id(vec![(EMPTY_RETURN, None)]);
         c
     }
+}
+
+impl Contexts {
+    /// How many there are.
+    pub fn count(&self) -> usize {
+        self.all.len()
+    }
 
     fn id(&mut self, paths: Paths) -> CtxId {
         if let Some(&i) = self.ids.get(&paths) {
             return i;
         }
         let i = self.all.len() as CtxId;
+        let below = |p: &(usize, Option<CtxId>)| p.1.map_or(0, |c| self.heights[c as usize]);
+        let height = 1 + paths.iter().map(below).max().unwrap_or(0);
+        self.heights.push(height);
         self.all.push(paths.clone());
         self.ids.insert(paths, i);
         i
@@ -44,7 +60,9 @@ impl Contexts {
 
     /// `SingletonPredictionContext.create`
     pub fn push(&mut self, parent: Option<CtxId>, state: usize) -> CtxId {
-        self.id(vec![(state, parent)])
+        let c = self.id(vec![(state, parent)]);
+        self.tallest = self.tallest.max(self.heights[c as usize]);
+        c
     }
 
     pub fn len(&self, c: CtxId) -> usize {
