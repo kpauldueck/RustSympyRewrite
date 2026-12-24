@@ -526,10 +526,16 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
-            _ => {
-                self.pos = end - text.len();
-                self.expression(end)
+            _ if ["MutableDenseMatrix(", "MutableSparseMatrix("]
+                .iter()
+                .any(|c| text.starts_with(c)) =>
+            {
+                super::matobj::wrap(crate::testing::parse_matrix(text))
             }
+            _ => match crate::testing::parse_obj(text) {
+                Some(o @ Obj::Array(_)) => o,
+                _ => Obj::Expr(crate::testing::parse(text)),
+            },
         }
     }
 }
@@ -661,6 +667,8 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
+            Obj::Matrix(m) => crate::testing::encode_matrix(&m.borrow()),
+            Obj::Array(a) => crate::testing::encode_array(&a.borrow()),
             _ => not_ported(format!("writing {v:?}")),
         }
     }

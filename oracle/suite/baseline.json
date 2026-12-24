@@ -2108,8 +2108,8 @@
     31
   ],
   "tensor/array/tests/test_arrayop.py": [
-    4,
-    340
+    5,
+    342
   ],
   "tensor/array/tests/test_immutable_ndim_array.py": [
     15,
