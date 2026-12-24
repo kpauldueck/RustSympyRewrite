@@ -22,7 +22,7 @@ import subprocess
 import sympy as sp
 from sympy import Q
 from sympy.assumptions import ask_generated
-from sympy.assumptions.facts import get_composite_predicates
+from sympy.assumptions.facts import get_composite_predicates, get_known_facts_keys
 from sympy.assumptions.sathandlers import class_fact_registry
 from sympy.external.gmpy import GROUND_TYPES
 
@@ -95,6 +95,10 @@ def lines():
     for key in sorted(known, key=c):
         implied, rejected = ("&[" + ", ".join(sorted(map(c, s))) + "]" for s in known[key])
         out.append(f"    ({c(key)}, {implied}, {rejected}),")
+    keys = get_known_facts_keys()
+    out += ["];", "", "/// `get_known_facts_keys()`.", "#[rustfmt::skip]",
+            f"pub(crate) static KNOWN_FACTS_KEYS: [C; {len(keys)}] = ["]
+    out += [f"    {c(k)}," for k in keys]
     composite = get_composite_predicates()
     out += ["];", "", "/// `get_composite_predicates()`: each is the Or of these.",
             "#[rustfmt::skip]",

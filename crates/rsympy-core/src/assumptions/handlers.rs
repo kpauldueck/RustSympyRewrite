@@ -473,6 +473,15 @@ impl Ctx<'_> {
             (UpperTriangular, "Transpose") => self.is(LowerTriangular, &args[0]),
             (LowerTriangular, "Transpose") => self.is(UpperTriangular, &args[0]),
             (Diagonal, "DiagonalMatrix" | "DiagMatrix") => YES,
+            (Unitary | ComplexElements, "DFT") => YES,
+            (RealElements | ComplexElements, "Factorization") => return self.closed_group(pred),
+            // _Factorization: `predicate in expr.predicates`
+            (_, "Factorization") => {
+                if e.is_cls(C::Factorization) {
+                    raise(ErrorKind::AttributeError, "predicates");
+                }
+                truth(mex::factorizations::predicate(e.cls()) == Some(pred))
+            }
 
             (IntegerElements, "MatPow") => {
                 if self.t(Integer, &args[1]) && args[1].is_negative() == NO {
