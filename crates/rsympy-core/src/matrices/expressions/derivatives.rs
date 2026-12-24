@@ -69,6 +69,10 @@ pub(crate) fn eval(e: &Expr, v: &Expr) -> Option<Expr> {
                 .collect();
             Some(crate::add::add(terms))
         }
+        _ if e.as_mat().is_some() => {
+            let m = e.as_mat().expect("checked");
+            Some(m.applyfunc(&mut |x| x.diff(v)).to_expr())
+        }
         _ if is_matrix(e) && !e.has(v) => {
             let (r, c) = shape(e);
             Some(special::zero_matrix(&r, &c))

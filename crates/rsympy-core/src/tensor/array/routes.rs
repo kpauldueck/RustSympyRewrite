@@ -400,7 +400,10 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
                 let items = a
                     .flat()
                     .iter()
-                    .map(|x| dispatch::method(x, "conjugate", vec![], vec![]))
+                    .map(|x| match x {
+                        Obj::Int(_) => x.clone(),
+                        x => dispatch::method(x, "conjugate", vec![], vec![]),
+                    })
                     .collect();
                 a = NDimArray::from_list(a.class(), items, a.shape().to_vec());
             }

@@ -1328,12 +1328,33 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::List(l) => l.borrow().clone(),
                 Obj::Tuple(t) => t.to_vec(),
                 Obj::Expr(e) if e.is_cls(C::Tuple) => exprs(e.args().to_vec()),
+                o @ (Obj::Inst(_) | Obj::PyRange(..)) => super::dispatch::iterate(o),
                 o => not_ported(format!("{name}() of a {}", type_name(o))),
             };
             if name == "list" {
                 Obj::list(items)
             } else {
                 Obj::tuple(items)
+            }
+        }
+        "range" if args.kw.is_empty() && (1..=3).contains(&args.pos.len()) => {
+            let v: Vec<i64> = args
+                .pos
+                .iter()
+                .map(|o| match super::eval::index(o).map(|i| i.as_i64()) {
+                    Some(Some(i)) => i,
+                    Some(None) => not_ported("range() of numbers of this size"),
+                    None => type_error(format!(
+                        "'{}' object cannot be interpreted as an integer",
+                        type_name(o)
+                    )),
+                })
+                .collect();
+            match v[..] {
+                [stop] => Obj::PyRange(0, stop, 1),
+                [start, stop] => Obj::PyRange(start, stop, 1),
+                [start, stop, step] if step != 0 => Obj::PyRange(start, stop, step),
+                _ => raise(ErrorKind::ValueError, "range() arg 3 must not be zero"),
             }
         }
         "isinstance" => match args.pos.as_slice() {

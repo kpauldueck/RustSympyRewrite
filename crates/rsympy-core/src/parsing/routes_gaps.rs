@@ -113,19 +113,6 @@ pub(super) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
     hints
 }
 
-/// The `*symbols` of `diff`.
-fn variables(v: &[Obj]) -> Vec<Expr> {
-    v.iter()
-        .map(|o| match o {
-            Obj::List(_) => not_ported("ArrayDerivative"),
-            Obj::Tuple(t) if matches!(t.first(), Some(Obj::List(_) | Obj::Tuple(_))) => {
-                not_ported("ArrayDerivative")
-            }
-            o => sympify_expr(o),
-        })
-        .collect()
-}
-
 fn diff_options(args: &mut Args) -> derivative::Options {
     let evaluate = flag(args.take("evaluate"), true);
     let simplify = flag(args.take("simplify"), true);
@@ -265,7 +252,11 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "diff" => {
             let options = diff_options(&mut args);
-            expr(derivative::diff_with(e, &variables(&args.pos), options))
+            expr(derivative::diff_with(
+                e,
+                &super::routes_array::variables(&args.pos),
+                options,
+            ))
         }
         "as_dummy" => {
             none(&mut args);
@@ -895,7 +886,11 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
                 Obj::Int(_) | Obj::Float(_) => sympify_expr(f),
                 _ => return Err(args),
             };
-            expr(derivative::diff_function(&f, &variables(v), options))
+            expr(derivative::diff_function(
+                &f,
+                &super::routes_array::variables(v),
+                options,
+            ))
         }
         "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
         "sympy.functions.elementary.piecewise.piecewise_fold" => {

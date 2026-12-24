@@ -314,7 +314,11 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
 }
 
 pub(super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
-    (i.is(EDITOR) && name == "number_of_diagonal_indices").then(|| int(read(i).0.diagonal_count()))
+    if i.is(EDITOR) && name == "number_of_diagonal_indices" {
+        return Some(int(read(i).0.diagonal_count()));
+    }
+    let bound = i.is(EDITOR) && METHODS.contains(&name) || i.is(FLATTEN) && name == "next";
+    bound.then(|| Obj::Method(Rc::new((inst(i.clone()), name.to_string()))))
 }
 
 /// `Flatten.__next__()`; `None` at the end.

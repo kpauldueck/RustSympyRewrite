@@ -74,7 +74,7 @@ fn show(o: &Obj) -> String {
 
 #[test]
 fn arrays_match_sympy() {
-    run_partial("array", 4, |v| match v.op.as_str() {
+    run_partial("array", 2, |v| match v.op.as_str() {
         "eval" => Value::Str(show(&parse_expr_with(
             v.str(0),
             Some(locals()),
