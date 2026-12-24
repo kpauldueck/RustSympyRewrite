@@ -2226,10 +2226,11 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             } else {
                 objects::call_function(e.target, args)
             };
-            match args {
+            let v = match args {
                 Ok(v) => v,
                 Err(args) => call_entry(e, args),
-            }
+            };
+            as_generator(e.target, v)
         }
         Obj::Entry(e) if e.kind == NsKind::Other => not_ported(format!("calling {}", e.target)),
         Obj::UndefFunction(f) => {
@@ -2361,7 +2362,7 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         return super::dispatch::call(&f, args.pos, args.kw);
     }
     let mut args = match areas::call(e.target, args) {
-        Ok(v) => return as_generator(e.target, v),
+        Ok(v) => return v,
         Err(args) => args,
     };
     Obj::Expr(match e.target {
@@ -2483,11 +2484,11 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                 return v;
             }
             let args = match super::routes_polys::call_function(e.target, args) {
-                Ok(v) => return as_generator(e.target, v),
+                Ok(v) => return v,
                 Err(args) => args,
             };
             let args = match routes::call_function(e.target, args) {
-                Ok(v) => return as_generator(e.target, v),
+                Ok(v) => return v,
                 Err(args) => args,
             };
             match basic_class(e) {
