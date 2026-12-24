@@ -189,6 +189,8 @@ impl Native {
     /// What it made is `lambda x: multiplier * x`.
     pub const MULTIPLY: &'static str =
         "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
+    /// What it returned makes these replacements in a string.
+    pub const REPLACE: &'static str = "sympy.utilities.misc._replace";
     /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
     pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
     /// The functions whose result holds just their arguments: their module

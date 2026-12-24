@@ -3,6 +3,7 @@
 use super::*;
 use crate::parsing::calls;
 use crate::parsing::pyrepr::str_repr;
+use crate::parsing::pyrun::Native;
 
 fn text(o: &Obj, what: &str) -> String {
     match o {
@@ -182,6 +183,14 @@ fn replace_all(string: &str, reps: &[(String, String)]) -> String {
     }
 }
 
+/// `_replace(reps)(string)` for the objects.
+pub(crate) fn replaced(reps: &Obj, string: Obj) -> Obj {
+    if !reps.truthy() {
+        return string;
+    }
+    Obj::str(&replace_all(&text(&string, "replace"), &str_pairs(reps)))
+}
+
 fn str_pairs(o: &Obj) -> Vec<(String, String)> {
     let Obj::Dict(d) = o else {
         not_ported("replacements that are no dict")
@@ -312,6 +321,11 @@ fn find_executable(executable: &str, path: Option<String>) -> Option<String> {
 
 pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
+        "_replace" => {
+            let [reps] = args.bind(["reps"], 1);
+            let reps = reps.expect("required");
+            Native::returned(Native::REPLACE, vec![reps])
+        }
         "as_int" => {
             let [n, strict] = args.bind(["n", "strict"], 1);
             let strict = strict.is_none_or(|s| s.truthy());

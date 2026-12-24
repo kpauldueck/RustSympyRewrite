@@ -357,6 +357,18 @@ pub fn dup_scale(f: &[El], a: &El, k: &Dom) -> Dup {
 
 pub fn dup_shift(f: &[El], a: &El, k: &Dom) -> Dup {
     let mut f = f.to_vec();
+    if k.is_zz() && k.is_one(a) {
+        // (what the isolation of roots does most)
+        for i in (1..f.len()).rev() {
+            for j in 0..i {
+                let (from, to) = f.split_at_mut(j + 1);
+                if let (El::Int(from), El::Int(to)) = (&from[j], &mut to[0]) {
+                    to.add_in_place(from);
+                }
+            }
+        }
+        return f;
+    }
     for i in (1..f.len()).rev() {
         for j in 0..i {
             f[j + 1] = k.add(&f[j + 1], &k.mul(a, &f[j]));
@@ -557,6 +569,14 @@ pub fn dup_sign_variations(f: &[El], k: &Dom) -> i64 {
     };
     // (SymPy asks the domain before it looks at the polynomial)
     is_negative(&k.zero());
+    if k.is_zz() || k.is_qq() {
+        // (by the signs alone, without the products)
+        let signs = f.iter().filter(|c| c.truthy()).map(is_negative);
+        let changes = signs.fold((None, 0), |(prev, n), s| {
+            (Some(s), n + i64::from(prev.is_some_and(|p| p != s)))
+        });
+        return changes.1;
+    }
     let (mut prev, mut n) = (k.zero(), 0);
     for c in f {
         if is_negative(&k.mul(c, &prev)) {

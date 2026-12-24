@@ -540,6 +540,14 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         Obj::Array(a) => a.borrow().to_expr(),
         // (a converter is looked up along the class's MRO)
         Obj::Inst(i) if i.is(super::objects::DEFAULTDICT) => return convert(&i.base()),
+        // sympify_mpmath_matrix
+        Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
+            match call_global("ImmutableDenseMatrix", vec![o.clone()], vec![]) {
+                Obj::Matrix(m) => m.borrow().to_expr(),
+                Obj::Expr(e) => e,
+                _ => unreachable!("ImmutableDenseMatrix makes a matrix"),
+            }
+        }
         // lambda x: FiniteSet(*x)
         Obj::Set(v) | Obj::FrozenSet(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,

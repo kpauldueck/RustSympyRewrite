@@ -39,6 +39,34 @@ impl fmt::Display for ZeroDivision {
 
 impl std::error::Error for ZeroDivision {}
 
+/// The two halves of [`Int::frexp_abs`].
+fn top_of(b: &IBig) -> (f64, u64) {
+    let (_, words) = b.as_sign_words();
+    let Some((&high, rest)) = words.split_last() else {
+        return (0.0, 0);
+    };
+    // The top 64 bits, the last of them set if any bit below is, and let the
+    // hardware round, as CPython does.
+    let word = u64::from(dashu_int::Word::BITS);
+    let e = words.len() as u64 * word - u64::from(high.leading_zeros());
+    let mut top = u128::from(high);
+    let mut filled = word - u64::from(high.leading_zeros());
+    let mut below = rest;
+    while filled <= 64
+        && let Some((&next, rest)) = below.split_last()
+    {
+        (top, filled, below) = ((top << word) | u128::from(next), filled + word, rest);
+    }
+    let mut sticky = below.iter().any(|w| *w != 0);
+    if filled > 64 {
+        let extra = filled - 64;
+        sticky |= top & ((1 << extra) - 1) != 0;
+        (top, filled) = (top >> extra, 64);
+    }
+    let x = (top as u64 | u64::from(sticky)) as f64 / 2f64.powi(filled as i32);
+    if x == 1.0 { (0.5, e + 1) } else { (x, e) }
+}
+
 impl Int {
     pub const ZERO: Int = Int(Repr::Small(0));
     pub const ONE: Int = Int(Repr::Small(1));
@@ -411,25 +439,39 @@ impl Int {
         match &self.0 {
             Repr::Small(s) => Some(i64_to_f64(*s)),
             Repr::Big(b) => {
-                let bits = b.unsigned_abs().bit_len() as u64;
-                if bits > 1024 {
+                let (x, e) = top_of(b);
+                if e > 1024 {
                     return None;
                 }
-                // Keep 55 significant bits (53 + guard + sticky) and let the
-                // hardware round the rest, exactly as CPython does.
-                let shift = bits.saturating_sub(55);
-                let mag = b.unsigned_abs();
-                let top = &mag >> (shift as usize);
-                let mut top = u64::try_from(&top).expect("55 bits fit in u64");
-                if shift > 0 && mag.trailing_zeros().is_some_and(|z| (z as u64) < shift) {
-                    top |= 1; // sticky bit
-                }
-                let v = (top as f64) * 2f64.powi(shift as i32);
+                let v = x * 2.0 * 2f64.powi(e as i32 - 1);
                 if v.is_infinite() {
                     return None;
                 }
                 Some(if b.sign() == Sign::Negative { -v } else { v })
             }
+        }
+    }
+
+    /// Python's `math.frexp` for an `int` of any size (its magnitude):
+    /// `(x, e)` with `abs(self) == x * 2**e` rounded half to even and
+    /// `0.5 <= x < 1`.
+    pub fn frexp_abs(&self) -> (f64, u64) {
+        match &self.0 {
+            Repr::Small(s) => top_of(&IBig::from(*s)),
+            Repr::Big(b) => top_of(b),
+        }
+    }
+
+    /// `self += rhs`.
+    pub fn add_in_place(&mut self, rhs: &Int) {
+        match (&mut self.0, &rhs.0) {
+            (Repr::Big(a), Repr::Big(b)) => {
+                *a += b;
+                if let Ok(small) = i64::try_from(&*a) {
+                    self.0 = Repr::Small(small);
+                }
+            }
+            _ => *self = &*self + rhs,
         }
     }
 
@@ -780,5 +822,51 @@ impl std::iter::Sum for Int {
 impl std::iter::Product for Int {
     fn product<I: Iterator<Item = Int>>(iter: I) -> Int {
         iter.fold(Int::ONE, |a, b| a * b)
+    }
+}
+
+#[cfg(test)]
+mod float_tests {
+    use super::Int;
+
+    /// `to_f64` and `frexp_abs` against the rounding of a decimal text.
+    #[test]
+    fn floats_of_large_ints() {
+        let mut v = Int::from(3);
+        let step = Int::from(1_000_000_007);
+        for i in 0..200u64 {
+            let edge = &Int::ONE << (60 + 4 * i);
+            for x in [
+                v.clone(),
+                &edge - &Int::ONE,
+                &edge + &Int::ONE,
+                &(&edge << 53) + &edge,
+                &(&(&edge << 53) + &edge) + &Int::ONE,
+                -(&(&edge << 53) - &edge),
+            ] {
+                let text: f64 = x.to_string().parse().expect("a number");
+                assert_eq!(x.to_f64(), Some(text).filter(|t| t.is_finite()), "{x}");
+                let (m, e) = x.frexp_abs();
+                assert!((0.5..1.0).contains(&m), "{x}");
+                if e < 1000 {
+                    assert_eq!(m * 2f64.powi(e as i32), text.abs(), "{x}");
+                }
+            }
+            v = &(&v * &step) + &Int::from(i as i64);
+        }
+    }
+
+    #[test]
+    fn add_in_place_stays_canonical() {
+        let big = &Int::ONE << 70;
+        for (a, b) in [
+            (big.clone(), -&big),
+            (big.clone(), Int::ONE),
+            (Int::ONE, big),
+        ] {
+            let mut c = a.clone();
+            c.add_in_place(&b);
+            assert_eq!(c, &a + &b);
+        }
     }
 }

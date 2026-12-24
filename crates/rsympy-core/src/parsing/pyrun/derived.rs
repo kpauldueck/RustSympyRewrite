@@ -983,6 +983,10 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 vec![("method".into(), method.clone())],
             )
         }
+        (Native::REPLACE, [reps]) => {
+            given(1, &args);
+            crate::parsing::utilities::replaced(reps, args.pos.remove(0))
+        }
         (Native::REGISTER | Native::DISPATCH, _) => {
             given(1, &args);
             multidispatch::decorate(n, args.pos.remove(0))
