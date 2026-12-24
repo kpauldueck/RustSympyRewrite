@@ -1644,7 +1644,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::UndefFunction(_) => {
                 super::dispatch::object("sympy.core.function.UndefinedFunction", true)
             }
-            Obj::Py(p) if p.class().starts_with("sympy.polys.matrices.") => {
+            Obj::Py(p)
+                if ["sympy.polys.", "sympy.external."]
+                    .iter()
+                    .any(|m| p.class().starts_with(m)) =>
+            {
                 super::dispatch::object(p.class(), true)
             }
             o @ (Obj::Int(_)
