@@ -4,6 +4,8 @@
 //!
 //! Not ported: the series methods.
 
+mod series;
+
 use super::*;
 use crate::add::add;
 use crate::error::not_ported;
@@ -235,6 +237,10 @@ pub struct PolylogHead;
 impl Head for PolylogHead {
     fn class_id(&self) -> C {
         C::Polylog
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::polylog_nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {

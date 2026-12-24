@@ -215,7 +215,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "inversecombine" => plain(special::inversecombine, args),
         "kroneckersimp" => plain(special::kroneckersimp, args),
-        "besselsimp" => plain(special::besselsimp, args),
+        "besselsimp" => plain(crate::simplify::bessel::besselsimp, args),
         "nthroot" => {
             let [e, n, max_len, prec] = args.bind(["expr", "n", "max_len", "prec"], 2);
             if prec.is_some() {
