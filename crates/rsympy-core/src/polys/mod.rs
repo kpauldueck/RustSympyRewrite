@@ -10,6 +10,8 @@ pub mod distributedmodules;
 pub mod dmf;
 pub mod dmp;
 pub mod domains;
+pub mod galoisgroups;
+mod generated_resolvents;
 pub mod groebner;
 pub mod linear;
 pub mod matrices;

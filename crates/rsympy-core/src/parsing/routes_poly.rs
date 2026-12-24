@@ -125,7 +125,7 @@ fn of_poly(p: &Poly, opt: &Options, pure: bool) -> Poly {
 fn construct(rep: &Obj, opt: &Options, pure: bool) -> Poly {
     let domain_element = match rep {
         Obj::Dmp(_) => true,
-        Obj::Py(p) => p.class() == super::numberfields::ANP,
+        Obj::Py(p) => p.class() == super::anp::ANP,
         Obj::Elem(e) => !matches!(e.0, Dom::QQ | Dom::RR(_) | Dom::CC(_)),
         _ => false,
     };
@@ -591,7 +591,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             return numerical_roots(p, v);
         }
         "all_roots" | "real_roots" | "root" | "intervals" | "refine_root" | "count_roots"
-        | "galois_group" | "dispersion" | "dispersionset" => not_ported(format!("Poly.{name}")),
+        | "dispersion" | "dispersionset" => not_ported(format!("Poly.{name}")),
         "sturm" | "same_root" | "which_real_roots" | "which_all_roots" => {
             not_ported(format!("Poly.{name}"))
         }

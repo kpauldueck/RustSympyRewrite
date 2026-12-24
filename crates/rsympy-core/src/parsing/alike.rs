@@ -6,6 +6,7 @@ use super::instance::{Instance, begin_answer, class_path};
 use super::numberfields;
 use super::pyobj::Obj;
 use super::pyrun::{Function, PyObj};
+use super::routes_modules::{self, Parts};
 use crate::expr::Expr;
 use crate::testing::encode;
 
@@ -41,6 +42,7 @@ fn hash_order(class: &str, attribute: &str) -> bool {
 fn is_value(i: &Instance) -> bool {
     i.path().starts_with("sympy.core.logic.")
         || i.path() == "sympy.assumptions.cnf.Literal"
+        || routes_modules::is_value(i.path())
         || matches!(i.base(), Obj::Tuple(_)) && i.attributes().is_empty()
 }
 
@@ -73,6 +75,10 @@ impl Comparison {
     fn alike(&mut self, a: &Obj, b: &Obj) -> bool {
         if let (Some(x), Some(y)) = (numberfields::instance(a), numberfields::instance(b)) {
             return self.instances(&x, &y);
+        }
+        if routes_modules::is_ours(a) && routes_modules::is_ours(b) {
+            let part = |o: &Obj| Parts::default().of(o).expect("it is ours");
+            return self.instances(&part(a), &part(b));
         }
         match (a, b) {
             (Obj::None, Obj::None) => true,

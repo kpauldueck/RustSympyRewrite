@@ -86,7 +86,7 @@ pub(super) fn as_el(o: &Obj) -> Option<OldEl> {
     }
 }
 
-fn order_obj(o: &Order) -> Obj {
+pub(super) fn order_obj(o: &Order) -> Obj {
     match o {
         Order::Product(_) => routes_sdm::instance_of(o),
         Order::Inverse(i) if matches!(**i, Order::Product(_) | Order::Inverse(_)) => {
@@ -94,6 +94,10 @@ fn order_obj(o: &Order) -> Obj {
         }
         o => Obj::Order(o.clone()),
     }
+}
+
+pub(super) fn is_ring(path: &str) -> bool {
+    [GLOBAL, LOCAL, FIELD].contains(&path)
 }
 
 /// The object of an old ring.
@@ -256,6 +260,7 @@ fn terms(k: &Dom, d: &[(Obj, Obj)]) -> Terms {
 #[derive(Default)]
 pub(super) struct Instances {
     extensions: HashMap<*const ExtField, Rc<Instance>>,
+    modules: routes_modules::Parts,
     /// All that were made: the writer tells objects apart by their
     /// addresses, which must not be used again.
     kept: Vec<Rc<Instance>>,
@@ -314,6 +319,7 @@ impl Instances {
                 true => unencodable(),
                 false => None,
             },
+            o if routes_modules::is_ours(o) => self.modules.of(o),
             o => self.matrix(domainmatrix::as_matrix(o)?),
         }
     }

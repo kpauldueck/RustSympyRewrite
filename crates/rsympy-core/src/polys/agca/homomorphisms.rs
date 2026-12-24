@@ -110,9 +110,15 @@ impl Homomorphism {
         Homomorphism::new(domain, codomain, &args(matrix), self.sub)
     }
 
-    /// Whether the kernel or the image is known already.
-    pub fn computed(&self) -> bool {
-        self.kernel.borrow().is_some() || self.image.borrow().is_some()
+    /// The kernel and the image, if they have been asked for.
+    pub fn known(&self) -> (Option<Mod>, Option<Mod>) {
+        (self.kernel.borrow().clone(), self.image.borrow().clone())
+    }
+
+    /// Sets what [`Homomorphism::known`] gives.
+    pub fn set_computed(&self, kernel: Option<Mod>, image: Option<Mod>) {
+        *self.kernel.borrow_mut() = kernel;
+        *self.image.borrow_mut() = image;
     }
 
     pub fn image(&self) -> Mod {

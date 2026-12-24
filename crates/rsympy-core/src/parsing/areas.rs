@@ -91,6 +91,7 @@ static AREAS: &[&Area] = &[
     &super::domainmatrix::AREA,
     &crate::arrayexpr::routes::AREA,
     &super::numberfields::AREA,
+    &super::routes_galois::AREA,
     &super::routes_sdm::AREA,
     &super::routes_polyoptions::AREA,
     &super::routes_resultants::AREA,
