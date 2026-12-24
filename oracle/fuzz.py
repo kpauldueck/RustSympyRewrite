@@ -427,10 +427,201 @@ class Problems:
             f"({n} + {self.num()})**{self.p('1/2', '-1', '3', '1/3', 'x')}", f"bernoulli({m})", f"fourier_series(x, (x, -{m}, {m})).truncate(2)",
             f"satisfiable({self.p('x & ~x', 'x & y', 'x | y')})", f"piecewise_fold(Piecewise((x, x < {n}), (y, True))*{e})")
 
+    # -- calculus, and the areas around it
+
+    def smooth(self):
+        """What a calculus exercise has: short, of elementary functions."""
+        c = self.p("2", "3", "1/2", "5", "a", "-1", "pi")
+        f = self.p("sin", "cos", "tan", "exp", "log", "sqrt", "atan", "asin", "sinh", "cosh")
+        inner = self.p("x", "x", "x", f"{c}*x", "x**2", f"x + {c}", "1/x", "sqrt(x)")
+        g = f"{f}({inner})"
+        n = self.p("2", "3", "-1", "1/2", "-2")
+        return self.p(
+            g, g, f"x**{n}*{g}", f"x*{g}", f"{g}/x", f"{g}**{self.p('2', '3', '-1')}",
+            f"{c}*{g} + x**{n}", f"{g}*{self.p('exp(x)', 'exp(-x)', 'sin(x)', 'cos(x)', 'log(x)')}",
+            f"1/({g} + {c})", f"sqrt({self.p('1 - x**2', 'x**2 + 1', 'x**2 - a**2', 'a**2 + x**2', '2*x - x**2', 'x**2 + x + 1')})",
+            f"x**{n}/sqrt({self.p('1 - x**2', 'x**2 + 4', 'x + 1', 'x**2 - 9')})", self.ratio(),
+            f"({self.poly('x', 2)})*{g}", f"exp({self.p('-x**2', '-a*x**2', 'I*x', '-Abs(x)', 'x**2')})",
+            f"1/(x**2 {self.p('+', '-')} {self.p('1', '4', 'a**2', '2')})", f"Abs({self.poly('x', 1)})",
+            f"{self.p('sin', 'cos', 'tan', 'sec')}(x)**{self.p('2', '3', '4', '-2')}*{self.p('sin', 'cos', 'tan')}(x)**{self.p('1', '2', '3')}")
+
+    def bound(self):
+        return self.p("0", "0", "1", "2", "-1", "oo", "-oo", "pi", "pi/2", "a", "1/2", "E", "pi/4")
+
+    def integral(self):
+        e = self.smooth()
+        two = f"{self.p('x*y', 'x + y', 'x**2*y', 'exp(x + y)', 'sin(x)*y', '1', 'x/y')}"
+        return self.p(
+            f"integrate({e}, x)", f"integrate({e}, x)", f"integrate({e}, x)",
+            f"integrate({e}, (x, {self.bound()}, {self.bound()}))",
+            f"integrate({e}, (x, {self.bound()}, {self.bound()}))",
+            f"integrate({two}, (x, 0, {self.p('1', 'y', '2')}), (y, {self.p('0', '1')}, {self.p('1', '2', 'a')}))",
+            f"Integral({e}, (x, {self.p('0', '1', '1/2')}, {self.p('2', '3')})).evalf()",
+            f"Integral({e}, (x, 1, 3)).as_sum({self.p('2', '3', '4', 'n')}, {self.p('left', 'right', 'midpoint', 'trapezoid')!r})",
+            f"integrate({self.rel()}, x)", f"Integral({e}, x).transform(x, {self.p('2*x', 'x + 1', 'x**2')})",
+            f"integrate(Piecewise(({e}, x < 1), ({self.poly('x', 2)}, True)), (x, 0, 2))",
+            f"integrate({e}, x, {self.p('manual=True', 'manual=True', 'heurisch=True', 'risch=False')})",
+            f"line_integrate({self.p('x + y', 'x*y', 'x**2')}, Curve([{self.p('t', 'cos(t)', 't**2')}, {self.p('t', 'sin(t)')}], (t, 0, {self.p('1', 'pi', '2')})), [x, y])")
+
+    def limit(self):
+        e, g = self.smooth(), self.smooth()
+        at = self.p("0", "0", "0", "oo", "oo", "-oo", "1", "a", "pi/2", "-1", "2")
+        way = self.p("", "", "", ", '-'", ", '+'", ", '+-'")
+        e = self.p(e, f"({e})/({g})", f"({e})*({g})", f"({e}) - ({g})", f"(1 + {self.p('1', 'a', '-2')}/x)**({self.p('x', '2*x', 'x**2')})",
+                   self.ratio(), f"({self.p('sin(x) - x', '1 - cos(x)', 'exp(x) - 1', 'tan(x) - sin(x)', 'log(1 + x)')})/x**{self.p('1', '2', '3')}",
+                   f"x**{self.p('x', '(1/x)', 'sin(x)')}", f"sqrt(x**2 + {self.p('x', '1', '3*x')}) - x", self.e(2))
+        return self.p(f"limit({e}, x, {at}{way})", f"limit({e}, x, {at}{way})", f"limit({e}, x, {at}{way})",
+                      f"Limit({e}, x, {at}{way}).doit()", f"limit_seq({self.ratio('n')}, n)",
+                      f"continuous_domain({e}, x, S.Reals)", f"singularities({e}, x)",
+                      f"is_increasing({self.poly('x', 3)}, Interval(0, 2))", f"periodicity({e}, x)",
+                      f"function_range({self.p(self.poly('x', 2), 'sin(x)', 'exp(-x)', '1/x')}, x, {self.p('S.Reals', 'Interval(1, 3)')})",
+                      f"stationary_points({self.poly('x', 3)}, x, S.Reals)", f"maximum({self.poly('x', 2)}, x, Interval(-1, 2))",
+                      f"minimum({self.poly('x', 2)}, x, Interval(-1, 2))", f"is_convex({self.poly('x', 3)}, x)",
+                      f"finite_diff_weights({self.p(1, 2)}, [{self.many(self.num, 2, 4)}], 0)")
+
+    def series(self):
+        e = self.p(self.smooth(), self.smooth(), f"({self.smooth()})*({self.smooth()})", self.ratio(), self.e(2))
+        n = self.p(3, 4, 5, 6)
+        return self.p(
+            f"series({e}, x, 0, {n})", f"series({e}, x, 0, {n})", f"series({e}, x, {self.p('1', 'oo', 'a', 'pi')}, {n})",
+            f"({e}).series(x, n={n}).removeO()", f"({e}).nseries(x, 0, {n})", f"({e}).as_leading_term(x)",
+            f"({e}).leadterm(x)", f"residue({e}, x, {self.p('0', '0', '1', 'I', '-1')})", f"({e}).lseries(x)",
+            f"fps({e}, x)", f"fps({e}, x).truncate({n})", f"fourier_series({e}, (x, -pi, pi)).truncate({self.p(1, 2, 3)})",
+            f"({e}).aseries(x, {n})", f"O({e}, x)", f"O({e}, (x, oo))",
+            f"sequence({self.poly('k', 2)}, (k, 0, 5)).coeff(2)", f"SeqPer((1, 2, {self.num()}), (n, 0, 10))[:4]")
+
+    def sums(self):
+        t = self.p("k", "k**2", "1/k", "1/k**2", "2**k", "x**k", "x**k/factorial(k)", "(-1)**k/k", "k*2**k", "binomial(n, k)",
+                   "1/(k*(k + 1))", "a**k", "1/(k**2 + 1)", "sin(k)", "k*x**k", "(-1)**k", "1/2**k", "k**3 - k", "1/factorial(k)",
+                   "log(k)", "cos(k*x)", "binomial(n, k)*x**k", "k/(k + 1)", "exp(-k)", "1/(2*k + 1)**2", self.ratio("k"))
+        lo, hi = self.p("0", "1", "1", "2", "a"), self.p("n", "n", "oo", "oo", "10", "n - 1", "2*n")
+        return self.p(
+            f"summation({t}, (k, {lo}, {hi}))", f"summation({t}, (k, {lo}, {hi}))", f"Sum({t}, (k, {lo}, {hi})).doit()",
+            f"product({t}, (k, 1, {hi}))", f"Sum({t}, (k, 1, oo)).is_convergent()", f"Sum({t}, (k, 1, oo)).is_absolutely_convergent()",
+            f"Sum({t}, (k, 1, oo)).evalf()", f"Sum({t}, (k, 1, n)).{self.p('change_index(k, k + 1)', 'euler_maclaurin(2, 2)', 'reverse_order(k)', 'expand()', 'simplify()', 'diff(x)')}",
+            f"Product({t}, (k, 1, 5)).doit()", f"gosper_sum({t}, (k, 0, n))", f"Sum({t}, (k, 1, 4), (n, 1, 3)).doit()",
+            f"rsolve({{y(n): 0, y(0): 1}}, y(n))".replace("y(n): 0, y(0): 1", "").replace("{}", f"f(n + 2) - {self.num()}*f(n + 1) - {self.num()}*f(n)").replace("y(n)", "f(n)"),
+            f"combsimp({self.p('binomial(n, k)*k', 'factorial(n)/factorial(n - 2)', 'binomial(n + 1, k + 1)/binomial(n, k)')})",
+            f"gammasimp(gamma(x + {self.p('1', '2')})/gamma(x))", f"hyperexpand(hyper(({self.many(self.num, 1, 2)},), ({self.p('1', '2', '1/2')},), x))")
+
+    def ode(self):
+        y, r = "f(x)", self.p("0", "x", "sin(x)", "exp(x)", "1", "x**2", "exp(-x)", "cos(2*x)")
+        a, b, c = self.num(), self.num(), self.p("1", "1", "x", "2", "x**2")
+        first = self.p(
+            f"{y}.diff(x) + {a}*{y} - {r}", f"x*{y}.diff(x) + {a}*{y} - {r}", f"{y}.diff(x) - x*{y}**{self.p('2', '-1', '3')}",
+            f"{y}.diff(x) - ({y}/x + {self.p('1', '(f(x)/x)**2', 'x')})", f"{y}.diff(x) - {self.p('exp(f(x))', 'f(x)*(1 - f(x))', 'sin(x)*f(x)', 'cos(f(x))', 'x/f(x)')}",
+            f"(2*x*{y} + 1) + (x**2 + 2*{y})*{y}.diff(x)", f"{y}.diff(x)**2 - {self.p('1', 'x', 'f(x)')}",
+            f"{y}.diff(x) + {self.p('1/x', 'x', 'tan(x)')}*{y} - {r}")
+        second = self.p(
+            f"{c}*{y}.diff(x, 2) + {a}*{y}.diff(x) + {b}*{y} - {r}", f"{y}.diff(x, 2) + {a}*{y} - {r}",
+            f"x**2*{y}.diff(x, 2) + {a}*x*{y}.diff(x) + {b}*{y} - {self.p('0', 'x', 'log(x)')}",
+            f"{y}.diff(x, 3) - {a}*{y}", f"{y}.diff(x, 2) - {self.p('x', 'x**2')}*{y}")
+        ics = self.p("", "", ", ics={f(0): 1}", ", ics={f(0): 1, f(x).diff(x).subs(x, 0): 0}", ", ics={f(1): 2}")
+        return self.p(
+            f"dsolve({first}, {y}{ics})", f"dsolve({first}, {y})", f"dsolve({second}, {y}{ics})", f"dsolve({second}, {y})",
+            f"classify_ode({self.p(first, second)}, {y})", f"checkodesol({first}, dsolve({first}, {y}))",
+            f"dsolve([f(x).diff(x) - {a}*f(x) - {b}*g(x), g(x).diff(x) - {self.num()}*f(x)], [f(x), g(x)])",
+            f"dsolve(Eq({y}.diff(x), {self.p('x*y', 'f(x) + x', 'f(x)**2 + 1', 'x**2*f(x)')}))",
+            f"ode_order({second}, {y})", f"pdsolve(f(x, y).diff(x) + {a}*f(x, y).diff(y) - {self.p('0', 'f(x, y)', 'x')})")
+
+    def trig(self):
+        t = self.p("sin(x)", "cos(x)", "tan(x)", "sin(2*x)", "cos(2*x)", "sin(x)**2", "cos(x)**2", "cot(x)", "sec(x)", "sinh(x)", "cosh(x)")
+        u = self.p("sin(x)", "cos(x)", "cos(x)**2", "sin(y)", "cos(y)", "sin(3*x)", "tan(x)**2", "1", "cos(x)**4", "exp(I*x)", "cosh(x)**2")
+        e = self.p(f"{t} {self.p('+', '-')} {u}", f"{t}*{u}", f"{t}/({u})", f"({t} + {u})**2", f"({t}*{u} + {self.p('1', 'cos(x)', 'sin(x)**2')})/{self.p('cos(x)', 'sin(x)', '2')}")
+        v = self.p("0", "1/2", "1", "sqrt(2)/2", "-1", "-1/2", "sqrt(3)/2")
+        q = f"{self.p('sin', 'cos', 'tan', 'sec', 'cot', 'csc')}({self.p('pi/3', 'pi/4', '5*pi/6', 'pi/12', '7*pi/6', 'pi/5', '-pi/8', '11*pi/12', '100*pi/3', 'pi/24')})"
+        i = f"{self.p('asin', 'acos', 'atan', 'acot', 'asec', 'acsc')}({self.p('1/2', '1', 'sqrt(3)', '-1/2', 'sqrt(2)/2', '2', '0', 'x', 'sin(x)', '(sqrt(5) - 1)/4')})"
+        return self.p(
+            f"trigsimp({e})", f"trigsimp({e})", f"simplify({e})", f"simplify({e})", f"expand_trig({e})", f"fu({e})",
+            f"solve({e} - {v}, x)", f"solveset({e} - {v}, x, {self.p('S.Reals', 'Interval(0, 2*pi)', 'S.Complexes')})", f"solve({t} - {v}, x)",
+            f"solveset({t} - {v}, x, {self.p('S.Reals', 'Interval(0, 2*pi)')})", q, i, f"{q}.rewrite(sqrt)", f"({e}).rewrite({self.p('exp', 'tan', 'sin', 'cos')})",
+            f"trigsimp({e}, method={self.p('groebner', 'combined', 'fu', 'old')!r})", f"({e}).subs(x, {self.p('pi/6', 'pi/4', 'pi/2', 'pi', '2*pi/3')})",
+            f"exptrigsimp({self.p('exp(I*x) + exp(-I*x)', 'exp(x) - exp(-x)', '(exp(x) - exp(-x))/(exp(x) + exp(-x))')})", f"{self.p('sin', 'cos', 'tan')}({i})")
+
+    def stats(self):
+        a, b = self.p("0", "1", "2", "-1", "a"), self.p("1", "2", "3", "1/2")
+        x = self.p(f"Normal('X', {a}, {b})", f"Uniform('X', 0, {b})", f"Exponential('X', {b})", "Die('X', 6)", f"Binomial('X', {self.p(3, 5)}, 1/{self.p(2, 3)})",
+                   f"Poisson('X', {b})", f"Geometric('X', 1/{self.p(2, 3)})", "Bernoulli('X', 1/3)", f"Gamma('X', {b}, {b})", f"Beta('X', {b}, 2)", "ChiSquared('X', 3)",
+                   "FiniteRV('X', {1: 1/2, 2: 1/3, 5: 1/6})", f"Triangular('X', 0, {b}, {b})", f"DiscreteUniform('X', [1, 2, 5])", "Hypergeometric('X', 10, 4, 3)")
+        need = {"Normal": "crv_types", "Uniform": "crv_types", "Exponential": "crv_types", "Die": "frv_types", "Binomial": "frv_types", "Poisson": "drv_types",
+                "Geometric": "drv_types", "Bernoulli": "frv_types", "Gamma": "crv_types", "Beta": "crv_types", "ChiSquared": "crv_types", "FiniteRV": "frv_types",
+                "Triangular": "crv_types", "DiscreteUniform": "frv_types", "Hypergeometric": "frv_types"}
+        name = x.partition("(")[0]
+        f = self.p("P", "P", "E", "E", "variance", "std", "density", "cdf", "skewness", "kurtosis", "median", "moment", "characteristic_function", "entropy")
+        arg = {"P": f"{x} {self.p('>', '<', '>=', '<=')} {self.p('1', '2', '0', '3')}", "E": self.p(x, f"{x}**2", f"2*{x} + 1"),
+               "moment": f"{x}, {self.p(1, 2, 3)}", "variance": self.p(x, f"3*{x} + 1")}.get(f, x)
+        if f == "P" and self.chance(.3):
+            arg = f"{x} > 1, {x} {self.p('<', '>')} {self.p('3', '2')}"
+        home = "rv" if f in ("density", "cdf", "characteristic_function") else "rv_interface"
+        after = self.p("", "(x)", "(1)") if f in ("density", "cdf", "characteristic_function") else ""
+        target = "sympy.stats.rv.probability" if f == "P" else "sympy.stats.rv.expectation" if f == "E" else f"sympy.stats.{home}.{f}"
+        made = {"rv_interface": "function"}.get(home, "function")
+        return (f"function sympy.stats.{need[name]}.{name} as {name}\n{made} {target} as {'Pr' if f == 'P' else 'Ex' if f == 'E' else f}\n"
+                f"{'Pr' if f == 'P' else 'Ex' if f == 'E' else f}({arg}){after}")
+
+    def shapes(self):
+        def n():
+            return self.p("0", "1", "2", "3", "-1", "4", "1/2", "-2", "5", "x" if self.chance(.2) else "6")
+
+        def pt():
+            return f"Point({n()}, {n()})"
+
+        def shape():
+            return self.p(f"Line({pt()}, {pt()})", f"Segment({pt()}, {pt()})", f"Ray({pt()}, {pt()})", f"Circle({pt()}, {self.p(1, 2, 3)})",
+                          f"Triangle({pt()}, {pt()}, {pt()})", f"Polygon({pt()}, {pt()}, {pt()}, {pt()})", f"Ellipse({pt()}, {self.p(1, 3)}, {self.p(2, 5)})",
+                          f"RegularPolygon({pt()}, {self.p(1, 2)}, {self.p(3, 4, 6)})", pt(), f"Line({pt()}, slope={n()})", f"Circle({pt()}, {pt()}, {pt()})")
+        s, t = shape(), shape()
+        one = self.p("area", "perimeter", "centroid", "center", "slope", "length", "midpoint", "equation()", "circumcircle", "incircle", "angles", "sides",
+                     "vertices", "bounds", "is_convex()", "perpendicular_bisector()", "coefficients", "foci", "eccentricity", "orthocenter", "circumference",
+                     "is_right()", "medians", "altitudes", "arbitrary_point()", "ambient_dimension", "reflect(Line((0, 0), (1, 1)))", "rotate(pi/2)", "translate(1, 2)",
+                     "scale(2)", "tangent_lines(Point(5, 5))", "is_equilateral()", "is_isosceles()", "inradius", "circumradius", "bisectors()", "random_point(seed=1)")
+        return self.p(f"{s}.{one}", f"{s}.{one}", f"{s}.{one}", f"{s}.intersection({t})", f"intersection({s}, {t})", f"{s}.distance({pt()})", s,
+                      f"{s}.encloses({t})", f"{s}.contains({pt()})", f"{s}.is_similar({t})", f"{s} == {t}", f"convex_hull({pt()}, {pt()}, {pt()}, {pt()})",
+                      f"Line({pt()}, {pt()}).{self.p('angle_between', 'is_parallel', 'is_perpendicular', 'smallest_angle_between')}(Line({pt()}, {pt()}))",
+                      f"Point.is_collinear({pt()}, {pt()}, {pt()})", f"Line({pt()}, {pt()}).{self.p('parallel_line', 'perpendicular_line', 'projection', 'perpendicular_segment')}({pt()})",
+                      f"Plane(Point3D({n()}, {n()}, 1), Point3D(1, 0, {n()}), Point3D(0, {n()}, 0)).{self.p('equation()', 'normal_vector', 'distance(Point3D(1, 1, 1))', 'projection(Point3D(2, 3, 4))')}")
+
+    def sets(self):
+        def one(d=1):
+            if d and self.chance(.5):
+                return self.p(f"Union({one(0)}, {one(0)})", f"Intersection({one(0)}, {one(0)})", f"Complement({one(0)}, {one(0)})",
+                              f"SymmetricDifference({one(0)}, {one(0)})", f"({one(0)} + {one(0)})", f"({one(0)} - {one(0)})")
+            return self.p(f"Interval({self.num()}, {self.num()}, {self.p('True', 'False')}, {self.p('True', 'False')})", f"Interval(-oo, {self.num()})", f"Interval({self.num()}, oo)",
+                          f"FiniteSet({self.many(self.num, 0, 4)})", "S.Reals", "S.Integers", "S.Naturals", "S.Rationals", "S.EmptySet", f"Range({self.p('0', '-3', '1')}, {self.p('10', '7', 'oo')}, {self.p(1, 2, 3)})",
+                          f"imageset(Lambda(x, {self.p('2*x', 'x**2', 'x + 1', '3*x - 1', 'sin(x)')}), {self.p('S.Integers', 'Interval(-1, 2)', 'S.Reals', 'FiniteSet(1, 2, 3)')})",
+                          "FiniteSet(x, 1, y)", f"ConditionSet(x, x**2 {self.p('<', '>')} 2, S.Reals)", "ProductSet(Interval(0, 1), FiniteSet(1, 2))", "PowerSet(FiniteSet(1, 2))")
+        s = one()
+        return self.p(s, s, f"{s}.{self.p('measure', 'boundary', 'closure', 'interior', 'inf', 'sup', 'is_open', 'is_closed', 'complement(S.Reals)', 'is_empty', 'is_finite_set', 'as_relational(x)', 'powerset()', 'is_iterable')}",
+                      f"{s}.contains({self.num()})", f"{s}.is_subset({one()})", f"{s}.is_disjoint({one()})", f"{s}.intersect({one()})", f"{s}.union({one()})", f"{s} == {one()}",
+                      f"imageset(x, {self.poly('x', 2)}, {s})", f"Contains(x, {s})", f"list({s})[:3]" if "FiniteSet" in s else s, f"({self.rel()}).as_set()",
+                      f"And({self.rel()}, {self.rel()}).as_set()", f"simplify({self.p('And', 'Or')}({self.rel()}, x {self.p('<', '>=')} {self.num()}))")
+
+    def transforms(self):
+        e = self.p("exp(-a*t)", "sin(a*t)", "t**2", "t*exp(-t)", "cos(t)", "Heaviside(t - 1)", "1", "t**n", "exp(-t)*sin(2*t)", "DiracDelta(t)", "exp(-t**2)", "sinh(t)", "t*cos(t)",
+                   "Heaviside(t)", "sqrt(t)", "exp(t)*t**3", "f(t).diff(t)", "f(t)", "t*Heaviside(t - 2)")
+        g = self.p("1/s", "1/s**2", "1/(s + 1)", "s/(s**2 + 4)", "1/(s**2 + 1)", "exp(-s)/s", "1/((s + 1)*(s + 2))", "(s + 1)/(s**2 + 2*s + 5)", "1/s**3", "1/(s*(s - a))", "1/sqrt(s)", "s/(s + 1)", "1/(s**2 - 1)**2")
+        no = self.p("", ", noconds=True", ", noconds=True")
+        h = self.p("exp(-x**2)", "exp(-Abs(x))", "Heaviside(x)*exp(-x)", "1/(x**2 + 1)", "DiracDelta(x)", "exp(-a*x**2)", "x*exp(-x**2)", "1", "sin(x)")
+        return self.p(f"laplace_transform({e}, t, s{no})", f"laplace_transform({e}, t, s{no})", f"inverse_laplace_transform({g}, s, t)", f"inverse_laplace_transform({g}, s, t)",
+                      f"fourier_transform({h}, x, k)", f"inverse_fourier_transform({h}, x, k)", f"{self.p('sine', 'cosine')}_transform({h}, x, k)", f"mellin_transform({h}, x, s)",
+                      f"hankel_transform({self.p('exp(-r)', '1/r')}, r, k, 0)".replace("r", "x"))
+
+    def assume(self):
+        c = self.p("Q.positive(x)", "Q.real(x)", "Q.integer(x)", "Q.negative(x)", "Q.even(x)", "Q.odd(x)", "Q.positive(x) & Q.real(y)", "Q.imaginary(x)", "Q.nonzero(x)", "Q.rational(x)", "Q.prime(x)", "~Q.zero(x)")
+        e = self.p("x", "x**2", "-x", "x + 1", "2*x", "x*y", "Abs(x)", "sqrt(x)", "exp(x)", "x + y", "1/x", "I*x", "log(x)", "(-1)**x", self.e(2))
+        return self.p(f"ask(Q.{self.p('positive', 'real', 'integer', 'negative', 'even', 'odd', 'complex', 'nonzero', 'rational', 'zero', 'finite', 'irrational', 'imaginary', 'prime')}({e}), {c})",
+                      f"refine({self.p('sqrt(x**2)', 'Abs(x)', '(-1)**x', 'sign(x)', 'atan2(y, x)', 'exp(I*pi*x)', 're(x)', 'floor(x)', e)}, {c})",
+                      f"simplify(Piecewise(({e}, x > 0), ({self.e(1)}, x < {self.num()}), (0, True)))", f"powsimp({self.p('x**a*x**b', 'x**a*y**a', 'sqrt(x)*sqrt(y)', '(x**a)**b', 'exp(x)*exp(y)', '2**x*4**x')}{self.p('', ', force=True')})",
+                      f"powdenest({self.p('(x**a)**b', 'sqrt(x**2)', '(x**2)**(1/2)', '(exp(x))**y')}{self.p('', ', force=True')})", f"logcombine({self.p('log(x) + log(y)', '2*log(x)', 'log(x) - log(y)', 'a*log(x)')}{self.p('', ', force=True')})",
+                      f"simplify({self.e(3)})", f"simplify(({self.poly('x', 2)})/({self.poly('x', 2)}))", f"nsimplify({self.e(1)}, [pi, sqrt(2)])", f"besselsimp(besselj({self.p('1/2', '3/2', '0')}, x))",
+                      f"cse([{self.e(2)}, {self.e(2)}])", f"rad({self.num()})", f"deg({self.num()})", f"N({self.e(2)}, 25)")
+
 
 KINDS = {
     "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "collect": 2,
     "subs": 3, "solve": 4, "matrix": 4, "simple": 1,
+    "integral": 4, "limit": 4, "series": 3, "sums": 3, "ode": 3, "trig": 4, "stats": 3, "shapes": 3,
+    "sets": 3, "transforms": 2, "assume": 3,
 }
 FACTS = ("positive", "real", "integer", "negative", "nonzero", "nonnegative", "imaginary")
 

@@ -594,7 +594,7 @@ fn interface(name: &str, mut args: Args) -> Result<Obj, Args> {
             let (x, c) = (sympified(x), condition(c));
             moment_answer(ri::variance(&x, c.as_ref(), &kw), &x, c.as_ref(), &kw)
         }
-        "standard_deviation" => one(ri::std, "X", args),
+        "standard_deviation" | "std" => one(ri::std, "X", args),
         "entropy" => one(ri::entropy, "expr", args),
         "skewness" => one(ri::skewness, "X", args),
         "kurtosis" => one(ri::kurtosis, "X", args),
