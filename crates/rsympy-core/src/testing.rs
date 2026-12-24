@@ -43,6 +43,7 @@ use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
+pub(crate) use polys::anp_text;
 pub use polys::{
     domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
 };
@@ -1077,6 +1078,11 @@ impl Parser<'_> {
                     instance::set_decoded(n, made.clone());
                     made
                 }
+                Obj::Inst(i) if crate::parsing::numberfields::is_class(i.path()) => {
+                    let made = crate::parsing::numberfields::from_instance(&i);
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
                 o => o,
             },
         };
@@ -1108,7 +1114,8 @@ impl Parser<'_> {
                     Some(row) => ObjClass::Known(row),
                     None if crate::parsing::objects::known(&path)
                         || crate::parsing::domainmatrix::is_class(&path)
-                        || path == array::PATH =>
+                        || path == array::PATH
+                        || crate::parsing::numberfields::is_class(&path) =>
                     {
                         ObjClass::of_path(&path)
                     }

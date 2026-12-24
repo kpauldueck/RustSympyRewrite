@@ -1,5 +1,12 @@
 //! `sympy.polys.numberfields`: minimal polynomials (`minpoly.py`) and
-//! subfields (`subfield.py`) of algebraic numbers.
+//! subfields (`subfield.py`) of algebraic numbers. Its modules have the ring of
+//! integers of a number field (`basis.py`), prime ideals (`primes.py`) and what
+//! both are made of.
+
+pub mod basis;
+pub mod modules;
+pub mod primes;
+pub mod utilities;
 
 use rsympy_num::{Int, Rational};
 use rsympy_poly::densearith::dup_rem;

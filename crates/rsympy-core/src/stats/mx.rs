@@ -11,8 +11,7 @@ use crate::expr::Expr;
 use crate::functions;
 use crate::generated::ClassId as C;
 use crate::matrices::expressions as mex;
-use crate::matrices::reductions::{ISZERO, SIMPLIFY};
-use crate::matrices::{self, Mat, MatClass, determinant};
+use crate::matrices::{self, Mat, MatClass};
 use crate::numbers::s;
 use crate::parsing::eval::sympify_expr;
 use crate::parsing::pyobj::Obj;
@@ -289,98 +288,12 @@ pub(crate) fn eigenvals(a: &Expr) -> Vec<Expr> {
     dispatch::iterate(&v).iter().map(sympify_expr).collect()
 }
 
-/// `M` or `M + M.H`, hermitian; `None` if it is not square.
-fn hermitian(a: &Expr) -> Option<Mat> {
-    let m = mat(a);
-    if m.is_hermitian() == Some(true) {
-        return Some(m.clone());
-    }
-    m.is_square().then(|| m.add(&m.adjoint()))
-}
-
-/// `_is_positive_definite(a)` (`sympy/matrices/eigen.py`).
+/// `a.is_positive_definite`.
 pub(crate) fn is_positive_definite(a: &Expr) -> Option<bool> {
-    let Some(m) = hermitian(a) else {
-        return Some(false);
-    };
-    if let Some(v) = m.fuzzy_positive_definite() {
-        return Some(v);
-    }
-    // _is_positive_definite_GE
-    let mut m = m.as_mutable();
-    let n = m.rows();
-    for i in 0..n {
-        let pivot = m.get(i, i);
-        let positive = pivot.is_positive();
-        if positive != Some(true) {
-            return positive;
-        }
-        if i + 1 == n {
-            break;
-        }
-        for j in i + 1..n {
-            let a = m.block(j..j + 1, i + 1..n).scalar_rmul(&pivot);
-            let b = m.block(i..i + 1, i + 1..n).scalar_rmul(&m.get(j, i));
-            m.copyin(j, i + 1, &a.sub(&b));
-        }
-    }
-    Some(true)
+    mat(a).is_positive_definite()
 }
 
-/// `_is_positive_semidefinite(a)`.
+/// `a.is_positive_semidefinite`.
 pub(crate) fn is_positive_semidefinite(a: &Expr) -> Option<bool> {
-    let Some(m) = hermitian(a) else {
-        return Some(false);
-    };
-    // _fuzzy_positive_semidefinite
-    let n = m.rows();
-    let nonnegative = crate::assume::fuzzy_and((0..n).map(|i| m.get(i, i).is_nonnegative()));
-    if nonnegative == Some(false) {
-        return Some(false);
-    }
-    if nonnegative == Some(true) && m.is_diagonally_dominant(false) == Some(true) {
-        return Some(true);
-    }
-    // _is_positive_semidefinite_cholesky: with complete pivoting
-    let mut m = m.as_mutable();
-    for k in 0..n {
-        let diagonal: Vec<Expr> = (k..n).map(|i| m.get(i, i)).collect();
-        let pivot = determinant::find_reasonable_pivot(&diagonal, ISZERO, SIMPLIFY);
-        if pivot.assumed_nonzero {
-            return None;
-        }
-        let Some((offset, value)) = pivot.at else {
-            for i in k + 1..n {
-                for j in k..n {
-                    match m.get(i, j).is_zero() {
-                        None => return None,
-                        Some(false) => return Some(false),
-                        Some(true) => {}
-                    }
-                }
-            }
-            return Some(true);
-        };
-        let first = m.get(k, k);
-        if first.is_negative() == Some(true) || value.is_negative() == Some(true) {
-            return Some(false);
-        }
-        if first.is_nonnegative() != Some(true) || value.is_nonnegative() != Some(true) {
-            return None;
-        }
-        if offset > 0 {
-            m.col_swap(k, k + offset);
-            m.row_swap(k, k + offset);
-        }
-        let root = super::stochastic::sqrt(&m.get(k, k));
-        m.set(k, k, root.clone());
-        if k + 1 < n {
-            let row = m.block(k..k + 1, k + 1..n).scalar_div(&root);
-            m.copyin(k, k + 1, &row);
-            let rest = m.block(k + 1..n, k + 1..n);
-            let rest = rest.sub(&row.adjoint().matmul(&row));
-            m.copyin(k + 1, k + 1, &rest);
-        }
-    }
-    m.get(n - 1, n - 1).is_nonnegative()
+    mat(a).is_positive_semidefinite()
 }

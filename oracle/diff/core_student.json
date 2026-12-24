@@ -31331,6 +31331,83 @@
      }
     ]
    }
+  },
+  {
+   "op": "found",
+   "args": [
+    {
+     "str": "limit((3*x/2)**a + (a + x)*x, x, 0, dir='+-')"
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "found",
+   "args": [
+    {
+     "str": "limit((Ei(x) + sin(x))*digamma(E*x), x, -oo)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "found",
+   "args": [
+    {
+     "str": "limit(Ei(2*a*csc(x)), x, -oo, dir='+-')"
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "found",
+   "args": [
+    {
+     "str": "limit(besselj(1, sec(x)), x, oo)"
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "found",
+   "args": [
+    {
+     "str": "limit(1/(sqrt(csc(x))*erf(x**x)), x, 0)"
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "found",
+   "args": [
+    {
+     "str": "limit(atan(1/(x*sin(x))), x, oo)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "found",
+   "args": [
+    {
+     "str": "limit(2*Symbol('x', negative=True)*(Symbol('x', negative=True) + 1)/besselj(1, Symbol('x', negative=True)), Symbol('x', negative=True), Symbol('a', integer=True), dir='+-')"
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
   }
  ]
 }

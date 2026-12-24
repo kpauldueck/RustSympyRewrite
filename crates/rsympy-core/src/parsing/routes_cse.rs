@@ -3,10 +3,12 @@
 use std::rc::Rc;
 
 use crate::cse::{self, CseOptions, Optimization, Order, Replacement, Transformation};
+use crate::cse_diff::{self, ReducedJacobian};
 use crate::epathtools::{EPath, PathValue, ordered_args};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::matrices::{Mat, MatClass};
 use crate::nc_simplify::nc_simplify;
 use crate::nsimplify::{
     NsimplifyOptions, RationalConversion, Tolerance, nsimplify, real_to_rational,
@@ -15,6 +17,7 @@ use crate::random::{Region, random_value};
 
 use super::dispatch;
 use super::eval::{self, Args, sympify, sympify_expr, type_error, type_name};
+use super::matobj;
 use super::pyobj::Obj;
 use super::routes::{basic, expr, exprs, flag, given, pair, small, string, sympified};
 
@@ -55,6 +58,38 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             } else {
                 cse::postprocess_for_cse(&e, &optimizations)
             })
+        }
+        "sympy.simplify._cse_diff._remove_cse_from_derivative" => {
+            let [r, e] = args.bind(["replacements", "reduced_expressions"], 2);
+            let reduced: Vec<Mat> = dispatch::iterate(&e.expect("required"))
+                .iter()
+                .map(|m| {
+                    matobj::matrix(m)
+                        .unwrap_or_else(|| not_ported("_remove_cse_from_derivative of no matrix"))
+                })
+                .collect();
+            let r = replacements(&r.expect("required"));
+            let (r, e) = cse_diff::remove_cse_from_derivative(&r, &reduced);
+            let e = e.into_iter().map(matobj::wrap).collect();
+            Obj::tuple(vec![pairs(r), Obj::list(e)])
+        }
+        "sympy.simplify._cse_diff._forward_jacobian_cse" => {
+            let [r, e, wrt] = args.bind(["replacements", "reduced_expr", "wrt"], 3);
+            let e = dispatch::iterate(&e.expect("required"));
+            let e = vector(e.first());
+            let wrt = variables(&wrt.expect("required"));
+            let r = replacements(&r.expect("required"));
+            reduced_jacobian(cse_diff::forward_jacobian_cse(&r, &e, &wrt))
+        }
+        "sympy.simplify._cse_diff._forward_jacobian_norm_in_cse_out" => {
+            let [e, wrt] = args.bind(["expr", "wrt"], 2);
+            let (e, wrt) = (vector(e.as_ref()), variables(&wrt.expect("required")));
+            reduced_jacobian(cse_diff::forward_jacobian_norm_in_cse_out(&e, &wrt))
+        }
+        "sympy.simplify._cse_diff._forward_jacobian" => {
+            let [e, wrt] = args.bind(["expr", "wrt"], 2);
+            let (e, wrt) = (vector(e.as_ref()), variables(&wrt.expect("required")));
+            matobj::wrap(cse_diff::forward_jacobian(&e, &wrt))
         }
         "sympy.utilities.iterables.numbered_symbols" => numbered_symbols(args),
         "sympy.simplify.simplify.nsimplify" => call_nsimplify(args),
@@ -121,6 +156,38 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// The matrix to differentiate.
+fn vector(o: Option<&Obj>) -> Mat {
+    o.and_then(matobj::matrix)
+        .unwrap_or_else(|| type_error("``expr`` must be of matrix type"))
+}
+
+/// `wrt`: a matrix, or `Matrix(wrt)` of an iterable of variables.
+fn variables(o: &Obj) -> Mat {
+    if let Some(m) = matobj::matrix(o) {
+        return m;
+    }
+    if !matches!(o, Obj::List(_) | Obj::Tuple(_) | Obj::Set(_)) {
+        type_error("``wrt`` must be an iterable of variables");
+    }
+    let m = matobj::new(MatClass::Dense, Args::new(vec![o.clone()], vec![]));
+    matobj::matrix(&m).expect("a matrix")
+}
+
+fn pairs(r: Vec<Replacement>) -> Obj {
+    Obj::list(r.into_iter().map(|(k, v)| pair(k, v)).collect())
+}
+
+/// `replacements, [jacobian], precomputed_fs`.
+fn reduced_jacobian(r: ReducedJacobian) -> Obj {
+    let fs = r.precomputed_fs.into_iter();
+    Obj::tuple(vec![
+        pairs(r.replacements),
+        Obj::list(vec![matobj::wrap(r.jacobian)]),
+        Obj::list(fs.map(|s| super::eval::new_set(exprs(s))).collect()),
+    ])
 }
 
 fn bad_conversion() -> ! {
@@ -284,7 +351,7 @@ fn call_cse(mut args: Args) -> Obj {
             },
             ignore: ignore.as_ref().map_or_else(Vec::new, expressions),
         };
-        let (r, e) = cse_list(e, options);
+        let (r, e) = cse_list(e, options, matches!(&optimizations, Some(Obj::Str(_))));
         match given(postprocess.clone()) {
             None => Obj::tuple(vec![r, e]),
             Some(f) => dispatch::call(&f, vec![r, e], vec![]),
@@ -299,7 +366,7 @@ fn call_cse(mut args: Args) -> Obj {
 
 /// `cse(exprs, ...)` before `postprocess`, for a Python object: the members
 /// of a list that are no SymPy objects stay as they are.
-fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
+fn cse_list(e: &Obj, options: CseOptions, basic_optimizations: bool) -> (Obj, Obj) {
     let items = match e {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) => vec![sympify(e)],
         Obj::Expr(_) | Obj::Matrix(_) => vec![e.clone()],
@@ -316,7 +383,12 @@ fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
             o => o.as_expr().cloned(),
         })
         .collect();
+    let is_number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Str(_));
     if own.len() < items.len() && !options.optimizations.is_empty() {
+        if basic_optimizations && items.iter().any(is_number) {
+            // (the first thing that sub_pre asks)
+            raise(ErrorKind::AttributeError, "object has no attribute 'atoms'");
+        }
         not_ported("cse of a Python object with optimizations");
     }
     let (r, reduced) = cse::cse(&own, options);
@@ -328,14 +400,13 @@ fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
             Obj::Matrix(m) => {
                 let back = reduced.next().expect("one for each");
                 let back = back.as_mat().expect("a matrix");
-                super::matobj::wrap(back.convert(m.borrow().cls))
+                matobj::wrap(back.convert(m.borrow().cls))
             }
             Obj::Entry(_) | Obj::Method(_) => not_ported("cse of this object"),
             o => o,
         })
         .collect();
-    let r = r.into_iter().map(|(k, v)| pair(k, v)).collect();
-    (Obj::list(r), Obj::list(items))
+    (pairs(r), Obj::list(items))
 }
 
 /// `_cse_homogeneous(exprs, **kwargs)`: the reduced expressions in the type

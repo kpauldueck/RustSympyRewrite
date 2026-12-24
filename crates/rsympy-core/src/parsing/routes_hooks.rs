@@ -32,7 +32,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 None => Some(true),
                 ev => evaluate(ev),
             };
-            expr(piecewise::piecewise_fold(&basic(e, "piecewise_fold"), ev))
+            match e {
+                // (what is no Basic is given back)
+                Some(Obj::None) => Obj::None,
+                e => expr(piecewise::piecewise_fold(&basic(e, "piecewise_fold"), ev)),
+            }
         }
         "sympy.functions.elementary.piecewise.piecewise_exclusive" => {
             let skip_nan = flag(args.take("skip_nan"), false);

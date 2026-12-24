@@ -794,7 +794,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "floor" | "ceiling" => e.is_cls(C::ComplexInfinity),
         "fromiter" => e.is_cls(C::Tuple),
         "as_poly" => e.is_cls(C::Equality),
-        "simplify" => e.is_a(Tag::Set),
+        "simplify" => e.is_a(Tag::Set) || e.is_cls(C::Poly),
         "_eval_func" => e.is_cls(C::SetExpr),
         "as_powers_dict" | "as_coefficients_dict" => e.is_a(Tag::Expr),
         "equals" => e.is_a(Tag::Relational),
