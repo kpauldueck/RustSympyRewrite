@@ -95,6 +95,7 @@ fn transformation(o: Option<Obj>) -> Result<Option<Expr>, (Expr, Expr)> {
             let e = dispatch::call(&lambda, vec![Obj::tuple(x.to_vec()), v], vec![]);
             return Ok(Some(sympify_expr(&e)));
         }
+        Some(Obj::Dict(_)) => type_error("transformation: wrong type <class 'dict'>"),
         Some(o) => not_ported(format!("CoordSys3D transformed by a {}", type_name(&o))),
     };
     let [a, b, ..] = items.as_slice() else {

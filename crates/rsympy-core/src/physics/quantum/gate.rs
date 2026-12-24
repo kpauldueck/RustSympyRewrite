@@ -5,8 +5,8 @@ use std::cell::Cell;
 use super::matrixcache::get_matrix;
 use super::matrixutils::{check_format, eye, tensor_product, to_mat};
 use super::{
-    Module, Options, Printer, args, call, call_owner, construct, doit, expr, format_of, hilbert,
-    is, items, not_implemented, objs, option, print, qexpr, text_value,
+    Module, Options, Printer, args, call, call_owner, construct, doit, expr, format_of, gate_text,
+    hilbert, is, items, not_implemented, objs, option, print, qexpr, text_value,
 };
 use crate::compare::{default_sort_key, key_lt};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -285,7 +285,7 @@ fn gate_method(name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         "nqubits" => py_int(items(&attribute(e, "targets")).len()),
         "min_qubits" => Obj::Expr(plus_one(&sort_key_max(&targets(e)))),
         "targets" => Obj::tuple(objs(&qexpr::label(e))),
-        "gate_name_plot" => Obj::str(&format!("${}$", text_value(e, "gate_name_latex"))),
+        "gate_name_plot" => Obj::str(&format!("${}$", gate_text(e, "gate_name_latex"))),
         "get_target_matrix" => not_implemented("get_target_matrix is not implemented in Gate."),
         "_apply_operator_IntQubit" => call(e, "_apply_operator_Qubit", a.pos.clone(), &a.kw),
         "_apply_operator_Qubit" => Obj::Expr(apply_operator_qubit(e, &expr(a.pos[0].clone()))),
@@ -648,14 +648,14 @@ fn class_method(class: &str, name: &str, _: C, a: &Args) -> Option<Obj> {
 // printing
 
 fn printing(class: &str, name: &str, e: &Expr, p: &Printer) -> Option<String> {
-    let subscript = |label: &str| format!("{}_{{{label}}}", text_value(e, "gate_name_latex"));
+    let subscript = |label: &str| format!("{}_{{{label}}}", gate_text(e, "gate_name_latex"));
     let controls = || qexpr::print_sequence(&tuple_of(e, "controls"), ",", p);
     let gate = || p.print(&expr(attribute(e, "gate")));
     Some(match (class, name) {
         ("Gate", "_sympystr") => {
             format!(
                 "{}({})",
-                text_value(e, "gate_name"),
+                gate_text(e, "gate_name"),
                 print(e, "_print_label", p)
             )
         }

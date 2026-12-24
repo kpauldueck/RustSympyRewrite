@@ -17,7 +17,7 @@
   ],
   "assumptions/tests/test_query.py": [
     65,
-    4451
+    4453
   ],
   "assumptions/tests/test_refine.py": [
     16,
@@ -177,7 +177,7 @@
   ],
   "combinatorics/tests/test_permutations.py": [
     13,
-    835
+    873
   ],
   "combinatorics/tests/test_polyhedron.py": [
     2,
@@ -2297,7 +2297,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    52988
+    53016
   ],
   "utilities/tests/test_source.py": [
     2,
@@ -2309,7 +2309,7 @@
   ],
   "vector/tests/test_coordsysrect.py": [
     12,
-    850
+    851
   ],
   "vector/tests/test_dyadic.py": [
     2,

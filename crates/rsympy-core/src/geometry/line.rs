@@ -1035,8 +1035,11 @@ pub fn bisectors(l: &Expr, other: &Expr) -> Vec<Expr> {
         if l1.is_cls(C::Line2D) {
             std::mem::swap(&mut l1, &mut l2);
         }
-        let second =
-            |a: &Expr, b: &Expr| point::normalize_dimension(&[a.clone(), b.clone()])[1].clone();
+        // Point._normalize_dimension(a, b, on_morph='ignore')
+        let second = |a: &Expr, b: &Expr| {
+            let dim = a.args().len().max(b.args().len());
+            new(b, Some(dim), None)
+        };
         l2 = line(&second(p1(&l1), p1(&l2)), &second(p2(&l1), p2(&l2)));
     }
     // Three cases: Lines may intersect in a point, may be equal or may not intersect.

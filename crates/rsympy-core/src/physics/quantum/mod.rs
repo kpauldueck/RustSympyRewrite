@@ -61,7 +61,7 @@ pub(crate) mod anticommutator;
 pub(crate) mod boson;
 pub(crate) mod cartesian;
 pub(crate) mod cg;
-mod circuitplot;
+pub(crate) mod circuitplot;
 pub(crate) mod circuitutils;
 pub(crate) mod commutator;
 pub(crate) mod constants;
@@ -220,6 +220,7 @@ pub(crate) fn derivable(cls: C) -> bool {
             | C::Bra
             | C::TimeDepKet
             | C::TimeDepBra
+            | C::OneQubitGate
     )
 }
 
@@ -401,8 +402,9 @@ pub(crate) fn dispatch_method(e: &Expr, basename: &str, arg: &Obj, options: &Opt
         }
     }
     not_implemented(format!(
-        "{}.{basename} cannot handle: {arg:?}",
-        e.class_name()
+        "{}.{basename} cannot handle: {}",
+        e.class_name(),
+        crate::physics::py::repr(arg)
     ))
 }
 
@@ -623,6 +625,16 @@ pub(crate) fn text_value(e: &Expr, name: &str) -> &'static str {
         Some((_, Member::Str(s))) => s,
         None => "",
         Some((owner, _)) => not_ported(format!("{owner}.{name}")),
+    }
+}
+
+/// `gate_name` or `gate_name_latex` of a gate, which Python code's classes
+/// define too.
+pub(crate) fn gate_text(e: &Expr, name: &str) -> String {
+    match class_nodes::own(e, name) {
+        Some(Obj::Str(s)) => s.to_string(),
+        Some(o) => not_ported(format!("a gate whose {name} is a {}", type_name(&o))),
+        None => text_value(e, name).to_string(),
     }
 }
 

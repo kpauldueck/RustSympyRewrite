@@ -2781,7 +2781,8 @@ pub fn eval_subs(t: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
 pub(crate) fn binary(op: &str, a: &Expr, b: &Expr) -> Option<Expr> {
     if a.is_cls(C::TensorHead) || a.is_cls(C::WildTensorHead) {
         if op == "pow" {
-            // (`data` is deprecated, and never there)
+            // (`data` is never there)
+            crate::ctx::warn_deprecated();
             raise(ErrorKind::ValueError, "No power on abstract tensors.");
         }
         return None;
@@ -2803,7 +2804,10 @@ pub(crate) fn binary(op: &str, a: &Expr, b: &Expr) -> Option<Expr> {
         "mul" => mul_of(vec![a.clone(), b.clone()]),
         "truediv" => div(a, b),
         "pow" if tb => raise(ErrorKind::NotImplementedError, ""),
-        "pow" => raise(ErrorKind::ValueError, "No power without ndarray data."),
+        "pow" => {
+            crate::ctx::warn_deprecated();
+            raise(ErrorKind::ValueError, "No power without ndarray data.")
+        }
         _ => return None,
     })
 }

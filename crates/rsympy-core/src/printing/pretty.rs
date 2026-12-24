@@ -348,6 +348,7 @@ impl PrettyPrinter {
             Obj::Other(o) if let Some(c) = printers::python_class(o) => {
                 self.nested(|| self.print_python(o, &c))
             }
+            Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
             Obj::Other(o) => self.nested(|| self.print_other(o)),
             Obj::Matrix(m) => self.nested(|| self.print_mat(m, "[", "]")),
             // _print_FunctionClass
@@ -868,7 +869,7 @@ impl PrettyPrinter {
             }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                if !self.settings.perm_cyclic {
+                if !crate::ctx::perm_cyclic(self.settings.perm_cyclic) {
                     let column = |(u, l): (usize, &usize)| {
                         let column = Pict::from(u.to_string()).below(Pict::from(l.to_string()));
                         if u == 0 { column } else { column.left(" ") }

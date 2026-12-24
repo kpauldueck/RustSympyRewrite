@@ -4,7 +4,9 @@
 //! They are found like the other printing methods, along the class's
 //! `__mro__` ([`pretty`]); [`method`] is the code, by class and name.
 
-use super::{Printer, gate, lookup, no_attribute, print, qexpr, spin, split, text_value};
+use super::{
+    Printer, gate, gate_text, lookup, no_attribute, print, qexpr, spin, split, text_value,
+};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
@@ -201,7 +203,7 @@ fn method(class: &str, name: &str, e: &Expr, p: &PrettyPrinter) -> Option<Pict> 
     let sym = p.sym;
     let all = |v: &[Expr]| v.iter().map(|x| p.print(x)).collect::<Vec<_>>();
     let at = |i: usize| p.print(e.arg(i));
-    let gate_name = || text_value(e, "gate_name");
+    let gate_name = || gate_text(e, "gate_name");
     // `Operator`'s name and the label in parentheses
     let called = || {
         let label = pretty(e, "_print_label_pretty", p).parens(sym);

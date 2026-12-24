@@ -13377,7 +13377,9 @@
 "sympy.parsing.ast_parser.Transform.visit_Constant": [],
 "sympy.parsing.ast_parser.Transform.visit_Lambda": [],
 "sympy.parsing.ast_parser.Transform.visit_Name": [],
-"sympy.parsing.ast_parser.parse_expr": [],
+"sympy.parsing.ast_parser.parse_expr": [
+"parse_expr('x + 1/2', {'x': Symbol('x')})"
+],
 "sympy.parsing.autolev.parse_autolev": [
 "function sympy.parsing.autolev.parse_autolev as parse_autolev\nparse_autolev('x')"
 ],
@@ -13397,8 +13399,12 @@
 "sympy.parsing.latex.parse_latex": [
 "function sympy.parsing.latex.parse_latex as parse_latex\nint 2 as int_2\nparse_latex('\\\\int_1^\\\\alpha \\\\dfrac{\\\\mathrm{d}t}{t}', backend='lark').evalf(subs={'alpha': int_2})"
 ],
-"sympy.parsing.mathematica.MathematicaParser": [],
-"sympy.parsing.mathematica.MathematicaParser.parse": [],
+"sympy.parsing.mathematica.MathematicaParser": [
+"class sympy.parsing.mathematica.MathematicaParser as MathematicaParser\nMathematicaParser().parse('F[7, 5, 3]')"
+],
+"sympy.parsing.mathematica.MathematicaParser.parse": [
+"class sympy.parsing.mathematica.MathematicaParser as MathematicaParser\nMathematicaParser().parse('Sin[x]^2 + 3 y')"
+],
 "sympy.parsing.mathematica.mathematica": [
 "function sympy.parsing.mathematica.mathematica as mathematica\nmathematica('x')"
 ],
@@ -13407,13 +13413,27 @@
 "function sympy.parsing.mathematica.parse_mathematica as parse_mathematica\nparse_mathematica('F[7,5,3]')"
 ],
 "sympy.parsing.maxima.MaximaHelpers": [],
-"sympy.parsing.maxima.MaximaHelpers.maxima_csc": [],
-"sympy.parsing.maxima.MaximaHelpers.maxima_expand": [],
-"sympy.parsing.maxima.MaximaHelpers.maxima_float": [],
-"sympy.parsing.maxima.MaximaHelpers.maxima_product": [],
-"sympy.parsing.maxima.MaximaHelpers.maxima_sec": [],
-"sympy.parsing.maxima.MaximaHelpers.maxima_sum": [],
-"sympy.parsing.maxima.MaximaHelpers.maxima_trigexpand": [],
+"sympy.parsing.maxima.MaximaHelpers.maxima_csc": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nMaximaHelpers.maxima_csc(Symbol('x'))"
+],
+"sympy.parsing.maxima.MaximaHelpers.maxima_expand": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nint 1 as int_1\nint 2 as int_2\nMaximaHelpers.maxima_expand((Symbol('x') + int_1) ** int_2)"
+],
+"sympy.parsing.maxima.MaximaHelpers.maxima_float": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nMaximaHelpers.maxima_float(pi)"
+],
+"sympy.parsing.maxima.MaximaHelpers.maxima_product": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nint 1 as int_1\nint 5 as int_5\nMaximaHelpers.maxima_product(Symbol('x'), Symbol('x'), int_1, int_5)"
+],
+"sympy.parsing.maxima.MaximaHelpers.maxima_sec": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nMaximaHelpers.maxima_sec(Symbol('x'))"
+],
+"sympy.parsing.maxima.MaximaHelpers.maxima_sum": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nint 1 as int_1\nint 5 as int_5\nMaximaHelpers.maxima_sum(Symbol('x'), Symbol('x'), int_1, int_5)"
+],
+"sympy.parsing.maxima.MaximaHelpers.maxima_trigexpand": [
+"class sympy.parsing.maxima.MaximaHelpers as MaximaHelpers\nMaximaHelpers.maxima_trigexpand(sin(Symbol('x') + Symbol('y')))"
+],
 "sympy.parsing.maxima.parse_maxima": [
 "function sympy.parsing.maxima.parse_maxima as parse_maxima\nparse_maxima('x')"
 ],
@@ -13449,58 +13469,75 @@
 "class sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nParenthesisGroup()"
 ],
 "sympy.parsing.sympy_parser.auto_number": [
+"function sympy.parsing.sympy_parser.auto_number as auto_number\nint 1 as int_1\nint 54 as int_54\nint 2 as int_2\nauto_number([(int_1, 'x'), (int_54, '+'), (int_2, '2.5'), (int_54, '*'), (int_2, '3j')], {}, {})",
 "function sympy.parsing.sympy_parser.auto_number as auto_number\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nauto_number(ParenthesisGroup(), [int_1, int_2, int_3], AppliedFunction(x > 1, x > 1))",
 "function sympy.parsing.sympy_parser.auto_number as auto_number\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nauto_number(ParenthesisGroup(), AppliedFunction(x > 1, x > 1), x)"
 ],
 "sympy.parsing.sympy_parser.auto_symbol": [
+"function sympy.parsing.sympy_parser.auto_symbol as auto_symbol\nint 1 as int_1\nint 54 as int_54\nauto_symbol([(int_1, 'x'), (int_54, '+'), (int_1, 'sin')], {}, {'sin': sin})",
 "function sympy.parsing.sympy_parser.auto_symbol as auto_symbol\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nauto_symbol(ParenthesisGroup(), [int_1, int_2, int_3], AppliedFunction(x > 1, x > 1))",
 "function sympy.parsing.sympy_parser.auto_symbol as auto_symbol\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nauto_symbol(ParenthesisGroup(), AppliedFunction(x > 1, x > 1), x)"
 ],
 "sympy.parsing.sympy_parser.convert_equals_signs": [
+"function sympy.parsing.sympy_parser.convert_equals_signs as convert_equals_signs\nint 54 as int_54\nint 1 as int_1\nconvert_equals_signs([(int_54, '('), (int_1, 'x'), (int_54, '='), (int_1, 'y'), (int_54, ')')], {}, {})",
 "function sympy.parsing.sympy_parser.convert_equals_signs as convert_equals_signs\nconvert_equals_signs('x', 'x', 'x')",
 "function sympy.parsing.sympy_parser.convert_equals_signs as convert_equals_signs\nconvert_equals_signs('x', x, x)"
 ],
 "sympy.parsing.sympy_parser.convert_xor": [
+"function sympy.parsing.sympy_parser.convert_xor as convert_xor\nint 1 as int_1\nint 54 as int_54\nint 2 as int_2\nconvert_xor([(int_1, 'x'), (int_54, '^'), (int_2, '2')], {}, {})",
 "function sympy.parsing.sympy_parser.convert_xor as convert_xor\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nconvert_xor(ParenthesisGroup(), [int_1, int_2, int_3], AppliedFunction(x > 1, x > 1))",
 "function sympy.parsing.sympy_parser.convert_xor as convert_xor\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nconvert_xor(ParenthesisGroup(), AppliedFunction(x > 1, x > 1), x)"
 ],
-"sympy.parsing.sympy_parser.eval_expr": [],
+"sympy.parsing.sympy_parser.eval_expr": [
+"function sympy.parsing.sympy_parser.eval_expr as eval_expr\neval_expr('Integer(1) + Integer(2)', {}, {'Integer': Integer})"
+],
 "sympy.parsing.sympy_parser.evaluateFalse": [],
 "sympy.parsing.sympy_parser.factorial_notation": [
+"function sympy.parsing.sympy_parser.factorial_notation as factorial_notation\nint 1 as int_1\nint 54 as int_54\nfactorial_notation([(int_1, 'x'), (int_54, '!')], {}, {})",
 "function sympy.parsing.sympy_parser.factorial_notation as factorial_notation\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nfactorial_notation(ParenthesisGroup(), [int_1, int_2, int_3], AppliedFunction(x > 1, x > 1))",
 "function sympy.parsing.sympy_parser.factorial_notation as factorial_notation\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nfactorial_notation(ParenthesisGroup(), AppliedFunction(x > 1, x > 1), x)"
 ],
 "sympy.parsing.sympy_parser.function_exponentiation": [
+"function sympy.parsing.sympy_parser.function_exponentiation as function_exponentiation\nint 1 as int_1\nint 54 as int_54\nint 2 as int_2\nfunction_exponentiation([(int_1, 'sin'), (int_54, '**'), (int_2, '4'), (int_54, '('), (int_1, 'x'), (int_54, ')')], {}, {'sin': sin})",
 "function sympy.parsing.sympy_parser.function_exponentiation as function_exponentiation\nfunction_exponentiation('x', 'x', 'x')",
 "function sympy.parsing.sympy_parser.function_exponentiation as function_exponentiation\nfunction_exponentiation('x', x, x)"
 ],
 "sympy.parsing.sympy_parser.implicit_application": [
+"function sympy.parsing.sympy_parser.implicit_application as implicit_application\nint 1 as int_1\nimplicit_application([(int_1, 'sin'), (int_1, 'x')], {}, {'sin': sin})",
 "function sympy.parsing.sympy_parser.implicit_application as implicit_application\nimplicit_application('x', 'x', 'x')",
 "function sympy.parsing.sympy_parser.implicit_application as implicit_application\nimplicit_application('x', x, x)"
 ],
 "sympy.parsing.sympy_parser.implicit_multiplication": [
+"function sympy.parsing.sympy_parser.implicit_multiplication as implicit_multiplication\nint 2 as int_2\nint 1 as int_1\nimplicit_multiplication([(int_2, '3'), (int_1, 'x'), (int_1, 'y')], {}, {})",
 "function sympy.parsing.sympy_parser.implicit_multiplication as implicit_multiplication\nimplicit_multiplication('x', 'x', 'x')",
 "function sympy.parsing.sympy_parser.implicit_multiplication as implicit_multiplication\nimplicit_multiplication('x', x, x)"
 ],
 "sympy.parsing.sympy_parser.implicit_multiplication_application": [
+"function sympy.parsing.sympy_parser.implicit_multiplication_application as implicit_multiplication_application\nint 2 as int_2\nint 1 as int_1\nimplicit_multiplication_application([(int_2, '3'), (int_1, 'sin'), (int_1, 'xy')], {}, {'sin': sin, 'Symbol': Symbol})",
 "function sympy.parsing.sympy_parser.implicit_multiplication_application as implicit_multiplication_application\nimplicit_multiplication_application('x', 'x', 'x')",
 "function sympy.parsing.sympy_parser.implicit_multiplication_application as implicit_multiplication_application\nimplicit_multiplication_application('x', x, x)"
 ],
-"sympy.parsing.sympy_parser.lambda_notation": [],
+"sympy.parsing.sympy_parser.lambda_notation": [
+"function sympy.parsing.sympy_parser.lambda_notation as lambda_notation\nint 1 as int_1\nint 54 as int_54\nint 4 as int_4\nlambda_notation([(int_1, 'lambda'), (int_1, 'x'), (int_54, ':'), (int_1, 'x'), (int_4, '')], {}, {})"
+],
 "sympy.parsing.sympy_parser.parse_expr": [
 "parse_expr('1/2')",
 "parse_expr('1 + x', evaluate=False).args"
 ],
 "sympy.parsing.sympy_parser.rationalize": [
+"function sympy.parsing.sympy_parser.rationalize as rationalize\nint 1 as int_1\nint 54 as int_54\nint 2 as int_2\nrationalize([(int_1, 'Float'), (int_54, '('), (int_2, '0.5'), (int_54, ')')], {}, {})",
 "function sympy.parsing.sympy_parser.rationalize as rationalize\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nrationalize(ParenthesisGroup(), [int_1, int_2, int_3], AppliedFunction(x > 1, x > 1))",
 "function sympy.parsing.sympy_parser.rationalize as rationalize\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nrationalize(ParenthesisGroup(), AppliedFunction(x > 1, x > 1), x)"
 ],
 "sympy.parsing.sympy_parser.repeated_decimals": [
+"function sympy.parsing.sympy_parser.repeated_decimals as repeated_decimals\nint 2 as int_2\nint 54 as int_54\nint 4 as int_4\nint 0 as int_0\nrepeated_decimals([(int_2, '0.2'), (int_54, '['), (int_2, '1'), (int_54, ']'), (int_4, ''), (int_0, '')], {}, {})",
 "function sympy.parsing.sympy_parser.repeated_decimals as repeated_decimals\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nrepeated_decimals(ParenthesisGroup(), [int_1, int_2, int_3], AppliedFunction(x > 1, x > 1))",
 "function sympy.parsing.sympy_parser.repeated_decimals as repeated_decimals\nclass sympy.parsing.sympy_parser.ParenthesisGroup as ParenthesisGroup\nclass sympy.parsing.sympy_parser.AppliedFunction as AppliedFunction\nrepeated_decimals(ParenthesisGroup(), AppliedFunction(x > 1, x > 1), x)"
 ],
 "sympy.parsing.sympy_parser.split_symbols_custom": [],
-"sympy.parsing.sympy_parser.stringify_expr": [],
+"sympy.parsing.sympy_parser.stringify_expr": [
+"function sympy.parsing.sympy_parser.stringify_expr as stringify_expr\nobject sympy.parsing.sympy_parser.standard_transformations as standard_transformations\nstringify_expr('x**2 + 3', {}, {'Symbol': Symbol, 'Integer': Integer}, standard_transformations)"
+],
 "sympy.physics.biomechanics.activation.ActivationBase": [],
 "sympy.physics.biomechanics.activation.ActivationBase.F": [],
 "sympy.physics.biomechanics.activation.ActivationBase.M": [],
@@ -28537,7 +28574,9 @@
 "sympy.solvers.diophantine.diophantine.GeneralSumOfSquares.solve": [
 "class sympy.solvers.diophantine.diophantine.GeneralSumOfSquares as GeneralSumOfSquares\nint 2 as int_2\nint 2345 as int_2345\n(GeneralSumOfSquares(Symbol('a') ** int_2 + Symbol('b') ** int_2 + Symbol('c') ** int_2 + Symbol('d') ** int_2 + Symbol('e') ** int_2 - int_2345)).solve()"
 ],
-"sympy.solvers.diophantine.diophantine.HomogeneousGeneralQuadratic": [],
+"sympy.solvers.diophantine.diophantine.HomogeneousGeneralQuadratic": [
+"class sympy.solvers.diophantine.diophantine.HomogeneousGeneralQuadratic as HomogeneousGeneralQuadratic\nint 2 as int_2\nint 5 as int_5\nHomogeneousGeneralQuadratic(Symbol('x') ** int_2 + Symbol('y') ** int_2 - int_5 * Symbol('z') ** int_2 + Symbol('x') * Symbol('y') - Symbol('w') ** int_2).matches()"
+],
 "sympy.solvers.diophantine.diophantine.HomogeneousGeneralQuadratic.matches": [],
 "sympy.solvers.diophantine.diophantine.HomogeneousTernaryQuadratic": [
 "class sympy.solvers.diophantine.diophantine.HomogeneousTernaryQuadratic as HomogeneousTernaryQuadratic\nint 2 as int_2\nint 3 as int_3\nHomogeneousTernaryQuadratic(Symbol('x') ** int_2 + Symbol('y') ** int_2 - int_3 * Symbol('z') ** int_2 + Symbol('x') * Symbol('y')).solve()",
@@ -28560,9 +28599,13 @@
 "sympy.solvers.diophantine.diophantine.HomogeneousTernaryQuadraticNormal.solve": [
 "class sympy.solvers.diophantine.diophantine.HomogeneousTernaryQuadraticNormal as HomogeneousTernaryQuadraticNormal\nint 2 as int_2\nint 4 as int_4\nint 5 as int_5\n(HomogeneousTernaryQuadraticNormal(int_4 * Symbol('x') ** int_2 - int_5 * Symbol('y') ** int_2 + Symbol('z') ** int_2)).solve()"
 ],
-"sympy.solvers.diophantine.diophantine.InhomogeneousGeneralQuadratic": [],
+"sympy.solvers.diophantine.diophantine.InhomogeneousGeneralQuadratic": [
+"class sympy.solvers.diophantine.diophantine.InhomogeneousGeneralQuadratic as InhomogeneousGeneralQuadratic\nint 2 as int_2\nint 7 as int_7\nInhomogeneousGeneralQuadratic(Symbol('x') ** int_2 + Symbol('y') ** int_2 + Symbol('z') ** int_2 + Symbol('x') * Symbol('w') - int_7).matches()"
+],
 "sympy.solvers.diophantine.diophantine.InhomogeneousGeneralQuadratic.matches": [],
-"sympy.solvers.diophantine.diophantine.InhomogeneousTernaryQuadratic": [],
+"sympy.solvers.diophantine.diophantine.InhomogeneousTernaryQuadratic": [
+"class sympy.solvers.diophantine.diophantine.InhomogeneousTernaryQuadratic as InhomogeneousTernaryQuadratic\nint 2 as int_2\nint 7 as int_7\nInhomogeneousTernaryQuadratic(Symbol('x') ** int_2 + Symbol('y') ** int_2 + Symbol('z') * Symbol('x') - int_7).matches()"
+],
 "sympy.solvers.diophantine.diophantine.InhomogeneousTernaryQuadratic.matches": [],
 "sympy.solvers.diophantine.diophantine.Linear": [
 "class sympy.solvers.diophantine.diophantine.Linear as Linear\nint 2 as int_2\nint 3 as int_3\nint 5 as int_5\nLinear(int_2 * Symbol('x') - int_3 * Symbol('y') - int_5).solve()",
@@ -28675,6 +28718,7 @@
 "function sympy.solvers.diophantine.diophantine.length as length\nint 5 as int_5\nint 4 as int_4\nint 17 as int_17\nlength(-int_5, int_4, int_17)"
 ],
 "sympy.solvers.diophantine.diophantine.merge_solution": [
+"function sympy.solvers.diophantine.diophantine.merge_solution as merge_solution\nint 3 as int_3\nint 5 as int_5\nmerge_solution([Symbol('x'), Symbol('y'), Symbol('z')], [Symbol('x'), Symbol('z')], [int_3, int_5])",
 "function sympy.solvers.diophantine.diophantine.merge_solution as merge_solution\nmerge_solution([x, y], [x, y], [x, y])",
 "function sympy.solvers.diophantine.diophantine.merge_solution as merge_solution\nmerge_solution(Matrix([[1, 2], [3, 4]]), Matrix([[1, 2], [3, 4]]), Matrix([[1, 2], [3, 4]]))"
 ],
@@ -28756,16 +28800,24 @@
 "int 2 as int_2\nint 4 as int_4\nsolve_univariate_inequality(Symbol('x') ** int_2 >= int_4, Symbol('x'))"
 ],
 "sympy.solvers.ode.hypergeometric.equivalence": [
+"function sympy.solvers.ode.hypergeometric.equivalence as equivalence\nint 0 as int_0\nint 3 as int_3\nint 2 as int_2\nequivalence(int_0, [int_3, int_2])",
+"function sympy.solvers.ode.hypergeometric.equivalence as equivalence\nint 1 as int_1\nint 2 as int_2\nequivalence(int_1, [int_1, int_2])",
 "function sympy.solvers.ode.hypergeometric.equivalence as equivalence\nequivalence(x, x)"
 ],
 "sympy.solvers.ode.hypergeometric.equivalence_hypergeometric": [
+"function sympy.solvers.ode.hypergeometric.equivalence_hypergeometric as equivalence_hypergeometric\nequivalence_hypergeometric(Symbol('x'), Symbol('x'), Function('f')(Symbol('x')))",
+"function sympy.solvers.ode.hypergeometric.equivalence_hypergeometric as equivalence_hypergeometric\nint 3 as int_3\nint 1 as int_1\nequivalence_hypergeometric((int_3 * Symbol('x') - int_1) / (Symbol('x') * (Symbol('x') - int_1)), int_1 / (Symbol('x') * (Symbol('x') - int_1)), Function('f')(Symbol('x')))",
 "function sympy.solvers.ode.hypergeometric.equivalence_hypergeometric as equivalence_hypergeometric\nequivalence_hypergeometric(sin(x), sin(x), sin(x))"
 ],
-"sympy.solvers.ode.hypergeometric.get_sol_2F1_hypergeometric": [],
+"sympy.solvers.ode.hypergeometric.get_sol_2F1_hypergeometric": [
+"function sympy.solvers.ode.hypergeometric.get_sol_2F1_hypergeometric as get_sol_2F1_hypergeometric\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nget_sol_2F1_hypergeometric(Symbol('x') * (Symbol('x') - int_1) * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + (int_3 * Symbol('x') - Rational(int_1, int_2)) * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')), Function('f')(Symbol('x')), {'a': Integer(int_1), 'b': Integer(int_1), 'c': Rational(int_1, int_2), 'k': Integer(int_1), 'mobius': Symbol('x'), 'type': '2F1', 'A': (int_3 * Symbol('x') - Rational(int_1, int_2)) / (Symbol('x') * (Symbol('x') - int_1)), 'B': int_1 / (Symbol('x') * (Symbol('x') - int_1))})"
+],
 "sympy.solvers.ode.hypergeometric.match_2nd_2F1_hypergeometric": [
 "function sympy.solvers.ode.hypergeometric.match_2nd_2F1_hypergeometric as match_2nd_2F1_hypergeometric\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\nmatch_2nd_2F1_hypergeometric(x**2 + 2*x, int_2, [int_1, int_2, int_3], x > 1)"
 ],
 "sympy.solvers.ode.hypergeometric.match_2nd_hypergeometric": [
+"function sympy.solvers.ode.hypergeometric.match_2nd_hypergeometric as match_2nd_hypergeometric\nmatch_2nd_hypergeometric(Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')), Function('f')(Symbol('x')))",
+"function sympy.solvers.ode.hypergeometric.match_2nd_hypergeometric as match_2nd_hypergeometric\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nmatch_2nd_hypergeometric(Symbol('x') * (Symbol('x') - int_1) * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + (int_3 * Symbol('x') - int_1) * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')), Function('f')(Symbol('x')))",
 "function sympy.solvers.ode.hypergeometric.match_2nd_hypergeometric as match_2nd_hypergeometric\nmatch_2nd_hypergeometric(f(x), f(x))",
 "function sympy.solvers.ode.hypergeometric.match_2nd_hypergeometric as match_2nd_hypergeometric\nmatch_2nd_hypergeometric(sin(x), sin(x))"
 ],
@@ -28784,13 +28836,17 @@
 "sympy.solvers.ode.ode.check_linear_2eq_order1": [],
 "sympy.solvers.ode.ode.check_nonlinear_2eq_order1": [],
 "sympy.solvers.ode.ode.check_nonlinear_2eq_order2": [
+"function sympy.solvers.ode.ode.check_nonlinear_2eq_order2 as check_nonlinear_2eq_order2\ncheck_nonlinear_2eq_order2(Symbol('x'), Symbol('x'), Symbol('x'))",
 "function sympy.solvers.ode.ode.check_nonlinear_2eq_order2 as check_nonlinear_2eq_order2\ncheck_nonlinear_2eq_order2(x**2 + 2*x, x**2 + 2*x, x)"
 ],
 "sympy.solvers.ode.ode.check_nonlinear_3eq_order1": [],
 "sympy.solvers.ode.ode.check_nonlinear_3eq_order2": [
 "function sympy.solvers.ode.ode.check_nonlinear_3eq_order2 as check_nonlinear_3eq_order2\ncheck_nonlinear_3eq_order2(x**2 + 2*x, x**2 + 2*x, x)"
 ],
-"sympy.solvers.ode.ode.checkinfsol": [],
+"sympy.solvers.ode.ode.checkinfsol": [
+"function sympy.solvers.ode.ode.checkinfsol as checkinfsol\nint 2 as int_2\nint 1 as int_1\ncheckinfsol(Eq(Function('f')(Symbol('x')).diff(Symbol('x')), Symbol('x') ** int_2 * Function('f')(Symbol('x'))), [{Function('xi')(Symbol('x'), Function('f')(Symbol('x'))): int_1, Function('eta')(Symbol('x'), Function('f')(Symbol('x'))): Symbol('x')}])",
+"function sympy.solvers.ode.ode.checkinfsol as checkinfsol\nint 2 as int_2\nint 0 as int_0\nint 3 as int_3\ncheckinfsol(Eq(Function('f')(Symbol('x')).diff(Symbol('x')), Symbol('x') ** int_2 * Function('f')(Symbol('x'))), [{Function('xi')(Symbol('x'), Function('f')(Symbol('x'))): int_0, Function('eta')(Symbol('x'), Function('f')(Symbol('x'))): exp(Symbol('x') ** int_3 / int_3)}])"
+],
 "sympy.solvers.ode.ode.classify_ode": [
 "int 0 as int_0\nclassify_ode(Eq(Function('f')(Symbol('x')).diff(Symbol('x')), int_0), Function('f')(Symbol('x')))",
 "int 2 as int_2\nint 3 as int_3\nint 4 as int_4\nclassify_ode(Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + int_3 * Function('f')(Symbol('x')).diff(Symbol('x')) + int_2 * Function('f')(Symbol('x')) - int_4)"
@@ -28819,15 +28875,22 @@
 "homogeneous_order(Function('f')(Symbol('x')), Function('f')(Symbol('x'))) is None",
 "homogeneous_order(Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))"
 ],
-"sympy.solvers.ode.ode.iter_numbered_constants": [],
-"sympy.solvers.ode.ode.ode_1st_power_series": [],
+"sympy.solvers.ode.ode.iter_numbered_constants": [
+"function sympy.solvers.ode.ode.iter_numbered_constants as iter_numbered_constants\n[next(iter_numbered_constants(Symbol('x') + Symbol('C1')))]"
+],
+"sympy.solvers.ode.ode.ode_1st_power_series": [
+"function sympy.solvers.ode.ode.ode_1st_power_series as ode_1st_power_series\nint 1 as int_1\nint 0 as int_0\nint 4 as int_4\node_1st_power_series(Function('f')(Symbol('x')).diff(Symbol('x')) - exp(Symbol('x')) * Function('f')(Symbol('x')), Function('f')(Symbol('x')), int_1, {'f0': Integer(int_0), 'f0val': Symbol('C1'), 'terms': int_4, Symbol('d'): int_1, Symbol('e'): -exp(Symbol('x')) * Symbol('y'), 'd': Symbol('d'), 'e': Symbol('e'), 'y': Symbol('y')})"
+],
 "sympy.solvers.ode.ode.ode_2nd_power_series_ordinary": [],
 "sympy.solvers.ode.ode.ode_2nd_power_series_regular": [],
 "sympy.solvers.ode.ode.ode_sol_simplicity": [
 "function sympy.solvers.ode.ode.ode_sol_simplicity as ode_sol_simplicity\nint 2 as int_2\node_sol_simplicity(Eq(Function('f')(Symbol('x')), Symbol('C1') * Symbol('x') ** int_2), Function('f')(Symbol('x')))",
 "function sympy.solvers.ode.ode.ode_sol_simplicity as ode_sol_simplicity\nint 2 as int_2\node_sol_simplicity(Eq(Symbol('x') ** int_2 + Function('f')(Symbol('x')), Symbol('C1')), Function('f')(Symbol('x')))"
 ],
-"sympy.solvers.ode.ode.odesimp": [],
+"sympy.solvers.ode.ode.odesimp": [
+"function sympy.solvers.ode.ode.odesimp as odesimp\nodesimp(Function('f')(Symbol('x')).diff(Symbol('x')) - Function('f')(Symbol('x')), Eq(log(Function('f')(Symbol('x'))), Symbol('x') + Symbol('C1')), Function('f')(Symbol('x')), 'separable')",
+"function sympy.solvers.ode.ode.odesimp as odesimp\nint 1 as int_1\nodesimp(Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) - Function('f')(Symbol('x')) - Symbol('x') * sin(Function('f')(Symbol('x')) / Symbol('x')), Eq(log(Symbol('x')), log(Symbol('C1')) + log(Function('f')(Symbol('x'))) + int_1), Function('f')(Symbol('x')), '1st_homogeneous_coeff_subs_indep_div_dep')"
+],
 "sympy.solvers.ode.ode.solve_ics": [
 "function sympy.solvers.ode.ode.solve_ics as solve_ics\nint 0 as int_0\nint 2 as int_2\nsolve_ics([Eq(Function('f')(Symbol('x')), Symbol('C1') * exp(Symbol('x')))], [Function('f')(Symbol('x'))], [Symbol('C1')], {Function('f')(int_0): int_2})",
 "function sympy.solvers.ode.ode.solve_ics as solve_ics\nint 0 as int_0\nint 2 as int_2\n[Eq(Function('f')(Symbol('x')), Symbol('C1') * exp(Symbol('x')))][int_0].subs(solve_ics([Eq(Function('f')(Symbol('x')), Symbol('C1') * exp(Symbol('x')))], [Function('f')(Symbol('x'))], [Symbol('C1')], {Function('f')(int_0): int_2}))"
@@ -28836,56 +28899,84 @@
 "sympy.solvers.ode.ode.sysode_nonlinear_2eq_order1": [],
 "sympy.solvers.ode.ode.sysode_nonlinear_3eq_order1": [],
 "sympy.solvers.ode.riccati.check_necessary_conds": [
+"function sympy.solvers.ode.riccati.check_necessary_conds as check_necessary_conds\nint 2 as int_2\nint 4 as int_4\ncheck_necessary_conds(int_2, [int_2, int_4])",
 "function sympy.solvers.ode.riccati.check_necessary_conds as check_necessary_conds\nint 2 as int_2\nint 1 as int_1\nint 3 as int_3\ncheck_necessary_conds(int_2, [int_1, int_2, int_3])",
 "function sympy.solvers.ode.riccati.check_necessary_conds as check_necessary_conds\ncheck_necessary_conds(True, True)"
 ],
 "sympy.solvers.ode.riccati.compute_m_ybar": [],
-"sympy.solvers.ode.riccati.construct_c": [],
+"sympy.solvers.ode.riccati.construct_c": [
+"function sympy.solvers.ode.riccati.construct_c as construct_c\nint 3 as int_3\nint 1 as int_1\nint 4 as int_4\nint 2 as int_2\nconstruct_c(Poly(Symbol('x') + int_3, Symbol('x')), Poly((Symbol('x') - int_1) ** int_4 * (Symbol('x') - int_2), Symbol('x')), Symbol('x'), [int_1, int_2], [int_4, int_1])"
+],
 "sympy.solvers.ode.riccati.construct_c_case_1": [
+"function sympy.solvers.ode.riccati.construct_c_case_1 as construct_c_case_1\nint 3 as int_3\nint 1 as int_1\nint 2 as int_2\nconstruct_c_case_1(Poly(Symbol('x') + int_3, Symbol('x')), Poly((Symbol('x') - int_1) ** int_2 * Symbol('x'), Symbol('x')), Symbol('x'), int_1)",
 "function sympy.solvers.ode.riccati.construct_c_case_1 as construct_c_case_1\nint 2 as int_2\nconstruct_c_case_1(int_2, x, Poly(x**2 - 1, x), x)",
 "function sympy.solvers.ode.riccati.construct_c_case_1 as construct_c_case_1\nint 2 as int_2\nconstruct_c_case_1(int_2, int_2, x**2 + 2*x, x)"
 ],
-"sympy.solvers.ode.riccati.construct_c_case_2": [],
+"sympy.solvers.ode.riccati.construct_c_case_2": [
+"function sympy.solvers.ode.riccati.construct_c_case_2 as construct_c_case_2\nint 3 as int_3\nint 1 as int_1\nint 4 as int_4\nconstruct_c_case_2(Poly(Symbol('x') + int_3, Symbol('x')), Poly((Symbol('x') - int_1) ** int_4, Symbol('x')), Symbol('x'), int_1, int_4)"
+],
 "sympy.solvers.ode.riccati.construct_c_case_3": [
 "function sympy.solvers.ode.riccati.construct_c_case_3 as construct_c_case_3\nconstruct_c_case_3()"
 ],
-"sympy.solvers.ode.riccati.construct_d": [],
-"sympy.solvers.ode.riccati.construct_d_case_4": [],
+"sympy.solvers.ode.riccati.construct_d": [
+"function sympy.solvers.ode.riccati.construct_d as construct_d\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nconstruct_d(Poly(int_3 * Symbol('x') ** int_2 + int_3, Symbol('x')), Poly(int_4 * Symbol('x') ** int_4, Symbol('x')), Symbol('x'), int_2)"
+],
+"sympy.solvers.ode.riccati.construct_d_case_4": [
+"function sympy.solvers.ode.riccati.construct_d_case_4 as construct_d_case_4\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nint 0 as int_0\nint 5 as int_5\nint 7 as int_7\nconstruct_d_case_4({int_4: Integer(int_4), int_3: Integer(int_3), int_2: Integer(int_1), int_1: Integer(int_5), int_0: Integer(int_7)}, int_2)"
+],
 "sympy.solvers.ode.riccati.construct_d_case_5": [
 "function sympy.solvers.ode.riccati.construct_d_case_5 as construct_d_case_5\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nconstruct_d_case_5([int_1, int_2, int_3])",
 "function sympy.solvers.ode.riccati.construct_d_case_5 as construct_d_case_5\nconstruct_d_case_5(Matrix([[1, 2], [3, 4]]))"
 ],
-"sympy.solvers.ode.riccati.construct_d_case_6": [],
+"sympy.solvers.ode.riccati.construct_d_case_6": [
+"function sympy.solvers.ode.riccati.construct_d_case_6 as construct_d_case_6\nint 3 as int_3\nint 2 as int_2\nint 4 as int_4\nconstruct_d_case_6(Poly(int_3 * Symbol('x') ** int_2 + int_3, Symbol('x')), Poly(int_4 * Symbol('x') ** int_4, Symbol('x')), Symbol('x'))"
+],
 "sympy.solvers.ode.riccati.get_gen_sol_from_part_sol": [
+"function sympy.solvers.ode.riccati.get_gen_sol_from_part_sol as get_gen_sol_from_part_sol\nint 1 as int_1\nint 2 as int_2\nget_gen_sol_from_part_sol([int_1 / Symbol('x'), int_2 / Symbol('x')], Symbol('x'), Symbol('x'))",
 "function sympy.solvers.ode.riccati.get_gen_sol_from_part_sol as get_gen_sol_from_part_sol\nget_gen_sol_from_part_sol([x, y], x, y)",
 "function sympy.solvers.ode.riccati.get_gen_sol_from_part_sol as get_gen_sol_from_part_sol\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 5 as int_5\nget_gen_sol_from_part_sol([int_1, int_2, int_3], int_5, int_2)"
 ],
-"sympy.solvers.ode.riccati.inverse_transform_poly": [],
-"sympy.solvers.ode.riccati.limit_at_inf": [],
+"sympy.solvers.ode.riccati.inverse_transform_poly": [
+"function sympy.solvers.ode.riccati.inverse_transform_poly as inverse_transform_poly\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\ninverse_transform_poly(Poly(Symbol('x') ** int_2 + int_3 * Symbol('x') + int_1, Symbol('x')), Poly(Symbol('x') ** int_3 - int_2, Symbol('x')), Symbol('x'))"
+],
+"sympy.solvers.ode.riccati.limit_at_inf": [
+"function sympy.solvers.ode.riccati.limit_at_inf as limit_at_inf\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nlimit_at_inf(Poly(int_3 * Symbol('x') ** int_2 + int_1, Symbol('x')), Poly(int_2 * Symbol('x') ** int_2, Symbol('x')), Symbol('x'))"
+],
 "sympy.solvers.ode.riccati.linsolve_dict": [
+"function sympy.solvers.ode.riccati.linsolve_dict as linsolve_dict\nint 3 as int_3\nint 1 as int_1\nlinsolve_dict([Symbol('x') + Symbol('y') - int_3, Symbol('x') + Symbol('y') - int_1], [Symbol('x'), Symbol('y')])",
+"function sympy.solvers.ode.riccati.linsolve_dict as linsolve_dict\nint 3 as int_3\nint 1 as int_1\nlinsolve_dict([Symbol('x') + Symbol('y') - int_3, Symbol('x') - Symbol('y') - int_1], [Symbol('x'), Symbol('y')])",
 "function sympy.solvers.ode.riccati.linsolve_dict as linsolve_dict\nlinsolve_dict(Matrix([[1, 2], [3, 4]]), (x, y))",
 "function sympy.solvers.ode.riccati.linsolve_dict as linsolve_dict\nlinsolve_dict([x + y, x - y], (x, y))"
 ],
 "sympy.solvers.ode.riccati.match_riccati": [
+"function sympy.solvers.ode.riccati.match_riccati as match_riccati\nint 2 as int_2\nmatch_riccati(Function('f')(Symbol('x')).diff(Symbol('x')) - Symbol('x') - Function('f')(Symbol('x')) / Symbol('x') - Function('f')(Symbol('x')) ** int_2, Function('f'), Symbol('x'))",
 "function sympy.solvers.ode.riccati.match_riccati as match_riccati\nmatch_riccati(f(x), Poly(x**2 - 1, x), y)"
 ],
-"sympy.solvers.ode.riccati.rational_laurent_series": [],
+"sympy.solvers.ode.riccati.rational_laurent_series": [
+"function sympy.solvers.ode.riccati.rational_laurent_series as rational_laurent_series\nint 1 as int_1\nint 2 as int_2\nint 5 as int_5\nrational_laurent_series(Poly(Symbol('x') + int_1, Symbol('x')), Poly((Symbol('x') - int_1) ** int_2 * Symbol('x'), Symbol('x')), Symbol('x'), int_1, int_2, int_5)"
+],
 "sympy.solvers.ode.riccati.remove_redundant_sols": [
+"function sympy.solvers.ode.riccati.remove_redundant_sols as remove_redundant_sols\nint 1 as int_1\nint 2 as int_2\nremove_redundant_sols(int_1 / Symbol('x'), int_2 / Symbol('x'), Symbol('x'))",
+"function sympy.solvers.ode.riccati.remove_redundant_sols as remove_redundant_sols\nint 1 as int_1\nint 2 as int_2\nremove_redundant_sols((Symbol('C1') + Symbol('x')) / Symbol('x'), int_1 + int_2 / Symbol('x'), Symbol('x'))",
 "function sympy.solvers.ode.riccati.remove_redundant_sols as remove_redundant_sols\nremove_redundant_sols(x, x, x)",
 "function sympy.solvers.ode.riccati.remove_redundant_sols as remove_redundant_sols\nremove_redundant_sols(Symbol('n', integer=True), Symbol('n', integer=True), Symbol('n', integer=True))"
 ],
 "sympy.solvers.ode.riccati.riccati_inverse_normal": [
+"function sympy.solvers.ode.riccati.riccati_inverse_normal as riccati_inverse_normal\nint 1 as int_1\nint 2 as int_2\nriccati_inverse_normal(Symbol('x') / (Symbol('x') + int_1), Symbol('x'), int_1 / Symbol('x'), Symbol('x') ** int_2)",
 "function sympy.solvers.ode.riccati.riccati_inverse_normal as riccati_inverse_normal\nint 2 as int_2\nriccati_inverse_normal(y, [x, y], int_2, 2*y)",
 "function sympy.solvers.ode.riccati.riccati_inverse_normal as riccati_inverse_normal\nint 2 as int_2\nint 3 as int_3\nriccati_inverse_normal(int_2, x, int_3, 2*y)"
 ],
 "sympy.solvers.ode.riccati.riccati_normal": [
+"function sympy.solvers.ode.riccati.riccati_normal as riccati_normal\nint 1 as int_1\nint 2 as int_2\nriccati_normal(Symbol('x') / (Symbol('x') + int_1), Symbol('x'), int_1 / Symbol('x'), Symbol('x') ** int_2)",
 "function sympy.solvers.ode.riccati.riccati_normal as riccati_normal\nint 2 as int_2\nriccati_normal(int_2, [x, y], x, x)",
 "function sympy.solvers.ode.riccati.riccati_normal as riccati_normal\nriccati_normal(Symbol('n', integer=True), Symbol('n', integer=True), Symbol('n', integer=True), Symbol('n', integer=True))"
 ],
 "sympy.solvers.ode.riccati.riccati_reduced": [
+"function sympy.solvers.ode.riccati.riccati_reduced as riccati_reduced\nint 2 as int_2\nriccati_reduced(Function('f')(Symbol('x')).diff(Symbol('x')) - Symbol('x') - Function('f')(Symbol('x')) / Symbol('x') - Function('f')(Symbol('x')) ** int_2, Function('f'), Symbol('x'))",
 "function sympy.solvers.ode.riccati.riccati_reduced as riccati_reduced\nriccati_reduced(f(x), Poly(x**2 - 1, x), y)"
 ],
 "sympy.solvers.ode.riccati.solve_aux_eq": [
+"function sympy.solvers.ode.riccati.solve_aux_eq as solve_aux_eq\nint 0 as int_0\nint 1 as int_1\nint 2 as int_2\nsolve_aux_eq(Poly(int_0, Symbol('x')), Poly(int_1, Symbol('x')), Poly(int_0, Symbol('x')), Poly(int_1, Symbol('x')), Symbol('x'), int_1)[int_2]",
 "function sympy.solvers.ode.riccati.solve_aux_eq as solve_aux_eq\nint 2 as int_2\nsolve_aux_eq(x, x, x, x, x, int_2)",
 "function sympy.solvers.ode.riccati.solve_aux_eq as solve_aux_eq\nint 2 as int_2\nint 1 as int_1\nsolve_aux_eq(x, int_2, x, x, x, int_1)"
 ],
@@ -28893,38 +28984,89 @@
 "function sympy.solvers.ode.riccati.solve_riccati as solve_riccati\nsolve_riccati(x, y, 2*y, 2*y, 2*y)",
 "function sympy.solvers.ode.riccati.solve_riccati as solve_riccati\nsolve_riccati(Poly(x**2 - 1, x), x, x, 2*y, x)"
 ],
-"sympy.solvers.ode.riccati.val_at_inf": [],
-"sympy.solvers.ode.single.AlmostLinear": [],
+"sympy.solvers.ode.riccati.val_at_inf": [
+"function sympy.solvers.ode.riccati.val_at_inf as val_at_inf\nint 2 as int_2\nint 1 as int_1\nint 5 as int_5\nval_at_inf(Poly(Symbol('x') ** int_2 + int_1, Symbol('x')), Poly(Symbol('x') ** int_5, Symbol('x')), Symbol('x'))"
+],
+"sympy.solvers.ode.single.AlmostLinear": [
+"class sympy.solvers.ode.single.AlmostLinear as AlmostLinear\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 4 as int_4\nint 1 as int_1\nAlmostLinear(SingleODEProblem(Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) + int_4 * Symbol('x') * Function('f')(Symbol('x')) + int_1, Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
 "sympy.solvers.ode.single.Bernoulli": [
+"class sympy.solvers.ode.single.Bernoulli as Bernoulli\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nBernoulli(SingleODEProblem(Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')) - log(Symbol('x')) * Function('f')(Symbol('x')) ** int_2, Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()",
 "int 2 as int_2\ndsolve(Eq(Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')), log(Symbol('x')) * Function('f')(Symbol('x')) ** int_2), Function('f')(Symbol('x')), hint='Bernoulli')"
 ],
-"sympy.solvers.ode.single.Factorable": [],
-"sympy.solvers.ode.single.FirstExact": [],
-"sympy.solvers.ode.single.FirstLinear": [],
+"sympy.solvers.ode.single.Factorable": [
+"class sympy.solvers.ode.single.Factorable as Factorable\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 4 as int_4\nFactorable(SingleODEProblem((Function('f')(Symbol('x')) ** int_2 - int_4) * (Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x'))), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.FirstExact": [
+"class sympy.solvers.ode.single.FirstExact as FirstExact\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nFirstExact(SingleODEProblem(cos(Function('f')(Symbol('x'))) - (Symbol('x') * sin(Function('f')(Symbol('x'))) - Function('f')(Symbol('x')) ** int_2) * Function('f')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.FirstLinear": [
+"class sympy.solvers.ode.single.FirstLinear as FirstLinear\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nFirstLinear(SingleODEProblem(Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) - Symbol('x') ** int_2 * sin(Symbol('x')) - Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
 "sympy.solvers.ode.single.HomogeneousCoeffBest": [],
-"sympy.solvers.ode.single.HomogeneousCoeffSubsDepDivIndep": [],
-"sympy.solvers.ode.single.HomogeneousCoeffSubsIndepDivDep": [],
-"sympy.solvers.ode.single.LieGroup": [],
-"sympy.solvers.ode.single.LinearCoefficients": [],
+"sympy.solvers.ode.single.HomogeneousCoeffSubsDepDivIndep": [
+"class sympy.solvers.ode.single.HomogeneousCoeffSubsDepDivIndep as HomogeneousCoeffSubsDepDivIndep\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nHomogeneousCoeffSubsDepDivIndep(SingleODEProblem(int_2 * Symbol('x') * Function('f')(Symbol('x')) + (Symbol('x') ** int_2 + Function('f')(Symbol('x')) ** int_2) * Function('f')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.HomogeneousCoeffSubsIndepDivDep": [
+"class sympy.solvers.ode.single.HomogeneousCoeffSubsIndepDivDep as HomogeneousCoeffSubsIndepDivDep\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nHomogeneousCoeffSubsIndepDivDep(SingleODEProblem(int_2 * Symbol('x') * Function('f')(Symbol('x')) + (Symbol('x') ** int_2 + Function('f')(Symbol('x')) ** int_2) * Function('f')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.LieGroup": [
+"class sympy.solvers.ode.single.LieGroup as LieGroup\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nLieGroup(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x')) + int_2 * Symbol('x') * Function('f')(Symbol('x')) - Symbol('x') * exp(-Symbol('x') ** int_2), Function('f')(Symbol('x')), Symbol('x'))).matches()"
+],
+"sympy.solvers.ode.single.LinearCoefficients": [
+"class sympy.solvers.ode.single.LinearCoefficients as LinearCoefficients\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 1 as int_1\nint 6 as int_6\nLinearCoefficients(SingleODEProblem((Symbol('x') + Function('f')(Symbol('x')) + int_1) * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')) - int_6 * Symbol('x') + int_1, Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
 "sympy.solvers.ode.single.Liouville": [
 "int 2 as int_2\ndsolve(diff(Function('f')(Symbol('x')), Symbol('x'), Symbol('x')) + diff(Function('f')(Symbol('x')), Symbol('x')) ** int_2 / Function('f')(Symbol('x')) + diff(Function('f')(Symbol('x')), Symbol('x')) / Symbol('x'), Function('f')(Symbol('x')), hint='Liouville')"
 ],
-"sympy.solvers.ode.single.NthAlgebraic": [],
-"sympy.solvers.ode.single.NthLinearConstantCoeffHomogeneous": [],
-"sympy.solvers.ode.single.NthLinearConstantCoeffUndeterminedCoefficients": [],
-"sympy.solvers.ode.single.NthLinearConstantCoeffVariationOfParameters": [],
-"sympy.solvers.ode.single.NthLinearEulerEqHomogeneous": [],
-"sympy.solvers.ode.single.NthLinearEulerEqNonhomogeneousUndeterminedCoefficients": [],
-"sympy.solvers.ode.single.NthLinearEulerEqNonhomogeneousVariationOfParameters": [],
-"sympy.solvers.ode.single.NthOrderReducible": [],
-"sympy.solvers.ode.single.RationalRiccati": [],
+"sympy.solvers.ode.single.NthAlgebraic": [
+"class sympy.solvers.ode.single.NthAlgebraic as NthAlgebraic\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 1 as int_1\nNthAlgebraic(SingleODEProblem(Function('f')(Symbol('x')) * (Function('f')(Symbol('x')).diff(Symbol('x')) ** int_2 - int_1), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.NthLinearConstantCoeffHomogeneous": [
+"class sympy.solvers.ode.single.NthLinearConstantCoeffHomogeneous as NthLinearConstantCoeffHomogeneous\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 3 as int_3\nNthLinearConstantCoeffHomogeneous(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x'), int_2) - int_3 * Function('f')(Symbol('x')).diff(Symbol('x')) + int_2 * Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()",
+"class sympy.solvers.ode.single.NthLinearConstantCoeffHomogeneous as NthLinearConstantCoeffHomogeneous\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 3 as int_3\nint 2 as int_2\nNthLinearConstantCoeffHomogeneous(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x'), int_3) - int_2 * Function('f')(Symbol('x')).diff(Symbol('x')) - Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.NthLinearConstantCoeffUndeterminedCoefficients": [
+"class sympy.solvers.ode.single.NthLinearConstantCoeffUndeterminedCoefficients as NthLinearConstantCoeffUndeterminedCoefficients\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 4 as int_4\nNthLinearConstantCoeffUndeterminedCoefficients(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + int_2 * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')) - int_4 * exp(-Symbol('x')) * Symbol('x') ** int_2 + cos(int_2 * Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.NthLinearConstantCoeffVariationOfParameters": [
+"class sympy.solvers.ode.single.NthLinearConstantCoeffVariationOfParameters as NthLinearConstantCoeffVariationOfParameters\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 1 as int_1\nNthLinearConstantCoeffVariationOfParameters(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + Function('f')(Symbol('x')) - int_1 / cos(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.NthLinearEulerEqHomogeneous": [
+"class sympy.solvers.ode.single.NthLinearEulerEqHomogeneous as NthLinearEulerEqHomogeneous\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 4 as int_4\nint 2 as int_2\nNthLinearEulerEqHomogeneous(SingleODEProblem(int_4 * Symbol('x') ** int_2 * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.NthLinearEulerEqNonhomogeneousUndeterminedCoefficients": [
+"class sympy.solvers.ode.single.NthLinearEulerEqNonhomogeneousUndeterminedCoefficients as NthLinearEulerEqNonhomogeneousUndeterminedCoefficients\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nNthLinearEulerEqNonhomogeneousUndeterminedCoefficients(SingleODEProblem(Symbol('x') ** int_2 * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) - int_2 * Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) + int_2 * Function('f')(Symbol('x')) - log(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.NthLinearEulerEqNonhomogeneousVariationOfParameters": [
+"class sympy.solvers.ode.single.NthLinearEulerEqNonhomogeneousVariationOfParameters as NthLinearEulerEqNonhomogeneousVariationOfParameters\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 4 as int_4\nNthLinearEulerEqNonhomogeneousVariationOfParameters(SingleODEProblem(Symbol('x') ** int_2 * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) - int_2 * Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) + int_2 * Function('f')(Symbol('x')) - Symbol('x') ** int_4, Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.NthOrderReducible": [
+"class sympy.solvers.ode.single.NthOrderReducible as NthOrderReducible\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nNthOrderReducible(SingleODEProblem(Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + Function('f')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.RationalRiccati": [
+"class sympy.solvers.ode.single.RationalRiccati as RationalRiccati\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 4 as int_4\nint 2 as int_2\nint 3 as int_3\nint 20 as int_20\nRationalRiccati(SingleODEProblem(-Symbol('x') ** int_4 * Function('f')(Symbol('x')) ** int_2 + Symbol('x') ** int_3 * Function('f')(Symbol('x')).diff(Symbol('x')) + Symbol('x') ** int_2 * Function('f')(Symbol('x')) + int_20, Function('f')(Symbol('x')), Symbol('x'))).matches()"
+],
 "sympy.solvers.ode.single.RiccatiSpecial": [],
-"sympy.solvers.ode.single.SecondHypergeometric": [],
-"sympy.solvers.ode.single.SecondLinearAiry": [],
-"sympy.solvers.ode.single.SecondLinearBessel": [],
-"sympy.solvers.ode.single.SecondNonlinearAutonomousConserved": [],
-"sympy.solvers.ode.single.Separable": [],
-"sympy.solvers.ode.single.SeparableReduced": [],
+"sympy.solvers.ode.single.SecondHypergeometric": [
+"class sympy.solvers.ode.single.SecondHypergeometric as SecondHypergeometric\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\nSecondHypergeometric(SingleODEProblem((Symbol('x') * Symbol('x') - Symbol('x')) * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + (int_3 * Symbol('x') - int_1) * Function('f')(Symbol('x')).diff(Symbol('x')) + Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).matches()"
+],
+"sympy.solvers.ode.single.SecondLinearAiry": [
+"class sympy.solvers.ode.single.SecondLinearAiry as SecondLinearAiry\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nSecondLinearAiry(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x'), int_2) - Symbol('x') * Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.SecondLinearBessel": [
+"class sympy.solvers.ode.single.SecondLinearBessel as SecondLinearBessel\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nint 4 as int_4\nSecondLinearBessel(SingleODEProblem(Symbol('x') ** int_2 * Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + Symbol('x') * Function('f')(Symbol('x')).diff(Symbol('x')) + (Symbol('x') ** int_2 - int_4) * Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.SecondNonlinearAutonomousConserved": [
+"class sympy.solvers.ode.single.SecondNonlinearAutonomousConserved as SecondNonlinearAutonomousConserved\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nSecondNonlinearAutonomousConserved(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x'), int_2) + sin(Function('f')(Symbol('x'))), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
+"sympy.solvers.ode.single.Separable": [
+"class sympy.solvers.ode.single.Separable as Separable\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nSeparable(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x')) - Symbol('x') * Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()",
+"class sympy.solvers.ode.single.Separable as Separable\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nSeparable(SingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x')) - Symbol('x') * Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).matches()"
+],
+"sympy.solvers.ode.single.SeparableReduced": [
+"class sympy.solvers.ode.single.SeparableReduced as SeparableReduced\nclass sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nint 2 as int_2\nSeparableReduced(SingleODEProblem((Symbol('x') - Symbol('x') ** int_2 * Function('f')(Symbol('x'))) * Function('f')(Symbol('x')).diff(Symbol('x')) - Function('f')(Symbol('x')), Function('f')(Symbol('x')), Symbol('x'))).get_general_solution()"
+],
 "sympy.solvers.ode.single.SingleODEProblem": [
 "class sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nSingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')), Symbol('x')).eq",
 "class sympy.solvers.ode.single.SingleODEProblem as SingleODEProblem\nSingleODEProblem(Function('f')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')), Symbol('x')).sym"
@@ -28988,7 +29130,9 @@
 "function sympy.solvers.ode.systems.dsolve_system as dsolve_system\nint 0 as int_0\nint 1 as int_1\ndsolve_system([Eq(symbols('f g', cls=Function)[int_0](Symbol('x')).diff(Symbol('x')), symbols('f g', cls=Function)[int_1](Symbol('x'))), Eq(symbols('f g', cls=Function)[int_1](Symbol('x')).diff(Symbol('x')), symbols('f g', cls=Function)[int_0](Symbol('x')))])",
 "function sympy.solvers.ode.systems.dsolve_system as dsolve_system\nint 0 as int_0\nint 2 as int_2\nint 1 as int_1\ndsolve_system([Eq(symbols('f g', cls=Function)[int_0](Symbol('x')).diff(Symbol('x')) ** int_2, symbols('f g', cls=Function)[int_1](Symbol('x')) ** int_2), Eq(symbols('f g', cls=Function)[int_1](Symbol('x')).diff(Symbol('x')), symbols('f g', cls=Function)[int_1](Symbol('x')))])"
 ],
-"sympy.solvers.ode.systems.linear_ode_to_matrix": [],
+"sympy.solvers.ode.systems.linear_ode_to_matrix": [
+"function sympy.solvers.ode.systems.linear_ode_to_matrix as linear_ode_to_matrix\nint 1 as int_1\nlinear_ode_to_matrix([Eq(Function('f')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')) + int_1), Eq(Function('g')(Symbol('x')).diff(Symbol('x')), Function('f')(Symbol('x')) + Symbol('x') * Function('g')(Symbol('x')))], [Function('f')(Symbol('x')), Function('g')(Symbol('x'))], Symbol('x'), int_1)"
+],
 "sympy.solvers.ode.systems.linodesolve": [
 "function sympy.solvers.ode.systems.linodesolve as linodesolve\nlinodesolve(Matrix([[1, 2], [3, 4]]), x)",
 "function sympy.solvers.ode.systems.linodesolve as linodesolve\nlinodesolve(Matrix([[1, 2], [3, 4]]), y)"
@@ -29013,9 +29157,15 @@
 "sympy.solvers.pde.pde_1st_linear_constant_coeff": [],
 "sympy.solvers.pde.pde_1st_linear_constant_coeff_homogeneous": [],
 "sympy.solvers.pde.pde_1st_linear_variable_coeff": [],
-"sympy.solvers.pde.pde_separate": [],
-"sympy.solvers.pde.pde_separate_add": [],
-"sympy.solvers.pde.pde_separate_mul": [],
+"sympy.solvers.pde.pde_separate": [
+"int 3 as int_3\npde_separate(Eq(Function('u')(Symbol('x'), Symbol('y')).diff(Symbol('x')), int_3 * Function('u')(Symbol('x'), Symbol('y')).diff(Symbol('y'))), Function('u')(Symbol('x'), Symbol('y')), [Function('X')(Symbol('x')), Function('Y')(Symbol('y'))], strategy='mul')"
+],
+"sympy.solvers.pde.pde_separate_add": [
+"pde_separate_add(Eq(Function('u')(Symbol('x'), Symbol('y')).diff(Symbol('x')), E ** Function('u')(Symbol('x'), Symbol('y')) * Function('u')(Symbol('x'), Symbol('y')).diff(Symbol('y'))), Function('u')(Symbol('x'), Symbol('y')), [Function('X')(Symbol('x')), Function('T')(Symbol('y'))])"
+],
+"sympy.solvers.pde.pde_separate_mul": [
+"int 2 as int_2\npde_separate_mul(Eq(Function('u')(Symbol('x'), Symbol('y')).diff(Symbol('x'), int_2), Function('u')(Symbol('x'), Symbol('y')).diff(Symbol('y'), int_2)), Function('u')(Symbol('x'), Symbol('y')), [Function('X')(Symbol('x')), Function('Y')(Symbol('y'))])"
+],
 "sympy.solvers.pde.pdsolve": [
 "int 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 0 as int_0\npdsolve(Eq(int_1 + int_2 * (Function('f')(Symbol('x'), Symbol('y')).diff(Symbol('x')) / Function('f')(Symbol('x'), Symbol('y'))) + int_3 * (Function('f')(Symbol('x'), Symbol('y')).diff(Symbol('y')) / Function('f')(Symbol('x'), Symbol('y'))), int_0))"
 ],
@@ -29058,12 +29208,16 @@
 "int 1 as int_1\nint 0 as int_0\nrsolve_hyper([-int_1, -int_1, int_1], int_0, Symbol('x'))"
 ],
 "sympy.solvers.recurr.rsolve_poly": [
+"int 1 as int_1\nint 2 as int_2\nrsolve_poly([-int_1, int_1], int_2 * Symbol('n') + int_1, Symbol('n'))",
 "function sympy.solvers.recurr.rsolve_poly as rsolve_poly\nint 2 as int_2\nrsolve_poly(x, x**2 + 2*x, int_2)"
 ],
 "sympy.solvers.recurr.rsolve_ratio": [
 "int 2 as int_2\nint 3 as int_3\nint 1 as int_1\nint 6 as int_6\nint 11 as int_11\nint 18 as int_18\nint 9 as int_9\nint 13 as int_13\nint 22 as int_22\nint 8 as int_8\nint 0 as int_0\nrsolve_ratio([-int_2 * Symbol('x') ** int_3 + Symbol('x') ** int_2 + int_2 * Symbol('x') - int_1, int_2 * Symbol('x') ** int_3 + Symbol('x') ** int_2 - int_6 * Symbol('x'), -int_2 * Symbol('x') ** int_3 - int_11 * Symbol('x') ** int_2 - int_18 * Symbol('x') - int_9, int_2 * Symbol('x') ** int_3 + int_13 * Symbol('x') ** int_2 + int_22 * Symbol('x') + int_8], int_0, Symbol('x'))"
 ],
-"sympy.solvers.simplex.linprog": [],
+"sympy.solvers.simplex.linprog": [
+"function sympy.solvers.simplex.linprog as linprog\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 0 as int_0\nlinprog([int_1, int_2, int_3], [[int_1, int_1, int_1]], [int_4], [[int_1, int_0, -int_1]], [int_1])",
+"function sympy.solvers.simplex.linprog as linprog\nint 1 as int_1\nint 4 as int_4\nint 3 as int_3\nint 2 as int_2\nint 6 as int_6\nlinprog([int_1, -int_4], [[-int_3, int_1], [int_1, int_2]], [int_6, int_4])"
+],
 "sympy.solvers.simplex.lpmax": [
 "function sympy.solvers.simplex.lpmax as lpmax\nint 1 as int_1\nlpmax(Symbol('x'), [Symbol('x') <= -int_1])",
 "function sympy.solvers.simplex.lpmax as lpmax\nint 2 as int_2\nint 3 as int_3\nint 1 as int_1\nlpmax(Symbol('x'), [int_2 * Symbol('x') - int_3 * Symbol('y') >= -int_1, Eq(Symbol('x') + int_3 * Symbol('y'), int_2), Symbol('x') <= int_2 * Symbol('y')])"
@@ -29082,6 +29236,7 @@
 "function sympy.solvers.solvers.denoms as denoms\ndenoms(Symbol('x') / (Symbol('y') * Symbol('z')))"
 ],
 "sympy.solvers.solvers.det_minor": [
+"function sympy.solvers.solvers.det_minor as det_minor\nint 1 as int_1\nint 4 as int_4\ndet_minor(Matrix([[int_1, Symbol('x')], [Symbol('y'), int_4]]))",
 "function sympy.solvers.solvers.det_minor as det_minor\ndet_minor(Matrix([[1, 2], [3, 4]]))",
 "function sympy.solvers.solvers.det_minor as det_minor\ndet_minor(MatrixSymbol('A', 2, 2))"
 ],
@@ -29089,6 +29244,7 @@
 "function sympy.solvers.solvers.det_perm as det_perm\ndet_perm(Matrix([[1, 2], [3, 4]]))"
 ],
 "sympy.solvers.solvers.det_quick": [
+"int 1 as int_1\nint 0 as int_0\nint 4 as int_4\ndet_quick(Matrix([[int_1, Symbol('x'), int_0], [Symbol('y'), int_4, int_0], [int_0, int_0, Symbol('z')]]))",
 "function sympy.solvers.solvers.det_quick as det_quick\ndet_quick(Matrix([[1, 2], [3, 4]]))",
 "function sympy.solvers.solvers.det_quick as det_quick\ndet_quick(MatrixSymbol('A', 2, 2))"
 ],
@@ -29153,6 +29309,7 @@
 "int 2 as int_2\nint 4 as int_4\nnonlinsolve([(Symbol('x', real=True) + Symbol('y', real=True)) ** int_2 - int_4, Symbol('x', real=True) + Symbol('y', real=True) - int_2], [Symbol('x', real=True), Symbol('y', real=True)])"
 ],
 "sympy.solvers.solveset.solve_decomposition": [
+"function sympy.solvers.solveset.solve_decomposition as solve_decomposition\nint 2 as int_2\nint 3 as int_3\nsolve_decomposition(exp(int_2 * Symbol('x')) - int_3 * exp(Symbol('x')) + int_2, Symbol('x'), S.Reals)",
 "function sympy.solvers.solveset.solve_decomposition as solve_decomposition\nsolve_decomposition(x**2 + 2*x, x, Interval(0, 1))",
 "function sympy.solvers.solveset.solve_decomposition as solve_decomposition\nsolve_decomposition(Matrix([[1, 2], [3, 4]]), x, ZZ)"
 ],
@@ -32896,22 +33053,38 @@
 "class sympy.utilities.codegen.Argument as Argument\nArgument(x)",
 "class sympy.utilities.codegen.Argument as Argument\nArgument(MatrixSymbol('A', 2, 2))"
 ],
-"sympy.utilities.codegen.C89CodeGen": [],
-"sympy.utilities.codegen.C99CodeGen": [],
-"sympy.utilities.codegen.CCodeGen": [],
+"sympy.utilities.codegen.C89CodeGen": [
+"class sympy.utilities.codegen.C89CodeGen as C89CodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nC89CodeGen().write([make_routine('f', Symbol('x') ** int_2 + Symbol('y'))], 'p')"
+],
+"sympy.utilities.codegen.C99CodeGen": [
+"class sympy.utilities.codegen.C99CodeGen as C99CodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nC99CodeGen().write([make_routine('f', Symbol('x') ** int_2 + Symbol('y'))], 'p')"
+],
+"sympy.utilities.codegen.CCodeGen": [
+"class sympy.utilities.codegen.CCodeGen as CCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nCCodeGen().write([make_routine('f', Symbol('x') ** int_2 + Symbol('y'))], 'p')"
+],
 "sympy.utilities.codegen.CCodeGen.dump_c": [],
 "sympy.utilities.codegen.CCodeGen.dump_h": [],
-"sympy.utilities.codegen.CCodeGen.get_prototype": [],
+"sympy.utilities.codegen.CCodeGen.get_prototype": [
+"class sympy.utilities.codegen.CCodeGen as CCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nCCodeGen().get_prototype(make_routine('f', Symbol('x') ** int_2 + Symbol('y')))"
+],
 "sympy.utilities.codegen.CodeGen": [],
 "sympy.utilities.codegen.CodeGen.dump_code": [],
-"sympy.utilities.codegen.CodeGen.routine": [],
+"sympy.utilities.codegen.CodeGen.routine": [
+"class sympy.utilities.codegen.CodeGen as CodeGen\nint 2 as int_2\nCodeGen().routine('f', Symbol('x') ** int_2 + Symbol('y'), None, None).arguments"
+],
 "sympy.utilities.codegen.CodeGen.write": [],
 "sympy.utilities.codegen.CodeGenArgumentListError.missing_args": [],
-"sympy.utilities.codegen.DataType": [],
-"sympy.utilities.codegen.FCodeGen": [],
+"sympy.utilities.codegen.DataType": [
+"class sympy.utilities.codegen.DataType as DataType\nDataType('double', 'REAL*8', 'float', '', '', 'f64').fname"
+],
+"sympy.utilities.codegen.FCodeGen": [
+"class sympy.utilities.codegen.FCodeGen as FCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nFCodeGen().write([make_routine('f', Symbol('x') ** int_2 + Symbol('y'))], 'p')"
+],
 "sympy.utilities.codegen.FCodeGen.dump_f95": [],
 "sympy.utilities.codegen.FCodeGen.dump_h": [],
-"sympy.utilities.codegen.FCodeGen.get_interface": [],
+"sympy.utilities.codegen.FCodeGen.get_interface": [
+"class sympy.utilities.codegen.FCodeGen as FCodeGen\nfunction sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nFCodeGen().get_interface(make_routine('f', Symbol('x') ** int_2 + Symbol('y')))"
+],
 "sympy.utilities.codegen.InOutArgument": [
 "class sympy.utilities.codegen.InOutArgument as InOutArgument\nInOutArgument(x, x, x)",
 "class sympy.utilities.codegen.InOutArgument as InOutArgument\nInOutArgument(x, x, sin(x)*cos(x))"
@@ -32920,7 +33093,9 @@
 "class sympy.utilities.codegen.InputArgument as InputArgument\nInputArgument(x)",
 "class sympy.utilities.codegen.InputArgument as InputArgument\nInputArgument(MatrixSymbol('A', 2, 2))"
 ],
-"sympy.utilities.codegen.JuliaCodeGen": [],
+"sympy.utilities.codegen.JuliaCodeGen": [
+"class sympy.utilities.codegen.JuliaCodeGen as JuliaCodeGen\nJuliaCodeGen().write([JuliaCodeGen().routine('f', Symbol('x') + Symbol('y'), None, None)], 'p')"
+],
 "sympy.utilities.codegen.JuliaCodeGen.dump_jl": [],
 "sympy.utilities.codegen.JuliaCodeGen.routine": [],
 "sympy.utilities.codegen.OctaveCodeGen": [],
@@ -32947,9 +33122,13 @@
 "int 2 as int_2\nfunction sympy.utilities.codegen.make_routine as make_routine\n(make_routine('test', [Eq(Symbol('f'), int_2 * Symbol('x')), Eq(Symbol('g'), Symbol('x') + Symbol('y'))])).variables",
 "int 1 as int_1\nint 2 as int_2\nfunction sympy.utilities.codegen.make_routine as make_routine\n(make_routine('fcn', [Symbol('x') * Symbol('y'), Eq(Symbol('f'), int_1), Eq(Symbol('g'), Symbol('x') + Symbol('g')), Matrix([[Symbol('x'), int_2]])])).variables"
 ],
-"sympy.utilities.codegen.RustCodeGen": [],
+"sympy.utilities.codegen.RustCodeGen": [
+"class sympy.utilities.codegen.RustCodeGen as RustCodeGen\nRustCodeGen().write([RustCodeGen().routine('f', Symbol('x') + Symbol('y'), None, None)], 'p')"
+],
 "sympy.utilities.codegen.RustCodeGen.dump_rs": [],
-"sympy.utilities.codegen.RustCodeGen.get_prototype": [],
+"sympy.utilities.codegen.RustCodeGen.get_prototype": [
+"class sympy.utilities.codegen.RustCodeGen as RustCodeGen\nRustCodeGen().get_prototype(RustCodeGen().routine('f', Symbol('x') + Symbol('y'), None, None))"
+],
 "sympy.utilities.codegen.RustCodeGen.routine": [],
 "sympy.utilities.codegen.Variable": [
 "class sympy.utilities.codegen.Variable as Variable\nVariable(x)",
@@ -32963,22 +33142,40 @@
 "class sympy.utilities.codegen.Variable as Variable\n(Variable(x)).name",
 "class sympy.utilities.codegen.Variable as Variable\n(Variable(MatrixSymbol('A', 2, 2))).name"
 ],
-"sympy.utilities.codegen.codegen": [],
-"sympy.utilities.codegen.get_code_generator": [],
-"sympy.utilities.codegen.get_default_datatype": [],
+"sympy.utilities.codegen.codegen": [
+"function sympy.utilities.codegen.codegen as codegen\ncodegen(('f', Symbol('x') + Symbol('y') * Symbol('z')), 'F95', 'file', header=False, empty=False)",
+"function sympy.utilities.codegen.codegen as codegen\ncodegen(('f', Symbol('x') + Symbol('y') * Symbol('z')), 'C89', 'file', header=False, empty=False)"
+],
+"sympy.utilities.codegen.get_code_generator": [
+"function sympy.utilities.codegen.get_code_generator as get_code_generator\nfunction sympy.utilities.codegen.make_routine as make_routine\nget_code_generator('C', 'p').write([make_routine('f', Symbol('x') + Symbol('y'))], 'p')"
+],
+"sympy.utilities.codegen.get_default_datatype": [
+"function sympy.utilities.codegen.get_default_datatype as get_default_datatype\nget_default_datatype(Symbol('n', integer=True)).fname",
+"function sympy.utilities.codegen.get_default_datatype as get_default_datatype\nget_default_datatype(Symbol('x')).cname"
+],
 "sympy.utilities.codegen.make_routine": [
 "function sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\nmake_routine('test', [Eq(Symbol('f'), int_2 * Symbol('x')), Eq(Symbol('g'), Symbol('x') + Symbol('y'))]).local_vars",
 "function sympy.utilities.codegen.make_routine as make_routine\nint 2 as int_2\n[arg.name for arg in make_routine('test', [Eq(Symbol('f'), int_2 * Symbol('x')), Eq(Symbol('g'), Symbol('x') + Symbol('y'))]).arguments]"
 ],
-"sympy.utilities.decorator.conserve_mpmath_dps": [],
+"sympy.utilities.decorator.conserve_mpmath_dps": [
+"function sympy.utilities.decorator.conserve_mpmath_dps as conserve_mpmath_dps\nconserve_mpmath_dps(sin)(Symbol('x'))"
+],
 "sympy.utilities.decorator.deprecated": [],
 "sympy.utilities.decorator.doctest_depends_on": [],
 "sympy.utilities.decorator.memoize_property": [],
 "sympy.utilities.decorator.no_attrs_in_subclass": [],
 "sympy.utilities.decorator.public": [],
-"sympy.utilities.decorator.threaded": [],
-"sympy.utilities.decorator.threaded_factory": [],
-"sympy.utilities.decorator.xthreaded": [],
+"sympy.utilities.decorator.threaded": [
+"int 1 as int_1\nthreaded(expand)(Matrix([[Symbol('x') * (Symbol('x') + int_1)]]))",
+"threaded(sin)([Symbol('x'), Symbol('y')])"
+],
+"sympy.utilities.decorator.threaded_factory": [
+"function sympy.utilities.decorator.threaded_factory as threaded_factory\nint 1 as int_1\nthreaded_factory(expand, True)(Symbol('x') * (Symbol('x') + int_1) + Symbol('y'))"
+],
+"sympy.utilities.decorator.xthreaded": [
+"int 1 as int_1\nxthreaded(expand)([Symbol('x') * (Symbol('x') + int_1), Symbol('y')])",
+"int 1 as int_1\nxthreaded(expand)(Symbol('x') * (Symbol('x') + int_1) + Symbol('y'))"
+],
 "sympy.utilities.enumerative.MultisetPartitionTraverser": [
 "class sympy.utilities.enumerative.MultisetPartitionTraverser as MultisetPartitionTraverser\nint 3 as int_3\nMultisetPartitionTraverser().count_partitions([int_3, int_3, int_3])",
 "class sympy.utilities.enumerative.MultisetPartitionTraverser as MultisetPartitionTraverser\nint 4 as int_4\nint 2 as int_2\nMultisetPartitionTraverser().count_partitions([int_4, int_4, int_4, int_2])"
@@ -32988,6 +33185,7 @@
 "class sympy.utilities.enumerative.MultisetPartitionTraverser as MultisetPartitionTraverser\nint 9 as int_9\nint 8 as int_8\nint 2 as int_2\nMultisetPartitionTraverser().count_partitions([int_9, int_8, int_2])"
 ],
 "sympy.utilities.enumerative.MultisetPartitionTraverser.count_partitions_slow": [
+"class sympy.utilities.enumerative.MultisetPartitionTraverser as MultisetPartitionTraverser\nint 3 as int_3\nint 2 as int_2\nint 1 as int_1\nMultisetPartitionTraverser().count_partitions_slow([int_3, int_2, int_1])",
 "class sympy.utilities.enumerative.MultisetPartitionTraverser as MultisetPartitionTraverser\n(MultisetPartitionTraverser()).count_partitions_slow(Matrix([[1, 2], [3, 4]]))",
 "class sympy.utilities.enumerative.MultisetPartitionTraverser as MultisetPartitionTraverser\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\n(MultisetPartitionTraverser()).count_partitions_slow([int_1, int_2, int_3])"
 ],
@@ -33217,6 +33415,8 @@
 "int 2 as int_2\nint 3 as int_3\nint 5 as int_5\nint 7 as int_7\nint 8 as int_8\nint 9 as int_9\nint 10 as int_10\nint 11 as int_11\ntopological_sort(([int_2, int_3, int_5, int_7, int_8, int_9, int_10, int_11], [(int_7, int_11), (int_7, int_8), (int_5, int_11), (int_3, int_8), (int_3, int_10), (int_11, int_2), (int_11, int_9), (int_11, int_10), (int_8, int_9)]))"
 ],
 "sympy.utilities.iterables.unflatten": [
+"unflatten((Symbol('x'), Symbol('y'), Symbol('x'), Symbol('z')))",
+"int 1 as int_1\nint 2 as int_2\nint 3 as int_3\nint 4 as int_4\nint 5 as int_5\nint 6 as int_6\nunflatten([int_1, int_2, int_3, int_4, int_5, int_6], int_3)",
 "function sympy.utilities.iterables.unflatten as unflatten\nunflatten(Matrix([[1, 2], [3, 4]]))",
 "function sympy.utilities.iterables.unflatten as unflatten\nunflatten([x, y])"
 ],

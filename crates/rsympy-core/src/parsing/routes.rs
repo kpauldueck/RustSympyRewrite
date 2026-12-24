@@ -1711,6 +1711,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Tuple(_)
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
+            Obj::Iter(_) => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
             o @ Obj::Elem(_) if type_name(&o) == "PolyElement" => {
                 super::dispatch::object("sympy.polys.rings.PolyElement", true)

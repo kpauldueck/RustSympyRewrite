@@ -49,6 +49,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.Q" => super::namespace::default_global("Q"),
         "builtins.NotImplemented" => super::namespace::builtin("NotImplemented"),
         "builtins.Ellipsis" => return Obj::Ellipsis,
+        "sympy.assumptions.assume.global_assumptions" => {
+            return super::objects::global_context();
+        }
         "sympy.lex" | "sympy.grlex" | "sympy.grevlex" | "sympy.ilex" | "sympy.igrlex"
         | "sympy.igrevlex" => return Obj::Order(Order::from_name(&target[6..])),
         "sympy.parsing.sympy_parser.standard_transformations" => {
@@ -63,6 +66,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         return o;
     }
     if let Some(o) = crate::physics::units::module_object(target) {
+        return o;
+    }
+    if let Some(o) = crate::kind::Kind::quantum(target) {
         return o;
     }
     if let Some(o) = super::objects::solid(target) {
@@ -445,7 +451,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
 }
 
 /// So many items that Python would hardly get to the end either.
-const ENDLESS: usize = 200_000;
+const ENDLESS: usize = 500_000;
 
 /// `hash(o)`, if it is the same in every process.
 fn fixed_hash(o: &Obj) -> Option<u64> {

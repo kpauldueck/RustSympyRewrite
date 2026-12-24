@@ -625,7 +625,7 @@ impl LatexPrinter {
             }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
-                if self.settings.perm_cyclic {
+                if crate::ctx::perm_cyclic(self.settings.perm_cyclic) {
                     return perm::cycles_latex(a);
                 }
                 perm::array_latex(a)
@@ -1158,6 +1158,7 @@ impl LatexPrinter {
                     _ => self.hprint_Function(&c.name),
                 }
             }
+            Obj::Other(o) if let Some(set) = super::others::context_set(o) => self.print_obj(&set),
             Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),

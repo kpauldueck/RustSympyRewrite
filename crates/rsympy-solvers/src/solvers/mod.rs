@@ -296,10 +296,11 @@ fn replace_cls(e: &Expr, cls: C, value: &dyn Fn(&Expr) -> Expr) -> Expr {
     .0
 }
 
-/// `warnings.warn(text)`: Python prints it to stderr and goes on. (SymPy
-/// breaks the lines of some of these texts at 70 characters.)
+/// `warnings.warn("\n\tWarning: " + text)`. (SymPy breaks the lines of some
+/// of these texts at 70 characters.)
 fn warn(text: &str) {
-    eprintln!("UserWarning: \n\tWarning: {text}");
+    let text = format!("\n\tWarning: {text}");
+    rsympy_core::warnings::warn(ErrorKind::UserWarning, text);
 }
 
 /// `recast_to_symbols(eqs, symbols)`: the equations and symbols with a

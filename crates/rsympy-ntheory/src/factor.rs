@@ -113,6 +113,17 @@ impl FactorCache {
         }
     }
 
+    pub fn maxsize(&self) -> Option<usize> {
+        self.maxsize
+    }
+
+    /// `factor_cache.maxsize = n`: what is above it goes, the oldest first.
+    pub fn set_maxsize(&mut self, n: Option<usize>) {
+        self.maxsize = n;
+        let over = n.map_or(0, |n| self.entries.len().saturating_sub(n));
+        self.entries.drain(..over);
+    }
+
     /// `factor_cache.get(n)`.
     pub fn get(&mut self, n: &Int) -> Option<Int> {
         if let Some(v) = n.as_u64()

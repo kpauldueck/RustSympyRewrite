@@ -21,6 +21,7 @@ thread_local! {
     static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
     /// What `print` printed, while someone asks for it.
     static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static PRINT_CYCLIC: Cell<Option<bool>> = const { Cell::new(None) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
@@ -137,15 +138,42 @@ pub fn capture_output<T>(f: impl FnOnce() -> T) -> (T, String) {
     (answer, printed.expect("open until here"))
 }
 
+/// `Permutation.print_cyclic`.
+pub fn print_cyclic() -> Option<bool> {
+    PRINT_CYCLIC.get()
+}
+
+/// Sets `Permutation.print_cyclic`.
+pub fn set_print_cyclic(v: Option<bool>) {
+    PRINT_CYCLIC.set(v);
+}
+
+/// `perm_cyclic` of the printers for a printer with this setting:
+/// `Permutation.print_cyclic` goes first.
+pub fn perm_cyclic(setting: bool) -> bool {
+    match print_cyclic() {
+        Some(v) => {
+            warn_deprecated();
+            v
+        }
+        None => setting,
+    }
+}
+
 /// `sympy_deprecation_warning(...)`: only that there was one is kept.
 pub fn warn_deprecated() {
     WARNED.with(|w| w.set(true));
+    crate::warnings::give(crate::warnings::Warning {
+        category: crate::error::ErrorKind::SymPyDeprecationWarning,
+        message: None,
+        of_user: true,
+    });
 }
 
 /// Runs `f`, which stands for no Python call: its warnings do not count.
 pub fn without_warnings<T>(f: impl FnOnce() -> T) -> T {
     let before = warned();
-    let answer = f();
+    let answer = crate::warnings::muted(f);
     WARNED.with(|w| w.set(before));
     answer
 }
@@ -184,6 +212,8 @@ pub fn reset() {
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
     WARNED.with(|w| w.set(false));
+    PRINT_CYCLIC.set(None);
+    crate::warnings::reset();
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();
     rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
@@ -205,6 +235,8 @@ pub fn reset() {
     crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
     crate::parsing::instance::reset();
+    crate::combinatorics::coset::set_max_stack(100);
+    set_print_cyclic(None);
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
     crate::physics::vector::functions::reset();
