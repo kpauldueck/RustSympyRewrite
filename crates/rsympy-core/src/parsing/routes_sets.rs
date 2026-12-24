@@ -6,7 +6,9 @@ use crate::expr::Expr;
 use crate::functions::FunctionClass;
 use crate::functions::lambda;
 use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
 use crate::ops;
+use crate::relational;
 use crate::sets::{self, arith, iter, range};
 use crate::symbol;
 
@@ -28,9 +30,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     format!("imageset expects at least 2 args, got: {count}"),
                 );
             }
+            // isinstance(args[0], (Symbol, tuple)) and len(args) > 2
             let two_steps = count > 2
                 && match &args.pos[0] {
-                    Obj::Expr(x) => x.is_Symbol(),
+                    Obj::Expr(x) => x.is_a(Tag::Symbol),
                     Obj::Tuple(_) => true,
                     _ => false,
                 };
@@ -52,7 +55,44 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.sets.fancysets.Range" => {
             args.no_more_keywords();
+            if let [Obj::PyRange(..)] = args.pos.as_slice() {
+                type_error("use sympify(range(...)) to convert range to Range");
+            }
+            // slc.start or 0, slc.stop, slc.step or 1
+            let stop = args.pos.len().min(2).saturating_sub(1);
+            for (i, o) in args.pos.iter_mut().enumerate() {
+                if matches!(o, Obj::None) {
+                    if i == stop {
+                        raise(ErrorKind::AttributeError, "a Range without an end");
+                    }
+                    *o = Obj::Int(i64::from(i == 2).into());
+                }
+            }
             range::new(&args.sympify())
+        }
+        "sympy.sets.fancysets.ImageSet" => {
+            args.no_more_keywords();
+            let Some((f, rest)) = args.pos.split_first() else {
+                type_error("ImageSet.__new__() missing a required argument: 'flambda'");
+            };
+            let Obj::Expr(f) = f else {
+                raise(ErrorKind::ValueError, "First argument must be a Lambda");
+            };
+            sets::image_set(f, rest.iter().map(sympify_strict).collect())
+        }
+        "sympy.sets.conditionset.ConditionSet" => {
+            let [sym, condition, base_set] = args.bind(["sym", "condition", "base_set"], 2);
+            let base_set = base_set.map_or_else(sets::universal_set, |b| sympify_strict(&b));
+            let condition = match condition.expect("required") {
+                // (deprecated) the conditions are equations with 0
+                Obj::Set(v) if !v.is_empty() => {
+                    crate::ctx::warn_deprecated();
+                    let zero = |lhs: &Obj| relational::equality(&sympify_strict(lhs), &s::zero());
+                    crate::logic::boolalg::and(v.iter().map(zero).collect())
+                }
+                o => sympify_strict(&o),
+            };
+            sets::conditionset::new(&sympify_strict(&sym.expect("required")), &condition, &base_set)
         }
         "sympy.sets.contains.Contains" => {
             let [x, s, evaluate] = args.bind(["x", "s", "evaluate"], 2);
@@ -79,11 +119,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [arg, _evaluate] = args.bind(["arg", "evaluate"], 1);
             sets::power_set(&sympify_strict(&arg.expect("required")))
         }
-        "sympy.sets.fancysets.ComplexRegion" | "sympy.sets.fancysets.CartesianComplexRegion" => {
-            let [region, polar] = args.bind(["sets", "polar"], 1);
-            if polar.is_some_and(|p| p.truthy()) {
-                not_ported("a polar ComplexRegion");
-            }
+        "sympy.sets.fancysets.CartesianComplexRegion" => {
+            let [region] = args.bind(["sets"], 1);
             let region = basic(region, "ComplexRegion");
             if !region.is_a(Tag::Set) {
                 not_ported("ComplexRegion of what is no set");
@@ -98,8 +135,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// class `f` as `Lambda((x,), f(x))`.
 fn as_lambda(f: &Obj) -> Expr {
     let class = match f {
-        Obj::Expr(f) => return f.clone(),
+        Obj::Expr(f) if matches!(f.cls(), C::Lambda | C::IdentityFunction) => return f.clone(),
+        Obj::Expr(f) if !f.is_a(Tag::Predicate) => type_error(format!(
+            "expecting lambda, Lambda, or FunctionClass, not '{}'.",
+            f.class_name()
+        )),
         Obj::UndefFunction(_) => not_ported("imageset of an undefined function"),
+        o if !o.callable() => type_error("expecting lambda, Lambda, or FunctionClass"),
         Obj::Entry(e) if e.kind == NsKind::Type => match basic_class(e) {
             Some(c) => FunctionClass::Defined(c),
             None => not_ported(format!("imageset of {}", e.target)),
@@ -173,14 +215,28 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
         "contains" => return expr(sets::contains(e, &sympify_strict(&other))),
         "_contains" => {
-            // (FiniteSet._contains compares with Eq, which sympifies)
-            let other = match &other {
-                Obj::Expr(_) => basic(Some(other), name),
-                _ if e.is_cls(C::FiniteSet) => sympify_strict(&other),
-                _ => not_ported("_contains of a Python object"),
+            let other = match other {
+                Obj::Expr(other) => other,
+                // (FiniteSet's compares with Eq, which sympifies; ImageSet's
+                // and PowerSet's sympify)
+                o if matches!(e.cls(), C::FiniteSet | C::ImageSet | C::PowerSet) => {
+                    sympify_strict(&o)
+                }
+                _ => match e.cls() {
+                    // if not isinstance(other, Expr): return S.false
+                    C::EmptySet
+                    | C::Rationals
+                    | C::Naturals
+                    | C::Naturals0
+                    | C::Integers
+                    | C::Interval
+                    | C::Reals
+                    | C::DisjointUnion => return expr(s::false_()),
+                    C::UniversalSet => return expr(s::true_()),
+                    _ => not_ported("_contains of a Python object"),
+                },
             };
-            let c = sets::contains_(e, &other);
-            return match c {
+            return match sets::contains_(e, &other) {
                 None => Obj::None,
                 // (it returns what is_subset does)
                 Some(c) if e.is_cls(C::PowerSet) => Obj::Bool(c.truthy()),
@@ -350,6 +406,42 @@ pub(super) fn subscript(e: &Expr, idx: &Obj) -> Obj {
     }
 }
 
+/// The item `x` of `iter(e)` as Python has it: those of a ProductSet and a
+/// DisjointUnion are tuples.
+fn item(e: &Expr, x: Expr) -> Obj {
+    let of = |i: usize, x: &Expr| item(e.arg(i), x.clone());
+    match e.cls() {
+        C::ProductSet => Obj::tuple(x.args().iter().enumerate().map(|(i, x)| of(i, x)).collect()),
+        C::DisjointUnion => {
+            let i = x.arg(1).as_int().and_then(|i| i.as_u64());
+            let i = usize::try_from(i.expect("the index of a set")).expect("the index of a set");
+            Obj::tuple(vec![of(i, x.arg(0)), expr(x.arg(1).clone())])
+        }
+        C::Complement => of(0, &x),
+        // (which of the sets it is from is not known here)
+        C::Union | C::Intersection | C::SymmetricDifference if has_tuples(e) => {
+            not_ported(format!("iterating over a {} of products", e.class_name()))
+        }
+        _ => expr(x),
+    }
+}
+
+/// Whether items of `iter(e)` may be Python tuples.
+fn has_tuples(e: &Expr) -> bool {
+    match e.cls() {
+        C::ProductSet | C::DisjointUnion => true,
+        C::Complement => has_tuples(e.arg(0)),
+        C::Union | C::Intersection | C::SymmetricDifference => e.args().iter().any(has_tuples),
+        _ => false,
+    }
+}
+
+/// `iter(e)`.
+pub(super) fn iterate(e: &Expr) -> impl Iterator<Item = Obj> {
+    let set = e.clone();
+    iter::iter(e).map(move |x| item(&set, x))
+}
+
 /// `list(e)`, for a set that ends.
 pub(super) fn items(e: &Expr) -> Vec<Obj> {
     let ends = |e: &Expr| sets::is_finite_set(e) == Some(true);
@@ -364,5 +456,5 @@ pub(super) fn items(e: &Expr) -> Vec<Obj> {
             e.class_name()
         ));
     }
-    exprs(iter::list(e))
+    iterate(e).collect()
 }

@@ -220,7 +220,7 @@ fn dilogtable(z: &Expr) -> Option<Expr> {
 }
 
 /// `z.equals(S.One)` as `polylog.eval` needs it.
-fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
+fn is_one(z: &Expr) -> Option<bool> {
     if let Some((re, im)) = crate::evalf::pure_complex(z, false)
         && (no(re.is_finite()) || no(im.is_finite()))
     {
@@ -259,7 +259,7 @@ impl Head for PolylogHead {
 
         // Make an effort to determine if z is 1 to avoid replacing into
         // expression with singularity
-        let zone = is_one(s_, z);
+        let zone = is_one(z);
         if yes(zone) {
             return Some(zeta1(s_));
         } else if no(zone) {

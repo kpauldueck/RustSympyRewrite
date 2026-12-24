@@ -10,7 +10,6 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools;
 use crate::facts::Fact;
-use crate::functions::Nargs;
 use crate::generated::{ClassId as C, Tag};
 use crate::ops;
 use crate::printing::latex;
@@ -113,7 +112,6 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             let n = crate::functions::lambda::signature(e).args().len();
             expr(sets::finite_set(vec![Expr::integer(n as i64)]))
         }
-        (C::ExpPolar, "exp") => expr(e.arg(0).clone()),
         _ => return None,
     })
 }
@@ -167,15 +165,7 @@ pub(super) fn class_attribute(cls: C, name: &str) -> Option<Obj> {
     if cls == C::Permutation && name == "print_cyclic" {
         return Some(Obj::None);
     }
-    if name != "nargs"
-        || crate::generated::CLASSES[cls as usize].tags >> Tag::Application as u8 & 1 == 0
-    {
-        return None;
-    }
-    Some(expr(match crate::functions::head(cls).nargs() {
-        Nargs::Naturals0 => sets::naturals0(),
-        Nargs::Finite(v) => sets::finite_set(v.iter().map(|i| Expr::integer(*i)).collect()),
-    }))
+    None
 }
 
 /// Calls the SymPy function called `target`.
@@ -231,26 +221,6 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => set(vec![]),
             }
         }
-        "sympy.core.traversal.use" => {
-            let [e, func, level, a, kw] = args.bind(["expr", "func", "level", "args", "kwargs"], 2);
-            let level = level.map_or(0, |l| small(&l, target));
-            let a = a.map_or(vec![], |a| items(&a, target));
-            let kw = match kw {
-                None => vec![],
-                Some(Obj::Dict(d)) => {
-                    let named = |(k, v): &(Obj, Obj)| (text(Some(k.clone()), target), v.clone());
-                    d.borrow().iter().map(named).collect()
-                }
-                Some(_) => not_ported("use with these kwargs"),
-            };
-            let func = required(func);
-            let call = |e: &Expr| {
-                let mut pos = vec![expr(e.clone())];
-                pos.extend(a.iter().cloned());
-                dispatch::call(&func, pos, kw.clone())
-            };
-            using(&sympify_expr(&required(e)), level, &call)
-        }
         "sympy.core.exprtools._mask_nc" => {
             let [e, name] = args.bind(["eq", "name"], 1);
             let name = given(name).map(|n| text(Some(n), target));
@@ -304,23 +274,6 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         // ------------------------------------------------ sympy.utilities
-        // An endless generator in SymPy: only its first items here.
-        "sympy.utilities.iterables.numbered_symbols" => {
-            let [prefix, cls, start, exclude] = args.bind(["prefix", "cls", "start", "exclude"], 0);
-            if given(cls).is_some() {
-                not_ported("numbered_symbols with a class");
-            }
-            let prefix = prefix.map_or("x".to_string(), |p| text(Some(p), target));
-            let start = start.map_or(0, |n| small(&n, target));
-            let exclude = given(exclude).map_or(vec![], |e| dispatch::iterate(&e));
-            Obj::list(
-                (start..)
-                    .map(|i| expr(crate::symbol::symbol(&format!("{prefix}{i}"))))
-                    .filter(|s| !exclude.iter().any(|x| py_eq(x, s)))
-                    .take(1 << 10)
-                    .collect(),
-            )
-        }
         "sympy.concrete.summations._dummy_with_inherited_properties_concrete" => {
             let [limits] = args.bind(["limits"], 1);
             let limits = items(&required(limits), target);
@@ -373,21 +326,6 @@ fn atomic(e: &Expr, recursive: bool) -> Vec<Expr> {
         }
     }
     atoms
-}
-
-/// `use(expr, func, level)`.
-fn using(e: &Expr, level: i64, func: &dyn Fn(&Expr) -> Obj) -> Obj {
-    if level == 0 {
-        return func(e);
-    }
-    if e.is_Atom() {
-        return expr(e.clone());
-    }
-    let args = e
-        .args()
-        .iter()
-        .map(|a| sympify_expr(&using(a, level - 1, func)));
-    expr(e.func(args.collect()))
 }
 
 /// `_nT(n, k)`: the partitions of `n` into `k` parts.

@@ -10,7 +10,7 @@ use crate::random::{self, Comparison, Region};
 use crate::trigsimp::{self, GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions};
 
 use super::dispatch;
-use super::eval::{Args, basic_class, is_plain, sympify_expr, type_error, type_name};
+use super::eval::{Args, basic_class, py_eq, is_plain, sympify_expr, type_error, type_name};
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 use super::routes::{basic, expr, expr_items, flag, given, small, string, sympified};
@@ -40,17 +40,13 @@ fn call_random(target: &str, mut args: Args) -> Obj {
         Comparison::Sympy(e) => expr(e),
     };
     let region = |bounds: [Option<Obj>; 4]| {
-        let default = Region::default();
-        let number = |o: Option<Obj>, default: f64| {
-            o.map_or(default, |o| crate::rounding::py_float(&sympify_expr(&o)))
-        };
-        let [a, b, c, d] = bounds;
-        Region {
-            a: number(a, default.a),
-            b: number(b, default.b),
-            c: number(c, default.c),
-            d: number(d, default.d),
+        let Region(mut sides) = Region::default();
+        for (side, given) in sides.iter_mut().zip(bounds) {
+            if let Some(given) = given {
+                *side = sympify_expr(&given);
+            }
         }
+        Region(sides)
     };
     match target {
         "sympy.core.random.verify_numerically" => {
@@ -70,7 +66,7 @@ fn call_random(target: &str, mut args: Args) -> Obj {
                 &g,
                 z,
                 &tol,
-                region([a, b, c, d]),
+                &region([a, b, c, d]),
             ))
         }
         "sympy.core.random.test_derivative_numerically" => {
@@ -83,7 +79,7 @@ fn call_random(target: &str, mut args: Args) -> Obj {
                 &basic(f, "test_derivative_numerically"),
                 &basic(z, "test_derivative_numerically"),
                 &tol,
-                region([a, b, c, d]),
+                &region([a, b, c, d]),
             ))
         }
         "sympy.core.random.seed" => {
@@ -100,14 +96,15 @@ fn call_random(target: &str, mut args: Args) -> Obj {
             if flag(rational, false) {
                 let tolerance = given(tolerance).map(|t| super::routes_cse::read_tolerance(&t));
                 let region = region([a, b, c, d]);
-                return expr(random::random_rational_complex_number(region, tolerance));
+                return expr(random::random_rational_complex_number(&region, tolerance));
             }
-            expr(random::random_complex_number(region([a, b, c, d])))
+            expr(random::random_complex_number(&region([a, b, c, d])))
         }
         _ => {
             let [z1, z2, tol] = args.bind(["z1", "z2", "tol"], 2);
-            let (z1, z2) = (sympified(z1), z2.expect("required"));
+            let (z1, z2) = (z1.expect("required"), z2.expect("required"));
             if let Obj::Str(text) = &z2 {
+                let z1 = sympify_expr(&z1);
                 if crate::evalf::pure_complex(&z1, true).is_none() {
                     raise(
                         ErrorKind::ValueError,
@@ -116,12 +113,21 @@ fn call_random(target: &str, mut args: Args) -> Obj {
                 }
                 return Obj::Bool(z1.to_string() == **text);
             }
-            let z2 = sympify_expr(&z2);
-            if matches!(tol, Some(Obj::Str(_))) {
-                not_ported("comp with tol=''");
+            let tol = given(tol);
+            if matches!(&tol, Some(Obj::Str(t)) if t.is_empty()) {
+                let str = dispatch::object("builtins.str", true);
+                let text = |z: &Obj| dispatch::call(&str, vec![z.clone()], vec![]);
+                let zeros = !z1.truthy() && !z2.truthy();
+                return Obj::Bool(zeros || py_eq(&text(&z1), &text(&z2)));
             }
-            let tol = given(tol).map(|t| sympify_expr(&t));
-            result(random::comp(&z1, &z2, tol.as_ref()))
+            let python = ![Some(&z1), Some(&z2), tol.as_ref()]
+                .iter()
+                .any(|o| matches!(o, Some(Obj::Expr(_))));
+            let tol = tol.map(|t| sympify_expr(&t));
+            match random::comp(&sympify_expr(&z1), &sympify_expr(&z2), tol.as_ref()) {
+                c if python => Obj::Bool(c.truthy()),
+                c => result(c),
+            }
         }
     }
 }

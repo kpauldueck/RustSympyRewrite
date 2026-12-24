@@ -10,10 +10,11 @@ use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::numbers::s;
 use crate::{ops, polyhooks, relational};
 
-use super::calls::{expand_hints, new_float};
+use super::calls::new_float;
 use super::eval::{Args, basic_class};
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::routes_gaps::hints;
 use super::routes::{basic, dict, expr, exprs, flag, given, pair, pattern, sympified};
 
 /// `evaluate=...` where None means the default.
@@ -175,7 +176,8 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 
 /// `Basic.rewrite(self, *args, deep=True, **hints)`.
 fn rewrite(e: &Expr, mut args: Args) -> Obj {
-    let (deep, hints) = expand_hints(std::mem::take(&mut args.kw));
+    let deep = flag(args.take("deep"), true);
+    let hints = hints(std::mem::take(&mut args.kw), "rewrite");
     let Some((rule, patterns)) = args.pos.split_last() else {
         return expr(e.clone());
     };
@@ -223,7 +225,8 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if matches!(e.cls(), C::Lambda | C::IdentityFunction) {
         return Some(match name {
             "expr" => expr(lambda::expr(e)),
-            "signature" => expr(e.arg(0).clone()),
+            "signature" => expr(lambda::signature(e)),
+            "is_identity" => Obj::Bool(lambda::is_identity(e)),
             "variables" | "bound_symbols" => Obj::tuple(exprs(lambda::variables(e))),
             _ => return None,
         });

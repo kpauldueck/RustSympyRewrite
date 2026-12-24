@@ -9,9 +9,8 @@ use crate::compare::{SortKey, default_sort_key, key_lt, nodes};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical, taylor};
-use crate::functions::{self, FunctionClass, HintValue, Hints, head_of};
+use crate::functions::{self, HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
-use crate::numerically::{self, Answer, Rect, Tol};
 
 use super::eval::{Args, index, is_plain, sympify_expr, type_error, type_name};
 use super::pyobj::Obj;
@@ -22,7 +21,6 @@ pub(super) const METHODS: &[&str] = &[
     "_eval_expand_func",
     "get_period",
     "integrand",
-    "inverse",
     "taylor_term",
 ];
 
@@ -90,123 +88,10 @@ fn int(o: Option<Obj>, what: &str) -> i64 {
         .unwrap_or_else(|| not_ported(format!("{what} of this type or size")))
 }
 
-/// The tolerance argument of `comp` and the functions with one.
-fn tolerance(o: Option<&Obj>, default: Tol) -> Tol {
-    match o {
-        None => default,
-        Some(Obj::None) => Tol::Precision,
-        Some(Obj::Str(t)) if t.is_empty() => Tol::Text,
-        Some(o) if o.truthy() => Tol::Number(sympify_expr(o)),
-        Some(_) => not_ported("a tolerance of zero"),
-    }
-}
-
-/// `str(o)` of a number.
-fn str_of(o: &Obj) -> String {
-    match o {
-        Obj::Expr(e) => e.to_string(),
-        Obj::Int(_) | Obj::Float(_) => format!("{o:?}"),
-        o => not_ported(format!("str() of a {}", type_name(o))),
-    }
-}
-
-/// The number checks of `sympy.core.random`, and `comp`.
-fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
-    fn rect(v: [Option<Obj>; 4]) -> Rect {
-        // Python's arithmetic of ints and floats, or SymPy's
-        let python = !v.iter().flatten().any(|o| matches!(o, Obj::Expr(_)));
-        let side = |o: Option<Obj>, default: i64| match o {
-            Some(o @ Obj::Expr(_)) => sympify_expr(&o),
-            Some(o @ Obj::Float(_)) => sympify_expr(&o),
-            o => {
-                let i = o.map_or(default, |o| int(Some(o), "a side of the rectangle"));
-                if python {
-                    #[allow(clippy::cast_precision_loss)] // (below 2**20)
-                    sympify_expr(&Obj::Float(i as f64))
-                } else {
-                    Expr::integer(i)
-                }
-            }
-        };
-        let [a, b, c, d] = v;
-        Rect {
-            a: side(a, 2),
-            b: side(b, -1),
-            c: side(c, 3),
-            d: side(d, 1),
-        }
-    }
-    let answer = |a: Answer| match a {
-        Answer::Python(b) => Obj::Bool(b),
-        a => Obj::Expr(a.into()),
-    };
-    let default = || Tol::Number(sympify_expr(&Obj::Float(1.0e-6)));
-    let sym = |o: Option<Obj>| sympify_expr(&o.expect("required"));
-    Ok(match target {
-        "sympy.core.random.random_complex_number" => {
-            let [a, b, c, d, rational, _tolerance] =
-                args.bind(["a", "b", "c", "d", "rational", "tolerance"], 0);
-            if rational.is_some_and(|r| r.truthy()) {
-                not_ported("nsimplify");
-            }
-            Obj::Expr(numerically::random_complex_number(&rect([a, b, c, d])))
-        }
-        "sympy.core.random.verify_numerically" => {
-            let [f, g, z, tol, a, b, c, d] =
-                args.bind(["f", "g", "z", "tol", "a", "b", "c", "d"], 2);
-            let z = match z {
-                None | Some(Obj::None) => None,
-                Some(Obj::Expr(z)) if z.is_a(Tag::Symbol) => Some(vec![z]),
-                Some(z) => Some(items(&z).iter().map(sympify_expr).collect()),
-            };
-            answer(numerically::verify_numerically(
-                &sym(f),
-                &sym(g),
-                z.as_deref(),
-                &tolerance(tol.as_ref(), default()),
-                &rect([a, b, c, d]),
-            ))
-        }
-        "sympy.core.random.test_derivative_numerically" => {
-            let [f, z, tol, a, b, c, d] = args.bind(["f", "z", "tol", "a", "b", "c", "d"], 2);
-            answer(numerically::test_derivative_numerically(
-                &sym(f),
-                &sym(z),
-                &tolerance(tol.as_ref(), default()),
-                &rect([a, b, c, d]),
-            ))
-        }
-        "sympy.core.numbers.comp" => {
-            let [z1_arg, z2, tol] = args.bind(["z1", "z2", "tol"], 2);
-            let z1 = sym(z1_arg.clone());
-            if let Some(Obj::Str(z2)) = &z2 {
-                if crate::evalf::pure_complex(&z1, true).is_none() {
-                    raise(
-                        ErrorKind::ValueError,
-                        "when z2 is a str z1 must be a Number",
-                    );
-                }
-                return Ok(Obj::Bool(z1.to_string() == **z2));
-            }
-            let tol = tolerance(tol.as_ref(), Tol::Precision);
-            if matches!(tol, Tol::Text) {
-                // str() of Python's float is its repr
-                let z1_ = z1_arg.expect("required");
-                let z2 = z2.expect("required");
-                return Ok(Obj::Bool(
-                    !z1_.truthy() && !z2.truthy() || str_of(&z1_) == str_of(&z2),
-                ));
-            }
-            answer(numerically::comp(&z1, &sym(z2), &tol))
-        }
-        _ => return Err(args),
-    })
-}
-
 /// Calls the function or class called `target`, if it is one of these.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.functions.special.") else {
-        return call_numerical(target, args);
+        return Err(args);
     };
     let required = |o: Option<Obj>| sympify_expr(&o.expect("required"));
     Ok(match name {
@@ -309,7 +194,7 @@ pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
     match name {
         "get_period" | "integrand" => e.is_cls(C::Meijerg),
         "taylor_term" => taylor::CLASSES.contains(&e.cls()),
-        "_eval_expand_func" | "inverse" => e.is_a(Tag::Function) && !e.is_a(Tag::AppliedUndef),
+        "_eval_expand_func" => e.is_a(Tag::Function) && !e.is_a(Tag::AppliedUndef),
         _ => false,
     }
 }
@@ -338,14 +223,6 @@ pub(super) fn call_method(e: &Expr, name: &str, args: &mut Args) -> Obj {
             };
             taylor::taylor_term(e.cls(), n, x, previous)
         }
-        "inverse" => {
-            let [i] = args.bind(["argindex"], 0);
-            let i = i.map_or(1, |i| int(Some(i), "an argindex"));
-            return match head_of(e).inverse(e, usize::try_from(i).unwrap_or(0)) {
-                FunctionClass::Undefined(f) => Obj::UndefFunction(f),
-                FunctionClass::Defined(c) => super::routes::class_named(c),
-            };
-        }
         _ => {
             let mut hints = Hints::default();
             for (k, v) in std::mem::take(&mut args.kw) {
@@ -363,10 +240,6 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let arg = |i: usize| Some(Obj::Expr(e.arg(i).clone()));
     let params = |v: &[Expr]| Some(Obj::Expr(tuple(v.to_vec())));
     match (e.cls(), name) {
-        (C::KroneckerDelta, "delta_range") => match e.args().get(2) {
-            Some(r) => Some(Obj::Expr(r.clone())),
-            None => Some(Obj::None),
-        },
         (C::Hyper, _) => match name {
             "argument" => arg(2),
             "ap" => params(e.arg(0).args()),

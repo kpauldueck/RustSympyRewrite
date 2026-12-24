@@ -15,7 +15,7 @@ use crate::expr::Expr;
 use crate::functions::minmax::{max, min};
 use crate::functions::{Head, Hints, call};
 use crate::generated::{ClassId as C, Tag};
-use crate::inequalities::solve_inequality;
+use crate::inequality::solve_inequality;
 use crate::logic::boolalg::{
     and, distribute_and_over_or, distribute_or_over_and, eq_py_bool, ite, not, or, simplify_logic,
     to_cnf, to_nnf,
@@ -724,7 +724,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     }
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
-        let mut rv = crate::inequality::solve_inequality(&r, sym, false);
+        let mut rv = solve_inequality(&r, sym, false);
         match rv.cls() {
             // this equality has been affirmed to have the form
             // Eq(sym, rhs) where rhs is sym-free; it represents
