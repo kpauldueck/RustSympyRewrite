@@ -155,6 +155,23 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
                 }
             }
         }
+        Obj::None => {
+            let args = vec![int(1), Obj::tuple(vec![Obj::str("None")])];
+            (0, "NoneType".to_string(), args)
+        }
+        // (a function's class, of which `str` is the name)
+        Obj::UndefFunction(f) => {
+            let args = vec![int(1), Obj::tuple(vec![Obj::str(&f.name)])];
+            (0, "UndefinedFunction".to_string(), args)
+        }
+        Obj::Entry(e) if e.kind == NsKind::Type => {
+            if crate::parsing::eval::application_class(o).is_none() {
+                not_ported("the sort key of a class");
+            }
+            let name = e.target.rsplit('.').next().expect("a name");
+            let args = vec![int(1), Obj::tuple(vec![Obj::str(name)])];
+            (0, "FunctionClass".to_string(), args)
+        }
         o => return default_sort_key(&Obj::Expr(sympify_strict(o)), None),
     };
     Obj::tuple(vec![

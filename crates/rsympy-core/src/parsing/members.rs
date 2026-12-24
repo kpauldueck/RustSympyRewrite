@@ -45,6 +45,11 @@ fn lookup(class: Row, name: &str) -> Option<Found> {
     own(class).or_else(|| class.2.iter().find_map(|i| own(&MEMBERS[*i])))
 }
 
+/// Whether the table has the class.
+pub(super) fn is_known(path: &str) -> bool {
+    row(path).is_some()
+}
+
 /// The class in the MRO of `path` that defines `name`.
 pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     let class = row(path)?;

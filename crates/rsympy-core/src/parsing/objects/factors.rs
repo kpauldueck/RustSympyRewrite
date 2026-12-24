@@ -68,6 +68,26 @@ fn factors(i: &Instance) -> Factors {
     }
 }
 
+/// `Factors.__repr__`.
+pub(super) fn py_str(i: &Instance) -> String {
+    let pairs = pairs_of(&i.get("factors")).unwrap_or_default();
+    let pairs = pairs.into_iter().map(|(k, v)| Obj::tuple(vec![k, v]));
+    let items: Vec<String> = dispatch::iterate(&crate::parsing::routes_core::ordered(&Obj::list(
+        pairs.collect(),
+    )))
+    .iter()
+    .map(|kv| match kv {
+        Obj::Tuple(kv) => format!(
+            "{}: {}",
+            super::py_str(&kv[0], false),
+            super::py_str(&kv[1], false)
+        ),
+        _ => unreachable!("made above"),
+    })
+    .collect();
+    format!("Factors({{{}}})", items.join(", "))
+}
+
 /// `other`, made a `Factors` if it is none.
 enum Other {
     Factors(Factors),

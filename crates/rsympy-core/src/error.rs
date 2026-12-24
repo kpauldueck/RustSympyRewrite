@@ -71,6 +71,8 @@ pub enum ErrorKind {
     /// `sympy.tensor.functions.NoShapeError`, a plain `Exception` subclass.
     NoShapeError,
     ImportError,
+    /// (an `ImportError` subclass)
+    ModuleNotFoundError,
     /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
     /// subclass.
     QuantumError,
@@ -324,6 +326,7 @@ impl ErrorKind {
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::NoShapeError => "NoShapeError",
             ErrorKind::ImportError => "ImportError",
+            ErrorKind::ModuleNotFoundError => "ModuleNotFoundError",
             ErrorKind::QuantumError => "QuantumError",
             ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
             ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
@@ -434,6 +437,7 @@ impl ErrorKind {
                     | (ErrorKind::TabError, ErrorKind::IndentationError)
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
+                    | (ErrorKind::ModuleNotFoundError, ErrorKind::ImportError)
                     | (ErrorKind::VectorTypeError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::GeometryError, ErrorKind::ValueError)

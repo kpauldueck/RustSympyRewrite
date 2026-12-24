@@ -574,6 +574,10 @@ def dummies(text):
     return re.sub(r"(?<=dummy_index=)\d+", lambda m: str(seen.setdefault(m[0], len(seen))), text)
 
 
+# `repr` of a Python set gives the elements in the order of their hashes
+SET_ORDER = "Python's set order"
+
+
 def compare(want, got):
     """(what differs, SymPy's, rsympy's) or None; ("unported", why)."""
     if isinstance(got, str):
@@ -585,6 +589,8 @@ def compare(want, got):
     for k in TEXTS:
         w, g = want[k], got[k]
         if isinstance(g, dict) and "unported" in g:
+            if k == "repr" and SET_ORDER in g["unported"] and str(w).startswith(("{", "set(")):
+                continue  # (`str` has compared the elements)
             return "unported", f"{k}: {g['unported']}", None
         if k == "repr" and isinstance(w, str) and isinstance(g, str):
             w, g = dummies(w), dummies(g)
@@ -616,14 +622,14 @@ def report(made, count, taken=0):
     found = [(c, d) for c in codes if (d := compare(made[c][1], got[c]))]
     # what SymPy itself changes with the hash seed does not count
     again = set()
-    if found:
-        env = dict(os.environ, PYTHONHASHSEED="1")
+    for hashes in "123" if found else "":
+        env = dict(os.environ, PYTHONHASHSEED=hashes)
         r = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve()), "--recheck",
                             *(["--numpy"] if Numpy.module else [])],
                            env=env, text=True, check=True,
                            input=json.dumps([c for c, _ in found]),
                            stdout=subprocess.PIPE)
-        again = {c for (c, _), w in zip(found, json.loads(r.stdout)) if w and compare(made[c][1], w)}
+        again |= {c for (c, _), w in zip(found, json.loads(r.stdout)) if w and compare(made[c][1], w)}
     real = [(c, d) for c, d in found if c not in again and d[0] != "unported"]
     missing = [(c, d[1]) for c, d in found if c not in again and d[0] == "unported"]
     unported, example = collections.Counter(why for _, why in missing), {}

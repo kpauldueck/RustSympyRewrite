@@ -38,7 +38,7 @@ const STR: &str = "sympy.printing.str.StrPrinter";
 const STR_REPR: &str = "sympy.printing.str.StrReprPrinter";
 const REPR: &str = "sympy.printing.repr.ReprPrinter";
 const PRETTY: &str = "sympy.printing.pretty.pretty.PrettyPrinter";
-const LATEX: &str = "sympy.printing.latex.LatexPrinter";
+pub(crate) const LATEX: &str = "sympy.printing.latex.LatexPrinter";
 const PRINTER: &str = "sympy.printing.printer.Printer";
 const VECTOR: &str = "sympy.physics.vector.printing.";
 
@@ -721,7 +721,9 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
             let assign_to = assign_to.unwrap_or(Obj::None);
             let expr = expr.expect("required");
             if p.running.borrow().is_some() {
-                not_ported("doprint of a printer that is printing");
+                // (called by a method while it prints: `doprint` forgets what
+                // the outer one collected, as SymPy's does)
+                return doprint_with(&e, &expr, &assign_to);
             }
             return e.with_mangled(&p.mangled, || doprint_with(&e, &expr, &assign_to));
         }
@@ -1147,6 +1149,16 @@ pub(crate) fn text(
 /// `None` for `emptyPrinter`.
 pub(crate) fn method_name(p: &PrinterObj, o: &Obj) -> Option<String> {
     found_name(p.class, &class_names(&python_class(o)?))
+}
+
+/// Whether a printer of this class has neither a method for an object of
+/// Python code's class nor a method of the object to call: `emptyPrinter`
+/// prints it.
+pub(crate) fn is_unknown(printer: &str, printmethod: &str, o: &Obj) -> bool {
+    python_class(o).is_some_and(|c| {
+        found_name(printer, &class_names(&c)).is_none()
+            && classes::own_attribute(&c, printmethod).is_none()
+    })
 }
 
 /// Whether the class derives from `Function`.

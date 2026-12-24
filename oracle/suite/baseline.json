@@ -164,8 +164,8 @@
     104
   ],
   "combinatorics/tests/test_partitions.py": [
-    4,
-    801
+    5,
+    802
   ],
   "combinatorics/tests/test_pc_groups.py": [
     2,
@@ -177,7 +177,7 @@
   ],
   "combinatorics/tests/test_permutations.py": [
     13,
-    833
+    835
   ],
   "combinatorics/tests/test_polyhedron.py": [
     2,
@@ -240,12 +240,12 @@
     4993
   ],
   "core/tests/test_assumptions.py": [
-    77,
-    1108
+    78,
+    1112
   ],
   "core/tests/test_basic.py": [
-    20,
-    387
+    22,
+    392
   ],
   "core/tests/test_cache.py": [
     1,
@@ -288,8 +288,8 @@
     1126
   ],
   "core/tests/test_expr.py": [
-    107,
-    8160
+    108,
+    8590
   ],
   "core/tests/test_exprtools.py": [
     13,
@@ -300,12 +300,12 @@
     181
   ],
   "core/tests/test_function.py": [
-    82,
-    2202
+    84,
+    2209
   ],
   "core/tests/test_kind.py": [
-    7,
-    50
+    8,
+    51
   ],
   "core/tests/test_logic.py": [
     15,
@@ -340,8 +340,8 @@
     1629
   ],
   "core/tests/test_priority.py": [
-    5,
-    63
+    7,
+    73
   ],
   "core/tests/test_random.py": [
     2,
@@ -504,8 +504,8 @@
     1593
   ],
   "functions/special/tests/test_hyper.py": [
-    14,
-    2005
+    15,
+    2013
   ],
   "functions/special/tests/test_mathieu.py": [
     4,
@@ -824,8 +824,8 @@
     502
   ],
   "matrices/tests/test_domains.py": [
-    0,
-    114
+    1,
+    116
   ],
   "matrices/tests/test_eigen.py": [
     18,
@@ -844,12 +844,12 @@
     72
   ],
   "matrices/tests/test_matrices.py": [
-    186,
-    4249
+    188,
+    4256
   ],
   "matrices/tests/test_matrixbase.py": [
-    211,
-    4310
+    213,
+    4317
   ],
   "matrices/tests/test_normalforms.py": [
     2,
@@ -1453,7 +1453,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     47,
-    7925
+    7935
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -1760,8 +1760,8 @@
     108
   ],
   "printing/tests/test_latex.py": [
-    161,
-    3544
+    162,
+    3546
   ],
   "printing/tests/test_maple.py": [
     35,
@@ -2288,8 +2288,8 @@
     1042
   ],
   "utilities/tests/test_lambdify.py": [
-    85,
-    890
+    86,
+    891
   ],
   "utilities/tests/test_misc.py": [
     7,
@@ -2297,7 +2297,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    52968
+    52972
   ],
   "utilities/tests/test_source.py": [
     2,
