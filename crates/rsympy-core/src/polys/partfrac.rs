@@ -40,7 +40,9 @@ impl Apart {
         if f.is_a(Tag::Relational) {
             return f.func(f.args().iter().map(|e| self.apart(e)).collect());
         }
-        if !f.is_a(Tag::Expr) && !f.is_a(Tag::MatrixExpr) {
+        // an iterable would have its items taken apart
+        let plain = f.is_a(Tag::Expr) || f.is_Atom() && !f.is_a(Tag::Set);
+        if !plain {
             not_ported("apart of this object");
         }
         self.decompose(f)
