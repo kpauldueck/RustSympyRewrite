@@ -277,7 +277,12 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let set = set.unwrap_or_else(|| sets::image_set(&f, vec![e.arg(0).clone()]));
             expr(crate::construct::raw(C::SetExpr, vec![set]))
         }
+        "simplify" if matches!(e.cls(), C::BooleanTrue | C::BooleanFalse) => expr(e.clone()),
         "simplify" => {
+            // (BooleanAtom.simplify takes anything)
+            if matches!(e.cls(), C::BooleanTrue | C::BooleanFalse) {
+                return Ok(expr(e.clone()));
+            }
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported("simplify with options");
             }
@@ -530,6 +535,13 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
     if name == "from_real" && entry.target == "sympy.sets.fancysets.ComplexRegion" {
         return routes_misc::class_method(C::CartesianComplexRegion, name, args);
     }
+    if let Some(class) = entry
+        .target
+        .strip_prefix("sympy.functions.combinatorial.numbers.")
+        && let Some(v) = super::utilities::counting::class_method(class, name, &mut args)
+    {
+        return Ok(v);
+    }
     let Some(cls) = eval::basic_class(entry) else {
         return Err(args);
     };
@@ -605,7 +617,7 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "name" | "__name__" => Obj::str(&f.name),
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
             "_diff_wrt" => Obj::Bool(false),
-            "_imp_" => f.implementation.as_ref()?.object(),
+            "_imp_" => f.imp?.get(),
             _ => {
                 // the facts that follow from the given ones are values
                 let fact = crate::facts::Fact::from_name(name.strip_prefix("is_")?)?;

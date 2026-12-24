@@ -953,7 +953,15 @@ pub fn is_opaque(e: &NsEntry) -> bool {
     ) || matches!(
         e.target,
         "object:SingletonRegistry" | "object:NotImplementedType"
-    )
+    ) || is_enum_member(e.target)
+}
+
+/// Whether this is the path of a member of an `Enum` of SymPy.
+fn is_enum_member(path: &str) -> bool {
+    let class = path
+        .rsplit_once('.')
+        .and_then(|(c, _)| super::instance::class_row(c));
+    class.is_some_and(|c| c.mro.contains(&"enum.Enum"))
 }
 
 /// `operator.index(o)` for the objects that have `__index__`.
@@ -1049,7 +1057,7 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
                 Kind::Sub => Obj::Complex(ar - br, ai - bi),
                 Kind::Mult => Obj::Complex(ar * br - ai * bi, ar * bi + ai * br),
                 Kind::Div => calls::complex_div((ar, ai), (br, bi)),
-                Kind::Pow => not_ported("complex powers in Python code"),
+                Kind::Pow => super::lambdify::complex_pow((ar, ai), (br, bi)),
                 _ => unsupported(op, a, b),
             }
         }
@@ -1361,8 +1369,14 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 false
             }
             Obj::Entry(en) if is_plain(e) && is_opaque(en) => false,
-            Obj::Tuple(_) if is_plain(e) => {
-                sympify_strict(o);
+            Obj::Tuple(v) if is_plain(e) => {
+                // (only strings can be such that sympify fails)
+                if !v
+                    .iter()
+                    .all(|x| matches!(x, Obj::List(_) | Obj::Dict(_)) || num(x).is_some())
+                {
+                    sympify_strict(o);
+                }
                 false
             }
             // a Tuple, or what cannot be sympified: no Set
@@ -1382,6 +1396,13 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
         (Obj::Run(x), Obj::Run(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        // the same method of the same function
+        (Obj::Method(x), Obj::Method(y))
+            if x.1 == y.1
+                && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g)) if std::rc::Rc::ptr_eq(f, g)) =>
+        {
+            true
+        }
         (Obj::Run(x), Obj::Run(y))
             if let (PyObj::Closure(f), PyObj::Closure(g)) = (&**x, &**y)
                 && (&f.module, &f.name, f.index) == (&g.module, &g.name, g.index) =>
@@ -1414,6 +1435,38 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     x.len() == y.len()
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
+                }
+                (Obj::Dict(_), o) | (o, Obj::Dict(_))
+                    if num(o).is_some()
+                        || matches!(
+                            o,
+                            Obj::None
+                                | Obj::Str(_)
+                                | Obj::Bytes(_)
+                                | Obj::Tuple(_)
+                                | Obj::List(_)
+                                | Obj::Set(_)
+                                | Obj::FrozenSet(_)
+                        ) =>
+                {
+                    false
+                }
+                (
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                    Obj::Dict(_),
+                )
+                | (
+                    Obj::Dict(_),
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                ) => false,
+                // (the sort keys of one function, which may have been read twice)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == "__str__"
+                        && y.1 == "__str__"
+                        && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g))
+                            if f.source.is_some() && f.source == g.source) =>
+                {
+                    true
                 }
                 (
                     Obj::Dict(_)
@@ -1711,6 +1764,25 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
+        // (dicts have no order)
+        (Obj::Dict(_), o) | (o, Obj::Dict(_))
+            if num(o).is_some()
+                || matches!(
+                    o,
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_)
+                ) =>
+        {
+            fail()
+        }
+        (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
+            let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
+            Obj::Bool(match op {
+                CmpOp::Lt => x.len() < y.len() && within(x, y),
+                CmpOp::Le => within(x, y),
+                CmpOp::Gt => x.len() > y.len() && within(y, x),
+                CmpOp::Ge => within(y, x),
+            })
+        }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {
             not_ported("ordering these Python objects")
@@ -1816,6 +1888,13 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
+            f.imp.expect("just seen").get()
+        }
+        Obj::UndefFunction(_) if name == "_imp_" => raise(
+            ErrorKind::AttributeError,
+            "type object has no attribute '_imp_'",
+        ),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
@@ -1909,6 +1988,11 @@ pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Ite
         .map(|i| usize::try_from(i).expect("in range"))
 }
 
+/// `len(o)` of a range.
+fn py_range_len(o: &Obj) -> usize {
+    super::dispatch::iterate(o).len()
+}
+
 pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
     if let Some(v) = areas::subscript(obj, idx) {
         return v;
@@ -1945,6 +2029,19 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             Obj::Str(t) => {
                 let t: Vec<char> = t.chars().collect();
                 return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
+            }
+            Obj::PyRange(a, _, step) => {
+                let len = py_range_len(obj);
+                let places: Vec<usize> = slice_places(s, len).collect();
+                // (the end of other slices shows in their repr)
+                let (Some(&first), Some(&last)) = (places.first(), places.last()) else {
+                    not_ported("an empty slice of a range");
+                };
+                if last - first + 1 != places.len() {
+                    not_ported("a slice of a range with a step");
+                }
+                let at = |i: usize| a + i as i64 * step;
+                return Obj::PyRange(at(first), at(last + 1), *step);
             }
             _ => {}
         }
@@ -1990,7 +2087,11 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
                 None => raise(ErrorKind::KeyError, format!("{idx:?}")),
             }
         }
-        Obj::Bytes(_) | Obj::PyRange(..) => not_ported(format!("indexing a {}", type_name(obj))),
+        Obj::PyRange(a, _, step) => {
+            let i = pick(py_range_len(obj)) as i64;
+            Obj::Int(Int::from(a + i * step))
+        }
+        Obj::Bytes(_) => not_ported(format!("indexing a {}", type_name(obj))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
@@ -2245,6 +2346,13 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         Err(args) => args,
     };
     Obj::Expr(match e.target {
+        // as_Boolean(list)
+        "sympy.logic.boolalg.ITE"
+            if args.pos.len() == 3
+                && (args.pos.iter()).any(|a| matches!(a, Obj::List(_) | Obj::Tuple(_))) =>
+        {
+            type_error("expecting bool or Boolean, not a list")
+        }
         "sympy.core.symbol.Symbol" => new_symbol(args),
         "sympy.core.numbers.Integer" => {
             let [i] = args.bind(["i"], 1);
@@ -2323,7 +2431,15 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
                     Obj::Expr(crate::accumbounds::abs(e))
                 }
-                Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
+                // _Py_c_abs
+                Obj::Complex(re, im) => {
+                    let r = re.hypot(*im);
+                    if r.is_infinite() && re.is_finite() && im.is_finite() {
+                        raise(ErrorKind::OverflowError, "absolute value too large");
+                    }
+                    Obj::Float(r)
+                }
+                Obj::Expr(_) | Obj::Entry(_) => not_ported("this abs()"),
                 o => match num(o) {
                     Some(Num::I(i)) => Obj::Int(i.abs()),
                     Some(Num::F(x)) => Obj::Float(x.abs()),
@@ -2565,20 +2681,17 @@ fn new_node(cls: C, args: Args) -> Expr {
         }
         C::FiniteSet | C::Union | C::Intersection if !unknown => {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
-            if evaluate && cls == C::FiniteSet {
-                let all = args.pos.len();
-                args.pos.retain(|o| !matches!(o, Obj::List(_)));
-                if args.pos.len() < all {
-                    // (the others are sorted first, which may fail)
-                    crate::sets::finite_set_with(args.sympify(), true);
-                    raise(
-                        ErrorKind::AttributeError,
-                        "'list' object has no attribute 'is_Symbol'",
-                    );
-                }
-            }
-            if evaluate && matches!(args.pos.first(), Some(Obj::List(_))) {
+            if evaluate && args.pos.iter().any(|o| matches!(o, Obj::List(_))) {
                 match cls {
+                    C::FiniteSet => {
+                        // (sorting them comes first, and refuses a nan)
+                        let sorted = args.pos.iter().filter(|o| !matches!(o, Obj::List(_)));
+                        crate::sets::finite_set_with(sorted.map(sympify_expr).collect(), true);
+                        raise(
+                            ErrorKind::AttributeError,
+                            "'list' object has no attribute 'is_Symbol'",
+                        )
+                    }
                     C::Union => raise(
                         ErrorKind::AttributeError,
                         "'list' object has no attribute 'func'",
@@ -2812,6 +2925,10 @@ fn new_function(args: Args) -> Obj {
     };
     let (nargs, mut kw): (Vec<_>, Vec<_>) =
         args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
+    let own_args = (kw
+        .iter()
+        .position(|(k, v)| k == "args" && matches!(v, Obj::Tuple(_))))
+    .map(|i| super::dispatch::iterate(&kw.remove(i).1));
     let imp = (kw.iter().position(|(k, _)| k == "_imp_")).map(|i| match kw.remove(i).1 {
         Obj::Run(p) => match &*p {
             PyObj::Static(f) => f.clone(),
@@ -2836,11 +2953,12 @@ fn new_function(args: Args) -> Obj {
         }
         _ => type_error("expecting string or Symbol for name"),
     };
+    let f = match own_args {
+        Some(v) => functions::application::with_args(&f, v.iter().map(sympify_expr).collect()),
+        None => f,
+    };
     Obj::UndefFunction(match imp {
-        Some(imp) => functions::application::implemented(
-            &f,
-            functions::implementation::Implementation::new(&imp),
-        ),
+        Some(imp) => functions::application::with_imp(&f, functions::imp::Imp::new(imp)),
         None => f,
     })
 }

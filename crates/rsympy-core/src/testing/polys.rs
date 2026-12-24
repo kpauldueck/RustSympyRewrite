@@ -13,24 +13,27 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::{Obj, domainmatrix, numberfields, routes_agca};
+use crate::parsing::{Obj, anp, domainmatrix, routes_agca, routes_modules};
+use crate::polys::agca::extensions;
 use crate::polys::dmf::Dmf;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
 use crate::polys::matrices::sdm::Sdm;
 use crate::polys::matrices::{DomainMatrix, Rep, Shape};
-use crate::polys::options::Value;
+use crate::polys::options::{Extension, Value};
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
 
-/// The text of `ANP(rep, mod, QQ)`.
-pub(crate) fn anp_text(rep: &[El], modulus: &[El]) -> String {
+/// The text of `ANP(rep, mod, dom)`.
+pub(crate) fn anp_text(rep: &DMP, modulus: &DMP) -> String {
     let mut out = String::from("ANP_(");
-    write_nested(&mut out, &Dom::QQ, rep);
+    write_nested(&mut out, &rep.dom, &rep.rep);
     out.push_str(", ");
-    write_nested(&mut out, &Dom::QQ, modulus);
-    out.push_str(", QQ)");
+    write_nested(&mut out, &modulus.dom, &modulus.rep);
+    out.push_str(", ");
+    write_domain(&mut out, &rep.dom);
+    out.push(')');
     out
 }
 
@@ -92,6 +95,16 @@ impl Parser<'_> {
         self.pos = start;
         let o = match name.as_str() {
             "PolyRing_" => Obj::Ring(self.ring("PolyRing_")),
+            "PuiseuxRing_" => {
+                self.ident();
+                self.expect(b'(');
+                let symbols = wrap_all(&self.tuple_of(Self::expr));
+                self.expect(b',');
+                let domain = self.domain();
+                self.expect(b')');
+                let r = PolyRing::new(symbols, domain, Order::Lex);
+                crate::parsing::routes_puiseux::ring_obj(&r)
+            }
             "MutableDenseNDimArray" | "MutableSparseNDimArray" => {
                 self.ident();
                 let class = super::array_class(&name).expect("one of the arrays");
@@ -111,15 +124,14 @@ impl Parser<'_> {
                 Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
             }
             "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
-            | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" => {
-                Obj::Elem(Rc::new(self.elem()))
-            }
+            | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_"
+            | "ExtElement_" => Obj::Elem(Rc::new(self.elem())),
             "ANP_" => {
                 self.ident();
                 self.expect(b'(');
-                let (rep, modulus) = self.anp();
+                let (rep, modulus, dom) = self.anp();
                 self.expect(b')');
-                numberfields::anp(rep, modulus)
+                anp::anp_over(rep, modulus, &dom)
             }
             "DMF_" => {
                 self.ident();
@@ -136,7 +148,9 @@ impl Parser<'_> {
                 Obj::Py(Rc::new(Dmf { num, den, lev, dom }))
             }
             "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_"
-            | "PolyDomain_" | "FracDomain_" | "AlgField_" => Obj::Domain(self.domain()),
+            | "PolyDomain_" | "FracDomain_" | "AlgField_" | "ExtField_" => {
+                Obj::Domain(self.domain())
+            }
             "DomainMatrix_" => {
                 self.ident();
                 self.expect(b'(');
@@ -276,11 +290,23 @@ impl Parser<'_> {
                 self.expect(b',');
                 let ext = self.tuple_of(Self::expr);
                 self.expect(b',');
-                if self.ident() != "None" {
-                    not_ported("an algebraic field with an alias");
-                }
+                let save = self.pos;
+                let alias = match self.ident().as_str() {
+                    "None" => None,
+                    _ => {
+                        self.pos = save;
+                        Some(self.expr())
+                    }
+                };
                 self.expect(b')');
-                return domains::algebraic_field(&ext);
+                return domains::algebraic_field_as(&ext, alias);
+            }
+            "ExtField_" => {
+                self.expect(b'(');
+                let modulus = self.expr();
+                self.expect(b')');
+                let modulus = Poly::of(&modulus).unwrap_or_else(|| self.fail("a Poly"));
+                return extensions::finite_extension(modulus);
             }
             _ => {}
         }
@@ -380,6 +406,16 @@ impl Parser<'_> {
                 // (its field is known where the element stands)
                 (Dom::QQ, El::Alg(self.anp().0))
             }
+            "ExtElement_" => {
+                let rep = self.nested();
+                self.expect(b',');
+                let k = self.domain();
+                let Dom::Ext(f) = &k else {
+                    self.fail("an extension")
+                };
+                let rep = in_domain(&f.domain, rep);
+                (k, El::Ext(rep))
+            }
             _ => not_ported(format!("objects written {name}")),
         };
         self.expect(b')');
@@ -387,15 +423,12 @@ impl Parser<'_> {
     }
 
     /// `rep, mod, QQ`, the arguments of `ANP`.
-    fn anp(&mut self) -> (Vec<El>, Vec<El>) {
+    fn anp(&mut self) -> (Vec<El>, Vec<El>, Dom) {
         let rep = self.nested();
         self.expect(b',');
         let modulus = self.nested();
         self.expect(b',');
-        if !self.domain().is_qq() {
-            not_ported("an ANP over another domain than QQ");
-        }
-        (rep, modulus)
+        (rep, modulus, self.domain())
     }
 
     /// `DDM_([[..], ..], (m, n), domain)` or `SDM_({i: {j: ..}}, ..)`.
@@ -484,6 +517,36 @@ fn write_ring(out: &mut String, name: &str, r: &PolyRing) {
     let _ = write!(out, ", 'sympy.{}')", r.order.name());
 }
 
+/// The text of the `PuiseuxRing` with these symbols and this domain.
+pub(crate) fn puiseux_ring_text(r: &PolyRing) -> String {
+    let mut out = "PuiseuxRing_(".to_string();
+    write_symbols(&mut out, r);
+    out.push_str(", ");
+    write_domain(&mut out, &r.domain);
+    out.push(')');
+    out
+}
+
+/// The text of a `PuiseuxPoly`.
+pub(crate) fn puiseux_text(p: &crate::polys::puiseux::PuiseuxPoly) -> String {
+    let ints = |m: &Option<Vec<i64>>| match m {
+        None => "None".to_string(),
+        Some(m) => {
+            let v: Vec<String> = m.iter().map(|e| format!("{e}, ")).collect();
+            format!("({})", v.concat())
+        }
+    };
+    let mut poly = String::new();
+    write_poly_elem(&mut poly, &p.poly);
+    format!(
+        "New_(1, 'sympy.polys.puiseux.PuiseuxPoly', None, {{'ring': {}, 'poly': {poly}, \
+         'monom': {}, 'ns': {}}})",
+        puiseux_ring_text(p.ring()),
+        ints(&p.monom),
+        ints(&p.ns),
+    )
+}
+
 fn write_domain(out: &mut String, k: &Dom) {
     match k {
         Dom::ZZ => out.push_str("ZZ"),
@@ -506,9 +569,18 @@ fn write_domain(out: &mut String, k: &Dom) {
             write_tuple(out, &a.orig_ext, |out, e| {
                 super::write_expr(out, &unwrap(e))
             });
-            out.push_str(", None)");
+            out.push_str(", ");
+            match &a.alias {
+                Some(x) => super::write_expr(out, &unwrap(x)),
+                None => out.push_str("None"),
+            }
+            out.push(')');
         }
-        Dom::Ext(_) => not_ported("the short text of a domain over an extension"),
+        Dom::Ext(f) => {
+            out.push_str("ExtField_(");
+            super::write_expr(out, &extensions::modulus(f).expr());
+            out.push(')');
+        }
         Dom::Poly(r) => {
             out.push_str("PolyDomain_(");
             write_ring(out, "PolyRing_", r);
@@ -617,9 +689,19 @@ fn write_elem(out: &mut String, k: &Dom, a: &El) {
             let Dom::Alg(f) = k else {
                 unreachable!("an element of an algebraic field")
             };
-            out.push_str(&anp_text(v, &f.modulus));
+            let of = |v: &[El]| DMP::new(v.to_vec(), &Dom::QQ, 0);
+            out.push_str(&anp_text(&of(v), &of(&f.modulus)));
         }
-        El::Ext(_) => not_ported("the short text of an ExtensionElement"),
+        El::Ext(v) => {
+            let Dom::Ext(f) = k else {
+                unreachable!("an element of an extension")
+            };
+            out.push_str("ExtElement_(");
+            write_nested(out, &f.domain, v);
+            out.push_str(", ");
+            write_domain(out, k);
+            out.push(')');
+        }
         El::Poly(p) => write_poly_elem(out, p),
         El::Frac(f) => {
             out.push_str("FracElement_(");
@@ -766,6 +848,15 @@ fn write_option(out: &mut String, v: Value) {
         Value::Int(n) => {
             let _ = write!(out, "{n}");
         }
+        Value::Str(t) => {
+            let _ = write!(out, "'{t}'");
+        }
+        Value::Extension(Extension::True) => out.push_str("True"),
+        Value::Extension(Extension::Of(v)) => {
+            let mut v: Vec<String> = v.iter().map(super::encode).collect();
+            v.sort();
+            let _ = write!(out, "Set_([{}])", v.join(", "));
+        }
         Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
     }
 }
@@ -774,8 +865,10 @@ fn write_option(out: &mut String, v: Value) {
 /// objects with an encoding of their own.
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
     let mut out = String::new();
-    if let Some(text) = routes_agca::state_text(o) {
-        return Some((routes_agca::type_path(o)?, text));
+    if let Obj::Py(p) = o
+        && routes_modules::is_ours(o)
+    {
+        return Some((p.class(), routes_modules::state_text(o)));
     }
     let kind = match o {
         Obj::Array(a) => {
@@ -809,10 +902,16 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
         }
         Obj::Py(p)
             if domainmatrix::is_ours(o)
-                || [numberfields::ANP, routes_agca::DMF].contains(&p.class()) =>
+                || crate::parsing::routes_puiseux::is_ours(o)
+                || [anp::ANP, routes_agca::DMF].contains(&p.class()) =>
         {
             out = p.text();
             p.class()
+        }
+        // (the text of a bound method)
+        Obj::Method(m) if matches!(m.0, Obj::Inst(_)) => {
+            out = crate::parsing::instance::encode(o);
+            "builtins.method"
         }
         Obj::Options(o) => {
             out.push_str("New_(1, 'sympy.polys.polyoptions.Options', {");

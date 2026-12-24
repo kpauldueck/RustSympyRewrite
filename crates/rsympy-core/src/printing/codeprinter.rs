@@ -150,10 +150,10 @@ pub struct CodePrinter {
     /// `_not_supported`, a set.
     not_supported: RefCell<Vec<Expr>>,
     /// `mangled_symbols` of the Fortran printer.
-    pub(super) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
+    pub(crate) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
     /// The settings in `TYPE_SETTINGS` that were given.
     pub(super) type_settings: Vec<(String, Obj)>,
-    pub(super) registered: RefCell<Registered>,
+    pub(crate) registered: RefCell<Registered>,
 }
 
 /// The error of the methods that a subclass must have.
@@ -252,7 +252,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
 
 /// Settings `C89CodePrinter.__init__` and `FCodePrinter.__init__` take
 /// out before `Printer.__init__` looks at them.
-const TYPE_SETTINGS: &[&str] = &[
+pub(crate) const TYPE_SETTINGS: &[&str] = &[
     "type_aliases",
     "type_mappings",
     "type_headers",
@@ -377,7 +377,7 @@ impl CodePrinter {
     // ----- settings -----
 
     /// The language, with `MpmathPrinter` and the like as "Python ...".
-    pub(super) fn language(&self) -> &'static str {
+    pub(crate) fn language(&self) -> &'static str {
         self.info.language
     }
 
@@ -930,8 +930,9 @@ impl CodePrinter {
             let (f, _) = self.choose(&known, e.args());
             return format!("{f}({})", self.stringify(e.args()));
         }
-        if let Some(new) = inlined(e) {
-            return self.print(&new);
+        // inlined function
+        if let Some(v) = inlined(e) {
+            return self.print(&v);
         }
         if let Some(new) = self.rewritten(e) {
             return format!("({})", self.print(&new));
@@ -1126,7 +1127,8 @@ impl CodePrinter {
                     }
                 }
                 "RCodePrinter._print_Assignment" | "RustCodePrinter._print_Assignment" => {
-                    if lhs.is_cls(C::MatrixSymbol) {
+                    // (the one of Rust does not go through the elements)
+                    if lhs.is_cls(C::MatrixSymbol) && self.language() != "Rust" {
                         return self.print_matrix_assignment(lhs, rhs);
                     }
                     if looped() {
@@ -1182,6 +1184,16 @@ impl CodePrinter {
             Target::Expression | Target::Statements => self.print(value),
             Target::AssignTo(lhs) => self.print_assignment(lhs, value),
         }
+    }
+
+    /// `self.module_imports`: the modules in order, each with a name.
+    pub fn module_imports(&self) -> Vec<(String, String)> {
+        let all = self.modules();
+        let names = |(m, names): (String, Vec<String>)| {
+            let one = move |n| (m.clone(), n);
+            names.into_iter().map(one)
+        };
+        all.into_iter().flat_map(names).collect()
     }
 
     /// `self._module_format(fqn)` of the Python printers.
@@ -1359,15 +1371,6 @@ impl Fraction {
     }
 }
 
-/// What an `implemented_function`'s `Lambda` gives for the args of `e`.
-pub(super) fn inlined(e: &Expr) -> Option<Expr> {
-    let f = e.undef_data()?.implementation.as_ref()?;
-    match f.inlined(e.args())? {
-        Py::Expr(e) => Some(e),
-        _ => not_ported("printing a Python object inline"),
-    }
-}
-
 /// `Assignment._check_args`: what can be assigned to.
 fn check_assignable(lhs: &Expr, rhs: &Expr) {
     if !(lhs.is_a(Tag::Symbol)
@@ -1430,4 +1433,16 @@ pub(super) fn indent(
             out
         })
         .collect()
+}
+
+/// `expr._imp_(*expr.args)`, where `_imp_` is a `Lambda` of SymPy.
+pub(super) fn inlined(e: &Expr) -> Option<Expr> {
+    use crate::parsing::{Obj, dispatch, lambdify};
+    let imp = e.undef_data().and_then(|u| u.imp)?;
+    let f = Obj::Expr(lambdify::as_lambda(&imp.get())?.clone());
+    let args = e.args().iter().cloned().map(Obj::Expr);
+    match dispatch::call(&f, args.collect(), vec![]) {
+        Obj::Expr(v) => Some(v),
+        _ => unreachable!("a Lambda gives an expression"),
+    }
 }

@@ -21,6 +21,7 @@ use super::areas::Area;
 use super::dispatch;
 use super::eval::{self, Args};
 use super::pyobj::Obj;
+use super::stringio::{STRING_IO, StringIO};
 
 /// `f(target, args)` calls the function or class whose `module.qualname` is
 /// `target`, or hands the arguments back when it does not know it.
@@ -69,6 +70,12 @@ pub fn register_reader(reader: ObjectReader) {
 pub fn read_object(class: &str, text: &str) -> Option<Obj> {
     if class == DEFAULTDICT {
         return DefaultDict::read(text);
+    }
+    if class == STRING_IO {
+        return StringIO::read(text);
+    }
+    if class == super::core::mpnum::CONSTANT {
+        return super::core::mpnum::read_constant(text);
     }
     let readers = READERS.read().expect("no panic while it is held").clone();
     readers.iter().find_map(|r| r(class, text))
@@ -395,6 +402,9 @@ pub(super) const AREA: Area = Area {
         _ => None,
     },
     eq: |a, b| match (a, b) {
+        (Obj::Elem(e), Obj::Py(_)) if let Some(v) = super::routes_puiseux::element_eq(e, b) => {
+            Some(v)
+        }
         (Obj::Py(x), o) | (o, Obj::Py(x)) => Some(x.eq(o)),
         _ => None,
     },

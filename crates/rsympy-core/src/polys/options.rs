@@ -420,6 +420,8 @@ pub(crate) enum Value<'a> {
     Names(Vec<String>),
     Order(&'a Order),
     Int(&'a Int),
+    Str(&'a str),
+    Extension(&'a Extension),
 }
 
 impl Options {
@@ -595,6 +597,8 @@ impl Options {
             ("all", flag(self.all)),
             ("series", flag(self.series)),
             ("fraction", flag(self.fraction)),
+            ("method", self.method.as_deref().map(Value::Str)),
+            ("extension", self.extension.as_ref().map(Value::Extension)),
         ];
         let value = |k: &str| {
             if k == "gens" {

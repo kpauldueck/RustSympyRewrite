@@ -1,6 +1,8 @@
 //! Routes to `sympy.assumptions` and to `sympy.logic` beyond `boolalg`
 //! (see [`super::routes`]).
 
+use std::rc::Rc;
+
 use crate::assumptions::cnf::Cnf;
 use crate::assumptions::{self as asm, facts, lra_satask, refine, satask};
 use crate::error::not_ported;
@@ -10,6 +12,7 @@ use crate::logic::{boolalg, dpll, inference};
 use crate::numbers::s;
 
 use super::eval::{Args, sympify, sympify_expr};
+use super::objects::logic as objects;
 use super::pyobj::{Obj, PyIter};
 
 fn fuzzy(v: Option<bool>) -> Obj {
@@ -399,15 +402,6 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 &context(c),
             ))
         }
-        "satask.get_relevant_clsfacts" => {
-            let [e, f] = args.bind(["exprs", "relevant_facts"], 1);
-            let mut found = match f {
-                None | Some(Obj::None) => Cnf::from_clauses([]),
-                Some(f) => super::objects::logic::cnf(&f),
-            };
-            let new = satask::relevant_clsfacts(&context(e), &mut found);
-            Obj::tuple(vec![set(new), super::objects::logic::from_cnf(&found)])
-        }
         "satask.satask" => {
             let [p, a, c, known, iterations] = args.bind(
                 [
@@ -432,6 +426,17 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 known.is_none_or(|k| k.truthy()),
                 iterations,
             ))
+        }
+        "satask.get_relevant_clsfacts" => {
+            let [exprs, facts] = args.bind(["exprs", "relevant_facts"], 1);
+            let exprs = super::utilities::items(&exprs.expect("required"));
+            let exprs: Vec<Expr> = exprs.iter().map(sympify_expr).collect();
+            let mut facts = given(facts).map_or_else(Cnf::default, |f| objects::cnf(&f));
+            let new = satask::relevant_clsfacts(&exprs, &mut facts);
+            Obj::tuple(vec![
+                Obj::Set(Rc::new(new.into_iter().map(Obj::Expr).collect())),
+                objects::from_cnf(&facts),
+            ])
         }
         "lra_satask.lra_satask" => {
             let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);

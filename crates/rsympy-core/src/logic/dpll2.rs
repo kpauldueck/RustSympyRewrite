@@ -303,7 +303,7 @@ pub fn solver(cnf: &EncodedCnf, use_lra_theory: bool) -> Option<SatSolver> {
     let mut clauses = cnf.data.clone();
     let mut lra = None;
     if use_lra_theory {
-        let (solver, conflicts) = LraSolver::from_encoded_cnf(cnf, false);
+        let (solver, conflicts) = LraSolver::from_encoded_cnf(cnf);
         clauses.extend(conflicts);
         lra = Some(solver);
     }

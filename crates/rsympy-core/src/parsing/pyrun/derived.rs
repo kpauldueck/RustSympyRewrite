@@ -21,7 +21,7 @@ use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PrinterObj};
 
 use super::classes::{self, PyClass};
-use super::{Native, PyObj};
+use super::{Native, PyObj, multidispatch};
 
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
@@ -29,6 +29,7 @@ const EXPR: &str = "sympy.core.expr.Expr";
 const TOKEN: &str = "sympy.codegen.ast.Token";
 const STRING: &str = "sympy.codegen.ast.String";
 const PREDICATE: &str = "sympy.assumptions.assume.Predicate";
+pub(super) const HYPER_REP: &str = "sympy.functions.special.hyper.HyperRep";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
 const INTEGER: &str = "sympy.core.numbers.Integer";
@@ -87,7 +88,10 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
     if target == "sympy.core.symbol.Symbol" {
         return Some(new_symbol(class, args));
     }
-    if matches!(target, FUNCTION | DEFINED) || function_class(target).is_some() {
+    if target == HYPER_REP && args.pos.len() > 1 {
+        not_ported("a HyperRep of Python code with parameters"); // (unpolarify)
+    }
+    if matches!(target, FUNCTION | DEFINED | HYPER_REP) || function_class(target).is_some() {
         return Some(new_function(target, &c, class, args));
     }
     match target {
@@ -291,10 +295,7 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
     if !args.kw.is_empty() {
         not_ported("a function with other keywords");
     }
-    if ["_should_evalf", "_eval_evalf"]
-        .iter()
-        .any(|n| classes::own_attribute(c, n).is_some())
-    {
+    if classes::own_attribute(c, "_should_evalf").is_some() {
         not_ported("a function class with evalf of its own");
     }
     let own_eval = classes::own_attribute(c, "eval");
@@ -888,6 +889,14 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 v
             })
         }
+        (Native::MONOMIAL_KEY, [gens, order]) => {
+            // order(expr.as_poly(*gens).degree_list())
+            given(1, &args);
+            let gens = dispatch::iterate(gens);
+            let p = dispatch::method(&args.pos[0], "as_poly", gens, vec![]);
+            let degrees = dispatch::method(&p, "degree_list", vec![], vec![]);
+            eval::call(order, vec![degrees], vec![])
+        }
         (Native::SOLVER, [method]) => {
             // Matrix.solve(A, b, method=linear_solver)
             given(2, &args);
@@ -898,6 +907,10 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 vec![b],
                 vec![("method".into(), method.clone())],
             )
+        }
+        (Native::REGISTER | Native::DISPATCH, _) => {
+            given(1, &args);
+            multidispatch::decorate(n, args.pos.remove(0))
         }
         _ => not_ported(format!("{} with these arguments", n.target)),
     }

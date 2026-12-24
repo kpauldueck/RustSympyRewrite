@@ -426,6 +426,10 @@ impl StrPrinter {
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             "_print_GroebnerBasis" => self.print_GroebnerBasis(e),
+            "_print_AlgebraicNumber" => {
+                let a = crate::polys::algebraicnumber::number(e).expect("an AlgebraicNumber");
+                self.print(&a.printed())
+            }
             "_print_ComplexRootOf" => {
                 let f = self.print_Add(e.arg(0), Some("lex"));
                 format!("CRootOf({f}, {})", self.print(e.arg(1)))

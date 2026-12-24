@@ -407,11 +407,6 @@ pub(in crate::parsing) fn call_closure(f: &Closure, args: &mut Args) -> Option<O
     Some(Obj::Iter(Rc::new(PyIter::new(found))))
 }
 
-/// The defaults of the closure's parameters, which the recordings have too.
-pub(in crate::parsing) fn defaults(f: &Closure) -> Option<Obj> {
-    ((f.module.as_str(), f.name.as_str()) == REWRITE).then(|| Obj::tuple(vec![Obj::Bool(true)]))
-}
-
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.unify.") else {
         return Err(args);
@@ -479,7 +474,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 ("target", required(target)),
                 ("variables", variables.unwrap_or(Obj::tuple(vec![]))),
             ];
-            let captured = captured.into_iter().map(|(k, v)| (k.to_string(), v));
+            // assumptions=True
+            let defaults = (Closure::DEFAULTS, Obj::tuple(vec![Obj::Bool(true)]));
+            let captured = captured.into_iter().chain([defaults]);
+            let captured = captured.map(|(k, v)| (k.to_string(), v));
             Closure::object(REWRITE.0, REWRITE.1, 0, captured.collect())
         }
         "core.unify" => {

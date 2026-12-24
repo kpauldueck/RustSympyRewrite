@@ -125,7 +125,7 @@ impl StrPrinter {
                     slice(e.arg(2), &cols)
                 )
             }
-            "_print_BlockMatrix" => self.print_mat(&blocks(e)),
+            "_print_BlockMatrix" => self.print(&blocks(e).as_immutable().to_expr()),
             "_print_Inverse" => {
                 format!("{}**(-1)", self.parenthesize(e.arg(0), PREC_POW, false))
             }

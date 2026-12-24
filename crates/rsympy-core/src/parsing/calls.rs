@@ -113,6 +113,15 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     {
         return Obj::Bool(*v);
     }
+    // (`obj._name = obj.name = system._name + ...`)
+    if name == "name" && e.class_name() == "BaseScalar" {
+        return Obj::str(&e.to_string());
+    }
+    if name == "_imp_"
+        && let Some(i) = e.undef_data().and_then(|u| u.imp)
+    {
+        return i.get();
+    }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
         return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
@@ -352,6 +361,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {
                     raise(ErrorKind::SympifyError, "a list");
+                }
+                if matches!(o, Obj::Inst(i) if i.path() == "sympy.physics.vector.vector.Vector") {
+                    raise(ErrorKind::SympifyError, "a Vector");
                 }
                 convert(o).unwrap_or_else(|| not_ported(format!("subs with a {}", type_name(o))))
             };

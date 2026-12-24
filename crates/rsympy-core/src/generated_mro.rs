@@ -777,6 +777,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["GroebnerBasis", "Basic", "Printable", "object"], // GroebnerBasis
     &["ComplexRootOf", "RootOf", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ComplexRootOf
     &["RootSum", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RootSum
+    &["AlgebraicNumber", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AlgebraicNumber
     &["Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FunctionBase
     &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
     &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
@@ -927,6 +928,16 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Covariance", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Covariance
     &["Moment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Moment
     &["CentralMoment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CentralMoment
+    &["ContinuousDomain", "RandomDomain", "Basic", "Printable", "object"], // ContinuousDomain
+    &["FiniteDomain", "RandomDomain", "Basic", "Printable", "object"], // FiniteDomain
+    &["ConditionalDomain", "RandomDomain", "Basic", "Printable", "object"], // ConditionalDomain
+    &["StochasticProcess", "Basic", "Printable", "object"], // StochasticProcess
+    &["DiscreteTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // DiscreteTimeStochasticProcess
+    &["ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // ContinuousTimeStochasticProcess
+    &["MarkovProcess", "StochasticProcess", "Basic", "Printable", "object"], // MarkovProcess
+    &["CountingProcess", "ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // CountingProcess
+    &["RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // RandomMatrixEnsembleModel
+    &["MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MatrixDistribution
     &["TensorIndexType", "Basic", "Printable", "object"], // TensorIndexType
     &["TensorIndex", "Basic", "Printable", "object"], // TensorIndex
     &["WildTensorIndex", "TensorIndex", "Basic", "Printable", "object"], // WildTensorIndex

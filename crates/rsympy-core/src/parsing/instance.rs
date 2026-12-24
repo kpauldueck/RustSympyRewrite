@@ -33,7 +33,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::plotting::numeric;
-use crate::polys::options::Value;
+use crate::polys::options::{Extension, Options, Value};
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -457,11 +457,17 @@ pub fn is_instance(text: &str) -> bool {
     ["New_(", "Ref_(", "PyFunc_(", "PyClass_(", "Closure_("]
         .iter()
         .any(|m| text.contains(m))
+        || text.starts_with("Xml_(")
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Random_(")
+        || text.starts_with("PuiseuxRing_(")
+        || text.starts_with("Method_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
+        || text.starts_with("Keys_(")
+        || text.starts_with("Values_(")
+        || text.starts_with("ItemsView_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
         || text.starts_with("ImmutableDenseNDimArray(")
@@ -488,8 +494,8 @@ struct Writer {
     /// The attributes of number fields, by address, and what is there: an
     /// address must not get another object while the answer is written.
     fields: super::numberfields::Instances,
-    /// Those of finite extensions.
-    extensions: super::routes_agca::Instances,
+    /// Those of modules and quotient rings.
+    modules: super::routes_agca::Instances,
     kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
     /// What the text at hand added to `numbers`.
@@ -630,6 +636,30 @@ fn write_dict(out: &mut String, items: &[(Obj, Obj)]) {
     out.push('}');
 }
 
+/// The dict that `Options` is.
+pub(super) fn option_items(opt: &Options) -> Vec<(Obj, Obj)> {
+    let value = |v| match v {
+        Value::Flag(b) => Obj::Bool(b),
+        Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
+        Value::Domain(d) => Obj::Domain(d.clone()),
+        Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
+        Value::Order(o) => Obj::Order(o.clone()),
+        Value::Int(n) => Obj::Int(n.clone()),
+        Value::Str(t) => Obj::str(t),
+        Value::Extension(Extension::True) => Obj::Bool(true),
+        Value::Extension(Extension::Of(v)) => {
+            Obj::Set(Rc::new(v.iter().cloned().map(Obj::Expr).collect()))
+        }
+    };
+    let items = opt.items().into_iter();
+    items.map(|(k, v)| (Obj::str(k), value(v))).collect()
+}
+
+/// The same as a dict.
+pub fn options_dict(opt: &Options) -> Obj {
+    Obj::dict(option_items(opt))
+}
+
 pub(crate) fn write(out: &mut String, o: &Obj) {
     match o {
         Obj::None => out.push_str("None"),
@@ -659,10 +689,15 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::FrozenSet(v) => write_set(out, "FrozenSet_", v),
         Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
         Obj::Expr(e) => {
-            writer(|w| w.extensions.of(o));
+            writer(|w| w.modules.of(o));
             out.push_str(&crate::testing::encode(e));
         }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
+        Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
+            out.push_str("mpmatrix_(");
+            write(out, &i.base());
+            out.push(')');
+        }
         Obj::Inst(i) if i.is(super::objects::ARRAY) => {
             out.push_str("Array_(");
             write(out, &i.get("typecode"));
@@ -677,19 +712,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::Inst(i) => write_instance(out, i),
         Obj::Options(opt) => {
-            let value = |v| match v {
-                Value::Flag(b) => Obj::Bool(b),
-                Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
-                Value::Domain(d) => Obj::Domain(d.clone()),
-                Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
-                Value::Order(o) => Obj::Order(o.clone()),
-                Value::Int(n) => Obj::Int(n.clone()),
-            };
-            let items = opt.items();
-            let items: Vec<_> = items
-                .into_iter()
-                .map(|(k, v)| (Obj::str(k), value(v)))
-                .collect();
+            let items = option_items(opt);
             let at = Rc::as_ptr(opt) as *const u8 as usize;
             let (n, _) = writer(|w| w.number(CONTAINER, at as u64));
             out.push_str(&format!("New_({n}, '{}', ", super::objects::OPTIONS));
@@ -700,10 +723,11 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
-        o if let Some(i) = writer(|w| w.extensions.of(o)) => {
+        o if let Some(i) = writer(|w| w.modules.of(o)) => {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
+        Obj::Py(p) if super::minidom::find(o).is_some() => out.push_str(&p.text()),
         Obj::MadeClass(c) => write_made_class(out, c),
         Obj::Lambda(f) if f.origin == Origin::Compiled => {
             let source = f.source.as_deref().expect("it was compiled from it");
@@ -737,6 +761,15 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             let new = super::strategies::shared("sympy.core.basic", "Basic.__new__", 0);
             write(out, &new.expect("known"));
         }
+        Obj::Entry(e) if super::lambdify::is_module(e.target) => {
+            out.push_str(&format!("Module_('{}')", e.target));
+        }
+        Obj::Entry(e) if e.target.starts_with("mpmath.") => {
+            out.push_str(&format!("mpmath_('{}')", &e.target[7..]));
+        }
+        Obj::Entry(e) if e.target.starts_with("math.") || e.target.starts_with("cmath.") => {
+            out.push_str(e.target);
+        }
         Obj::Entry(e)
             if ["sympy.", "builtins.", "numpy."]
                 .iter()
@@ -756,6 +789,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             separated(out, &state, write);
             out.push(')');
         }
+        Obj::Py(p) if !p.text().starts_with("New_(") => out.push_str(&p.text()),
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),
@@ -812,7 +846,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         });
         return;
     }
-    if let Some(text) = super::core::mpnum::text(i).or_else(|| super::frontends::pattern::text(i)) {
+    if let Some(text) = super::core::mpnum::text(i)
+        .or_else(|| super::frontends::pattern::text(i))
+        .or_else(|| super::core::views::text(i))
+    {
         out.push_str(&text);
         return;
     }
@@ -972,26 +1009,40 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
         return;
     }
     out.push_str(&format!("{source}, "));
-    write_names(out, &f.captured());
+    // (`lambdify` always puts the module `builtins` there)
+    let builtins = |o: &Obj| matches!(o, Obj::Entry(e) if e.target == "builtins");
+    let mut names = f.captured();
+    names.retain(|(_, v)| !builtins(v));
+    write_names(out, &names);
     let (defaults, keyword) = (f.defaults.borrow(), f.keyword_defaults.borrow());
-    if !defaults.is_empty() || !keyword.is_empty() {
+    // (only `lambdify` sets one)
+    let doc = f.attribute("__doc__");
+    if !defaults.is_empty() || !keyword.is_empty() || doc.is_some() {
         out.push_str(", ");
         write(out, &Obj::tuple(defaults.clone()));
     }
-    if !keyword.is_empty() {
+    if !keyword.is_empty() || doc.is_some() {
         out.push_str(", ");
         write_names(out, &keyword);
+    }
+    if let Some(doc) = doc {
+        out.push_str(", ");
+        write(out, &doc);
     }
     out.push(')');
 }
 
 fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
     let (module, name) = n.target.rsplit_once('.').expect("a path");
-    if let Some((module, name, k, v)) = n.place() {
+    if let Some((module, name, captured)) = n.place() {
         if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
-            out.push_str(&format!("'{module}', '{name}', 0, {{'{k}': "));
-            write(out, v);
-            out.push_str("})");
+            out.push_str(&format!("'{module}', '{name}', 0, "));
+            write_names(out, &captured);
+            if !n.defaults().is_empty() {
+                out.push_str(", ");
+                write(out, &Obj::tuple(n.defaults().to_vec()));
+            }
+            out.push(')');
         }
         return;
     }
@@ -999,17 +1050,24 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
         not_ported(format!("writing what {} returned", n.target));
     }
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
-        out.push_str(&format!("'{module}', '{name}', 0, {{}})"));
+        // (`Native::lambda`)
+        let (name, index) = name.split_once('#').unwrap_or((name, "0"));
+        out.push_str(&format!("'{module}', '{name}', {index}, {{}})"));
     }
 }
 
 fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
         out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
-        write_names(out, &f.captured.borrow());
-        if let Some(defaults) = super::objects::unify::defaults(f) {
+        let mut captured = f.captured.borrow().clone();
+        let defaults = captured
+            .iter()
+            .position(|(k, _)| k == pyrun::Closure::DEFAULTS);
+        let defaults = defaults.map(|i| captured.remove(i).1);
+        write_names(out, &captured);
+        if let Some(v) = defaults {
             out.push_str(", ");
-            write(out, &defaults);
+            write(out, &v);
         }
         out.push(')');
     }

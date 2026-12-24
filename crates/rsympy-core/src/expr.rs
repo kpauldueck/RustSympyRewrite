@@ -80,6 +80,8 @@ pub(crate) enum Data {
     Root(Arc<crate::polys::rootoftools::RootOf>),
     /// A `RootSum`, likewise.
     RootSum(Arc<crate::polys::rootoftools::RootSum>),
+    /// An `AlgebraicNumber`.
+    Algebraic(Arc<crate::polys::algebraicnumber::AlgebraicNumber>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
     /// An object of a class that Python code derives from the node's class.
@@ -318,8 +320,11 @@ pub struct UndefData {
     /// The other keywords given to `Function(name, ...)`, sorted by name:
     /// attributes of the class, and part of `_kwargs`.
     pub attributes: Vec<(Arc<str>, bool)>,
-    /// The keyword `_imp_`, a staticmethod, also part of `_kwargs`.
-    pub implementation: Option<crate::functions::implementation::Implementation>,
+    /// `_imp_`, which `implemented_function` gives: part of `_kwargs` too.
+    pub imp: Option<crate::functions::imp::Imp>,
+    /// The keyword `args`, which hides the args that an application is
+    /// given.
+    pub args: Option<Vec<Expr>>,
 }
 
 /// The value of one of the [`Attrs`].

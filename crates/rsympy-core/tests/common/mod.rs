@@ -246,6 +246,9 @@ pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) 
         let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| f(&v)))) {
             Ok(Ok(got)) => got,
             Ok(Err(e)) if e.kind == rsympy_core::ErrorKind::NotPortedYet => {
+                if std::env::var("RSYMPY_DIFF_UNPORTED").is_ok_and(|v| v == "all") {
+                    println!("unported {:?}: {}", v.args, e.message);
+                }
                 unported.push(format!("#{i} {}: not ported: {}", v.op, e.message));
                 continue;
             }

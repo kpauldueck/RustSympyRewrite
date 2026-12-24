@@ -341,5 +341,5 @@ fn replay(v: &Vector) -> Value {
 #[test]
 fn mechanics_matches_sympy() {
     // (23 need `simplify` or `Expr.equals`)
-    run_partial("mechanics", 23, replay);
+    run_partial("mechanics", 0, replay);
 }

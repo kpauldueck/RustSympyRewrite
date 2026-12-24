@@ -10,7 +10,7 @@ use rsympy_poly::Order;
 use super::areas::Area;
 use super::dispatch;
 use super::eval::{self, Args, new_set, py_eq, type_error, type_name};
-use super::instance::Instance;
+use super::instance::{self, Instance};
 use super::namespace::NsKind;
 use super::pyobj::Obj;
 use super::routes_domains::items;
@@ -387,7 +387,19 @@ fn pairs(o: &Obj) -> Option<Pairs> {
             Obj::Dict(d) => Some(d),
             _ => None,
         },
+        Obj::Options(x) => Some(Rc::new(RefCell::new(instance::option_items(x)))),
         _ => None,
+    }
+}
+
+/// The same of the crate's own options.
+fn all_pairs(o: &Obj) -> Option<Pairs> {
+    match o {
+        Obj::Options(o) => match super::instance::options_dict(o) {
+            Obj::Dict(d) => Some(d),
+            _ => None,
+        },
+        o => pairs(o),
     }
 }
 
@@ -582,7 +594,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             _ => return Err(args),
         });
     }
-    let Some(d) = pairs(o) else {
+    let Some(d) = all_pairs(o) else {
         return Err(args);
     };
     Ok(match name {
@@ -626,7 +638,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             _ => return None,
         });
     }
-    let d = pairs(o)?;
+    let d = all_pairs(o)?;
     if is_option(name) {
         return Some(find(&d, name).unwrap_or_else(|| default(name)));
     }

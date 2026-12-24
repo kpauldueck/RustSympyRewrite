@@ -1355,7 +1355,12 @@ fn collector_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         }
         "induced_pcgs" => {
             let [gens] = args.bind(["gens"], 1);
-            ps_obj(&c.induced_pcgs(&ps(&required(gens))))
+            let gens = required(gens);
+            let out = ps_obj(&c.induced_pcgs(&ps(&gens)));
+            if let Obj::List(v) = &gens {
+                v.borrow_mut().clear(); // it works through the list it was given
+            }
+            out
         }
         "_sift" => {
             let [v, g] = args.bind(["z", "g"], 2);

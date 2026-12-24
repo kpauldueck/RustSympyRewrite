@@ -40,7 +40,9 @@ values of the names they use (pysource.py), and run by whoever reads them:
 
 and an object of such a class is `New_(2, PyClass_(1, ...), args, {...})`.
 A generator (or `zip`, `map`, an itertools object) that a test passes is
-`{"obj": ["builtins.generator", "Gen_([...])"]}`, the items it gives.
+`{"obj": ["builtins.generator", "Gen_([...])"]}`, the items it gives; of one
+that gives thousands `Gen_([...], True)`, the first ones (an event in which
+SymPy asks for more than those does not come out the same, and is dropped).
 
 `encode(v)` raises `Unencodable(reason)` for anything else, and for objects
 that do not come back equal from their text. Nothing is ever approximated.
@@ -80,6 +82,7 @@ from sympy.core import numbers
 from sympy.core.singleton import S, Singleton
 from sympy.external.pythonmpq import PythonMPQ
 from sympy.matrices.matrixbase import MatrixBase
+from sympy.polys.agca.extensions import ExtElem, FiniteExtension
 from sympy.polys.domains.domain import Domain
 from sympy.polys.fields import FracElement, FracField
 from sympy.polys.matrices import DomainMatrix
@@ -94,7 +97,7 @@ from sympy.tensor.array import NDimArray
 import exprenc
 import pysource
 
-MAX_TEXT = 200_000
+MAX_TEXT = 4_000_000  # longer texts are not written down
 
 # Whether numpy's arrays and the functions `lambdify` returned are written down
 # (see `numeric.py`): only in the files that need them.
@@ -103,11 +106,11 @@ NUMERIC = False
 
 def for_file(rel):
     """Sets the module up for a test file."""
-    global NUMERIC, MAX_TEXT
+    global NUMERIC
     if rel.startswith(("plotting/tests/", "physics/control/tests/test_control_plots")):
         import numeric
         if numeric.np is not None:
-            NUMERIC, MAX_TEXT = numeric, 4_000_000
+            NUMERIC = numeric
             numeric.watch_lambdify()
 
 
@@ -157,6 +160,8 @@ def resolve(dotted):
     then attributes. (`sympy.solvers.solveset` the module is shadowed by the
     function, so modules are looked up in sys.modules.)"""
     parts = dotted.split(".")
+    if len(parts) == 1:
+        return resolve_module(dotted)
     for i in range(len(parts) - 1, 0, -1):
         name = ".".join(parts[:i])
         mod = sys.modules.get(name)
@@ -174,6 +179,14 @@ def resolve(dotted):
             continue
         return obj
     raise LookupError(dotted)
+
+
+def resolve_module(name):
+    try:
+        __import__(name)
+    except ImportError:
+        raise LookupError(name) from None
+    return sys.modules[name]
 
 
 def global_name(v):
@@ -195,6 +208,17 @@ def global_name(v):
     return None
 
 
+_MPMATH = {id(v): name for name, v in sorted(vars(mpmath).items(), reverse=True)
+           if not name.startswith("_") and not isinstance(v, types.ModuleType)
+           and callable(v)}
+
+
+def mpmath_name(v):
+    """The name of a function, class or constant of `mpmath` (the first, if
+    it has more than one)."""
+    return _MPMATH.get(id(v))
+
+
 # ---------------------------------------------------------------------------
 # text of SymPy objects
 
@@ -213,6 +237,8 @@ from sympy.vector.vector import BaseVector  # noqa: E402
 
 # classes of exprenc's namespace whose args may not say all about an object
 LOSE_STATE = ("RootSum", "GroebnerBasis", "IndexedBase", "Indexed")
+# and classes outside of it (IndexedIntegral keeps what its Dummies stand for)
+LOSE_STATE_OUTSIDE = ("IndexedIntegral",)
 
 # a sparse array with more places than this is written by the ones it holds
 LARGE_ARRAY = 10_000
@@ -352,7 +378,8 @@ class _Text(exprenc._Encoder):
         """A function of a test file, or one that SymPy's code made."""
         if self.codec is None or v.__dict__:
             raise why
-        source = pysource.FUNCTIONS.get(v.__code__)
+        made = pysource.lambdified(v)
+        source = made or pysource.FUNCTIONS.get(v.__code__)
         place = None if source else pysource.inner_place(v)
         if source is None and place is None:
             raise why
@@ -368,6 +395,8 @@ class _Text(exprenc._Encoder):
             return f"Ref_({n})"
         if source:
             text = f"PyFunc_({n}, {source!r}, {self._print(pysource.captured(v, source))}"
+            if made:
+                return f"{text}, (), {{}}, {v.__doc__!r})"
         else:
             cells = {name: c.cell_contents for name, c in zip(
                 v.__code__.co_freevars, v.__closure__ or ())}
@@ -400,9 +429,10 @@ class _Text(exprenc._Encoder):
             of = self.codec.given[id(v)][1]
             if isinstance(of, types.GeneratorType):
                 return self._numbered(of)
-            return f"Gen_({self._print(of.items)})"
+            return f"Gen_({self._print(of.items)}{', True' if of.more else ''})"
         elif t is types.GeneratorType and v.gi_code is _generator.__code__:
-            return f"Gen_({self._print(list(v.gi_frame.f_locals['items']))})"
+            of = v.gi_frame.f_locals
+            return f"Gen_({self._print(list(of['items']))}{', True' if of['more'] else ''})"
         elif t is types.GeneratorType and v.gi_code is numbered_symbols.__code__:
             return self._numbered(v)
         elif t.__module__ == "xml.dom.minidom" or t.__name__ == "RawText":
@@ -548,6 +578,12 @@ class _Text(exprenc._Encoder):
         elif type(expr) is tuple:
             return "(" + "".join(self._print(x) + ", " for x in expr) + ")"
         elif not isinstance(expr, (Basic, UndefinedFunction)):
+            if (name := mpmath_name(expr)) is not None:
+                return f"mpmath_({name!r})"
+            if isinstance(expr, types.BuiltinFunctionType) and (name := global_name(expr)):
+                return name
+            if isinstance(expr, types.ModuleType):
+                return f"Module_({expr.__name__!r})"
             if isinstance(expr, type):
                 if exprenc._NS.get(expr.__name__) is expr:
                     return expr.__name__
@@ -626,10 +662,12 @@ def _bad(v):
 
 
 class _Items:
-    """The items of an iterator that a test hands to SymPy."""
+    """The items of an iterator that a test hands to SymPy; the first of
+    them if there are `more`."""
 
-    def __init__(self, items):
+    def __init__(self, items, more=False):
         self.items = items
+        self.more = more
 
 
 _VIEWS = {type({}.keys()): "Keys_", type({}.values()): "Values_", type({}.items()): "ItemsView_"}
@@ -732,6 +770,8 @@ def _domain_text(K, p):
         ext = _tuple(p(e) for e in K.orig_ext)
         alias = getattr(K.ext, "alias", None)
         return f"AlgField_({_domain_text(K.dom, p)}, {ext}, {p(alias) if alias is not None else None})"
+    if type(K) is FiniteExtension:
+        return f"ExtField_({_structured(K.modulus, p)})"
     raise Unencodable(f"a {type_path(type(K))}")
 
 
@@ -815,6 +855,9 @@ def _structured(v, p):
         return f"DMP_({_nested(v.to_list(), p)}, {_domain_text(v.dom, p)}, {v.lev})"
     if isinstance(v, DMF):
         return f"DMF_({_nested(v.num, p)}, {_nested(v.den, p)}, {_domain_text(v.dom, p)}, {v.lev})"
+    if type(v) is ExtElem:
+        # (inside a polynomial; as a value of its own it is a New_)
+        return f"ExtElement_({_nested(v.rep.to_list(), p)}, {_domain_text(v.ext, p)})"
     if isinstance(v, ANP):
         return (f"ANP_({_nested(v.to_list(), p)}, {_nested(v.mod_to_list(), p)}, "
                 f"{_domain_text(v.dom, p)})")
@@ -914,8 +957,14 @@ class _Dotted:
         return _build_generic(cls, [_undot(a) for a in args])
 
 
+# exprenc builds without evaluation with functions named like the classes;
+# where a class itself stands in a text, it is meant
+_CLASS_OF = {id(f): exprenc._NS[name] for name, f in exprenc._RAW_NS.items()
+             if f is not exprenc._NS[name]}
+
+
 def _undot(v):
-    return resolve(v.path) if isinstance(v, _Dotted) else v
+    return resolve(v.path) if isinstance(v, _Dotted) else _CLASS_OF.get(id(v), v)
 
 
 def _namespace():
@@ -1001,16 +1050,26 @@ def _namespace():
         if isinstance(cls, type) and issubclass(cls, LatticeOp):
             ns[name] = lattice(cls)
     ns.update(Add=assoc(sp.Add), Mul=assoc(sp.Mul))
+
+    def wild(name, exclude=(), properties=(), **kw):
+        return exprenc._RAW_NS["Wild"](name, exclude=[_undot(x) for x in exclude],
+                                       properties=properties, **kw)
+
+    ns.update(Wild=wild, Tuple=lambda *args, new=ns["Tuple"]: new(*map(_undot, args)))
     for cls in (sp.MutableDenseMatrix, sp.ImmutableDenseMatrix,
                 sp.MutableSparseMatrix, sp.ImmutableSparseMatrix):
-        ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
+        ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, (
+            # (from a list, SparseMatrix takes a matrix as a block)
+            lambda i, j: flat[int(i * c + j)])
+            if any(isinstance(x, sp.MatrixBase) for x in flat) else list(flat))
     for name in ("ImmutableDenseNDimArray", "MutableDenseNDimArray",
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = nd_array(getattr(sp, name))
     if NUMERIC:
         ns.update(numpy=_Dotted("numpy"), Lambdified_=NUMERIC.make_lambdified)
     ns.update(
-        sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
+        sympy=_Dotted("sympy"), builtins=_Dotted("builtins"),
+        math=_Dotted("math"), cmath=_Dotted("cmath"), Module_=resolve_module, ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
         EXRAW=EXRAW, GF_=lambda p, sym: GF(p, symmetric=sym),
         RR_=lambda prec: field(RealField, RR, prec),
         CC_=lambda prec: field(ComplexField, CC, prec),
@@ -1022,7 +1081,8 @@ def _namespace():
         MPQ_=PythonMPQ, PolyElement_=poly_element,
         FracElement_=lambda f, n, d: f.raw_new(n, d),
         DMP_=DMP, DMF_=lambda n, d, dom, lev: DMF.new((n, d), dom, lev),
-        ANP_=ANP, Poly=poly,
+        ANP_=ANP, Poly=poly, ExtField_=FiniteExtension,
+        ExtElement_=lambda rep, K: ExtElem(DMP(rep, K.domain, 0), K),
         PurePoly=lambda *a: poly(*a, cls=sp.PurePoly),
         DomainMatrix_=DomainMatrix.from_rep,
         DDM_=lambda rows, shape, dom: DDM(rows, shape, dom),
@@ -1046,10 +1106,10 @@ def _namespace():
         Keys_=lambda v: dict.fromkeys(v).keys(), Values_=lambda v: dict(enumerate(v)).values(),
         ItemsView_=lambda v: dict(v).items(), StringIO_=_string_io, Gen_=_generator,
         numbered_symbols_=_numbered_symbols, Xml_=_xml,
-        mpmath_=lambda name: getattr(mpmath.mp, name), mpmatrix_=mpmath.matrix,
+        mpmath_=lambda name: getattr(mpmath, name), mpmatrix_=mpmath.matrix,
         Permutation=lambda af, size: Permutation(af, size=size),
         Cycle_=make_cycle, New_=_new, Class_=_new_class, Ref_=_ref, Shared_=_shared, Count_=int, Holding_=_holding,
-        Method_=getattr, Lambda_=_make_lambda, Module_=__import__("importlib").import_module, Set_=lambda v: _later_set(v) if callable(v) else set(v),
+        Method_=getattr, Lambda_=_make_lambda, Set_=lambda v: _later_set(v) if callable(v) else set(v),
         LaterDict_=_later_dict, FrozenSet_=frozenset, float=float)
     return ns
 
@@ -1106,6 +1166,8 @@ def _new(n, path, base, attributes):
         OBJECTS[n] = v
         b = base()
         fill = {dict: dict.update, list: list.extend, set: set.update}[type(b)]
+        if cls is collections.OrderedDict:
+            fill = cls.update
         _LATER.append(lambda: fill(v, b))
     else:
         v = None
@@ -1134,7 +1196,10 @@ def _new(n, path, base, attributes):
     return v
 
 
-def _py_func(n, source, names, defaults=tuple, kwdefaults=dict):
+def _py_func(n, source, names, defaults=tuple, kwdefaults=dict, doc=None):  # noqa: PLR0913
+    if n not in OBJECTS and doc is not None:
+        OBJECTS[n], ns = pysource.make_lambdified(source, doc())
+        ns.update(_undot_all(names()))
     if n not in OBJECTS:
         # the default values come first, as they do in Python
         f, ns = pysource.make_function(source, _undot_all(defaults()), _undot_all(kwdefaults()))
@@ -1183,8 +1248,10 @@ def _string_io(text, at):
     return f
 
 
-def _generator(items):
+def _generator(items, more=False):
     yield from _undot_all(items)
+    if more:
+        raise Unencodable("an iterator without an end")
 
 
 def _numbered_symbols(prefix, cls, start, exclude, args, assumptions):  # noqa: PLR0913
@@ -1513,6 +1580,8 @@ class Codec:
                 raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")
             if text.startswith("sympy.") and hasattr(v, "__dict__"):
                 self._check_state(v, back)
+                if type(v).__name__ in LOSE_STATE_OUTSIDE and self._loses(v, back):
+                    raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")
         except Unencodable:
             raise
         except KeyError:
@@ -1582,6 +1651,8 @@ class Codec:
             return {"expr": self.text(v)}
         if isinstance(v, UndefinedFunction):
             return {"expr": self.text(v)}
+        if (name := mpmath_name(v)) is not None:
+            return {"obj": ["mpmath", f"mpmath_({name!r})"]}
         if NUMERIC and (j := NUMERIC.encode(v)) is not None:
             return j
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
@@ -1696,6 +1767,8 @@ def settings():
                if polyconfig._default_config[k] != v}
     if changed:
         out["polys"] = changed
+    if mpmath.mp.prec != 53:
+        out["mp_prec"] = mpmath.mp.prec
     if numbers._errdict["divide"]:
         out["seterr"] = True  # 0/0 raises
     data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
@@ -1729,6 +1802,7 @@ def apply_settings(ctx):
     if isinstance(facts := ctx.get("assuming"), dict):
         global_assumptions.update(decode(facts))
     numbers._errdict["divide"] = ctx.get("seterr", False)
+    mpmath.mp.prec = ctx.get("mp_prec", 53)
     data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
     for d, v in zip((data._substitutions_dict, data._substitutions_dict_tensmul),
                     ctx.get("tensor_data", ({"dict": []}, {"dict": []}))):
@@ -1865,6 +1939,10 @@ def _any_order(text):
     return ast.dump(Order().visit(ast.parse(text, mode="eval")))
 
 
+# the indices of the Dummies made while a test is recorded (see record.py)
+SHOWN_DUMMY = re.compile(r"(?<!\d)731\d{4}(?!\d)")
+
+
 def number_dummies(inputs, output):
     """Renumbers the Dummies of one event's JSON texts.
 
@@ -1900,4 +1978,6 @@ def number_dummies(inputs, output):
             count[k] += 1
         return m[1] + table[k, m[2]]
 
-    return inputs, _INDEX.sub(new, output)
+    output = _INDEX.sub(new, output)
+    # a text may show the index of a Dummy of the inputs (C code's `i_7310005`)
+    return inputs, SHOWN_DUMMY.sub(lambda m: table.get(("Dummy", m[0]), m[0]), output)

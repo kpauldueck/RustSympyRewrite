@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::generated::Tag;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::poly::Poly;
 
 /// An operand, or a result.
 #[derive(Clone, Debug)]
@@ -88,6 +89,11 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
             _ => unknown(),
         });
     }
+    if op == "mul"
+        && let Some(m) = poly_multiple(a, b)
+    {
+        return Operand::Mat(m);
+    }
     for x in [a, b] {
         if let Operand::Expr(e) = x
             && !e.is_a(Tag::Expr)
@@ -138,6 +144,25 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
         },
         _ => unreachable!("one operand is a matrix"),
     }
+}
+
+/// `a*b` where one is a matrix of Polys and the other is a Poly.
+fn poly_multiple(a: &Operand, b: &Operand) -> Option<Mat> {
+    let (m, p, left) = match (a, b) {
+        (Operand::Mat(m), Operand::Expr(p)) => (m, p, true),
+        (Operand::Expr(p), Operand::Mat(m)) => (m, p, false),
+        _ => return None,
+    };
+    let p = Poly::of(p)?;
+    if !m.rep.to_flat().iter().all(|e| Poly::of(e).is_some()) {
+        return None;
+    }
+    // ("non-Expr objects in a Matrix")
+    crate::ctx::warn_deprecated();
+    Some(m.applyfunc(&mut |e| {
+        let e = Poly::of(e).expect("a Poly");
+        if left { e.mul(p) } else { p.mul(e) }.expr()
+    }))
 }
 
 /// `-e` of a matrix.

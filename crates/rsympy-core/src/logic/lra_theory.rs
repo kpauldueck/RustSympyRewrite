@@ -234,19 +234,46 @@ fn row(expr: &Expr, symbols: &[Expr]) -> Vec<Expr> {
 /// second item is set, else in `nonbasic`), constant, upper, and strict.
 type Encoded = (i32, (usize, bool), Expr, Option<Expr>, bool);
 
-impl LraSolver {
-    /// `LRASolver.from_encoded_cnf(encoded_cnf)`: the solver, and the
-    /// clauses that say which propositions are constant.
-    pub fn from_encoded_cnf(cnf: &EncodedCnf, _testing: bool) -> (LraSolver, Vec<Vec<i32>>) {
+/// The `Boundary` that a proposition is.
+pub struct Encoding {
+    pub enc: i32,
+    /// The index of its variable, nonbasic ones first.
+    pub var: usize,
+    pub bound: Expr,
+    /// Unset for an equality.
+    pub upper: Option<Expr>,
+    pub strict: bool,
+}
+
+/// What `LRASolver.from_encoded_cnf` gives the solver.
+pub struct Tableau {
+    pub nonbasic: Vec<Expr>,
+    pub basic: Vec<Expr>,
+    /// `s_subs`: each sum and which of `basic` stands for it.
+    pub s_subs: Vec<(Expr, usize)>,
+    pub rows: Vec<Vec<Expr>>,
+    pub encoding: Vec<Encoding>,
+    /// The clauses that say which propositions are constant.
+    pub conflicts: Vec<Vec<i32>>,
+}
+
+impl Tableau {
+    /// Reads the propositions; `testing` takes them in the order of their
+    /// text.
+    pub fn new(cnf: &EncodedCnf, testing: bool) -> Tableau {
+        let mut props: Vec<&Expr> = cnf.symbols.iter().collect();
+        if testing {
+            props.sort_by_cached_key(|p| format!("({p}, {})", cnf.encoding[*p]));
+        }
         let mut encoding: Vec<Encoded> = Vec::new();
         let mut a: Vec<Expr> = Vec::new();
         let mut basic: Vec<Expr> = Vec::new();
-        let mut s_subs: HashMap<Expr, usize> = HashMap::new();
+        let mut s_subs: Vec<(Expr, usize)> = Vec::new();
         let mut nonbasic: Vec<Expr> = Vec::new();
         let mut index: HashMap<Expr, usize> = HashMap::new();
         let empty_var = crate::symbol::dummy(None, &[]);
         let mut conflicts: Vec<Vec<i32>> = Vec::new();
-        for prop in &cnf.symbols {
+        for prop in props {
             let enc = cnf.encoding[prop];
             let mut conflict = |b: bool| conflicts.push(vec![if b { enc } else { -enc }]);
             let mut prop = prop.clone();
@@ -321,10 +348,12 @@ impl LraSolver {
                 });
             }
             let var = if terms.len() > 1 {
-                let i = *s_subs.entry(vars.clone()).or_insert_with(|| {
+                let known = s_subs.iter().find(|(e, _)| *e == vars).map(|(_, i)| *i);
+                let i = known.unwrap_or_else(|| {
                     let d = crate::symbol::dummy(Some(&format!("s{}", basic.len() + 1)), &[]);
                     a.push(ops::sub(&vars, &d));
                     basic.push(d);
+                    s_subs.push((vars.clone(), basic.len() - 1));
                     basic.len() - 1
                 });
                 (i, true)
@@ -353,44 +382,63 @@ impl LraSolver {
         if distinct.len() < count {
             unhandled("Nonlinearity is not handled");
         }
-        let rows: Vec<Vec<Expr>> = a.iter().map(|e| row(e, &all)).collect();
+        let rows = a.iter().map(|e| row(e, &all)).collect();
+        let encoding = (encoding.into_iter())
+            .map(|(enc, (i, is_basic), bound, upper, strict)| Encoding {
+                enc,
+                var: if is_basic { nonbasic.len() + i } else { i },
+                bound,
+                upper,
+                strict,
+            })
+            .collect();
+        Tableau {
+            nonbasic,
+            basic,
+            s_subs,
+            rows,
+            encoding,
+            conflicts,
+        }
+    }
+}
+
+impl LraSolver {
+    /// `LRASolver.from_encoded_cnf(encoded_cnf)`: the solver, and the
+    /// clauses that say which propositions are constant.
+    pub fn from_encoded_cnf(cnf: &EncodedCnf) -> (LraSolver, Vec<Vec<i32>>) {
+        let t = Tableau::new(cnf, false);
         let number = |e: &Expr| {
             e.as_rational()
                 .unwrap_or_else(|| unhandled("Non-rational numbers are not handled"))
         };
-        let a: Vec<Vec<Rational>> = rows
-            .iter()
+        let a: Vec<Vec<Rational>> = (t.rows.iter())
             .map(|r| r.iter().map(number).collect())
             .collect();
         let mut enc_to_boundary = HashMap::new();
         let mut boundary_to_enc = HashMap::new();
-        for (enc, (i, is_basic), konst, upper, strict) in encoding {
-            let var = if is_basic { nonbasic.len() + i } else { i };
-            let bound = number(&konst);
-            let equality = upper.is_none();
-            let upper = upper.is_some_and(|u| {
+        for e in t.encoding {
+            let bound = number(&e.bound);
+            let equality = e.upper.is_none();
+            let upper = e.upper.is_some_and(|u| {
                 known(&u).unwrap_or_else(|| not_ported("LRASolver: a symbolic coefficient"))
             });
-            let b = Boundary::new(var, bound, upper, equality, strict);
-            enc_to_boundary.insert(enc, b.clone());
-            boundary_to_enc.insert(b, enc);
+            let b = Boundary::new(e.var, bound, upper, equality, e.strict);
+            enc_to_boundary.insert(e.enc, b.clone());
+            boundary_to_enc.insert(b, e.enc);
         }
+        let all: Vec<&Expr> = t.nonbasic.iter().chain(&t.basic).collect();
         let solver = LraSolver {
             a,
             vars: vec![Variable::new(); all.len()],
-            nonslack: nonbasic.len(),
+            nonslack: t.nonbasic.len(),
             enc_to_boundary,
             boundary_to_enc,
-            names: all.iter().map(Expr::to_string).collect(),
+            names: all.iter().map(|v| v.to_string()).collect(),
             is_sat: true,
             result: None,
         };
-        (solver, conflicts)
-    }
-
-    /// Whether every constraint was found to be true or false.
-    pub fn is_empty(&self) -> bool {
-        self.vars.is_empty()
+        (solver, t.conflicts)
     }
 
     /// `self.reset_bounds()`.

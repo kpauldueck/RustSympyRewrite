@@ -153,6 +153,20 @@ pub fn mpf_int(n: i64) -> N {
     N::from(from_int(&Int::from(n), 0, ROUND_FAST))
 }
 
+/// `x ** y` for Python floats.
+fn float_pow(x: f64, y: f64) -> N {
+    if x == 0.0 && y < 0.0 {
+        raise(MpfError::ZeroDivision)
+    }
+    if x < 0.0 && x.is_finite() && y.is_finite() && y != y.floor() {
+        // complex(x) ** complex(y)
+        let len = x.abs().powf(y);
+        let phase = 0f64.atan2(x) * y;
+        return N::C(len * phase.cos(), len * phase.sin());
+    }
+    N::F(x.powf(y))
+}
+
 impl N {
     fn num(&self) -> Num {
         match self {
@@ -270,9 +284,14 @@ impl N {
             (N::V(v), N::I(n)) => N::V(ok(ctx::pow_int(v, n))),
             (N::V(_), _) | (_, N::V(_)) => N::V(ok(ctx::pow(&self.value(), &y.value()))),
             (N::F(a), N::F(b)) if *a > 0.0 => N::F(a.powf(*b)),
-            (N::F(_), N::I(_)) | (N::I(_), N::F(_)) => N::F(float(self)).pow(N::F(float(&y))),
-            // float(x) ** y
-            (N::I(a), N::I(_)) if !a.is_zero() => N::F(float(self).powf(float(&y))),
+            (N::I(_) | N::F(_), N::I(_) | N::F(_)) => {
+                let float = |x: &N| match x {
+                    N::I(n) => to_f64(&from_int(n, 53, Rnd::Nearest)),
+                    N::F(x) => *x,
+                    _ => unreachable!("matched"),
+                };
+                float_pow(float(self), float(&y))
+            }
             _ => not_ported("a power of Python floats"),
         }
     }
@@ -403,15 +422,6 @@ pub fn to_f64(x: &Mpf) -> f64 {
 }
 
 /// An operation of two Python floats (or a float and an int).
-/// `float(x)`.
-fn float(x: &N) -> f64 {
-    match x {
-        N::I(n) => (n.to_f64()).unwrap_or_else(|| not_ported("a huge int as a float")),
-        N::F(x) => *x,
-        _ => not_ported("float of an mpmath number"),
-    }
-}
-
 fn float_op(a: &N, b: &N, f: fn(f64, f64) -> f64) -> N {
     let get = |x: &N| match x {
         N::F(x) => *x,

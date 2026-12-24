@@ -10,6 +10,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::generated_crypto::{BIFID5, BIFID6, UPPERCASE};
 use crate::py::PyDict;
 
+use super::dispatch;
 use super::eval::{Args, type_error, type_name};
 use super::matobj;
 use super::polyobj;
@@ -23,12 +24,12 @@ fn int(o: &Obj) -> Int {
     }
 }
 
-/// The items of a list, a tuple or a generator.
+/// The items of a list, tuple or iterator.
 fn items(o: &Obj) -> Vec<Obj> {
     match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
-        Obj::Iter(_) => super::dispatch::iterate(o),
+        Obj::Iter(_) => dispatch::iterate(o),
         _ => not_ported(format!("cryptography with a {}", type_name(o))),
     }
 }

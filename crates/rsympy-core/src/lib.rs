@@ -122,7 +122,6 @@ pub mod matching;
 pub mod matrices;
 pub mod methods;
 pub mod mul;
-pub mod multipledispatch;
 pub mod nc_simplify;
 pub mod nfloat;
 pub mod nsimplify;
@@ -167,6 +166,7 @@ pub mod traversal;
 pub mod trigsimp;
 pub mod unify;
 pub mod univariate;
+pub mod utilities;
 pub mod vector;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};

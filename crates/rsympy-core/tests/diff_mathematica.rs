@@ -206,5 +206,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn mathematica_matches_sympy() {
-    run_partial("mathematica", 28, replay);
+    run_partial("mathematica", 25, replay);
 }

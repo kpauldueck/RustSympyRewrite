@@ -4,6 +4,8 @@
 use std::cmp::Ordering;
 use std::rc::Rc;
 
+use rsympy_num::Int;
+
 use crate::compare;
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
@@ -14,6 +16,7 @@ use crate::traversal::{self, Keys};
 
 use super::super::dispatch;
 use super::super::eval::{Args, basic_class, py_eq, sympify, type_error, type_name};
+use super::super::instance::Inst;
 use super::super::namespace::NsKind;
 use super::super::pyobj::Obj;
 use super::super::routes::{basic, exprs, given, string};
@@ -205,6 +208,22 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::None
         }
+        // (the methods of the generator that all of SymPy shares)
+        "sympy.core.random._randint" | "sympy.core.random._randrange"
+            if matches!(args.pos.as_slice(), [Obj::Int(_)]) && args.kw.is_empty() =>
+        {
+            let state = ctx::with_nt(|nt| {
+                if let Obj::Int(seed) = &args.pos[0] {
+                    nt.rng.seed(seed);
+                }
+                nt.rng.state()
+            });
+            let state = state.into_iter().map(|n| Obj::Int(Int::from(n)));
+            let state = vec![Obj::Int(3.into()), Obj::tuple(state.collect()), Obj::None];
+            let rng = Inst::with_base(super::super::objects::RANDOM, Obj::tuple(state));
+            let name = target.rsplit("._").next().expect("a name");
+            Obj::Method(Rc::new((Obj::Inst(rng), name.to_string())))
+        }
         _ => return Err(args),
     })
 }
@@ -213,6 +232,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 fn arity(c: &Obj) -> Obj {
     let class = match c {
         Obj::Entry(e) => basic_class(e),
+        Obj::Lambda(f) => return f.sympy_arity(),
         _ => None,
     };
     let Some(class) = class
@@ -406,6 +426,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             let mut out = vec![];
             expr_free_symbols(e, &mut out);
             Some(Obj::Set(Rc::new(exprs(out))))
+        }
+        (Obj::Expr(e), "dummy_index") if e.is_cls(C::Dummy) => {
+            e.symbol_data()?.dummy_index.map(int)
         }
         // the class attributes that say which class it is
         (Obj::Entry(e), "is_Add" | "is_Mul" | "is_Pow")

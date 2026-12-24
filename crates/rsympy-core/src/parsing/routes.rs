@@ -13,7 +13,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
-use rsympy_poly::El;
 
 use crate::basic::{self, Pattern};
 use crate::compare;
@@ -324,6 +323,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     };
     if let Some(v) = number_abc(o, e.target)
         .or_else(|| super::matobj::isinstance(o, e))
+        .or_else(|| super::routes_puiseux::isinstance(o, e.target))
         .or_else(|| super::domainmatrix::isinstance(o, e.target))
         .or_else(|| super::numberfields::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
@@ -391,7 +391,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
 }
 
 /// `cls.__mro__` without `object`, for a class of either class table.
-fn class_mro(path: &str) -> Option<&'static [&'static str]> {
+pub(super) fn class_mro(path: &str) -> Option<&'static [&'static str]> {
     if let Some(row) = super::instance::class_row(path) {
         return Some(row.mro);
     }
@@ -399,7 +399,7 @@ fn class_mro(path: &str) -> Option<&'static [&'static str]> {
 }
 
 /// `issubclass(cls, class)`.
-fn issubclass(cls: &Obj, class: &Obj) -> bool {
+pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
     if let Obj::Tuple(classes) = class {
         return classes.iter().any(|c| issubclass(cls, c));
     }
@@ -412,7 +412,8 @@ fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     | "sympy.core.function.BadArgumentsError" => {
                         [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
                     }
-                    _ => not_ported(format!("issubclass of {}", a.target)),
+                    _ => super::members::derives(a.target, b.target)
+                        .unwrap_or_else(|| not_ported(format!("issubclass of {}", a.target))),
                 },
             }
         }
@@ -701,6 +702,13 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
                 let o = args.pos.remove(0);
                 return Ok(super::matobj::method(&o, "diff", args.pos, args.kw));
             }
+            if let Some(Obj::Expr(f)) = args.pos.first()
+                && f.is_cls(C::Poly)
+            {
+                let f = f.clone();
+                args.pos.remove(0);
+                return Ok(super::routes_poly::method(&f, "diff", args));
+            }
             let options = super::calls::derivative_options(&mut args);
             let a = args.sympify();
             let Some((f, symbols)) = a.split_first() else {
@@ -771,23 +779,6 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
                 }
                 _ => not_ported("the arity of a class"),
             }
-        }
-        "sympy.utilities.lambdify.implemented_function" => {
-            use functions::implementation::Implementation;
-            let [f, implementation] = args.bind(["symfunc", "implementation"], 2);
-            let f = match f.expect("required") {
-                Obj::UndefFunction(f) => f,
-                Obj::Str(name) => functions::undefined_function(&name, &[]),
-                _ => raise(
-                    ErrorKind::ValueError,
-                    "symfunc should be either a string or an UndefinedFunction instance.",
-                ),
-            };
-            let implementation = Implementation::new(&implementation.expect("required"));
-            if f.implementation.is_some() {
-                type_error("got multiple values for keyword argument '_imp_'");
-            }
-            Obj::UndefFunction(functions::application::implemented(&f, implementation))
         }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
@@ -1038,27 +1029,22 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            let seq = seq.expect("required");
-            let (default, warn) = (flag(default, true), flag(warn, false));
-            let keys = given(keys).filter(Obj::truthy);
-            if keys.is_some() || !default {
-                let keys = match keys {
-                    None => vec![],
-                    Some(Obj::List(l)) => l.borrow().clone(),
-                    Some(Obj::Tuple(t)) => t.to_vec(),
-                    Some(f) => vec![f],
-                };
-                let items = dispatch::iterate(&seq);
-                return Ok(Obj::list(super::routes_core::ordered_by(
-                    items, &keys, default, warn,
-                )));
+            // (what an iterator has left is looked at more than once here)
+            let seq = match seq.expect("required") {
+                Obj::Iter(i) => Obj::list(dispatch::iterate(&Obj::Iter(i))),
+                o => o,
+            };
+            let warn = flag(warn, false);
+            let default = flag(default, true);
+            if given(keys.clone()).is_some() || !default || warn {
+                let keys = keys.unwrap_or(Obj::None);
+                return Ok(super::utilities::ordered_with(seq, keys, default, warn));
             }
-            if warn
-                || dispatch::iterate(&seq)
-                    .iter()
-                    .any(|o| o.as_expr().is_none())
+            if dispatch::iterate(&seq)
+                .iter()
+                .any(|o| o.as_expr().is_none())
             {
-                return Ok(super::routes_core::ordered(&seq, warn));
+                return Ok(super::routes_core::ordered(&seq));
             }
             let items = match &seq {
                 Obj::List(l) => l.borrow().clone(),
@@ -1175,6 +1161,26 @@ pub(crate) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
                 flag(force, false),
                 dontcare.as_ref(),
             ))
+        }
+        "sympy.logic.boolalg.conjuncts" | "sympy.logic.boolalg.disjuncts" => {
+            // cls.make_args(expr): `expr.args` as they are, or `expr` in a set
+            let [e] = args.bind(["expr"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            let v = if target.ends_with("conjuncts") {
+                boolalg::conjuncts(&e)
+            } else {
+                boolalg::disjuncts(&e)
+            };
+            Obj::FrozenSet(Rc::new(exprs(v)))
+        }
+        path if path.starts_with("sympy.logic.boolalg._simplify_patterns_") => {
+            let name = &path["sympy.logic.boolalg._simplify_patterns_".len()..];
+            let Some(v) = crate::logic::simplify::patterns(name) else {
+                return Err(args);
+            };
+            args.bind::<0>([], 0);
+            let pair = |(a, b): &(Expr, Expr)| Obj::tuple(vec![expr(a.clone()), expr(b.clone())]);
+            Obj::tuple(v.iter().map(pair).collect())
         }
         "sympy.logic.boolalg.gateinputcount" => {
             let [e] = args.bind(["expr"], 1);
@@ -1532,7 +1538,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&crate::printing::matrix_str(&m)));
             }
-            if let Some(text) = super::routes_agca::text(&o) {
+            if let Some(text) =
+                super::routes_puiseux::text(&o).or_else(|| super::routes_agca::text(&o))
+            {
                 return Ok(Obj::str(&text));
             }
             if super::objects::involved(&o) || super::objects::holds(&o) {
@@ -1559,12 +1567,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
             }
-            if let Obj::Elem(e) = &o
-                && let El::Rat(q) = &e.1
-                && name == "repr"
-            {
-                return Ok(Obj::str(&format!("MPQ({},{})", q.numer(), q.denom())));
-            }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
@@ -1586,6 +1588,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Inst(i) => i.class(),
             Obj::UndefFunction(_) => {
                 super::dispatch::object("sympy.core.function.UndefinedFunction", true)
+            }
+            Obj::Py(p) if p.class().starts_with("sympy.polys.matrices.") => {
+                super::dispatch::object(p.class(), true)
             }
             o @ (Obj::Int(_)
             | Obj::Bool(_)
@@ -1669,6 +1674,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         },
         "divmod" => match args.pos.as_slice() {
             [a, b] if let Some(v) = super::domainmatrix::divmod(a, b) => v,
+            // (each `__divmod__` gives NotImplemented)
+            [Obj::Expr(_), Obj::Inst(o)] | [Obj::Inst(o), Obj::Expr(_)]
+                if o.is("builtins.object") =>
+            {
+                type_error("unsupported operand type(s) for divmod()")
+            }
             [Obj::Expr(a), b] => divmod(a, &sympify_strict(b)),
             [a, Obj::Expr(b)] => divmod(&sympify_strict(a), b),
             [a, b] => match super::objects::divmod(a, b) {
@@ -1748,6 +1759,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Complex(..) => type_error("float() argument must not be 'complex'"),
             Obj::None => type_error(format!("{name}() argument must not be 'NoneType'")),
             o if name == "float"
+                && let Some(x) = super::core::mpnum::py_float(&o) =>
+            {
+                Obj::Float(x)
+            }
+            Obj::Str(s) if name == "float" => Obj::Float(super::lambdify::float_of_str(&s)),
+            o if name == "float"
                 && let Some(q) = super::polyobj::rational(&o) =>
             {
                 let x = rounding::py_float(&Expr::rational(q.numer().clone(), q.denom().clone()));
@@ -1794,7 +1811,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             [o, Obj::Str(name)] if let Some(v) = super::members::hasattr(o, name) => Obj::Bool(v),
             [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
-                Obj::Bool(f.implementation.is_some())
+                Obj::Bool(f.imp.is_some())
             }
             _ => not_ported("hasattr of this object"),
         },
@@ -1880,11 +1897,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     compare::py_sort_by(&mut v, lt);
                     Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
-                Some(f @ Obj::Entry(_)) => {
-                    let mut v = items
+                Some(key) => {
+                    let mut v: Vec<(Obj, Obj)> = items
                         .into_iter()
-                        .map(|o| (dispatch::call(&f, vec![o.clone()], vec![]), o))
-                        .collect::<Vec<_>>();
+                        .map(|o| (eval::call(&key, vec![o.clone()], vec![]), o))
+                        .collect();
                     let lt =
                         |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
                     if reverse {
@@ -1894,7 +1911,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     }
                     Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
-                Some(_) => not_ported("sorted() with this key"),
             }
         }
         _ => return Err(args),

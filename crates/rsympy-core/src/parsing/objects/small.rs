@@ -8,6 +8,7 @@ use rsympy_num::Int;
 
 use crate::combinatorics::group::{Group, P};
 use crate::combinatorics::perm as pm;
+use crate::combinatorics::pyset::PySet;
 use crate::combinatorics::tensor_can as tc;
 use crate::compare::{self, SortKey};
 use crate::ctx::with_py_random;
@@ -132,10 +133,14 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
             let args = vec![int(1), Obj::tuple(vec![Obj::str(t)])];
             (0, "str".to_string(), args)
         }
-        // (str() of a function shows its address)
-        Obj::Lambda(_) | Obj::Run(_) | Obj::Method(_) => {
-            not_ported(format!("the sort key of a {}", type_name(o)))
+        // (str() of a function shows its address: only the same function
+        // compares equal, and ordering two is not ported)
+        Obj::Lambda(_) => {
+            let text = Obj::Method(Rc::new((o.clone(), "__str__".to_string())));
+            let args = vec![int(1), Obj::tuple(vec![text])];
+            (0, "function".to_string(), args)
         }
+        Obj::Run(_) | Obj::Method(_) => not_ported(format!("the sort key of a {}", type_name(o))),
         // what sympify does not take: its str()
         Obj::Inst(i) if matches!(i.class(), Obj::Run(_)) => {
             match crate::parsing::pyrun::classes::converted(o) {
@@ -424,6 +429,11 @@ fn new_partition(args: &[Obj]) -> Obj {
     plain(PARTITION, exprs(whole.args()))
 }
 
+/// The `FiniteSet` of a `Partition`'s parts.
+pub(super) fn partition_set(i: &Instance) -> Expr {
+    finite_set(i.args().iter().map(sympify_strict).collect())
+}
+
 fn exprs(v: &[Expr]) -> Vec<Obj> {
     v.iter().cloned().map(Obj::Expr).collect()
 }
@@ -634,7 +644,7 @@ fn new_prufer(args: &[Obj]) -> Obj {
         raise(ErrorKind::IndexError, "tuple index out of range");
     };
     let first = &match first {
-        o if NDimArray::of(o).is_some() => match array(o) {
+        o if NDimArray::of(o).is_some() => match array(first) {
             (flat, shape) if shape.len() == 2 && shape[1] > 0 => Obj::tuple(
                 (flat.chunks(shape[1]))
                     .map(|c| Obj::tuple(c.to_vec()))
@@ -644,6 +654,25 @@ fn new_prufer(args: &[Obj]) -> Obj {
             _ => not_ported("Prufer of an array of this shape"),
         },
         o if is_list(o) => o.clone(),
+        // [list(e) for e in edges], in the order of Python's set
+        Obj::Set(v) => {
+            let pair = |o: &Obj| match (o, &items(o)[..]) {
+                (Obj::Tuple(_), [Obj::Int(a), Obj::Int(b)]) => {
+                    Some(vec![a.as_u64()? as usize, b.as_u64()? as usize])
+                }
+                _ => None,
+            };
+            let pairs: Option<PySet<Vec<usize>>> = v
+                .iter()
+                .map(pair)
+                .collect::<Option<Vec<_>>>()
+                .map(|v| v.into_iter().collect());
+            let pairs = pairs.unwrap_or_else(|| not_ported("Prufer of a set of other items"));
+            let row = |e: &Vec<usize>| {
+                Obj::list(e.iter().map(|&n| Obj::Int(Int::from(n as i64))).collect())
+            };
+            Obj::list(pairs.iter().map(row).collect())
+        }
         o => not_ported(format!("Prufer of a {}", type_name(o))),
     };
     let v = items(first);

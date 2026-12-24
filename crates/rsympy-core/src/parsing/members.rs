@@ -57,6 +57,15 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     .next()
 }
 
+/// Whether the class `a` derives from `b`, for classes of the table. (Others
+/// than SymPy's and Python's own can have classes registered.)
+pub(super) fn derives(a: &str, b: &str) -> Option<bool> {
+    let (x, y) = (row(a)?, row(b)?);
+    let plain = |p: &str| p.starts_with("sympy.") || p.starts_with("builtins.");
+    let mut mro = x.2.iter().map(|i| MEMBERS[*i].0);
+    (plain(a) && plain(b)).then(|| a == b || mro.any(|m| m == y.0))
+}
+
 /// The path of the object's class.
 fn path_of(o: &Obj) -> Option<String> {
     Some(match o {
@@ -157,4 +166,9 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         }
         None => false,
     })
+}
+
+/// Whether a class of this path is in the tables.
+pub(super) fn is_class(path: &str) -> bool {
+    row(path).is_some()
 }

@@ -35,6 +35,8 @@ pub mod lra_satask;
 pub mod refine;
 pub mod satask;
 
+pub use facts::single_fact_lookup;
+
 use cnf::{Clause, Cnf, EncodedCnf, Literal};
 
 /// The predicate `Q.<cls>`.

@@ -1,18 +1,20 @@
 //! Modules, ideals, homomorphisms and quotient rings of `sympy.polys.agca`
 //! as SymPy's tests see them ([`Agca`]).
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
-use rsympy_poly::{Dom, El};
+use rsympy_poly::{Dom, El, Order};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::polys::agca::extensions;
 use crate::polys::agca::homomorphisms::{self as homs, Homomorphism, homomorphism};
 use crate::polys::agca::modules::{
-    Arg, Data, Element, Ideal, Item, Kind as ModKind, Mod, Module, ModuleQuotient, Options,
-    QuotientEl, QuotientRing, Ring, RingEl, coerced,
+    Arg, Data, Element, Groebner, Ideal, Item, Kind as ModKind, Mod, Module, ModuleQuotient,
+    Options, QuotientEl, QuotientRing, Ring, RingEl, Sub, coerced,
 };
-use crate::polys::distributedmodules::NormalForm;
+use crate::polys::distributedmodules::{NormalForm, Sdm};
 use crate::polys::old_rings::{Class, OldEl};
 use crate::polys::polyutils::not_a_coeff;
 use crate::polys::{DMP, domains};
@@ -27,6 +29,7 @@ use super::polyobj::own_domain;
 use super::pyobj::Obj;
 use super::routes_agca::{self, as_el, as_ring, el_obj, order_arg, ring_obj};
 use super::routes_poly::{int, small};
+use super::routes_sdm::{self, MODULE_ORDER};
 
 const MODULES: &str = "sympy.polys.agca.modules.";
 const HOMOMORPHISMS: &str = "sympy.polys.agca.homomorphisms.";
@@ -34,6 +37,34 @@ pub(super) const FREE: &str = "sympy.polys.agca.modules.FreeModule";
 pub(super) const FREE_POLY: &str = "sympy.polys.agca.modules.FreeModulePolyRing";
 pub(super) const VECTOR: &str = "sympy.polys.agca.modules.FreeModuleElement";
 pub(super) const HOMOMORPHISM: &str = "sympy.polys.agca.homomorphisms.FreeModuleHomomorphism";
+
+const FREE_QUOTIENT: &str = "sympy.polys.agca.modules.FreeModuleQuotientRing";
+const SUB_POLY: &str = "sympy.polys.agca.modules.SubModulePolyRing";
+const SUB_QUOTIENT_RING: &str = "sympy.polys.agca.modules.SubModuleQuotientRing";
+const QUOTIENT: &str = "sympy.polys.agca.modules.QuotientModule";
+const SUB_QUOTIENT: &str = "sympy.polys.agca.modules.SubQuotientModule";
+const QUOTIENT_ELEMENT: &str = "sympy.polys.agca.modules.QuotientModuleElement";
+const IDEAL: &str = "sympy.polys.agca.ideals.ModuleImplementedIdeal";
+const RING: &str = "sympy.polys.domains.quotientring.QuotientRing";
+const RING_ELEMENT: &str = "sympy.polys.domains.quotientring.QuotientRingElement";
+const SUB_HOMOMORPHISM: &str = "sympy.polys.agca.homomorphisms.SubModuleHomomorphism";
+
+const CLASSES: [&str; 14] = [
+    FREE,
+    FREE_POLY,
+    FREE_QUOTIENT,
+    SUB_POLY,
+    SUB_QUOTIENT_RING,
+    QUOTIENT,
+    SUB_QUOTIENT,
+    VECTOR,
+    QUOTIENT_ELEMENT,
+    IDEAL,
+    RING,
+    RING_ELEMENT,
+    HOMOMORPHISM,
+    SUB_HOMOMORPHISM,
+];
 
 /// One of the objects.
 #[derive(Clone)]
@@ -46,16 +77,54 @@ pub(super) enum Agca {
     Hom(Rc<Homomorphism>),
 }
 
-/// Whether objects of this class can be read ([`from_instance`]).
-pub(crate) fn is_class(path: &str) -> bool {
-    [FREE, FREE_POLY, VECTOR, HOMOMORPHISM].contains(&path)
+/// A zero or one that was read before its quotient ring was complete.
+pub(super) fn completed(i: &Rc<Instance>, ring: &Rc<Instance>, made: &Obj) -> Option<Obj> {
+    let has = i.attributes().iter().any(|(k, _)| k == "data");
+    if !i.is(RING_ELEMENT) || !has || !matches!(i.get("ring"), Obj::Inst(r) if Rc::ptr_eq(&r, ring))
+    {
+        return None;
+    }
+    let Some(Agca::Ring(q)) = agca(made) else {
+        return None;
+    };
+    Some(obj(Agca::RingEl(QuotientEl {
+        ring: q.clone(),
+        data: as_el(&i.get("data"))?,
+    })))
 }
 
-/// The object for what [`instance::parse`] read.
+/// Whether objects of this class can be read ([`from_instance`]).
+pub(crate) fn is_class(path: &str) -> bool {
+    CLASSES.contains(&path)
+}
+
+/// Whether objects of this class are never told apart when they are equal.
+pub(super) fn is_value(path: &str) -> bool {
+    is_class(path) || path == MODULE_ORDER || routes_agca::is_ring(path)
+}
+
+/// The object for what [`crate::testing::parse_object`] read.
 pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
-    let module = |name: &str| match agca(&i.get(name)) {
-        Some(Agca::Module(m)) => m.clone(),
-        _ => not_ported("this module"),
+    let maybe = |name: &str| match i.get(name) {
+        Obj::None => None,
+        o => match agca(&o) {
+            Some(Agca::Module(m)) => Some(m.clone()),
+            _ => not_ported("this module"),
+        },
+    };
+    let module = |name: &str| maybe(name).unwrap_or_else(|| not_ported("no module"));
+    let vectors = |name: &str| -> Vec<Element> {
+        let v = dispatch::iterate(&i.get(name));
+        v.iter()
+            .map(|e| match agca(e) {
+                Some(Agca::Element(e)) => e.clone(),
+                _ => not_ported("this element of a module"),
+            })
+            .collect()
+    };
+    let ring = || {
+        let ring = i.get("ring");
+        ring_of(&ring).unwrap_or_else(|| not_ported("a module over this ring"))
     };
     match i.path() {
         VECTOR => {
@@ -69,28 +138,151 @@ pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
                 data: Data::Vector(data.collect()),
             }))
         }
-        HOMOMORPHISM => {
-            if !matches!((i.get("_ker"), i.get("_img")), (Obj::None, Obj::None)) {
-                not_ported("a homomorphism with its kernel or image");
-            }
-            let matrix: Vec<Arg> = dispatch::iterate(&i.get("matrix"))
-                .iter()
-                .map(arg)
-                .collect();
-            let h = Homomorphism::new(&module("domain"), &module("codomain"), &matrix, false);
+        QUOTIENT_ELEMENT => {
+            let Some(Agca::Element(e)) = agca(&i.get("data")).cloned() else {
+                not_ported("this element of a quotient module")
+            };
+            obj(Agca::Element(Element {
+                module: module("module"),
+                data: Data::Quotient(Box::new(e)),
+            }))
+        }
+        path @ (HOMOMORPHISM | SUB_HOMOMORPHISM) => {
+            let matrix: Vec<Arg> = vectors("matrix").iter().map(Arg::from).collect();
+            let sub = path == SUB_HOMOMORPHISM;
+            let h = Homomorphism::new(&module("domain"), &module("codomain"), &matrix, sub);
+            h.set_computed(maybe("_ker"), maybe("_img"));
             hom_obj(h)
         }
+        IDEAL => ideal_obj(Ideal {
+            ring: ring(),
+            module: module("_module"),
+        }),
+        RING => {
+            let base = i.get("ring");
+            let (Some(base), Some(Agca::Ideal(ideal))) =
+                (as_ring(&base), agca(&i.get("base_ideal")).cloned())
+            else {
+                not_ported("a quotient ring of this ring");
+            };
+            obj(Agca::Ring(Rc::new(QuotientRing {
+                ring: Rc::new(base),
+                base_ideal: ideal,
+            })))
+        }
+        RING_ELEMENT => match agca(&i.get("ring")) {
+            Some(Agca::Ring(q)) => {
+                let data = as_el(&i.get("data"));
+                obj(Agca::RingEl(QuotientEl {
+                    ring: q.clone(),
+                    data: data.unwrap_or_else(|| not_ported("this element of a quotient ring")),
+                }))
+            }
+            // (zero or one of the ring that is being read, which has its own)
+            _ => Obj::Inst(i.clone()),
+        },
         path => {
-            let ring = i.get("ring");
-            let ring = ring_of(&ring).unwrap_or_else(|| not_ported("a module over this ring"));
+            let ring = ring();
             let rank = small(&i.get("rank")) as usize;
-            mod_obj(&if path == FREE {
-                Module::free(&ring, rank)
-            } else {
-                Module::free_poly(&ring, rank)
-            })
+            let sub = || Sub {
+                gens: vectors("gens"),
+                container: module("container"),
+            };
+            let (base, killed) = ("base", "killed_module");
+            let kind = match path {
+                FREE => ModKind::Free,
+                FREE_POLY => ModKind::FreePoly,
+                FREE_QUOTIENT => ModKind::FreeQuotient {
+                    quot: module("quot"),
+                },
+                SUB_POLY => {
+                    let old = ring.base();
+                    let order = order_from(&i.get("order"), old.gens.len());
+                    let basis = |name: &str| match i.get(name) {
+                        Obj::None => None,
+                        v => {
+                            let v = dispatch::iterate(&v);
+                            let v = v.iter().map(|s| routes_sdm::sdm(&old.dom, s));
+                            Some(Rc::new(v.collect()))
+                        }
+                    };
+                    let basis = Groebner {
+                        gb: basis("_gb"),
+                        gbe: basis("_gbe"),
+                    };
+                    ModKind::SubPoly {
+                        sub: sub(),
+                        order,
+                        basis: RefCell::new(basis),
+                    }
+                }
+                SUB_QUOTIENT_RING => ModKind::SubQuotientRing {
+                    sub: sub(),
+                    quot: module("quot"),
+                },
+                QUOTIENT => ModKind::Quotient {
+                    base: module(base),
+                    killed: module(killed),
+                },
+                _ => ModKind::SubQuotient {
+                    sub: sub(),
+                    base: module(base),
+                    killed: module(killed),
+                },
+            };
+            mod_obj(&Rc::new(Module { ring, rank, kind }))
         }
     }
+}
+
+/// The function of `sympy.polys.agca.modules` that takes a part of a
+/// monomial: its index, or the rest.
+fn part_function(first: bool) -> Obj {
+    let name = if first { "_subs0" } else { "_subs1" };
+    dispatch::object(&format!("{MODULES}{name}"), false)
+}
+
+/// `ModuleOrder(o1, o2, TOP)`.
+pub(super) fn module_order(o1: Obj, o2: Obj, top: bool) -> Obj {
+    let mut args = vec![
+        Obj::tuple(vec![o1, part_function(true)]),
+        Obj::tuple(vec![o2, part_function(false)]),
+    ];
+    if top {
+        args.reverse();
+    }
+    let args = vec![("args", Obj::tuple(args))];
+    Obj::Inst(Instance::new(MODULE_ORDER, Obj::None, args))
+}
+
+/// The `ModuleOrder` of a [`ModKind::SubPoly`].
+fn order_to(o: &Order) -> Obj {
+    let Order::Product(v) = o else {
+        unreachable!("a ModuleOrder")
+    };
+    let pair = |(o, ix): &(Order, Vec<usize>)| {
+        let order = routes_agca::order_obj(o);
+        Obj::tuple(vec![order, part_function(ix[..] == [0])])
+    };
+    let args = Obj::tuple(v.iter().map(pair).collect());
+    Obj::Inst(Instance::new(MODULE_ORDER, Obj::None, vec![("args", args)]))
+}
+
+fn order_from(o: &Obj, ngens: usize) -> Order {
+    let bad = || -> ! { not_ported("this order of a module") };
+    let Obj::Inst(i) = o else { bad() };
+    let pairs = dispatch::iterate(&i.get("args"));
+    let pair = |p: &Obj| {
+        let p = dispatch::iterate(p);
+        let [o, Obj::Entry(f)] = &p[..] else { bad() };
+        let ix = match f.target.strip_prefix(MODULES) {
+            Some("_subs0") => vec![0],
+            Some("_subs1") => (1..=ngens).collect(),
+            _ => bad(),
+        };
+        (routes_sdm::order_of(o).unwrap_or_else(|| bad()), ix)
+    };
+    Order::Product(pairs.iter().map(pair).collect())
 }
 
 // ---------------------------------------------------------------------------
@@ -123,7 +315,7 @@ fn agca(o: &Obj) -> Option<&Agca> {
     }
 }
 
-pub(super) fn is_ours(o: &Obj) -> bool {
+pub(crate) fn is_ours(o: &Obj) -> bool {
     agca(o).is_some()
 }
 
@@ -387,6 +579,16 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         let (d, c) = (d.expect("required"), c.expect("required"));
         let (Some(Agca::Module(d)), Some(Agca::Module(c))) = (agca(&d), agca(&c)) else {
             // (freepres asks for the attributes of a submodule)
+            for (o, what) in [(&d, "Source"), (&c, "Target")] {
+                if agca(o).is_some() {
+                    continue;
+                }
+                let free = dispatch::attribute(o, "container");
+                dispatch::method(o, "submodule", vec![], vec![]);
+                if agca(&free).is_none() {
+                    type_error(format!("{what} must be a module"));
+                }
+            }
             not_ported("a homomorphism between these");
         };
         let m = all(&m.expect("required"));
@@ -589,7 +791,10 @@ fn module_method(m: &Mod, name: &str, mut args: Args) -> Obj {
             }
             let (i, a, b) = m.intersect(&n);
             if relations {
-                return Obj::tuple(vec![mod_obj(&i), vectors(&a), vectors(&b)]);
+                let tuples = |v: &[Vec<RingEl>]| {
+                    Obj::list(v.iter().map(|x| Obj::tuple(els_obj(x))).collect())
+                };
+                return Obj::tuple(vec![mod_obj(&i), tuples(&a), tuples(&b)]);
             }
             return mod_obj(&i);
         }
@@ -1031,59 +1236,178 @@ pub(crate) const AREA: Area = Area {
     ..Area::NONE
 };
 
-/// The attributes that `oracle/suite/codec.py` writes.
-fn state(o: &Obj, module: &mut dyn FnMut(&Mod) -> Rc<Instance>) -> Option<Rc<Instance>> {
-    let mut vector = |e: &Element| {
-        let attributes = vec![
-            ("module", Obj::Inst(module(&e.module))),
-            ("data", Obj::tuple(els_obj(e.vector()))),
-        ];
-        Instance::new(VECTOR, Obj::None, attributes)
-    };
-    Some(match agca(o)? {
-        Agca::Module(m) => module(m),
-        Agca::Element(e) if matches!(e.data, Data::Vector(_)) => vector(e),
-        Agca::Hom(h) if !h.sub && !h.computed() => {
-            let matrix = h.matrix.iter().map(|e| Obj::Inst(vector(e))).collect();
-            let attributes = vec![
-                ("domain", Obj::Inst(module(&h.domain))),
-                ("codomain", Obj::Inst(module(&h.codomain))),
-                ("ring", any_ring_obj(&h.domain.ring)),
-                ("_ker", Obj::None),
-                ("_img", Obj::None),
-                ("matrix", Obj::tuple(matrix)),
-            ];
-            Instance::new(HOMOMORPHISM, Obj::None, attributes)
+/// The objects with the attributes that SymPy's have, by their places.
+#[derive(Default)]
+pub(super) struct Parts(HashMap<*const (), (Rc<Instance>, Obj)>);
+
+impl Parts {
+    pub(super) fn of(&mut self, o: &Obj) -> Option<Rc<Instance>> {
+        Some(match agca(o)? {
+            Agca::Module(m) => self.module(m),
+            Agca::Element(e) => self.element(e),
+            Agca::Ideal(i) => self.ideal(i),
+            Agca::Ring(q) => self.ring(q),
+            Agca::RingEl(a) => self.ring_element(a),
+            Agca::Hom(h) => {
+                let (kernel, image) = h.known();
+                let mut module = |m: Option<Mod>| m.map_or(Obj::None, |m| self.module_obj(&m));
+                let (kernel, image) = (module(kernel), module(image));
+                let attributes = vec![
+                    ("domain", self.module_obj(&h.domain)),
+                    ("codomain", self.module_obj(&h.codomain)),
+                    ("ring", self.any_ring(&h.domain.ring)),
+                    ("_ker", kernel),
+                    ("_img", image),
+                    ("matrix", self.elements(&h.matrix)),
+                ];
+                Instance::new(agca(o)?.class(), Obj::None, attributes)
+            }
+        })
+    }
+
+    fn any_ring(&mut self, r: &Ring) -> Obj {
+        match r {
+            Ring::Old(r) => ring_obj(r),
+            Ring::Quotient(q) => Obj::Inst(self.ring(q)),
         }
-        _ => not_ported("the text of an object that holds a monomial order's functions"),
-    })
-}
+    }
 
-/// [`state`] of a module.
-fn module_state(m: &Mod) -> Rc<Instance> {
-    let class = match m.kind {
-        ModKind::Free => FREE,
-        ModKind::FreePoly => FREE_POLY,
-        _ => not_ported("the text of an object that holds a monomial order's functions"),
-    };
-    let attributes = vec![
-        ("ring", any_ring_obj(&m.ring)),
-        ("rank", int(m.rank as i64)),
-    ];
-    Instance::new(class, Obj::None, attributes)
-}
-
-pub(super) fn state_text(o: &Obj) -> String {
-    let mut made: Vec<(Mod, Rc<Instance>)> = vec![];
-    let i = state(o, &mut |m| {
-        if let Some((_, i)) = made.iter().find(|(n, _)| Rc::ptr_eq(n, m)) {
+    /// `QuotientRing`, whose zero and one hold it.
+    fn ring(&mut self, q: &Rc<QuotientRing>) -> Rc<Instance> {
+        let at = Rc::as_ptr(q).cast();
+        if let Some((i, _)) = self.0.get(&at) {
             return i.clone();
         }
-        let i = module_state(m);
-        made.push((m.clone(), i.clone()));
+        let i = Instance::new(RING, Obj::None, vec![]);
+        self.0.insert(at, (i.clone(), obj(Agca::Ring(q.clone()))));
+        i.set("ring", ring_obj(&q.ring));
+        i.set("base_ideal", Obj::Inst(self.ideal(&q.base_ideal)));
+        let ring = Ring::Quotient(q.clone());
+        for (name, a) in [("zero", ring.zero()), ("one", ring.one())] {
+            i.set(name, self.coefficient(&a));
+        }
         i
-    });
-    instance::encode(&Obj::Inst(i.expect("an object of this module")))
+    }
+
+    fn ring_element(&mut self, a: &QuotientEl) -> Rc<Instance> {
+        let attributes = vec![
+            ("ring", Obj::Inst(self.ring(&a.ring))),
+            ("data", el_obj(a.data.clone())),
+        ];
+        Instance::new(RING_ELEMENT, Obj::None, attributes)
+    }
+
+    fn coefficient(&mut self, a: &RingEl) -> Obj {
+        match a {
+            RingEl::Old(a) => el_obj(a.clone()),
+            RingEl::Quotient(a) => Obj::Inst(self.ring_element(a)),
+        }
+    }
+
+    fn ideal(&mut self, i: &Ideal) -> Rc<Instance> {
+        let attributes = vec![
+            ("ring", self.any_ring(&i.ring)),
+            ("_module", self.module_obj(&i.module)),
+        ];
+        Instance::new(IDEAL, Obj::None, attributes)
+    }
+
+    fn element(&mut self, e: &Element) -> Rc<Instance> {
+        let module = self.module_obj(&e.module);
+        let (class, data) = match &e.data {
+            Data::Vector(v) => {
+                let v = v.iter().map(|a| self.coefficient(a)).collect();
+                (VECTOR, Obj::tuple(v))
+            }
+            Data::Quotient(e) => (QUOTIENT_ELEMENT, Obj::Inst(self.element(e))),
+        };
+        Instance::new(class, Obj::None, vec![("module", module), ("data", data)])
+    }
+
+    fn elements(&mut self, v: &[Element]) -> Obj {
+        Obj::tuple(v.iter().map(|e| Obj::Inst(self.element(e))).collect())
+    }
+
+    fn module_obj(&mut self, m: &Mod) -> Obj {
+        Obj::Inst(self.module(m))
+    }
+
+    fn module(&mut self, m: &Mod) -> Rc<Instance> {
+        let at = Rc::as_ptr(m).cast();
+        if let Some((i, _)) = self.0.get(&at) {
+            return i.clone();
+        }
+        let rank = ("rank", int(m.rank as i64));
+        let mut attributes = vec![("ring", self.any_ring(&m.ring))];
+        match m.sub() {
+            Some(sub) => {
+                // (the elements of a quotient module are those of another class)
+                let dtype = match sub.container.is_quotient() {
+                    true => QUOTIENT_ELEMENT,
+                    false => VECTOR,
+                };
+                attributes.extend([
+                    ("gens", self.elements(&sub.gens)),
+                    ("container", self.module_obj(&sub.container)),
+                    rank,
+                    ("dtype", dispatch::object(dtype, true)),
+                ]);
+            }
+            None if !m.is_quotient() => attributes.push(rank),
+            None => {}
+        }
+        match &m.kind {
+            ModKind::Free | ModKind::FreePoly => {}
+            ModKind::FreeQuotient { quot } | ModKind::SubQuotientRing { quot, .. } => {
+                attributes.push(("quot", self.module_obj(quot)));
+            }
+            ModKind::SubPoly { order, basis, .. } => {
+                let dom = &m.ring.base().dom;
+                let known = |v: &Option<Rc<Vec<Sdm>>>| {
+                    v.as_ref().map_or(Obj::None, |v| {
+                        let v = v.iter().map(|s| routes_sdm::sdm_obj(dom, s.clone()));
+                        Obj::tuple(v.collect())
+                    })
+                };
+                let basis = basis.borrow();
+                attributes.extend([
+                    ("order", order_to(order)),
+                    ("_gb", known(&basis.gb)),
+                    ("_gbe", known(&basis.gbe)),
+                ]);
+            }
+            ModKind::Quotient { base, killed } => attributes.extend([
+                ("base", self.module_obj(base)),
+                ("killed_module", self.module_obj(killed)),
+                ("rank", int(m.rank as i64)),
+            ]),
+            ModKind::SubQuotient { base, killed, .. } => attributes.extend([
+                ("killed_module", self.module_obj(killed)),
+                ("base", self.module_obj(base)),
+            ]),
+        }
+        let i = Instance::new(module_class(m), Obj::None, attributes);
+        self.0.insert(at, (i.clone(), mod_obj(m)));
+        i
+    }
+}
+
+pub(crate) fn state_text(o: &Obj) -> String {
+    let mut parts = Parts::default();
+    let i = parts.of(o).expect("an object of this module");
+    instance::encode(&Obj::Inst(i))
+}
+
+fn module_class(m: &Mod) -> &'static str {
+    match m.kind {
+        ModKind::Free => FREE,
+        ModKind::FreePoly => FREE_POLY,
+        ModKind::FreeQuotient { .. } => FREE_QUOTIENT,
+        ModKind::SubPoly { .. } => SUB_POLY,
+        ModKind::SubQuotientRing { .. } => SUB_QUOTIENT_RING,
+        ModKind::Quotient { .. } => QUOTIENT,
+        ModKind::SubQuotient { .. } => SUB_QUOTIENT,
+    }
 }
 
 fn no_attribute(class: &str, name: &str) -> ! {
@@ -1097,23 +1421,15 @@ fn no_attribute(class: &str, name: &str) -> ! {
 impl PyObject for Agca {
     fn class(&self) -> &'static str {
         match self {
-            Agca::Module(m) => match m.kind {
-                ModKind::Free => FREE,
-                ModKind::FreePoly => FREE_POLY,
-                ModKind::FreeQuotient { .. } => "sympy.polys.agca.modules.FreeModuleQuotientRing",
-                ModKind::SubPoly { .. } => "sympy.polys.agca.modules.SubModulePolyRing",
-                ModKind::SubQuotientRing { .. } => "sympy.polys.agca.modules.SubModuleQuotientRing",
-                ModKind::Quotient { .. } => "sympy.polys.agca.modules.QuotientModule",
-                ModKind::SubQuotient { .. } => "sympy.polys.agca.modules.SubQuotientModule",
-            },
+            Agca::Module(m) => module_class(m),
             Agca::Element(e) => match e.data {
                 Data::Vector(_) => VECTOR,
-                Data::Quotient(_) => "sympy.polys.agca.modules.QuotientModuleElement",
+                Data::Quotient(_) => QUOTIENT_ELEMENT,
             },
-            Agca::Ideal(_) => "sympy.polys.agca.ideals.ModuleImplementedIdeal",
-            Agca::Ring(_) => "sympy.polys.domains.quotientring.QuotientRing",
-            Agca::RingEl(_) => "sympy.polys.domains.quotientring.QuotientRingElement",
-            Agca::Hom(h) if h.sub => "sympy.polys.agca.homomorphisms.SubModuleHomomorphism",
+            Agca::Ideal(_) => IDEAL,
+            Agca::Ring(_) => RING,
+            Agca::RingEl(_) => RING_ELEMENT,
+            Agca::Hom(h) if h.sub => SUB_HOMOMORPHISM,
             Agca::Hom(_) => HOMOMORPHISM,
         }
     }
@@ -1164,7 +1480,7 @@ impl PyObject for Agca {
                     mod_obj(m.quot())
                 }
                 "order" => match &m.kind {
-                    ModKind::SubPoly { .. } => not_ported("a ModuleOrder"),
+                    ModKind::SubPoly { order, .. } => order_to(order),
                     _ => no_attribute(self.class(), name),
                 },
                 "killed_module" | "base" | "quot" => no_attribute(self.class(), name),

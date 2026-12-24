@@ -136,12 +136,12 @@ fn has_variety(v: &[Obj]) -> bool {
     v.iter().skip(1).any(|o| !py_eq(o, &v[0]))
 }
 
-/// `list(uniq(seq))`.
-fn uniq(seq: &[Obj]) -> Vec<Obj> {
-    // Hashable items are looked up in a set, and the first that is not
-    // makes SymPy go on with a list; the results are the same.
+/// The items in the order of their first places (`set(seq)`, but for the
+/// order).
+fn distinct(seq: &[Obj]) -> Vec<Obj> {
     let mut out: Vec<Obj> = Vec::new();
     for o in seq {
+        eval::check_hashable(o);
         if !out.iter().any(|x| py_eq(x, o)) {
             out.push(o.clone());
         }
@@ -149,14 +149,195 @@ fn uniq(seq: &[Obj]) -> Vec<Obj> {
     out
 }
 
+/// What `uniq` goes through.
+enum Source {
+    /// A list, which may change on the way, and its first length.
+    Live(Rc<RefCell<Vec<Obj>>>, usize),
+    /// An iterator: going on with it goes on where it was.
+    Iter(Rc<PyIter>),
+    Items(Vec<Obj>),
+}
+
+/// `uniq(seq, result=None)`.
+///
+/// Items are looked up in the set `seen`. An item that is not hashable goes
+/// to `result` instead, and SymPy then calls itself for the rest with an
+/// empty `seen`: a hashable item that comes again after that is given again.
+pub(super) fn uniq(seq: &Obj, result: Option<Obj>) -> impl Iterator<Item = Obj> + use<> {
+    let mut source = match seq {
+        Obj::List(l) => Source::Live(l.clone(), l.borrow().len()),
+        Obj::Iter(i) => Source::Iter(i.clone()),
+        // (`except TypeError` uses the loop's variable, which has no value)
+        Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) => raise(
+            ErrorKind::UnboundLocalError,
+            "cannot access local variable 's' where it is not associated with a value",
+        ),
+        o => Source::Items(items(o)),
+    };
+    let result = match result {
+        Some(r) if r.truthy() => r.as_list().clone(),
+        _ => Rc::default(),
+    };
+    let mut at = 0;
+    let mut seen: Vec<Obj> = Vec::new();
+    // an item that was given and is not hashable
+    let mut pending: Option<Obj> = None;
+    let mut given = false;
+    std::iter::from_fn(move || {
+        loop {
+            if std::mem::take(&mut given)
+                && let Source::Live(l, n) = &source
+                && l.borrow().len() != *n
+            {
+                raise(
+                    ErrorKind::RuntimeError,
+                    "sequence changed size during iteration",
+                );
+            }
+            if let Some(s) = pending.take() {
+                result.borrow_mut().push(s);
+                slice_rest(&mut source, &mut at);
+            }
+            let s = match &source {
+                Source::Live(l, _) => l.borrow().get(at).cloned(),
+                Source::Items(v) => v.get(at).cloned(),
+                Source::Iter(i) => i.next(),
+            }?;
+            at += 1;
+            if hashable(&s) {
+                if seen.iter().any(|x| py_eq(x, &s)) {
+                    continue;
+                }
+                seen.push(s.clone());
+                given = true;
+                return Some(s);
+            }
+            seen.clear();
+            let new = !result.borrow().iter().any(|x| py_eq(x, &s));
+            if !new {
+                // (nothing was given, so the list is as it was)
+                slice_rest(&mut source, &mut at);
+                continue;
+            }
+            given = true;
+            pending = Some(s.clone());
+            return Some(s);
+        }
+    })
+}
+
+/// `seq[i + 1:]`: a list of its own.
+fn slice_rest(source: &mut Source, at: &mut usize) {
+    if let Source::Live(l, _) = source {
+        let rest = l.borrow().get(*at..).unwrap_or(&[]).to_vec();
+        *source = Source::Items(rest);
+        *at = 0;
+    }
+}
+
+/// `has_dups(seq)`.
 fn has_dups(seq: &Obj) -> bool {
     match seq {
         Obj::Dict(_) | Obj::Set(_) => return false,
         Obj::Expr(e) if e.is_a(Tag::Set) || e.class_name() == "Dict" => return false,
         _ => {}
     }
-    let v = items(seq);
-    uniq(&v).len() != v.len()
+    let mut unique: Vec<Obj> = Vec::new();
+    let mut rest = match seq {
+        Obj::Iter(i) => {
+            let i = i.clone();
+            Box::new(std::iter::from_fn(move || i.next())) as Box<dyn Iterator<Item = Obj>>
+        }
+        o => Box::new(items(o).into_iter()),
+    };
+    rest.by_ref()
+        .find_map(|s| {
+            if !hashable(&s) {
+                let n = len(seq); // (a TypeError for an iterator)
+                return Some(n != uniq(seq, None).count());
+            }
+            let again = unique.iter().any(|x| py_eq(x, &s));
+            unique.push(s);
+            again.then_some(true)
+        })
+        .unwrap_or(false)
+}
+
+/// `random_derangement(t, choice, strict)` with a given `choice`.
+fn random_derangement(t: &Seq, choice: &Obj, strict: bool) -> Vec<Obj> {
+    // Knuth shuffle
+    let shuffle = |rv: &mut Vec<Obj>| {
+        for i in (1..rv.len()).rev() {
+            let x = eval::call(choice, vec![Obj::list(rv[..=i].to_vec())], vec![]);
+            let Some(j) = rv.iter().position(|o| py_eq(o, &x)) else {
+                value_error("the choice is not in list");
+            };
+            rv.swap(i, j);
+        }
+    };
+    let ms = multiset(&t.items).into_iter();
+    let mut ms: Vec<(Obj, usize)> = ms.map(|(o, c)| (o, c as usize)).collect();
+    let tot = t.len();
+    compare::py_sort_by(&mut ms, |a, b| a.1 < b.1);
+    let Some((most, mx)) = ms.last().cloned() else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    let n = t.len();
+    if 2 * mx > tot {
+        let xs = 2 * mx - tot;
+        if strict {
+            value_error("no derangement possible");
+        }
+        let mut opts: Vec<Obj> = (0..n)
+            .filter(|i| py_eq(&t.items[*i], &most))
+            .map(|i| int(i as i64))
+            .collect();
+        shuffle(&mut opts);
+        let mut stay: Vec<usize> = opts[..xs]
+            .iter()
+            .map(|i| small(i, "an index") as usize)
+            .collect();
+        stay.sort_unstable();
+        let mut rv = t.items.clone();
+        for i in stay.iter().rev() {
+            rv.remove(*i);
+        }
+        let rest = Seq {
+            items: rv,
+            kind: SeqKind::List,
+        };
+        let mut rv = random_derangement(&rest, choice, true);
+        for i in stay {
+            rv.insert(i, most.clone());
+        }
+        return rv;
+    }
+    if n == ms.len() {
+        let mut rv = t.items.clone();
+        loop {
+            shuffle(&mut rv);
+            if rv.iter().zip(&t.items).all(|(i, j)| !py_eq(i, j)) {
+                return rv;
+            }
+        }
+    }
+    'again: loop {
+        let mut rv: Vec<Option<Obj>> = vec![None; n];
+        for (e, c) in ms.iter().rev() {
+            let mut opts: Vec<Obj> = (0..n)
+                .filter(|i| rv[*i].is_none() && !py_eq(&t.items[*i], e))
+                .map(|i| int(i as i64))
+                .collect();
+            if opts.len() < *c {
+                continue 'again;
+            }
+            shuffle(&mut opts);
+            for o in &opts[..*c] {
+                rv[small(o, "an index") as usize] = Some(e.clone());
+            }
+        }
+        return rv.into_iter().flatten().collect();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -185,8 +366,7 @@ fn flatten(v: Vec<Obj>, levels: Option<i64>, cls: Option<&Obj>) -> Vec<Obj> {
         if reducible(&el, cls) {
             let inner = match &el {
                 Obj::Expr(e) => e.args().iter().cloned().map(Obj::Expr).collect(),
-                Obj::Set(s) if s.len() == 1 => s.to_vec(),
-                Obj::Set(_) => not_ported("flatten of a set"),
+                el @ Obj::Set(_) => dispatch::iterate(el),
                 // (`el.args`, of a Basic whose class is Python code's)
                 o @ Obj::Inst(i) if instance::is_basic(i) => items(&eval::getattr(o, "args")),
                 el => items(el),
@@ -297,7 +477,7 @@ fn topological_sort(g: &Obj, key: Option<Obj>) -> Vec<Obj> {
         Some(k) => eval::call(k, vec![o.clone()], vec![]),
     };
     let mut l = Vec::new();
-    let mut s: Vec<(Obj, Obj)> = uniq(&v)
+    let mut s: Vec<(Obj, Obj)> = distinct(&v)
         .into_iter()
         .filter(|x| !e.iter().any(|(_, u)| py_eq(u, x)))
         .map(|x| (key(&x), x))
@@ -388,7 +568,7 @@ pub(crate) fn strongly_connected(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
 fn components(g: &Obj, both_ways: bool) -> Obj {
     let (v, e) = graph(g);
     v.iter().for_each(eval::check_hashable);
-    if uniq(&v).len() != v.len() {
+    if distinct(&v).len() != v.len() {
         not_ported("a graph with a repeated vertex");
     }
     let mut edges = vec![Vec::new(); v.len()];
@@ -489,7 +669,9 @@ fn combinations_of(g: &[(Obj, i64)], n: i64, out: &mut dyn FnMut(Vec<Obj>)) {
         return;
     }
     if n < 0 {
-        not_ported("multiset_combinations of a negative size");
+        // `[k]*n` of every item
+        g.iter().for_each(|_| out(vec![]));
+        return;
     }
     for (i, (k, v)) in g.iter().enumerate() {
         let mut v = *v;
@@ -708,9 +890,9 @@ pub(super) fn partitions(
     }
 }
 
-fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(Vec<i64>)) {
+fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(i64, Vec<i64>)) {
     if n < 1 || m.is_some_and(|m| m < 1) {
-        out(vec![]);
+        out(0, vec![]);
         return;
     }
     let Some(m) = m else {
@@ -730,34 +912,34 @@ fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(Ve
             while x <= y {
                 a[v] = x;
                 a[w] = y;
-                out(a[..=w].to_vec());
+                out(0, a[..=w].to_vec());
                 x += 1;
                 y -= 1;
             }
             a[v] = x + y;
             y = a[v] - 1;
-            out(a[..w].to_vec());
+            out(0, a[..w].to_vec());
         }
         return;
     };
     if m == 1 {
-        out(vec![n]);
+        out(0, vec![n]);
     } else if n == m {
-        out(vec![1; n as usize]);
+        out(0, vec![1; n as usize]);
     } else {
         for b in 1..=n / m {
             let x = n - b * m;
-            let mut with = |ax: Vec<i64>| {
+            let mut with = |_: i64, ax: Vec<i64>| {
                 let mut a = vec![b; m as usize];
                 let from = a.len() - ax.len();
                 for (p, i) in a[from..].iter_mut().zip(&ax) {
                     *p = i + b;
                 }
-                out(a);
+                out(b, a);
             };
             if x == 0 {
                 if sort {
-                    with(vec![]);
+                    with(0, vec![]);
                 }
             } else if !sort && x <= m {
                 ordered_partitions(x, None, false, &mut with);
@@ -770,7 +952,7 @@ fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(Ve
     }
 }
 
-fn binary_partitions(n: i64) -> Vec<Vec<i64>> {
+fn binary_partitions(n: i64) -> (Vec<Vec<i64>>, Vec<i64>) {
     if n < 1 {
         value_error("math domain error"); // log2(n)
     }
@@ -812,8 +994,7 @@ fn binary_partitions(n: i64) -> Vec<Vec<i64>> {
             }
         }
     }
-    out.push(vec![1; n as usize]);
-    out
+    (out, partition)
 }
 
 /// `[[multiset[j] for j in part] for part in parts]` for an assignment of
@@ -851,6 +1032,14 @@ pub(super) fn multiset_partitions(multiset: &Obj, m: Option<i64>) -> Vec<Obj> {
     }
     let seq = match multiset {
         Obj::Str(s) if s.chars().count() == 1 => Seq::new(&Obj::list(vec![multiset.clone()])),
+        // (its slices would be ranges)
+        Obj::PyRange(..) if m != Some(1) => {
+            let v = crate::parsing::dispatch::iterate(multiset);
+            if v.len() < 2 {
+                not_ported("the partitions of a short range");
+            }
+            Seq::new(&Obj::list(v))
+        }
         o => Seq::new(o),
     };
     let n = seq.len();
@@ -899,10 +1088,11 @@ pub(super) fn multiset_partitions(multiset: &Obj, m: Option<i64>) -> Vec<Obj> {
         });
         out.push(Obj::list(parts.collect()));
     };
-    match m {
-        Some(m) if m != 0 => enumerative::enum_range(&multiplicities, m - 1, m, &mut visit),
-        _ => enumerative::multiset_partitions_taocp(&multiplicities, &mut visit),
-    }
+    let which = match m {
+        Some(m) if m != 0 => enumerative::Which::Range(m - 1, m),
+        _ => enumerative::Which::Taocp,
+    };
+    enumerative::visit(which, &multiplicities, &mut visit);
     out
 }
 
@@ -1047,10 +1237,23 @@ fn set_derangements(s: &[Obj]) -> Vec<Vec<Obj>> {
     }
 }
 
+/// The items of `multiset_derangements(s)`. An iterator is used up by the
+/// first look at it, which leads to one error or the other.
+fn derangements_source(s: &Obj) -> Vec<Obj> {
+    let v = items(s);
+    if let Obj::Iter(_) = s {
+        if v.is_empty() || !v.iter().all(hashable) {
+            value_error("max() iterable argument is empty");
+        }
+        len(s);
+    }
+    v
+}
+
 fn multiset_derangements(s: &[Obj]) -> Vec<Vec<Obj>> {
     if !s.iter().all(hashable) {
         // number the items, and derange the numbers
-        let key = ordered(uniq(s));
+        let key = ordered(uniq(&Obj::list(s.to_vec()), None).collect());
         let h: Vec<Obj> = s
             .iter()
             .map(|si| int(key.iter().position(|k| py_eq(k, si)).expect("an item") as i64))
@@ -1399,7 +1602,64 @@ fn common(args: Args, suffix: bool) -> Obj {
     }
 }
 
-pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
+/// The functions with a `yield`: their parameters, and how many of them must
+/// be given. (`uniq` and `numbered_symbols` make each item when it is asked
+/// for.)
+const GENERATORS: &[(&str, &[&str], usize)] = &[
+    ("prefixes", &["seq"], 1),
+    ("postfixes", &["seq"], 1),
+    ("multiset_combinations", &["m", "n", "g"], 2),
+    ("multiset_permutations", &["m", "size", "g"], 1),
+    ("_set_partitions", &["n"], 1),
+    ("multiset_partitions", &["multiset", "m"], 1),
+    ("partitions", &["n", "m", "k", "size"], 1),
+    ("ordered_partitions", &["n", "m", "sort"], 1),
+    ("binary_partitions", &["n"], 1),
+    ("generate_bell", &["n"], 1),
+    ("generate_involutions", &["n"], 1),
+    ("multiset_derangements", &["s"], 1),
+    ("generate_derangements", &["s"], 1),
+    ("necklaces", &["n", "k", "free"], 2),
+    ("bracelets", &["n", "k"], 2),
+    ("generate_oriented_forest", &["n"], 1),
+    ("sequence_partitions", &["l", "n"], 2),
+    ("sequence_partitions_empty", &["l", "n"], 2),
+    ("kbins", &["l", "k", "ordered"], 2),
+    ("permute_signs", &["t"], 1),
+    ("rotations", &["s", "dir"], 1),
+];
+
+/// Whether Python can bind these arguments.
+fn binds(args: &Args, names: &[&str], required: usize) -> bool {
+    let given = args.pos.len();
+    let by_name = |n: &&str| args.kw.iter().any(|(k, _)| k == n);
+    given <= names.len()
+        && !names[..given].iter().any(by_name)
+        && (args.kw.iter()).all(|(k, _)| names.contains(&k.as_str()))
+        && names[..required].iter().skip(given).all(by_name)
+}
+
+pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
+    let generator = GENERATORS.iter().find(|g| g.0 == name);
+    let Some((name, _, _)) = generator.filter(|(_, names, n)| binds(&args, names, *n)) else {
+        return call_now(name, args);
+    };
+    // the body runs when the first item is asked for
+    let mut args = Some(args);
+    let mut running = None;
+    Ok(Obj::iter(std::iter::from_fn(move || {
+        if let Some(args) = args.take() {
+            let made = call_now(name, args);
+            running = Some(made.unwrap_or_else(|_| unreachable!("it is ported")));
+        }
+        match &running {
+            Some(Obj::Iter(i)) => i.next(),
+            _ => None,
+        }
+    })))
+}
+
+fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
     let lists = |v: Vec<Vec<Obj>>| generator(v.into_iter().map(Obj::list).collect());
     let int_tuple = |v: Vec<i64>| Obj::tuple(v.into_iter().map(int).collect());
     let int_list = |v: Vec<i64>| Obj::list(v.into_iter().map(int).collect());
@@ -1407,6 +1667,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         "capture" => {
             let [f] = args.bind(["func"], 1);
             Obj::str(&super::super::pyrun::capture(&f.expect("required")))
+        }
+        // (deprecated names for functions of the core)
+        "ordered" | "default_sort_key" => {
+            crate::ctx::warn_deprecated();
+            let f = dispatch::object(&format!("sympy.core.sorting.{name}"), false);
+            dispatch::call(&f, args.pos, args.kw)
         }
         "is_palindromic" => {
             let [s, i, j] = args.bind(["s", "i", "j"], 1);
@@ -1539,27 +1805,24 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 None | Some(Obj::None) => 0,
                 Some(b) => {
                     match crate::error::catch_kind(ErrorKind::ValueError, || as_int(&b, true)) {
-                        // all the numbers of n bits
                         None => {
-                            if v > 20 {
-                                not_ported("ibin of 2**n numbers");
+                            let n = small(&Obj::Int(n), "a number of bits") as usize;
+                            let all = product(&[int(0), int(1)], n);
+                            let as_text = |v: Vec<Obj>| {
+                                let bit = |o: &Obj| if o.truthy() { '1' } else { '0' };
+                                Obj::str(&v.iter().map(bit).collect::<String>())
+                            };
+                            let text = text.is_some_and(|t| t.truthy());
+                            let all = all.into_iter();
+                            // (`"0"` for no bits: bin(0) has one)
+                            if text && n == 0 {
+                                return Ok(generator(vec![Obj::str("0")]));
                             }
-                            let all = (0..1u64 << v).map(|i| {
-                                let s = if v == 0 && i == 0 {
-                                    "0".to_string()
-                                } else {
-                                    format!("{i:0>w$b}", w = v as usize)
-                                };
-                                if text.as_ref().is_some_and(Obj::truthy) {
-                                    Obj::str(&s)
-                                } else {
-                                    let s = if v == 0 { "" } else { &s };
-                                    Obj::tuple(
-                                        s.chars().map(|c| int(i64::from(c == '1'))).collect(),
-                                    )
-                                }
-                            });
-                            return Ok(Obj::list(all.collect()));
+                            return Ok(generator(if text {
+                                all.map(as_text).collect()
+                            } else {
+                                all.map(Obj::tuple).collect()
+                            }));
                         }
                         Some(b) => {
                             let b = small(&Obj::Int(b), "a number of bits");
@@ -1598,6 +1861,9 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let seq = seq.expect("required");
             if matches!(&seq, Obj::Set(v) | Obj::FrozenSet(v) if v.len() > 1) {
                 not_ported("the subsets of a set, in the order of its hash table");
+            }
+            if matches!(k, None | Some(Obj::None)) {
+                len(&seq); // (a TypeError for an iterator)
             }
             let v = items(&seq);
             let repeat = repetition.is_some_and(|r| r.truthy());
@@ -1678,6 +1944,8 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let mut out: Vec<(Obj, Obj)> = Vec::new();
             for d in &args.pos {
                 let Obj::Dict(d) = d else {
+                    // (a TypeError for what is not iterable)
+                    items(d);
                     not_ported("dict_merge of other than dicts");
                 };
                 for (k, v) in d.borrow().iter() {
@@ -1784,16 +2052,36 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [n] = args.bind(["n"], 1);
             let n = small(&n.expect("required"), "a number of items").max(0);
             let mut out = Vec::new();
-            set_partitions(n as usize, &mut |nc, q| {
-                let q = q.iter().map(|i| int(*i as i64)).collect();
-                out.push(Obj::tuple(vec![int(nc as i64), Obj::list(q)]));
+            let mut counts = Vec::new();
+            // (after the last one q stays as it is)
+            let mut last = Vec::new();
+            let r = crate::error::catch(|| {
+                set_partitions(n as usize, &mut |nc, q| {
+                    counts.push(int(nc as i64));
+                    last = q.iter().map(|i| int(*i as i64)).collect::<Vec<_>>();
+                    out.push((0, last.clone()));
+                });
             });
-            generator(out)
+            let q = changing(out, vec![last]);
+            let mut counts = counts.into_iter();
+            let mut error = r.err();
+            Obj::iter(std::iter::from_fn(move || match counts.next() {
+                Some(nc) => Some(Obj::tuple(vec![nc, dispatch::next(&q)?])),
+                None => match error.take() {
+                    Some(e) => crate::error::reraise(e),
+                    None => None,
+                },
+            }))
         }
         "multiset_partitions" => {
             let [ms, m] = args.bind(["multiset", "m"], 1);
             let m = small_or_none(m, "a number of parts");
-            generator(multiset_partitions(&ms.expect("required"), m))
+            let ms = match ms.expect("required") {
+                // (a slice of a range would be one, the parts are lists)
+                o @ Obj::PyRange(..) if m != Some(1) => Obj::list(items(&o)),
+                o => o,
+            };
+            generator(multiset_partitions(&ms, m))
         }
         "partitions" => {
             let [n, m, k, size] = args.bind(["n", "m", "k", "size"], 1);
@@ -1816,19 +2104,61 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "ordered_partitions" => {
             let [n, m, sort] = args.bind(["n", "m", "sort"], 1);
-            let mut out = Vec::new();
-            ordered_partitions(
-                small(&n.expect("required"), "a number"),
-                small_or_none(m, "a number of parts"),
-                sort.is_none_or(|s| s.truthy()),
-                &mut |p| out.push(int_list(p)),
-            );
-            generator(out)
+            let n = small(&n.expect("required"), "a number");
+            let m = small_or_none(m, "a number of parts");
+            let sort = sort.is_none_or(|s| s.truthy());
+            let ints = |p: Vec<i64>| p.into_iter().map(int).collect::<Vec<_>>();
+            match m {
+                // `a`, one list for each smallest part b
+                Some(m) if m > 1 && n >= 1 && n != m => {
+                    let (mut out, mut ends) = (Vec::new(), Vec::new());
+                    ordered_partitions(n, Some(m), sort, &mut |b, p| {
+                        while ends.len() < b as usize {
+                            ends.push(ints(vec![ends.len() as i64 + 1; m as usize]));
+                        }
+                        out.push((b as usize - 1, ints(p)));
+                    });
+                    changing(out, ends)
+                }
+                _ => {
+                    let mut out = Vec::new();
+                    ordered_partitions(n, m, sort, &mut |_, p| out.push(int_list(p)));
+                    generator(out)
+                }
+            }
         }
         "binary_partitions" => {
             let [n] = args.bind(["n"], 1);
             let n = small(&n.expect("required"), "a number");
-            generator(binary_partitions(n).into_iter().map(int_list).collect())
+            let ints = |p: Vec<i64>| p.into_iter().map(int).collect::<Vec<_>>();
+            let (steps, end) = binary_partitions(n);
+            let steps = steps.into_iter().map(|p| (0, ints(p)));
+            // (the last one is a list of its own)
+            let ones = vec![int(1); n as usize];
+            changing(
+                steps.chain([(1, ones.clone())]).collect(),
+                vec![ints(end), ones],
+            )
+        }
+        "random_derangement" => {
+            let [t, choice, strict] = args.bind(["t", "choice", "strict"], 1);
+            let t = t.expect("required");
+            let choice = match choice {
+                None | Some(Obj::None) => not_ported("random numbers of the system"),
+                Some(c) => c,
+            };
+            let seq = Seq::new(&t);
+            let strict = strict.is_none_or(|s| s.truthy());
+            let rv = random_derangement(&seq, &choice, strict);
+            // (only a derangement that leaves items in place is made a str)
+            let stays = multiset(&seq.items)
+                .iter()
+                .any(|(_, c)| 2 * *c as usize > seq.len());
+            if stays {
+                seq.make_str(rv)
+            } else {
+                Obj::list(rv)
+            }
         }
         "has_dups" => {
             let [seq] = args.bind(["seq"], 1);
@@ -1840,10 +2170,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "uniq" => {
             let [seq, result] = args.bind(["seq", "result"], 1);
-            if result.is_some_and(|r| r.truthy()) {
-                not_ported("uniq with a result");
-            }
-            generator(uniq(&items(&seq.expect("required"))))
+            let seq = seq.expect("required");
+            let mut found = None;
+            Obj::iter(std::iter::from_fn(move || {
+                let found = found.get_or_insert_with(|| uniq(&seq, result.clone()));
+                found.next()
+            }))
         }
         "generate_bell" => {
             let [n] = args.bind(["n"], 1);
@@ -1871,16 +2203,24 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "multiset_derangements" => {
             let [s] = args.bind(["s"], 1);
-            lists(multiset_derangements(&items(&s.expect("required"))))
+            let s = derangements_source(&s.expect("required"));
+            let found = multiset_derangements(&s);
+            // `rv`, one list that ends as `[None]*n`
+            if s.iter().all(hashable) && multiset(&s).len() < s.len() {
+                let steps = found.into_iter().map(|v| (0, v)).collect();
+                changing(steps, vec![vec![Obj::None; s.len()]])
+            } else {
+                lists(found)
+            }
         }
         "generate_derangements" => {
             let [s] = args.bind(["s"], 1);
             let s = s.expect("required");
-            let v = items(&s);
             lists(if has_dups(&s) {
-                multiset_derangements(&v)
+                multiset_derangements(&derangements_source(&s))
             } else {
-                set_derangements(&v)
+                len(&s); // (a TypeError for an iterator)
+                set_derangements(&items(&s))
             })
         }
         "necklaces" | "bracelets" => {
@@ -1890,11 +2230,18 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let [n, k] = args.bind(["n", "k"], 2);
                 [n, k, Some(Obj::Bool(true))]
             };
-            let v = necklaces(
-                small(&n.expect("required"), "a length"),
-                small(&k.expect("required"), "a number of colours"),
-                free.is_some_and(|f| f.truthy()),
-            );
+            let n = small(&n.expect("required"), "a length");
+            let k = small(&k.expect("required"), "a number of colours");
+            if n < 0 {
+                return Ok(delayed(|out| {
+                    out.push(Obj::tuple(vec![]));
+                    raise(ErrorKind::IndexError, "list index out of range");
+                }));
+            }
+            if k < 0 && n > 0 {
+                not_ported("necklaces of a negative number of colours"); // (no end)
+            }
+            let v = necklaces(n, k, free.is_some_and(|f| f.truthy()));
             generator(v.into_iter().map(int_tuple).collect())
         }
         "generate_oriented_forest" => {
@@ -2012,24 +2359,13 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [i, include] = args.bind(["i", "include"], 1);
             let i = i.expect("required");
             let has_getitem = match &i {
-                Obj::List(_)
-                | Obj::Tuple(_)
-                | Obj::Str(_)
-                | Obj::Dict(_)
-                | Obj::Bytes(_)
-                | Obj::PyRange(..) => true,
                 Obj::Matrix(_) => true,
-                Obj::Expr(e) => {
-                    e.class_name() == "Tuple" || crate::matrices::expressions::is_matrix(e)
-                }
-                _ => false,
+                Obj::Expr(e) if crate::matrices::expressions::is_matrix(e) => true,
+                Obj::Expr(e) if eval::is_plain(e) => false,
+                Obj::Iter(_) => false,
+                o => crate::parsing::members::hasattr(o, "__getitem__")
+                    .unwrap_or_else(|| not_ported(format!("is_sequence of a {}", type_name(o)))),
             };
-            if let Obj::Expr(e) = &i
-                && !eval::is_plain(e)
-                && !has_getitem
-            {
-                not_ported(format!("is_sequence of a {}", e.class_name()));
-            }
             Obj::Bool(
                 has_getitem && iterable(&i)
                     || include

@@ -166,6 +166,14 @@ pub(crate) fn node(o: &Obj) -> Option<Expr> {
     let Obj::Inst(i) = o else {
         return None;
     };
+    if i.path() == crate::parsing::objects::TUPLE {
+        // (a Tuple of nodes is one)
+        let items = i.args().into_iter().map(|x| match x {
+            Obj::Expr(e) => Some(e),
+            x => node(&x),
+        });
+        return Some(crate::containers::tuple(items.collect::<Option<_>>()?));
+    }
     let c = classes::class_of(o)?;
     let cls = node_class(&c)?;
     NAMED.with(|t| {

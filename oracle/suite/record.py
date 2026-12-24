@@ -46,7 +46,7 @@ sys.path.insert(0, str(HERE))
 VERSION = 1
 EVENTS = pathlib.Path(os.environ.get("RSYMPY_SUITE_EVENTS") or HERE / "events")
 MEMORY = 6 << 30
-EVENT_LIMIT = 15  # CPU seconds for one event on its own
+EVENT_LIMIT = int(os.environ.get("RSYMPY_EVENT_LIMIT", 15))  # CPU seconds for one event on its own
 
 
 # ---------------------------------------------------------------------------
@@ -54,7 +54,6 @@ EVENT_LIMIT = 15  # CPU seconds for one event on its own
 # stops"): name prefixes, and the reason shown for them
 
 UNPORTABLE = [
-    ("sympy.utilities.lambdify.", "lambdify"),
     ("sympy.utilities.autowrap.", "autowrap"),
     ("sympy.utilities._compilation", "compiling generated code"),
     ("sympy.testing.", "SymPy's test runner"),
@@ -71,7 +70,7 @@ UNPORTABLE = [
     ("sympy.parsing.c.", "libclang"),
     ("sympy.stats.sampling", "sampling with numpy, scipy or pymc"),
     ("sympy.external.importtools", "importing Python modules"),
-    ("sympy.utilities.source", "reading Python source"),
+    ("sympy.utilities.misc.find_executable", "the files of this machine"),
     ("sympy.utilities.decorator", "Python decorators"),
     ("sympy.utilities.runtests", "SymPy's test runner"),
     ("sympy.utilities.exceptions", "Python warnings"),
@@ -107,6 +106,14 @@ BUILTINS = {
 }
 # ... or in an iterable, because they call its operators.
 AGGREGATE = {"sum", "max", "min", "sorted"}
+
+# How many calls of one function that `lambdify` made are recorded: a test
+# that integrates one numerically calls it tens of thousands of times.
+LAMBDIFIED_CALLS = 200
+
+
+# The iterators of Python's containers.
+ITERATORS = {type(iter(v)) for v in ((), [], "", {}, set(), range(0))}
 
 
 class Timeout(BaseException):
@@ -145,6 +152,7 @@ class Recorder:
         from sympy.core.parameters import global_parameters
         self.codec = codec.Codec()
         self.events = []
+        self.calls = {}
         self.depth = 0
         self.params = global_parameters
         self.assumptions = global_assumptions
@@ -161,6 +169,8 @@ class Recorder:
         if r:
             return True
         if isinstance(v, (type, types.FunctionType)):
+            if pysource.lambdified(v):
+                return True
             mod = getattr(v, "__module__", None) or ""
             return mod.startswith("sympy.") and not mod.startswith("sympy.testing") \
                 and not (codec.is_test_module(mod) and isinstance(v, types.FunctionType))
@@ -248,7 +258,8 @@ class Recorder:
                 ev["w"] = True  # it gave a SymPyDeprecationWarning
             if mark is not None and out is sys.stdout and out.tell() > mark:
                 ev["p"] = out.getvalue()[mark:]
-            if (isinstance(r, types.GeneratorType) or type(r).__module__ == "itertools") and not why:
+            if (isinstance(r, types.GeneratorType) or type(r).__module__ == "itertools"
+                    or op == "call" and type(r) in ITERATORS) and not why:
                 return self.generator(ev, r, c)
             if why is None:
                 try:
@@ -291,8 +302,8 @@ class Recorder:
                 return v
             items = list(itertools.islice(v, 5000))
             gen = (x for x in itertools.chain(items, v))
-            if len(items) < 5000:
-                self.codec.given[id(gen)] = gen, codec._Items(items)
+            more = len(items) == 5000
+            self.codec.given[id(gen)] = gen, codec._Items(items[:50] if more else items, more)
             return gen
         return tuple(map(one, args))
 
@@ -387,8 +398,14 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle:
                 return f(*args, **kwargs)
+            if name is None and pysource.lambdified(f):
+                # (the function is kept, so that its id stays its own)
+                count = self.calls.setdefault(id(f), [f, 0])
+                count[1] += 1
+                if count[1] > LAMBDIFIED_CALLS:
+                    return f(*args, **kwargs)
             args = self.iterators(args)
-            shown = name or (f"{type(f).__name__} object" if not isinstance(f, type)
+            shown = name or pysource.lambdified(f) and f.__name__ or (f"{type(f).__name__} object" if not isinstance(f, type)
                              else f.__name__)
             return self.event("call", shown, args, kwargs, lambda: f(*args, **kwargs),
                               func=f, unportable=self.unportable(shown))
@@ -439,8 +456,11 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle or not any(self.is_sympy(a) for a in args):
                 return f(*args, **kwargs)
+            why = self.unportable(name)
+            if name == "inspect.getsource" and pysource.lambdified(args[0]):
+                why = None
             return self.event("call", name, args, kwargs, lambda: f(*args, **kwargs),
-                              func=f, unportable=self.unportable(name))
+                              func=f, unportable=why)
         return call
 
     def m(self, o, name):
@@ -514,7 +534,9 @@ class Recorder:
                     isinstance(o, type) and isinstance(probe, types.FunctionType)):
             return probe  # a method that is not called here
         why = "Python introspection" if name in UNPORTABLE_ATTRIBUTES else None
-        if why is None:
+        if name == "__doc__" and pysource.lambdified(o):
+            why = None
+        elif why is None:
             why = self.unportable(codec.type_path(o if isinstance(o, type) else type(o)))
         owner = (o if isinstance(o, type) else type(o)).__name__
         return self.event("getattr", f"{owner}.{name}", (o,), {},
@@ -752,6 +774,9 @@ def run_test(module, name, cls):
                 reason = mark.kwargs.get("reason", "skipped")
                 return ("needs_dependency" if NEEDS.search(reason) else "skipped"), reason
         sets = parameter_sets(f, extra)
+        # (pytest counts each set as a test: one that is skipped, for want
+        # of FLINT say, leaves what the others show)
+        skips = []
         for params in sets:
             fix = Fixtures(module, obj if len(sets) == 1 or not cls
                            else getattr(module, cls)(), params)
@@ -760,9 +785,16 @@ def run_test(module, name, cls):
             wanted = inspect.signature(f2).parameters
             args = {p: params[p] if p in params else fix.get(p) for p in wanted
                     if p in params or wanted[p].default is inspect.Parameter.empty}
-            f2(**args)
+            try:
+                f2(**args)
+            except (sp_pytest.Skipped, pytest.skip.Exception) as exc:
+                if len(sets) == 1:
+                    raise
+                skips.append(exc)
             for g in fix.open:
                 next(g, None)
+        if skips and len(skips) == len(sets):
+            raise skips[0]
     except sp_pytest.XFail:
         return "xfail", None
     except sp_pytest.XPass:
@@ -961,6 +993,9 @@ def record_file(path, root, limit):
     # the time, so a third seed is asked)
     lost = {i: why for i, why in bad.items() if why != "dict order"}
     bad = {**bad, **check(file.rel, limit, lines, {lines[i] for i in lost}, "3"), **lost}
+    if "RSYMPY_SUITE_UNSTABLE" in os.environ:  # (to find out why)
+        with open(os.environ["RSYMPY_SUITE_UNSTABLE"], "a") as f:
+            f.writelines(f"{file.rel}\t{why}\t{lines[i]}\n" for i, why in bad.items())
     for i, why in bad.items():
         lines[i] = codec.unstable(lines[i], why)
     head = json.loads(lines[0])
@@ -979,9 +1014,6 @@ def check(rel, limit, lines, known, seed="1"):
     return {int(i): why for i, why in json.loads(r.stdout.splitlines()[-1]).items()}
 
 
-SECRET = re.compile(r"(?<!\d)731\d{4}(?!\d)")
-
-
 def finish(ev):
     """An event's line, with its Dummies numbered and strings that show a
     Dummy's index or an address marked."""
@@ -989,8 +1021,9 @@ def finish(ev):
         return codec.dumps(ev)
     out = {k: ev.pop(k) for k in ("r", "m", "ma", "w", "p") if k in ev}
     a, b = codec.number_dummies(codec.dumps(ev), codec.dumps(out))
-    if '"str"' in b and re.search(r"dummy_index=|0x[0-9a-f]{8,}", "".join(
-            re.findall(r'"str":"(?:[^"\\]|\\.)*"', b))) or SECRET.search(b):
+    if '"str"' in b and re.search(r"dummy_index=(?=1\d{6})|0x[0-9a-f]{8,}", "".join(
+            re.findall(r'"str":"(?:[^"\\]|\\.)*"', b))) or any(
+                int(n) <= codec.BASE_DUMMY + 100 + codec.sp.Dummy._count for n in codec.SHOWN_DUMMY.findall(b)):
         Recorder.drop(ev, "unstable", "the answer shows a Dummy's index or an address")
         return codec.dumps(ev)
     return a[:-1] + ("," + b[1:] if out else "}")

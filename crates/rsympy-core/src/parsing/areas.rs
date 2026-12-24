@@ -88,6 +88,8 @@ impl Area {
 
 static AREAS: &[&Area] = &[
     &super::ext::AREA,
+    &super::routes_puiseux::AREA,
+    &super::minidom::AREA,
     &super::routes_groebner::AREA,
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
@@ -95,7 +97,10 @@ static AREAS: &[&Area] = &[
     // (before `core`, for `rcall` of what holds its objects)
     &crate::diffgeom::routes::AREA,
     &super::core::AREA,
+    &super::lambdify::AREA,
     &super::numberfields::AREA,
+    &super::routes_galois::AREA,
+    &super::routes_algnum::AREA,
     &super::routes_sdm::AREA,
     &super::routes_polyoptions::AREA,
     &super::routes_resultants::AREA,
@@ -123,7 +128,6 @@ static AREAS: &[&Area] = &[
     &crate::algebras::routes::AREA,
     &crate::categories::routes::AREA,
     &crate::codegen::routes::AREA,
-    &crate::multipledispatch::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::strategies::routes::AREA,
     &crate::tensor::array::routes::AREA,

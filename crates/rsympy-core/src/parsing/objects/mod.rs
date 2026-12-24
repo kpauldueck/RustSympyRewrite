@@ -6,15 +6,14 @@
 //! one finds the submodule by the dotted name of the class or function.
 
 mod arrays;
-mod codegen;
 mod elliptic;
 mod factors;
-pub(super) mod facts;
+pub(in crate::parsing) mod facts;
 mod fp;
 mod free;
 pub(crate) mod groups;
 mod lie;
-pub(super) mod logic;
+pub(in crate::parsing) mod logic;
 mod nt;
 pub(crate) mod perm;
 mod random;
@@ -26,8 +25,10 @@ pub(super) use logic::{clauses, to_encoded};
 pub(super) use nt::{factor_product, visual_factors};
 
 use crate::stats::routes::FINITE_DENSITY;
+use crate::utilities::codegen::printers;
 use rsympy_ntheory::{NtError, NtResult};
-use rsympy_num::Int;
+use rsympy_num::{Int, Rational};
+use rsympy_poly::El;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -109,6 +110,8 @@ pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableD
 /// Python's array: a list as the base, and its `typecode`.
 pub(crate) const ARRAY: &str = "array.array";
 
+pub(crate) const MPMATRIX: &str = "mpmath.matrices.matrices.matrix";
+
 /// Python's random numbers: the state, `(3, words, None)`, as the base.
 pub(crate) const RANDOM: &str = "random.Random";
 
@@ -120,12 +123,14 @@ pub(super) const DEFAULTDICT: &str = facts::DEFAULT_DICT;
 pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
 /// What SymPy's own `raises` gives.
+const FAILED: &str = "sympy.testing.pytest.Failed";
 const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
+    super::utilities::PART,
+    super::utilities::TRAVERSER,
     "collections.defaultdict",
-    logic::CLASS_FACT_REGISTRY,
     facts::DEFAULT_DICT,
     facts::AND,
     facts::OR,
@@ -138,8 +143,10 @@ const STATEFUL: &[&str] = &[
     facts::ORDERED_DICT,
     facts::CHAIN_MAP,
     ARRAY,
+    MPMATRIX,
     RANDOM,
     EXCEPTION_INFO,
+    FAILED,
     // (what an ExceptionInfo holds)
     "builtins.NotImplementedError",
     "builtins.ValueError",
@@ -148,11 +155,6 @@ const STATEFUL: &[&str] = &[
     logic::ENCODED_CNF,
     logic::LITERAL,
     logic::PROP_KB,
-    codegen::INOUT_ARGUMENT,
-    codegen::INPUT_ARGUMENT,
-    codegen::OUTPUT_ARGUMENT,
-    codegen::RESULT,
-    codegen::ROUTINE,
     unify::COMPOUND,
     unify::VARIABLE,
     unify::COND_VARIABLE,
@@ -177,13 +179,15 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON];
 
 /// Whether objects of this class are modelled.
 pub(crate) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path)
+    // (what an ExceptionInfo holds)
+    let exception = |n: &str| n.ends_with("Error") || n == "Exception";
+    path.strip_prefix("builtins.").is_some_and(exception)
+        || STATEFUL.contains(&path)
         || path.starts_with(crate::diffgeom::DEPRECATED)
         || crate::categories::grids::CLASSES.contains(&path)
         || arrays::OURS.contains(&path)
-        || crate::multipledispatch::routes::CLASSES.contains(&path)
         || super::routes_roots::OURS.contains(&path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::known(path)
         || path == super::routes_monomials::MONOMIAL
         || super::routes_sdm::known(path)
         || super::routes_polyoptions::known(path)
@@ -195,9 +199,16 @@ pub(crate) fn known(path: &str) -> bool {
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
-        || fp::OURS.contains(&path)
-        || lie::OURS.contains(&path)
-        || path == super::pyrun::DISPATCHER
+        || super::pyrun::DISPATCH_CLASSES.contains(&path)
+        || printers::is_printer(path)
+}
+
+/// A `Partition` as the `FiniteSet` that it is.
+pub(super) fn as_finite_set(o: &Obj) -> Option<crate::Expr> {
+    match o {
+        Obj::Inst(i) if i.is(small::PARTITION) => Some(small::partition_set(i)),
+        _ => None,
+    }
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -210,7 +221,7 @@ pub(super) fn is_basic(path: &str) -> bool {
         || PLAIN.contains(&path)
         || BASIC.contains(&path)
         || lie::is_basic(path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::is_basic(path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.
@@ -364,9 +375,6 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
-    if let Some(name) = target.strip_prefix("sympy.utilities.codegen.") {
-        return codegen::call(name, args);
-    }
     if let Some(name) = target.strip_prefix("sympy.discrete.") {
         return routes_discrete::call(name, args);
     }
@@ -444,6 +452,14 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         let target = format!("sympy.combinatorics.{class}.{name}");
         return call_function(&target, args)
             .unwrap_or_else(|_| not_ported(format!("the function {target}")));
+    }
+    if let Obj::Inst(i) = o
+        && printers::ours(i)
+    {
+        let mut args = args;
+        let v = printers::method(i, name, &mut args);
+        args.no_more_keywords();
+        return v.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))));
     }
     let r = match o {
         Obj::Entry(e) if logic::has_static(e.target, name) => {
@@ -553,6 +569,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             () if free::ours(i) => free::attribute(i, name),
             () if fp::ours(i) => fp::attribute(i, name),
             () if arrays::ours(i) => arrays::attribute(i, name),
+            () if printers::ours(i) => printers::attribute(i, name),
             () if elliptic::ours(i) => elliptic::attribute(i, name),
             () => None,
         }
@@ -565,11 +582,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Inst(i) = o
-        && let Some(v) = logic::property(i, name)
-            .or_else(|| codegen::property(i, name))
-            .or_else(|| factors::property(i, name))
+        && let Some(v) = logic::property(i, name).or_else(|| factors::property(i, name))
     {
         return Some(v);
+    }
+    if super::pyrun::is_dispatcher_method(o, name) {
+        return Some(Obj::Method(Rc::new((o.clone(), name.to_string()))));
     }
     not_ported(format!("the attribute {}.{name}", type_name(o)))
 }
@@ -759,6 +777,12 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             o,
             Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Expr(_)
         )
+    {
+        return false;
+    }
+    // (Compound.__eq__ and Variable.__eq__ compare the types first)
+    if let (Obj::Inst(i), Obj::Int(_)) | (Obj::Int(_), Obj::Inst(i)) = (a, b)
+        && (i.is(unify::COMPOUND) || i.is(unify::VARIABLE))
     {
         return false;
     }
@@ -962,10 +986,10 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return free::len(i) != 0;
     }
-    if groups::is_group(o)
-        || matches!(o, Obj::MadeClass(_))
-        || matches!(o, Obj::Inst(i) if arrays::ours(i))
-    {
+    if matches!(o, Obj::Inst(i) if printers::ours(i) || arrays::ours(i)) {
+        return true;
+    }
+    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
         return true;
     }
     if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {
@@ -979,11 +1003,29 @@ pub(super) fn holds(o: &Obj) -> bool {
     match o {
         Obj::Tuple(v) => v.iter().any(holds),
         Obj::List(v) => v.borrow().iter().any(holds),
-        o => matches!(o, Obj::Inst(_)),
+        Obj::Dict(d) => d.borrow().iter().any(|(k, v)| holds(k) || holds(v)),
+        o => matches!(o, Obj::Inst(_)) || as_mpq(o).is_some(),
+    }
+}
+
+/// A `PythonMPQ`.
+fn as_mpq(o: &Obj) -> Option<&Rational> {
+    match o {
+        Obj::Elem(e) => match &e.1 {
+            El::Rat(q) => Some(q),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
 pub(super) fn py_str(o: &Obj, repr: bool) -> String {
+    if let Some(q) = as_mpq(o) {
+        return match repr {
+            true => format!("MPQ({},{})", q.numer(), q.denom()),
+            false => q.to_string(),
+        };
+    }
     if let Some(i) = protocol::handles(o) {
         return match protocol::text(i, if repr { "__repr__" } else { "__str__" }) {
             Obj::Str(s) => s.to_string(),
@@ -1005,14 +1047,34 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     {
         return t;
     }
+    if let Obj::Inst(i) = o
+        && let Some(t) =
+            super::core::lra::repr(i).or_else(|| super::routes_integrals::text(i, repr))
+    {
+        return t;
+    }
     if let Some(t) = super::routes_sdm::order_text(o, repr) {
         return t;
     }
     match o {
+        Obj::Inst(i) if i.is(FAILED) && !repr => {
+            let args = items(&i.base());
+            let [Obj::Str(text)] = args.as_slice() else {
+                not_ported("the text of an exception with these args");
+            };
+            return text.to_string();
+        }
+        Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
+            return format!(
+                "EPath({})",
+                crate::parsing::instance::encode(&i.get("_path"))
+            );
+        }
         Obj::Expr(e) if repr && perm::array_form(o).is_some() => {
             return crate::printing::repr::srepr(e);
         }
         Obj::Expr(e) => return e.to_string(),
+        Obj::Inst(_) if let Some(t) = super::core::mpnum::py_str(o, repr) => return t,
         Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
         o if groups::is_group(o) => {
@@ -1042,8 +1104,20 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Tuple(v) if v.len() == 1 => format!("({},)", py_str(&v[0], true)),
         Obj::Tuple(v) => format!("({})", all(v).join(", ")),
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
+        Obj::Dict(d) => {
+            let item = |(k, v): &(Obj, Obj)| format!("{}: {}", py_str(k, true), py_str(v, true));
+            let items: Vec<String> = d.borrow().iter().map(item).collect();
+            format!("{{{}}}", items.join(", "))
+        }
         Obj::Int(i) => i.to_string(),
+        Obj::Str(t) if repr => super::pyrepr::str_repr(t),
+        Obj::Bool(true) => "True".to_string(),
+        Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
+        Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
+            Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),
+            _ => not_ported("an EPath of no string"),
+        },
         _ => not_ported(format!("str() of a {}", type_name(o))),
     }
 }

@@ -177,11 +177,17 @@ fn tools(name: &str, args: Args) -> Result<Obj, Args> {
         }
         ("red_groebner", [g, _]) => ps(gt::red_groebner(polys_of(g))),
         ("is_groebner", [g, _]) => Obj::Bool(gt::is_groebner(&polys_of(g))),
-        ("is_minimal" | "is_reduced", [g, r]) => Obj::Bool(gt::is_minimal(
-            &polys_of(g),
-            &ring_of(r),
-            name == "is_reduced",
-        )),
+        ("is_minimal" | "is_reduced", [g, r]) => {
+            let ring = ring_of(r);
+            let Obj::List(list) = g else {
+                raise(ErrorKind::AttributeError, "sort");
+            };
+            // G.sort(key=lambda g: order(g.LM))
+            let mut v = polys_of(g);
+            v.sort_by(|a, b| ring.order.cmp(&a.lm(), &b.lm()));
+            *list.borrow_mut() = v.iter().cloned().map(poly_elem).collect();
+            Obj::Bool(gt::is_minimal(&v, &ring, name == "is_reduced"))
+        }
         ("groebner_lcm", [f, g]) => poly_elem(gt::groebner_lcm(&poly_of(f), &poly_of(g))),
         ("groebner_gcd", [f, g]) => poly_elem(gt::groebner_gcd(&poly_of(f), &poly_of(g))),
         _ => return Err(args),

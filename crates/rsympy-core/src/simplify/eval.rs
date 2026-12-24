@@ -68,6 +68,11 @@ pub(super) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Option<Expr> {
                 e.clone()
             }
         }
+        "AlgebraicNumber" => {
+            let a = crate::polys::algebraicnumber::number(e).expect("an AlgebraicNumber");
+            // measure(r) < ratio*measure(self.root)
+            a.eval_simplify(|r, root| opts.is_simpler(r, root))
+        }
         "log" => log_eval_simplify(e, opts),
         // XXX include doit?
         "sign" => e.func(vec![factor_terms(e.arg(0), false, false, false, true)]),

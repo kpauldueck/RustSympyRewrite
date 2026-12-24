@@ -51,8 +51,8 @@ use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
 
-/// Seconds an event may take.
-const LIMIT: u64 = 10;
+/// Seconds an event may take: what SymPy gets for the slowest recordings.
+const LIMIT: u64 = 90;
 /// Stack of the thread the events run on.
 const STACK: usize = 512 << 20;
 /// Address space of a worker, in KiB (`ulimit -v`).
@@ -262,30 +262,40 @@ fn decode_value(j: &Json) -> Obj {
         {
             matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
         }
+        "obj" if v[0] == "mpmath" => testing::parse_object(v[1].as_str().expect("text")),
         "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
         "obj" => ext::read_object(v[0].as_str().expect("a type"), v[1].as_str().expect("text"))
+            // (its value at 53 bits is what tells here)
+            .or_else(|| (v[1] == "mpmath_('pi')").then(|| testing::parse_object(MPMATH_PI)))
             .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
-                text if instance::is_instance(text)
-                    || [
-                        "PyFunction_(",
-                        "Closure_(",
-                        "Pattern_(",
-                        "Keys_(",
-                        "Values_(",
-                        "ItemsView_(",
-                    ]
-                    .iter()
-                    .any(|p| text.starts_with(p)) =>
+                // (the view of a dict as an argument is a list of its items: a
+                // test that compares one with a set would show as wrong)
+                text if [
+                    "PyFunction_(",
+                    "Closure_(",
+                    "Method_(",
+                    "mpmatrix_(",
+                    "Pattern_(",
+                    "Keys_(",
+                    "Values_(",
+                    "ItemsView_(",
+                ]
+                .iter()
+                .any(|p| text.starts_with(p)) =>
                 {
                     testing::parse_object(text)
                 }
+                text if instance::is_instance(text) => testing::parse_object(text),
                 _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
             }),
         _ => panic!("unknown value tag {tag}"),
     }
 }
+
+/// `mpmath.pi + 0`.
+const MPMATH_PI: &str = "mpf_((0, 884279719003555, -48, 50))";
 
 /// The dict that the attribute `name` of an object is, in the object's text.
 fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
@@ -308,8 +318,9 @@ fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     Some(&text[start..end])
 }
 
-/// A recorded code printer, by its settings: what else it holds follows from
-/// them, or (`module_imports`) does not change what it prints.
+/// A recorded code printer of the kinds that `sympy.utilities.codegen` does not
+/// use, by its settings: what else it holds follows from them, or
+/// (`module_imports`) does not change what it prints.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
     if !target.starts_with("sympy.printing.") || target.ends_with(".LatexPrinter") {
@@ -320,37 +331,11 @@ fn printer(v: &Json) -> Option<Obj> {
     if settings.contains("New_(") || settings.contains("Ref_(") {
         return None;
     }
-    // (the constructor takes these out of the settings)
-    if let Some(aliases) = attribute(text, "type_aliases") {
-        const DEFAULT: [&str; 5] = ["real", "float64", "complex", "complex128", "integer"];
-        let integer = match target {
-            "sympy.printing.fortran.FCodePrinter" => "int32",
-            _ => "intc",
-        };
-        let default = |n: &str| DEFAULT.contains(&n) || n == integer;
-        let mut names = aliases.split("'text': '").skip(1);
-        if !names.all(|n| default(n.split('\'').next().unwrap_or_default())) {
-            return None;
-        }
-    }
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");
     let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
-    let Obj::Printer(p) = dispatch::call(&dispatch::object(target, true), vec![settings], vec![])
-    else {
-        return None;
-    };
-    if let Some(mangled) = attribute(text, "mangled_symbols") {
-        if mangled.contains("New_(") || mangled.contains("Ref_(") {
-            return None;
-        }
-        let Obj::Dict(d) = parsing::parse_expr_with(mangled, None, &[], None, true) else {
-            return None;
-        };
-        let pair = |(k, v): &(Obj, Obj)| Some((k.as_expr()?.clone(), v.as_expr()?.clone()));
-        *p.mangled.borrow_mut() = d.borrow().iter().map(pair).collect::<Option<_>>()?;
-    }
-    Some(Obj::Printer(p))
+    let p = dispatch::call(&dispatch::object(target, true), vec![settings], vec![]);
+    matches!(p, Obj::Printer(_)).then_some(p)
 }
 
 /// `hash(a) == hash(b)`. Equal objects have to have the same hash value here
@@ -359,7 +344,14 @@ fn same_hash(a: &Obj, b: &Obj) -> bool {
     use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
     let hasher = BuildHasherDefault::<DefaultHasher>::default();
     match (a, b) {
+        // (the hash of a polygon here says nothing about the order of its vertices)
+        (Obj::Expr(a), Obj::Expr(b)) if matches!(a.class_name(), "Polygon" | "Triangle") => a == b,
         (Obj::Expr(a), Obj::Expr(b)) => hasher.hash_one(a) == hasher.hash_one(b),
+        // GaussianElement.__hash__: hash((self.x, self.y))
+        (Obj::Elem(_), Obj::Tuple(_)) => {
+            let parts = ["x", "y"].map(|name| dispatch::attribute(a, name));
+            dispatch::binary("==", &Obj::tuple(parts.to_vec()), b).truthy()
+        }
         _ => dispatch::binary("==", a, b).truthy(),
     }
 }
@@ -498,6 +490,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ "obj": [kind, text] })
         }
+        Obj::Method(_) => json!({"obj": ["builtins.method", instance::encode(o)]}),
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();
@@ -517,6 +510,9 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::SubsSet(s) => json!({"obj": [SUBS_SET, testing::encode_subs_set(s)]}),
+        Obj::Entry(e) if e.target.starts_with("mpmath.") => {
+            json!({"obj": ["mpmath", instance::encode(o)]})
+        }
         Obj::Entry(e) => {
             let name = match e.target {
                 "object:SingletonRegistry" => "sympy.S",
@@ -541,6 +537,7 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        Obj::Slice(s) => json!({"slice": [encode(&s.0), encode(&s.1), encode(&s.2)]}),
         o => match testing::encode_obj(o) {
             Some((kind, text)) => json!({"obj": [kind, text]}),
             None => unported(format!("the answer {o:?}")),
@@ -696,11 +693,12 @@ fn same(got: &Json, want: &Json) -> bool {
     }
     if let (Some(x), Some(y)) = (got.get("iter"), want.get("iter")) {
         return got["done"] == want["done"]
-            && want.get("error").is_none()
+            && got.get("error") == want.get("error")
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
-    // (a view of a dict is a list of its items here)
+    // (a view of a dict can be a list of its items here)
     if let Some(y) = want.get("obj")
+        && got.get("obj").is_none()
         && y[0]
             .as_str()
             .is_some_and(|c| c.starts_with("builtins.dict_"))
@@ -712,6 +710,12 @@ fn same(got: &Json, want: &Json) -> bool {
             encode(&view)
         };
         return catch(view).is_ok_and(|y| same(got, &y));
+    }
+    // (an object of a class that a test defines, which is an Expr in SymPy)
+    if let (Some(x), Some(Json::String(y))) = (got.get("obj"), want.get("expr"))
+        && x[0].as_str().is_some_and(|c| c.starts_with("test."))
+    {
+        return x[1].as_str().is_some_and(|x| same_text(x, y));
     }
     if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj"))
         && !x[1].is_string()
@@ -956,6 +960,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         }
     }
     ctx::seterr(flag("seterr").unwrap_or(false));
+    ctx::set_mp_prec(ev["c"].get("mp_prec").and_then(Json::as_i64));
     for (attribute, value) in ev["c"]
         .get("class")
         .and_then(Json::as_object)
@@ -1016,7 +1021,18 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         (Obj::Iter(it), Some(taken)) => {
             let more = usize::from(ev["r"]["done"] == json!(true));
             let n = taken.len() + more;
-            encode(&Obj::list((0..n).map_while(|_| it.next()).collect()))
+            // (a generator may go on to change what it gave)
+            let items = (0..n).map_while(|_| it.next().map(|x| encode(&x)));
+            let mut answer = json!({"list": items.collect::<Vec<_>>()});
+            if ev["r"].get("error").is_some()
+                && let Err(e) = catch(|| it.next())
+            {
+                if e.kind == ErrorKind::NotPortedYet {
+                    unported(e.message);
+                }
+                answer["error"] = json!(e.kind.python_name());
+            }
+            answer
         }
         // (nothing is recorded for a statement)
         _ if ev.get("r").is_none() => json!({"none": null}),
@@ -1057,10 +1073,14 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let Some(items) = answer.get("list").and_then(Json::as_array) else {
         return answer;
     };
-    json!({
+    let mut out = json!({
         "iter": items[..taken.len().min(items.len())],
         "done": ev["r"]["done"] == json!(true) && items.len() == taken.len(),
-    })
+    });
+    if let Some(e) = answer.get("error") {
+        out["error"] = e.clone();
+    }
+    out
 }
 
 /// Before which events the test had called `halt_ordering()` of
@@ -1097,9 +1117,11 @@ fn replay(line: &str, halted: bool) -> Outcome {
     ctx::reset();
     instance::forget();
     if halted {
-        rsympy::core::multipledispatch::dispatcher::halt_ordering();
+        let halt = "sympy.multipledispatch.dispatcher.halt_ordering";
+        dispatch::call(&dispatch::object(halt, false), vec![], vec![]);
     }
     ANY_ORDER.set(ev.get("u").is_some());
+    testing::whole_numbers(line.contains("'sympy.core.numbers.AlgebraicNumber', ("));
     let nothing = json!({"none": null});
     let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))

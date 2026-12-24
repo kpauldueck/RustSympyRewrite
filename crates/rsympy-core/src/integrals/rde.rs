@@ -906,7 +906,7 @@ pub fn solve_poly_rde(b: &Poly, c: &Poly, n: &Num, de: &DifferentialExtension) -
 /// `solve_poly_rde(b, Q, n, DE, parametric=True)`.
 pub fn solve_poly_prde(
     b: &Poly,
-    q: &[Poly],
+    q: &mut [Poly],
     n: &Num,
     de: &DifferentialExtension,
 ) -> (Vec<Poly>, prde::PolyMatrix) {
@@ -917,8 +917,8 @@ pub fn solve_poly_prde(
         Num::Expr(_) => type_error("the bound cannot be interpreted as an integer"),
     };
     match poly_rde_kind(b, n, de) {
-        Kind::Large => prde::prde_no_cancel_b_large(b, q, bound(), de),
-        Kind::Small => prde::prde_no_cancel_b_small(b, q, bound(), de),
+        Kind::Large => prde::prde_no_cancel_b_large(b, &mut q.to_vec(), bound(), de),
+        Kind::Small => prde::prde_no_cancel_b_small(b, &mut q.to_vec(), bound(), de),
         Kind::Equal => {
             check_number(b, de.t());
             not_implemented("prde_no_cancel_b_equal() is not yet implemented.")

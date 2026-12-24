@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use crate::cse::{self, CseOptions, Optimization, Order, Replacement, Transformation};
 use crate::cse_diff::{self, ReducedJacobian};
-use crate::epathtools::{EPath, PathValue, ordered_args};
+use crate::epathtools::{EPath, PathValue, Span, ordered_args};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
@@ -17,6 +17,7 @@ use crate::random::{Region, random_value};
 
 use super::dispatch;
 use super::eval::{self, Args, sympify, sympify_expr, type_error, type_name};
+use super::instance::Instance;
 use super::matobj;
 use super::pyobj::Obj;
 use super::routes::{basic, expr, exprs, flag, given, pair, small, string, sympified};
@@ -118,15 +119,17 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.simplify.epathtools.EPath" => {
             let [path] = args.bind(["path"], 1);
-            compile_path(path);
-            not_ported("objects of EPath")
+            match path {
+                Some(Obj::Inst(i)) if i.is(EPATH) => Obj::Inst(i),
+                path => epath_object(&compile_path(path)),
+            }
         }
         "sympy.simplify.epathtools.epath" => {
             let [path, value, func, more, kwargs] =
                 args.bind(["path", "expr", "func", "args", "kwargs"], 1);
             let path = compile_path(path);
             let Some(value) = given(value) else {
-                not_ported("objects of EPath");
+                return Ok(epath_object(&path));
             };
             match given(func) {
                 None => Obj::list(path.select(&value)),
@@ -427,8 +430,32 @@ fn homogeneous(e: &Obj, cse: &dyn Fn(&Obj) -> Obj) -> Obj {
     Obj::tuple(vec![r, reduced])
 }
 
+/// The object `EPath(path)`.
+fn epath_object(path: &EPath) -> Obj {
+    let int = |n: i64| Obj::Int(n.into());
+    let bound = |n: Option<i64>| n.map_or(Obj::None, int);
+    let names = |v: &[String]| Obj::list(v.iter().map(|s| Obj::str(s)).collect());
+    let steps = path.steps().map(|(attributes, types, span)| {
+        let span = match span {
+            Span::All => Obj::None,
+            Span::Index(i) => int(i),
+            Span::Slice(a, b, c) => Obj::Slice(Rc::new((bound(a), bound(b), bound(c)))),
+        };
+        Obj::tuple(vec![names(attributes), names(types), span])
+    });
+    let steps = Obj::list(steps.collect());
+    let attributes = vec![("_path", Obj::str(path.path())), ("_epath", steps)];
+    Obj::Inst(Instance::new(EPATH, Obj::None, attributes))
+}
+
+pub(super) const EPATH: &str = "sympy.simplify.epathtools.EPath";
+
 fn compile_path(path: Option<Obj>) -> EPath {
-    EPath::new(&string(&path.expect("required"), "a path"))
+    let path = match path.expect("required") {
+        Obj::Inst(i) if i.path() == EPATH => i.get("_path"),
+        path => path,
+    };
+    EPath::new(&string(&path, "a path"))
 }
 
 /// The `args` and `kwargs` that `epath` and `use` hand on to a function.

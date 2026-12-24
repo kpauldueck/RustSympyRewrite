@@ -209,7 +209,7 @@ fn domain_of(o: &Obj) -> Dom {
 
 /// An element that the domain has as it is.
 fn element(k: &Dom, o: &Obj) -> El {
-    if let Some(e) = super::numberfields::in_field(k, o) {
+    if let Some(e) = super::anp::in_field(k, o) {
         return e;
     }
     match (own_domain(o), o) {
@@ -801,10 +801,38 @@ impl MatrixObj {
     fn shared_method(&self, name: &str, mut args: Args) -> Obj {
         let m = self.get();
         let k = m.domain().clone();
+        let m_raw = self.raw();
         let all = |v: Vec<DomainMatrix>| v.into_iter().map(|m| self.wrap(m)).collect::<Vec<_>>();
         match name {
             "copy" => self.wrap(m),
             "to_ddm" | "to_dfm_or_ddm" => wrap_rep(m.to_dense()),
+            "to_dfm" => raise(
+                ErrorKind::NotImplementedError,
+                "DFM matrices need python-flint",
+            ),
+            "applyfunc" => {
+                let [f, domain] = args.bind(["func", "domain"], if m_raw { 2 } else { 1 });
+                let f = f.expect("required");
+                let out = given(domain).map_or(k.clone(), |d| domain_of(&d));
+                let apply = |e: &El| {
+                    let v = eval::call(&f, vec![elem(&k, e.clone())], vec![]);
+                    element(&out, &v)
+                };
+                let shape = m.shape();
+                self.wrap(match m.fmt() {
+                    Fmt::Dense => {
+                        let rows = m.to_list();
+                        let row = |r: &Vec<El>| r.iter().map(apply).collect();
+                        Ddm::new(rows.iter().map(row).collect(), shape, &out).into()
+                    }
+                    Fmt::Sparse => {
+                        let row = |(i, r): (&usize, &Row)| {
+                            (*i, r.iter().map(|(j, e)| (*j, apply(e))).collect())
+                        };
+                        Sdm::new(m.to_sdm().map.iter().map(row).collect(), shape, &out).into()
+                    }
+                })
+            }
             "to_sdm" => wrap_rep(m.to_sparse()),
             "to_list" => rows_obj(&k, &m.to_list()),
             "to_list_flat" => row_obj(&k, &m.to_ddm().to_list_flat()),
@@ -1009,8 +1037,7 @@ impl PyObject for MatrixObj {
     }
 
     fn text(&self) -> String {
-        super::routes_agca::matrix_text(self)
-            .unwrap_or_else(|| matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix))
+        matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix)
     }
 
     fn eq(&self, other: &Obj) -> bool {

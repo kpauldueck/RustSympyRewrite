@@ -28,7 +28,8 @@ fn names() -> Vec<(String, Obj)> {
         ),
     ];
     for name in
-        "Symbol Function Expr Basic Integer Abs Add sin cos Matrix S sympify refine sstr srepr"
+        "Symbol Function Expr Basic Integer Abs Add sin cos Matrix S sympify refine sstr srepr \
+         QQ ZZ Poly roots"
             .split(' ')
     {
         let o = namespace::default_global_obj(name).expect("a name of SymPy");
@@ -39,6 +40,25 @@ fn names() -> Vec<(String, Obj)> {
         (
             "sympy.multipledispatch.conflict",
             "ambiguous consistent ordering super_signature supercedes",
+            false,
+        ),
+        ("sympy.polys.puiseux", "puiseux_ring", false),
+        ("sympy.polys.orderings", "monomial_key", false),
+        ("sympy.polys.orderings", "ProductOrder", true),
+        (
+            "sympy.polys.densebasic",
+            "dup_apply_pairs dmp_apply_pairs",
+            false,
+        ),
+        (
+            "sympy.ntheory.continued_fraction",
+            "continued_fraction_reduce",
+            false,
+        ),
+        (
+            "sympy.polys.ring_series",
+            "rs_mul rs_square rs_pow rs_trunc rs_series_inversion rs_nth_root rs_exp rs_log \
+             rs_sin rs_cos rs_tan rs_atan rs_is_puiseux",
             false,
         ),
     ] {
@@ -86,7 +106,7 @@ fn value(o: &Obj) -> Value {
 
 #[test]
 fn python_code_matches_python() {
-    run_partial("pyrun", 4, |v| match v.op.as_str() {
+    run_partial("pyrun", 3, |v| match v.op.as_str() {
         "run" => {
             let lines: Vec<String> = (v.str(0).split('\n'))
                 .map(|line| format!("    {line}"))

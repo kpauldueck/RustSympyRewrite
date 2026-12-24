@@ -80,6 +80,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &super::polymatrix::OBJECTS,
     &super::frontends::ast_parser::OBJECTS,
     &super::frontends::mathematica::OBJECTS,
     &super::frontends::maxima::OBJECTS,
@@ -89,9 +90,16 @@ const AREAS: &[&ObjectArea] = &[
     &crate::plotting::textplot::OBJECTS,
     &crate::plotting::utils::OBJECTS,
     &crate::plotting::series::OBJECTS,
+    &super::utilities::counting::OBJECTS,
+    &super::utilities::partition_objects::OBJECTS,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
     &super::mixins::LATEX,
+    &crate::printing::MATHML_OBJECTS,
+    &crate::printing::PRINTER_OBJECTS,
+    &crate::utilities::autowrap::OBJECTS,
+    &crate::utilities::codegen::OBJECTS,
+    &super::utilities::OBJECTS,
 ];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {

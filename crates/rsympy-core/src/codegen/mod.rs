@@ -15,7 +15,6 @@ pub mod numpy_nodes;
 pub(crate) mod printing;
 pub mod rewriting;
 pub(crate) mod routes;
-pub mod routine;
 pub mod scipy_nodes;
 
 use crate::error::{ErrorKind, raise};
