@@ -265,6 +265,24 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [s] = args.bind(["s"], 1);
             Obj::str(&rawlines(&text(&s.expect("required"), "rawlines")))
         }
+        "filldedent" => {
+            let [s, w] = args.bind(["s", "w"], 1);
+            let s = match s.expect("required") {
+                Obj::Str(s) => s.to_string(),
+                o => match dispatch::call(&dispatch::object("builtins.str", true), vec![o], vec![])
+                {
+                    Obj::Str(s) => s.to_string(),
+                    _ => unreachable!("str() gives a str"),
+                },
+            };
+            let w = w.map_or(70, |w| small(&w, "a width"));
+            if w <= 0 {
+                value_error(format!("invalid width {w} (must be > 0)"));
+            }
+            let s = textwrap::dedent(&s);
+            let s = s.trim_matches('\n');
+            Obj::str(&format!("\n{}", textwrap::fill(s, w as usize)))
+        }
         "strlines" => {
             let [s, c, short] = args.bind(["s", "c", "short"], 1);
             let Some(Obj::Str(s)) = s else {

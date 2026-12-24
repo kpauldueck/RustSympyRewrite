@@ -168,9 +168,10 @@ fn posify(eq: &Expr) -> (Expr, Vec<(Expr, Expr)>) {
     let mut reps = Vec::new();
     for v in eq.free_symbols() {
         if v.is_positive().is_none() {
-            let mut facts = v
-                .symbol_data()
-                .map_or_else(Vec::new, |d| d.assumptions_orig.clone());
+            let mut facts = v.symbol_data().map_or_else(Vec::new, |d| {
+                d.assumptions0();
+                d.assumptions_orig.clone()
+            });
             facts.push((Fact::Positive, true));
             let d = dummy(v.name(), &facts);
             reps.push((v, d));

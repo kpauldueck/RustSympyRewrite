@@ -156,9 +156,9 @@ impl ReprPrinter {
     pub fn print_Symbol(&self, e: &Expr) -> String {
         let d = e.symbol_data().expect("a symbol");
         let mut out = format!("{}({}", e.class_name(), repr_str(&d.name));
-        for &(k, v) in &d.assumptions_orig {
+        for (k, v) in d.assumptions_given() {
             let v = if v { "True" } else { "False" };
-            out.push_str(&format!(", {}={v}", k.name()));
+            out.push_str(&format!(", {k}={v}"));
         }
         // print the dummy_index like it was an assumption
         if let Some(i) = d.dummy_index {

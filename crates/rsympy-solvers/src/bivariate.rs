@@ -291,7 +291,7 @@ pub(crate) fn solve_lambert(f: &Expr, symbol: &Expr, gens: &[Expr]) -> Vec<Expr>
         // need this handling
         let assumptions: Vec<(Fact, bool)> = symbol
             .symbol_data()
-            .map(|d| d.assumptions0.items(false))
+            .map(|d| d.assumptions0().items(false))
             .unwrap_or_default()
             .into_iter()
             .filter_map(|(k, v)| Some((k, v?)))

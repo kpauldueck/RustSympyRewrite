@@ -77,19 +77,65 @@ pub(crate) enum Data {
 pub struct SymbolData {
     pub name: Arc<str>,
     /// `_assumptions0`: the deduced assumptions, as stored for hashing.
-    pub assumptions0: Kb,
+    pub(crate) known_assumptions0: Kb,
     /// `_assumptions_orig`: the assumptions as passed, for `srepr`.
     pub assumptions_orig: Vec<(Fact, bool)>,
+    /// The assumptions whose names are no facts (`Symbol('k', Integer=True)`,
+    /// `below_fermi=True`): SymPy stores them without deducing anything, and
+    /// symbols that differ in them are different.
+    pub other_assumptions: Vec<OtherAssumption>,
     /// `Dummy.dummy_index`.
     pub dummy_index: Option<u64>,
     /// A `Wild`'s `exclude` and `properties` (`None` when both are empty).
     pub wild: Option<Arc<WildData>>,
 }
 
+/// An assumption whose name is no fact.
+#[derive(Clone, Debug)]
+pub struct OtherAssumption {
+    pub name: Arc<str>,
+    pub value: bool,
+    /// Its place among all the assumptions as given.
+    pub at: usize,
+}
+
+impl SymbolData {
+    /// `assumptions0`, for code that copies or tests them all. It can only
+    /// hold facts, so a symbol with other assumptions raises `NotPortedYet`.
+    pub fn assumptions0(&self) -> Kb {
+        if let Some(other) = self.other_assumptions.first() {
+            crate::error::not_ported(format!(
+                "assumptions0 with {}, which is no fact",
+                other.name
+            ));
+        }
+        self.known_assumptions0
+    }
+
+    /// `_assumptions_orig.items()`.
+    pub fn assumptions_given(&self) -> Vec<(&str, bool)> {
+        let known = self.assumptions_orig.iter();
+        let mut out: Vec<(&str, bool)> = known.map(|(f, v)| (f.name(), *v)).collect();
+        for o in &self.other_assumptions {
+            out.insert(o.at, (&*o.name, o.value));
+        }
+        out
+    }
+
+    /// The assumptions that are no facts, sorted by name.
+    pub(crate) fn others(&self) -> Vec<(&str, bool)> {
+        let others = self.other_assumptions.iter();
+        let mut out: Vec<(&str, bool)> = others.map(|o| (&*o.name, o.value)).collect();
+        out.sort();
+        out
+    }
+}
+
 impl PartialEq for SymbolData {
     fn eq(&self, other: &SymbolData) -> bool {
         self.name == other.name
-            && self.assumptions0 == other.assumptions0
+            && self.known_assumptions0 == other.known_assumptions0
+            && self.others() == other.others()
             && self.dummy_index == other.dummy_index
             && self.wild == other.wild
     }
@@ -100,7 +146,8 @@ impl Eq for SymbolData {}
 impl Hash for SymbolData {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.name.hash(state);
-        self.assumptions0.hash(state);
+        self.known_assumptions0.hash(state);
+        self.others().hash(state);
         self.dummy_index.hash(state);
         self.wild.hash(state);
     }
@@ -412,6 +459,13 @@ impl Expr {
     /// The node's `_assumptions` as known so far.
     pub fn assumptions_kb(&self) -> Kb {
         self.0.facts.load()
+    }
+
+    /// `assumptions0` of a Symbol (see [`SymbolData::assumptions0`]), else
+    /// the `_assumptions` as known so far.
+    pub(crate) fn assumptions0(&self) -> Kb {
+        self.symbol_data()
+            .map_or_else(|| self.assumptions_kb(), SymbolData::assumptions0)
     }
 
     pub(crate) fn merge_kb(&self, kb: Kb) {

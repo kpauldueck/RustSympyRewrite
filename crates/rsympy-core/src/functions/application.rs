@@ -441,7 +441,7 @@ pub fn undefined_function(
     // assumptions = Symbol(name, **assumptions).assumptions0
     // if commutative is None: assumptions.pop('commutative')
     let sym = crate::symbol::symbol_with(name, assumptions);
-    let mut kwargs = sym.symbol_data().expect("a Symbol").assumptions0;
+    let mut kwargs = sym.symbol_data().expect("a Symbol").assumptions0();
     if !assumptions.iter().any(|(f, _)| *f == Fact::Commutative) {
         kwargs.remove(Fact::Commutative);
     }
@@ -460,7 +460,7 @@ pub fn undefined_function_from_symbol(
         raise(ErrorKind::TypeError, "expecting string or Symbol for name")
     };
     // Symbol._merge: base = self.assumptions0, checked against the new ones
-    let mut base = d.assumptions0;
+    let mut base = d.assumptions0();
     for &(k, v) in assumptions {
         if let Some(old) = base.get(k)
             && old != v

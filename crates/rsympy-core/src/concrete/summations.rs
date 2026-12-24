@@ -98,7 +98,7 @@ pub(crate) fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
         Fact::Real,
         Fact::ExtendedReal,
     ];
-    let known = limit.arg(0).assumptions_kb();
+    let known = limit.arg(0).assumptions0();
     let (mut to_keep, mut to_add) = (Vec::new(), Vec::new());
     for fact in TO_CONSIDER {
         if known.get(fact) == Some(true) {

@@ -1134,6 +1134,7 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     not_ported(format!("comparing {} with ==", x.target))
                 }
                 (Obj::None, Obj::None) | (Obj::Ellipsis, Obj::Ellipsis) => true,
+                (Obj::None, Obj::Dict(_)) | (Obj::Dict(_), Obj::None) => false,
                 (Obj::Str(x), Obj::Str(y)) => x == y,
                 (Obj::Bytes(x), Obj::Bytes(y)) => x == y,
                 (Obj::Tuple(x), Obj::Tuple(y)) => seq_eq(x, y),
@@ -2334,11 +2335,31 @@ fn new_symbol(mut args: Args) -> Expr {
         assumptions(&args.kw.iter().filter(known).cloned().collect::<Vec<_>>());
         type_error(format!("name should be a string, not {}", type_name(&name)));
     }
+    if let (Obj::Str(n), Some(given)) = (&name, other_assumptions(&args.kw)) {
+        let given: Vec<(&str, bool)> = given.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+        return crate::symbol::symbol_named(n, None, &given);
+    }
     let assumptions = assumptions(&args.kw);
     match name {
         Obj::Str(n) => crate::symbol::symbol_with(&n, &assumptions),
         _ => unreachable!("a string"),
     }
+}
+
+/// `Symbol._sanitize(assumptions)` where some name is no fact (SymPy keeps
+/// it); None when all are facts.
+fn other_assumptions(kw: &[(String, Obj)]) -> Option<Vec<(String, bool)>> {
+    let (known, other): (Vec<_>, Vec<_>) = kw
+        .iter()
+        .cloned()
+        .partition(|(k, _)| Fact::from_name(k).is_some());
+    if other.is_empty() {
+        return None;
+    }
+    // (checks commutative=None)
+    assumptions(&known);
+    let given = kw.iter().filter(|(_, v)| !matches!(v, Obj::None));
+    Some(given.map(|(k, v)| (k.clone(), v.truthy())).collect())
 }
 
 /// `Symbol._sanitize(assumptions)`.

@@ -43,7 +43,7 @@ pub fn indexed_base(label: &Expr, shape: Option<Expr>, assumptions: &[(Fact, boo
         return raw(C::IndexedBase, args);
     }
     // label._merge(assumptions)
-    let mut facts = label.assumptions_kb().items(false);
+    let mut facts = label.assumptions0().items(false);
     for (f, v) in assumptions {
         match facts.iter().find(|(g, _)| g == f) {
             Some((_, old)) if *old != Some(*v) => raise(
@@ -492,7 +492,7 @@ fn array_free_product(args: &[Expr]) -> Expr {
 /// `sorted(self.assumptions0.items())`.
 pub(crate) fn sorted_assumptions(e: &Expr) -> Vec<(&'static str, bool)> {
     let mut items: Vec<_> = e
-        .assumptions_kb()
+        .assumptions0()
         .items(false)
         .into_iter()
         .filter_map(|(f, v)| Some((f.name(), v?)))

@@ -70,7 +70,7 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::IndexedBase | C::Indexed if !args.is_empty() => {
             let mut facts = match args[0].cls() {
                 C::Symbol | C::Dummy | C::Wild | C::IndexedBase => {
-                    args[0].assumptions_kb().items(false)
+                    args[0].assumptions0().items(false)
                 }
                 _ => Vec::new(),
             };

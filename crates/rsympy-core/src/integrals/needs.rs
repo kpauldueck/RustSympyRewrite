@@ -99,7 +99,7 @@ pub fn solve(f: &Expr, x: &Expr, check: bool) -> Vec<Expr> {
 
 /// `check_assumptions(sol, **symbol.assumptions0) is not False`.
 pub(crate) fn meets_assumptions(sol: &Expr, symbol: &Expr) -> bool {
-    let facts = symbol.assumptions_kb().items(false);
+    let facts = symbol.assumptions0().items(false);
     facts
         .into_iter()
         .all(|(fact, v)| sol.is(fact).is_none_or(|w| Some(w) == v))
@@ -328,14 +328,15 @@ fn relation_coeffs(r: &Expr, v: &Expr) -> Option<Vec<Rational>> {
 /// `reduce_inequalities(relationals, v)`, for relationals in `v` alone; the
 /// fallback `And(*[_solve_inequality(...)])` is for the errors it raises.
 pub fn reduce_inequalities(rels: &[Expr], v: &Expr) -> Expr {
+    let in_full = || crate::solver_calls::reduce_inequalities(rels, v);
+    if v.is_extended_real() == Some(false) {
+        return in_full();
+    }
     let gen_ = if v.is_extended_real().is_none() {
         crate::symbol::dummy(v.name(), &[(crate::Fact::ExtendedReal, true)])
     } else {
         v.clone()
     };
-    if v.is_extended_real() == Some(false) {
-        not_ported("reduce_inequalities with a symbol that is not real");
-    }
     let mut sol = crate::sets::reals();
     for r in rels {
         // i.func(i.lhs - i.rhs, 0) can evaluate, by the sign of v
@@ -349,7 +350,7 @@ pub fn reduce_inequalities(rels: &[Expr], v: &Expr) -> Expr {
             return r;
         }
         let Some(p) = relation_coeffs(&r, &gen_) else {
-            not_ported("reduce_inequalities for other than polynomial inequalities");
+            return in_full();
         };
         sol = crate::sets::intersection(vec![sol, solve_poly_relation(&p, r.cls())]);
     }
@@ -386,14 +387,17 @@ pub fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
     };
     let (oo, noo) = (s::infinity(), s::negative_infinity());
     let expr = ops::sub(ie.arg(0), ie.arg(1));
-    let p = as_poly(&expr, sym).unwrap_or_else(|| not_ported("solve_univariate_inequality"));
+    let in_full = || crate::solver_calls::solve_inequality(&ie, sym, false);
+    let Some(p) = as_poly(&expr, sym) else {
+        return in_full();
+    };
     let degree = p.degree(0);
     if ie.has_cls(C::Float) || degree.is_none() {
-        not_ported("_solve_inequality over this domain");
+        return in_full();
     }
     if degree > Some(1) {
         let Some(c) = relation_coeffs(&ie, sym) else {
-            not_ported("solve_univariate_inequality");
+            return in_full();
         };
         let sol = solve_poly_relation(&c, ie.cls());
         let mut rv = crate::sets::as_relational(&sol, std::slice::from_ref(sym));
