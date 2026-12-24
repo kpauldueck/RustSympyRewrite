@@ -1319,6 +1319,7 @@ impl Parser<'_> {
                     }
                     None if crate::parsing::objects::known(&path)
                         || path == objects::OPTIONS
+                        || path == "builtins.object"
                         || crate::parsing::domainmatrix::is_class(&path)
                         || path == array::PATH
                         || crate::parsing::numberfields::is_class(&path) =>

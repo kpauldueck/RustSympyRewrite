@@ -264,7 +264,13 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             frv_types::check(&crate::construct::raw(d.cls(), v));
             Obj::None
         }
-        "items" | "values" => not_ported(format!("dict.{name}()")),
+        "items" | "values" => {
+            let d = crate::parsing::dispatch::attribute(&expr(d.clone()), "dict");
+            let Obj::Dict(d) = &d else {
+                not_ported(format!("dict.{name}()"))
+            };
+            crate::parsing::core::views::of_pairs(name, &d.borrow())
+        }
         _ => return Err(args),
     })
 }

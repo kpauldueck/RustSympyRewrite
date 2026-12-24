@@ -187,7 +187,7 @@ fn from_encoded_cnf(cnf: &Obj, testing: bool) -> Obj {
         ],
     );
     let conflicts = (t.conflicts.into_iter())
-        .map(|c| Obj::list(c.into_iter().map(|l| int(l)).collect()))
+        .map(|c| Obj::list(c.into_iter().map(int).collect()))
         .collect();
     Obj::tuple(vec![Obj::Inst(solver), Obj::list(conflicts)])
 }

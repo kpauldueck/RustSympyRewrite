@@ -131,10 +131,14 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
             let args = vec![int(1), Obj::tuple(vec![Obj::str(t)])];
             (0, "str".to_string(), args)
         }
-        // (str() of a function shows its address)
-        Obj::Lambda(_) | Obj::Run(_) | Obj::Method(_) => {
-            not_ported(format!("the sort key of a {}", type_name(o)))
+        // (str() of a function shows its address: only the same function
+        // compares equal, and ordering two is not ported)
+        Obj::Lambda(_) => {
+            let text = Obj::Method(Rc::new((o.clone(), "__str__".to_string())));
+            let args = vec![int(1), Obj::tuple(vec![text])];
+            (0, "function".to_string(), args)
         }
+        Obj::Run(_) | Obj::Method(_) => not_ported(format!("the sort key of a {}", type_name(o))),
         // what sympify does not take: its str()
         Obj::Inst(i) if matches!(i.class(), Obj::Run(_)) => {
             match crate::parsing::pyrun::classes::converted(o) {

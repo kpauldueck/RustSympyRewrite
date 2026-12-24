@@ -134,14 +134,20 @@ pub(crate) fn text(i: &Instance, repr: bool) -> Option<String> {
     if !i.is(EXTENSION) {
         return None;
     }
-    let text = |o: &Obj| match dispatch::call(
-        &dispatch::object("builtins.repr", false),
-        vec![o.clone()],
-        vec![],
-    ) {
-        Obj::Str(s) => s.to_string(),
-        _ => not_ported("the text of an attribute of a DifferentialExtension"),
-    };
+    fn text(o: &Obj) -> String {
+        let all = |v: &[Obj]| v.iter().map(text).collect::<Vec<_>>().join(", ");
+        match o {
+            Obj::List(v) => format!("[{}]", all(&v.borrow())),
+            Obj::Tuple(v) if v.len() == 1 => format!("({},)", all(v)),
+            Obj::Tuple(v) => format!("({})", all(v)),
+            Obj::Str(s) => crate::parsing::pyrepr::str_repr(s),
+            Obj::None => "None".to_string(),
+            Obj::Bool(b) => if *b { "True" } else { "False" }.to_string(),
+            Obj::Int(i) => i.to_string(),
+            Obj::Expr(e) => e.to_string(),
+            _ => not_ported("the text of an attribute of a DifferentialExtension"),
+        }
+    }
     let get = |name: &str| text(&i.get(name));
     if !repr {
         let [fa, fd, d] = ["fa", "fd", "D"].map(get);

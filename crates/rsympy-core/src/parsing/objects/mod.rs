@@ -116,6 +116,7 @@ pub(super) const DEFAULTDICT: &str = facts::DEFAULT_DICT;
 pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 
 /// What SymPy's own `raises` gives.
+const FAILED: &str = "sympy.testing.pytest.Failed";
 const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
@@ -131,6 +132,7 @@ const STATEFUL: &[&str] = &[
     "collections.defaultdict",
     ARRAY,
     EXCEPTION_INFO,
+    FAILED,
     // (what an ExceptionInfo holds)
     "builtins.NotImplementedError",
     "builtins.ValueError",
@@ -717,6 +719,12 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     {
         return false;
     }
+    // (Compound.__eq__ and Variable.__eq__ compare the types first)
+    if let (Obj::Inst(i), Obj::Int(_)) | (Obj::Int(_), Obj::Inst(i)) = (a, b)
+        && (i.is(unify::COMPOUND) || i.is(unify::VARIABLE))
+    {
+        return false;
+    }
     not_ported(format!(
         "comparing a {} with a {}",
         type_name(a),
@@ -948,6 +956,13 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         return t;
     }
     match o {
+        Obj::Inst(i) if i.is(FAILED) && !repr => {
+            let args = items(&i.base());
+            let [Obj::Str(text)] = args.as_slice() else {
+                not_ported("the text of an exception with these args");
+            };
+            return text.to_string();
+        }
         Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
             return format!(
                 "EPath({})",

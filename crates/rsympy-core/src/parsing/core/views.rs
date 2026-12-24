@@ -26,6 +26,19 @@ pub(crate) fn text(i: &Instance) -> Option<String> {
     Some(format!("{name}({})", instance::encode(&i.base())))
 }
 
+/// `d.keys()`, `d.values()` or `d.items()` for the pairs of `d`.
+pub(crate) fn of_pairs(name: &str, pairs: &[(Obj, Obj)]) -> Obj {
+    let (path, items): (_, Vec<Obj>) = match name {
+        "keys" => (KEYS, pairs.iter().map(|(k, _)| k.clone()).collect()),
+        "values" => (VALUES, pairs.iter().map(|(_, v)| v.clone()).collect()),
+        _ => {
+            let pair = |(k, v): &(Obj, Obj)| Obj::tuple(vec![k.clone(), v.clone()]);
+            (ITEMS, pairs.iter().map(pair).collect())
+        }
+    };
+    Obj::Inst(Instance::with_base(path, Obj::list(items)))
+}
+
 pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Obj::Expr(e) = o else {
         return Err(args);
@@ -35,15 +48,8 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     }
     args.bind::<0>([], 0);
     let at = |pair: &crate::expr::Expr, i: usize| Obj::Expr(pair.arg(i).clone());
-    let (path, items): (_, Vec<Obj>) = match name {
-        "keys" => (KEYS, e.args().iter().map(|p| at(p, 0)).collect()),
-        "values" => (VALUES, e.args().iter().map(|p| at(p, 1)).collect()),
-        _ => {
-            let pair = |p| Obj::tuple(vec![at(p, 0), at(p, 1)]);
-            (ITEMS, e.args().iter().map(pair).collect())
-        }
-    };
-    Ok(Obj::Inst(Instance::with_base(path, Obj::list(items))))
+    let pairs: Vec<_> = e.args().iter().map(|p| (at(p, 0), at(p, 1))).collect();
+    Ok(of_pairs(name, &pairs))
 }
 
 pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {

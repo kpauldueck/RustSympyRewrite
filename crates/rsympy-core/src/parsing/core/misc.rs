@@ -80,6 +80,9 @@ fn subs(e: &Expr, mut args: Args) -> Result<Obj, Args> {
             Obj::Str(s) if new => crate::basic::sympify_new_str(s),
             Obj::Str(s) => crate::basic::sympify_old_str(s),
             Obj::List(_) => raise(ErrorKind::SympifyError, "a list"),
+            Obj::Inst(i) if i.is("sympy.physics.vector.vector.Vector") => {
+                raise(ErrorKind::SympifyError, "a Vector")
+            }
             o => convert(o).unwrap_or_else(|| not_ported(format!("subs with a {}", type_name(o)))),
         }),
     };

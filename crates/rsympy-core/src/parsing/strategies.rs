@@ -518,6 +518,7 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
     if let Some(v) = super::routes_trig::call_closure(f, &x)
         .or_else(|| super::routes_integrals::hyper::objects::call_closure(f, &x))
         .or_else(|| super::core::registry::call_closure(f, &x))
+        .or_else(|| crate::vector::routes_core::call_closure(f, &x))
     {
         return v;
     }
@@ -798,6 +799,11 @@ fn basic(mut args: Vec<Obj>) -> Obj {
         eval::type_error("Basic.__new__(): not enough arguments");
     }
     let class = args.remove(0);
+    if matches!(&class, Obj::Run(p) if p.class().is_some()) {
+        args.insert(0, class);
+        let basic = dispatch::object("sympy.core.basic.Basic", true);
+        return dispatch::method(&basic, "__new__", args, vec![]);
+    }
     let Obj::Entry(entry) = &class else {
         not_ported(format!("Basic.__new__ of a {}", type_name(&class)))
     };

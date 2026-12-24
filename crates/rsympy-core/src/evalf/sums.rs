@@ -6,7 +6,7 @@ use rsympy_num::Rational;
 
 use super::*;
 use crate::concrete::{hooks, products, summations};
-use crate::numbers::py_eq;
+use crate::numbers::{float_to_rational, py_eq};
 use crate::univariate::{Coeffs, div_rem, gcd};
 
 /// `prec` where Python has `float('inf')`.
@@ -109,6 +109,12 @@ fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
             "a hypergeometric series is required",
         )
     };
+    // (Floats give a Poly over RR, whose exact values tell how it diverges)
+    let floats = hs.atoms_where(|e| e.is_cls(C::Float));
+    let inexact = !floats.is_empty();
+    let hs = floats
+        .iter()
+        .fold(hs, |e, f| e.subs(f, &float_to_rational(f)));
     let (num, den) = hs.as_numer_denom();
     let coeffs = |e: &Expr| {
         hooks::as_rational_poly(e, n)
@@ -135,8 +141,15 @@ fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
     let one = Rational::from(1);
     let first = |prec: i64| floor_div(&(term.numer() << prec as u64), term.denom());
 
+    let exact = || {
+        if inexact {
+            not_ported("hypsum of terms with Floats");
+        }
+    };
+
     // Direct summation if geometric or faster
     if h > 0 || g.as_ref().is_some_and(|g| g.abs() > one) {
+        exact();
         let mut term = first(prec);
         let mut sum = term.clone();
         let mut k = 0;
@@ -157,6 +170,7 @@ fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
     if p < one || (p == one && !alt) {
         diverges(format!("n^{}", percent_i(&-&p)));
     }
+    exact();
     // We have polynomial convergence: use Richardson extrapolation
     let mut vold = None;
     let float_prec = mlib::dps_to_prec(mlib::prec_to_dps(prec));

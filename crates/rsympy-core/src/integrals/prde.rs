@@ -343,7 +343,7 @@ pub fn prde_no_cancel_b_large(
             take_term(q, h, &si, k, b, de);
         }
     }
-    let a = direct(&q, de);
+    let a = direct(q, de);
     (h, a)
 }
 
@@ -373,7 +373,7 @@ pub fn prde_no_cancel_b_small(
             *h = h.add(&si);
             *q = rest(q, b, &si, de);
         }
-        let a = direct(&q, de);
+        let a = direct(q, de);
         return (h, a);
     }
 
@@ -398,7 +398,7 @@ pub fn prde_no_cancel_b_small(
     // Coefficients of t^j (j > 0) in Sum(ci*qi) must be zero.
     let d = max_degree(q.iter(), t);
     let a = match d {
-        Some(d) if d > 0 => constants(&coefficients(&q, ts, 1, Some(d)), de),
+        Some(d) if d > 0 => constants(&coefficients(q, ts, 1, Some(d)), de),
         // No constraints on the hj.
         _ => PolyMatrix::new(0, m, &[], ts),
     };

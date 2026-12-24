@@ -212,8 +212,8 @@
     587
   ],
   "concrete/tests/test_guess.py": [
-    5,
-    141
+    6,
+    142
   ],
   "concrete/tests/test_products.py": [
     22,
@@ -272,16 +272,16 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    53,
-    2204
+    54,
+    2205
   ],
   "core/tests/test_expand.py": [
     16,
     1126
   ],
   "core/tests/test_expr.py": [
-    102,
-    7750
+    103,
+    7959
   ],
   "core/tests/test_exprtools.py": [
     13,
@@ -356,8 +356,8 @@
     8
   ],
   "core/tests/test_subs.py": [
-    65,
-    1806
+    66,
+    1808
   ],
   "core/tests/test_symbol.py": [
     11,
@@ -428,8 +428,8 @@
     2917
   ],
   "functions/combinatorial/tests/test_comb_numbers.py": [
-    35,
-    8116
+    36,
+    8117
   ],
   "functions/elementary/tests/test_complexes.py": [
     29,
@@ -620,8 +620,8 @@
     330
   ],
   "integrals/tests/test_risch.py": [
-    35,
-    1909
+    36,
+    1911
   ],
   "integrals/tests/test_singularityfunctions.py": [
     1,
@@ -1908,8 +1908,8 @@
     551
   ],
   "sets/tests/test_sets.py": [
-    107,
-    2917
+    108,
+    2924
   ],
   "simplify/tests/test_combsimp.py": [
     3,
@@ -1968,8 +1968,8 @@
     596
   ],
   "simplify/tests/test_trigsimp.py": [
-    26,
-    1292
+    27,
+    1294
   ],
   "solvers/diophantine/tests/test_diophantine.py": [
     49,
@@ -2072,8 +2072,8 @@
     2993
   ],
   "stats/tests/test_joint_rv.py": [
-    11,
-    495
+    12,
+    496
   ],
   "stats/tests/test_matrix_distributions.py": [
     5,
@@ -2124,8 +2124,8 @@
     67
   ],
   "strategies/tests/test_tools.py": [
-    2,
-    27
+    3,
+    29
   ],
   "strategies/tests/test_traverse.py": [
     5,

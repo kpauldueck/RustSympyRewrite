@@ -1625,6 +1625,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         },
         "divmod" => match args.pos.as_slice() {
             [a, b] if let Some(v) = super::domainmatrix::divmod(a, b) => v,
+            // (each `__divmod__` gives NotImplemented)
+            [Obj::Expr(_), Obj::Inst(o)] | [Obj::Inst(o), Obj::Expr(_)]
+                if o.is("builtins.object") =>
+            {
+                type_error("unsupported operand type(s) for divmod()")
+            }
             [Obj::Expr(a), b] => divmod(a, &sympify_strict(b)),
             [a, Obj::Expr(b)] => divmod(&sympify_strict(a), b),
             [a, b] => match super::objects::divmod(a, b) {
