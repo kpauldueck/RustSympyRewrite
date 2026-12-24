@@ -79,8 +79,10 @@ pub(crate) fn call_dynamicsymbols(args: &mut Args) -> Obj {
 /// `_check_frame(other)`.
 pub(crate) fn check_frame(o: &Obj) {
     if !isinstance(o, FRAME) {
-        // VectorTypeError
-        type_error("Expected an instance of ReferenceFrame");
+        raise(
+            ErrorKind::VectorTypeError,
+            "Expected an instance of ReferenceFrame",
+        );
     }
 }
 

@@ -2,6 +2,7 @@
 
 pub(crate) mod dyadic;
 pub(crate) mod functions;
+pub(crate) mod printing;
 mod text;
 pub(crate) mod vector;
 
@@ -29,6 +30,7 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         let (module, name) = path.rsplit_once('.')?;
         match module {
             "sympy.physics.vector.functions" => functions::function(name, args),
+            "sympy.physics.vector.printing" => printing::function(name, args),
             _ => None,
         }
     },
@@ -39,6 +41,7 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         (dyadic::DYADIC, "_latex") => Some(dyadic::latex(obj, print)),
         _ => None,
     },
+    pretty: |owner, obj, printer| (owner == vector::VECTOR).then(|| vector::pretty(obj, printer)),
     ..ObjectArea::NONE
 };
 
