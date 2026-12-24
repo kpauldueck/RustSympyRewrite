@@ -670,6 +670,14 @@ impl Parser<'_> {
                                 o => Val::Obj(o),
                             };
                         }
+                        // `mpmath.matrix(rows)`
+                        "mpmatrix_" => {
+                            self.expect(b'(');
+                            let rows = self.value();
+                            let rows = self.object(rows);
+                            self.expect(b')');
+                            return Val::Obj(Obj::Inst(Inst::new(objects::MPMATRIX, rows, vec![])));
+                        }
                         "Array_" => {
                             self.expect(b'(');
                             let typecode = Obj::str(&self.string());

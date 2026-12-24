@@ -169,7 +169,7 @@
   ],
   "combinatorics/tests/test_permutations.py": [
     13,
-    658
+    833
   ],
   "combinatorics/tests/test_polyhedron.py": [
     2,
@@ -212,8 +212,8 @@
     587
   ],
   "concrete/tests/test_guess.py": [
-    5,
-    141
+    6,
+    142
   ],
   "concrete/tests/test_products.py": [
     22,
@@ -228,8 +228,8 @@
     8405
   ],
   "core/tests/test_arit.py": [
-    97,
-    4982
+    98,
+    4984
   ],
   "core/tests/test_assumptions.py": [
     73,
@@ -252,8 +252,8 @@
     2
   ],
   "core/tests/test_containers.py": [
-    13,
-    225
+    14,
+    229
   ],
   "core/tests/test_count_ops.py": [
     4,
@@ -364,8 +364,8 @@
     13181
   ],
   "core/tests/test_sympify.py": [
-    37,
-    558
+    38,
+    560
   ],
   "core/tests/test_traversal.py": [
     3,
@@ -800,8 +800,8 @@
     79
   ],
   "matrices/tests/test_commonmatrix.py": [
-    75,
-    1097
+    76,
+    1100
   ],
   "matrices/tests/test_decompositions.py": [
     12,
@@ -836,8 +836,8 @@
     4218
   ],
   "matrices/tests/test_matrixbase.py": [
-    205,
-    4272
+    206,
+    4275
   ],
   "matrices/tests/test_normalforms.py": [
     2,
@@ -1628,8 +1628,8 @@
     164
   ],
   "polys/tests/test_polyoptions.py": [
-    45,
-    230
+    46,
+    235
   ],
   "polys/tests/test_polyroots.py": [
     30,
@@ -1924,8 +1924,8 @@
     251
   ],
   "simplify/tests/test_epathtools.py": [
-    2,
-    89
+    3,
+    93
   ],
   "simplify/tests/test_fu.py": [
     30,
@@ -2264,8 +2264,8 @@
     15017
   ],
   "utilities/tests/test_iterables.py": [
-    40,
-    1034
+    41,
+    1037
   ],
   "utilities/tests/test_lambdify.py": [
     4,

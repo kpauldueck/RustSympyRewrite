@@ -5,10 +5,10 @@ use crate::error::{ErrorKind, not_ported, raise};
 
 use super::super::dispatch;
 use super::super::eval::{self, Args, py_eq};
-use super::super::routes::given;
 use super::super::instance::Instance;
 use super::super::objects;
 use super::super::pyobj::Obj;
+use super::super::routes::given;
 use super::{int, required};
 
 const MINIMAL: &str = "sympy.matrices.common._MinimalMatrix";
@@ -16,7 +16,25 @@ const FAILED: &str = "sympy.testing.pytest.Failed";
 const OBJECT: &str = "builtins.object";
 const TUPLE: &str = "sympy.core.containers.Tuple";
 
-pub(super) const CLASSES: &[&str] = &[MINIMAL, FAILED, OBJECT];
+const WRAPPER: &str = "sympy.matrices.common._MatrixWrapper";
+
+pub(super) const CLASSES: &[&str] = &[MINIMAL, FAILED, OBJECT, WRAPPER];
+
+fn wrapper(o: &Obj) -> Option<&Instance> {
+    match o {
+        Obj::Inst(i) if i.path() == WRAPPER => Some(i),
+        _ => None,
+    }
+}
+
+/// The rows of the mpmath matrix that a `_MatrixWrapper` holds, sympified.
+fn wrapped_rows(w: &Instance) -> Vec<Vec<Obj>> {
+    let Obj::Inst(m) = w.get("mat") else {
+        not_ported("a _MatrixWrapper of another matrix")
+    };
+    let row = |r: &Obj| dispatch::iterate(r).iter().map(eval::sympify).collect();
+    dispatch::iterate(&m.base()).iter().map(row).collect()
+}
 
 fn minimal(o: &Obj) -> Option<&Instance> {
     match o {
@@ -46,7 +64,11 @@ fn new_minimal(mut args: Args) -> Obj {
             }
             let rows = int(flat.len() as i64);
             let cols = int(dispatch::iterate(first).len() as i64);
-            (rows, cols, flat.iter().flat_map(dispatch::iterate).collect())
+            (
+                rows,
+                cols,
+                flat.iter().flat_map(dispatch::iterate).collect(),
+            )
         }
         _ => (rows, cols, flat),
     };
@@ -64,6 +86,21 @@ fn new_minimal(mut args: Args) -> Obj {
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     match target {
         MINIMAL => Ok(new_minimal(args)),
+        "sympy.matrices.common._matrixify" => match args.pos.as_slice() {
+            [mat @ Obj::Inst(m)] if m.path() == objects::MPMATRIX => {
+                let rows = dispatch::iterate(&m.base());
+                let cols = rows.first().map_or(0, |r| dispatch::iterate(r).len());
+                let (rows, cols) = (int(rows.len() as i64), int(cols as i64));
+                let state = vec![
+                    ("mat", mat.clone()),
+                    ("shape", Obj::tuple(vec![rows.clone(), cols.clone()])),
+                    ("rows", rows),
+                    ("cols", cols),
+                ];
+                Ok(Obj::Inst(Instance::new(WRAPPER, Obj::None, state)))
+            }
+            _ => Err(args),
+        },
         TUPLE if args.kw.is_empty() && args.pos.iter().any(is_other_basic) => {
             let items = args.pos.iter().map(|o| match is_other_basic(o) {
                 true => o.clone(),
@@ -115,6 +152,27 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
+    if let Some(w) = wrapper(o) {
+        let rows = wrapped_rows(w);
+        let (n, cols) = (rows.len() as i64, rows.first().map_or(0, Vec::len) as i64);
+        let place = |o: &Obj| match o {
+            Obj::Int(i) => i.as_i64().unwrap_or(-1),
+            _ => -1,
+        };
+        let (i, j) = match key {
+            Obj::Tuple(t) if t.len() == 2 => (place(&t[0]), place(&t[1])),
+            Obj::Int(k) => match k.as_i64() {
+                // (`key // self.rows, key % self.cols`)
+                Some(k) if k >= 0 && n > 0 && cols > 0 => (k / n, k % cols),
+                _ => (-1, -1),
+            },
+            _ => (-1, -1),
+        };
+        if !(0..n).contains(&i) || !(0..cols).contains(&j) {
+            not_ported("a _MatrixWrapper at this index");
+        }
+        return Some(rows[i as usize][j as usize].clone());
+    }
     let m = minimal(o)?;
     let key = match key {
         Obj::Tuple(t) => match &t[..] {
@@ -132,12 +190,19 @@ pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn iterate(o: &Obj) -> Option<Vec<Obj>> {
+    if let Some(w) = wrapper(o) {
+        return Some(wrapped_rows(w).concat());
+    }
     minimal(o).map(|m| dispatch::iterate(&m.get("mat")))
 }
 
 pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     if let (Some(x), Some(y)) = (minimal(a), minimal(b)) {
-        return Some(["rows", "cols", "mat"].iter().all(|n| py_eq(&x.get(n), &y.get(n))));
+        return Some(
+            ["rows", "cols", "mat"]
+                .iter()
+                .all(|n| py_eq(&x.get(n), &y.get(n))),
+        );
     }
     None
 }

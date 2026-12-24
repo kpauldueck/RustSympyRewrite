@@ -44,7 +44,11 @@ pub(crate) const AREA: Area = Area {
     unary: |op, a| mpnum::unary(Some(op), a),
     eq,
     iterate: odd::iterate,
-    subscript: |o, i| sieve::subscript(o, i).or_else(|| rules::subscript(o, i)).or_else(|| odd::subscript(o, i)),
+    subscript: |o, i| {
+        sieve::subscript(o, i)
+            .or_else(|| rules::subscript(o, i))
+            .or_else(|| odd::subscript(o, i))
+    },
     contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
     ..Area::NONE
 };

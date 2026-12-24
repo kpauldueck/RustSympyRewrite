@@ -460,6 +460,7 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Random_(")
+        || text.starts_with("Method_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
         || text.starts_with("Tuple(")
@@ -663,6 +664,11 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             out.push_str(&crate::testing::encode(e));
         }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
+        Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
+            out.push_str("mpmatrix_(");
+            write(out, &i.base());
+            out.push(')');
+        }
         Obj::Inst(i) if i.is(super::objects::ARRAY) => {
             out.push_str("Array_(");
             write(out, &i.get("typecode"));

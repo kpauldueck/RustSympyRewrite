@@ -274,6 +274,7 @@ fn decode_value(j: &Json) -> Obj {
                         "PyFunction_(",
                         "Closure_(",
                         "Method_(",
+                        "mpmatrix_(",
                         "Pattern_(",
                         "Keys_(",
                         "Values_(",
@@ -717,6 +718,12 @@ fn same(got: &Json, want: &Json) -> bool {
     {
         let view = || encode(&testing::parse_object(y[1].as_str().expect("a text")));
         return catch(view).is_ok_and(|y| same(got, &y));
+    }
+    // (an object of a class that a test defines, which is an Expr in SymPy)
+    if let (Some(x), Some(Json::String(y))) = (got.get("obj"), want.get("expr"))
+        && x[0].as_str().is_some_and(|c| c.starts_with("test."))
+    {
+        return x[1].as_str().is_some_and(|x| same_text(x, y));
     }
     if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj"))
         && !x[1].is_string()

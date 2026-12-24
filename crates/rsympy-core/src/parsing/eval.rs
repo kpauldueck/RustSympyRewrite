@@ -2576,10 +2576,15 @@ fn new_node(cls: C, args: Args) -> Expr {
             let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
             if evaluate && args.pos.iter().any(|o| matches!(o, Obj::List(_))) {
                 match cls {
-                    C::FiniteSet => raise(
-                        ErrorKind::AttributeError,
-                        "'list' object has no attribute 'is_Symbol'",
-                    ),
+                    C::FiniteSet => {
+                        // (sorting them comes first, and refuses a nan)
+                        let sorted = args.pos.iter().filter(|o| !matches!(o, Obj::List(_)));
+                        crate::sets::finite_set_with(sorted.map(sympify_expr).collect(), true);
+                        raise(
+                            ErrorKind::AttributeError,
+                            "'list' object has no attribute 'is_Symbol'",
+                        )
+                    }
                     C::Union => raise(
                         ErrorKind::AttributeError,
                         "'list' object has no attribute 'func'",
