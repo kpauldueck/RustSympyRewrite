@@ -19,10 +19,10 @@ from exprenc import vector, write
 
 # how many vectors each function gets
 COUNTS = {
-    "simplify": 420, "trigsimp": 130, "limit": 280, "series": 200,
-    "collect": 70, "cancel": 40, "factor": 40, "together": 30, "apart": 40,
+    "simplify": 380, "trigsimp": 120, "limit": 300, "series": 190,
+    "collect": 80, "cancel": 50, "factor": 50, "together": 35, "apart": 50,
     "radsimp": 60, "powsimp": 50, "logcombine": 20, "expand_log": 20,
-    "periodicity": 50, "fourier_series": 25, "fps": 35,
+    "periodicity": 50, "fourier_series": 15, "fps": 30,
 }
 
 
@@ -187,13 +187,13 @@ class Student:
                  self.quadratic]
         e = self.rng.choice(kinds)()
         if self.rng.random() < 0.15:
-            e = f"{e} {self.pick('+', '-', '*')} {self.rng.choice(kinds)()}"
+            e = f"({e}) {self.pick('+', '-', '*')} ({self.rng.choice(kinds)()})"
         return e
 
     def trigsimp(self):
         e = self.trig()
         if self.rng.random() < 0.3:
-            e = f"{self.pick('', '2*', 'y*')}({e}) {self.pick('+', '-', '*')} {self.trig()}"
+            e = f"{self.pick('', '2*', 'y*')}({e}) {self.pick('+', '-', '*')} ({self.trig()})"
         return e
 
     def limit(self):
@@ -331,8 +331,8 @@ class Student:
         v, m, n = self.v, self.n(1, 4), self.n(2, 5)
         e = self.pick(
             f"sin({v})**{n}", f"cos({v})**2 + {m}*sin({v})", f"sin({m}*{v})*cos({v})",
-            f"{m} + {n}*cos({v}) - sin({n}*{v})", f"cos({m}*{v})**2", str(n),
-            f"(sin({v}) + {m})**2", v, f"{v}**2", f"Abs({v})")
+            f"{m} + {n}*cos({v}) - sin({n}*{v})", f"cos({m}*{v})**2",
+            v, f"{v}**2", f"Abs({v})")
         return f"{e}, ({v}, -pi, pi)"
 
     def fps(self):

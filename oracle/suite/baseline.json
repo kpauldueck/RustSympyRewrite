@@ -124,8 +124,8 @@
     181
   ],
   "combinatorics/tests/test_free_groups.py": [
-    17,
-    319
+    18,
+    323
   ],
   "combinatorics/tests/test_galois.py": [
     2,
@@ -220,8 +220,8 @@
     574
   ],
   "concrete/tests/test_sums_products.py": [
-    27,
-    3828
+    29,
+    3833
   ],
   "core/tests/test_args.py": [
     287,
@@ -269,7 +269,7 @@
   ],
   "core/tests/test_evalf.py": [
     39,
-    2128
+    2129
   ],
   "core/tests/test_expand.py": [
     16,

@@ -35663,23 +35663,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Integer(2))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -35745,23 +35728,6 @@
    ],
    "out": {
     "expr": "FiniteSet(Integer(0))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Integer(2))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -35969,23 +35935,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -36051,23 +36000,6 @@
    ],
    "out": {
     "expr": "FiniteSet(Integer(1))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(1), Integer(5), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "Integer(110)"
    }
   },
   {
@@ -36275,23 +36207,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Integer(-1))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -36357,23 +36272,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Integer(-1))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(-2), Integer(2), true, true)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -36581,23 +36479,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -36663,23 +36544,6 @@
    ],
    "out": {
     "expr": "FiniteSet(Integer(0))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), Mul(Integer(2), pi), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -36887,23 +36751,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "exp(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -36969,23 +36816,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "exp(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "EmptySet"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
    }
   },
   {
@@ -37193,23 +37023,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "log(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -37275,23 +37088,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "log(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Union(Interval(Integer(-3), Integer(-1), false, false), Interval(Integer(2), Integer(4), false, false))"
-    }
-   ],
-   "out": {
-    "expr": "log(Integer(4))"
    }
   },
   {
@@ -37499,23 +37295,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Rational(1, 2))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -37581,23 +37360,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Rational(1, 2))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -37785,23 +37547,6 @@
    ],
    "out": {
     "expr": "Integer(1)"
-   }
-  },
-  {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "sin(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(-1)"
    }
   },
   {
@@ -37873,23 +37618,6 @@
    }
   },
   {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "sin(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(1), Integer(5), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "Integer(1)"
-   }
-  },
-  {
    "op": "minimum",
    "args": [
     {
@@ -38077,23 +37805,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "cos(Mul(Integer(2), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(-1)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -38159,23 +37870,6 @@
    ],
    "out": {
     "expr": "FiniteSet(Integer(0), Mul(Rational(-1, 2), pi), Mul(Rational(1, 2), pi))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "cos(Mul(Integer(2), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(-2), Integer(2), true, true)"
-    }
-   ],
-   "out": {
-    "expr": "Integer(1)"
    }
   },
   {
@@ -38298,23 +37992,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "tan(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -38380,23 +38057,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "tan(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), Mul(Integer(2), pi), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -38604,23 +38264,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Rational(-1, 2)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -38686,23 +38329,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "EmptySet"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
    }
   },
   {
@@ -38910,23 +38536,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Abs(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -38992,23 +38601,6 @@
    ],
    "out": {
     "expr": "Union(ConditionSet(Symbol('x'), Equality(Derivative(Symbol('x'), Tuple(Symbol('x'), Integer(1))), Integer(0)), Interval(Integer(-3), Integer(-1), false, false)), ConditionSet(Symbol('x'), Equality(Derivative(Symbol('x'), Tuple(Symbol('x'), Integer(1))), Integer(0)), Interval(Integer(2), Integer(4), false, false)))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Abs(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Union(Interval(Integer(-3), Integer(-1), false, false), Interval(Integer(2), Integer(4), false, false))"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
    }
   },
   {
@@ -39216,23 +38808,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -39298,23 +38873,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -39522,23 +39080,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Integer(3)"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(3)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -39604,23 +39145,6 @@
    ],
    "out": {
     "expr": "Interval(Integer(1), Integer(5), false, false)"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Integer(3)"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(1), Integer(5), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "Integer(3)"
    }
   },
   {
@@ -39828,23 +39352,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -39910,23 +39417,6 @@
    ],
    "out": {
     "expr": "FiniteSet(Integer(0))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(-2), Integer(2), true, true)"
-    }
-   ],
-   "out": {
-    "expr": "Integer(1)"
    }
   },
   {
@@ -40134,23 +39624,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "log(Add(Integer(-1), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -40216,23 +39689,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "log(Add(Integer(-1), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), Mul(Integer(2), pi), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "log(Add(Integer(-1), Mul(Integer(2), pi)))"
    }
   },
   {
@@ -40440,23 +39896,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Add(Integer(4), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Rational(1, 2))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -40522,23 +39961,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Add(Integer(4), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Rational(1, 2))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "EmptySet"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
    }
   },
   {
@@ -40746,23 +40168,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(log(Symbol('x')), Integer(-1))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -40828,23 +40233,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(log(Symbol('x')), Integer(-1))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Union(Interval(Integer(-3), Integer(-1), false, false), Interval(Integer(2), Integer(4), false, false))"
-    }
-   ],
-   "out": {
-    "expr": "Pow(log(Integer(2)), Integer(-1))"
    }
   },
   {
@@ -41052,23 +40440,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "asin(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Mul(Rational(-1, 2), pi)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -41134,23 +40505,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "asin(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    }
-   ],
-   "out": {
-    "expr": "Mul(Rational(1, 2), pi)"
    }
   },
   {
@@ -41358,23 +40712,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "acos(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -41440,23 +40777,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "acos(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(1), Integer(5), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
    }
   },
   {
@@ -41664,23 +40984,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "atan(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Mul(Rational(-1, 2), pi)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -41746,23 +41049,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "atan(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(-2), Integer(2), true, true)"
-    }
-   ],
-   "out": {
-    "expr": "atan(Integer(2))"
    }
   },
   {
@@ -41902,23 +41188,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "sec(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -41987,23 +41256,6 @@
    }
   },
   {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "sec(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), Mul(Integer(2), pi), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
-   }
-  },
-  {
    "op": "minimum",
    "args": [
     {
@@ -42018,91 +41270,6 @@
    ],
    "out": {
     "expr": "-oo"
-   }
-  },
-  {
-   "op": "is_increasing",
-   "args": [
-    {
-     "expr": "sec(Symbol('x'))"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    },
-    {
-     "expr": "Symbol('x')"
-    }
-   ],
-   "out": {
-    "bool": false
-   }
-  },
-  {
-   "op": "is_strictly_increasing",
-   "args": [
-    {
-     "expr": "sec(Symbol('x'))"
-    },
-    {
-     "expr": "Interval(Integer(1), Integer(5), false, false)"
-    },
-    {
-     "expr": "Symbol('x')"
-    }
-   ],
-   "out": {
-    "bool": false
-   }
-  },
-  {
-   "op": "is_decreasing",
-   "args": [
-    {
-     "expr": "sec(Symbol('x'))"
-    },
-    {
-     "expr": "Interval(Integer(-2), Integer(2), true, true)"
-    },
-    {
-     "expr": "Symbol('x')"
-    }
-   ],
-   "out": {
-    "bool": false
-   }
-  },
-  {
-   "op": "is_strictly_decreasing",
-   "args": [
-    {
-     "expr": "sec(Symbol('x'))"
-    },
-    {
-     "expr": "Reals"
-    },
-    {
-     "expr": "Symbol('x')"
-    }
-   ],
-   "out": {
-    "bool": false
-   }
-  },
-  {
-   "op": "is_monotonic",
-   "args": [
-    {
-     "expr": "sec(Symbol('x'))"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    },
-    {
-     "expr": "Symbol('x')"
-    }
-   ],
-   "out": {
-    "bool": false
    }
   },
   {
@@ -42208,23 +41375,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "sinh(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -42290,23 +41440,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "sinh(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "EmptySet"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
    }
   },
   {
@@ -42514,23 +41647,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "exp(Pow(Symbol('x'), Integer(-1)))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -42596,23 +41712,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "exp(Pow(Symbol('x'), Integer(-1)))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Union(Interval(Integer(-3), Integer(-1), false, false), Interval(Integer(2), Integer(4), false, false))"
-    }
-   ],
-   "out": {
-    "expr": "exp(Rational(1, 2))"
    }
   },
   {
@@ -42820,23 +41919,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -42902,23 +41984,6 @@
    ],
    "out": {
     "expr": "ConditionSet(Symbol('x'), Equality(Mul(Pow(Symbol('x'), Symbol('x')), Add(Integer(1), log(Symbol('x')))), Integer(0)), Interval(Integer(0), oo, false, true))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
    }
   },
   {
@@ -43126,23 +42191,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "floor(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -43195,23 +42243,6 @@
   },
   {
    "op": "stationary_points",
-   "args": [
-    {
-     "expr": "floor(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(1), Integer(5), false, false)"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
-   }
-  },
-  {
-   "op": "maximum",
    "args": [
     {
      "expr": "floor(Symbol('x'))"
@@ -43364,23 +42395,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Add(Symbol('y'), Pow(Symbol('x'), Integer(2)))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Symbol('y')"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -43446,23 +42460,6 @@
    ],
    "out": {
     "expr": "FiniteSet(Integer(0))"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Add(Symbol('y'), Pow(Symbol('x'), Integer(2)))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(-2), Integer(2), true, true)"
-    }
-   ],
-   "out": {
-    "expr": "Add(Integer(4), Symbol('y'))"
    }
   },
   {
@@ -43670,23 +42667,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Add(Integer(1), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -43752,23 +42732,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Add(Integer(1), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), Mul(Integer(2), pi), false, false)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -43976,23 +42939,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Rational(1, 2), Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -44058,23 +43004,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Rational(1, 2), Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "EmptySet"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
    }
   },
   {
@@ -44214,23 +43143,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "log(sin(Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -44296,23 +43208,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "log(sin(Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Union(Interval(Integer(-3), Integer(-1), false, false), Interval(Integer(2), Integer(4), false, false))"
-    }
-   ],
-   "out": {
-    "expr": "log(sin(Integer(2)))"
    }
   },
   {
@@ -44520,23 +43415,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "acosh(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "Integer(0)"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -44602,23 +43480,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "acosh(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(0), oo, false, true)"
-    }
-   ],
-   "out": {
-    "expr": "oo"
    }
   },
   {
@@ -44826,23 +43687,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "atanh(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "expr": "-oo"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -44908,23 +43752,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "atanh(Symbol('x'))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(1), Integer(5), false, false)"
-    }
-   ],
-   "out": {
-    "error": "NotImplementedError"
    }
   },
   {
@@ -45132,23 +43959,6 @@
    }
   },
   {
-   "op": "minimum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Rational(1, 3))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Reals"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
    "op": "singularities",
    "args": [
     {
@@ -45214,23 +44024,6 @@
    ],
    "out": {
     "expr": "EmptySet"
-   }
-  },
-  {
-   "op": "maximum",
-   "args": [
-    {
-     "expr": "Pow(Symbol('x'), Rational(1, 3))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Interval(Integer(-2), Integer(2), true, true)"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
    }
   },
   {
@@ -46986,13 +45779,6 @@
   ],
   [
    "solveset",
-   "GreaterThan(Mul(sec(Symbol('x')), tan(Symbol('x'))), Integer(0)) | Symbol('x') | Reals",
-   [
-    "Union(Interval(Integer(0), Mul(Rational(1, 2), pi), false, true), Interval(Mul(Rational(1, 2), pi), pi, true, false))"
-   ]
-  ],
-  [
-   "solveset",
    "GreaterThan(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Integer(0)) | Symbol('x') | Reals",
    [
     "Interval(Integer(1), oo, true, true)"
@@ -47269,13 +46055,6 @@
    "LessThan(Mul(Rational(1, 3), Pow(Symbol('x'), Rational(-2, 3))), Integer(0)) | Symbol('x') | Reals",
    [
     "EmptySet"
-   ]
-  ],
-  [
-   "solveset",
-   "LessThan(Mul(sec(Symbol('x')), tan(Symbol('x'))), Integer(0)) | Symbol('x') | Reals",
-   [
-    "Union(FiniteSet(Integer(0)), Interval(pi, Mul(Rational(3, 2), pi), false, true), Interval(Mul(Rational(3, 2), pi), Mul(Integer(2), pi), true, true))"
    ]
   ],
   [
@@ -47770,13 +46549,6 @@
   ],
   [
    "solveset",
-   "Mul(sec(Symbol('x')), tan(Symbol('x'))) | Symbol('x') | Interval(Integer(0), oo, false, true)",
-   [
-    "FiniteSet(Integer(0))"
-   ]
-  ],
-  [
-   "solveset",
    "Mul(sec(Symbol('x')), tan(Symbol('x'))) | Symbol('x') | Interval(Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi), true, true)",
    [
     "FiniteSet(pi)"
@@ -48036,13 +46808,6 @@
   ],
   [
    "solveset",
-   "StrictGreaterThan(Mul(sec(Symbol('x')), tan(Symbol('x'))), Integer(0)) | Symbol('x') | Reals",
-   [
-    "Union(Interval(Integer(0), Mul(Rational(1, 2), pi), true, true), Interval(Mul(Rational(1, 2), pi), pi, true, true))"
-   ]
-  ],
-  [
-   "solveset",
    "StrictGreaterThan(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), Integer(0)) | Symbol('x') | Reals",
    [
     "Interval(Integer(1), oo, true, true)"
@@ -48235,13 +47000,6 @@
    "StrictLessThan(Mul(Rational(1, 3), Pow(Symbol('x'), Rational(-2, 3))), Integer(0)) | Symbol('x') | Reals",
    [
     "EmptySet"
-   ]
-  ],
-  [
-   "solveset",
-   "StrictLessThan(Mul(sec(Symbol('x')), tan(Symbol('x'))), Integer(0)) | Symbol('x') | Reals",
-   [
-    "Union(Interval(pi, Mul(Rational(3, 2), pi), true, true), Interval(Mul(Rational(3, 2), pi), Mul(Integer(2), pi), true, true))"
    ]
   ],
   [

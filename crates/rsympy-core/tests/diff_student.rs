@@ -5,11 +5,16 @@
 mod common;
 
 use common::{Value, run_partial};
-use rsympy_core::sympify::sympify_str;
+use rsympy_core::parsing::Obj;
+use rsympy_core::sympify::{SympifyOptions, sympify_str_with};
 
 #[test]
 fn student_matches_sympy() {
     run_partial("student", 0, |v| {
-        Value::Expr(sympify_str(v.str(0), true))
+        match sympify_str_with(v.str(0), SympifyOptions::default()) {
+            Obj::Expr(e) => Value::Expr(e),
+            Obj::None => Value::None,
+            other => panic!("{} gave {other:?}", v.str(0)),
+        }
     });
 }

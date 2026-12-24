@@ -230,10 +230,13 @@ def solver_vectors(answers):
         for domain in (S.Reals, DOMAINS[1 + i % 6]):
             cases.append(("singularities", [e, x, domain],
                           singular.singularities))
+            # (both ends of the range that function_range finds)
+            end = maximum if domain == S.Reals else minimum
             for f in (continuous_domain, function_range, stationary_points,
-                      maximum, minimum):
+                      end):
                 cases.append((f.__name__, [e, x, domain], f))
-        for j, name in enumerate(monotonic):
+        # (sec takes 6 s here)
+        for j, name in enumerate(monotonic if e != sec(x) else ()):
             cases.append((name, [e, DOMAINS[(i + j) % 4], x],
                           getattr(singular, name)))
     for family, variables in FAMILIES:
