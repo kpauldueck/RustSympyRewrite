@@ -372,10 +372,11 @@ CLASSES = [
 ]
 
 
-def bare_name(cls):
+def bare_name(cls, area):
     """Whether the test encodings (oracle/suite/codec.py) write the class
-    without its module: `from sympy import *` gives it, or it is a singleton."""
-    return (exprenc._NS.get(cls.__name__) is cls or isinstance(cls, Singleton)
+    without its module: `from sympy import *` gives it, or it is a singleton
+    of the core."""
+    return (exprenc._NS.get(cls.__name__) is cls or isinstance(cls, Singleton) and not area
             or cls in (sp.core.function.AppliedUndef, sp.core.symbol.Str))
 
 
@@ -670,7 +671,7 @@ def lines():
         own = own_names(cls) if area else []
         out.append(f"        area: {str(area).lower()},")
         out.append(f"        own: &[{', '.join(map(json.dumps, own))}],")
-        out.append(f"        in_namespace: {str(bare_name(cls)).lower()},")
+        out.append(f"        in_namespace: {str(bare_name(cls, area)).lower()},")
         out.append(f"        class_key: ({ck[0]}, {ck[1]}),")
         out.append(f"        tags: {tags:#x},")
         out.append(f"        flags: {flags:#x},")

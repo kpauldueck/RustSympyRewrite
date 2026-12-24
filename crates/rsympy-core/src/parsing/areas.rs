@@ -11,12 +11,21 @@
 use super::ast::Kind;
 use super::eval::Args;
 use super::pyobj::Obj;
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::functions::{Head, Hints};
+use crate::generated::ClassId;
+use crate::printing::latex::LatexPrinter;
+use crate::printing::repr::ReprPrinter;
+use crate::printing::str::StrPrinter;
 
 /// The hooks of one package. The defaults ([`Area::NONE`]) know nothing.
 pub(crate) struct Area {
     /// `target(*args, **kwargs)`, `target` a class or function by its
     /// `module.qualname`.
     pub call: fn(&str, Args) -> Result<Obj, Args>,
+    /// The head of a class that is a `Function`.
+    pub head: fn(ClassId) -> Option<&'static dyn Head>,
     /// `obj.name(*args, **kwargs)`.
     pub method: fn(&Obj, &str, Args) -> Result<Obj, Args>,
     /// `obj.name`, for what is no method.
@@ -35,11 +44,23 @@ pub(crate) struct Area {
     pub iterate: fn(&Obj) -> Option<Vec<Obj>>,
     /// `obj(*args, **kwargs)` for an object that is no class or function.
     pub call_object: fn(&Obj, Args) -> Result<Obj, Args>,
+    /// `len(obj)`.
+    pub len: fn(&Obj) -> Option<usize>,
+    /// `str(obj)` and `repr(obj)`, for a class with its own `__str__` or
+    /// `__repr__` (the name given).
+    pub text: fn(&Expr, &str) -> Option<String>,
+    /// `obj._sympystr(printer)`, or `printer._print_<Class>(obj)`.
+    pub sympystr: fn(&StrPrinter, &Expr) -> Option<String>,
+    /// `obj._sympyrepr(printer)`, or `printer._print_<Class>(obj)`.
+    pub sympyrepr: fn(&ReprPrinter, &Expr) -> Option<String>,
+    /// `obj._latex(printer, exp=exp)`, or `printer._print_<Class>(obj)`.
+    pub latex: fn(&LatexPrinter, &Expr, Option<&str>) -> Option<String>,
 }
 
 impl Area {
     pub const NONE: Area = Area {
         call: |_, args| Err(args),
+        head: |_| None,
         method: |_, _, args| Err(args),
         attribute: |_, _| None,
         binop: |_, _, _| None,
@@ -49,11 +70,29 @@ impl Area {
         contains: |_, _| None,
         iterate: |_| None,
         call_object: |_, args| Err(args),
+        len: |_| None,
+        text: |_, _| None,
+        sympystr: |_, _| None,
+        sympyrepr: |_, _| None,
+        latex: |_, _, _| None,
     };
 }
 
-static AREAS: [&Area; 4] = [
+static AREAS: &[&Area] = &[
     &crate::geometry::routes::AREA,
+    &crate::physics::biomechanics::AREA,
+    &crate::physics::continuum_mechanics::AREA,
+    &crate::physics::control::AREA,
+    &crate::physics::hep::AREA,
+    &crate::physics::mechanics::AREA,
+    &crate::physics::optics::AREA,
+    &crate::physics::paulialgebra::AREA,
+    &crate::physics::quantum::AREA,
+    &crate::physics::secondquant::AREA,
+    &crate::physics::single::AREA,
+    &crate::physics::units::AREA,
+    &crate::physics::vector::AREA,
+    &crate::physics::wigner::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
     &super::routes_dommat::AREA,
@@ -67,6 +106,29 @@ pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             Err(args) => Ok(args),
         })
         .map_or_else(Ok, Err)
+}
+
+/// `cls(*args)` for the class of an object of an area, if its area makes
+/// them (`obj.func(*args)`).
+pub(crate) fn construct(path: &str, args: Vec<Expr>) -> Option<Expr> {
+    let args = Args {
+        name: path.to_string(),
+        pos: args.into_iter().map(Obj::Expr).collect(),
+        kw: vec![],
+    };
+    match call(path, args) {
+        Ok(Obj::Expr(e)) => Some(e),
+        Ok(o) => not_ported(format!(
+            "{path} that makes a {}",
+            super::eval::type_name(&o)
+        )),
+        Err(_) => None,
+    }
+}
+
+/// The ported head of a `Function` class.
+pub(crate) fn head(cls: ClassId) -> Option<&'static dyn Head> {
+    AREAS.iter().find_map(|a| (a.head)(cls))
 }
 
 pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
@@ -86,7 +148,56 @@ pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 /// raises `NotPortedYet` if `obj` is an object of an area that does.
 fn check(obj: &Obj, name: &str) {
     if let Obj::Expr(e) = obj {
-        e.check_own(name);
+        check_expr(e, name);
+    }
+}
+
+/// `e.name(*args, **hints)` for core code that asks an object of any class:
+/// `None` if the class has no such method, or none but the core's own.
+pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) -> Option<Obj> {
+    if !e.info().area || e.info().own.binary_search(&name).is_err() {
+        return None;
+    }
+    let args = Args {
+        name: name.to_string(),
+        pos: args,
+        kw: hints
+            .0
+            .iter()
+            .map(|(k, v)| (k.clone(), v.to_obj()))
+            .collect(),
+    };
+    match method(&Obj::Expr(e.clone()), name, args) {
+        Ok(v) => Some(v),
+        Err(_) => unreachable!("checked by method"),
+    }
+}
+
+/// [`overridden`] for a method that takes expressions and gives one or
+/// `None`.
+pub(crate) fn overridden_expr(e: &Expr, name: &str, args: &[&Expr]) -> Option<Option<Expr>> {
+    if !e.info().area {
+        return None;
+    }
+    let args = args.iter().map(|&a| Obj::Expr(a.clone())).collect();
+    overridden(e, name, args, &Hints::default()).map(|v| optional(v, name))
+}
+
+/// An expression or `None`.
+pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
+    match v {
+        Obj::Expr(e) => Some(e),
+        Obj::None => None,
+        o => not_ported(format!(
+            "{name} that gives a {}",
+            super::eval::type_name(&o)
+        )),
+    }
+}
+
+fn check_expr(e: &Expr, name: &str) {
+    if e.info().area && e.info().own.binary_search(&name).is_ok() {
+        not_ported(format!("{}.{name}", e.class_name()));
     }
 }
 
@@ -186,6 +297,52 @@ pub(crate) fn iterate(obj: &Obj) -> Option<Vec<Obj>> {
     let v = AREAS.iter().find_map(|r| (r.iterate)(obj));
     if v.is_none() {
         check(obj, "__iter__");
+    }
+    v
+}
+
+pub(crate) fn len(obj: &Obj) -> Option<usize> {
+    let v = AREAS.iter().find_map(|r| (r.len)(obj));
+    if v.is_none() {
+        check(obj, "__len__");
+    }
+    v
+}
+
+/// `name` is `__str__` or `__repr__`; the class's `__repr__` is no answer
+/// for `str()`, since `Printable` has a `__str__`.
+pub(crate) fn text(e: &Expr, name: &str) -> Option<String> {
+    if !e.info().area {
+        return None;
+    }
+    let v = AREAS.iter().find_map(|r| (r.text)(e, name));
+    // (the printers know what GeometryEntity's own methods do)
+    if v.is_none() && !e.info().path.starts_with("sympy.geometry.") {
+        check_expr(e, name);
+    }
+    v
+}
+
+pub(crate) fn sympystr(p: &StrPrinter, e: &Expr) -> Option<String> {
+    let v = AREAS.iter().find_map(|r| (r.sympystr)(p, e));
+    if v.is_none() {
+        check_expr(e, "_sympystr");
+    }
+    v
+}
+
+pub(crate) fn sympyrepr(p: &ReprPrinter, e: &Expr) -> Option<String> {
+    let v = AREAS.iter().find_map(|r| (r.sympyrepr)(p, e));
+    if v.is_none() {
+        check_expr(e, "_sympyrepr");
+    }
+    v
+}
+
+pub(crate) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
+    let v = AREAS.iter().find_map(|r| (r.latex)(p, e, exp));
+    if v.is_none() {
+        check_expr(e, "_latex");
     }
     v
 }

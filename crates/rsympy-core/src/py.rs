@@ -303,6 +303,19 @@ impl FromIterator<rsympy_num::Int> for PyIntSet {
     }
 }
 
+/// A string that lives as long as the program, one for each text: for the
+/// names of attributes.
+pub fn intern(s: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let mut names = NAMES.lock().expect("no panic while it is held");
+    if let Some(n) = names.iter().find(|n| **n == s) {
+        return n;
+    }
+    let n: &'static str = Box::leak(s.to_string().into_boxed_str());
+    names.push(n);
+    n
+}
+
 /// `repr(s)` for a Python `str`.
 pub fn repr_str(s: &str) -> String {
     crate::parsing::pyrepr::str_repr(s)

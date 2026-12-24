@@ -341,7 +341,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// `a == b` for two objects of the same class.
 pub(super) fn eq(a: &Instance, b: &Instance) -> Option<bool> {
     let same = |name| py_eq(&a.get(name), &b.get(name));
-    match a.path().as_str() {
+    match a.path() {
         COMPOUND => Some(same("op") && same("args")),
         VARIABLE => Some(same("arg")),
         _ => None,
