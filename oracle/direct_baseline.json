@@ -10,7 +10,7 @@
  "crypto": 49,
  "diffgeom": 12,
  "discrete": 14,
- "external": 23,
+ "external": 21,
  "functions": 523,
  "geometry": 107,
  "holonomic": 32,
@@ -25,7 +25,7 @@
  "physics": 720,
  "plotting": 33,
  "polys": 1379,
- "printing": 983,
+ "printing": 984,
  "sandbox": 1,
  "series": 464,
  "sets": 208,
@@ -36,6 +36,6 @@
  "tensor": 211,
  "testing": 3,
  "unify": 33,
- "utilities": 467,
+ "utilities": 510,
  "vector": 62
 }
