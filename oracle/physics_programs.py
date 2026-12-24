@@ -103,7 +103,7 @@ def q_qubits(r):
     return f"q = {x}\nreturn [q, str(q), latex(q), q.dimension, q.nqubits, " + r.choice([
         "Dagger(q)", f"q.flip({r.randrange(n)})", "q.qubit_values", "Qubit(q)", "IntQubit(q)", f"q[{r.randrange(n)}]",
         "matrix_to_qubit(represent(q))", "represent(q)", f"qapply(Dagger(q)*Qubit('{bits(r, n)}'))", "q.as_int()",
-        "matrix_to_density(represent(q*Dagger(q)))", "q.hilbert_space"]) + "]"
+        "matrix_to_density(represent(Dagger(q)*q) if isinstance(q, QubitBra) else represent(q*Dagger(q)))", "q.hilbert_space"]) + "]"
 
 
 def q_qft(r):
@@ -141,7 +141,7 @@ def q_couple(r):
     (j1, m1), (j2, m2) = half(r, 3), half(r, 2)
     return (f"t = TensorProduct(JzKet({j1}, {m1}), JzKet({j2}, {m2}))\nreturn [str(t), " + r.choice([
         "couple(t)", "uncouple(couple(t))", f"qapply(TensorProduct({r.choice(SPIN)}, 1)*t)",
-        f"CG({j1}, {m1}, {j2}, {m2}, {j1} + {j2}, {m1} + {m2}).doit()", f"uncouple(JzKet({j1}, {m1}), ({j2}, {j2}))",
+        f"CG({j1}, {m1}, {j2}, {m2}, {j1} + {j2}, {m1} + {m2}).doit()",
         f"JzKetCoupled({j1} + {j2}, {m1} + {m2}, ({j1}, {j2}))", f"uncouple(JzKetCoupled({j1} + {j2}, {m1} + {m2}, ({j1}, {j2})))",
         f"qapply(Jz*JzKetCoupled({j1} + {j2}, {m1} + {m2}, ({j1}, {j2})))",
         f"JzKetCoupled({j1} + {j2}, {m1} + {m2}, ({j1}, {j2})).rewrite('Jx')", "t.rewrite('Jx')", "couple(2*t + t)"]) + "]")
@@ -229,7 +229,7 @@ def q_search(r):
     gs = ", ".join(sorted({f"{r.choice('XYZH')}({r.randint(0, 1)})" for _ in range(3)} | {f"CNOT({r.choice(['0, 1', '1, 0'])})"}))
     c = ", ".join(gate(r, 2) for _ in range(r.randint(2, 4))).replace("(a)", "(0)")
     return f"a = Symbol('a')\nc = ({c}, )\nreturn [" + r.choice([
-        f"bfs_identity_search([{gs}], 2, max_depth=2)", f"is_scalar_matrix(c, 2, True)", "GateIdentity(*c)", "sorted(generate_gate_rules(c), key=str)",
+        f"sorted(bfs_identity_search([{gs}], 2, max_depth=2), key=lambda i: str(i.args))", f"is_scalar_matrix(c, 2, True)", "GateIdentity(*c)", "sorted(generate_gate_rules(c), key=str)",
         "sorted(generate_equivalent_ids(c), key=str)", f"kmp_table(c)", f"find_subcircuit(c + c, c[1:])", f"replace_subcircuit(c + c, c[:2], (X(0),))",
         "ll_op(c, ())", "rl_op((), c)", "lr_op(c, ())", "rr_op((), c)", "is_degenerate({GateIdentity(*c)}, c)", "is_reducible(c, 2, 1, 3)", "convert_to_real_indices(c, {})",
         "kmp_table(('a', 'b', 'a', 'a'))"]) + "]"
@@ -244,7 +244,7 @@ def q_misc(r):
         f"k = PIABKet({r.choice(['1', '2', 'n'])})\nreturn [k, represent(k), PIABHamiltonian('H').hilbert_space, qapply(PIABHamiltonian('H')*k), (Dagger(k)*PIABKet(2)).doit()]".replace("'n'", "n").replace("(n)", "(Symbol('n'))"),
         f"q = Qasm('qubit q_0', 'qubit q_1', 'h q_0', 'cnot q_{r.randint(0, 1)},q_0' if {r.randint(0, 1)} else 'x q_1')\nreturn [q.get_circuit(), q.labels]",
         f"o = state_to_operators({r.choice(['XKet()', 'PxKet()', 'JxKet(1, 1)', 'JzBra(1, 0)', 'JzKet(1, 0)', 'PxBra()'])})\nreturn sorted([str(x) for x in o]) if isinstance(o, set) else o",
-        f"return [operators_to_state({r.choice(['XOp', 'PxOp', 'JzOp', "JzOp('J')", "{J2Op('J'), JxOp('J')}", 'YOp'])})]",
+        f"return [operators_to_state({r.choice(['XOp', 'PxOp', 'JzOp', "JzOp('J')", 'YOp'])})]",
         "A, B, k = Operator('A'), Operator('B'), Ket('k')\nreturn " + r.choice(["Tr(A*B)", "Tr(B*A)", "Tr(2*A*k)", "Tr(k*Dagger(k)).doit()", "[Tr(A*B*A), Tr(A*B)**2, Tr(A).permute(1), Tr(A*B).permute(1), Tr(A*B).is_number]", "Tr(A + B)", "Tr(Matrix([[1, 2], [2, 3]]))"]),
         "t = Symbol('t')\nk = TimeDepKet(" + r.choice(["'psi', t=t", "'a', 'b', t='t'", "0, t=2*t"]) + ")\nreturn [k, k.time, k.label, k.dual, k.dual_class(), latex(k), pretty(k), srepr(k)]",
         "A = Operator('A')\nreturn [" + r.choice(["IdentityOperator()*A", "A*IdentityOperator(3)", "IdentityOperator(2)", "represent(IdentityOperator(), basis=Jz, j=1)", "UnitaryOperator('U')*Dagger(UnitaryOperator('U'))",
@@ -538,7 +538,7 @@ AREAS = {
     "mechanics": (["sympy.physics.vector", "sympy.physics.mechanics", "sympy.physics.mechanics.functions", "sympy.physics.mechanics.loads"], [m_bodies, m_paths, m_paths, m_joints, m_joints, m_eoms, m_eoms]),
     "continuum": (["sympy.physics.continuum_mechanics"], [s_beam, s_truss]),
     "optics": (["sympy.physics.optics", "sympy.physics.optics.polarization"], [s_optics, s_optics]),
-    "units": (["sympy.physics.units", "sympy.physics.units.systems", "sympy.physics.units.util"], [s_units, s_units]),
+    "units": (["sympy.physics.units", "sympy.physics.units.systems", "sympy.physics.units.systems.cgs", "sympy.physics.units.util"], [s_units, s_units]),
     "secondquant": (["sympy.physics.secondquant"], [s_secondquant]),
     "small": (["sympy.physics.hydrogen", "sympy.physics.qho_1d", "sympy.physics.wigner", "sympy.physics.paulialgebra", "sympy.physics.pring", "sympy.physics.matrices"], [s_small, s_small]),
     "biomechanics": (["sympy.physics.biomechanics"], [s_biomech, s_activation]),

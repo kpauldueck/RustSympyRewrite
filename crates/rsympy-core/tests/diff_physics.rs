@@ -17,6 +17,9 @@ fn named(what: &Json) -> Obj {
         let class = what["class"].as_bool().expect("a flag");
         return dispatch::object(path.as_str().expect("a path"), class);
     }
+    if let Some(path) = what.get("global") {
+        return dispatch::object(path.as_str().expect("a path"), false);
+    }
     let text = what.get("expr").or_else(|| Some(&what["obj"][1]));
     match text.and_then(Json::as_str) {
         Some(text) => parse_object(text),
@@ -53,7 +56,9 @@ fn show(o: &Obj, want: &Json) -> Value {
         Obj::List(l) => Value::List(items("list", &l.borrow())),
         Obj::Dict(d) => {
             let pairs = d.borrow();
-            let pairs = pairs.iter().map(|(k, v)| Obj::list(vec![k.clone(), v.clone()]));
+            let pairs = pairs
+                .iter()
+                .map(|(k, v)| Obj::list(vec![k.clone(), v.clone()]));
             Value::List(items("list", &pairs.collect::<Vec<_>>()))
         }
         o => text(o),

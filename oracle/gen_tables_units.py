@@ -22,6 +22,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "suite"))
 
 import codec  # noqa: E402
+import sympy as sp  # noqa: E402
 import sympy.physics.units as u  # noqa: E402
 from sympy.physics.units import prefixes  # noqa: E402
 from sympy.physics.units.dimensions import _QuantityMapper as Mapper  # noqa: E402
@@ -59,6 +60,10 @@ class Text(codec._Text):
         if isinstance(expr, u.Dimension) and expr.symbol is not None:
             text = f"{text[:-1]}, {self._print(expr.symbol)})"
         return text
+
+    def _print_Dict(self, expr):
+        """With its items in the order of the dict it holds."""
+        return f"Dict({', '.join(self._print(sp.Tuple(*i)) for i in expr._dict.items())})"
 
 
 def enc(e):

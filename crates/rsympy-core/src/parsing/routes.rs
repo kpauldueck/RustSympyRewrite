@@ -1482,7 +1482,13 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     StrSettings::default(),
                 )));
             }
-            if name == "repr" || matches!(o, Obj::Set(_)) {
+            if name == "repr"
+                && let Obj::Str(s) = &o
+            {
+                return Ok(Obj::str(&super::pyrepr::str_repr(s)));
+            }
+            let plain = matches!(o, Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_));
+            if name == "repr" && !plain || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
             }

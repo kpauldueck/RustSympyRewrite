@@ -280,6 +280,12 @@ pub(crate) fn special(obj: &Rc<Inst>, name: &str, args: Vec<Obj>) -> Option<Obj>
     if owner.starts_with("builtins.") {
         return None;
     }
+    if name == "__str__"
+        && owner == "sympy.matrices.matrixbase.MatrixBase"
+        && let Some(m) = matrix_of(obj)
+    {
+        return Some(Obj::str(&crate::physics::pyval::V(m).str()));
+    }
     let mut args = arguments(name, args);
     Some(
         owner_area(owner)

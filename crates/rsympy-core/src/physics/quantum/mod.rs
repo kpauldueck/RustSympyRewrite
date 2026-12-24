@@ -680,6 +680,10 @@ fn hook_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             _ => {}
         }
     }
+    // (that of Function is left out of the table)
+    if e.is_cls(C::Wavefunction) && name == "is_commutative" {
+        return Some(Obj::Bool(false));
+    }
     let (owner, m) = lookup(e.cls(), name)?;
     match m {
         Member::Method | Member::Class | Member::Static => Some(Obj::Method(std::rc::Rc::new((
@@ -751,6 +755,15 @@ fn hook_call_object(obj: &Obj, a: Args) -> Result<Obj, Args> {
     }
 }
 
+/// The only `__str__` of the package.
+fn hook_text(e: &Expr, name: &str) -> Option<String> {
+    if !e.is_cls(C::GateIdentity) || name != "__str__" {
+        return None;
+    }
+    // str(self.circuit), the product of the gates
+    Some(crate::mul::mul(e.args().to_vec()).to_string())
+}
+
 fn hook_latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
     if e.is_cls(C::Dagger) {
         return Some(p.adjoint_latex(e, exp));
@@ -774,6 +787,7 @@ pub(crate) static AREA: Area = Area {
     call_object: hook_call_object,
     sympystr: |p, e| printed(e, "_sympystr", Printer::Str(p)),
     sympyrepr: |p, e| printed(e, "_sympyrepr", Printer::Repr(p)),
+    text: hook_text,
     latex: hook_latex,
     pretty: pretty::hook,
     ..Area::NONE

@@ -13,6 +13,7 @@ import ast
 import builtins
 import importlib
 import random
+import signal
 import sys
 import types
 import warnings
@@ -28,6 +29,16 @@ from exprenc import fresh_state, value, write  # noqa: E402
 from physics_programs import AREAS  # noqa: E402
 
 COUNT = 60
+# what takes SymPy longer is left out
+SECONDS = 4
+
+
+class Slow(BaseException):
+    pass
+
+
+def slow(*_):
+    raise Slow
 
 
 def known(modules):
@@ -81,8 +92,9 @@ def show(o):
         return value(o)
     if isinstance(o, (sp.Basic, UndefinedFunction)) and not isinstance(o, sp.MatrixBase):
         text = encoded(o)
-        # (New_: with state that its args do not give)
-        if "expr" in text and "New_(" not in text["expr"]:
+        # (New_: with state that its args do not give; and the Dummies have
+        # other numbers)
+        if "expr" in text and not any(x in text["expr"] for x in ("New_(", "dummy_index")):
             return text
     return {"str": str(o)}
 
@@ -96,14 +108,20 @@ def run(body, known):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             exec(source, names)  # noqa: S102
+            signal.alarm(SECONDS)
             vec["out"] = show(names["f"]())
+    except Slow:
+        return None
     except Exception as exc:  # noqa: BLE001: the exception is the answer
         vec["out"] = {"error": type(exc).__name__}
         vec["params"]["message"] = str(exc)[:200]
+    finally:
+        signal.alarm(0)
     return vec
 
 
 def main():
+    signal.signal(signal.SIGALRM, slow)
     vectors, seen = [], set()
     only = sys.argv[1:]
     for name, (modules, programs) in AREAS.items():
@@ -116,7 +134,11 @@ def main():
                 if body in seen:
                     continue
                 seen.add(body)
-                vectors.append(run(body, names))
+                v = run(body, names)
+                if v is None:
+                    print("slow:", body.replace("\n", "; ")[-150:])
+                else:
+                    vectors.append(v)
     write("physics", vectors, __doc__.split("\n\n")[0].replace("\n", " "))
 
 
