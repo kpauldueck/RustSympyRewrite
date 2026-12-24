@@ -9499,11 +9499,11 @@
    "op": "eval",
    "args": [
     {
-     "str": "apart(Matrix([[1/(x**2 - 1), x], [0, 1/(x**2 + x)]]), x)"
+     "str": "apart(Matrix([[1/(x**2 - 1), x], [0, 1/(x**2 + x)]]), x).tolist()"
     }
    ],
    "out": {
-    "str": "MutableDenseMatrix(2, 2, (Add(Mul(Rational(1, 2), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))), Mul(Rational(-1, 2), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))), Symbol('x'), Integer(0), Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))), ))"
+    "str": "[[Add(Mul(Rational(1, 2), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))), Mul(Rational(-1, 2), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))), Symbol('x'), ], [Integer(0), Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))), ], ]"
    }
   },
   {

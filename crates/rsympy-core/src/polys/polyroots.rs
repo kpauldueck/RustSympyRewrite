@@ -4,7 +4,7 @@
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El};
 
-use super::options::{Keywords, Options};
+use super::options::{Extension, Keywords, Options};
 use super::poly::{Poly, PolyOr, coefficients};
 use super::polytools::{self, cancel};
 use super::quintic::roots_quintic;
@@ -462,8 +462,8 @@ pub fn inv_totient_estimate(m: i64) -> (i64, i64) {
     (m, (m as f64 * (big as f64 / b as f64)).ceil() as i64)
 }
 
-/// `roots_cyclotomic(f)`.
-pub fn roots_cyclotomic(f: &Poly) -> Vec<Expr> {
+/// `roots_cyclotomic(f, factor=factor)`.
+pub fn roots_cyclotomic(f: &Poly, factor: bool) -> Vec<Expr> {
     let (low, high) = inv_totient_estimate(f.degree(0).expect("not zero"));
     let e = f.as_expr();
     let n = (low..=high)
@@ -474,6 +474,16 @@ pub fn roots_cyclotomic(f: &Poly) -> Vec<Expr> {
                 "failed to find index of a cyclotomic polynomial",
             )
         });
+    if factor {
+        let opt = Options {
+            extension: Some(Extension::Of(vec![root(&s::negative_one(), n)])),
+            ..Options::with_gens(&f.gens)
+        };
+        let (_, factors) = Poly::from_poly(f, &opt).factor_list();
+        let factors = ordered(factors.iter().map(|(h, _)| h.expr()).collect());
+        let last = |h: &Expr| -Poly::of(h).expect("a Poly").tc();
+        return factors.iter().map(last).collect();
+    }
     let h = n / 2;
     let gcd = |i: i64| Int::from(i).gcd(&Int::from(n)).is_one();
     let mut ks: Vec<i64> = (1..=n).filter(|i| gcd(*i)).collect();
@@ -642,7 +652,7 @@ impl Finder<'_> {
         let more: Vec<Expr> = match f.degree(0).expect("not zero") {
             1 => linear(&f),
             2 => roots_quadratic(&f).iter().map(cancel).collect(),
-            _ if f.rep.is_cyclotomic() => roots_cyclotomic(&f),
+            _ if f.rep.is_cyclotomic() => roots_cyclotomic(&f, false),
             3 if o.cubics => roots_cubic(&f, o.trig),
             4 if o.quartics => roots_quartic(&f),
             5 if o.quintics => roots_quintic(&f),

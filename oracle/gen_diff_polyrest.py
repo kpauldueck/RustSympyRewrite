@@ -135,7 +135,7 @@ def roots():
 def fractions():
     for f in ("1/(x**2 + 1)", "1/(x**3 - x)", "x/(x**2 - 2)**2", "(x + 1)/(x**4 - 1)", "1/(x**3 - 2)", "1/(x**2 + a*x + b)", "x**5/(x**2 - x - 1)"):
         yield f"apart({f}, x, full=True).doit()"
-    yield from ("apart(Matrix([[1/(x**2 - 1), x], [0, 1/(x**2 + x)]]), x)", "apart(Eq(1/(x**2 - 1), 1/(x**2 + x)), x)")
+    yield from ("apart(Matrix([[1/(x**2 - 1), x], [0, 1/(x**2 + x)]]), x).tolist()", "apart(Eq(1/(x**2 - 1), 1/(x**2 + x)), x)")
 
 
 def codes():

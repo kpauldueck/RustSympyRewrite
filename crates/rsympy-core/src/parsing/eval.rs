@@ -1770,6 +1770,13 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Ok(v) => return v,
         Err(args) => args,
     };
+    let args = match func {
+        Obj::Method(m) => match areas::method(&m.0, &m.1, args) {
+            Ok(v) => return v,
+            Err(args) => args,
+        },
+        _ => args,
+    };
     match func {
         f if polyobj::is_ours(f) => super::routes_polys::call_object(f, args),
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {

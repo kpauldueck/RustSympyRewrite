@@ -564,10 +564,7 @@ fn root_formulas(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "roots_cyclotomic" => {
             let factor = flag(args.take("factor"), false);
-            if factor {
-                not_ported("roots_cyclotomic(factor=True)");
-            }
-            Obj::list(exprs(polyroots::roots_cyclotomic(&poly(&mut args))))
+            Obj::list(exprs(polyroots::roots_cyclotomic(&poly(&mut args), factor)))
         }
         "roots_quintic" => Obj::list(exprs(crate::polys::quintic::roots_quintic(&poly(
             &mut args,

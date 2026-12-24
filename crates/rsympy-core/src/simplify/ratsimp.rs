@@ -246,10 +246,6 @@ pub fn ratsimpmodprime(
         (c, d) = (p, q);
         r = cn / dn;
     }
-    let scaled = |p: &Poly, n: Expr| ops::mul(&p.expr(), &n);
-    let part = |e: Expr| Poly::of(&e).map_or(e.clone(), Poly::as_expr);
-    ops::div(
-        &part(scaled(&c, Expr::integer(r.q()))),
-        &part(scaled(&d, Expr::integer(r.p()))),
-    )
+    let scaled = |p: &Poly, n| p.mul_ground_expr(&Expr::integer(n)).as_expr();
+    ops::div(&scaled(&c, r.q()), &scaled(&d, r.p()))
 }
