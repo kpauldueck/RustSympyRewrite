@@ -302,14 +302,20 @@ fn call_cse(mut args: Args) -> Obj {
 fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
     let items = match e {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) => vec![sympify(e)],
-        Obj::Expr(_) => vec![e.clone()],
+        Obj::Expr(_) | Obj::Matrix(_) => vec![e.clone()],
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) => dispatch::iterate(e),
         Obj::Set(v) if v.len() < 2 => v.to_vec(),
         Obj::None => type_error("'NoneType' object is not iterable"),
         // (a set's order is Python's)
         o => not_ported(format!("cse of a {}", type_name(o))),
     };
-    let own: Vec<Expr> = items.iter().filter_map(|o| o.as_expr().cloned()).collect();
+    let own: Vec<Expr> = items
+        .iter()
+        .filter_map(|o| match o {
+            Obj::Matrix(m) => Some(m.borrow().to_expr()),
+            o => o.as_expr().cloned(),
+        })
+        .collect();
     if own.len() < items.len() && !options.optimizations.is_empty() {
         not_ported("cse of a Python object with optimizations");
     }
@@ -319,7 +325,11 @@ fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
         .into_iter()
         .map(|o| match o {
             Obj::Expr(_) => expr(reduced.next().expect("one for each")),
-            // (matrices have elements that cse would look at)
+            Obj::Matrix(m) => {
+                let back = reduced.next().expect("one for each");
+                let back = back.as_mat().expect("a matrix");
+                super::matobj::wrap(back.convert(m.borrow().cls))
+            }
             Obj::Entry(_) | Obj::Method(_) => not_ported("cse of this object"),
             o => o,
         })
