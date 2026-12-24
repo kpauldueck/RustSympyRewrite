@@ -1437,7 +1437,7 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "T" => wrap(m.transpose()),
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
-        "I" if !m.cls.is_mutable() => wrap(m.inv(None, false)),
+        "I" if !m.cls.is_mutable() => wrap(m.eval_inverse()),
         "I" => raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute 'I'", m.cls.name()),
@@ -2749,7 +2749,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                     "Inverse of non-square matrix",
                 );
             }
-            wrap(m.inv(None, false))
+            wrap(m.eval_inverse())
         }
         "inverse_ADJ" | "inverse_BLOCK" | "inverse_CH" | "inverse_GE" | "inverse_LDL"
         | "inverse_LU" | "inverse_QR" => {

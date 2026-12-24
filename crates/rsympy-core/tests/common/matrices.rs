@@ -1,6 +1,7 @@
 //! Replays the vectors of `oracle/gen_diff_matrices.py`'s harness: Python
 //! source over some names.
 
+use rsympy_core::matrices::simp::with_dotprodsimp;
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::{Obj, dispatch, parse_expr_with};
 use rsympy_core::printing::latex::{LatexSettings, latex_obj};
@@ -95,7 +96,12 @@ fn value(source: &str, names: &PyDict<String, Obj>) -> Obj {
 /// The answer to a vector, with the names of `sources` and `more` after those
 /// of `PRELUDE`.
 pub fn answer(v: &Vector, sources: &[(&str, &str)], more: &[(&str, Obj)]) -> Value {
-    let o = value(v.str(0), &names_of(v, sources, more));
+    let names = names_of(v, sources, more);
+    if v.op == "dotprodsimp" {
+        // (in `with dotprodsimp(True)`)
+        return with_dotprodsimp(Some(true), || text(&value(v.str(0), &names)));
+    }
+    let o = value(v.str(0), &names);
     let printed = || obj_from_py(&o);
     match v.op.as_str() {
         "eval" => text(&o),

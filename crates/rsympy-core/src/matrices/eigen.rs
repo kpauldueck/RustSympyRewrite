@@ -6,6 +6,7 @@ use super::{Dom, Mat, MatClass, domains, non_square, simp, special};
 use crate::assume::{fuzzy_and, fuzzy_or};
 use crate::compare::{default_sort_key, key_eq, key_lt, py_sort_by, py_sort_by_reverse};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::evalf::{Chop, EvalfOptions, evalf_with};
 use crate::expr::Expr;
 use crate::functions::{minmax, misc};
 use crate::generated::ClassId as C;
@@ -27,6 +28,8 @@ pub struct EigenOptions<'a> {
     /// A function given as `simplify`.
     pub simpfunc: Option<&'a dyn Fn(&Expr) -> Expr>,
     pub rational: bool,
+    /// For `eigenvects`.
+    pub chop: Chop,
     pub roots: RootsOptions<'a>,
 }
 
@@ -37,6 +40,7 @@ impl Default for EigenOptions<'_> {
             simplify: None,
             simpfunc: None,
             rational: false,
+            chop: Chop::No,
             roots: RootsOptions::default(),
         }
     }
@@ -87,9 +91,13 @@ fn rationalize(m: &Mat) -> Mat {
     m.applyfunc(&mut nsimplify_rational)
 }
 
-/// `m.evalf(n)`.
-fn evalf(m: &Mat, n: i64) -> Mat {
-    m.applyfunc(&mut |e| crate::evalf::evalf(e, n))
+/// `m.evalf(n, chop=chop)`.
+fn evalf(m: &Mat, n: i64, chop: Chop) -> Mat {
+    let options = EvalfOptions {
+        chop,
+        ..EvalfOptions::default()
+    };
+    m.applyfunc(&mut |e| evalf_with(e, n, &options))
 }
 
 /// Raises if a root is only known as a `CRootOf`.
@@ -289,8 +297,12 @@ impl Mat {
             let exact = rationalize(self).eigenvects(o).into_iter();
             return exact
                 .map(|(val, n, es)| {
-                    let es = es.iter().map(|v| evalf(v, 15)).collect();
-                    (crate::evalf::evalf(&val, 15), n, es)
+                    let es = es.iter().map(|v| evalf(v, 15, o.chop)).collect();
+                    let options = EvalfOptions {
+                        chop: o.chop,
+                        ..EvalfOptions::default()
+                    };
+                    (evalf_with(&val, 15, &options), n, es)
                 })
                 .collect();
         }
@@ -485,16 +497,18 @@ impl Mat {
 
     /// `self.jordan_form(calc_transform=False)`.
     pub fn jordan_matrix(&self) -> Mat {
-        self.jordan(false).1
+        self.jordan_form_with(false, Chop::No).1
     }
 
     /// `self.jordan_form()`: the transformation and the form.
     pub fn jordan_form(&self) -> (Mat, Mat) {
-        let (p, j) = self.jordan(true);
+        let (p, j) = self.jordan_form_with(true, Chop::No);
         (p.expect("asked for"), j)
     }
 
-    fn jordan(&self, calc_transform: bool) -> (Option<Mat>, Mat) {
+    /// `self.jordan_form(calc_transform, chop=chop)`: no transformation if
+    /// it is not asked for.
+    pub fn jordan_form_with(&self, calc_transform: bool, chop: Chop) -> (Option<Mat>, Mat) {
         if !self.is_square() {
             raise(
                 ErrorKind::NonSquareMatrixError,
@@ -506,8 +520,8 @@ impl Mat {
             let precs = self.values().into_iter();
             let prec = precs.filter_map(|e| e.as_float().map(|f| f.1)).max();
             let dps = rsympy_mpf::prec_to_dps(prec.unwrap_or(53)).max(15);
-            let (p, j) = rationalize(self).jordan(calc_transform);
-            return (p.map(|p| evalf(&p, dps)), evalf(&j, dps));
+            let (p, j) = rationalize(self).jordan_form_with(calc_transform, chop);
+            return (p.map(|p| evalf(&p, dps, chop)), evalf(&j, dps, chop));
         }
         let inconsistent = |what: &str| -> ! {
             raise(
