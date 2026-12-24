@@ -93,7 +93,9 @@ def print_names(cls):
     """The classes `Printer._print` goes through for an instance of `cls`."""
     for p in PRINTERS:
         # A class printing itself for a code printer would need more.
-        assert not hasattr(cls, p().printmethod), (cls, p)
+        # (`CodePrinter.fcode` does that for `sympy.codegen.fnodes`.)
+        assert (not hasattr(cls, p().printmethod)
+                or cls.__module__ == "sympy.codegen.fnodes" and p is fortran.FCodePrinter), (cls, p)
     classes = cls.__mro__
     if AppliedUndef in classes:
         classes = classes[classes.index(AppliedUndef):]
