@@ -74,6 +74,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::mechanics::OBJECTS,
     &crate::physics::optics::OBJECTS,
     &crate::physics::paulialgebra::OBJECTS,
+    &crate::physics::quantum::matrixcache::OBJECTS,
     &crate::physics::quantum::OBJECTS,
     &crate::physics::secondquant::OBJECTS,
     &crate::physics::units::OBJECTS,
@@ -112,6 +113,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::printing::MATHML_OBJECTS,
     &crate::printing::PRINTER_OBJECTS,
     &crate::printing::smtlib::OBJECTS,
+    &crate::printing::python_printer::OBJECTS,
     &crate::utilities::autowrap::OBJECTS,
     &crate::utilities::codegen::OBJECTS,
     &super::utilities::OBJECTS,
@@ -264,6 +266,12 @@ pub(super) fn call_method(obj: &Rc<Inst>, name: &str, mut args: Args) -> Obj {
     if let super::instance::ObjClass::Python(_) = &obj.class {
         return super::dispatch::method(&Obj::Inst(obj.clone()), name, args.pos, args.kw);
     }
+    if name == "__setattr__"
+        && let [Obj::Str(attribute), v] = args.pos.as_slice()
+    {
+        setattr(obj, attribute, v.clone());
+        return Obj::None;
+    }
     args.name = name.to_string();
     let Some((owner, member)) = obj.class.lookup(name) else {
         // an attribute that holds a function
@@ -273,6 +281,8 @@ pub(super) fn call_method(obj: &Rc<Inst>, name: &str, mut args: Args) -> Obj {
     match member {
         Member::Method => owner_area(owner)
             .and_then(|a| (a.method)(owner, name, obj, &mut args))
+            // (a printer that is an object has methods of `Printer`)
+            .or_else(|| (area(obj.path())?.method)(owner, name, obj, &mut args))
             .unwrap_or_else(|| missing(owner, name)),
         Member::Static | Member::Class => owner_area(owner)
             .and_then(|a| (a.class_method)(owner, name, obj.path(), &mut args))

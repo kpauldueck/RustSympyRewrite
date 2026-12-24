@@ -334,8 +334,17 @@ fn symbology(path: &str, args: &mut Args) -> Option<Obj> {
         }
         "center_pad" => {
             let [w, target, c] = args.bind(["wstring", "wtarget", "fillchar"], 2);
-            let (left, right) = pretty_symbology::center_pad(number(w), number(target));
             let c = fill(c).to_string();
+            // (only the difference has to be a number)
+            let (w, target) = (w.expect("required"), target.expect("required"));
+            let delta = dispatch::binary("-", &target, &w);
+            let delta = index(&delta);
+            if delta.as_ref().is_some_and(|d| d.is_negative()) {
+                raise(ErrorKind::ValueError, "not enough space for string");
+            }
+            let delta = delta.and_then(|d| d.as_usize());
+            let (left, right) =
+                pretty_symbology::center_pad(0, delta.unwrap_or_else(|| not_ported("this width")));
             Obj::tuple(vec![Obj::str(&c.repeat(left)), Obj::str(&c.repeat(right))])
         }
         "center_accent" => {
