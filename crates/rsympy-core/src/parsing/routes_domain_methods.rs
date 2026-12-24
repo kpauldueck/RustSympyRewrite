@@ -696,10 +696,6 @@ pub(super) fn construct(target: &str, args: &Args) -> Option<Obj> {
         "pythonrational.sympify_pythonrational" => {
             return Some(Obj::Expr(eval::sympify_expr(one(&args.pos))));
         }
-        "pythonintegerring.PythonIntegerRing" | "gmpyintegerring.GMPYIntegerRing" => Dom::ZZ,
-        "pythonrationalfield.PythonRationalField" | "gmpyrationalfield.GMPYRationalField" => {
-            Dom::QQ
-        }
         "gaussiandomains.GaussianIntegerRing" => Dom::ZZI,
         "gaussiandomains.GaussianRationalField" => Dom::QQI,
         "expressionrawdomain.ExpressionRawDomain" => domains::exraw_domain(),

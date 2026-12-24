@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use rsympy_num::Int;
-use rsympy_poly::densebasic::{NINF, dmp_to_dict};
+use rsympy_poly::densebasic::NINF;
 use rsympy_poly::{
     Dom, El, FracElem, PolyElem, PolyRing, factortools, orthopolys as ortho, rootisolation as iso,
 };
@@ -621,17 +621,6 @@ fn dmp_method(o: &Obj, p: &DMP, name: &str, mut args: Args) -> Result<Obj, Args>
 // ---------------------------------------------------------------------------
 // rings and fields
 
-/// `ring.dmp_to_dict` of nested lists, as an element of the ring.
-fn from_dense(r: &Arc<PolyRing>, o: &Obj) -> PolyElem {
-    if r.ngens() == 0 {
-        not_ported("a dense polynomial without generators");
-    }
-    let El::List(f) = poly_dense::nested(&r.domain, o) else {
-        not_ported("a dense polynomial of this type");
-    };
-    r.from_terms(dmp_to_dict(&f, r.ngens() - 1))
-}
-
 /// `R.wrap(element)`.
 fn wrapped(r: &Arc<PolyRing>, o: &Obj) -> PolyElem {
     match o {
@@ -654,7 +643,7 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Result<Obj, Arg
     Ok(match (name, &pos[..]) {
         ("wrap", [f]) => poly_elem(wrapped(r, f)),
         ("to_dense", [f]) if r.ngens() > 0 => dense(&r.domain, &wrapped(r, f).to_dense()),
-        ("from_dense" | "from_list", [f @ Obj::List(_)]) => poly_elem(from_dense(r, f)),
+        ("from_dense", [f @ Obj::List(_)]) => poly_elem(super::polyobj::from_list(r, f)),
         // (the generators of another ring would come in the order of a set)
         ("compose", [Obj::Ring(other)]) if other == r => Obj::Ring(r.clone()),
         ("add_gens", [v]) => {
