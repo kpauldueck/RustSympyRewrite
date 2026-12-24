@@ -132,6 +132,8 @@ texts and `instance::encode` writes them.
   on. The code of a method comes from the package's `ObjectArea`
   (`physics::vector::OBJECTS` is one): `method(owner, name, self, args)` where `owner` is
   the class that defines it, `property`, `class_method`, `function`, ....
+  `print` and `pretty` are `_sympystr`, `_latex` and `_pretty`; `str()` and
+  `evalf()` of a class that is no `Basic` come from `parsing/mixins.rs`.
   Anything not matched there is `NotPortedYet`.
   (`parsing/objects/` has the classes of the core's own packages, such as
   `FreeGroup`; it asks `protocol` first.)
