@@ -16,7 +16,7 @@ use rsympy_num::Int;
 
 use super::array::{Data, NdArray};
 use super::cmath::{self, C};
-use super::generated_numpy::NUMPY_NAMES;
+use super::generated_numpy::{MATH_NAMES, NUMPY_NAMES};
 use crate::error::{ErrorKind, not_ported, raise, raise_ctx};
 use crate::expr::Expr;
 use crate::parsing::ast::{Const, Kind, N as Ast, V as Field, kind};
@@ -562,7 +562,8 @@ fn each(args: &[&Value], f: impl Fn(&[Value]) -> Value) -> Option<Value> {
                 .iter()
                 .map(|a| match a {
                     Value::Arr(a) => item(a, if a.shape.is_empty() { 0 } else { i }),
-                    other => (*other).clone(),
+                    // (Python's numbers become numpy's next to an array)
+                    other => (*other).clone().numpy(),
                 })
                 .collect();
             f(&row)
@@ -624,6 +625,20 @@ pub(crate) fn binop(op: Kind, a: &Value, b: &Value) -> Value {
     }
 }
 
+/// `np.sign(z)`: z/|z|.
+fn complex_sign((x, y): C) -> C {
+    let one = |x: f64| 1f64.copysign(x);
+    let size = x.hypot(y);
+    match (x.is_infinite(), y.is_infinite()) {
+        _ if size.is_nan() => (f64::NAN, f64::NAN),
+        (true, true) => (f64::NAN, f64::NAN),
+        (true, false) => (one(x), 0.0),
+        (false, true) => (0.0, one(y)),
+        _ if size == 0.0 => (0.0, 0.0),
+        _ => (x / size, y / size),
+    }
+}
+
 /// `ndarray.__pow__` for the exponents it has a shorter way for.
 fn array_power(a: &Value, b: &Value) -> Option<Value> {
     let exponent = match b {
@@ -647,8 +662,12 @@ fn array_power(a: &Value, b: &Value) -> Option<Value> {
     if n == 0.5 {
         return Some(function("sqrt", std::slice::from_ref(a)));
     }
-    if n == -1.0 || n == 0.0 {
-        not_ported("the power -1 or 0 of an array");
+    if n == -1.0
+        && let Data::F(v) = &array.data
+    {
+        // np.reciprocal
+        let data = Data::F(v.iter().map(|x| 1.0 / x).collect());
+        return Some(Value::Arr(NdArray::new(array.shape.clone(), data)));
     }
     None
 }
@@ -797,6 +816,12 @@ pub(crate) fn function(name: &str, args: &[Value]) -> Value {
         if args
             .iter()
             .any(|a| !matches!(a, Value::Py(Obj::Int(_)) | Value::F(_) | Value::C(_)))
+            // these ask the number itself (`__abs__`, `__floor__`, ...)
+            || matches!(
+                name,
+                "abs" | "absolute" | "angle" | "ceil" | "conj" | "conjugate" | "floor" | "sign"
+                    | "mod" | "remainder" | "minimum" | "maximum"
+            )
         {
             not_ported(format!("numpy.{name} of this value"));
         }
@@ -832,6 +857,7 @@ pub(crate) fn function(name: &str, args: &[Value]) -> Value {
         } else {
             0.0
         }),
+        ("sign", [Np::C(z)]) => Value::C(complex_sign(*z)),
         ("sign", [Np::I(n)]) => Value::I(n.signum()),
         ("rad2deg" | "deg2rad", [Np::C(_)]) => unsupported(),
         ("rad2deg", [x]) => Value::F(x.float() * (180.0 / std::f64::consts::PI)),
@@ -1174,6 +1200,9 @@ impl<'a> Names<'a> {
             Code::Name(name) => self.lookup(name),
             Code::Items(items) => Value::Items(items.iter().map(|x| self.eval(x)).collect()),
             Code::Call(name, args) => {
+                if self.module == Module::Numpy && MATH_NAMES.contains(&&**name) {
+                    not_ported(format!("math.{name}"));
+                }
                 if self.module == Module::Numpy && NUMPY_NAMES.binary_search(&&**name).is_err() {
                     name_error(name);
                 }
@@ -1318,7 +1347,7 @@ fn mpmath_function(name: &str, args: &[Value]) -> Value {
         ("re", [x]) => Ok(mp::re(x)),
         ("im", [x]) => Ok(mp::im(x)),
         ("fabs" | "abs", [x]) => Ok(mp::fabs(x)),
-        ("conj", [x]) => Ok(mp::conj(x)),
+        ("conj" | "conjugate", [x]) => Ok(mp::conj(x)),
         ("arg", [x]) => mp::arg(x),
         ("sign", [x]) => mp::sign(x),
         ("atan2", [y, x]) => mp::atan2(y, x),
@@ -1491,6 +1520,31 @@ fn is_safe_identifier(name: &str) -> bool {
     chars.next().is_some_and(|c| c == '_' || c.is_alphabetic())
         && chars.all(|c| c == '_' || c.is_alphanumeric())
         && !KEYWORDS.contains(&name)
+}
+
+/// The name in numpy, if the object is one of numpy's functions.
+fn numpy_function(f: &Obj) -> Option<&'static str> {
+    match f {
+        Obj::Entry(e) => e.target.strip_prefix("numpy."),
+        _ => None,
+    }
+}
+
+/// Whether [`call`] is for this function.
+pub(crate) fn is_numerical(f: &Obj) -> bool {
+    matches!(f, Obj::Inst(i) if is_function(i.path())) || numpy_function(f).is_some()
+}
+
+/// `f(*args)` for a function from `lambdify`, a lambda or one of numpy's.
+pub(crate) fn call(f: &Obj, args: &[Obj]) -> Obj {
+    if let Some(name) = numpy_function(f) {
+        let args: Vec<Value> = args.iter().cloned().map(Value::from).collect();
+        return function(name, &args).into_obj();
+    }
+    match Function::of(f) {
+        Some(function) => function.call_on(args),
+        None => not_ported("calling this function on numbers"),
+    }
 }
 
 /// `lambdify(args, expr, modules=modules, dummify=dummify)`.

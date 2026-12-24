@@ -669,3 +669,6 @@ pub(super) static NUMPY_NAMES: &[&str] = &[
     "zeros_like",
     "zip",
 ];
+
+/// The functions of `math` that such a function gets, for want of numpy's.
+pub(super) static MATH_NAMES: &[&str] = &["erf", "erfc", "factorial", "gamma", "lgamma"];

@@ -1198,6 +1198,16 @@ fn get_label(owner: &str, s: &V, use_latex: &V, wrapper: &V) -> Option<V> {
     })
 }
 
+/// `str((start, end))` of what may be complex numbers.
+fn end_texts(start: &V, end: &V) -> String {
+    let text = |x: &V| match &x.0 {
+        Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
+        Obj::Float(x) => crate::parsing::pyrepr::float_repr(*x),
+        _ => x.repr(),
+    };
+    format!("({}, {})", text(start), text(end))
+}
+
 /// `str(s)`.
 fn text(owner: &str, s: &V) -> Option<String> {
     let str_of = |name: &str| {
@@ -1220,7 +1230,7 @@ fn text(owner: &str, s: &V) -> Option<String> {
                 "cartesian line: {before}{}{after} for {} over {}",
                 str_of("expr"),
                 str_of("var"),
-                tup(args![real(s.attr("start")), real(s.attr("end"))]).str(),
+                end_texts(&real(s.attr("start")), &real(s.attr("end"))),
             )
         }
         "Parametric2DLineSeries" => format!(
@@ -1345,20 +1355,6 @@ fn create_lambda_func(s: &V) {
         );
         s.set("_eval_color_func_with_signature", true);
     }
-}
-
-/// `f(*args)`; an argument that comes back unchanged is the same object.
-fn call_function(f: &V, args: &[Obj]) -> Obj {
-    if let Some(function) = Function::of(&f.0) {
-        return function.call_on(args);
-    }
-    if let Obj::Entry(e) = &f.0
-        && let Some(name) = e.target.strip_prefix("numpy.")
-    {
-        let args: Vec<Value> = args.iter().cloned().map(Value::from).collect();
-        return numeric::function(name, &args).into_obj();
-    }
-    not_ported("calling this function on numbers")
 }
 
 /// `arity(f)`.
@@ -1491,7 +1487,7 @@ fn uniform_eval(f1: &V, f2: &V, args: &[Value]) -> NdArray {
                 Some(f) => f.call(row),
                 None => {
                     let row: Vec<Obj> = row.into_iter().map(Value::into_obj).collect();
-                    Value::from(call_function(f, &row))
+                    Value::from(numeric::call(&f.0, &row))
                 }
             })
         };
@@ -1584,7 +1580,7 @@ fn evaluate(s: &V) -> (Vec<NdArray>, Vec<NdArray>) {
 fn eval_color_func(s: &V, args: &[Obj]) -> Obj {
     let color = s.attr("color_func");
     if is(s, "_eval_color_func_with_signature") {
-        let result = call_function(&color, &aggregate_args(s));
+        let result = numeric::call(&color.0, &aggregate_args(s));
         return match NdArray::read(&result) {
             Some(a) => match a.data {
                 Data::C(_) => a.real_or_nan().obj(),
@@ -1595,7 +1591,7 @@ fn eval_color_func(s: &V, args: &[Obj]) -> Obj {
     }
     let nargs = arity(&color);
     let (parametric, surface) = (is(s, "is_parametric"), is(s, "is_3Dsurface"));
-    let call = |on: &[Obj], like: usize| correct_shape(&call_function(&color, on), &args[like]);
+    let call = |on: &[Obj], like: usize| correct_shape(&numeric::call(&color.0, on), &args[like]);
     let only = |i: usize| call(&args[i..=i], i);
     match nargs {
         1 if parametric && is(s, "is_2Dline") => only(if args.len() == 2 { 0 } else { 2 }),
@@ -1697,7 +1693,7 @@ fn apply_transform(s: &V, args: Vec<Obj>) -> Vec<Obj> {
         if t.is_none() {
             x
         } else {
-            call_function(&t, &[x])
+            numeric::call(&t.0, &[x])
         }
     };
     args.into_iter().zip(names).map(one).collect()
@@ -1711,7 +1707,7 @@ fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> ! {
         for x in ends {
             for f in functions {
                 // _adaptive_eval(f, x)
-                let y = V(call_function(f, &[Obj::Float(x)]));
+                let y = V(numeric::call(&f.0, &[Obj::Float(x)]));
                 let y = if y.is_a(EXPR) && !y.attr("is_Number").truthy() {
                     y.m("evalf", vec![])
                 } else {
@@ -1831,7 +1827,7 @@ fn line_data(s: &V) -> Vec<Obj> {
         let poles = if t.is_none() {
             poles
         } else {
-            call_function(&t, &[poles])
+            numeric::call(&t.0, &[poles])
         };
         s.set("poles_locations", V(poles));
     }
@@ -1977,7 +1973,7 @@ fn insert_exclusions(s: &V, points: Vec<Obj>) -> Vec<Obj> {
                 let f = functions
                     .get(c)
                     .unwrap_or_else(|| raise(ErrorKind::IndexError, "list index out of range"));
-                let r = NdArray::read(&call_function(f, std::slice::from_ref(&near)))
+                let r = NdArray::read(&numeric::call(&f.0, std::slice::from_ref(&near)))
                     .unwrap_or_else(|| type_error("'int' object is not subscriptable"));
                 let r = r.reals();
                 [r[0], f64::NAN, r[1]]

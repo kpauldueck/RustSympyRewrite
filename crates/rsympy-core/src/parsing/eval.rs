@@ -19,6 +19,7 @@ use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::logic::boolalg;
 use crate::numbers::{self, s};
 use crate::ops;
+use crate::plotting::numeric;
 use crate::py::PyDict;
 use crate::relational::{self, CmpOp};
 use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
@@ -1882,6 +1883,7 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
             super::routes_polys::call_method(&m.0, &m.1, args)
         }
+        f if numeric::is_numerical(f) && args.kw.is_empty() => numeric::call(f, &args.pos),
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             let args = if e.kind == NsKind::Type {
                 super::protocol::call_class(e.target, args)
