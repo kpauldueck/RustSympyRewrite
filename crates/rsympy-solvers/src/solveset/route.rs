@@ -151,7 +151,7 @@ pub(crate) fn linsolve_route(name: &str, mut args: Args) -> Result<Obj, Args> {
         None => Obj::None,
         Some(d) => {
             let items = d.into_iter().map(|(k, v)| (Obj::Expr(k), Obj::Expr(v)));
-            Obj::Dict(std::rc::Rc::new(items.collect::<Vec<_>>().into()))
+            Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(items.collect())))
         }
     })
 }

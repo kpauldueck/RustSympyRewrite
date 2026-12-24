@@ -49,6 +49,20 @@ pub(crate) fn py_str(e: &Expr) -> String {
     }
 }
 
+/// The `__str__` and `__repr__` of the classes that have their own.
+pub(super) fn text(e: &Expr, name: &str) -> Option<String> {
+    match e.cls() {
+        C::TensorIndexType => Some(type_name(e).to_string()),
+        C::TensorType if name == "__str__" => {
+            let types: Vec<String> = (e.arg(0).args().iter())
+                .map(|t| crate::py::repr_str(&py_str(t)))
+                .collect();
+            Some(format!("TensorType([{}])", types.join(", ")))
+        }
+        _ => None,
+    }
+}
+
 /// `LatexPrinter._printer_tensor_indices(name, indices, index_map)`.
 fn latex_indices(p: &LatexPrinter, name: &Expr, indices: &[Expr], map: &Repl) -> String {
     let mut out = p.print(name);

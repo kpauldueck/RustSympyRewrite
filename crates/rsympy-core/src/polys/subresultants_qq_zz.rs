@@ -331,10 +331,9 @@ pub fn bezout(p: &V, q: &V, x: &V, prs: bool) -> M {
     }
     let y = expr(crate::symbol::dummy(Some("y"), &[]));
     let at_y = |p: &V| {
-        let args = vec![Obj::Dict(Rc::new(RefCell::new(vec![(
-            x.0.clone(),
-            y.0.clone(),
-        )])))];
+        let args = vec![Obj::Dict(Rc::new(RefCell::new(
+            vec![(x.0.clone(), y.0.clone())].into(),
+        )))];
         V(dispatch::method(&p.0, "subs", args, Vec::new()))
     };
     let e = &(p * &at_y(q)) - &(&at_y(p) * q);

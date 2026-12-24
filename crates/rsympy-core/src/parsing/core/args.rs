@@ -13,7 +13,7 @@ use crate::ops;
 use crate::stats::stochastic;
 use crate::symbol;
 
-use super::super::eval::{Args, sympify_expr, sympify_strict};
+use super::super::eval::{Args, sympify_expr, sympify_strict, type_error};
 use super::super::instance::{Instance, ObjClass, is_basic};
 use super::super::objects;
 use super::super::pyobj::Obj;
@@ -29,12 +29,28 @@ const WILDS: [(&str, i64, bool); 3] = [
 pub(in super::super) const CLASSES: &[&str] = &[WILDS[0].0, WILDS[1].0, WILDS[2].0];
 
 /// The classes that are made of their arguments, whatever these are.
-const BARE: [C; 5] = [
+const BARE: [C; 21] = [
     C::Application,
     C::BooleanFunction,
     C::DefinedFunction,
     C::MultiFactorial,
     C::Carmichael,
+    C::CombinatorialFunction,
+    C::ExpBase,
+    C::HyperbolicFunction,
+    C::InverseHyperbolicFunction,
+    C::TrigonometricFunction,
+    C::InverseTrigonometricFunction,
+    C::AiryBase,
+    C::BesselBase,
+    C::SphericalBesselBase,
+    C::SphericalHankelBase,
+    C::FresnelIntegral,
+    C::HyperRep,
+    C::TupleParametersBase,
+    C::MathieuBase,
+    C::OrthogonalPolynomial,
+    C::BooleanAtom,
 ];
 
 fn node(cls: C, args: Vec<Expr>) -> Expr {
@@ -204,10 +220,15 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if args.kw.iter().any(|(k, _)| k != "evaluate") {
         not_ported(format!("{target} with options"));
     }
-    // Application.__new__ sympifies its arguments, a Function strictly
     let v = match cls {
-        C::Application | C::BooleanFunction => args.pos.iter().map(sympify_expr).collect(),
-        _ => args.sympify_strict(),
+        C::BooleanAtom => {
+            args.no_more_keywords();
+            if !args.pos.is_empty() {
+                type_error("BooleanAtom() takes no arguments");
+            }
+            vec![]
+        }
+        _ => args.pos.iter().map(sympify_expr).collect(),
     };
     // (these two have no value, so evalf gives them back as they are)
     if !matches!(cls, C::MultiFactorial | C::Carmichael)
@@ -215,6 +236,19 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     {
         // (Function.__new__ evaluates it)
         not_ported(format!("{target} of a Float"));
+    }
+    let nargs = match cls {
+        C::BesselBase | C::SphericalBesselBase | C::SphericalHankelBase => Some(2),
+        C::FresnelIntegral => Some(1),
+        _ => None,
+    };
+    if let Some(n) = nargs.filter(|n| *n != v.len()) {
+        let plural = if n == 1 { "" } else { "s" };
+        type_error(format!(
+            "{} takes exactly {n} argument{plural} ({} given)",
+            INFO[cls as usize].name,
+            v.len()
+        ));
     }
     Ok(expr(node(cls, v)))
 }

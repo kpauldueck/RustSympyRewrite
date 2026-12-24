@@ -184,6 +184,21 @@ pub fn kind(e: &Expr) -> Kind {
         let items: Vec<Expr> = a.values().iter().map(sympify_expr).collect();
         return Kind::Array(Box::new(elements(&items)));
     }
+    let path = e.info().path;
+    if path == "sympy.categories.baseclasses.Class" {
+        return set(Kind::Undefined); // Set._kind
+    }
+    if path == "sympy.categories.baseclasses.Object" {
+        return Kind::Number; // (a Symbol)
+    }
+    if path.starts_with("sympy.categories.") {
+        return Kind::Undefined;
+    }
+    match path {
+        "sympy.codegen.ast.List" => return Kind::Tuple(e.args().iter().map(kind).collect()),
+        "sympy.tensor.array.array_derivatives.ArrayDerivative" => return kind(e.arg(0)),
+        _ => {}
+    }
     e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));
     let args = || e.args().iter().map(kind);
@@ -222,7 +237,7 @@ pub fn kind(e: &Expr) -> Kind {
             }
         }
         C::Derivative => of(0),
-        C::Tuple => Kind::Tuple(args().collect()),
+        C::Tuple | C::ExprCondPair => Kind::Tuple(args().collect()),
         C::MatDeterminant => match of(0) {
             Kind::Matrix(k) => *k,
             k => not_ported(format!("{k}.element_kind")),

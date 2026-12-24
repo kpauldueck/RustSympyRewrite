@@ -11,6 +11,7 @@ use crate::codegen::printing::Printer;
 use crate::combinatorics::perm;
 use crate::error::{needs_set_order, not_ported};
 use crate::expr::Expr;
+use crate::generated::ClassId;
 use crate::generated_printing::PRINT_INFO;
 use crate::parsing::objects::perm::cycle_text;
 use crate::parsing::printers::{self, Custom, PrinterObj};
@@ -146,7 +147,7 @@ impl ReprPrinter {
             "_print_Float" => {
                 let (m, prec) = e.as_float().expect("a Float");
                 let r = mlib::to_str(m, mlib::repr_dps(prec), true, None, None, false);
-                format!("Float('{r}', precision={prec})")
+                format!("{}('{r}', precision={prec})", e.class_name())
             }
             "_print_NaN" => "nan".to_string(),
             "_print_AtomicExpr" | "_print_NumberSymbol" => str_of(e),
@@ -202,6 +203,8 @@ impl ReprPrinter {
             "_print_Function" => {
                 let name = match e.undef_data() {
                     Some(u) => undefined_function(&u.name),
+                    // (the class itself, without a name of its own)
+                    None if e.is_cls(ClassId::AppliedUndef) => undefined_function(e.class_name()),
                     None => e.class_name().to_string(),
                 };
                 self.call(&name, e.args())

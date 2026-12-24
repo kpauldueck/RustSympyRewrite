@@ -152,7 +152,7 @@ fn pairs(v: &[(usize, usize)]) -> Vec<Obj> {
 }
 
 fn dict(v: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(RefCell::new(v)))
+    Obj::Dict(Rc::new(RefCell::new(v.into())))
 }
 
 /// An element of a matrix over `k`, which may be a number of ZZ or QQ in a
@@ -1590,7 +1590,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
 /// `dict(o)` of an `SDM`, a `PolyElement` or a plain dict.
 pub(crate) fn entries(o: &Obj) -> Option<Obj> {
     if let Obj::Dict(d) = o {
-        return Some(dict(d.borrow().clone()));
+        return Some(dict(d.borrow().to_vec()));
     }
     if let Obj::Elem(e) = o
         && let El::Poly(p) = &e.1
@@ -1606,7 +1606,7 @@ pub(crate) fn entries(o: &Obj) -> Option<Obj> {
     if let Obj::Py(p) = o
         && let Some(d) = p.as_any().downcast_ref::<super::ext::DefaultDict>()
     {
-        return Some(dict(d.0.borrow().clone()));
+        return Some(dict(d.0.borrow().to_vec()));
     }
     let m = as_matrix(o)?.m.borrow();
     match &m.rep {

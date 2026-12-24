@@ -1,7 +1,7 @@
 //! What `import` finds: the modules of SymPy and some of Python's own, with
 //! the names in them (`oracle/gen_tables_modules.py` says how they are written).
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::OnceLock;
@@ -56,21 +56,25 @@ fn table() -> &'static HashMap<&'static str, Module> {
 thread_local! {
     /// The constants that were asked for.
     static CONSTANTS: RefCell<HashMap<String, Obj>> = RefCell::default();
-    /// Whether `sympy.core.trace` was imported, which warns when it runs.
-    static TRACE: Cell<bool> = const { Cell::new(false) };
-}
-
-/// What a module does when it is imported first.
-fn run_once(path: &str) {
-    if path == "sympy.core.trace" && !TRACE.replace(true) {
-        crate::ctx::warn_deprecated();
-    }
 }
 
 pub(super) fn reset() {
-    TRACE.set(false);
+    IMPORTED.take();
     let old = CONSTANTS.take();
     drop(old);
+    stdlib::reset();
+}
+
+/// `C.__module__` of the class at this path, which may be in another class.
+pub(super) fn of_class(path: &str) -> &str {
+    let mut module = path;
+    while let Some((before, _)) = module.rsplit_once('.') {
+        module = before;
+        if !path.starts_with("sympy.") || is_module(module) {
+            break;
+        }
+    }
+    module
 }
 
 fn is_module(path: &str) -> bool {
@@ -79,6 +83,10 @@ fn is_module(path: &str) -> bool {
 
 /// `module.name`; `None` where the module has no such name.
 pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
+    if module == "pytest" {
+        let own = super::pyrun::library::python_object(&format!("pytest.{name}"));
+        return own.or_else(|| member("sympy.testing.pytest", name));
+    }
     let path = format!("{module}.{name}");
     if path == "sympy.__version__" {
         return Some(Obj::str("1.14.0"));
@@ -161,6 +169,7 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     })
 }
 
+const PERMUTATION: &str = "sympy.combinatorics.permutations.Permutation";
 const CARTAN_TYPE: &str = "sympy.liealgebras.CartanType";
 
 /// The constant at this path, if it was made.
@@ -194,6 +203,7 @@ fn constant(path: String, kind: &str, text: &str) -> Obj {
         (":", _) => {
             let mut code = super::pyrun::Session::default();
             code.import_all();
+            code.bind("Permutation", dispatch::object(PERMUTATION, true));
             for root in ["sympy", "math", "cmath", "operator", "itertools", "mpmath"] {
                 code.bind(root, objects::module(root));
             }
@@ -229,12 +239,90 @@ fn kind_of(kind: crate::kind::Kind) -> Obj {
     Obj::Kind(std::rc::Rc::new(kind))
 }
 
+/// The modules that warn as they are imported: the message, the version and
+/// the page.
+const DEPRECATED: [(&str, &str, &str, &str); 7] = [
+    (
+        "sympy.core.compatibility",
+        "The sympy.core.compatibility submodule is deprecated.\n\nThis module was only ever intended for internal use. Some of the functions\nthat were in this module are available from the top-level SymPy namespace,\ni.e.,\n\n    from sympy import ordered, default_sort_key\n\nThe remaining were only intended for internal SymPy use and should not be used\nby user code.",
+        "1.10",
+        "deprecated-sympy-core-compatibility",
+    ),
+    (
+        "sympy.core.trace",
+        "sympy.core.trace is deprecated. Use sympy.physics.quantum.trace\ninstead.",
+        "1.10",
+        "sympy-core-trace-deprecated",
+    ),
+    (
+        "sympy.testing.randtest",
+        "The sympy.testing.randtest submodule is deprecated. Use sympy.core.random instead.",
+        "1.10",
+        "deprecated-sympy-testing-randtest",
+    ),
+    (
+        "sympy.utilities.pytest",
+        "The sympy.utilities.pytest submodule is deprecated. Use sympy.testing.pytest instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+    (
+        "sympy.utilities.randtest",
+        "The sympy.utilities.randtest submodule is deprecated. Use sympy.core.random instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+    (
+        "sympy.utilities.runtests",
+        "The sympy.utilities.runtests submodule is deprecated. Use sympy.testing.runtests instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+    (
+        "sympy.utilities.tmpfiles",
+        "The sympy.utilities.tmpfiles submodule is deprecated. Use sympy.testing.tmpfiles instead.",
+        "1.6",
+        "deprecated-sympy-utilities-submodules",
+    ),
+];
+
+thread_local! {
+    /// Those of [`DEPRECATED`] that were imported before.
+    static IMPORTED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The warning of a module that is imported for the first time.
+fn warn_import(path: &str) {
+    let Some((path, message, version, page)) = DEPRECATED.iter().find(|d| d.0 == path) else {
+        return;
+    };
+    if IMPORTED.with_borrow(|i| i.contains(path)) {
+        return;
+    }
+    IMPORTED.with_borrow_mut(|i| i.push(path));
+    let warn = dispatch::object(
+        "sympy.utilities.exceptions.sympy_deprecation_warning",
+        false,
+    );
+    let kw = [
+        ("deprecated_since_version", *version),
+        ("active_deprecations_target", *page),
+    ];
+    let kw = kw.map(|(k, v)| (k.to_string(), Obj::str(v))).to_vec();
+    dispatch::call(&warn, vec![Obj::str(message)], kw);
+}
+
 /// `import path`: the module.
 pub(super) fn module(path: &str) -> Obj {
     if path == "pytest" {
-        return objects::module("sympy.testing.pytest");
+        return objects::module("pytest");
     }
     if !is_module(path) {
+        // (which importing it would run)
+        if path == "sympy.utilities.runtests" {
+            warn_import(path);
+            return objects::module(path);
+        }
         if let Some(m) = stdlib::module(path) {
             return m;
         }
@@ -247,20 +335,16 @@ pub(super) fn module(path: &str) -> Obj {
         }
         not_ported(format!("importing {path}"));
     }
-    run_once(path);
+    warn_import(path);
     objects::module(path)
 }
 
 /// `from module import name`.
 pub fn import_from(module: &str, name: &str) -> Obj {
-    let module = match module {
-        "pytest" => "sympy.testing.pytest",
-        module => module,
-    };
-    if !is_module(module) {
+    if !is_module(module) && module != "pytest" {
         return dispatch::attribute(&self::module(module), name);
     }
-    run_once(module);
+    warn_import(module);
     member(module, name).unwrap_or_else(|| {
         raise(
             ErrorKind::ImportError,
@@ -275,6 +359,7 @@ pub(super) fn star(module: &str) -> Vec<&'static str> {
         self::module(module);
         unreachable!("no such module");
     };
+    warn_import(module);
     match &m.all {
         Some(all) => all.clone(),
         None => {

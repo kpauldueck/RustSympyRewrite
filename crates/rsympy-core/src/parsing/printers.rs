@@ -56,6 +56,11 @@ pub(super) fn is_printer(target: &str) -> bool {
         || target.starts_with("sympy.printing.") && CodePrinter::exists(short(target))
 }
 
+/// Whether it is a printer that is no code printer.
+pub(super) fn is_plain(target: &str) -> bool {
+    is_printer(target) && !is_code(target)
+}
+
 /// [`is_printer`] for a class object.
 pub(super) fn is_class(class: &Obj) -> bool {
     matches!(class, Obj::Entry(e) if is_printer(e.target))
@@ -1036,6 +1041,22 @@ pub(super) fn base_attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
         "_settings" => return p.settings.borrow().clone(),
         "_print_level" => return Obj::Int((p.level.get() as i64).into()),
         "_context" => return Obj::dict(vec![]),
+        "_special_function_classes" if p.class == LATEX => {
+            let names = [
+                ("tensor_functions.KroneckerDelta", r"\delta"),
+                ("gamma_functions.gamma", r"\Gamma"),
+                ("gamma_functions.lowergamma", r"\gamma"),
+                ("beta_functions.beta", r"\operatorname{B}"),
+                ("delta_functions.DiracDelta", r"\delta"),
+                ("error_functions.Chi", r"\operatorname{Chi}"),
+            ];
+            let class = |c| dispatch::object(&format!("sympy.functions.special.{c}"), true);
+            return Obj::dict(names.map(|(c, s)| (class(c), Obj::str(s))).to_vec());
+        }
+        "_delim_dict" if p.class == LATEX => {
+            let pairs = [("(", ")"), ("[", "]")];
+            return dict(pairs.map(|(a, b)| (a.to_string(), Obj::str(b))).to_vec());
+        }
         "_str" => return dispatch::object("builtins.str", true),
         "order" => {
             return match p.settings().iter().find(|(k, _)| k == name) {

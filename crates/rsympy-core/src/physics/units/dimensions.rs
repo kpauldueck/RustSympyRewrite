@@ -349,7 +349,7 @@ fn deps_obj(d: &Deps) -> Obj {
 /// The items of a `dict` or a `Dict`.
 fn items(d: &Obj) -> Vec<(Obj, Obj)> {
     match d {
-        Obj::Dict(d) => d.borrow().clone(),
+        Obj::Dict(d) => d.borrow().to_vec(),
         Obj::Expr(d) if d.is_cls(C::Dict) => containers::dict_items(d)
             .into_iter()
             .map(|(k, v)| (Obj::Expr(k), Obj::Expr(v)))
@@ -644,7 +644,7 @@ fn extend(system: &Expr, base: &Obj, derived: Option<Obj>, deps: Option<Obj>) ->
         .collect();
     let new = make_system(&base, &derived, &items(&all));
     if let Some(maps) = state::dimension_system_maps(system) {
-        let copy = |d: &Obj| Obj::dict(d.as_dict().borrow().clone());
+        let copy = |d: &Obj| Obj::dict(d.as_dict().borrow().to_vec());
         let maps = Maps {
             dimensions: copy(&maps.dimensions),
             scale_factors: copy(&maps.scale_factors),

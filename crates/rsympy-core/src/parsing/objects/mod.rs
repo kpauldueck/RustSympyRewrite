@@ -6,6 +6,7 @@
 //! one finds the submodule by the dotted name of the class or function.
 
 mod arrays;
+mod atom;
 mod elliptic;
 mod factors;
 pub(in crate::parsing) mod facts;
@@ -24,6 +25,7 @@ mod small;
 pub(crate) mod stringpict;
 pub(crate) mod tableform;
 pub(super) mod unify;
+pub(super) use unify::assoc;
 
 pub(super) use factors::divmod;
 pub(super) use logic::{clauses, to_encoded};
@@ -110,6 +112,7 @@ pub(crate) fn module_name(o: &Obj) -> Option<Rc<str>> {
 /// `module.name`
 fn module_attribute(module: &str, name: &str) -> Obj {
     match (module, name) {
+        (_, "__dict__") => Obj::Py(Rc::new(ModuleDict(module.into()))),
         ("math" | "cmath" | "numpy", "pi") => Obj::Float(std::f64::consts::PI),
         ("math" | "cmath" | "numpy", "e") => Obj::Float(std::f64::consts::E),
         ("math" | "cmath" | "numpy", "inf") => Obj::Float(f64::INFINITY),
@@ -118,6 +121,53 @@ fn module_attribute(module: &str, name: &str) -> Obj {
             false,
         ),
         _ => super::modules::attribute(module, name),
+    }
+}
+
+/// `module.__dict__`: which names it has and what they are.
+struct ModuleDict(Rc<str>);
+
+impl super::ext::PyObject for ModuleDict {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the __dict__ of a module")
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        match other {
+            Obj::Py(o) => o.as_any().downcast_ref::<Self>().map_or_else(
+                || not_ported("comparing the __dict__ of a module"),
+                |o| o.0 == self.0,
+            ),
+            _ => not_ported("comparing the __dict__ of a module"),
+        }
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        let Obj::Str(name) = item else {
+            return Some(false);
+        };
+        let there = super::modules::member(&self.0, name).is_some();
+        // (the table of the names is not complete)
+        Some(there || not_ported(format!("whether the module {} has {name}", self.0)))
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        match idx {
+            Obj::Str(name) => super::modules::attribute(&self.0, name),
+            _ => not_ported("indexing the __dict__ of a module"),
+        }
     }
 }
 
@@ -313,7 +363,7 @@ fn int_list<T: Into<Int>>(v: impl IntoIterator<Item = T>) -> Obj {
 }
 
 fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
-    Obj::Dict(Rc::new(std::cell::RefCell::new(pairs)))
+    Obj::Dict(Rc::new(std::cell::RefCell::new(pairs.into())))
 }
 
 /// The items of a list, tuple, set or other container.
@@ -533,6 +583,12 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
         Obj::Inst(i) if lie::ours(i) => {
             let mut args = args;
+            if is_basic(i.path()) {
+                match atom::method(o, i, name, args) {
+                    Ok(v) => return v,
+                    Err(back) => args = back,
+                }
+            }
             let v = lie::method(i, name, &mut args);
             args.no_more_keywords();
             v
@@ -648,6 +704,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             () if arrays::ours(i) => arrays::attribute(i, name),
             () if printers::ours(i) => printers::attribute(i, name),
             () if elliptic::ours(i) => elliptic::attribute(i, name),
+            () if lie::ours(i) && is_basic(i.path()) => atom::attribute(name),
             () => None,
         }
     {
@@ -897,7 +954,13 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         && is_basic(i.path())
         && matches!(
             o,
-            Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Expr(_)
+            Obj::None
+                | Obj::Bool(_)
+                | Obj::Int(_)
+                | Obj::Float(_)
+                | Obj::Str(_)
+                | Obj::Expr(_)
+                | Obj::Matrix(_)
         )
     {
         return false;
@@ -1141,7 +1204,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
     if matches!(o, Obj::Inst(i) if printers::ours(i) || arrays::ours(i)) {
         return true;
     }
-    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
+    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) || module_name(o).is_some() {
         return true;
     }
     if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {
@@ -1274,6 +1337,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             return super::routes_monomials::py_str(i);
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
+        Obj::Inst(i) if !repr && let Some(t) = unify::py_str(i) => return t,
+        // (Atoms without args)
+        Obj::Inst(i) if lie::ours(i) => return format!("{}()", i.class_name()),
         Obj::Inst(i) if factors::py_str(i).is_some() => {
             return factors::py_str(i).unwrap_or_default();
         }

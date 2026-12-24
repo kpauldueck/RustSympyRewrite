@@ -1088,7 +1088,7 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 not_ported("functools.wraps for what is no Python function");
             };
             function.set_attribute("__name__", dispatch::attribute(f, "__name__"));
-            function.set_attribute("__wrapped__", f.clone());
+            function.wrap(f);
             g
         }
         (Native::REPLACE, [reps]) => {

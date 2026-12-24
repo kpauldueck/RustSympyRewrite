@@ -99,7 +99,7 @@ fn models(mut it: impl Iterator<Item = inference::Model> + 'static) -> Obj {
 
 fn pairs(d: &Obj) -> Vec<(Obj, Obj)> {
     match d {
-        Obj::Dict(d) => d.borrow().clone(),
+        Obj::Dict(d) => d.borrow().to_vec(),
         _ => not_ported("a model that is not a dict"),
     }
 }
@@ -170,10 +170,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let is_true = matches!(e, Obj::Bool(true));
             let e = sympify_expr(&e);
             if is_true {
-                let model = Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(vec![(
-                    Obj::Bool(true),
-                    Obj::Bool(true),
-                )])));
+                let model = Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(
+                    vec![(Obj::Bool(true), Obj::Bool(true))].into(),
+                )));
                 return Ok(match all {
                     true => Obj::Iter(std::rc::Rc::new(PyIter::new(std::iter::once(model)))),
                     false => model,

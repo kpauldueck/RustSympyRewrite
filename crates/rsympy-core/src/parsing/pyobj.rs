@@ -20,6 +20,7 @@ use crate::tensor::array::NDimArray;
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::instance::Inst;
 use super::namespace::{NsEntry, NsKind, Truth};
+use super::pydict::PyDict;
 
 /// A printer of `sympy.printing` (or `LatexPrinter`) as an object.
 pub struct PrinterObj {
@@ -69,7 +70,7 @@ pub enum Obj {
     Tuple(Rc<Vec<Obj>>),
     List(Rc<RefCell<Vec<Obj>>>),
     /// A `dict`, as `(key, value)` pairs in insertion order.
-    Dict(Rc<RefCell<Vec<(Obj, Obj)>>>),
+    Dict(Rc<RefCell<PyDict>>),
     /// A `set`, without repeated items. Its order here is not Python's:
     /// nothing may depend on it.
     Set(Rc<Vec<Obj>>),
@@ -296,7 +297,7 @@ impl Obj {
     }
 
     pub fn dict(v: Vec<(Obj, Obj)>) -> Obj {
-        Obj::Dict(Rc::new(RefCell::new(v)))
+        Obj::Dict(Rc::new(RefCell::new(v.into())))
     }
 
     /// The namespace entry's object: a Basic instance rsympy models is
@@ -356,6 +357,7 @@ impl Obj {
             Obj::Elem(e) => !e.0.is_zero(&e.1),
             Obj::Dmp(p) => !p.is_zero(),
             Obj::Matrix(m) => !m.borrow().is_empty(),
+            Obj::Entry(e) if super::lambdify::is_module(e.target) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

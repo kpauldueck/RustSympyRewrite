@@ -447,7 +447,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let v = variables(v);
             let s = match s {
                 Some(Obj::Dict(d)) => d.borrow().clone(),
-                _ => Vec::new(),
+                _ => Vec::new().into(),
             };
             let (x, y) = (required(x), required(y));
             let found = std::iter::once_with(move || matches(&x, &y, &s, &v)).flatten();
@@ -480,6 +480,45 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let captured = captured.map(|(k, v)| (k.to_string(), v));
             Closure::object(REWRITE.0, REWRITE.1, 0, captured.collect())
         }
+        "core.assoc" => {
+            let [d, key, val] = args.bind(["d", "key", "val"], 3).map(required);
+            assoc(&d, key, val)
+        }
+        "core.is_args" => {
+            let [x] = args.bind(["x"], 1).map(required);
+            Obj::Bool(matches!(x, Obj::Tuple(_) | Obj::List(_) | Obj::Set(_)))
+        }
+        "core.occur_check" => {
+            let [var, x] = args.bind(["var", "x"], 2).map(required);
+            Obj::Bool(occurs(&var, &x))
+        }
+        "core.unpack" => {
+            let [x] = args.bind(["x"], 1).map(required);
+            match &x {
+                Obj::Inst(i) if i.is(COMPOUND) => match &items(&i.get("args"))[..] {
+                    [a] => a.clone(),
+                    _ => x.clone(),
+                },
+                _ => x,
+            }
+        }
+        "core.unify_var" => {
+            let names = ["var", "x", "s", "is_associative", "is_commutative"];
+            let [var, x, s, associative, commutative] = args.bind(names, 3);
+            let Some(Obj::Dict(s)) = s else {
+                not_ported("unify_var with other than a dict");
+            };
+            let s = s.borrow().iter().map(|(k, v)| (read(k), read(v))).collect();
+            let (var, x) = (read(&required(var)), read(&required(x)));
+            let found = if var.is_variable() {
+                let fns = Rules::Given([associative, commutative]);
+                lazy(move || unify_var(var, x, s, fns))
+            } else {
+                not_ported("unify_var of what is no variable")
+            };
+            let found = found.map(|d| dict(d.iter().map(|(k, v)| (write(k), write(v))).collect()));
+            Obj::Iter(Rc::new(PyIter::new(found)))
+        }
         "core.index" => {
             let [it, ind] = args.bind(["it", "ind"], 2).map(required);
             let at = |i: &Obj| crate::parsing::dispatch::subscript(&it, i);
@@ -494,7 +533,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let names = ["x", "y", "s", "is_associative", "is_commutative"];
             let [x, y, s, associative, commutative] = args.bind(names, 2);
             let s: Vec<(Obj, Obj)> = match s {
-                Some(Obj::Dict(d)) => d.borrow().clone(),
+                Some(Obj::Dict(d)) => d.borrow().to_vec(),
                 _ => Vec::new(),
             };
             let term = |o: &Obj| match o {
@@ -534,6 +573,46 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// `d = d.copy(); d[key] = val`.
+pub(in crate::parsing) fn assoc(d: &Obj, key: Obj, val: Obj) -> Obj {
+    let Obj::Dict(d) = d else {
+        not_ported("assoc of other than a dict");
+    };
+    let mut d = d.borrow().clone();
+    d.put(key, val);
+    dict(d.to_vec())
+}
+
+/// `occur_check(var, x)`.
+fn occurs(var: &Obj, x: &Obj) -> bool {
+    py_eq(var, x)
+        || match x {
+            Obj::Inst(i) if i.is(COMPOUND) => occurs(var, &i.get("args")),
+            Obj::Tuple(_) | Obj::List(_) | Obj::Set(_) => items(x).iter().any(|a| occurs(var, a)),
+            _ => false,
+        }
+}
+
+/// `str(i)`, which is `repr` for SymPy's printers too.
+pub(super) fn py_str(i: &Instance) -> Option<String> {
+    let text = |o: &Obj| {
+        let str = dispatch::object("builtins.str", true);
+        let t = dispatch::call(&str, vec![o.clone()], vec![]);
+        match t {
+            Obj::Str(s) => s.to_string(),
+            _ => unreachable!("str() gives a string"),
+        }
+    };
+    match i.path() {
+        COMPOUND => {
+            let args: Vec<String> = items(&i.get("args")).iter().map(text).collect();
+            Some(format!("{}[{}]", text(&i.get("op")), args.join(", ")))
+        }
+        VARIABLE | COND_VARIABLE => Some(format!("{}({})", i.class_name(), text(&i.get("arg")))),
+        _ => None,
+    }
 }
 
 /// `a == b` for two objects of the same class.

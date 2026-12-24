@@ -4,6 +4,8 @@ import re
 from functools import wraps
 from sympy import *
 from sympy.matrices.expressions.matexpr import MatrixExpr
+from sympy.core.alphabets import greeks
+from sympy.utilities.exceptions import sympy_deprecation_warning
 from sympy.multipledispatch.dispatcher import Dispatcher, ambiguity_register_error_ignore_dup
 
 
@@ -150,7 +152,7 @@ def int_to_Integer(s):
         found = _TOKENS.match(s, at)
         at = found.end()
         token = found.group()
-        kind = found.lastgroup
+        kind = [k for k in ("space", "newline", "number", "name", "string", "op") if found.group(k) is not None][0]
         if kind == "space":
             continue
         if kind == "string":
@@ -163,3 +165,35 @@ def int_to_Integer(s):
             out += token
         string = kind == "string"
     return out
+
+
+# sympy.utilities.decorator
+def deprecated(message, *, deprecated_since_version,
+               active_deprecations_target, stacklevel=3):
+    decorator_kwargs = {"deprecated_since_version": deprecated_since_version,
+               "active_deprecations_target": active_deprecations_target}
+    def deprecated_decorator(wrapped):
+        if hasattr(wrapped, '__mro__'):  # wrapped is actually a class
+            class wrapper(wrapped):
+                __doc__ = wrapped.__doc__
+                __module__ = wrapped.__module__
+                _sympy_deprecated_func = wrapped
+                if '__new__' in wrapped.__dict__:
+                    def __new__(cls, *args, **kwargs):
+                        sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
+                        return super().__new__(cls, *args, **kwargs)
+                else:
+                    def __init__(self, *args, **kwargs):
+                        sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
+                        super().__init__(*args, **kwargs)
+            wrapper.__name__ = wrapped.__name__
+        else:
+            @wraps(wrapped)
+            def wrapper(*args, **kwargs):
+                sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
+                return wrapped(*args, **kwargs)
+            wrapper._sympy_deprecated_func = wrapped
+        return wrapper
+    return deprecated_decorator
+
+

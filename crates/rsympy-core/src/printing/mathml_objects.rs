@@ -69,7 +69,7 @@ fn init(obj: &Rc<Inst>, args: &mut Args) {
     let [settings] = args.bind(["settings"], 0);
     let given = match settings {
         None | Some(Obj::None) => vec![],
-        Some(Obj::Dict(d)) => d.borrow().clone(),
+        Some(Obj::Dict(d)) => d.borrow().to_vec(),
         Some(o) => not_ported(format!("the settings {o:?}")),
     };
     obj.set("_str", dispatch::object("builtins.str", true));

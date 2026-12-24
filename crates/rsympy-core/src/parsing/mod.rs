@@ -102,6 +102,7 @@ pub mod namespace;
 pub mod objects;
 pub mod parser;
 pub mod protocol;
+pub mod pydict;
 pub(crate) mod pyfunc;
 pub mod pyobj;
 pub mod pyrepr;
