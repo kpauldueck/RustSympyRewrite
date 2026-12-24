@@ -1914,7 +1914,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             if e.target == "sympy.functions.combinatorial.numbers.carmichael"
                 && name.contains("carmichael") =>
         {
-            super::dispatch::object(&format!("sympy.ntheory.factor_.{name}"), false)
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if routes_matrices::class_attribute(e.target, name).is_some() => {
             routes_matrices::class_attribute(e.target, name).expect("just found")
