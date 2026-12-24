@@ -235,8 +235,19 @@ fn monomial_key(order: Obj, gens: Option<Obj>) -> Obj {
     o
 }
 
+/// The [`Instance`] of an order that SymPy has no name for.
+pub(super) fn instance_of(o: &Order) -> Obj {
+    match parts(&Obj::Order(o.clone())) {
+        Some((PRODUCT, what)) => product(items(&what).unwrap_or_default()),
+        Some((INVERSE, what)) => {
+            Obj::Inst(Instance::new(INVERSE, Obj::None, vec![("O", what)]))
+        }
+        _ => Obj::Order(o.clone()),
+    }
+}
+
 /// `build_product_order(arg, gens)`.
-fn build_product_order(arg: &Obj, gens: &Obj) -> Obj {
+pub(super) fn build_product_order(arg: &Obj, gens: &Obj) -> Obj {
     let gens = eval_items(gens);
     let pair = |expr: &Obj| {
         let expr = eval_items(expr);
@@ -340,7 +351,7 @@ fn terms(f: &Obj) -> Vec<(Vec<i64>, Obj)> {
     f.borrow().iter().map(term).collect()
 }
 
-fn sdm(k: &Dom, f: &Obj) -> Sdm {
+pub(super) fn sdm(k: &Dom, f: &Obj) -> Sdm {
     let v = terms(f).into_iter();
     v.map(|(m, c)| (m, coeff(k, &c))).collect()
 }
@@ -353,7 +364,7 @@ fn term_obj(m: &[i64], c: Obj) -> Obj {
     Obj::tuple(vec![monom_obj(m), c])
 }
 
-fn sdm_obj(k: &Dom, f: Sdm) -> Obj {
+pub(super) fn sdm_obj(k: &Dom, f: Sdm) -> Obj {
     Obj::list(
         f.into_iter()
             .map(|(m, c)| term_obj(&m, elem(k, c)))

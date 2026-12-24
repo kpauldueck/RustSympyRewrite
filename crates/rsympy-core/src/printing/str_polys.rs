@@ -132,6 +132,7 @@ impl StrPrinter {
             El::Poly(p) => self.print_PolyElement(p),
             El::Frac(f) => self.print_FracElement(f),
             El::Real(_) | El::Cplx(_) => not_ported("str() of an mpmath number"),
+            El::Ext(_) => self.print(&to_sympy(k, c)),
             El::Alg(_) | El::List(_) => not_ported("str() of an ANP"),
         }
     }

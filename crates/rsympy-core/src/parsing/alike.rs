@@ -50,7 +50,10 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
             _,
         ) => {
             let text =
-                |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+                |o: &Obj| {
+                    let t = crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+                    t.map(|(class, t)| (class, crate::testing::number_objects(&t)))
+                };
             text(a).is_some_and(|x| text(b) == Some(x))
         }
         (Obj::Inst(x), Obj::Inst(y)) => instances(x, y),

@@ -5,17 +5,18 @@
 use std::rc::Rc;
 
 use rsympy_poly::densebasic::*;
-use rsympy_poly::{Dmp, Dom, El, Order};
+use rsympy_poly::{Dmp, Dom, Order};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::parsing::Obj;
 use crate::parsing::instance::Instance;
 use crate::polys::DMP;
-use crate::polys::dmf::Dmf;
 use crate::polys::domains;
 use crate::polys::options::Options;
 use crate::polys::polyutils::{dict_from_expr, expr_from_dict};
+
+pub(crate) use crate::polys::dmf::Dmf;
 
 pub(crate) const RING: &str = "sympy.polys.domains.old_polynomialring.GlobalPolynomialRing";
 
@@ -178,31 +179,6 @@ impl Ring {
         let (p, q) = e.as_numer_denom();
         let part = |e: &Expr| dmp_from_dict(&self.dict(e), self.lev(), &self.dom);
         self.frac_of(part(&p), part(&q)).cancel()
-    }
-}
-
-/// What the holonomic functions do with fractions.
-pub(crate) trait Fraction {
-    /// `DMFdiff(self, K)`.
-    fn diff(&self) -> Dmf;
-    /// The coefficients of numerator and denominator from the constant
-    /// ones up.
-    fn coefficients(&self) -> (Vec<El>, Vec<El>);
-}
-
-impl Fraction for Dmf {
-    fn diff(&self) -> Dmf {
-        let (p, q) = (self.numer(), self.denom());
-        let num = p.neg().mul(&q.diff(1, 0)).add(&q.mul(&p.diff(1, 0)));
-        Dmf::make(num.rep, Some(q.pow(2).rep), self.lev, &self.dom)
-    }
-
-    fn coefficients(&self) -> (Vec<El>, Vec<El>) {
-        if self.lev != 0 {
-            not_ported("DMFsubs of a fraction in more than one variable");
-        }
-        let up = |p: &Dmp| p.iter().rev().cloned().collect();
-        (up(&self.num), up(&self.den))
     }
 }
 

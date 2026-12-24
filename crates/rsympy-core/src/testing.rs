@@ -36,7 +36,7 @@ use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
-pub(crate) use polys::anp_text;
+pub(crate) use polys::{anp_text, dmf_text};
 pub use polys::{
     domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
 };

@@ -21,7 +21,7 @@ use crate::polys::polyutils::polynomial_error;
 
 use super::calls;
 use super::eval::{Args, index, py_eq, sympify_expr, type_error, type_name};
-use super::polyobj::{convert, elem, monom, monom_obj, own_domain};
+use super::polyobj::{convert, elem, monom, monom_obj};
 use super::pyobj::Obj;
 use super::routes::{flag, given};
 use super::routes_domains::items;
@@ -914,7 +914,7 @@ pub(super) fn dmp_getattr(p: &DMP, name: &str) -> Option<Obj> {
     })
 }
 
-fn dmp_list(p: &DMP) -> Obj {
+pub(super) fn dmp_list(p: &DMP) -> Obj {
     fn walk(k: &Dom, c: &El) -> Obj {
         match c {
             El::List(v) => Obj::list(v.iter().map(|c| walk(k, c)).collect()),
@@ -936,17 +936,7 @@ pub(super) fn dmp_new(mut args: Args) -> Obj {
         Some(Obj::Inst(_)) => not_ported("a DMP over an old polynomial ring"),
         _ => type_error("a domain expected"),
     };
-    fn walk(k: &Dom, o: &Obj) -> El {
-        match o {
-            Obj::List(l) => El::List(l.borrow().iter().map(|o| walk(k, o)).collect()),
-            o => match own_domain(o) {
-                Some((k0, a)) if k0 == *k => a,
-                _ if k.is_exraw() => convert(k, o),
-                _ => not_ported(format!("a {} in a DMP", type_name(o))),
-            },
-        }
-    }
-    let El::List(rep) = walk(&k, &rep.expect("required")) else {
+    let El::List(rep) = super::routes_agca::nested(&k, &rep.expect("required")) else {
         // rep = dmp_ground(...)
         not_ported("a DMP of an element")
     };

@@ -14,6 +14,7 @@ pub mod groebner;
 pub mod linear;
 pub mod matrices;
 pub mod numberfields;
+pub mod old_rings;
 pub mod options;
 pub mod partfrac;
 pub mod poly;

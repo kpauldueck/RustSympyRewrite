@@ -432,7 +432,7 @@ pub(crate) fn to_matrix(m: &DomainMatrix) -> Mat {
 // the matrices
 
 impl MatrixObj {
-    fn get(&self) -> DomainMatrix {
+    pub(super) fn get(&self) -> DomainMatrix {
         let m = self.m.borrow().clone();
         if !m.is_pure() {
             not_ported("computing with a matrix that holds elements of another domain");

@@ -231,7 +231,7 @@ fn algebraic(k: &Dom, ext: &[Obj]) -> Obj {
 }
 
 /// An argument that is an element of `k` already.
-fn own(k: &Dom, o: &Obj) -> El {
+pub(super) fn own(k: &Dom, o: &Obj) -> El {
     if k.is_exraw() {
         return convert(k, o);
     }
@@ -264,12 +264,12 @@ fn domain_flag(k: &Dom, name: &str) -> Option<bool> {
         "is_Frac" | "is_FractionField" => k.is_frac(),
         "is_EX" | "is_SymbolicDomain" => k.is_ex(),
         "is_EXRAW" | "is_SymbolicRawDomain" => k.is_exraw(),
-        "is_FiniteExtension" => false,
+        "is_FiniteExtension" => k.is_ext(),
         "is_Composite" => k.is_composite(),
-        "is_Simple" => !k.is_composite(),
+        "is_Simple" => !k.is_composite() && !k.is_ext(),
         "is_Numerical" => k.is_numerical(),
         "is_Exact" => k.is_exact(),
-        "is_Ring" => true,
+        "is_Ring" => !k.is_ext(),
         "is_Field" => k.is_field(),
         "is_PID" => k.is_pid(),
         "has_CharacteristicZero" => k.has_characteristic_zero(),

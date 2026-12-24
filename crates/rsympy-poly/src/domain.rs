@@ -1402,6 +1402,11 @@ impl Dom {
     }
 
     /// The `from_<K0>(a, K0)` method: `None` where it returns `None`.
+    pub fn try_convert_from(&self, a: &El, k0: &Dom) -> Option<El> {
+        self.try_convert(a, k0)
+    }
+
+    /// The same.
     fn try_convert(&self, a: &El, k0: &Dom) -> Option<El> {
         let missing = || -> ! {
             raise(

@@ -142,6 +142,9 @@ fn coercion_failed(k: &Dom, o: &Obj) -> ! {
 
 /// `K.convert(o)`.
 pub(super) fn convert(k: &Dom, o: &Obj) -> El {
+    if k.is_ext() {
+        return super::routes_agca::ext_convert(k, o);
+    }
     if let Obj::Expr(e) = o {
         if let Some(p) = Poly::of(e)
             && k.is_numerical()
@@ -176,6 +179,7 @@ pub(super) fn convert(k: &Dom, o: &Obj) -> El {
             coercion_failed(k, o)
         }
         o if let Some(e) = super::numberfields::in_field(k, o) => e,
+        o if super::routes_agca::is_ours(o) => coercion_failed(k, o),
         o => not_ported(format!("converting a {} to a domain", eval::type_name(o))),
     }
 }
@@ -302,6 +306,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
         },
         Dom::Poly(r) => return ring_new(r, one()),
         Dom::Frac(r) => return field_new(r, one()),
+        Dom::Ext(_) => super::routes_agca::ext_convert(k, one()),
         Dom::EX(_) => match one() {
             Obj::Elem(e) if e.0.is_ex() => e.1.clone(),
             a => match eval::sympify(a) {
@@ -515,10 +520,11 @@ fn method(op: Kind, own: &Obj, other: &Obj, reflected: bool) -> Option<Obj> {
                 Dom::Frac(_) => field_method(op, k, a, other, reflected),
                 Dom::EX(_) => ex_method(op, k, a, other, reflected),
                 Dom::Alg(_) => alg_method(op, k, a, other, reflected),
+                Dom::Ext(_) => super::routes_agca::ext_method(op, k, a, other, reflected),
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }
         }
-        Obj::Dmp(_) => not_ported("operators of DMP"),
+        Obj::Dmp(p) => super::routes_agca::dmp_method(op, p, other, reflected),
         Obj::Domain(k) if op == Kind::Div && !reflected => {
             not_ported(format!("{} / an ideal", domains::name(k)))
         }
@@ -1084,9 +1090,18 @@ pub(super) fn divmod(a: &Obj, b: &Obj) -> Obj {
             Dom::Alg(_) => not_ported("divmod of ANP"),
             _ => false,
         },
-        Obj::Dmp(_) => not_ported("divmod of DMP"),
         _ => false,
     };
+    if let Obj::Dmp(p) = a {
+        let Obj::Dmp(q) = b else {
+            raise(ErrorKind::UnificationFailed, "Cannot unify the operands");
+        };
+        let (q, r) = p.div(q);
+        return Obj::tuple(vec![Obj::Dmp(Rc::new(q)), Obj::Dmp(Rc::new(r))]);
+    }
+    if let Obj::Dmp(_) = b {
+        type_error("unsupported operand type(s) for divmod()");
+    }
     let refuses = |o: &Obj| matches!(o, Obj::Elem(e) if !has(o) && !e.0.is_frac());
     let plain = |o: &Obj| matches!(o, Obj::Expr(e) if !is_poly(e));
     let ring = |o: &Obj| matches!(o, Obj::Elem(e) if e.0.is_poly());
@@ -1289,6 +1304,11 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
                         None => raise(ErrorKind::SympifyError, "an element of EX == this"),
                     },
                 },
+                Dom::Ext(_) => match other {
+                    Obj::Elem(e) if e.0 == *k => Some(e.1 == *a),
+                    Obj::Elem(e) if e.0.is_ext() => Some(false),
+                    _ => None,
+                },
                 Dom::Alg(_) => match other {
                     Obj::Elem(e) if e.0 == *k => Some(e.1 == *a),
                     o => Some(k.convert_from(&try_convert(&Dom::QQ, o)?, &Dom::QQ) == *a),
@@ -1302,6 +1322,9 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
 
 /// `a.__cmp__(b)` for the orderings; `None` where neither has one.
 pub(super) fn order(a: &Obj, b: &Obj) -> Option<Ordering> {
+    if let Some(c) = super::routes_agca::order(a, b) {
+        return Some(c);
+    }
     let ((Obj::Elem(x), _) | (_, Obj::Elem(x))) = (a, b) else {
         return None;
     };

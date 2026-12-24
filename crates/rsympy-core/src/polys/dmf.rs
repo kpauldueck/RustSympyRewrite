@@ -9,7 +9,7 @@ use rsympy_poly::domain::cmp_nested;
 use rsympy_poly::euclidtools::dmp_cancel_include;
 use rsympy_poly::{Dmp, Dom, El};
 
-use crate::error::{ErrorKind, catch_any, raise};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 
 use super::dmp::DMP;
 
@@ -218,6 +218,23 @@ impl Dmf {
             self.lev,
             &self.dom,
         )
+    }
+
+    /// `DMFdiff(self, K)` of `sympy.holonomic`.
+    pub fn diff(&self) -> Dmf {
+        let (p, q) = (self.numer(), self.denom());
+        let num = p.neg().mul(&q.diff(1, 0)).add(&q.mul(&p.diff(1, 0)));
+        Dmf::make(num.rep, Some(q.pow(2).rep), self.lev, &self.dom)
+    }
+
+    /// The coefficients of numerator and denominator from the constant
+    /// ones up.
+    pub fn coefficients(&self) -> (Vec<El>, Vec<El>) {
+        if self.lev != 0 {
+            not_ported("DMFsubs of a fraction in more than one variable");
+        }
+        let up = |p: &Dmp| p.iter().rev().cloned().collect();
+        (up(&self.num), up(&self.den))
     }
 
     /// `f == g`.

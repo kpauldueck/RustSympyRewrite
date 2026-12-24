@@ -31,7 +31,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
-use super::{dispatch, domainmatrix, numberfields};
+use super::{dispatch, domainmatrix, numberfields, routes_agca};
 use crate::testing::class_by_name;
 
 /// An object by its class, contents and attributes.
@@ -154,6 +154,11 @@ impl Instance {
             Some(slot) => slot.1 = value,
             None => attributes.push((name.to_string(), value)),
         }
+    }
+
+    /// Forgets the attributes.
+    pub(super) fn clear(&self) {
+        self.attributes.borrow_mut().clear();
     }
 
     /// `f()`, once for each object. (Only for what no change of the object
@@ -388,7 +393,8 @@ impl Reader<'_> {
                 Obj::Str(path) => {
                     if !(super::objects::known(&path)
                         || domainmatrix::is_class(&path)
-                        || numberfields::is_class(&path))
+                        || numberfields::is_class(&path)
+                        || routes_agca::is_class(&path))
                     {
                         let name = path.rsplit('.').next().unwrap_or_default();
                         not_ported(format!("class {name} in an encoded expression"));
@@ -412,6 +418,16 @@ impl Reader<'_> {
             }
             if numberfields::is_class(&v.path()) {
                 let made = numberfields::from_instance(&v);
+                self.objects.insert(n, made.clone());
+                return made;
+            }
+            if routes_agca::is_class(&v.path()) {
+                let made = routes_agca::from_instance(&v);
+                for o in self.objects.values_mut() {
+                    if let Some(done) = routes_agca::completed(o, &v, &made) {
+                        *o = done;
+                    }
+                }
                 self.objects.insert(n, made.clone());
                 return made;
             }
@@ -545,6 +561,8 @@ struct Writer {
     blank: bool,
     /// The attributes of number fields.
     fields: numberfields::Instances,
+    /// Those of finite extensions.
+    extensions: routes_agca::Instances,
 }
 
 /// The text of an object, or of a value that an attribute may have.
@@ -561,7 +579,8 @@ pub fn text(v: &Obj) -> String {
     shared.sort_unstable();
     Writer {
         shared,
-        fields: w.fields,
+        fields: std::mem::take(&mut w.fields),
+        extensions: std::mem::take(&mut w.extensions),
         ..Writer::default()
     }
     .value(v)
@@ -618,7 +637,10 @@ impl Writer {
             Obj::Int(i) => i.to_string(),
             Obj::Float(x) => format!("float('{}')", pyrepr::float_repr(*x)),
             Obj::Str(s) => pyrepr::str_repr(s),
-            Obj::Expr(e) => crate::testing::encode(e),
+            Obj::Expr(e) => {
+                self.extensions.of(v);
+                crate::testing::encode(e)
+            }
             Obj::Tuple(t) => self.tuple(t),
             Obj::List(l) => self.container(address(l), |w| {
                 format!("[{}]", w.all(&l.borrow()).join(", "))
@@ -647,6 +669,7 @@ impl Writer {
             }
             Obj::Inst(i) => self.instance(i),
             Obj::Py(_) if let Some(i) = self.fields.of(v) => self.instance(&i),
+            v if let Some(i) = self.extensions.of(v) => self.instance(&i),
             Obj::UndefFunction(f) => crate::testing::encode_function(f),
             Obj::Matrix(m) => crate::testing::encode_matrix(&m.borrow()),
             Obj::Order(o) => format!("sympy.{}", o.name()),
