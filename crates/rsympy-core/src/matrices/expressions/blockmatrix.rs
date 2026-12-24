@@ -256,7 +256,8 @@ pub(super) fn entry(e: &Expr, i: &Expr, j: &Expr) -> Expr {
     getitem(&blocks(e).get(r, c), &i2, &j2)
 }
 
-/// `e.schur(mat, generalized)`, with `mat` the number of the block.
+/// `e.schur(mat, generalized)`, with `mat` the number of the block; a
+/// generalized one takes the Moore-Penrose inverse.
 pub fn schur(e: &Expr, mat: usize, generalized: bool) -> Expr {
     let Some([a, b, c, d]) = four(e) else {
         raise(
@@ -264,19 +265,23 @@ pub fn schur(e: &Expr, mat: usize, generalized: bool) -> Expr {
             "Schur Complement can only be calculated for 2x2 block matrices",
         );
     };
-    let [a, b, c, d] = match mat {
-        0 => [a, b, c, d],
-        1 => [b, a, d, c],
-        2 => [c, d, a, b],
-        _ => [d, c, b, a],
-    };
-    if !generalized {
-        return complement(&a, &b, &c, &d);
+    if generalized {
+        let (m, right, left, whole) = match mat {
+            0 => (a, b, c, d),
+            1 => (b, a, d, c),
+            2 => (c, d, a, b),
+            _ => (d, c, b, a),
+        };
+        let t = transpose_method(&m);
+        let inv = ops::mul(&inverse(&ops::mul(&t, &m)), &t);
+        return ops::sub(&whole, &mul3(&left, &inv, &right));
     }
-    // the Moore-Penrose inverse instead of the inverse
-    let t = super::transpose_method(&a);
-    let inv = ops::mul(&inverse(&ops::mul(&t, &a)), &t);
-    ops::sub(&d, &mul3(&c, &inv, &b))
+    match mat {
+        0 => complement(&a, &b, &c, &d),
+        1 => complement(&b, &a, &d, &c),
+        2 => complement(&c, &d, &a, &b),
+        _ => complement(&d, &c, &b, &a),
+    }
 }
 
 fn bc_unpack(e: &Expr) -> Expr {

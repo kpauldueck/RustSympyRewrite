@@ -6,7 +6,7 @@
 //! treats it as any node of that class; what the Python class defines is
 //! asked first, through the hooks of [`super::super::areas`].
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -38,10 +38,14 @@ thread_local! {
     static FUNCTIONS: RefCell<HashMap<u64, Obj>> = RefCell::default();
     /// The predicates that `register_handler` added to `Q`, for good.
     static REGISTERED: RefCell<Vec<String>> = RefCell::default();
+    /// Whether an expression holds an object of a class derived from
+    /// `Integer`: see [`number_node`].
+    static NUMBERS: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Lets go of the objects of the expressions made so far.
 pub(in crate::parsing) fn forget() {
+    NUMBERS.set(false);
     let named = NAMED.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(named);
     let properties = PROPERTIES.with(|t| std::mem::take(&mut *t.borrow_mut()));
@@ -174,17 +178,111 @@ pub(crate) fn node(o: &Obj) -> Option<Expr> {
         return Some(crate::containers::tuple(items.collect::<Option<_>>()?));
     }
     let c = classes::class_of(o)?;
-    let cls = node_class(&c)?;
+    node_of(i, &c, node_class(&c)?)
+}
+
+/// The node for an object of a class derived from `Integer`, which few
+/// operations keep as it is (`Symbol('x')**number`). The engine does not see
+/// a number in it, so what can be asked of an expression that holds one is
+/// only what [`check_numbers`] lets through.
+pub(crate) fn number_node(o: &Obj) -> Option<Expr> {
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    let c = classes::class_of(o)?;
+    derived::integer_value(o)?;
+    NUMBERS.set(true);
+    node_of(i, &c, C::ExprBase)
+}
+
+/// Whether `e` holds a [`number_node`].
+fn holds_number(e: &Expr) -> bool {
+    NUMBERS.get()
+        && (e.python().is_some() && object(e).is_some_and(|o| derived::integer_value(&o).is_some())
+            || e.args().iter().any(holds_number))
+}
+
+/// The args and the class of an expression that holds a [`number_node`] are
+/// known, and nothing else.
+fn check_numbers(o: &Obj, name: &str) {
+    if let Obj::Expr(e) = o
+        && !matches!(name, "args" | "func" | "is_Pow" | "is_Add" | "is_Mul")
+        && holds_number(e)
+    {
+        not_ported(format!(
+            "{name} of an expression with a number of Python code's class"
+        ));
+    }
+}
+
+/// `-(number - x)`: the sum with each term negated.
+pub(super) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
+    let Obj::Expr(e) = a else {
+        return None;
+    };
+    if !holds_number(e) {
+        return None;
+    }
+    if !matches!(op, Kind::USub) || !e.is_cls(C::Add) || e.args().len() != 2 {
+        not_ported("a unary operator of an expression with a number of Python code's class");
+    }
+    // (Integer.__neg__ gives a plain one)
+    let plain = e.args().iter().map(|x| {
+        let number = object_if_python(x).and_then(|o| derived::integer_value(&o));
+        match number {
+            Some(n) => Expr::integer(n),
+            None if holds_number(x) => not_ported("a term with a number of Python code's class"),
+            None => x.clone(),
+        }
+    });
+    let sum = crate::construct::raw(C::Add, plain.collect());
+    Some(eval::unary(op, &Obj::Expr(sum)))
+}
+
+fn object_if_python(e: &Expr) -> Option<Obj> {
+    e.python().and_then(|_| object(e))
+}
+
+/// `a op b` where one is an object of a class derived from `Integer` that
+/// the result keeps: a power, or `number - x`.
+pub(super) fn held_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let symbol = |o: &Obj| match o {
+        Obj::Expr(e) if e.is_cls(C::Symbol) && e.python().is_none() => {
+            // (what `Pow` and `Integer._eval_power` look at)
+            let plain = e.is_commutative() == Some(true)
+                && e.is_integer().is_none()
+                && e.is_even().is_none();
+            plain.then(|| e.clone())
+        }
+        _ => None,
+    };
+    let e = match op {
+        Kind::Pow => match (symbol(a), symbol(b)) {
+            (Some(x), None) => crate::construct::raw(C::Pow, vec![x, number_node(b)?]),
+            (None, Some(x)) => crate::construct::raw(C::Pow, vec![number_node(a)?, x]),
+            _ => return None,
+        },
+        Kind::Sub => {
+            let term = symbol(b)?;
+            let term = crate::ops::neg(&term);
+            crate::construct::raw(C::Add, vec![number_node(a)?, term])
+        }
+        _ => return None,
+    };
+    Some(Obj::Expr(e))
+}
+
+fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
     NAMED.with(|t| {
         t.borrow_mut().entry(i.id).or_insert_with(|| i.clone());
     });
     let names = PythonObject {
         name: Arc::from(c.name.as_str()),
-        class: Rc::as_ptr(&c) as *const u8 as u64,
+        class: Rc::as_ptr(c) as *const u8 as u64,
         object: i.id,
         base: cls,
     };
-    let kb = class_facts(&c, cls);
+    let kb = class_facts(c, cls);
     if cls == C::Symbol {
         let Obj::Str(name) = i.get("name") else {
             not_ported("a Symbol whose name is no str");
@@ -373,10 +471,12 @@ fn own_of(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    check_numbers(o, name);
     own_of(o, name).or_else(|| classes::attribute(o, name))
 }
 
 pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    check_numbers(o, name);
     match own_of(o, name) {
         Some(f) => Ok(eval::call(&f, args.pos, args.kw)),
         None => classes::method(o, name, args),
@@ -384,6 +484,22 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 }
 
 pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    let number = |o: &Obj| match o {
+        Obj::Expr(e) if NUMBERS.get() => object_if_python(e),
+        o => Some(o.clone()),
+    };
+    let number = |o: &Obj| number(o).as_ref().and_then(derived::integer_value);
+    match (number(a), number(b), a, b) {
+        (None, None, ..) => {}
+        (Some(x), Some(y), ..) => return Some(x == y),
+        // Integer.__eq__
+        (Some(x), None, _, other) | (None, Some(x), other, _) => match other {
+            Obj::Int(y) => return Some(x == *y),
+            Obj::Expr(e) if e.is_Integer() => return Some(*e == Expr::integer(x)),
+            Obj::Expr(e) if e.is_cls(C::Symbol) && e.python().is_none() => return Some(false),
+            _ => {}
+        },
+    }
     let own = |o: &Obj| match o {
         Obj::Expr(e) if has_own(e, "__eq__") => object(e),
         _ => None,
@@ -454,6 +570,9 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
         return Ok(classes::object(&c));
     }
     let to_object = target.starts_with("builtins.");
+    if !to_object {
+        args.pos.iter().for_each(|o| check_numbers(o, target));
+    }
     let change = |o: &Obj| match to_object {
         true => plain(o),
         false => node(o).map(Obj::Expr),

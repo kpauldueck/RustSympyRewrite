@@ -30,6 +30,7 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
+use crate::functions::imp::{ClassFunction, Imp};
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::parsing::core::mpnum;
@@ -120,7 +121,7 @@ fn node_or_tuple(o: &Obj) -> Option<Expr> {
         });
         return args.collect::<Option<_>>().map(crate::containers::tuple);
     }
-    pyrun::nodes::node(o)
+    pyrun::nodes::node(o).or_else(|| pyrun::nodes::number_node(o))
 }
 
 const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";
@@ -270,15 +271,19 @@ pub fn class_by_path(path: &str) -> Option<C> {
 /// A name, its `assumption=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
-/// A `Function`'s name, its `fact=bool` keywords, its `nargs=`,
-/// its `_imp_=` and its `args=`.
-type FunctionArgs = (
-    String,
-    Vec<(AssumptionKey, bool)>,
-    Option<crate::functions::NargsArg>,
-    Option<crate::functions::imp::Imp>,
-    Option<Vec<Expr>>,
-);
+/// What `Function(name, ...)` is written with.
+struct FunctionArgs {
+    name: String,
+    /// The `fact=bool` keywords.
+    facts: Vec<(AssumptionKey, bool)>,
+    nargs: Option<crate::functions::NargsArg>,
+    /// `_imp_=staticmethod(...)`.
+    imp: Option<Imp>,
+    /// `args=(...)`.
+    own_args: Option<Vec<Expr>>,
+    /// The keywords that are functions or classmethods.
+    methods: Vec<(Arc<str>, ClassFunction)>,
+}
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
 /// the object, not the class.
@@ -730,13 +735,16 @@ impl Parser<'_> {
                             let at = at.expect("a place in the text");
                             return Val::Obj(crate::parsing::stringio::StringIO::object(&text, at));
                         }
-                        name @ ("Static_" | "mpmath_" | "Module_") => {
+                        name @ ("Static_" | "ClassMethod_" | "mpmath_" | "Module_") => {
                             self.expect(b'(');
                             let v = self.value();
                             let v = self.object(v);
                             self.expect(b')');
                             return Val::Obj(match (name, v) {
                                 ("Static_", f) => Obj::Run(Rc::new(pyrun::PyObj::Static(f))),
+                                ("ClassMethod_", f) => {
+                                    Obj::Run(Rc::new(pyrun::PyObj::ClassMethod(f)))
+                                }
                                 ("mpmath_", Obj::Str(f)) => {
                                     dispatch::object(&format!("mpmath.{f}"), false)
                                 }
@@ -886,6 +894,19 @@ impl Parser<'_> {
                             return match objects::tuple_of(args) {
                                 Obj::Expr(e) => Val::Expr(e),
                                 o => Val::Obj(o),
+                            };
+                        }
+                        name @ ("Basic" | "Subs") if self.peek() == Some(b'(') => {
+                            let args = self.objects();
+                            let exprs: Option<Vec<Expr>> = (args.iter())
+                                .map(|o| match o {
+                                    Obj::Expr(e) => Some(e.clone()),
+                                    o => node_or_tuple(o),
+                                })
+                                .collect();
+                            return match exprs {
+                                Some(v) => Val::Expr(crate::construct::raw(CLASS_BY_NAME[name], v)),
+                                None => Val::Obj(crate::parsing::core::held::decoded(name, args)),
                             };
                         }
                         name if name.starts_with("prop_") => {
@@ -1467,6 +1488,7 @@ impl Parser<'_> {
                         || path == objects::OPTIONS
                         || path == "builtins.object"
                         || crate::parsing::domainmatrix::is_class(&path)
+                        || crate::parsing::matobj::is_other_domain(&path)
                         || path == array::PATH
                         || crate::parsing::numberfields::is_class(&path)
                         || path == routes_puiseux::POLY
@@ -1941,14 +1963,20 @@ impl Parser<'_> {
 
     /// The undefined function `Function(*args)`.
     fn undefined(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
-        use crate::functions::application::{undefined_function_with, with_args, with_imp};
-        let (name, facts, nargs, imp, own_args) = self.function_args(args);
-        let f = undefined_function_with(&name, &facts, nargs);
-        let f = match own_args {
+        use crate::functions::application::{
+            undefined_function_with, with_args, with_imp, with_methods,
+        };
+        let a = self.function_args(args);
+        let f = undefined_function_with(&a.name, &a.facts, a.nargs);
+        let f = match a.own_args {
             Some(args) => with_args(&f, args),
             None => f,
         };
-        match imp {
+        let f = match a.methods.is_empty() {
+            true => f,
+            false => with_methods(&f, a.methods),
+        };
+        match a.imp {
             Some(i) => with_imp(&f, i),
             None => f,
         }
@@ -1969,6 +1997,7 @@ impl Parser<'_> {
         let mut nargs = None;
         let mut imp = None;
         let mut own_args = None;
+        let mut methods = Vec::new();
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1986,12 +2015,9 @@ impl Parser<'_> {
                 (Some(k), Val::Bool(b)) => {
                     facts.push((AssumptionKey::new(k), *b));
                 }
-                (Some("_imp_"), Val::Obj(Obj::Run(o))) => match &**o {
-                    pyrun::PyObj::Static(f) => {
-                        imp = Some(crate::functions::imp::Imp::written(f.clone()));
-                    }
-                    _ => self.fail("_imp_=Static_(...)"),
-                },
+                (Some("_imp_"), Val::Obj(Obj::Run(o))) if let pyrun::PyObj::Static(f) = &**o => {
+                    imp = Some(Imp::written(f.clone()));
+                }
                 (Some("args"), Val::Tuple(items)) => {
                     let one = |x: &Val| match x {
                         Val::Expr(e) => e.clone(),
@@ -1999,11 +2025,21 @@ impl Parser<'_> {
                     };
                     own_args = Some(items.iter().map(one).collect());
                 }
+                (Some(k), Val::Obj(o)) if let Some(f) = ClassFunction::new(o) => {
+                    methods.push((Arc::from(k), f));
+                }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, imp, own_args)
+        FunctionArgs {
+            name: name.clone(),
+            facts,
+            nargs,
+            imp,
+            own_args,
+            methods,
+        }
     }
 
     /// `('name', fact=bool, ...)`, plus the integer keywords in `extra`.
@@ -2653,8 +2689,17 @@ fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
         }
         out.push(')');
     }
-    for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
-        out.push_str(&format!(", {k}={v}"));
+    let plain = crate::functions::application::undefined_kwargs_repr(u);
+    let mut keywords: Vec<(&str, Option<&ClassFunction>, &str)> = (plain.iter())
+        .map(|(k, v)| (k.as_str(), None, v.as_str()))
+        .collect();
+    keywords.extend(u.methods.iter().map(|(k, f)| (&**k, Some(f), "")));
+    keywords.sort_by_key(|(k, ..)| *k);
+    for (k, f, text) in keywords {
+        out.push_str(&format!(", {k}={text}"));
+        if let Some(f) = f {
+            instance::write(out, &f.object());
+        }
     }
     out.push(')');
 }

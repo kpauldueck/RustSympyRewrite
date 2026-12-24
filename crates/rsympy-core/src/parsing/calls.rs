@@ -351,6 +351,12 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             }
         }
         "subs" => {
+            if let [Obj::Inst(_)] = args.pos.as_slice()
+                && let Some(pairs) = super::objects::facts::pairs_of(&args.pos[0])
+            {
+                // (an OrderedDict, ChainMap, ...: any Mapping is a dict here)
+                args.pos[0] = Obj::dict(pairs);
+            }
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
                 if args.kw.is_empty() {

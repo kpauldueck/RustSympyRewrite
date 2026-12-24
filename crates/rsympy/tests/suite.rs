@@ -211,6 +211,10 @@ fn decode_value(j: &Json) -> Obj {
             {
                 return Obj::UndefFunction(f);
             }
+            if text.starts_with("Basic(") || text.starts_with("Subs(") {
+                // (which may hold a Python number, or a function class)
+                return testing::parse_object(text);
+            }
             Obj::Expr(testing::parse(text))
         }
         "bool" => Obj::Bool(v.as_bool().expect("bool")),
@@ -1367,6 +1371,12 @@ fn flush(mut answers: std::sync::MutexGuard<Vec<u8>>) {
     answers.clear();
 }
 
+/// `RSYMPY_TRACE=1` (with `RUST_BACKTRACE=1`) shows where each error is
+/// raised.
+fn traced() -> bool {
+    std::env::var_os("RSYMPY_TRACE").is_some()
+}
+
 /// The worker process: reads lines `start end careful path` and answers with
 /// one line for each of these events of the shard, then `done`. An event over
 /// [`LIMIT`] ends the process with the line `timeout`. The answers are
@@ -1374,10 +1384,12 @@ fn flush(mut answers: std::sync::MutexGuard<Vec<u8>>) {
 fn worker() {
     // how many events have started and ended: odd while one runs
     static COUNT: AtomicU64 = AtomicU64::new(0);
-    std::panic::set_hook(Box::new(|p| {
-        let at = p.location().map(ToString::to_string);
-        PANICKED_AT.with(|v| *v.borrow_mut() = at);
-    }));
+    if !traced() {
+        std::panic::set_hook(Box::new(|p| {
+            let at = p.location().map(ToString::to_string);
+            PANICKED_AT.with(|v| *v.borrow_mut() = at);
+        }));
+    }
     std::thread::spawn(|| {
         let clock = Instant::now();
         let mut seen = 0;
@@ -1476,7 +1488,11 @@ impl Worker {
             .current_dir(scratch())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(if traced() {
+                Stdio::inherit()
+            } else {
+                Stdio::null()
+            })
             .spawn()
             .expect("sh");
         let out = BufReader::new(child.stdout.take().expect("piped")).lines();

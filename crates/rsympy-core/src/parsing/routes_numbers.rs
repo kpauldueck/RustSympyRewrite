@@ -341,6 +341,7 @@ fn fuzzy_bool(o: &Obj) -> Option<bool> {
         Obj::Int(i) if *i == Int::ONE => Some(true),
         Obj::Int(i) if i.is_zero() => Some(false),
         Obj::Expr(e) if e.is_a(Tag::BooleanAtom) => Some(e.truthy()),
+        Obj::Expr(_) | Obj::Str(_) => None,
         _ => not_ported("fuzzy_bool of this object"),
     }
 }
