@@ -3,6 +3,8 @@
 //! `_eval_interval`), which SymPy has in `functions.elementary.piecewise`.
 
 use crate::basic::{Pattern, has, is_illegal};
+use crate::concrete;
+use crate::containers::tuple;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::call;
@@ -31,24 +33,24 @@ pub fn eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> 
     match (e.cls(), a, b) {
         // (with a missing bound it is just simple substitution)
         (C::Piecewise, Some(a), Some(b)) => piecewise_eval_interval(e, x, a, b, true),
-        _ if e.is_a(Tag::ExprWithLimits) => with_limits_eval_interval(e, x, a, b),
+        // ExprWithLimits._eval_interval
+        (C::Integral | C::Sum | C::Product, _, Some(b)) => {
+            let mut limit = vec![x.clone()];
+            limit.extend(a.cloned());
+            limit.push(b.clone());
+            let limit = tuple(limit);
+            let of = |i: &Expr| {
+                if i.arg(0) == x {
+                    limit.clone()
+                } else {
+                    i.clone()
+                }
+            };
+            let limits: Vec<Expr> = concrete::limits(e).iter().map(of).collect();
+            concrete::with_limits(e.cls(), e.arg(0), &limits)
+        }
         _ => expr_eval_interval(e, x, a, b),
     }
-}
-
-/// `ExprWithLimits._eval_interval(x, a, b)`: the new bounds in the limits
-/// of `x`.
-fn with_limits_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> Expr {
-    let (Some(a), Some(b)) = (a, b) else {
-        not_ported("ExprWithLimits._eval_interval with a missing bound");
-    };
-    let mut args = e.args().to_vec();
-    for limit in &mut args[1..] {
-        if limit.arg(0) == x {
-            *limit = limit.func(vec![x.clone(), a.clone(), b.clone()]);
-        }
-    }
-    e.func(args)
 }
 
 /// `Expr._eval_interval(self, x, a, b)`.
