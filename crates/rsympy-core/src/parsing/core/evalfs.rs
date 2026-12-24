@@ -73,18 +73,36 @@ fn options(o: Option<Obj>) -> Options {
     match o {
         None | Some(Obj::None) => Options::default(),
         Some(Obj::Dict(d)) => {
-            let mut chop = Chop::No;
+            let (mut chop, mut maxprec) = (Chop::No, None);
             for (k, v) in d.borrow().iter() {
                 match (k, v) {
                     (Obj::Str(k), Obj::Bool(b)) if &**k == "chop" => {
                         chop = if *b { Chop::Yes } else { Chop::No };
                     }
+                    (Obj::Str(k), Obj::Int(n)) if &**k == "maxprec" => maxprec = n.as_i64(),
                     _ => not_ported("these options of evalf"),
                 }
             }
-            Options::with_chop(chop)
+            let mut options = Options::with_chop(chop);
+            if let Some(n) = maxprec {
+                options.set_maxprec(n);
+            }
+            options
         }
         Some(_) => not_ported("these options of evalf"),
+    }
+}
+
+/// `options` with the `maxprec` that the evaluation left in it.
+fn write_back(given: &Option<Obj>, options: &Options) {
+    if let (Some(Obj::Dict(d)), Some(n)) = (given, options.given_maxprec()) {
+        let mut d = d.borrow_mut();
+        let is_it = |k: &Obj| matches!(k, Obj::Str(k) if &**k == "maxprec");
+        let n = Obj::Int(n.into());
+        match d.iter_mut().find(|(k, _)| is_it(k)) {
+            Some((_, v)) => *v = n,
+            None => d.push((Obj::str("maxprec"), n)),
+        }
     }
 }
 
@@ -139,7 +157,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(-1) => -1,
                 _ => not_ported("this rounding of get_integer_part"),
             };
-            let r = evalf::get_integer_part(&x, no, &mut options(opts));
+            let mut o = options(opts.clone());
+            let r = evalf::get_integer_part(&x, no, &mut o);
+            write_back(&opts, &o);
             if ints.is_some_and(|v| v.truthy()) {
                 let q = r.unpack();
                 let part = |x: Option<Mpf>| -> Int {
@@ -153,7 +173,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "evalf" => {
             let [x, prec, opts] = args.bind(["x", "prec", "options"], 3);
             let x = sympify_expr(&required(x));
-            write(evalf::evalf_(&x, precision(prec), &mut options(opts)))
+            let mut o = options(opts.clone());
+            let r = evalf::evalf_(&x, precision(prec), &mut o);
+            write_back(&opts, &o);
+            write(r)
         }
         "_evalf_with_bounded_error" => {
             let [x, eps, m, opts] = args.bind(["x", "eps", "m", "options"], 1);

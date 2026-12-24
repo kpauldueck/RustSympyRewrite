@@ -229,6 +229,7 @@ fn kern_s(s: &str) -> Obj {
     let count = |c: char| s.chars().filter(|x| *x == c).count();
     let mut text: Vec<char> = s.chars().collect();
     let mut hit = false;
+    let mut kern = vec!['_'];
     if s.contains('(') && !quoted {
         if count('(') != count(')') {
             raise(ErrorKind::SympifyError, "unmatched left parenthesis");
@@ -269,15 +270,14 @@ fn kern_s(s: &str) -> Obj {
             i = j + 2; // the first char after 2nd )
         }
         if t.contains(&' ') {
-            if t.contains(&'_') {
-                // (its name goes on with random letters)
-                not_ported("kernS of a string with an underscore");
+            // (its name goes on with random letters, which don't show)
+            while t.windows(kern.len()).any(|w| w == kern) {
+                kern.push('a');
             }
-            for c in &mut t {
-                if *c == ' ' {
-                    *c = '_';
-                }
-            }
+            t = t
+                .into_iter()
+                .flat_map(|c| if c == ' ' { kern.clone() } else { vec![c] })
+                .collect();
             hit = true;
         }
         text = t;
@@ -305,7 +305,8 @@ fn kern_s(s: &str) -> Obj {
             o => o.clone(),
         }
     }
-    clear(&v, &crate::symbol::symbol("_"))
+    let kern: String = kern.into_iter().collect();
+    clear(&v, &crate::symbol::symbol(&kern))
 }
 
 // ---------------------------------------------------------------------------
@@ -598,6 +599,19 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [t] = args.bind(["s"], 1);
             match required(t) {
                 Obj::Str(t) => kern_s(&t),
+                // (`'"' in s` is about its items)
+                o @ (Obj::List(_) | Obj::Tuple(_)) => {
+                    let quoted = |q: &str| {
+                        let q = Obj::str(q);
+                        dispatch::iterate(&o)
+                            .iter()
+                            .any(|x| super::eval::py_eq(x, &q))
+                    };
+                    if quoted("(") && !(quoted("\"") || quoted("'")) {
+                        not_ported("kernS of this list");
+                    }
+                    super::eval::sympify(&o)
+                }
                 _ => not_ported("kernS of an object that is no string"),
             }
         }

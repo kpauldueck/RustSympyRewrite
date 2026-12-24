@@ -519,7 +519,8 @@ impl Ctx<'_> {
             ) => return self.closed_group(pred),
             (IntegerElements, "Identity" | "OneMatrix" | "ZeroMatrix") => YES,
 
-            (Unitary, "DFT") => YES,
+            (Unitary | ComplexElements, "DFT") => YES,
+            (RealElements | ComplexElements, "Factorization") => return self.closed_group(pred),
             (
                 Orthogonal | Unitary | UpperTriangular | LowerTriangular | Diagonal,
                 "Factorization",

@@ -70,7 +70,7 @@ impl PathValue for Expr {
 
 /// The index or slice of a selector.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Span {
+pub enum Span {
     All,
     Index(i64),
     Slice(Option<i64>, Option<i64>, Option<i64>),
@@ -224,6 +224,11 @@ impl EPath {
             path: path.to_string(),
             selectors: rest.split('/').map(Selector::parse).collect(),
         }
+    }
+
+    /// `_epath`: the attributes, types and span of each step.
+    pub fn steps(&self) -> impl Iterator<Item = (&[String], &[String], Span)> {
+        (self.selectors.iter()).map(|s| (&s.attributes[..], &s.types[..], s.span))
     }
 
     /// The text the path was made from.

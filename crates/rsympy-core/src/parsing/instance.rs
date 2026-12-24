@@ -454,6 +454,9 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("numbered_symbols_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
+        || text.starts_with("Keys_(")
+        || text.starts_with("Values_(")
+        || text.starts_with("ItemsView_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
         || text.starts_with("ImmutableDenseNDimArray(")
@@ -698,6 +701,12 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
+        Obj::Entry(e) if e.target == "sympy.core.basic.Basic.__new__" => {
+            // (a static method, whose name has a dot)
+            if write_code(out, "Closure_", 0, "Basic.__new__") {
+                out.push_str("'sympy.core.basic', 'Basic.__new__', 0, {})");
+            }
+        }
         Obj::Entry(e)
             if ["sympy.", "builtins.", "numpy."]
                 .iter()
@@ -731,6 +740,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::PyRange(..) => out.push_str(&format!("{o:?}")),
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
+        Obj::Entry(e) if e.target == "object:SingletonRegistry" => out.push_str("sympy.S"),
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),
@@ -787,7 +797,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         });
         return;
     }
-    if let Some(text) = super::core::mpnum::text(i).or_else(|| super::frontends::pattern::text(i)) {
+    if let Some(text) = super::core::mpnum::text(i)
+        .or_else(|| super::frontends::pattern::text(i))
+        .or_else(|| super::core::views::text(i))
+    {
         out.push_str(&text);
         return;
     }

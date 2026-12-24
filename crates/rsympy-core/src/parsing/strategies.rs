@@ -497,12 +497,27 @@ pub(crate) fn call_closure(f: &Closure, mut args: Args) -> Obj {
         let op = args.pos.remove(0);
         return eval::call(&op, args.pos, vec![]);
     }
+    match (module, f.name.as_str()) {
+        ("sympy.core.containers", "tuple_wrapper.<locals>.wrap_tuples") => {
+            let wrap = |o: Obj| match &o {
+                Obj::Tuple(_) => Obj::Expr(eval::sympify_expr(&o)),
+                _ => o,
+            };
+            let pos = args.pos.into_iter().map(wrap).collect();
+            return eval::call(&get("method"), pos, args.kw);
+        }
+        ("sympy.integrals.laplace", "DEBUG_WRAP.<locals>.wrap") => {
+            return eval::call(&get("func"), args.pos, args.kw);
+        }
+        _ => {}
+    }
     let x = match (args.pos.len(), args.kw.is_empty()) {
         (1, true) => args.pos.remove(0),
         _ => not_ported(format!("calling {} with these arguments", f.name)),
     };
     if let Some(v) = super::routes_trig::call_closure(f, &x)
         .or_else(|| super::routes_integrals::hyper::objects::call_closure(f, &x))
+        .or_else(|| super::core::registry::call_closure(f, &x))
     {
         return v;
     }

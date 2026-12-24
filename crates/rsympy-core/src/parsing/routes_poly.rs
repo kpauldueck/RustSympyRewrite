@@ -812,6 +812,17 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             pair(node(t), if same { int(1) } else { x(c) })
         }
         "copy" => x(e.clone()),
+        "simplify" => {
+            none();
+            // (only what is no sum, product or power is simplified by itself)
+            let handled = |e: &Expr| {
+                e.args().is_empty() || e.is_Add() || e.is_Mul() || e.is_Pow() || e.is_cls(C::Exp)
+            };
+            if !p.as_expr().preorder().iter().all(handled) {
+                not_ported("simplify of a Poly with functions");
+            }
+            x(e.clone())
+        }
         _ => not_ported(format!("the method Poly.{name}")),
     }
 }

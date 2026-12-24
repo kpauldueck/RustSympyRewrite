@@ -16,7 +16,7 @@ mod fp;
 mod free;
 pub(crate) mod groups;
 mod lie;
-mod logic;
+pub(super) mod logic;
 mod nt;
 pub(crate) mod perm;
 mod random;
@@ -941,7 +941,19 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     {
         return t;
     }
+    if let Obj::Inst(i) = o
+        && let Some(t) =
+            super::core::lra::repr(i).or_else(|| super::routes_integrals::text(i, repr))
+    {
+        return t;
+    }
     match o {
+        Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
+            return format!(
+                "EPath({})",
+                crate::parsing::instance::encode(&i.get("_path"))
+            );
+        }
         Obj::Expr(e) if repr && perm::array_form(o).is_some() => {
             return crate::printing::repr::srepr(e);
         }

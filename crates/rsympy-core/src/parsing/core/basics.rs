@@ -213,6 +213,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 fn arity(c: &Obj) -> Obj {
     let class = match c {
         Obj::Entry(e) => basic_class(e),
+        Obj::Lambda(f) => return f.sympy_arity(),
         _ => None,
     };
     let Some(class) = class

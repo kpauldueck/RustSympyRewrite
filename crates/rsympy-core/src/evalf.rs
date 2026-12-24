@@ -174,6 +174,15 @@ impl Options {
         }
     }
 
+    /// `options.get('maxprec')`.
+    pub(crate) fn given_maxprec(&self) -> Option<i64> {
+        self.maxprec
+    }
+
+    pub(crate) fn set_maxprec(&mut self, prec: i64) {
+        self.maxprec = Some(prec);
+    }
+
     fn maxprec(&self) -> i64 {
         self.maxprec.unwrap_or(DEFAULT_MAXPREC)
     }
@@ -1531,7 +1540,10 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Pow => Some(evalf_pow(x.arg(0), x.arg(1), prec, options)),
         C::Log => {
             if x.args().len() > 1 {
-                not_ported("evalf of log(x, base): doit");
+                let args = (x.args().iter())
+                    .map(|a| a.doit(&Default::default()))
+                    .collect();
+                return Some(evalf_(&x.func(args), prec, options));
             }
             Some(evalf_log(x.arg(0), prec, options))
         }

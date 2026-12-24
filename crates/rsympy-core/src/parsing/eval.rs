@@ -1401,6 +1401,14 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
                 }
                 (
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                    Obj::Dict(_),
+                )
+                | (
+                    Obj::Dict(_),
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                ) => false,
+                (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
                     | Obj::Slice(_)
@@ -1687,6 +1695,16 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::List(x), Obj::List(y)) => order_seq(op, &x.borrow(), &y.borrow()),
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
+        }
+        // subsets
+        (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
+            let within = |a: &[Obj], b: &[Obj]| a.iter().all(|x| b.iter().any(|y| py_eq(x, y)));
+            Obj::Bool(match op {
+                CmpOp::Le => within(x, y),
+                CmpOp::Lt => x.len() < y.len() && within(x, y),
+                CmpOp::Ge => within(y, x),
+                CmpOp::Gt => y.len() < x.len() && within(y, x),
+            })
         }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {
@@ -2747,6 +2765,10 @@ fn new_function(args: Args) -> Obj {
     };
     let (nargs, mut kw): (Vec<_>, Vec<_>) =
         args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
+    let own_args = (kw
+        .iter()
+        .position(|(k, v)| k == "args" && matches!(v, Obj::Tuple(_))))
+    .map(|i| super::dispatch::iterate(&kw.remove(i).1));
     let imp = (kw.iter().position(|(k, _)| k == "_imp_")).map(|i| match kw.remove(i).1 {
         Obj::Run(p) => match &*p {
             PyObj::Static(f) => f.clone(),
@@ -2770,6 +2792,10 @@ fn new_function(args: Args) -> Obj {
             undefined_function_from_symbol(e, &function_assumptions(&kw), nargs)
         }
         _ => type_error("expecting string or Symbol for name"),
+    };
+    let f = match own_args {
+        Some(v) => functions::application::with_args(&f, v.iter().map(sympify_expr).collect()),
+        None => f,
     };
     Obj::UndefFunction(match imp {
         Some(imp) => functions::application::implemented(

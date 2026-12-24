@@ -388,7 +388,7 @@ fn class_mro(path: &str) -> Option<&'static [&'static str]> {
 }
 
 /// `issubclass(cls, class)`.
-fn issubclass(cls: &Obj, class: &Obj) -> bool {
+pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
     if let Obj::Tuple(classes) = class {
         return classes.iter().any(|c| issubclass(cls, c));
     }
@@ -1142,15 +1142,14 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.logic.boolalg.simplify_logic" => {
             let [e, form, deep, force, dontcare] =
                 args.bind(["expr", "form", "deep", "force", "dontcare"], 1);
-            if given(dontcare).is_some() {
-                not_ported("simplify_logic with dontcare");
-            }
+            let dontcare = given(dontcare).map(|d| sympify_expr(&d));
             let form = given(form).map(|f| string(&f, "a form"));
-            expr(boolalg::simplify_logic(
+            expr(boolalg::simplify_logic_dontcare(
                 &sympified(e),
                 form.as_deref(),
                 flag(deep, true),
                 flag(force, false),
+                dontcare.as_ref(),
             ))
         }
         "sympy.logic.boolalg.gateinputcount" => {
@@ -1421,7 +1420,7 @@ fn term_specs(o: &Obj) -> Vec<boolalg::TermSpec> {
                     .map(|(k, v)| (sympify_expr(k), small(v, "a bit")))
                     .collect(),
             ),
-            _ => not_ported("a minterm of this type"),
+            _ => type_error("A term list can only contain lists, ints or dicts."),
         })
         .collect()
 }

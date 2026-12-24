@@ -12,8 +12,8 @@
     18
   ],
   "assumptions/tests/test_matrices.py": [
-    17,
-    469
+    19,
+    471
   ],
   "assumptions/tests/test_query.py": [
     64,
@@ -28,12 +28,12 @@
     202
   ],
   "assumptions/tests/test_satask.py": [
-    17,
-    457
+    18,
+    458
   ],
   "assumptions/tests/test_sathandlers.py": [
-    3,
-    50
+    4,
+    56
   ],
   "assumptions/tests/test_wrapper.py": [
     4,
@@ -44,8 +44,8 @@
     482
   ],
   "calculus/tests/test_euler.py": [
-    5,
-    112
+    6,
+    118
   ],
   "calculus/tests/test_finite_diff.py": [
     4,
@@ -213,7 +213,7 @@
   ],
   "concrete/tests/test_guess.py": [
     5,
-    138
+    141
   ],
   "concrete/tests/test_products.py": [
     22,
@@ -252,8 +252,8 @@
     2
   ],
   "core/tests/test_containers.py": [
-    11,
-    217
+    13,
+    225
   ],
   "core/tests/test_count_ops.py": [
     4,
@@ -272,8 +272,8 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    51,
-    2198
+    53,
+    2204
   ],
   "core/tests/test_expand.py": [
     16,
@@ -292,20 +292,20 @@
     171
   ],
   "core/tests/test_function.py": [
-    74,
-    2176
+    76,
+    2181
   ],
   "core/tests/test_kind.py": [
     7,
     49
   ],
   "core/tests/test_logic.py": [
-    13,
-    224
+    14,
+    226
   ],
   "core/tests/test_match.py": [
     42,
-    1027
+    1028
   ],
   "core/tests/test_multidimensional.py": [
     1,
@@ -320,8 +320,8 @@
     4576
   ],
   "core/tests/test_operations.py": [
-    5,
-    65
+    6,
+    74
   ],
   "core/tests/test_parameters.py": [
     4,
@@ -356,16 +356,16 @@
     8
   ],
   "core/tests/test_subs.py": [
-    64,
-    1801
+    65,
+    1806
   ],
   "core/tests/test_symbol.py": [
     11,
     13117
   ],
   "core/tests/test_sympify.py": [
-    36,
-    556
+    37,
+    559
   ],
   "core/tests/test_traversal.py": [
     3,
@@ -380,8 +380,8 @@
     30
   ],
   "crypto/tests/test_crypto.py": [
-    50,
-    10077
+    51,
+    10078
   ],
   "diffgeom/tests/test_diffgeom.py": [
     0,
@@ -588,8 +588,8 @@
     403
   ],
   "integrals/tests/test_laplace.py": [
-    3,
-    2253
+    4,
+    2254
   ],
   "integrals/tests/test_lineintegrals.py": [
     1,
@@ -604,8 +604,8 @@
     2269
   ],
   "integrals/tests/test_prde.py": [
-    14,
-    476
+    15,
+    481
   ],
   "integrals/tests/test_quadrature.py": [
     16,
@@ -684,20 +684,20 @@
     35
   ],
   "logic/tests/test_boolalg.py": [
-    82,
-    28527
+    83,
+    28531
   ],
   "logic/tests/test_dimacs.py": [
     5,
     10
   ],
   "logic/tests/test_inference.py": [
-    19,
-    266
+    20,
+    270
   ],
   "logic/tests/test_lra_theory.py": [
     2,
-    353
+    394
   ],
   "matrices/expressions/tests/test_adjoint.py": [
     1,
@@ -1853,7 +1853,7 @@
   ],
   "series/tests/test_limits.py": [
     172,
-    2518
+    2519
   ],
   "series/tests/test_limitseq.py": [
     14,
@@ -1924,8 +1924,8 @@
     251
   ],
   "simplify/tests/test_epathtools.py": [
-    2,
-    89
+    3,
+    93
   ],
   "simplify/tests/test_fu.py": [
     30,
@@ -1960,8 +1960,8 @@
     88
   ],
   "simplify/tests/test_simplify.py": [
-    59,
-    3119
+    60,
+    3122
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -1972,8 +1972,8 @@
     1292
   ],
   "solvers/diophantine/tests/test_diophantine.py": [
-    47,
-    4181
+    49,
+    4221
   ],
   "solvers/ode/tests/test_lie_group.py": [
     5,
@@ -2033,7 +2033,7 @@
   ],
   "solvers/tests/test_solvers.py": [
     139,
-    6119
+    6120
   ],
   "solvers/tests/test_solveset.py": [
     177,
@@ -2125,11 +2125,11 @@
   ],
   "strategies/tests/test_tools.py": [
     2,
-    24
+    27
   ],
   "strategies/tests/test_traverse.py": [
-    1,
-    47
+    5,
+    51
   ],
   "strategies/tests/test_tree.py": [
     4,

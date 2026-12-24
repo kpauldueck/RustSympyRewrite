@@ -532,10 +532,11 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let required = |o: Option<Obj>| o.expect("required");
     let fuzzies = |args: &mut Args| -> Vec<Option<bool>> {
         let [v] = args.bind(["args"], 1);
-        items(&required(v), "a fuzzy function")
-            .iter()
-            .map(fuzzy_bool)
-            .collect()
+        let v = match required(v) {
+            v @ Obj::Iter(_) => crate::parsing::dispatch::iterate(&v),
+            v => items(&v, "a fuzzy function"),
+        };
+        v.iter().map(fuzzy_bool).collect()
     };
     Ok(match target {
         "sympy.core.numbers.all_close" => {

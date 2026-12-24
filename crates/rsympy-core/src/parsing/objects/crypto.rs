@@ -96,6 +96,9 @@ fn joined(o: &Obj) -> Text {
     match o {
         Obj::Str(t) => chars(t),
         Obj::List(_) | Obj::Tuple(_) => items(o).iter().flat_map(joined).collect(),
+        Obj::Iter(_) => (crate::parsing::dispatch::iterate(o).iter())
+            .flat_map(joined)
+            .collect(),
         o => not_ported(format!("a {} as text", type_name(o))),
     }
 }

@@ -60,6 +60,7 @@ pub(super) fn item(i: &Instance, k: &Obj) -> Obj {
         Some(Obj::Entry(e)) if e.target == "builtins.int" => int(0),
         Some(Obj::Entry(e)) if e.target == "builtins.set" => set(vec![]),
         Some(Obj::Entry(e)) if e.target == "builtins.list" => Obj::list(vec![]),
+        Some(Obj::Entry(e)) if e.target == "builtins.frozenset" => Obj::FrozenSet(Rc::default()),
         Some(_) => not_ported("a defaultdict with this factory"),
         None => raise(ErrorKind::KeyError, format!("{k:?}")),
     };

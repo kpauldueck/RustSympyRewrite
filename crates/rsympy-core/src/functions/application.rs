@@ -546,6 +546,7 @@ fn make_undefined(
         nargs,
         attributes,
         implementation: None,
+        args: None,
     })
 }
 
@@ -554,6 +555,13 @@ fn make_undefined(
 pub fn implemented(f: &Arc<UndefData>, implementation: Implementation) -> Arc<UndefData> {
     let mut f = (**f).clone();
     f.implementation = Some(implementation);
+    Arc::new(f)
+}
+
+/// `UndefinedFunction(f.__name__, args=args, **f._kwargs)`.
+pub fn with_args(f: &Arc<UndefData>, args: Vec<Expr>) -> Arc<UndefData> {
+    let mut f = (**f).clone();
+    f.args = Some(args);
     Arc::new(f)
 }
 
@@ -587,7 +595,7 @@ impl Head for Arc<UndefData> {
     /// `AppliedUndef.__new__`: an `UndefinedFunction` (a class) cannot be an
     /// argument, which an `Expr` never is; then `Function.__new__`.
     fn new(&self, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
-        function_new(self, args, evaluate)
+        function_new(self, self.args.clone().unwrap_or(args), evaluate)
     }
 
     fn raw(&self, args: Vec<Expr>) -> Expr {

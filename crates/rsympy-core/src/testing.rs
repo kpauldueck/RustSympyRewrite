@@ -235,13 +235,14 @@ pub fn class_by_path(path: &str) -> Option<C> {
 /// A name, its `assumption=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
-/// A `Function`'s name, its `fact=bool` keywords, its `nargs=` and its
-/// `_imp_=`.
+/// A `Function`'s name, its `fact=bool` keywords, its `nargs=`,
+/// its `_imp_=` and its `args=`.
 type FunctionArgs = (
     String,
     Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
     Option<Implementation>,
+    Option<Vec<Expr>>,
 );
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
@@ -1587,6 +1588,7 @@ impl Parser<'_> {
         let mut facts = Vec::new();
         let mut nargs = None;
         let mut implementation = None;
+        let mut own_args = None;
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1607,18 +1609,29 @@ impl Parser<'_> {
                 (Some("_imp_"), Val::Obj(Obj::Run(p))) if let pyrun::PyObj::Static(f) = &**p => {
                     implementation = Some(Implementation::new(f));
                 }
+                (Some("args"), Val::Tuple(items)) => {
+                    let one = |x: &Val| match x {
+                        Val::Expr(e) => e.clone(),
+                        _ => self.fail("args=(expression, ...)"),
+                    };
+                    own_args = Some(items.iter().map(one).collect());
+                }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, implementation)
+        (name.clone(), facts, nargs, implementation, own_args)
     }
 
     /// `Function('name', ...)`, the function itself.
     fn function(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
         use crate::functions::application;
-        let (name, facts, nargs, implementation) = self.function_args(args);
+        let (name, facts, nargs, implementation, own_args) = self.function_args(args);
         let f = application::undefined_function_with(&name, &facts, nargs);
+        let f = match own_args {
+            Some(args) => application::with_args(&f, args),
+            None => f,
+        };
         match implementation {
             Some(i) => application::implemented(&f, i),
             None => f,
@@ -1999,6 +2012,14 @@ fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
     if let Some(f) = &u.implementation {
         out.push_str(", _imp_=Static_(");
         instance::write(out, &f.object());
+        out.push(')');
+    }
+    if let Some(args) = &u.args {
+        out.push_str(", args=(");
+        for a in args {
+            write_expr(out, a);
+            out.push_str(", ");
+        }
         out.push(')');
     }
     for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
