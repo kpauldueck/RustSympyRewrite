@@ -1049,7 +1049,7 @@
   ],
   "physics/mechanics/tests/test_jointsmethod.py": [
     7,
-    388
+    390
   ],
   "physics/mechanics/tests/test_kane.py": [
     7,
@@ -1069,7 +1069,7 @@
   ],
   "physics/mechanics/tests/test_kane5.py": [
     0,
-    161
+    165
   ],
   "physics/mechanics/tests/test_lagrange.py": [
     6,
@@ -1436,8 +1436,8 @@
     250
   ],
   "polys/domains/tests/test_domains.py": [
-    38,
-    3133
+    40,
+    3136
   ],
   "polys/domains/tests/test_polynomialring.py": [
     5,
@@ -1456,8 +1456,8 @@
     118
   ],
   "polys/matrices/tests/test_domainmatrix.py": [
-    82,
-    1046
+    83,
+    1047
   ],
   "polys/matrices/tests/test_domainscalar.py": [
     20,
@@ -1580,8 +1580,8 @@
     497
   ],
   "polys/tests/test_groebnertools.py": [
-    23,
-    2113
+    24,
+    2115
   ],
   "polys/tests/test_heuristicgcd.py": [
     4,
@@ -1604,8 +1604,8 @@
     294
   ],
   "polys/tests/test_orderings.py": [
-    5,
-    83
+    6,
+    85
   ],
   "polys/tests/test_orthopolys.py": [
     9,
@@ -1632,12 +1632,12 @@
     235
   ],
   "polys/tests/test_polyroots.py": [
-    30,
-    1967
+    31,
+    1968
   ],
   "polys/tests/test_polytools.py": [
-    157,
-    5521
+    159,
+    5525
   ],
   "polys/tests/test_polyutils.py": [
     11,
