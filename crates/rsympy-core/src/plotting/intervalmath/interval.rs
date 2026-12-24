@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use rsympy_num::Int;
+
 use super::lib_interval::{exp, log};
 use super::membership::{self, both};
 use crate::error::{ErrorKind, raise};
@@ -18,6 +20,7 @@ pub(super) const PATH: &str = "sympy.plotting.intervalmath.interval_arithmetic.i
 fn float(x: &Obj) -> Obj {
     match x {
         Obj::Float(_) => x.clone(),
+        Obj::Int(_) | Obj::Bool(_) => (v(x) * 1.0).0,
         _ => dispatch::call(
             &dispatch::object("builtins.float", true),
             vec![x.clone()],
@@ -422,11 +425,10 @@ fn pow_float(inter: &V, power: &V) -> Obj {
 /// `_pow_int(inter, power)`.
 fn pow_int(inter: &V, power: &V) -> Obj {
     let (start, end) = (inter.attr("start"), inter.attr("end"));
-    let power = v(dispatch::call(
-        &dispatch::object("builtins.int", true),
-        vec![power.0.clone()],
-        vec![],
-    ));
+    let power = match &power.0 {
+        Obj::Float(x) => v(Obj::Int(Int::from_f64_trunc(*x).expect("a finite float"))),
+        _ => power * 1, // (a bool)
+    };
     let is_odd = power.op("&", 1).truthy();
     let (a, b) = (start.pow(&power), end.pow(&power));
     if !is_odd && start.cmp("<", 0) && end.cmp(">", 0) {

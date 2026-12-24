@@ -19,6 +19,7 @@ use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::logic::boolalg;
 use crate::numbers::{self, s};
 use crate::ops;
+use crate::py::PyDict;
 use crate::relational::{self, CmpOp};
 use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
@@ -37,9 +38,99 @@ use super::routes_gaps;
 use super::routes_matrices;
 use crate::matrices::operators;
 
-/// A Python `lambda` object. The evaluator makes none yet: SymPy's
-/// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
-pub struct PyLambda;
+/// A Python `lambda` object, made by SymPy's own code. (The evaluator refuses
+/// one in the code it is given: SymPy's `lambda_notation` turns `lambda` into
+/// `Lambda(...)` calls.)
+pub struct PyLambda {
+    /// Its text, unless it was made while another one ran.
+    pub(crate) source: Option<String>,
+    params: Vec<String>,
+    body: N,
+    /// `__globals__`
+    globals: PyDict<String, Obj>,
+    /// The variables of the function around it.
+    enclosing: PyDict<String, Obj>,
+}
+
+impl PyLambda {
+    /// `eval(source, globals)` for the text of one `lambda` with plain
+    /// parameters.
+    pub(crate) fn compile(source: &str, globals: Vec<(String, Obj)>) -> Obj {
+        let e = parse_eval(source);
+        let V::Node(n) = e.borrow().get("body").clone() else {
+            unreachable!("an expression")
+        };
+        if super::ast::kind(&n) != Kind::Lambda {
+            not_ported("a function that is no lambda");
+        }
+        let mut unported = None;
+        check(&n, &mut unported, true);
+        if let Some(what) = unported {
+            not_ported(format!("a lambda with {what}"));
+        }
+        let mut names = PyDict::new();
+        for (k, v) in globals {
+            names.insert(k, v);
+        }
+        PyLambda::new(Some(source.to_string()), &n, names, PyDict::new())
+    }
+
+    fn new(
+        source: Option<String>,
+        n: &N,
+        globals: PyDict<String, Obj>,
+        enclosing: PyDict<String, Obj>,
+    ) -> Obj {
+        let node = n.borrow();
+        let params = node.child("args").borrow().children("args");
+        let name = |p: &N| p.borrow().get("arg").str().expect("a name").to_string();
+        Obj::Lambda(std::rc::Rc::new(PyLambda {
+            source,
+            params: params.iter().map(name).collect(),
+            body: node.child("body"),
+            globals,
+            enclosing,
+        }))
+    }
+
+    /// The names in `__globals__`, sorted.
+    pub(crate) fn globals(&self) -> Vec<(String, Obj)> {
+        let mut names: Vec<(String, Obj)> = self
+            .globals
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        names.sort_by(|a, b| a.0.cmp(&b.0));
+        names
+    }
+
+    fn call(&self, pos: Vec<Obj>, mut kw: Vec<(String, Obj)>) -> Obj {
+        if pos.len() > self.params.len() {
+            type_error("<lambda>() takes fewer positional arguments");
+        }
+        let mut local = self.enclosing.clone();
+        let mut pos = pos.into_iter();
+        for p in &self.params {
+            let by_name = kw.iter().position(|(k, _)| k == p);
+            let v = match (pos.next(), by_name) {
+                (Some(v), None) => v,
+                (None, Some(i)) => kw.remove(i).1,
+                (None, None) => type_error("<lambda>() missing a required argument"),
+                _ => type_error("<lambda>() got multiple values for an argument"),
+            };
+            local.insert(p.clone(), v);
+        }
+        if !kw.is_empty() {
+            type_error("<lambda>() got an unexpected keyword argument");
+        }
+        let mut ns = Namespace {
+            local,
+            null_names: None,
+            global: Globals::Custom(self.globals.clone()),
+        };
+        Evaluator { ns: &mut ns }.eval(&self.body)
+    }
+}
 
 /// `compile(..., 'eval')`'s code object: the checked `Expression` tree.
 pub struct Compiled(N);
@@ -62,7 +153,7 @@ pub fn compile_expression(e: N) -> Compiled {
         raise(ErrorKind::SyntaxError, "can't use starred expression here");
     }
     let mut unported = None;
-    check(&body, &mut unported);
+    check(&body, &mut unported, false);
     if let Some(what) = unported {
         not_ported(format!("evaluating Python code with {what}"));
     }
@@ -77,7 +168,8 @@ pub fn eval_expr(code: &Compiled, ns: &mut Namespace) -> Obj {
 /// The compiler's own errors, and the first construct the evaluator
 /// cannot run. An error anywhere in the code wins, as it does in Python,
 /// where nothing runs until everything compiles.
-fn check(n: &N, unported: &mut Option<&'static str>) {
+/// `lambdas` says whether a lambda is one that it can run.
+fn check(n: &N, unported: &mut Option<&'static str>, lambdas: bool) {
     let node = n.borrow();
     let mut skip = |what| {
         unported.get_or_insert(what);
@@ -87,6 +179,19 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
+        Kind::Lambda if lambdas => {
+            let args = node.child("args");
+            let args = args.borrow();
+            let none = |f: &str| args.get(f).list().is_empty();
+            if !(none("posonlyargs") && none("kwonlyargs") && none("defaults"))
+                || args.get("vararg").node().is_some()
+                || args.get("kwarg").node().is_some()
+            {
+                skip("other than plain parameters");
+            }
+            check(&node.child("body"), unported, lambdas);
+            return;
+        }
         Kind::Lambda => {
             // Its body is a function's, where other rules apply.
             skip("a lambda");
@@ -124,10 +229,10 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
     }
     for f in &node.fields {
         match f {
-            V::Node(c) => check(c, unported),
+            V::Node(c) => check(c, unported, lambdas),
             V::List(items) => {
                 for c in items.iter().filter_map(V::node) {
-                    check(c, unported);
+                    check(c, unported, lambdas);
                 }
             }
             _ => {}
@@ -160,6 +265,12 @@ impl Evaluator<'_> {
             }
             Kind::BoolOp => self.bool_op(n),
             Kind::Compare => self.compare(n),
+            Kind::Lambda => {
+                let Globals::Custom(globals) = &self.ns.global else {
+                    unreachable!("check() lets no Lambda through here")
+                };
+                PyLambda::new(None, n, globals.clone(), self.ns.local.clone())
+            }
             Kind::IfExp => {
                 let branch = if self.eval(&node.child("test")).truthy() {
                     "body"
@@ -1244,7 +1355,7 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
 }
 
 /// `item in container`.
-fn contains(container: &Obj, item: &Obj) -> bool {
+pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     if let Some(v) = areas::contains(container, item) {
         return v;
     }
@@ -1844,7 +1955,7 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
-        Obj::Lambda(_) => not_ported("calling a Python lambda"),
+        Obj::Lambda(f) => f.call(args.pos, args.kw),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
 }
