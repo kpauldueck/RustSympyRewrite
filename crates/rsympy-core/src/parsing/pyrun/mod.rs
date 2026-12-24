@@ -2331,6 +2331,8 @@ fn exception_class(o: &Obj) -> Option<ErrorKind> {
 thread_local! {
     /// The object that Python code raised last, with the error made of it.
     static RAISED: RefCell<Option<(SympyError, Rc<Instance>)>> = const { RefCell::new(None) };
+    /// The objects that were raised.
+    static RAISED_ONCE: RefCell<Vec<std::rc::Weak<Instance>>> = const { RefCell::new(Vec::new()) };
     /// The names of the exception classes that Python code defined.
     static OWN_ERRORS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
@@ -2352,11 +2354,26 @@ fn error_object(e: &SympyError) -> Rc<Instance> {
             ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
             kind => format!("builtins.{}", kind.python_name()),
         };
-        Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![])
+        let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+        note_raised(&object);
+        object
     })
 }
 
+/// Whether Python code raised this object, or caught it.
+pub(super) fn was_raised(i: &Rc<Instance>) -> bool {
+    RAISED_ONCE.with_borrow(|r| r.iter().any(|o| o.ptr_eq(&Rc::downgrade(i))))
+}
+
+fn note_raised(i: &Rc<Instance>) {
+    RAISED_ONCE.with_borrow_mut(|r| {
+        r.retain(|o| o.strong_count() > 0);
+        r.push(Rc::downgrade(i));
+    });
+}
+
 fn raise_object(i: &Rc<Instance>) -> ! {
+    note_raised(i);
     let message = match i.args().first() {
         Some(Obj::Str(s)) => s.to_string(),
         _ => String::new(),

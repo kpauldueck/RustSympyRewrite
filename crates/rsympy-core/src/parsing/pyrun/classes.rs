@@ -935,6 +935,12 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             }
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
+        o if name == "COMPLEX_ALLOWED"
+            && crate::parsing::objects::module_name(o)
+                .is_some_and(|m| &*m == "sympy.utilities.codegen") =>
+        {
+            crate::utilities::codegen::routine::allow_complex(v.truthy());
+        }
         o if let Some(module) = crate::parsing::objects::module_name(o) => {
             not_ported(format!("setting {module}.{name}"));
         }

@@ -83,9 +83,46 @@ def conserve_mpmath_dps(func):
     return func_wrapper
 ";
 
+const DEPRECATED: &str = "\
+def deprecated(message, *, deprecated_since_version, active_deprecations_target, stacklevel=3):
+    decorator_kwargs = {'deprecated_since_version': deprecated_since_version,
+                        'active_deprecations_target': active_deprecations_target}
+    def deprecated_decorator(wrapped):
+        if isinstance(wrapped, type):  # wrapped is actually a class
+            class wrapper(wrapped):
+                __doc__ = wrapped.__doc__
+                _sympy_deprecated_func = wrapped
+                if '__new__' in wrapped.__dict__:
+                    def __new__(cls, *args, **kwargs):
+                        sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
+                        return super().__new__(cls, *args, **kwargs)
+                else:
+                    def __init__(self, *args, **kwargs):
+                        sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
+                        super().__init__(*args, **kwargs)
+            wrapper.__name__ = wrapped.__name__
+        else:
+            @wraps(wrapped)
+            def wrapper(*args, **kwargs):
+                sympy_deprecation_warning(message, **decorator_kwargs, stacklevel=stacklevel)
+                return wrapped(*args, **kwargs)
+            wrapper._sympy_deprecated_func = wrapped
+        return wrapper
+    return deprecated_decorator
+";
+
 /// Calls the function with this source.
 fn run(source: &str, args: Vec<Obj>) -> Obj {
+    run_with(source, args, vec![])
+}
+
+fn run_with(source: &str, args: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let sympy = [
+        (
+            "sympy_deprecation_warning",
+            "sympy.utilities.exceptions.sympy_deprecation_warning",
+            false,
+        ),
         ("sympify", "sympy.core.sympify.sympify", false),
         ("iterable", "sympy.utilities.iterables.iterable", false),
         ("MatrixBase", "sympy.matrices.matrixbase.MatrixBase", true),
@@ -95,7 +132,7 @@ fn run(source: &str, args: Vec<Obj>) -> Obj {
     let mut names = names.to_vec();
     names.push(("mp".to_string(), super::super::core::mpctx::context()));
     let f = Obj::Lambda(pyrun::function(source, names));
-    dispatch::call(&f, args, vec![])
+    dispatch::call(&f, args, kw)
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -115,8 +152,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "decorator.xthreaded" => run(THREADED, vec![one("func"), Obj::Bool(false)]),
         "decorator.conserve_mpmath_dps" => run(CONSERVE, vec![one("func")]),
         "decorator.deprecated" => {
-            let f = pyrun::library::python_object("sympy.utilities.decorator.deprecated");
-            crate::parsing::eval::call(&f.expect("it is there"), args.pos, args.kw)
+            let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
+            run_with(DEPRECATED, pos, kw)
         }
         "timeutils.timed" => {
             let [func, _, limit] = args.bind(["func", "setup", "limit"], 1);

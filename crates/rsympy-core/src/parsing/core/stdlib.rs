@@ -1,5 +1,5 @@
-//! The parts of Python's `io`, `os`, `shutil`, `tempfile`, `textwrap`,
-//! `traceback` and `inspect` that SymPy's own tests use, and SymPy's record of
+//! The parts of Python's `os`, `shutil`, `tempfile`, `traceback`, `pickle`
+//! and `inspect` that SymPy's own tests use, and SymPy's record of
 //! the temporary files that they make.
 
 use std::any::Any;
@@ -7,20 +7,16 @@ use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
-use rsympy_num::Int;
-
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
+use crate::parsing::lambdify;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::pyrun::library;
-use crate::parsing::stringio::{STRING_IO, StringIO};
-use crate::parsing::utilities::textwrap;
+use crate::parsing::stringio::StringIO;
 
-const MODULES: [&str; 11] = [
+const MODULES: [&str; 9] = [
     "inspect",
-    "io",
     "os",
     "os.path",
     "pathlib",
@@ -28,7 +24,6 @@ const MODULES: [&str; 11] = [
     "shutil",
     "sys",
     "tempfile",
-    "textwrap",
     "traceback",
 ];
 
@@ -41,6 +36,16 @@ struct Module(&'static str);
 pub(in crate::parsing) fn module(name: &str) -> Option<Obj> {
     let name = MODULES.into_iter().find(|m| *m == name)?;
     Some(Obj::Py(Rc::new(Module(name))))
+}
+
+/// `inspect.ismodule(o)`.
+pub(super) fn is_module(o: &Obj) -> bool {
+    match o {
+        o if crate::parsing::objects::module_name(o).is_some() => true,
+        Obj::Py(p) => p.as_any().is::<Module>(),
+        Obj::Entry(e) => lambdify::is_module(e.target),
+        _ => false,
+    }
 }
 
 impl PyObject for Module {
@@ -73,7 +78,6 @@ impl PyObject for Module {
             ("os" | "os.path", "pardir") => Obj::str(".."),
             ("os" | "os.path", "curdir") => Obj::str("."),
             ("os", "linesep") => Obj::str("\n"),
-            ("io", "StringIO") => dispatch::object(STRING_IO, true),
             (module, name) => dispatch::object(&format!("{module}.{name}"), false),
         })
     }
@@ -324,10 +328,14 @@ fn path_function(name: &str, args: &mut Args) -> Option<Obj> {
     let file = Path::new(&path);
     Some(match name {
         "abspath" => Obj::str(&abspath(&path)),
-        "realpath" => match file.canonicalize() {
-            Ok(p) => Obj::str(&shown(&p)),
-            Err(_) => not_ported("os.path.realpath of what is not there"),
-        },
+        "realpath" => {
+            let path = abspath(&path);
+            match Path::new(&path).canonicalize() {
+                Ok(real) => Obj::str(&real.to_string_lossy()),
+                // (a path that is not there may still have links in it)
+                Err(_) => not_ported("os.path.realpath of what is not there"),
+            }
+        }
         "basename" => Obj::str(split(&path).1),
         "dirname" => Obj::str(split(&path).0),
         "exists" => Obj::Bool(file.exists()),
@@ -342,32 +350,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return path_function(name, &mut args).ok_or(args);
     }
     Ok(match target {
-        STRING_IO => {
-            let [initial, newline] = args.bind(["initial_value", "newline"], 0);
-            if newline.is_some() {
-                not_ported("StringIO with a newline");
-            }
-            match initial {
-                None | Some(Obj::None) => StringIO::object("", 0),
-                Some(Obj::Str(s)) => StringIO::object(&s, 0),
-                Some(o) => type_error(format!(
-                    "initial_value must be str or None, not {}",
-                    type_name(&o)
-                )),
-            }
-        }
-        "textwrap.dedent" => {
-            let [s] = args.bind(["text"], 1);
-            match s {
-                Some(Obj::Str(s)) => Obj::str(&textwrap::dedent(&s)),
-                _ => type_error("expected string or bytes-like object"),
-            }
-        }
         "pathlib.Path" | "pathlib._local.Path" => {
             let [path] = args.bind(["path"], 1);
             let path = text(path);
-            let other = |p: &str| p.contains("//") || p.contains("/./") || p.ends_with("/.");
-            if path.is_empty() || path.starts_with("./") || path.ends_with('/') || other(&path) {
+            if path.is_empty() || path.contains("//") || path.split('/').any(|p| p == ".") {
                 not_ported("a Path that is written in another way");
             }
             Obj::Py(Rc::new(FilePath(path)))
@@ -390,14 +376,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("open() of what is no file");
             }
             StringIO::file(&done(std::fs::read_to_string(path)))
-        }
-        "pickle.dumps" => {
-            let [o, protocol] = args.bind(["obj", "protocol"], 1);
-            dumps(o.expect("required"), protocol)
-        }
-        "pickle.loads" => {
-            let [data] = args.bind(["data"], 1);
-            loads(&data.expect("required"))
         }
         "os.getcwd" => {
             args.bind([], 0);
@@ -458,59 +436,4 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// An I/O operation on a closed file.
 pub(in crate::parsing) fn closed() -> ! {
     raise(ErrorKind::ValueError, "I/O operation on closed file")
-}
-
-/// What `pickle.dumps` gave: `bytes`, of which only `pickle.loads` knows
-/// what is in them.
-struct Pickled(Obj);
-
-impl PyObject for Pickled {
-    fn class(&self) -> &'static str {
-        "builtins.bytes"
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn text(&self) -> String {
-        not_ported("the bytes of pickle.dumps")
-    }
-
-    fn eq(&self, _: &Obj) -> bool {
-        not_ported("comparing the bytes of pickle.dumps")
-    }
-
-    fn truthy(&self) -> bool {
-        true
-    }
-}
-
-/// `pickle.dumps(o, protocol)`.
-fn dumps(o: Obj, protocol: Option<Obj>) -> Obj {
-    let old = match protocol {
-        None | Some(Obj::None) => false,
-        Some(Obj::Int(p)) if p >= Int::ZERO && p <= Int::from(5) => p < Int::from(2),
-        _ => not_ported("this protocol of pickle"),
-    };
-    match &o {
-        Obj::Expr(_) if old => raise(
-            ErrorKind::NotImplementedError,
-            "Only pickle protocol 2 or higher is supported by SymPy",
-        ),
-        _ if old => not_ported("pickle.dumps with an old protocol"),
-        // (Python finds a function by its name, if it can)
-        Obj::Lambda(_) => not_ported("pickle.dumps of a function"),
-        _ => {}
-    }
-    Obj::Py(Rc::new(Pickled(library::copy(&o, true))))
-}
-
-fn loads(data: &Obj) -> Obj {
-    match data {
-        Obj::Py(p) if let Some(p) = p.as_any().downcast_ref::<Pickled>() => {
-            library::copy(&p.0, true)
-        }
-        _ => not_ported("pickle.loads of other bytes"),
-    }
 }

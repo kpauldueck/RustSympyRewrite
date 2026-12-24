@@ -6,10 +6,12 @@ use std::rc::Rc;
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::parsing::core::pickle;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::stringio::StringIO;
+use crate::parsing::utilities::textwrap;
 
 use super::glue;
 use super::items;
@@ -452,12 +454,14 @@ pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
         }
         Obj::Set(v) => Obj::Set(Rc::new(v.to_vec())),
         Obj::Array(a) => Obj::Array(Rc::new(RefCell::new(a.borrow().clone()))),
+        Obj::Entry(e) if e.target == "object:SingletonRegistry" => pickle::copied(o, &part),
         // (it cannot change)
         Obj::Expr(_)
         | Obj::Int(_)
         | Obj::Float(_)
         | Obj::Bool(_)
         | Obj::Str(_)
+        | Obj::Bytes(_)
         | Obj::None
         | Obj::FrozenSet(_)
         | Obj::Entry(_)
@@ -470,7 +474,7 @@ pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
             dispatch::method(o, "copy", vec![], vec![])
         }
         o if crate::parsing::matobj::is_matrix(o) => dispatch::method(o, "copy", vec![], vec![]),
-        o => not_ported(format!("a copy of a {}", eval::type_name(o))),
+        o => pickle::copied(o, &part),
     }
 }
 
@@ -482,27 +486,6 @@ class TypeVar:
     def __repr__(self):
         return '~' + self.__name__
 ";
-
-/// `textwrap.dedent(text)`.
-fn dedent(text: &str) -> String {
-    let blank = |l: &str| l.trim_matches([' ', '\t']).is_empty();
-    let lines: Vec<&str> = text.split('\n').collect();
-    let indent = |l: &&str| l.len() - l.trim_start_matches([' ', '\t']).len();
-    let mut margin: Option<&str> = None;
-    for l in lines.iter().filter(|l| !blank(l)) {
-        let own = &l[..indent(l)];
-        margin = Some(match margin {
-            None => own,
-            Some(m) => {
-                let same = m.bytes().zip(own.bytes()).take_while(|(a, b)| a == b);
-                &m[..same.count()]
-            }
-        });
-    }
-    let n = margin.map_or(0, str::len);
-    let lines = lines.iter().map(|l| if blank(l) { "" } else { &l[n..] });
-    lines.collect::<Vec<_>>().join("\n")
-}
 
 /// `Enum.name`.
 pub(super) fn enum_method(name: &str) -> Obj {
@@ -590,7 +573,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "textwrap.dedent" => {
             let [text] = args.bind(["text"], 1);
             match text {
-                Some(Obj::Str(t)) => Obj::str(&dedent(&t)),
+                Some(Obj::Str(t)) => Obj::str(&textwrap::dedent(&t)),
                 _ => type_error("expected string or bytes-like object"),
             }
         }

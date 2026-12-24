@@ -686,8 +686,16 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             })
         }
         "sympy.core.symbol.Wild" => {
-            let exclude = args.take("exclude");
-            let properties = args.take("properties");
+            let mut exclude = args.take("exclude");
+            let mut properties = args.take("properties");
+            if let [_, given @ ..] = args.pos.as_slice()
+                && given.len() <= 2
+            {
+                let mut given = given.iter().cloned();
+                exclude = exclude.or_else(|| given.next());
+                properties = properties.or_else(|| given.next());
+                args.pos.truncate(1);
+            }
             let [Obj::Str(name)] = args.pos.as_slice() else {
                 not_ported("Wild with other than a name and keywords");
             };
@@ -2038,8 +2046,29 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let get = || super::dispatch::attribute(o, name);
                 Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
+            [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
+            [Obj::Inst(i), Obj::Str(name)]
+                if &**name == "__call__"
+                    && (super::core::mpnum::is_number(i) || i.is(super::objects::ARRAY)) =>
+            {
+                Obj::Bool(false)
+            }
+            [
+                o @ (Obj::Entry(_) | Obj::Method(_) | Obj::Run(_)),
+                Obj::Str(name),
+            ] if &**name == "__call__" => Obj::Bool(o.callable()),
+            [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
+                Obj::Bool(false)
+            }
             _ => not_ported("hasattr of this object"),
         },
+        "dir" if args.pos.len() == 1 => {
+            let o = one(&args);
+            let names = super::members::dir(&o);
+            let names =
+                names.unwrap_or_else(|| not_ported(format!("dir() of a {}", type_name(&o))));
+            Obj::list(names.iter().map(|n| Obj::str(n)).collect())
+        }
         "sum" => {
             let [items, start] = args.bind(["iterable", "start"], 1);
             let items = dispatch::iterate(&items.expect("required"));

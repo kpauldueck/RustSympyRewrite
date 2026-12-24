@@ -213,7 +213,7 @@ impl<T: Names> Evaluator<'_, T> {
             Kind::Call => self.call(n),
             Kind::Attribute => {
                 let obj = self.eval(&node.child("value"));
-                super::members::read(&obj, node.get("attr").str().expect("Attribute.attr"))
+                super::members::attribute(&obj, node.get("attr").str().expect("Attribute.attr"))
             }
             Kind::Subscript => {
                 let obj = self.eval(&node.child("value"));

@@ -237,6 +237,7 @@ pub fn reset() {
     EXP_IS_POW.with(|c| c.set(false));
     ANY_SET_ORDER.set(false);
     WARNED.with(|w| w.set(false));
+    crate::utilities::codegen::routine::allow_complex(false);
     crate::warnings::reset();
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();
