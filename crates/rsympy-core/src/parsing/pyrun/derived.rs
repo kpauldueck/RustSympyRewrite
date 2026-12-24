@@ -536,7 +536,9 @@ pub(in crate::parsing) fn print_object(printer: &Obj, name: &str, args: &Args) -
         "doprint" => {
             let print = || own_text(p.clone(), code.printmethod(), o);
             let text = p.within_doprint(print)?;
-            Some(routes_printing::py_from_obj(&code.doprint_printed(text)))
+            let result = code.doprint_printed(text);
+            p.keep_modules(&code);
+            Some(routes_printing::py_from_obj(&result))
         }
         _ => None,
     }

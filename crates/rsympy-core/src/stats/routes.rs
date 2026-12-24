@@ -490,6 +490,7 @@ fn construct(target: &str, mut args: Args) -> Result<Obj, Args> {
         | C::IndependentProductPSpace
         | C::ProductFinitePSpace
         | C::ProductDomain
+        | C::RandomDomain
         | C::ProductFiniteDomain
         | C::ProductContinuousDomain
         | C::ProductDiscreteDomain => {

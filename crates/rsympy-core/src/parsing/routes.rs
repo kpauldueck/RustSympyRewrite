@@ -263,7 +263,7 @@ pub(crate) fn class_of(e: &Expr) -> Obj {
 }
 
 /// The class `cls` as an object.
-pub(super) fn class_named(cls: C) -> Obj {
+pub(crate) fn class_named(cls: C) -> Obj {
     let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),

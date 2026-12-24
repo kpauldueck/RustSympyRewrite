@@ -420,6 +420,10 @@ impl CodePrinter {
         };
         let next = |i: usize| str_of(&plus_one(e.arg(i)));
         Some(match (class, name) {
+            ("StrPrinter", "_print_BlockMatrix") if e.is_cls(C::BlockMatrix) => {
+                // expr.blocks
+                self.print(e.arg(0))
+            }
             ("StrPrinter" | "CodePrinter", _) => return None,
             (
                 "C89CodePrinter" | "JavascriptCodePrinter" | "RCodePrinter",

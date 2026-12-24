@@ -4,17 +4,17 @@
 
 use super::Obj;
 use super::codeprinter::CodePrinter;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::{Mat, MatClass};
 
-fn has_indexed(o: &Obj) -> bool {
-    match o {
-        Obj::Expr(e) => e.has_cls(C::IndexedBase),
-        Obj::List(v) | Obj::Tuple(v) => v.iter().any(has_indexed),
-        _ => false,
-    }
+/// `None.replace`, which `doprint` asks for.
+pub fn no_replace() -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        "'NoneType' object has no attribute 'replace'",
+    )
 }
 
 impl CodePrinter {
@@ -24,24 +24,25 @@ impl CodePrinter {
         self.finish(|| self.print_list_item(v))
     }
 
-    /// `self.doprint(v, assign_to)` for such a `List`, which is no Matrix.
-    pub fn doprint_assigned_list(&self, v: &Obj, assign_to: &Expr) -> Obj {
-        super::codeprinter::check_assignable(assign_to, &crate::numbers::s::zero());
-        let known = matches!(
-            self.find_method("Assignment"),
-            Some(
-                "CodePrinter._print_Assignment"
-                    | "RCodePrinter._print_Assignment"
-                    | "RustCodePrinter._print_Assignment"
-            )
-        );
-        if !known || assign_to.has_cls(C::IndexedBase) || has_indexed(v) {
-            not_ported("assigning this list");
+    /// `self.doprint(v, assign_to)` for such a list.
+    pub fn doprint_list_assign(&self, v: &Obj, lhs: &Expr) -> Obj {
+        fn has_indexed(o: &Obj) -> bool {
+            match o {
+                Obj::Expr(e) => e.has_cls(C::IndexedBase),
+                Obj::List(v) | Obj::Tuple(v) => v.iter().any(has_indexed),
+                _ => false,
+            }
+        }
+        super::codeprinter::check_assignable(lhs, &crate::numbers::s::zero());
+        if has_indexed(v) || lhs.has_cls(C::IndexedBase) {
+            not_ported("assigning a list with an Indexed");
         }
         self.finish(|| {
-            let sides = || (self.print(assign_to), self.print_list_item(v));
-            let (lhs, rhs) = self.base.nested(sides);
-            self.statement(format!("{lhs} = {rhs}"))
+            let (lhs, rhs) = (self.print(lhs), self.print_list_item(v));
+            match self.find_method("Assignment").expect("a method") {
+                "MapleCodePrinter._print_Assignment" => format!("{lhs} := {rhs}"),
+                _ => self.statement(format!("{lhs} = {rhs}")),
+            }
         })
     }
 
@@ -50,16 +51,21 @@ impl CodePrinter {
             Obj::Expr(e) => return self.print(&super::codeprinter::handle_unevaluated_expr(e)),
             Obj::List(v) => ("List", v),
             Obj::Tuple(v) => ("Tuple", v),
+            Obj::None => return "None".to_string(),
             o => not_ported(format!("a list with {o:?} as code")),
         };
         let mut f = self.find_method(name).expect("a method");
         if f == "StrPrinter._print_List" {
             f = self.find_method("list").expect("a method");
         }
+        if f == "NumExprPrinter.blacklisted" {
+            raise(ErrorKind::TypeError, "numexpr cannot be used with a list");
+        }
         // `', '.join(self.doprint(a) for a in expr)`
         let by_doprint = f == "MCodePrinter._print_list";
         self.base.nested(|| {
             let item = |x: &Obj| match by_doprint {
+                true if matches!(x, Obj::None) => no_replace(),
                 true => self.text_of(self.finish(|| self.print_list_item(x))),
                 false => self.print_list_item(x),
             };
