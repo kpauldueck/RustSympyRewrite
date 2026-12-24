@@ -448,6 +448,10 @@ pub(crate) fn set_decoded(n: u64, o: Obj) {
 /// The numbers given to objects in the texts of one answer.
 #[derive(Default)]
 struct Writer {
+    /// The attributes of number fields, by address, and what is there: an
+    /// address must not get another object while the answer is written.
+    fields: super::numberfields::Instances,
+    kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
     /// Written in the text at hand.
     written: HashSet<u64>,
@@ -599,6 +603,10 @@ fn write(out: &mut String, o: &Obj) {
         Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
         Obj::Inst(i) => write_instance(out, i),
+        Obj::Py(_) if let Some(i) = writer(|w| w.fields.of(o)) => {
+            writer(|w| w.kept.push(o.clone()));
+            write_instance(out, &i);
+        }
         Obj::MadeClass(c) => write_made_class(out, c),
         Obj::Method(m) => {
             out.push_str("Method_(");

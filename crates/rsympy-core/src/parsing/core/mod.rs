@@ -115,14 +115,9 @@ pub(super) fn order(op: crate::relational::CmpOp, a: &Obj, b: &Obj) -> Option<Ob
 
 /// The classes of the instances written with `New_` that are known here.
 pub(super) fn known(path: &str) -> bool {
-    [
-        args::CLASSES,
-        extras::CLASSES,
-        iters::CLASSES,
-        &[VECTORIZE],
-    ]
-    .iter()
-    .any(|c| c.contains(&path))
+    [args::CLASSES, extras::CLASSES, iters::CLASSES, &[VECTORIZE]]
+        .iter()
+        .any(|c| c.contains(&path))
 }
 
 /// The classes of the instances known here that derive from `Basic`.

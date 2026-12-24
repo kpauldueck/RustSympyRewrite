@@ -7,13 +7,13 @@ use crate::evalf;
 use crate::generated::ClassId as C;
 use crate::logic::lra_theory::LraSolver;
 use crate::matrices::{Mat, MatClass};
-use crate::random;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, py_eq, subscript};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::sympified;
 use crate::parsing::{dispatch, matobj};
+use crate::random;
 
 use super::{dict, expr, int, mpnum, required};
 

@@ -24,6 +24,7 @@ mod generated_objects;
 mod lexer;
 pub mod matobj;
 mod matrix_tools;
+pub(crate) mod numberfields;
 mod poly_dense;
 mod polyobj;
 pub(crate) mod routes;

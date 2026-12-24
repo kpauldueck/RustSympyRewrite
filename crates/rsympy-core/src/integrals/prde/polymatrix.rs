@@ -5,9 +5,10 @@
 //! ordered map from the column to a nonzero element, so the order of
 //! SymPy's dicts is not kept (`==` of dicts does not look at it either).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use rsympy_num::PyDict;
 use rsympy_poly::{Dom, El, PolyElem, PolyRing};
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -15,6 +16,8 @@ use crate::expr::Expr;
 use crate::numbers::s;
 use crate::polys::DMP;
 use crate::polys::domains::{self, from_sympy, poly_as_expr, poly_ring, unwrap_all};
+use crate::polys::matrices::DomainMatrix;
+use crate::polys::matrices::sdm::Sdm;
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
 use crate::polys::polytools::parallel_poly_from_expr;
@@ -418,7 +421,7 @@ impl PolyMatrix {
     }
 
     /// The entries as elements of the field `K`, for `rref` and `nullspace`.
-    fn ground(&self, what: &str) -> Vec<Row<El>> {
+    fn ground(&self, what: &str) -> DomainMatrix {
         let only = || -> ! {
             raise(
                 ErrorKind::ValueError,
@@ -441,7 +444,11 @@ impl PolyMatrix {
             only()
         }
         let row = |r: &Row<PolyElem>| r.iter().map(|(j, e)| (*j, e.constant())).collect();
-        self.data.iter().map(row).collect()
+        let map = self.data.iter().map(row).enumerate();
+        let map = map
+            .filter(|(_, r): &(usize, PyDict<usize, El>)| !r.is_empty())
+            .collect();
+        Sdm::new(map, (self.rows, self.cols), self.domain()).into()
     }
 
     fn lift(&self, rows: usize, cols: usize, data: Vec<Row<El>>) -> PolyMatrix {
@@ -455,24 +462,23 @@ impl PolyMatrix {
 
     /// `self.rref()`.
     pub fn rref(&self) -> (PolyMatrix, Vec<usize>) {
-        let (mut m, pivots) = irref(self.domain(), self.ground("rref"));
-        m.resize_with(self.rows, Row::new);
-        (self.lift(self.rows, self.cols, m), pivots)
+        let (m, pivots) = self.ground("rref").rref();
+        let mut data = vec![Row::new(); self.rows];
+        for (i, r) in m.to_sdm().map {
+            data[i] = r.into_iter().collect();
+        }
+        (self.lift(self.rows, self.cols, data), pivots)
     }
 
     /// `self.nullspace()`: column vectors.
     pub fn nullspace(&self) -> Vec<PolyMatrix> {
-        let k = self.domain();
-        let (m, pivots) = irref(k, self.ground("nullspace"));
-        (0..self.cols)
-            .filter(|j| !pivots.contains(j))
-            .map(|j| {
+        let basis = self.ground("nullspace").nullspace(true);
+        let mut rows = basis.to_sdm().map;
+        (0..basis.shape().0)
+            .map(|i| {
                 let mut v = vec![Row::new(); self.cols];
-                v[j].insert(0, k.one());
-                for (row, p) in m.iter().zip(&pivots) {
-                    if let Some(e) = row.get(&j) {
-                        v[*p].insert(0, k.neg(e));
-                    }
+                for (j, e) in rows.remove(&i).unwrap_or_default() {
+                    v[j].insert(0, e);
                 }
                 self.lift(self.cols, 1, v)
             })
@@ -510,60 +516,4 @@ fn put(r: &mut Row<PolyElem>, j: usize, e: PolyElem) {
     } else {
         r.insert(j, e);
     }
-}
-
-/// `sdm_irref(A)`: the nonzero rows of the reduced row echelon form and the
-/// pivots.
-fn irref(k: &Dom, rows: Vec<Row<El>>) -> (Vec<Row<El>>, Vec<usize>) {
-    if k.is_rr() || k.is_cc() {
-        not_ported("PolyMatrix.rref with floating point numbers");
-    }
-    let lead = |r: &Row<El>| *r.keys().next().expect("a nonzero row");
-    let mut rows: Vec<Row<El>> = rows.into_iter().filter(|r| !r.is_empty()).collect();
-    rows.sort_by_key(lead);
-
-    // a - b*c, or -b*c where there is no a
-    let minus = |a: Option<&El>, b: &El, c: &El| match a {
-        Some(a) => k.sub(a, &k.mul(b, c)),
-        None => k.mul(&k.neg(b), c),
-    };
-    // r := r - r[j]*p, where p[j] = 1
-    let cancel = |r: &mut Row<El>, j: usize, p: &Row<El>| {
-        let c = r.remove(&j).expect("a nonzero entry");
-        for (l, e) in p.iter().filter(|(l, _)| **l != j) {
-            let old = r.get(l);
-            let kept = old.is_some();
-            let new = minus(old, &c, e);
-            if kept && !new.truthy() {
-                r.remove(l);
-            } else {
-                r.insert(*l, new);
-            }
-        }
-    };
-
-    let mut done: BTreeMap<usize, Row<El>> = BTreeMap::new();
-    while let Some(mut r) = rows.pop() {
-        // (the pivots among the columns of the row before it changes)
-        let reduced = |p: usize, d: &BTreeMap<usize, Row<El>>| d[&p].len() == 1;
-        r.retain(|j, _| !(done.contains_key(j) && reduced(*j, &done)));
-        let hit: BTreeSet<usize> = r.keys().copied().filter(|j| done.contains_key(j)).collect();
-        for j in hit {
-            cancel(&mut r, j, &done[&j]);
-        }
-        if r.is_empty() {
-            continue;
-        }
-        let j = lead(&r);
-        let inverse = k.pow(&r[&j], -1);
-        for e in r.values_mut() {
-            *e = k.mul(e, &inverse);
-        }
-        for other in done.values_mut().filter(|o| o.contains_key(&j)) {
-            cancel(other, j, &r);
-        }
-        done.insert(j, r);
-    }
-    let pivots = done.keys().copied().collect();
-    (done.into_values().collect(), pivots)
 }

@@ -5,11 +5,9 @@
 //! coefficients ([`crate::univariate`]); for the domains where
 //! `Poly.count_roots` raises `DomainError` that error is taken as read.
 
-use rsympy_poly::{Dom, El};
+use rsympy_poly::El;
 
-use crate::add::add;
-use crate::basic::{Pattern, SubsArgs, atoms, has_free, has_xfree, subs};
-use crate::compare::ordered;
+use crate::basic::{Pattern, SubsArgs, atoms, has_free, subs};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions, evalf_with};
 use crate::expr::Expr;
@@ -18,16 +16,14 @@ use crate::functions::{Hints, call, log};
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
 use crate::ops;
-use crate::polys::domains::{self, from_sympy, poly_as_expr, poly_ring, to_sympy, unwrap};
-use crate::polys::options::{Extension, Options};
+use crate::polys::domains::{from_sympy, poly_ring};
+use crate::polys::options::Options;
 use crate::polys::polyroots::{RootsOptions, roots};
-use crate::polys::polytools::{cancel_with, pair_from_expr, sring};
-use crate::polys::solvers::{Value, solve_lin_sys};
+use crate::polys::polytools::{cancel_with, pair_from_expr};
 use crate::polys::{Poly, PolyOr};
 use crate::py::PyDict;
 use crate::simptools::collect_dict;
 use crate::symbol::dummy;
-use crate::univariate;
 
 /// The integrand of `ratint`: an expression, or the tuple `(p, q)`.
 pub enum Quotient {
@@ -146,187 +142,11 @@ pub fn ratint_ratpart(f: &Expr, g: &Expr, x: &Expr) -> (Expr, Expr) {
         .add(&a.mul(&u.diff(&[]).mul(&v).quo(&u, true)))
         .sub(&b.mul(&u));
 
-    let result = solve_linear_system(&h.coeffs(None), &c_coeffs)
-        .filter(|r| r.len() == c_coeffs.len())
-        .unwrap_or_else(|| not_ported("ratint_ratpart: a system without one solution"));
-    let pairs: Vec<(Expr, Expr)> = result.into_iter().collect();
+    let pairs = crate::solver_calls::solve_linear(&h.coeffs(None), &c_coeffs);
     let known = |p: &Poly| subs(&p.as_expr(), SubsArgs::Unordered(pairs.clone()), false);
     let opt = Options::with_gens(std::slice::from_ref(x));
     let over = |a: Expr, u: &Poly| cancel_with(&ops::div(&a, &u.as_expr()), &opt, true);
     (over(known(&a), &u), over(known(&b), &v))
-}
-
-/// The coefficient's part of `_invert(eq, *symbols)` for an equation that is
-/// linear in `symbols`: `d - i`.
-fn inverted(eq: &Expr, symbols: &[Expr]) -> Expr {
-    let deps: Vec<Pattern> = symbols.iter().cloned().map(Pattern::Expr).collect();
-    let eq = if eq.args().is_empty() {
-        eq.clone()
-    } else {
-        eq.func(eq.args().to_vec())
-    };
-    let (mut lhs, mut rhs) = (eq, s::zero());
-    loop {
-        let was = lhs.clone();
-        loop {
-            let (indep, dep) = lhs.as_independent(&deps, None);
-            if lhs.is_Add() {
-                if indep.is_zero() == Some(true) {
-                    break;
-                }
-                lhs = dep;
-                rhs = ops::sub(&rhs, &indep);
-            } else {
-                if indep.is_cls(C::One) {
-                    break;
-                }
-                lhs = dep;
-                rhs = ops::div(&rhs, &indep);
-            }
-        }
-        // collect like-terms in symbols
-        if lhs.is_Add() {
-            let mut terms: PyDict<Expr, Vec<Expr>> = PyDict::new();
-            for a in lhs.args() {
-                let (i, d) = a.as_independent(&deps, None);
-                terms.setdefault_with(d, Vec::new).push(i);
-            }
-            if terms.iter().any(|(_, v)| v.len() > 1) {
-                lhs = add(terms
-                    .into_iter()
-                    .map(|(d, i)| ops::mul(&add(i), &d))
-                    .collect());
-            }
-        }
-        if lhs == was {
-            return ops::sub(&lhs, &rhs);
-        }
-    }
-}
-
-/// `solve(eqs, symbols)` for equations that are linear in the Symbols
-/// `symbols`, as `_solve_system` and `solve_linear_system` do it: `None` if
-/// there is no solution. Raises `NotPortedYet` where `solve` would do more
-/// than that.
-pub(super) fn solve_linear_system(eqs: &[Expr], symbols: &[Expr]) -> Option<PyDict<Expr, Expr>> {
-    let refuse = |what: &str| -> ! { not_ported(format!("solve: {what}")) };
-    let mut parts: Vec<(Vec<Expr>, Vec<Expr>)> = Vec::new();
-    for eq in eqs {
-        if eq.has_cls(C::Float) {
-            refuse("nsimplify of Float coefficients");
-        }
-        for c in [C::Arg, C::Piecewise] {
-            if eq.has_cls(c) {
-                refuse("coefficients with arg or Piecewise");
-            }
-        }
-        let mut syms: Vec<Expr> = symbols
-            .iter()
-            .filter(|v| has_xfree(eq, std::slice::from_ref(v)))
-            .cloned()
-            .collect();
-        if syms.is_empty() {
-            refuse("an equation without unknowns");
-        }
-        // the connected components
-        let mut of = vec![eq.clone()];
-        let (mut joined, rest): (Vec<_>, Vec<_>) = parts
-            .into_iter()
-            .partition(|(_, v)| v.iter().any(|x| syms.contains(x)));
-        parts = rest;
-        if !joined.is_empty() {
-            let mut first = joined.remove(0);
-            for (e, v) in joined {
-                first.0.extend(e);
-                first.1.extend(v);
-            }
-            first.0.append(&mut of);
-            first.1.append(&mut syms);
-            (of, syms) = first;
-        }
-        parts.push((of, syms));
-    }
-    let mut found: PyDict<Expr, Expr> = PyDict::new();
-    for (eqs, used) in parts {
-        let syms: Vec<Expr> = symbols
-            .iter()
-            .filter(|v| used.contains(v))
-            .cloned()
-            .collect();
-        for (k, v) in solve_component(&eqs, &syms)? {
-            if k != v {
-                found.insert(k, v);
-            }
-        }
-    }
-    let mut out = PyDict::new();
-    for k in ordered(found.keys().cloned().collect()) {
-        let v = found.get(&k).expect("a key").clone();
-        // check_assumptions(v, **k.assumptions0)
-        let wanted = &k.symbol_data().expect("a Symbol").assumptions0;
-        let conflict = wanted
-            .items(false)
-            .into_iter()
-            .any(|(fact, w)| w.is_some() && v.is(fact).is_some() && v.is(fact) != w);
-        if conflict {
-            return None;
-        }
-        out.insert(k, v);
-    }
-    Some(out)
-}
-
-/// `_solve_system(exprs, symbols)` for one component of linear equations.
-fn solve_component(eqs: &[Expr], symbols: &[Expr]) -> Option<Vec<(Expr, Expr)>> {
-    let extended = Options {
-        extension: Some(Extension::True),
-        ..Options::with_gens(symbols)
-    }
-    .done();
-    let mut system = Vec::new();
-    for g in eqs {
-        let g = inverted(g, symbols).as_numer_denom().0;
-        // g.as_poly(*symbols, extension=True)
-        let poly = catch_any(&[ErrorKind::PolynomialError], || {
-            Poly::from_basic(&g, &extended)
-        })
-        .unwrap_or_else(|_| not_ported("solve: an equation that is no polynomial"));
-        let mut row = Vec::new();
-        for (m, c) in poly.terms(None) {
-            match (m.iter().sum::<i64>(), m.iter().position(|e| *e == 1)) {
-                (0, _) => row.push(c),
-                (1, Some(j)) => row.push(ops::mul(&c, &symbols[j])),
-                _ => not_ported("solve: a system that is not linear"),
-            }
-        }
-        system.push(add(row));
-    }
-    // sympy_eqs_to_ring(eqs, symbols)
-    let ring_opt = Options {
-        field: Some(true),
-        ..extended
-    };
-    let (ring, eqs, _) = catch_any(&[ErrorKind::NotInvertible], || sring(&system, &ring_opt))
-        .unwrap_or_else(|_| {
-            let opt = Options {
-                domain: Some(domains::ex_domain()),
-                ..Options::with_gens(symbols)
-            };
-            sring(&system, &opt.done())
-        });
-    let found = solve_lin_sys(&eqs, &ring)?;
-    Some(
-        found
-            .into_iter()
-            .map(|(i, v)| {
-                let v = match v {
-                    Value::Ground(c) => to_sympy(&ring.domain, &c),
-                    Value::Poly(p) => poly_as_expr(&p, None),
-                };
-                (unwrap(&ring.symbols[i]), v)
-            })
-            .collect(),
-    )
 }
 
 /// `_include_sign(c, sqf)`.
@@ -441,58 +261,9 @@ pub fn log_to_atan(f: &Poly, g: &Poly) -> Expr {
 }
 
 /// `f.count_roots()`; `None` for a `DomainError`.
-fn count_roots(f: &Poly) -> Option<usize> {
-    if f.degree(0).unwrap_or(-1) <= 0 {
-        return Some(0);
-    }
-    let dom = f.dom();
-    if dom.is_zz() || dom.is_qq() {
-        let mut coeffs: univariate::Coeffs = f
-            .all_coeffs()
-            .iter()
-            .map(|c| c.as_rational().expect("a rational coefficient").clone())
-            .collect();
-        coeffs.reverse();
-        return Some(univariate::count_real_roots(&coeffs));
-    }
-    // dup_sign_variations knows the signs in these
-    let ground = match dom {
-        Dom::Poly(r) | Dom::Frac(r) => &r.domain,
-        _ if dom.is_ex() || dom.is_gaussian() => return None,
-        _ => not_ported("Poly.count_roots over this domain"),
-    };
-    let symbols = domains::symbols(dom);
-    let [g] = symbols.as_slice() else { return None };
-    let known = (ground.is_zz() || ground.is_qq())
-        && g.is_transcendental() == Some(true)
-        && g.is_comparable();
-    if !known {
-        return None;
-    }
-    // dup_sturm
-    let f = f.to_field().sqf_part();
-    let mut chain = vec![f.clone(), f.diff(&[])];
-    while let [.., a, b] = &chain[..]
-        && !b.rep.is_zero()
-    {
-        let r = a.rem(b, true).neg();
-        chain.push(r);
-    }
-    chain.pop();
-    let variations = |minus: bool| {
-        let negative = |p: &Poly| {
-            let odd = minus && p.degree(0).is_some_and(|d| d % 2 != 0);
-            let c = ops::lt(&p.lc(), &s::zero());
-            match c.cls() {
-                C::BooleanTrue => !odd,
-                C::BooleanFalse => odd,
-                _ => not_ported("Poly.count_roots: the sign of a coefficient"),
-            }
-        };
-        let signs: Vec<bool> = chain.iter().map(negative).collect();
-        signs.windows(2).filter(|w| w[0] != w[1]).count()
-    };
-    Some(variations(true).abs_diff(variations(false)))
+fn count_roots(f: &Poly) -> Option<i64> {
+    let count = || f.count_roots(None, None);
+    catch_any(&[ErrorKind::DomainError], count).ok()
 }
 
 /// `_get_real_roots(f, x)`: the real roots of f, if `roots` finds all.
@@ -503,7 +274,7 @@ pub fn get_real_roots(f: &Poly) -> Option<PyDict<Expr, i64>> {
     };
     let rs = roots(&f.expr(), &[], &o);
     match count_roots(f) {
-        Some(n) if n != rs.len() => None,
+        Some(n) if n != rs.len() as i64 => None,
         _ => Some(rs),
     }
 }
