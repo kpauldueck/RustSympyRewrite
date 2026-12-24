@@ -7,6 +7,8 @@ pub(crate) mod functions;
 pub(crate) mod point;
 pub(crate) mod printing;
 mod text;
+// (SymPy's name)
+#[allow(clippy::module_inception)]
 pub(crate) mod vector;
 
 use crate::parsing::areas::Area;
@@ -32,7 +34,7 @@ pub(crate) static AREA: Area = Area {
         _ => None,
     },
     eq: |a, b| {
-        let id = |o: &Obj| o.as_expr().and_then(|e| frame::coordinate_id(&e));
+        let id = |o: &Obj| o.as_expr().and_then(frame::coordinate_id);
         match (id(a), id(b)) {
             (None, None) => None,
             (a, b) => Some(a == b),
