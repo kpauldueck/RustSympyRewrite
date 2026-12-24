@@ -610,6 +610,11 @@ pub fn sympify(o: &Obj) -> Obj {
         {
             not_ported(format!("sympify of a {}", i.class.name()))
         }
+        // [sympify(x) for x in a] asks for `a[0]`
+        Obj::Domain(_) => {
+            super::routes_domains::parse_symbols(&Obj::Int(Int::ZERO));
+            unreachable!("0 is no symbol")
+        }
         _ => instance_as_expr(o, sympify),
     }
 }
