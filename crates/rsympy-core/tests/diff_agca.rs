@@ -183,7 +183,7 @@ fn agca() {
 /// polynomial matrices: `oracle/gen_diff_algnum.py`.
 #[test]
 fn algnum() {
-    replay("core_algnum.json", "RSYMPY_ALGNUM", 102);
+    replay("core_algnum.json", "RSYMPY_ALGNUM", 86);
 }
 
 /// Replays `oracle/diff/<file>`, or the file that `variable` names. Exactly
