@@ -62,6 +62,9 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     if let Some(e) = known {
         return Obj::from_entry(e);
     }
+    if let Some(o) = super::core::stdlib::module(target) {
+        return o;
+    }
     if let Some(o) = crate::physics::units::module_object(target) {
         return o;
     }

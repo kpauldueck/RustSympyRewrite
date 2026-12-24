@@ -64,6 +64,7 @@ fn value(what: &str) -> Obj {
                 .collect();
             super::mp::raw(&v)
         }
+        "object" if text == "mpmath.ctx_mp.MPContext" => super::super::core::mpctx::context(),
         _ => not_ported(format!("the object {text} in lambdified code")),
     }
 }
