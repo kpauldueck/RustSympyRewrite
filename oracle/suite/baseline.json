@@ -17,7 +17,7 @@
   ],
   "assumptions/tests/test_query.py": [
     65,
-    4438
+    4439
   ],
   "assumptions/tests/test_refine.py": [
     16,
@@ -232,8 +232,8 @@
     4113
   ],
   "core/tests/test_args.py": [
-    909,
-    9727
+    910,
+    9728
   ],
   "core/tests/test_arit.py": [
     99,
