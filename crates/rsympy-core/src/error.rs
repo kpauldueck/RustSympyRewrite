@@ -137,6 +137,8 @@ pub enum ErrorKind {
     NotHolonomicError,
     SingularityError,
     NotHyperSeriesError,
+    /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
+    PoleError,
     NotPortedYet,
 }
 
@@ -222,6 +224,7 @@ impl ErrorKind {
             ErrorKind::NotHolonomicError => "NotHolonomicError",
             ErrorKind::SingularityError => "SingularityError",
             ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
+            ErrorKind::PoleError => "PoleError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

@@ -5,6 +5,7 @@
 
 use rsympy_num::Int;
 
+use crate::basic::Pattern;
 use crate::compare::ordered;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -13,6 +14,7 @@ use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
+use crate::series::protocol::{get_o, remove_o};
 
 /// `_coeff_isneg(a)`: whether the leading Number of `a` is negative.
 pub fn coeff_isneg(a: &Expr) -> bool {
@@ -270,23 +272,17 @@ fn collect_check_syms(syms: &[Expr]) {
     }
 }
 
-/// `expr.getO()`, for expressions without an Order.
-fn no_order(expr: &Expr) {
-    if expr.is_Order() || expr.is_Add() && expr.args().iter().any(Expr::is_Order) {
-        not_ported("collect with an Order term");
-    }
-}
-
 fn collect_evaluated(expr: &Expr, syms: &[Expr], exact: bool) -> Expr {
     let mut expr = expr.clone();
     if expr.is_Add() {
-        no_order(&expr);
+        let o = get_o(&expr).unwrap_or_else(s::zero);
         let args = expr
             .args()
             .iter()
+            .filter(|a| **a != o)
             .map(|a| collect_evaluated(a, syms, exact))
             .collect();
-        expr = ops::add(&expr.func(args), &s::zero());
+        expr = ops::add(&expr.func(args), &o);
     } else if expr.is_Mul() {
         let args = expr
             .args()
@@ -329,7 +325,16 @@ fn expand_power_base_shallow(e: &Expr) -> Expr {
 /// coefficient}`.
 fn collect_terms(expr: &Expr, syms: &[Expr], exact: bool) -> PyDict<Expr, Expr> {
     let syms: Vec<Expr> = syms.iter().map(expand_power_base_shallow).collect();
-    no_order(expr);
+    // (distribute_order_term)
+    let vars: Vec<Pattern> = syms.iter().cloned().map(Pattern::Expr).collect();
+    let order_term = get_o(expr).filter(|o| !crate::basic::has(o, &vars));
+    let without;
+    let expr = if order_term.is_some() {
+        without = remove_o(expr);
+        &without
+    } else {
+        expr
+    };
 
     let mut collected: PyDict<Expr, Vec<Expr>> = PyDict::new();
     let mut disliked = s::zero();
@@ -388,6 +393,11 @@ fn collect_terms(expr: &Expr, syms: &[Expr], exact: bool) -> PyDict<Expr, Expr> 
         .collect();
     if !disliked.is_cls(C::Zero) {
         collected.insert(s::one(), disliked);
+    }
+    if let Some(o) = order_term {
+        for (_, val) in collected.iter_mut() {
+            *val = ops::add(val, &o);
+        }
     }
     collected
 }
