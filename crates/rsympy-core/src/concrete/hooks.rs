@@ -250,19 +250,9 @@ pub(crate) fn telescopic_shift(l: &Expr, r: &Expr, i: &Expr) -> Option<Expr> {
     Some(s_.clone())
 }
 
-/// `factor(hypersimp(f, k))`. `simplify` leaves a quotient of polynomials
-/// with the same irreducible factors, and those are what `factor` gives.
+/// `factor(hypersimp(f, k))`, with a Float made rational first.
 pub(crate) fn factored_hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
-    let g = hypersimp_ratio(f, k)?;
-    if g.is_Rational() || (&g / s::imaginary_unit()).is_Rational() {
-        return Some(g);
-    }
-    let g = crate::polys::polytools::cancel(&g);
-    let plain = |a: &Expr| !a.is_Atom() || a.is_Symbol() || a.is_Rational();
-    if g.preorder().iter().all(plain) && g.is_rational_function(&g.free_symbols()) == Some(true) {
-        return Some(factor(&g));
-    }
-    let mut hs = simplify_ratio_inf(&g);
+    let mut hs = crate::simplify::special::hypersimp(f, k)?;
     if hs.is_Float() {
         hs = nsimplify(&hs);
     }

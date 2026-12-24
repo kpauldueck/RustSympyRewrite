@@ -162,11 +162,6 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
         &|x| x.is_a(Tag::Expr) && !x.args().is_empty() && !is_handled(x),
         &|x| {
             let args: Vec<Expr> = x.args().iter().map(|i| simplify_with(i, opts)).collect();
-            if x.is_cls(C::BaseScalar) && args == x.args() {
-                // A rebuilt one has no name of its own but equals the
-                // original, which SymPy's cache mostly gives back instead.
-                return x.clone();
-            }
             x.func(args)
         },
         false,

@@ -66,9 +66,7 @@ pub(crate) fn eval_nseries(
     let limit = |t: &Expr| each(t, &|t| limit_at_zero(t, x));
     let args0: Vec<Expr> = args.iter().map(limit).collect();
     if args0.iter().any(|t| t.is_finite() == Some(false)) {
-        let leading = args
-            .iter()
-            .map(|t| each(t, &|t| as_leading_term(t, x, logx, &zero)));
+        let leading = args.iter().map(|t| as_leading_term(t, x, logx, &zero));
         let leading: Vec<Expr> = leading.collect();
         let a0: Vec<Expr> = leading.iter().map(limit).collect();
         let infinite = |t: &Expr| {

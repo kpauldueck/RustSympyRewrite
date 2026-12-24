@@ -30,7 +30,9 @@ fn is_piecewise(e: &Expr) -> bool {
 
 pub(super) const METHODS: &[Method] = &[
     ("doit", integral),
-    ("integrate", |e| is_expr(e) || e.is_cls(C::Equality)),
+    ("integrate", |e| {
+        is_expr(e) && !e.is_a(Tag::SeriesBase) || e.is_cls(C::Equality)
+    }),
     ("transform", integral),
     ("as_sum", integral),
     ("principal_value", integral),
