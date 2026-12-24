@@ -264,6 +264,25 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
             let items: Vec<String> = word_items(i).iter().map(print).collect();
             return format!("({})", items.join(", "));
         }
+        // _print_MatrixBase
+        Obj::Inst(i) if classes(o).iter().any(|c| c == "MatrixBase") => {
+            let get = |name: &str| dispatch::attribute(o, name);
+            let (rows, cols) = (get("rows"), get("cols"));
+            let args = match rows.truthy() != cols.truthy() {
+                true => format!("{}, {}, []", print(&rows), print(&cols)),
+                false => {
+                    let items = dispatch::iterate(o);
+                    let cols = dispatch::iterate(&dispatch::call(
+                        &dispatch::object("builtins.range", true),
+                        vec![cols],
+                        vec![],
+                    ));
+                    let rows = items.chunks(cols.len().max(1));
+                    print(&Obj::list(rows.map(|r| Obj::list(r.to_vec())).collect()))
+                }
+            };
+            return format!("{}({args})", i.class_name());
+        }
         Obj::Inst(i) if i.class_name() == "Prufer" => {
             not_ported("ReprPrinter of the arrays of a Prufer")
         }

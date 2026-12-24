@@ -273,7 +273,7 @@ pub(crate) fn class_of(e: &Expr) -> Obj {
 }
 
 /// The class `cls` as an object.
-pub(super) fn class_named(cls: C) -> Obj {
+pub(crate) fn class_named(cls: C) -> Obj {
     let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),
@@ -624,6 +624,15 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.numbers.all_close" => crate::comp::all_close(args),
         // ---------------------------------------------- sympy.core.symbol
         "sympy.core.symbol.symbols" => symbols(args),
+        "sympy.core.function.WildFunction"
+            if matches!(
+                (args.pos.as_slice(), args.kw.is_empty()),
+                ([Obj::Str(_)], true)
+            ) =>
+        {
+            let name = string(&args.pos[0], "a name");
+            expr(crate::functions::application::wild_function(&name, None))
+        }
         "sympy.core.symbol.Dummy" => {
             let [name, index] = {
                 let kw: Vec<_> = args
@@ -1293,6 +1302,21 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.printing.precedence.precedence" => {
             let [e] = args.bind(["item"], 1);
+            if let Some(
+                Obj::Int(_)
+                | Obj::Bool(_)
+                | Obj::Float(_)
+                | Obj::Str(_)
+                | Obj::None
+                | Obj::List(_)
+                | Obj::Tuple(_)
+                | Obj::Dict(_)
+                | Obj::Set(_),
+            ) = e
+            {
+                // no class of its MRO is in a table: PRECEDENCE["Atom"]
+                return Ok(Obj::Int(Int::from(1000)));
+            }
             let p = precedence::precedence(&basic(e, "precedence"));
             Obj::Int(Int::from(i64::from(p)))
         }
@@ -1626,7 +1650,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&super::objects::py_str(&o, true)));
             }
-            if name == "repr" || matches!(o, Obj::Set(_)) {
+            if name == "repr" && !matches!(o, Obj::Float(_))
+                || matches!(o, Obj::Set(_) | Obj::Run(_))
+            {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
             }
@@ -1659,6 +1685,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Tuple(_)
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
+            Obj::Printer(p) => super::printers::class_of(&p),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
@@ -1687,7 +1714,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             _ => type_error("dict expected at most 1 argument"),
         },
-        "list" | "tuple" | "set" => {
+        "list" | "tuple" | "set" | "frozenset" => {
             args.no_more_keywords();
             let v = match args.pos.as_slice() {
                 [] => vec![],
@@ -1697,7 +1724,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             match name {
                 "list" => Obj::list(v),
                 "tuple" => Obj::tuple(v),
-                _ => eval::new_set(v),
+                "set" => eval::new_set(v),
+                _ => match eval::new_set(v) {
+                    Obj::Set(v) => Obj::FrozenSet(v),
+                    _ => unreachable!("new_set gives a set"),
+                },
             }
         }
         "iter" => {
@@ -1787,6 +1818,18 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             },
         },
         "float" | "complex" => match one(&args) {
+            Obj::Str(t) if name == "float" => {
+                let word = t.trim().to_ascii_lowercase();
+                let (sign, digits) = match word.strip_prefix('-') {
+                    Some(rest) => (-1.0, rest),
+                    None => (1.0, word.strip_prefix('+').unwrap_or(&word)),
+                };
+                match digits {
+                    "inf" | "infinity" => Obj::Float(sign * f64::INFINITY),
+                    "nan" => Obj::Float(f64::NAN),
+                    _ => not_ported("float() of a str"),
+                }
+            }
             Obj::Expr(e) if e.is_a(Tag::Expr) && is_plain(&e) => {
                 if name == "float" {
                     Obj::Float(rounding::py_float(&e))
@@ -1845,6 +1888,17 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "callable" => Obj::Bool(one(&args).callable()),
+        "chr" => {
+            let n = index(&one(&args)).unwrap_or_else(|| type_error("an integer is required"));
+            if n.is_negative() || n > Int::from(0x10_ffff) {
+                raise(ErrorKind::ValueError, "chr() arg not in range(0x110000)");
+            }
+            let c = n.as_i64().and_then(|n| char::from_u32(n as u32));
+            Obj::str(
+                &c.unwrap_or_else(|| not_ported("chr() of a surrogate"))
+                    .to_string(),
+            )
+        }
         "hasattr" => match args.pos.as_slice() {
             [o @ Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
                 Obj::Bool(
@@ -1871,6 +1925,16 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [o, Obj::Str(name)] if let Some(v) = super::members::hasattr(o, name) => Obj::Bool(v),
             [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
                 Obj::Bool(f.imp.is_some())
+            }
+            // (set on the functions that `deprecated` makes, never on a class)
+            [Obj::Entry(c), Obj::Str(name)]
+                if c.kind == NsKind::Type && &**name == "_sympy_deprecated_func" =>
+            {
+                Obj::Bool(false)
+            }
+            [o @ Obj::Printer(_), Obj::Str(name)] => {
+                let get = || super::dispatch::attribute(o, name);
+                Obj::Bool(crate::error::catch_kind(ErrorKind::AttributeError, get).is_some())
             }
             _ => not_ported("hasattr of this object"),
         },

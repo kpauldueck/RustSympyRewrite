@@ -1,7 +1,9 @@
 //! Names of the holonomic area. Its objects are Python objects with
 //! attributes ([`crate::holonomic`]); their operators and methods are here.
 
-use rsympy_poly::Dom;
+use std::rc::Rc;
+
+use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -163,7 +165,25 @@ pub(super) fn object_attribute(_o: &Obj, _name: &str) -> Option<Obj> {
 
 /// `ring(a)`.
 pub(super) fn call_object(o: &Obj, args: Args) -> Result<Obj, Args> {
-    if Ring::of(o).is_some() {
+    if let Some(ring) = Ring::of(o) {
+        // `self.new(element)` for a list of ints, which it takes as it is
+        if let [Obj::List(v)] = &args.pos[..]
+            && args.kw.is_empty()
+            && ring.gens.len() == 1
+            && ring.dom == Dom::ZZ
+        {
+            let v = v.borrow();
+            let int = |x: &Obj| match x {
+                Obj::Int(n) => Some(El::Int(n.clone())),
+                _ => None,
+            };
+            let rep: Option<Vec<El>> = v.iter().map(int).collect();
+            if let Some(rep) = rep
+                && v.first().is_some_and(Obj::truthy)
+            {
+                return Ok(Obj::Dmp(Rc::new(ring.from_list(rep))));
+            }
+        }
         not_ported("GlobalPolynomialRing.__call__");
     }
     Err(args)

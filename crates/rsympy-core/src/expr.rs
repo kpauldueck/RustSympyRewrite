@@ -80,6 +80,10 @@ pub(crate) enum Data {
     Root(Arc<crate::polys::rootoftools::RootOf>),
     /// A `RootSum`, likewise.
     RootSum(Arc<crate::polys::rootoftools::RootSum>),
+    /// The class of the object, if Python code derives it from SymPy's.
+    Class(Arc<crate::parsing::pyrun::class_nodes::ClassRef>),
+    /// `OracleGateFunction.function`, by its number there.
+    Function(u64),
     /// An `AlgebraicNumber`.
     Algebraic(Arc<crate::polys::algebraicnumber::AlgebraicNumber>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
@@ -587,6 +591,7 @@ impl Expr {
         }
         match &self.0.data {
             Data::Undef(u) if self.0.cls == ClassId::AppliedUndef => &u.name,
+            Data::Class(c) => &c.name,
             _ if self.0.cls == ClassId::Adjoint && crate::ctx::adjoint_is_dagger() => "Dagger",
             _ => self.info().name,
         }
@@ -615,7 +620,11 @@ impl Expr {
         let info = self.info();
         // (the methods of `Function` are the defaults of a `Head`)
         let function = matches!(self.cls(), ClassId::FunctionBase | ClassId::DefinedFunction);
-        info.area && !function && info.own.binary_search(&name).is_ok()
+        info.area
+            && !function
+            && (info.own.binary_search(&name).is_ok()
+                || matches!(self.0.data, Data::Class(_))
+                    && crate::parsing::pyrun::class_nodes::own(self, name).is_some())
     }
 
     /// Raises `NotPortedYet` if [`Expr::has_own`]: for core code about to
@@ -705,7 +714,13 @@ impl Expr {
         args: Vec<Expr>,
         attrs: Vec<(&'static str, AttrValue)>,
     ) -> Expr {
-        Expr::make(cls, Data::Attrs(Arc::new(Attrs(attrs))), args)
+        let data = Data::Attrs(Arc::new(Attrs(attrs)));
+        if let (ClassId::IndexedIntegral, [f, ..]) = (cls, args.as_slice()) {
+            // (AddWithLimits.__new__ sets it, as `construct::raw` does)
+            let c = f.is_commutative();
+            return Expr::make_full(cls, data, args, CLASS_DEFAULTS[cls as usize], Some(c));
+        }
+        Expr::make(cls, data, args)
     }
 
     /// All the [`Attrs`], if it is a node that can have them.
@@ -887,6 +902,7 @@ impl Expr {
                 self.cls(),
                 ClassId::Integral
                     | ClassId::NonElementaryIntegral
+                    | ClassId::IndexedIntegral
                     | ClassId::Sum
                     | ClassId::Product
                     | ClassId::Meijerg

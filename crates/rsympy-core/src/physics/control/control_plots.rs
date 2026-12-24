@@ -84,62 +84,10 @@ fn response(expr: V, system: &V, prec: Obj, ends: [Obj; 2], a: Args) -> V {
     let x = f("Dummy", args!["x"]);
     let full = vec![("full", Obj::Bool(true))];
     let expr = fk("apart", args![expr, var(system)], full);
-    let y = fast_inverse_laplace(&expr, &var(system), &x).m("evalf", vec![prec]);
+    let inverse = "sympy.integrals.laplace._fast_inverse_laplace";
+    let y = call(inverse, args![expr, var(system), x], vec![]).m("evalf", args![prec]);
     let [start, end] = ends.map(V);
     points(y, [x, start, end], a.kw)
-}
-
-/// `sympy.integrals.laplace._fast_inverse_laplace(e, s, t)`, for a rational
-/// function that `apart` took apart.
-fn fast_inverse_laplace(e: &V, s: &V, t: &V) -> V {
-    let not_implemented = || raise(ErrorKind::NotImplementedError, "");
-    let each = |e: &V| fast_inverse_laplace(e, s, t);
-    if !e.m("has", args![s]).truthy() {
-        return e.clone();
-    }
-    if e.attr("is_Add").truthy() {
-        let terms = e.attr("args").items().iter().map(|x| each(x).0).collect();
-        return f("Add", terms);
-    }
-    if e.attr("is_Mul").truthy() {
-        let parts = e.m("as_independent", args![s]);
-        let (coeff, expr) = (parts.at(0), parts.at(1));
-        if expr.attr("is_Mul").truthy() {
-            not_implemented();
-        }
-        return coeff * each(&expr);
-    }
-    if e.attr("is_Pow").truthy() {
-        let wild = |name: &str| {
-            let exclude = vec![("exclude", Obj::list(args![s]))];
-            fk("Wild", args![name], exclude)
-        };
-        let [a, b, n] = ["a", "b", "n"].map(wild);
-        let found = e.m("match", args![(&a * s + &b).pow(&n)]);
-        if found.is_none() {
-            not_implemented();
-        }
-        let [nm, am, bm] = [n, a, b].map(|x| found.at(x));
-        let decay = || f("exp", args![-(&bm / &am) * t]);
-        if nm.attr("is_Integer").truthy() && nm.cmp("<", 0) {
-            return t.pow(-&nm - 1) * decay() / (am.pow(-&nm) * f("gamma", args![-&nm]));
-        }
-        if nm == 1 {
-            return decay() / &am;
-        }
-        not_implemented();
-    }
-    if e.is_a("sympy.polys.rootoftools.RootSum") {
-        let fun = e.attr("fun");
-        let variables = fun.attr("variables").items();
-        let [variable] = &variables[..] else {
-            value_error("too many values to unpack (expected 1)");
-        };
-        let inner = f("together", args![each(&fun.attr("expr"))]);
-        let fun = f("Lambda", args![variable, inner]);
-        return f("RootSum", args![e.attr("poly"), fun]);
-    }
-    not_implemented()
 }
 
 /// `plt`, where matplotlib is not installed.

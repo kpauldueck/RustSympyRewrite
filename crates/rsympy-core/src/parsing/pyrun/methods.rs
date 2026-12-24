@@ -99,6 +99,20 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         {
             return Ok(v);
         }
+        // (the printers ask the object themselves)
+        const PRINTERS: &[&str] = &[
+            "sympy.sstr",
+            "sympy.printing.str.sstr",
+            "sympy.sstrrepr",
+            "sympy.printing.str.sstrrepr",
+            "sympy.srepr",
+            "sympy.printing.repr.srepr",
+            "sympy.pretty",
+            "sympy.printing.pretty.pretty.pretty",
+        ];
+        if PRINTERS.contains(&target) {
+            return Err(args);
+        }
         let mut given = args.pos.iter().chain(args.kw.iter().map(|(_, v)| v));
         if let Some(o) = given.find(|o| classes::is_basic_object(o)) {
             not_ported(format!(
@@ -278,6 +292,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                         ),
                     })
                     .collect(),
+                Obj::Inst(i)
+                    if i.is("collections.defaultdict") && matches!(i.base(), Obj::Dict(_)) =>
+                {
+                    items(&dispatch::method(&i.base(), "items", vec![], vec![]))
+                        .map(|p| match dispatch::iterate(&p).as_slice() {
+                            [k, v] => (k.clone(), v.clone()),
+                            _ => unreachable!("pairs"),
+                        })
+                        .collect()
+                }
                 o if matches!(&*type_name(o), "PolyElement" | "SDM") => {
                     let pairs = dispatch::method(o, "items", vec![], vec![]);
                     dispatch::iterate(&pairs)

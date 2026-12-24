@@ -139,7 +139,12 @@ pub(super) fn method(me: &V, name: &str, args: &mut Args) -> Option<V> {
             } else {
                 me.attr("_second_moment")
             };
-            let sstr = |x: V| f("sstr", args![x]).str();
+            let sstr = |x: V| {
+                crate::printing::str::sstr_obj(
+                    &crate::printing::obj_from_py(&x.0),
+                    Default::default(),
+                )
+            };
             v(format!(
                 "Beam({}, {}, {})",
                 sstr(me.attr("_length")),

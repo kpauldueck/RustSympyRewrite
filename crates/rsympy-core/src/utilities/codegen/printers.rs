@@ -10,6 +10,8 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::parsing::calls::call_method;
+use crate::parsing::code_printers::NEEDS;
 use crate::parsing::eval::{Args, py_eq, type_error};
 use crate::parsing::instance::Inst;
 use crate::parsing::protocol::{dict_get, dict_set};
@@ -128,12 +130,34 @@ pub(super) fn default(path: &str) -> Rc<Inst> {
     new(path, &settings)
 }
 
+/// Where a printer whose class derives from ours is kept: it prints, with
+/// the `_settings` of the object that has it.
+const DERIVED: &str = "<derived>";
+
+/// What `doprint` sets.
+fn printed(i: &Inst) {
+    i.set("_not_supported", set(vec![]));
+    i.set("_number_symbols", set(vec![]));
+}
+
 /// The printer that a user gives.
 pub(super) fn from_given(printer: Obj) -> Obj {
     match printer {
         Obj::Printer(p) => {
-            let o = new(p.class, &p.settings);
+            let o = new(p.class, &p.settings());
             keep_names(&o, &p.mangled.borrow());
+            for kind in NEEDS {
+                if let Some(needs) = p.own_attribute(kind).filter(|_| o.find(kind).is_some()) {
+                    o.set(kind, needs);
+                }
+            }
+            if p.printed.get() {
+                printed(&o);
+            }
+            if p.python.is_some() {
+                *p.settings.borrow_mut() = o.attr("_settings");
+                o.set(DERIVED, Obj::Printer(p));
+            }
             Obj::Inst(o)
         }
         Obj::Inst(i) if ours(&i) => Obj::Inst(i),
@@ -273,12 +297,18 @@ pub(crate) fn doprint(printer: &Inst, expr: &Obj, assign_to: &Obj) -> Obj {
     if super::HashName::of(expr).is_some() {
         super::HashName::hidden();
     }
+    if let Some(derived) = printer.find(DERIVED) {
+        if super::HashName::of(assign_to).is_some() {
+            super::HashName::hidden();
+        }
+        let args = Args::new(vec![expr.clone(), assign_to.clone()], vec![]);
+        return call_method(&derived, "doprint", args);
+    }
     let result = run(printer, |p| match assign_to {
         o if super::HashName::of(o).is_some() => super::HashName::hidden(),
         to => doprint_with(p, expr, to),
     });
-    printer.set("_not_supported", set(vec![]));
-    printer.set("_number_symbols", set(vec![]));
+    printed(printer);
     result
 }
 

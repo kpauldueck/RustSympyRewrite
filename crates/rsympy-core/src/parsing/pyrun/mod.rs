@@ -11,8 +11,9 @@
 //! `with` and what else is missing raise `NotPortedYet` when they are
 //! reached, as every operation does that has no route.
 
+pub(crate) mod class_nodes;
 pub mod classes;
-mod derived;
+pub(super) mod derived;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;
@@ -38,6 +39,8 @@ use super::namespace;
 use super::pyobj::{Obj, PyIter};
 
 pub use classes::PyClass;
+pub(in crate::parsing) use classes::is_basic_object;
+pub(in crate::parsing) use derived::{doprint, print_object};
 
 /// The interpreter's hooks on the evaluator.
 pub(crate) static AREA: Area = Area {

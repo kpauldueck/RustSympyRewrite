@@ -10,7 +10,7 @@ use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::parsing::areas::Area;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, contains, py_eq, sympify_expr, type_error};
+use crate::parsing::eval::{Args, contains, py_eq, sympify_expr, sympify_strict, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, exprs, flag, sympified};
 
@@ -66,6 +66,10 @@ pub(crate) static AREA: Area = Area {
             return Some(contains(&d, x));
         }
         let e = obj.as_expr()?;
+        if e.is_cls(C::FiniteDomain) {
+            // other in self.elements
+            return Some(crate::sets::is_in(&sympify_strict(x), e.arg(0)));
+        }
         if e.is_instance("sympy.stats.frv.FiniteDomain") {
             return Some(rv::domain_contains(e, &item(x)));
         }
@@ -80,6 +84,9 @@ pub(crate) static AREA: Area = Area {
             return Some(dispatch::iterate(&d));
         }
         let e = obj.as_expr()?;
+        if e.is_cls(C::FiniteDomain) {
+            return Some(exprs(crate::sets::iter::list(e.arg(0))));
+        }
         if e.is_instance("sympy.stats.frv.FiniteDomain") {
             not_ported("the items of a finite domain: frozensets");
         }

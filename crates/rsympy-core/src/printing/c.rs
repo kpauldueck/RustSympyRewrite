@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::generated::ClassId;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::Obj as Py;
 
 /// `C99CodePrinter._prec_funcs`: functions with versions with 'f' and 'l'
 /// suffixes.
@@ -355,6 +356,29 @@ impl CodePrinter {
         inner(self, e.args(), op)
     }
 
+    /// `known(self, *expr.args)` for a user's Python function, which
+    /// `_print_math_func` hands the printer too.
+    fn call_with_printer(&self, f: &Py, args: &[Expr]) -> String {
+        let mut all = vec![crate::parsing::printer_object(self)];
+        all.extend(args.iter().cloned().map(Py::Expr));
+        // (after a TypeError, `self._ns + known` is another one)
+        super::user_functions::code(crate::parsing::eval::call(f, all, vec![]))
+    }
+
+    /// `self._print_math_func(expr, nest, known)` called from outside.
+    pub fn math_func(&self, e: &Expr, nest: bool, known: Option<&str>) -> String {
+        if let Some(m) = self.math_macro(e) {
+            return m;
+        }
+        if known.is_none() && self.known_function(e.class_name()).is_none() {
+            raise(ErrorKind::KeyError, e.class_name());
+        }
+        if nest && e.args().is_empty() {
+            raise(ErrorKind::IndexError, "tuple index out of range");
+        }
+        self.print_math_func(e, nest, known)
+    }
+
     /// `C99CodePrinter._print_math_func(expr, nest, known)`.
     fn print_math_func(&self, e: &Expr, nest: bool, known: Option<&str>) -> String {
         self.require_math();
@@ -364,12 +388,24 @@ impl CodePrinter {
                 let Some(known) = self.known_function(e.class_name()) else {
                     raise(ErrorKind::KeyError, format!("'{}'", e.class_name()))
                 };
-                if !self.applies(&known, e.args()) {
-                    raise(ErrorKind::ValueError, "No matching printer");
-                }
-                if let KnownFunction::User(s) = known {
-                    s
+                if let KnownFunction::UserConds(v) = &known {
+                    let c = self.user_choice(v, e.args());
+                    if !c.holds {
+                        raise(ErrorKind::ValueError, "No matching printer");
+                    }
+                    match c.func {
+                        Obj::Str(s) => s,
+                        Obj::Other(f) => return self.call_with_printer(&f, e.args()),
+                        // self._ns + known
+                        f => raise(
+                            ErrorKind::TypeError,
+                            format!("can only concatenate str to str, not {f:?}"),
+                        ),
+                    }
                 } else {
+                    if !self.applies(&known, e.args()) {
+                        raise(ErrorKind::ValueError, "No matching printer");
+                    }
                     self.choose(&known, e.args()).0
                 }
             }

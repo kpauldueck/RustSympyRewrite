@@ -61,6 +61,7 @@ import random
 import re
 import sys
 import types
+import typing
 
 # numpy has fast versions of exp, acos, tanh, ... for newer CPUs, which differ
 # from the C library (and so from each other) in the last digit. Without them
@@ -414,6 +415,8 @@ class _Text(exprenc._Encoder):
         if isinstance(v, enum.Enum):
             if global_name(t):
                 return f"{type_path(t)}.{v.name}"
+        elif type(v) is type(typing.Callable[[int], int]):
+            return f"Callable_({', '.join(map(self._print, v.__args__))})"
         elif t in (staticmethod, classmethod):
             return f"{'Static_' if t is staticmethod else 'ClassMethod_'}({self._print(v.__func__)})"
         elif t is re.Pattern:
@@ -495,7 +498,8 @@ class _Text(exprenc._Encoder):
         if text is not None:
             return text
         if isinstance(v, types.MethodType) and not is_test_module(
-                type(v.__self__).__module__):
+                type(v.__self__).__module__) or \
+                isinstance(v, types.BuiltinMethodType) and type(v.__self__) is list:
             return f"Method_({self._print(v.__self__)}, {v.__name__!r})"
         if isinstance(v, type):
             return self._class(v, why)
@@ -1121,6 +1125,7 @@ def _namespace():
         mpmath_=lambda name: getattr(mpmath, name), mpmatrix_=mpmath.matrix,
         Permutation=lambda af, size: Permutation(af, size=size),
         Cycle_=make_cycle, New_=_new, Class_=_new_class, Ref_=_ref, Shared_=_shared, Count_=int, Holding_=_holding,
+        Callable_=lambda *t: typing.Callable[[*map(_undot, t[:-1])], _undot(t[-1])],
         Method_=getattr, Lambda_=_make_lambda, Set_=lambda v: _later_set(v) if callable(v) else set(v),
         LaterDict_=_later_dict, FrozenSet_=frozenset, float=float)
     return ns
@@ -1667,6 +1672,9 @@ class Codec:
             return {"obj": ["mpmath", f"mpmath_({name!r})"]}
         if NUMERIC and (j := NUMERIC.encode(v)) is not None:
             return j
+        if isinstance(v, types.BuiltinMethodType) and type(v.__self__) is list:
+            # (`warns.append`, given to a function that calls it)
+            return {"obj": [type_path(t), self.text(v)]}
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
             name = global_name(v)
             if name is not None:
@@ -1707,9 +1715,11 @@ class Codec:
                         self.text(v)]}
 
 
-def changed_arguments(c, ev, args):
+def changed_arguments(c, ev, args, kwargs):
     """{position: what it is afterwards} for the lists, dicts, sets and
-    files given to a function that changed them."""
+    files given to a function that changed them, and {name: ...} for the
+    `warns.append` it has called. (What that adds is written sorted: SymPy
+    warns about the items of a set.)"""
     out = {}
     first = 1 if ev["o"] in ("method", "setitem", "op") else 0
     if ev["o"] not in ("call", "method"):
@@ -1719,6 +1729,12 @@ def changed_arguments(c, ev, args):
             after = c.encode(v)
             if after != ev["a"][i]:
                 out[str(i)] = after
+    for k, v in kwargs.items():
+        if isinstance(v, types.BuiltinMethodType) and type(v.__self__) is list:
+            old = len(dec_text(ev["k"][k]["obj"][1]).__self__)
+            if len(v.__self__) > old:
+                new = [*v.__self__[:old], *sorted(v.__self__[old:], key=repr)]
+                out[k] = c.encode(new.append)
     return out
 
 

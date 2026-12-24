@@ -27,6 +27,7 @@ use crate::generated_printing::{
 };
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::parsing::printers::{self, Custom};
 use crate::py::PyDict;
 
 /// `latex_escape(s)`: escapes a string so that LaTeX reads it as plain text.
@@ -154,6 +155,9 @@ pub struct LatexPrinter {
     /// Whether this is a `VectorLatexPrinter` (see
     /// [`crate::physics::vector::printing`]).
     vector: bool,
+    /// The class that Python code derives from this one: its methods come
+    /// first.
+    pub(crate) custom: Option<Custom>,
 }
 
 /// `(sep, open, close)` cannot be chosen for an unknown decimal separator.
@@ -330,6 +334,7 @@ impl LatexPrinter {
             imaginary_unit_latex,
             diff_operator_latex,
             vector: false,
+            custom: None,
         }
     }
 
@@ -437,9 +442,15 @@ impl LatexPrinter {
             return true;
         }
         !last
-            && [C::Integral, C::NonElementaryIntegral, C::Product, C::Sum]
-                .iter()
-                .any(|&c| e.has_cls(c))
+            && [
+                C::Integral,
+                C::NonElementaryIntegral,
+                C::IndexedIntegral,
+                C::Product,
+                C::Sum,
+            ]
+            .iter()
+            .any(|&c| e.has_cls(c))
     }
 
     /// `self._needs_add_brackets(expr)`.
@@ -482,7 +493,27 @@ impl LatexPrinter {
         self.dispatch(e, Some(exp))
     }
 
+    /// What the class that Python code derives prints for `o`, if it has a
+    /// method of its own for it.
+    fn custom_text(&self, o: &Obj, exp: Option<&str>) -> Option<String> {
+        // (no method of this printer looks at the level)
+        let v = self.custom.as_ref()?.print(o, 1, None)?;
+        if exp.is_some() {
+            not_ported("a LatexPrinter method of Python code with exp");
+        }
+        Some(printers::as_text(v))
+    }
+
+    /// `self._print_<Class>(e)`, without asking the methods of a derived
+    /// class.
+    pub(crate) fn bare(&self, e: &Expr) -> String {
+        self.own_method(e, None)
+    }
+
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
+        if let Some(text) = self.custom_text(&Obj::Expr(e.clone()), exp) {
+            return text;
+        }
         if e.has_hooks()
             && let Some(text) =
                 crate::vector::latex(self, e).or_else(|| crate::parsing::areas::latex(self, e, exp))
@@ -499,6 +530,11 @@ impl LatexPrinter {
 
     /// The `LatexPrinter` method for `e`'s class.
     pub(crate) fn own_method(&self, e: &Expr, exp: Option<&str>) -> String {
+        if e.python().is_some() && e.is_a(Tag::Function) {
+            // (Printer._print ignores `_print_gamma` for a class derived from
+            // gamma with another name)
+            return self.print_Function(e, exp);
+        }
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),
@@ -551,12 +587,20 @@ impl LatexPrinter {
                     // (its name is a text)
                     return self.deal_with_super_sub(&super::str_of(e.arg(0)), false);
                 }
-                self.print(e.arg(0))
+                match e.arg(0).name() {
+                    // `_print_Symbol` of this class, not of one derived from it
+                    Some(_) if self.custom.is_some() => self.bare(e.arg(0)),
+                    _ => self.print(e.arg(0)),
+                }
             }
-            "_print_RandomDomain" => format!(
-                r"\text{{Domain: }}{}",
-                self.print(&crate::stats::rv::as_boolean(e))
-            ),
+            "_print_RandomDomain" => match crate::stats::rv::printed_domain(e) {
+                Ok(b) => format!(r"\text{{Domain: }}{}", self.print(&b)),
+                Err([symbols, set]) => format!(
+                    r"\text{{Domain: }}{} \in {}",
+                    self.print(&symbols),
+                    self.print(&set)
+                ),
+            },
             "_print_DFT" | "_print_IDFT" => {
                 format!(r"\text{{{}}}_{{{}}}", e.class_name(), str_of(e.arg(0)))
             }
@@ -1063,7 +1107,42 @@ impl LatexPrinter {
     pub fn print_obj(&self, o: &Obj) -> String {
         let all =
             |v: Vec<&Obj>| -> Vec<String> { v.into_iter().map(|x| self.print_obj(x)).collect() };
+        if !matches!(o, Obj::Expr(_))
+            && let Some(text) = self.custom_text(o, None)
+        {
+            return text;
+        }
         match o {
+            Obj::Other(x) if printers::python_class(x).is_some() => match &self.custom {
+                Some(c) => printers::text(&c.0, x, None, &|o| self.print_obj(o))
+                    .expect("an object of Python code's class"),
+                None => not_ported("LatexPrinter for an object of Python code's class"),
+            },
+            // _print_FunctionClass
+            Obj::Other(crate::parsing::Obj::Run(c)) => {
+                let c = c
+                    .class()
+                    .unwrap_or_else(|| not_ported("LatexPrinter for a function"));
+                if !printers::is_function_class(c) {
+                    not_ported(format!("LatexPrinter for the class {}", c.name));
+                }
+                // (a class of the same name as the one of SymPy it derives from)
+                const SPECIAL: [(&str, C); 6] = [
+                    ("KroneckerDelta", C::KroneckerDelta),
+                    ("gamma", C::Gamma),
+                    ("lowergamma", C::Lowergamma),
+                    ("beta", C::Beta),
+                    ("DiracDelta", C::DiracDelta),
+                    ("Chi", C::Chi),
+                ];
+                let bases = &printers::class_names(c)[1..];
+                match SPECIAL.iter().find(|(n, _)| *n == c.name) {
+                    Some((n, class)) if bases.iter().any(|b| b == n) => {
+                        self.print_obj(&Obj::Class(*class))
+                    }
+                    _ => self.hprint_Function(&c.name),
+                }
+            }
             Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),
@@ -1087,7 +1166,7 @@ impl LatexPrinter {
                     .collect();
                 format!(r"\left\{{ {}\right\}}", l.join(r", \  "))
             }
-            Obj::Set(v) => self.print_set(all(sorted_objs(v))),
+            Obj::Set(v) | Obj::FrozenSet(v) => self.print_set(all(sorted_objs(v))),
             // _print_UndefinedFunction, _print_FunctionClass
             Obj::UndefFunction(u) => self.hprint_Function(&u.name),
             Obj::Class(C::KroneckerDelta | C::DiracDelta) => r"\delta".to_string(),
@@ -1190,6 +1269,14 @@ impl LatexPrinter {
 
     /// `_print_MatrixSymbol`.
     pub(super) fn print_MatrixSymbol(&self, e: &Expr) -> String {
+        if self
+            .custom
+            .as_ref()
+            .is_some_and(|c| c.defines("_print_Symbol"))
+        {
+            // (`self._print_Symbol(expr, style=...)`)
+            not_ported("a MatrixSymbol with another _print_Symbol");
+        }
         if let Some(name) = self.settings.symbol_names.get(e) {
             return name.clone();
         }
@@ -1974,21 +2061,10 @@ impl LatexPrinter {
 
     /// `_print_FourierSeries`.
     fn print_FourierSeries(&self, e: &Expr) -> String {
-        use crate::series::{fourier, sequences};
-        let (a0, an, bn) = fourier::coefficients(e);
-        let is_zero = |q: &Expr| {
-            if !q.is_cls(C::SeqFormula) {
-                raise(
-                    ErrorKind::AttributeError,
-                    format!("'{}' object has no attribute 'formula'", q.class_name()),
-                );
-            }
-            sequences::generator(q).is_cls(C::Zero)
-        };
-        if is_zero(an) && is_zero(bn) {
-            return self.print(a0);
+        if let Some(a0) = super::fourier_constant(e) {
+            return self.print(&a0);
         }
-        let sum = fourier::truncate(e, Some(3));
+        let sum = crate::series::fourier::truncate(e, Some(3));
         format!(r"{} + \ldots", self.print_Add(&sum, None))
     }
 
