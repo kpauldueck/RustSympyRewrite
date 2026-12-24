@@ -321,6 +321,13 @@ fn class_pair(old: &Obj, new: &Obj) -> Option<(SubsItem, SubsItem)> {
 /// `obj.name(*args, **kwargs)`.
 pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
+    if name == "__setattr__"
+        && matches!(obj, Obj::Inst(_))
+        && let [Obj::Str(attribute), v] = args.pos.as_slice()
+    {
+        super::pyrun::classes::set_attribute(obj, attribute, v.clone());
+        return Obj::None;
+    }
     args = match super::areas::method(obj, name, args) {
         Ok(v) => return v,
         Err(args) => args,

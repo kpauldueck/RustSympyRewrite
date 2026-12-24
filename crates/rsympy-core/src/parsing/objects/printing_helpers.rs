@@ -5,7 +5,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated_printing::Precedence;
 use crate::printing::dot::{self, Look};
-use crate::printing::precedence::{PREC_ATOM, PREC_MUL, by_entry, prec_traditional};
+use crate::printing::precedence::{PREC_ADD, PREC_ATOM, PREC_MUL, by_entry, prec_traditional};
 use crate::printing::{conventions, pretty_symbology, setting_from_py};
 
 use super::super::eval::{self, Args, index, py_eq, sympify_expr, type_error, type_name};
@@ -40,8 +40,30 @@ pub(crate) fn number(p: f64) -> Obj {
     }
 }
 
+/// `precedence_PolyElement(item)`.
+fn of_poly_element(item: &Obj) -> Obj {
+    let is = |name: &str| dispatch::attribute(item, name).truthy();
+    if is("is_generator") {
+        return number(f64::from(PREC_ATOM));
+    }
+    if is("is_ground") {
+        let coeff = dispatch::attribute(item, "coeff");
+        let c = dispatch::call(&coeff, vec![Obj::Int(1.into())], vec![]);
+        let f = dispatch::object("sympy.printing.precedence.precedence", false);
+        return dispatch::call(&f, vec![c], vec![]);
+    }
+    number(f64::from(match is("is_term") {
+        true => PREC_MUL,
+        false => PREC_ADD,
+    }))
+}
+
 /// The functions of `sympy.printing.precedence` but `precedence` itself.
 fn precedence(path: &str, args: &mut Args) -> Option<Obj> {
+    if path.ends_with(".precedence_PolyElement") {
+        let [item] = args.bind(["item"], 1);
+        return Some(of_poly_element(&item.expect("required")));
+    }
     let entry = match path.rsplit('.').next().expect("a name") {
         "precedence_traditional" => None,
         "precedence_Mul" => Some(Precedence::Mul),
@@ -59,7 +81,7 @@ fn precedence(path: &str, args: &mut Args) -> Option<Obj> {
         if !matches!(item, Obj::Domain(_))
             && py_eq(&dispatch::attribute(&item, "denom"), &Obj::Int(1.into()))
         {
-            not_ported("precedence_PolyElement");
+            return Some(of_poly_element(&dispatch::attribute(&item, "numer")));
         }
         return Some(number(f64::from(PREC_MUL)));
     }
@@ -356,6 +378,55 @@ fn symbology(path: &str, args: &mut Args) -> Option<Obj> {
         "line_width" => {
             let [s] = args.bind(["line"], 1);
             int(pretty_symbology::line_width(&text(s)))
+        }
+        "vobj" | "hobj" | "xobj" => {
+            let second = match name {
+                "vobj" => "height",
+                "hobj" => "width",
+                _ => "length",
+            };
+            let [s, n] = args.bind(["symb", second], 2);
+            let n = match index(&n.expect("required")).and_then(|i| i.as_i64()) {
+                Some(n) => usize::try_from(n).unwrap_or(0), // (none is an error, as below it)
+                None => not_ported("this length"),
+            };
+            let (s, look) = (text(s), stringpict::symbology());
+            match name {
+                "vobj" => Obj::str(&look.vobj(&s, n)),
+                "hobj" => Obj::str(&look.hobj(&s, n)),
+                _ => match look.pieces(&s, n)[..] {
+                    // (`return c1`)
+                    [c] => Obj::str(c),
+                    ref v => Obj::list(v.iter().map(|c| Obj::str(c)).collect()),
+                },
+            }
+        }
+        "xsym" => {
+            let [s] = args.bind(["sym"], 1);
+            Obj::str(stringpict::symbology().xsym(&text(s)))
+        }
+        "pretty_atom" => {
+            let [s, default, printer] = args.bind(["atom_name", "default", "printer"], 1);
+            let (s, look) = (text(s), stringpict::symbology());
+            if !matches!(printer, None | Some(Obj::None)) && s == "ImaginaryUnit" {
+                not_ported("pretty_atom with a printer");
+            }
+            match default {
+                _ if look.unicode => Obj::str(look.atom_or(&s, "")),
+                None | Some(Obj::None) => raise(ErrorKind::KeyError, "'only unicode'"),
+                Some(o) => o,
+            }
+        }
+        "annotated" => {
+            let [letter] = args.bind(["letter"], 1);
+            let letter = text(letter);
+            if !matches!(&*letter, "F" | "G") {
+                raise(ErrorKind::KeyError, format!("'{letter}'"));
+            }
+            let (a, b, c, d, picture) = stringpict::symbology().annotated(&letter);
+            let mut v: Vec<Obj> = [a, b, c, d].map(|n| int(n as usize)).to_vec();
+            v.push(Obj::str(picture));
+            Obj::tuple(v)
         }
         "is_subscriptable_in_unicode" => {
             let [s] = args.bind(["subscript"], 1);
