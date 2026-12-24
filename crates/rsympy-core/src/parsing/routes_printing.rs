@@ -537,7 +537,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         let Obj::Str(text) = text else {
             unreachable!("a printing function gives a string")
         };
-        crate::ctx::print_out(&text);
+        super::pyrun::print(&format!("{text}\n"));
         return Ok(Obj::None);
     }
     Ok(match target {
@@ -553,8 +553,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.print_mathml" | "sympy.printing.mathml.print_mathml" => {
             let (expr, presentation) = mathml_arguments(&mut args);
             let settings = settings_of(args.kw);
-            // (what it writes to `sys.stdout` goes nowhere here)
-            pretty_mathml(&sympify(&expr), presentation, &settings);
+            let text = pretty_mathml(&sympify(&expr), presentation, &settings);
+            super::pyrun::print(&(text + "\n"));
             Obj::None
         }
         "sympy.printing.mathml.MathMLPrinter" => {

@@ -399,7 +399,7 @@ fn plot_factory(series: Vec<Obj>, mut kw: Keywords) -> V {
             }
             name => raise(ErrorKind::KeyError, format!("'{name}'")),
         },
-        Obj::Entry(e) if e.target.starts_with("sympy.plotting.backends.") => &e.target,
+        Obj::Entry(e) if e.target.starts_with("sympy.plotting.backends.") => e.target,
         o if o.callable() => not_ported("a plotting backend of one's own"),
         _ => type_error("backend must be either a string or a subclass of ``Plot``."),
     };

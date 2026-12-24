@@ -329,7 +329,7 @@ fn utils(name: &str, args: &Args) -> Option<Obj> {
                     _ => vec![x],
                 };
                 let with = |t: &Vec<Obj>| -> Vec<Vec<Obj>> {
-                    let one = |x: &Obj| [&[x.clone()], &t[..]].concat();
+                    let one = |x: &Obj| [std::slice::from_ref(x), &t[..]].concat();
                     choices.iter().map(one).collect()
                 };
                 out = out.iter().flat_map(with).collect();

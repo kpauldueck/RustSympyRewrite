@@ -361,7 +361,10 @@ assigned before is put in place, and imports and Python's numbers are handed
 over as names. Each difference is asked again with another hash seed, and is
 left out if SymPy itself changes its answer. `oracle/docs_baseline.json` holds,
 for each package, how many examples are not the same (another answer, or not
-ported yet); these numbers only go down (`./ci.sh docs --update`).
+ported yet); these numbers only go down (`./ci.sh docs --update`). What an
+example prints is compared too. SymPy has numpy only for the examples of
+`plotting`, `physics.control` and `physics.continuum_mechanics` (`Numpy` in
+`oracle/fuzz.py`), and never matplotlib: there `plot` draws with characters.
 
 It finds other things than SymPy's tests do: what a function does with
 arguments it is seldom called with, and how unusual objects print.

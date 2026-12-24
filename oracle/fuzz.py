@@ -463,6 +463,30 @@ def stop(*_):
     raise TooLong
 
 
+class Numpy:
+    """numpy for the code whose answers need it, and for no other: rsympy
+    stands for SymPy without numpy, except in what plots draw and in what
+    comes with them. (matplotlib is never there.)"""
+    WITH = ("sympy.physics.continuum_mechanics.", "sympy.physics.control.", "sympy.plotting.")
+    module = None
+
+    @classmethod
+    def load(cls):
+        """Before SymPy is imported, whose modules look for it once."""
+        sys.path.append(str(pathlib.Path(__file__).resolve().parent / ".numpy"))
+        try:
+            import numpy
+        except ImportError:
+            sys.exit("needs numpy: pip install --target oracle/.numpy numpy==2.5.5")
+        cls.module = numpy
+
+    @classmethod
+    def show_to(cls, code):
+        if cls.module:
+            wanted = any(name in code for name in cls.WITH)
+            sys.modules["numpy"] = cls.module if wanted else None
+
+
 def ask_sympy(code):
     """The object `ask.rs` prints, or None if SymPy takes too long."""
     try:
@@ -483,6 +507,8 @@ def imported(line):
 
 def answer(code):
     import sympy
+
+    Numpy.show_to(code)
     from exprenc import fresh_state
 
     texts = {
@@ -592,7 +618,8 @@ def report(made, count, taken=0):
     again = set()
     if found:
         env = dict(os.environ, PYTHONHASHSEED="1")
-        r = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve()), "--recheck"],
+        r = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve()), "--recheck",
+                            *(["--numpy"] if Numpy.module else [])],
                            env=env, text=True, check=True,
                            input=json.dumps([c for c, _ in found]),
                            stdout=subprocess.PIPE)
@@ -614,4 +641,7 @@ def report(made, count, taken=0):
 
 
 if __name__ == "__main__":
-    recheck() if sys.argv[1:] == ["--recheck"] else main()
+    if sys.argv[1:] == ["--recheck", "--numpy"]:  # (for docs_examples.py)
+        import antlr_runtime  # noqa: F401
+        Numpy.load()
+    recheck() if "--recheck" in sys.argv else main()

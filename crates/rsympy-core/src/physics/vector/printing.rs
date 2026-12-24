@@ -148,7 +148,7 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
             let settings = str_settings(args);
             let text = StrPrinter::vector(settings, false).print_obj(&printed(args));
             if text != "None" {
-                crate::ctx::print_out(&text);
+                crate::parsing::pyrun::print(&(text + "\n"));
             }
             return Some(Obj::None);
         }

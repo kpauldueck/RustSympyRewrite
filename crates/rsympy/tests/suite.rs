@@ -46,7 +46,7 @@ use rsympy::core::expr::Expr;
 use rsympy::core::kind::Kind;
 use rsympy::core::matrices::simp::with_dotprodsimp;
 use rsympy::core::parsing::alike::{alike, alike_unordered};
-use rsympy::core::parsing::{self, Obj, dispatch, ext, instance, matobj, pyrepr};
+use rsympy::core::parsing::{self, Obj, dispatch, ext, instance, matobj, pyrepr, pyrun};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -1050,7 +1050,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         // what it prints on the screen
         let mut silent = ev.clone();
         silent.as_object_mut().expect("an event").remove("p");
-        let (answer, printed) = ctx::capture_output(|| perform(&silent, keywords));
+        let (answer, printed) = pyrun::printed(|| perform(&silent, keywords));
         return match want.as_str() == Some(&printed) {
             true => answer,
             false => json!({"answer": answer, "printed": printed}),

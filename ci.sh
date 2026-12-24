@@ -58,16 +58,22 @@ python_env() {
     echo .venv/bin/python
 }
 
+# Installs a package that SymPy must not see everywhere into oracle/.NAME.
+beside_sympy() {
+    local py="$1" name="$2" package="$3"
+    if ! "$py" -c "import $name" 2>/dev/null && [[ ! -d "oracle/.$name" ]]; then
+        "$py" -m pip install --quiet --target "oracle/.$name" "$package" \
+            || fail "installing $package"
+    fi
+}
+
 oracle_checks() {
     local py
     py="$(python_env)"
     "$py" -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version' \
         || fail "the oracle needs Python 3.13 (set PYTHON=/path/to/python3.13)"
     # Two generators run SymPy's ANTLR parsers; see oracle/antlr_runtime.py.
-    if ! "$py" -c 'import antlr4' 2>/dev/null && [[ ! -d oracle/.antlr4 ]]; then
-        "$py" -m pip install --quiet --target oracle/.antlr4 antlr4-python3-runtime==4.11.1 \
-            || fail "installing antlr4"
-    fi
+    beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
     export SYMPY_GROUND_TYPES=python
     for seed in 0 1; do
         step "regenerating the answer key (PYTHONHASHSEED=$seed)"
@@ -102,6 +108,8 @@ suite() {
 docs() {
     local py
     py="$(python_env)"
+    beside_sympy "$py" antlr4 antlr4-python3-runtime==4.11.1
+    beside_sympy "$py" numpy numpy==2.5.5
     step "comparing the examples in SymPy's docstrings"
     cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/docs_examples.py "$@" \

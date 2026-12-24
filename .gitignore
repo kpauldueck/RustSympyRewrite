@@ -8,3 +8,4 @@ __pycache__/
 /oracle/suite/events/external/tests/test_ntheory.jsonl.gz
 /oracle/suite/events/ntheory/tests/test_primetest.jsonl.gz
 /oracle/.antlr4
+/oracle/.numpy

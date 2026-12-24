@@ -112,9 +112,7 @@ fn main() {
                 LINE.store(i as u64 + 1, Ordering::Relaxed);
                 // (these modules rename the class `adjoint`)
                 let dagger = code.contains("sympy.physics.quantum.");
-                let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
-                    ctx::capture_output(|| answer(&code)) // (what the code prints)
-                });
+                let a = ctx::with_adjoint_is_dagger(dagger, || answer(&code));
                 LINE.store(0, Ordering::Relaxed);
                 println!("{a}");
             }
