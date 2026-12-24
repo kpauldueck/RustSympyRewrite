@@ -1708,6 +1708,15 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
+        (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
+            let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
+            Obj::Bool(match op {
+                CmpOp::Lt => x.len() < y.len() && within(x, y),
+                CmpOp::Le => within(x, y),
+                CmpOp::Gt => x.len() > y.len() && within(y, x),
+                CmpOp::Ge => within(y, x),
+            })
+        }
         (Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_), _)
         | (_, Obj::Bytes(_) | Obj::Dict(_) | Obj::Set(_)) => {
             not_ported("ordering these Python objects")

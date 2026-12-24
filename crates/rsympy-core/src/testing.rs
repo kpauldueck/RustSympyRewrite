@@ -1520,6 +1520,8 @@ impl Parser<'_> {
             .into_iter()
             .map(|v| match v {
                 Val::Expr(e) => e,
+                Val::Obj(o) => pyrun::nodes::node(&o)
+                    .unwrap_or_else(|| not_ported("a matrix entry that is no SymPy object")),
                 _ => not_ported("a matrix entry that is no SymPy object"),
             })
             .collect();

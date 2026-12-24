@@ -192,10 +192,7 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
     if !args.kw.is_empty() {
         not_ported("a function with other keywords");
     }
-    if ["_should_evalf", "_eval_evalf"]
-        .iter()
-        .any(|n| classes::own_attribute(c, n).is_some())
-    {
+    if classes::own_attribute(c, "_should_evalf").is_some() {
         not_ported("a function class with evalf of its own");
     }
     let own_eval = classes::own_attribute(c, "eval");

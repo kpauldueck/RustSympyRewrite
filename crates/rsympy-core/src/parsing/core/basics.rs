@@ -232,6 +232,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 fn arity(c: &Obj) -> Obj {
     let class = match c {
         Obj::Entry(e) => basic_class(e),
+        Obj::Lambda(f) => {
+            return match f.argument_counts() {
+                None => Obj::None,
+                Some((n, 0)) => int(n as i64),
+                Some((n, more)) => Obj::tuple((n..=n + more).map(|n| int(n as i64)).collect()),
+            };
+        }
         _ => None,
     };
     let Some(class) = class

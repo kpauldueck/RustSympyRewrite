@@ -108,7 +108,32 @@ fn hypsum_other(expr: &Expr, n: &Expr, num: &Expr, den: &Expr) -> ! {
             format!("Sum diverges like (n!)^{}", -h),
         );
     }
-    if expr.subs(n, &s::zero()).as_rational().is_some() {
+    let at_zero = expr.subs(n, &s::zero());
+    if at_zero.as_rational().is_some() {
+        // (Floats, of which only the rate of convergence is worked out)
+        let exact = |e: &Expr| {
+            let rational = |a: &Expr| match a.as_float() {
+                Some(_) => crate::numbers::float_to_rational(a),
+                None => a.clone(),
+            };
+            let e = crate::traversal::bottom_up(e, &rational, true);
+            hooks::as_rational_poly(&e, n).filter(|p| !p.is_empty())
+        };
+        if h == 0
+            && let (Some(num), Some(den)) = (exact(num), exact(den))
+        {
+            let common = gcd(&num, &den);
+            let (num, den) = (div_rem(&num, &common).0, div_rem(&den, &common).0);
+            let one = Rational::from(1);
+            if let (0, Some(g), p) = check_convergence(&num, &den) {
+                if g.abs() < one {
+                    raise(ErrorKind::ValueError, "Sum diverges like (c)^n");
+                }
+                if p.is_some_and(|p| p < one) {
+                    raise(ErrorKind::ValueError, "Sum diverges like n^c");
+                }
+            }
+        }
         not_ported("hypsum of a series with other than rational coefficients");
     }
     raise(
