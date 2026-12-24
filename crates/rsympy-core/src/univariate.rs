@@ -158,7 +158,15 @@ pub struct RootSides {
 /// whether `(r - x0).is_nonpositive` holds for every root `r`, and whether
 /// `(r - x0).is_nonnegative` does.
 pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
-    let Some(p) = coeffs(d, x) else {
+    let monomial = || {
+        // c*x**n, whatever number c is: only 0 is a root
+        let c = symbolic_coeffs(d, x)?;
+        let (_, below) = c.split_last()?;
+        (!below.is_empty() && below.iter().all(|c| c.is_cls(C::Zero)))
+            .then(|| (0..c.len()).map(|i| Rational::from(i64::from(i + 1 == c.len()))))
+            .map(Iterator::collect)
+    };
+    let Some(p) = coeffs(d, x).or_else(monomial) else {
         not_ported("real_roots of a polynomial with coefficients that are not rational");
     };
     if p.len() < 2 || !x0.is_Rational() {
