@@ -17,7 +17,6 @@ use crate::parsing::eval::{Args, convert, py_eq, sympify_expr, type_error, type_
 use crate::parsing::instance::Instance;
 use crate::parsing::protocol::{dict_get, dict_set};
 use crate::parsing::pyobj::Obj;
-use crate::parsing::utilities;
 use crate::py::PyDict;
 
 pub(super) const FACTORS: &str = "sympy.core.exprtools.Factors";
@@ -27,24 +26,30 @@ pub(super) fn ours(i: &Instance) -> bool {
     i.is(FACTORS) || i.is(TERM)
 }
 
+/// `Factors.__repr__`.
+fn factors_text(i: &Instance) -> String {
+    let pairs = pairs_of(&i.get("factors")).unwrap_or_default();
+    let pairs = pairs.into_iter().map(|(k, v)| Obj::tuple(vec![k, v]));
+    let items: Vec<String> = dispatch::iterate(&crate::parsing::routes_core::ordered(&Obj::list(
+        pairs.collect(),
+    )))
+    .iter()
+    .map(|kv| match kv {
+        Obj::Tuple(kv) => format!(
+            "{}: {}",
+            super::py_str(&kv[0], false),
+            super::py_str(&kv[1], false)
+        ),
+        _ => unreachable!("made above"),
+    })
+    .collect();
+    format!("Factors({{{}}})", items.join(", "))
+}
+
 /// `str(o)` of a `Factors` or a `Term`.
 pub(super) fn py_str(i: &Instance) -> Option<String> {
     if i.is(FACTORS) {
-        let factors = factors(i).factors;
-        let items = factors.iter().map(|(k, v)| {
-            let v = from_exponent(v);
-            Obj::tuple(vec![Obj::Expr(k.clone()), v])
-        });
-        let text = |o: &Obj| {
-            let Obj::Tuple(kv) = o else {
-                unreachable!("a pair");
-            };
-            let (k, v) = (&kv[0], &kv[1]);
-            format!("{}: {}", super::py_str(k, false), super::py_str(v, false))
-        };
-        let items = utilities::ordered(items.collect());
-        let items: Vec<String> = items.iter().map(text).collect();
-        return Some(format!("Factors({{{}}})", items.join(", ")));
+        return Some(factors_text(i));
     }
     i.is(TERM).then(|| {
         let parts = ["coeff", "numer", "denom"].map(|n| super::py_str(&i.get(n), false));

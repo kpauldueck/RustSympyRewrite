@@ -552,6 +552,22 @@ impl CodePrinter {
             .map(printers::as_text)
     }
 
+    /// The attribute `name`, a `str`, of the class the user derived from the
+    /// printer, or else that of the printer.
+    pub(super) fn own_attribute(&self, name: &str, given: &str) -> String {
+        let own = self.custom.get().and_then(|c| c.attribute(name));
+        match own {
+            None => given.to_string(),
+            Some(Py::Str(s)) => s.to_string(),
+            Some(_) => not_ported(format!("a printer whose {name} is no str")),
+        }
+    }
+
+    /// Whether the class that the user derived from the printer has `name`.
+    pub(super) fn has_own(&self, name: &str) -> bool {
+        self.custom.get().is_some_and(|c| c.defines(name))
+    }
+
     /// `self` as Python code gets it.
     fn object(&self) -> Rc<PrinterObj> {
         match self.custom.get() {
@@ -644,7 +660,21 @@ impl CodePrinter {
         match class {
             "StrPrinter" => match name {
                 // self._print_Integer(Integer(0))
-                "_print_Zero" => self.method("Integer", e),
+                "_print_Zero" => {
+                    let own = self.custom.get().and_then(|c| {
+                        let level = self.base.print_level();
+                        c.own(
+                            "_print_Integer",
+                            &Obj::Expr(e.clone()),
+                            level,
+                            self.me.upgrade(),
+                        )
+                    });
+                    match own {
+                        Some(text) => printers::as_text(text),
+                        None => self.method("Integer", e),
+                    }
+                }
                 name => self.base.method(name, e),
             },
             "CodePrinter" => match self.node_method(name, e) {
@@ -673,7 +703,8 @@ impl CodePrinter {
             | "NumExprPrinter"
             | "IntervalPrinter"
             | "TensorflowPrinter"
-            | "TorchPrinter" => match self.python_node_method(class, name, e) {
+            | "TorchPrinter"
+            | "ArrayPrinter" => match self.python_node_method(class, name, e) {
                 Some(text) => text,
                 None => self.python_method(class, name, e),
             },
@@ -1239,6 +1270,19 @@ impl CodePrinter {
                 "MapleCodePrinter._print_Assignment" => {
                     let (lhs, rhs) = (self.print(lhs), self.print(rhs));
                     return format!("{lhs} := {rhs}");
+                }
+                "ArrayPrinter._print_Assignment" => return self.print_array_assignment(lhs, rhs),
+                "NumExprPrinter._print_Assignment" => {
+                    // (what the class before it, `CodePrinter`, does)
+                    let rhs = super::codegen_nodes::evaluate(rhs);
+                    if lhs.is_cls(C::MatrixSymbol) {
+                        not_ported("an assignment to a MatrixSymbol for numexpr");
+                    }
+                    if looped() {
+                        return self.doprint_loops(&rhs, lhs);
+                    }
+                    let (lhs, rhs) = (self.print(lhs), self.print(&rhs));
+                    return self.statement(format!("{lhs} = {rhs}"));
                 }
                 f => not_ported(format!("an assignment with {f}")),
             }

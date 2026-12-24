@@ -116,14 +116,8 @@ fn check(n: &N) {
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
-        Kind::Lambda if yields(&node.child("body")) => {
-            // Its body is a function's, where other rules apply.
-            not_ported("a lambda that yields")
-        }
-        Kind::Comprehension if !assignable(&node.child("target")) => raise(
-            ErrorKind::ValueError,
-            "expression must have Store context but has Load instead",
-        ),
+        // Its body is a function's, where other rules apply.
+        Kind::Lambda => return,
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -154,28 +148,6 @@ fn check(n: &N) {
             _ => {}
         }
     }
-}
-
-/// Whether the target of a comprehension is one: `parse_expr` of
-/// `ast_parser` puts calls in the place of names.
-fn assignable(n: &N) -> bool {
-    let node = n.borrow();
-    match node.kind {
-        Kind::Tuple | Kind::List => node.children("elts").iter().all(assignable),
-        Kind::Starred => assignable(&node.child("value")),
-        k => matches!(k, Kind::Name | Kind::Attribute | Kind::Subscript),
-    }
-}
-
-/// Whether there is a `yield` or an `await` in this code.
-fn yields(n: &N) -> bool {
-    let node = n.borrow();
-    matches!(node.kind, Kind::Await | Kind::Yield | Kind::YieldFrom)
-        || node.fields.iter().any(|f| match f {
-            V::Node(c) => yields(c),
-            V::List(items) => items.iter().filter_map(V::node).any(yields),
-            _ => false,
-        })
 }
 
 pub(super) struct Evaluator<'a, T: Names> {

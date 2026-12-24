@@ -116,8 +116,8 @@ impl CodePrinter {
     }
 
     /// `self._ns` of the C and C++ printers.
-    pub fn namespace(&self) -> &'static str {
-        self.info.ns
+    pub fn namespace(&self) -> String {
+        self.own_attribute("_ns", self.info.ns)
     }
 
     /// `self._module` of the NumPy-like printers.

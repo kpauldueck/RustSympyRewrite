@@ -39,7 +39,7 @@ use super::namespace::{self, Namespace};
 use super::pyobj::{Obj, PyIter};
 
 pub use classes::PyClass;
-pub(in crate::parsing) use classes::is_basic_object;
+pub(crate) use classes::{is_basic_object, own_attribute};
 pub(in crate::parsing) use derived::{doprint, print_object};
 
 /// The interpreter's hooks on the evaluator.
@@ -60,7 +60,7 @@ pub(crate) static AREA: Area = Area {
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
-pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
+pub(crate) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
     classes::known_instance(nodes::plain(o).as_ref().unwrap_or(o), class)
 }
 
@@ -754,15 +754,18 @@ impl Scope {
     fn own(&self, name: &str) -> Option<Obj> {
         if let Some(names) = &self.names_of_eval {
             return match self.kind {
-                ScopeKind::Eval => names.local_get(name),
+                // (what an assignment expression set comes first)
+                ScopeKind::Eval => self.set_here(name).or_else(|| names.local_get(name)),
                 _ => names.global_get(name),
             };
         }
+        self.set_here(name)
+    }
+
+    fn set_here(&self, name: &str) -> Option<Obj> {
         let names = self.names.borrow();
-        names
-            .iter()
-            .find(|(n, _)| n == name)
-            .map(|(_, v)| v.clone())
+        let found = names.iter().find(|(n, _)| n == name);
+        found.map(|(_, v)| v.clone())
     }
 
     fn set(&self, name: &str, value: Obj) {
@@ -1220,12 +1223,6 @@ pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
 
 /// Code running in a scope.
 struct Code(Rc<Scope>);
-
-/// What `n`, an expression inside code that `eval` runs, gives with these
-/// values for the names it uses.
-pub(in crate::parsing) fn expression(n: &N, names: Vec<(String, Obj)>) -> Obj {
-    Code(Scope::module(names)).expression(n)
-}
 
 impl Names for Code {
     fn name(&mut self, id: &str) -> Obj {

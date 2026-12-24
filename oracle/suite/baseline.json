@@ -1704,12 +1704,12 @@
     250
   ],
   "printing/pretty/tests/test_pretty.py": [
-    148,
-    2857
+    152,
+    2875
   ],
   "printing/tests/test_c.py": [
-    47,
-    1048
+    49,
+    1053
   ],
   "printing/tests/test_codeprinter.py": [
     3,
@@ -1724,8 +1724,8 @@
     13
   ],
   "printing/tests/test_cxx.py": [
-    6,
-    40
+    8,
+    58
   ],
   "printing/tests/test_dot.py": [
     10,
@@ -1733,7 +1733,7 @@
   ],
   "printing/tests/test_fortran.py": [
     42,
-    612
+    613
   ],
   "printing/tests/test_glsl.py": [
     37,
@@ -1744,8 +1744,8 @@
     2
   ],
   "printing/tests/test_jax.py": [
-    5,
-    18
+    6,
+    20
   ],
   "printing/tests/test_jscode.py": [
     25,
@@ -1756,8 +1756,8 @@
     412
   ],
   "printing/tests/test_lambdarepr.py": [
-    9,
-    108
+    10,
+    109
   ],
   "printing/tests/test_latex.py": [
     163,
@@ -1768,20 +1768,20 @@
     371
   ],
   "printing/tests/test_mathematica.py": [
-    15,
-    256
+    16,
+    260
   ],
   "printing/tests/test_mathml.py": [
     109,
     1031
   ],
   "printing/tests/test_numpy.py": [
-    5,
-    43
+    6,
+    51
   ],
   "printing/tests/test_octave.py": [
-    41,
-    634
+    42,
+    635
   ],
   "printing/tests/test_precedence.py": [
     14,
@@ -1792,16 +1792,16 @@
     4
   ],
   "printing/tests/test_pycode.py": [
-    20,
-    302
+    23,
+    321
   ],
   "printing/tests/test_python.py": [
     11,
     165
   ],
   "printing/tests/test_rcode.py": [
-    31,
-    318
+    33,
+    321
   ],
   "printing/tests/test_repr.py": [
     44,
@@ -1812,8 +1812,8 @@
     296
   ],
   "printing/tests/test_smtlib.py": [
-    15,
-    212
+    16,
+    219
   ],
   "printing/tests/test_str.py": [
     107,

@@ -103,6 +103,10 @@ impl PrettyPrinter {
                 let times = if unicode { "\u{2297}" } else { ".*" };
                 self.operator_seq(e, times, |x| precedence_traditional(x) <= PREC_MUL)
             }
+            "_print_WedgeProduct" => {
+                let wedge = if unicode { "\u{2227}" } else { "/\\" };
+                self.operator_seq(e, wedge, |x| precedence_traditional(x) <= PREC_MUL)
+            }
             "_print_Trace" => {
                 let d = self.print(e.arg(0)).parens(sym);
                 let middle = d.height() / 2;
