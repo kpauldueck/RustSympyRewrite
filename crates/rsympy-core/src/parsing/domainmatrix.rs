@@ -15,7 +15,7 @@ use crate::polys::domains::{ex, ex_el, exraw_domain, to_sympy};
 use crate::polys::matrices::ddm::{self, Ddm, Rows};
 use crate::polys::matrices::sdm::{self, Map, Row, Sdm};
 use crate::polys::matrices::{
-    DomainMatrix, Factors, Fmt, Rep, Shape, eigen, lll, normalforms, tolerated,
+    DomainMatrix, Factors, Fmt, Rep, Shape, eigen, elements_differ, lll, normalforms, tolerated,
 };
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
@@ -381,6 +381,19 @@ fn choose_domain(m: &DomainMatrix, opt: &Options) -> DomainMatrix {
 
 // ---------------------------------------------------------------------------
 // the matrices
+
+/// The methods that only move elements, which may be of another domain.
+const MOVES: &[&str] = &[
+    "to_ddm",
+    "to_dfm",
+    "to_dfm_or_ddm",
+    "to_dod",
+    "to_dok",
+    "to_flat_nz",
+    "to_list",
+    "to_list_flat",
+    "to_sdm",
+];
 
 impl MatrixObj {
     pub(super) fn get(&self) -> DomainMatrix {
@@ -799,7 +812,10 @@ impl MatrixObj {
 
     /// The methods that all three classes have.
     fn shared_method(&self, name: &str, mut args: Args) -> Obj {
-        let m = self.get();
+        let m = match self.raw() && MOVES.contains(&name) {
+            true => self.m.borrow().clone(),
+            false => self.get(),
+        };
         let k = m.domain().clone();
         let m_raw = self.raw();
         let all = |v: Vec<DomainMatrix>| v.into_iter().map(|m| self.wrap(m)).collect::<Vec<_>>();
@@ -1097,7 +1113,14 @@ impl PyObject for MatrixObj {
     }
 
     fn method(&self, name: &str, args: Args) -> Obj {
-        let tried = if self.raw() {
+        if let ("__eq__", [other], true) = (name, args.pos.as_slice(), args.kw.is_empty())
+            && as_matrix(other).is_some_and(|b| b.wrapper == self.wrapper)
+        {
+            return Obj::Bool(self.eq(other));
+        }
+        let tried = if self.raw() && MOVES.contains(&name) && !self.m.borrow().is_pure() {
+            Err(args)
+        } else if self.raw() {
             self.raw_method(name, args)
         } else {
             self.own_method(name, args)
@@ -1926,6 +1949,9 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, k] = args.bind(["a", "K"], 2);
             let (a, k) = (required(a), domain_of(&required(k)));
             let mut w = Work::new(&a, Some(&k));
+            if w.rows.iter().flatten().any(|e| elements_differ(e, &k)) {
+                not_ported("ddm_idet of elements of another domain");
+            }
             let det = ddm::idet(&mut w.rows, &k);
             w.store(&a);
             elem(&k, det)

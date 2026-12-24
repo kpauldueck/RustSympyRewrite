@@ -552,6 +552,32 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let (c, f) = p.clear_denoms(flag(convert, false));
             return pair(x(c), node(f));
         }
+        "per" => {
+            let [rep, gens, remove] = args.bind(["rep", "gens", "remove"], 1);
+            let Some(Obj::Dmp(rep)) = rep else {
+                not_ported("Poly.per of this object");
+            };
+            let mut gens = match given(gens) {
+                Some(g) => super::dispatch::iterate(&g)
+                    .iter()
+                    .map(sympify_expr)
+                    .collect(),
+                None => p.gens.clone(),
+            };
+            if let Some(i) = given(remove) {
+                let i = usize::try_from(small(&i)).ok().filter(|i| *i < gens.len());
+                gens.remove(i.unwrap_or_else(|| not_ported("Poly.per without this generator")));
+                if gens.is_empty() {
+                    not_ported("Poly.per without generators");
+                }
+            }
+            if rep.lev + 1 != gens.len() {
+                polynomial_error("invalid arguments");
+            }
+            let mut q = Poly::new((*rep).clone(), gens);
+            q.pure = p.pure;
+            return node(q);
+        }
         "retract" => {
             let [field] = args.bind(["field"], 0);
             let field = given(field).map(|f| f.truthy());
@@ -1239,6 +1265,17 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "terms_gcd" => {
             let (j, f) = p.terms_gcd();
             pair(monom_obj(&j), dmp_obj(f))
+        }
+        "permute" => {
+            let order: Vec<usize> = pos
+                .first()
+                .map(super::dispatch::iterate)
+                .unwrap_or_default()
+                .iter()
+                .map(|i| small(i) as usize)
+                .collect();
+            let rep = rsympy_poly::densebasic::dmp_permute(&p.rep, &order, p.lev, &p.dom);
+            dmp_obj(p.per(rep))
         }
         "lift" => dmp_obj(p.lift()),
         "sturm" => list(p.sturm()),

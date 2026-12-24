@@ -284,7 +284,7 @@ pub fn roots_cubic(f: &Poly, trig: bool) -> Vec<Expr> {
 }
 
 /// `_roots_quartic_euler(p, q, r, a)`.
-fn roots_quartic_euler(p: &Expr, q_: &Expr, r: &Expr, a: &Expr) -> Option<Vec<Expr>> {
+pub fn roots_quartic_euler(p: &Expr, q_: &Expr, r: &Expr, a: &Expr) -> Option<Vec<Expr>> {
     let int = |n: i64| Expr::integer(n);
     let x = dummy(Some("x"), &[]);
     let eq = int(64) * power(&x, 3)
@@ -497,7 +497,7 @@ pub fn roots_cyclotomic(f: &Poly, factor: bool) -> Vec<Expr> {
 }
 
 /// `_integer_basis(poly)`.
-fn integer_basis(f: &Poly) -> Option<Int> {
+pub fn integer_basis(f: &Poly) -> Option<Int> {
     let terms = f.rep.terms(None);
     let mut monoms: Vec<i64> = terms.iter().map(|(m, _)| m[0]).collect();
     let mut coeffs: Vec<Int> = terms

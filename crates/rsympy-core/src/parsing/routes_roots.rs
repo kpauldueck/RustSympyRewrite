@@ -327,6 +327,17 @@ fn interval_attribute(o: &Obj, name: &str) -> Option<Obj> {
     })
 }
 
+/// `str(o)` and `repr(o)` of an interval.
+pub(super) fn text(i: &Rc<Instance>) -> Option<String> {
+    Some(match interval_of(&Obj::Inst(i.clone()))? {
+        Interval::Real(r) => format!("({}, {})", r.a(), r.b()),
+        Interval::Complex(c) => {
+            let ((ax, ay), (bx, by)) = c.as_tuple();
+            format!("({ax}, {bx}) x ({ay}, {by})")
+        }
+    })
+}
+
 fn interval_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(i) = interval_of(o) else {
         return Err(args);
@@ -375,6 +386,16 @@ fn interval_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 Interval::Real(r) => real_obj(&r.refine()),
                 Interval::Complex(c) => complex_obj(&c.refine()),
             })
+        }
+        "refine_step" => {
+            let [steps] = args.bind(["steps"], 0);
+            let steps = given(steps).map_or(1, |n| small(&n));
+            Ok((0..steps).fold(o.clone(), |o, _| {
+                match interval_of(&o).unwrap_or_else(|| unknown()) {
+                    Interval::Real(r) => real_obj(&r.refine()),
+                    Interval::Complex(c) => complex_obj(&c.refine()),
+                }
+            }))
         }
         "refine_size" => match &i {
             Interval::Real(r) => {
