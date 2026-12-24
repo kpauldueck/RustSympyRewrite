@@ -4083,6 +4083,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_ElementwiseApplyFunction",
     },
+    // Quaternion
+    CompareInfo {
+        class_key: (5, 0, "Quaternion"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Quaternion",
+    },
     // ImmutableDenseNDimArray
     CompareInfo {
         class_key: (5, 0, "ImmutableDenseNDimArray"),
@@ -5413,6 +5424,160 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_factors: "",
         as_ordered_terms: "",
         str_print: "Token._sympystr",
+    },
+    // Manifold
+    CompareInfo {
+        class_key: (5, 0, "Manifold"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Manifold",
+    },
+    // Patch
+    CompareInfo {
+        class_key: (5, 0, "Patch"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Patch",
+    },
+    // CoordSystem
+    CompareInfo {
+        class_key: (5, 0, "CoordSystem"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_CoordSystem",
+    },
+    // CoordinateSymbol
+    CompareInfo {
+        class_key: (2, 0, "CoordinateSymbol"),
+        sort_key: "Symbol.sort_key",
+        hashable_content: "CoordinateSymbol._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Atom._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Symbol",
+    },
+    // DiffgeomPoint
+    CompareInfo {
+        class_key: (5, 0, "Point"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // BaseScalarField
+    CompareInfo {
+        class_key: (5, 0, "BaseScalarField"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_BaseScalarField",
+    },
+    // BaseVectorField
+    CompareInfo {
+        class_key: (5, 0, "BaseVectorField"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_BaseVectorField",
+    },
+    // DiffgeomCommutator
+    CompareInfo {
+        class_key: (5, 0, "Commutator"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // Differential
+    CompareInfo {
+        class_key: (5, 0, "Differential"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Differential",
+    },
+    // DiffgeomTensorProduct
+    CompareInfo {
+        class_key: (5, 0, "TensorProduct"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // WedgeProduct
+    CompareInfo {
+        class_key: (5, 0, "WedgeProduct"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // LieDerivative
+    CompareInfo {
+        class_key: (5, 0, "LieDerivative"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // BaseCovarDerivativeOp
+    CompareInfo {
+        class_key: (5, 0, "BaseCovarDerivativeOp"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // CovarDerivativeOp
+    CompareInfo {
+        class_key: (5, 0, "CovarDerivativeOp"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
     },
     // Curve
     CompareInfo {

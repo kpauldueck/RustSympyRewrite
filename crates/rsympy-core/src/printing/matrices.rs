@@ -213,7 +213,11 @@ impl LatexPrinter {
 
     /// `_print_MatrixBase`.
     pub(crate) fn print_mat(&self, m: &Mat) -> String {
-        let out = self.print_matrix_contents(m);
+        self.delimited(self.print_matrix_contents(m))
+    }
+
+    /// What `mat_delim` puts around a matrix.
+    fn delimited(&self, out: String) -> String {
         let left = self.settings.mat_delim.as_str();
         let right = match left {
             "" => return out,

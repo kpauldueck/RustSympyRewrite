@@ -48,6 +48,7 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         }
         _ if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::raw(cls, args),
         C::Subs => crate::subs_node::raw(args),
+        C::Quaternion => crate::algebras::quaternion::raw(args),
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
             crate::matrices::expressions::explicit_from_args(cls, &args)
                 .unwrap_or_else(|| not_ported("a matrix with these args"))
@@ -72,6 +73,8 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             }
             Expr::make_with_kb(cls, Data::None, args, Kb::deduced(&facts))
         }
+        // those of sympy.diffgeom.rn have attributes
+        _ if crate::diffgeom::is_own(cls) => Expr::make_with_attrs(cls, args, vec![]),
         _ => Expr::make(cls, Data::None, args),
     }
 }
@@ -181,6 +184,10 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        C::Quaternion => crate::algebras::quaternion::from_args(args),
+        _ if e.info().path.starts_with("sympy.diffgeom.") => {
+            crate::diffgeom::rebuild(e.cls(), args)
+        }
         C::ImmutableDenseNDimArray | C::ImmutableSparseNDimArray => {
             crate::tensor::array::rebuild(e.cls(), &args)
         }

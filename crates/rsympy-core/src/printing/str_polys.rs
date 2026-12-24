@@ -183,6 +183,7 @@ impl StrPrinter {
                     domains::name(&p.dom)
                 )
             }
+            Obj::Array(a) => a.borrow().text(&|o| self.print_obj(&super::obj_from_py(o))),
             // _print_DiagramGrid
             Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
                 let columns = "c".repeat(rows.first().map_or(0, Vec::len));
@@ -352,6 +353,7 @@ impl LatexPrinter {
         match o {
             Obj::Domain(k) => self.latex_domain(k),
             Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
+            Obj::Array(a) => self.print(&a.borrow().to_expr()),
             // _print_Cycle
             o => match cycle_array(o) {
                 Some(a) => perm::cycles_latex(&a),
@@ -469,6 +471,7 @@ impl PrettyPrinter {
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
             }
+            Obj::Array(a) => self.print(&a.borrow().to_expr()),
             // _print_DiagramGrid
             Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
                 let cell = |c: &Option<Expr>| match c {

@@ -33,6 +33,19 @@ fn locals() -> PyDict<String, Obj> {
             true,
         ),
     );
+    // (the namespace has them as `_PrintFunction`s)
+    for name in ["latex", "pretty", "srepr", "sstr"] {
+        let f = rsympy_core::parsing::dispatch::object(
+            match name {
+                "latex" => "sympy.latex",
+                "pretty" => "sympy.pretty",
+                "srepr" => "sympy.srepr",
+                _ => "sympy.sstr",
+            },
+            true,
+        );
+        d.insert(name.to_string(), f);
+    }
     d
 }
 

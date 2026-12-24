@@ -119,6 +119,9 @@ pub fn diff(e: &Expr, variables: &[Expr]) -> Expr {
 
 /// `e.diff(*variables, **options)`.
 pub fn diff_with(e: &Expr, variables: &[Expr], options: Options) -> Expr {
+    if e.is_cls(C::Quaternion) {
+        return crate::algebras::quaternion::diff(e, &|a| diff_with(a, variables, options));
+    }
     if e.is_a(Tag::Expr) {
         return dispatch(e, variables, options);
     }

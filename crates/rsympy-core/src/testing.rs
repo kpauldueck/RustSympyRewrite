@@ -43,20 +43,28 @@ pub use polys::{domain_type, element_type, encode_obj, parse_obj, with_sorted_te
 /// Raises `ValueError` for malformed text and `NotPortedYet` for classes
 /// rsympy does not have yet.
 pub fn parse(text: &str) -> Expr {
-    parse_with(text, &mut HashMap::new())
+    parse_part(text, 0, text.len(), &mut HashMap::new())
 }
 
-/// [`parse`] of a text that names the `objects` by their numbers
-/// (`Ref_(7)`), and may add to them.
-pub(crate) fn parse_with(text: &str, objects: &mut HashMap<String, Expr>) -> Expr {
+/// The expression at `text[start..end]`, which names `objects` by their
+/// numbers (`Ref_(7)`) and may add to them. An object of `sympy.diffgeom`
+/// that it refers to may be written elsewhere in `text`.
+pub(crate) fn parse_part(
+    text: &str,
+    start: usize,
+    end: usize,
+    objects: &mut HashMap<String, Expr>,
+) -> Expr {
     let mut p = Parser {
         src: text.as_bytes(),
-        pos: 0,
+        pos: start,
         objects: std::mem::take(objects),
     };
     let v = p.expr();
-    p.skip_ws();
-    if p.pos != p.src.len() {
+    if p.pos != end {
+        p.skip_ws();
+    }
+    if p.pos != end {
         p.fail("trailing text");
     }
     *objects = p.objects;
@@ -618,6 +626,7 @@ impl Parser<'_> {
         }
         if name == "New_" {
             // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
+            let start = self.pos;
             self.expect(b'(');
             let number = self.int();
             self.expect(b',');
@@ -629,6 +638,10 @@ impl Parser<'_> {
                 let class = path.rsplit('.').next().unwrap_or_default();
                 not_ported(format!("class {class} in an encoded expression"));
             };
+            if path.starts_with("sympy.diffgeom.") {
+                self.pos = start;
+                return self.diffgeom_object();
+            }
             self.expect(b',');
             let args = self.value();
             self.expect(b',');
@@ -644,7 +657,7 @@ impl Parser<'_> {
             self.expect(b')');
             return match self.objects.get(&number) {
                 Some(e) => e.clone(),
-                None => not_ported("an object that refers to itself"),
+                None => self.later_object(&number),
             };
         }
         if let "Poly" | "PurePoly" = name.as_str() {
@@ -755,6 +768,121 @@ impl Parser<'_> {
                     return crate::construct::assoc_from_args(cls, args, Some(Some(c)));
                 }
                 crate::construct::raw(cls, args)
+            }
+        }
+    }
+
+    /// `(7, 'sympy.diffgeom.diffgeom.Manifold', (arg, ...), {'attribute':
+    /// value, ...})`: only some of its attributes are read, as they can
+    /// refer to the object itself.
+    fn diffgeom_object(&mut self) -> Expr {
+        self.expect(b'(');
+        let id = self.int().to_string();
+        self.expect(b',');
+        let class = self.string();
+        let cls = class_by_path(&class).expect("the caller knows it");
+        self.expect(b',');
+        let Val::Tuple(args) = self.value() else {
+            self.fail("expected the args of an object")
+        };
+        let args = args.into_iter().map(|val| Arg { key: None, val });
+        let args = self.exprs(args.collect());
+        let mut attributes = Vec::new();
+        if self.eat(b',') {
+            self.expect(b'{');
+            while !self.eat(b'}') {
+                let name = self.string();
+                self.expect(b':');
+                attributes.push((name, self.pos));
+                self.skip_value();
+                if !self.eat(b',') {
+                    self.expect(b'}');
+                    break;
+                }
+            }
+        }
+        self.expect(b')');
+        let e = if cls == C::CoordinateSymbol {
+            self.coordinate_symbol(&attributes)
+        } else {
+            let e = crate::construct::raw(cls, args);
+            // R2, its patch and the systems of sympy.diffgeom.rn
+            let vector = |(name, _): &(String, usize)| name.starts_with("e_");
+            match attributes.iter().any(vector) {
+                true => crate::diffgeom::rn::flag(&e),
+                false => e,
+            }
+        };
+        self.objects.insert(id, e.clone());
+        e
+    }
+
+    /// A `CoordinateSymbol` from where the values of its attributes are.
+    fn coordinate_symbol(&mut self, attributes: &[(String, usize)]) -> Expr {
+        let end = self.pos;
+        let place = |name: &str| match attributes.iter().find(|(n, _)| n == name) {
+            Some((_, at)) => *at,
+            None => not_ported(format!("a CoordinateSymbol without {name}")),
+        };
+        self.pos = place("coord_sys");
+        let sys = self.expr();
+        self.pos = place("index");
+        let index = self.int().as_i64().unwrap_or_else(|| self.fail("index"));
+        self.pos = place("_assumptions_orig");
+        self.expect(b'{');
+        let mut facts = Vec::new();
+        while !self.eat(b'}') {
+            let f = fact(&self.string());
+            self.expect(b':');
+            match self.value() {
+                Val::Bool(b) => facts.push((f, b)),
+                _ => self.fail("expected True or False"),
+            }
+            if !self.eat(b',') {
+                self.expect(b'}');
+                break;
+            }
+        }
+        self.pos = end;
+        let name = crate::diffgeom::symbol_name(&sys, &Expr::integer(index)).to_string();
+        symbol::coordinate_symbol(&name, &facts, (sys, index))
+    }
+
+    /// The object of `sympy.diffgeom` that `Ref_(number)` stands for, written
+    /// elsewhere in the text.
+    fn later_object(&mut self, number: &str) -> Expr {
+        let start = format!("New_({number}, 'sympy.diffgeom.");
+        let Some(at) = self
+            .src
+            .windows(start.len())
+            .position(|w| w == start.as_bytes())
+        else {
+            not_ported("an object that refers to itself")
+        };
+        let save = std::mem::replace(&mut self.pos, at + "New_".len());
+        let e = self.diffgeom_object();
+        self.pos = save;
+        e
+    }
+
+    /// Goes past a value without reading it.
+    fn skip_value(&mut self) {
+        let mut depth = 0;
+        loop {
+            match self.peek() {
+                None => self.fail("unterminated value"),
+                Some(b'\'' | b'"') => {
+                    self.string();
+                }
+                Some(b',' | b'}' | b')' | b']') if depth == 0 => return,
+                Some(c) => {
+                    match c {
+                        b'(' | b'[' | b'{' => depth += 1,
+                        b')' | b']' | b'}' => depth -= 1,
+                        _ => {}
+                    }
+                    self.pos += 1;
+                }
             }
         }
     }
@@ -1095,6 +1223,10 @@ fn write_expr(out: &mut String, e: &Expr) {
         C::Pi => "pi",
         C::BooleanTrue => "true",
         C::BooleanFalse => "false",
+        C::CoordinateSymbol => {
+            write_coordinate_symbol(out, e);
+            return;
+        }
         C::Symbol | C::Dummy | C::Wild => {
             let d = e.symbol_data().expect("a symbol");
             out.push_str(e.class_name());
@@ -1229,6 +1361,7 @@ pub fn encode_array(a: &NDimArray) -> String {
 fn write_area_node(out: &mut String, e: &Expr) {
     if let Data::Attrs(a) = e.data()
         && !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D)
+        && !crate::diffgeom::is_own(e.cls())
     {
         // (all have the number 1: nothing refers to them)
         out.push_str(&format!("New_(1, '{}', (", e.info().path));
@@ -1312,6 +1445,24 @@ fn write_area_node(out: &mut String, e: &Expr) {
 /// facts have no place in a [`Fact`] list.
 fn fact(name: &str) -> Fact {
     Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
+}
+
+/// A `CoordinateSymbol` with what [`Parser::coordinate_symbol`] reads.
+/// (Nothing refers to its number.)
+fn write_coordinate_symbol(out: &mut String, e: &Expr) {
+    let d = e.symbol_data().expect("a CoordinateSymbol");
+    let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+    let facts: Vec<String> = (d.assumptions_orig.iter())
+        .map(|(f, v)| format!("'{}': {}", f.name(), py_bool(*v)))
+        .collect();
+    out.push_str(&format!(
+        "New_({index}, '{}', (), {{'name': {}, '_assumptions_orig': {{{}}}, 'coord_sys': ",
+        e.info().path,
+        crate::py::repr_str(&d.name),
+        facts.join(", ")
+    ));
+    write_expr(out, &sys);
+    out.push_str(&format!(", 'index': {index}}})"));
 }
 
 /// `Function('f', fact=bool, ...)`.

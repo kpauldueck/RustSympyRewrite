@@ -862,6 +862,19 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
+        // (self.coord_sys, self.index) + tuple(sorted(self.assumptions0.items()))
+        "CoordinateSymbol._hashable_content" => {
+            let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+            let mut out = vec![Hc::Basic(sys), Hc::Int(Int::from(index))];
+            out.extend(symbol_hashable_content(e).into_iter().skip(1));
+            out
+        }
+        // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
+            out.extend(fact_items(e.assumptions_kb()));
+            out
+        }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
             let i = e.symbol_data().and_then(|d| d.dummy_index).expect("index");
@@ -895,12 +908,6 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
-        // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
-        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
-            let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
-            out.extend(fact_items(e.assumptions_kb()));
-            out
-        }
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))

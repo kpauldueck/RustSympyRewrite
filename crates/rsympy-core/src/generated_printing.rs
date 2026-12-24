@@ -2986,6 +2986,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // Quaternion
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Quaternion",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // ImmutableDenseNDimArray
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -3950,6 +3958,118 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "Token._sympyrepr",
         latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Manifold
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Manifold",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Patch
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Patch",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CoordSystem
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_CoordSystem",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CoordinateSymbol
+    PrintInfo {
+        repr_print: "_print_CoordinateSymbol",
+        latex_print: "_print_Symbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiffgeomPoint
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BaseScalarField
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_BaseScalarField",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BaseVectorField
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_BaseVectorField",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiffgeomCommutator
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Differential
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Differential",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiffgeomTensorProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_TensorProduct",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(50),
+    },
+    // WedgeProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_WedgeProduct",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // LieDerivative
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BaseCovarDerivativeOp
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CovarDerivativeOp
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_CovarDerivativeOp",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,

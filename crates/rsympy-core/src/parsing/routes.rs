@@ -429,7 +429,13 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
             }
             "min" => st.min = fixed(&v, k),
             "max" => st.max = fixed(&v, k),
-            "mat_delim" | "mat_str" => not_ported(format!("latex with {k}")),
+            "mat_delim" => {
+                st.mat_delim = match &v {
+                    Obj::None => String::new(),
+                    v => text(k, v),
+                }
+            }
+            "mat_str" => st.mat_str = (!matches!(v, Obj::None)).then(|| text(k, &v)),
             _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }

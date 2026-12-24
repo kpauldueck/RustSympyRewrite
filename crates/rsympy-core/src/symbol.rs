@@ -26,7 +26,7 @@ fn canonical(assumptions: &[(Fact, bool)]) -> (Kb, Vec<(Fact, bool)>) {
 }
 
 fn make(cls: C, name: &str, assumptions: &[(Fact, bool)], dummy_index: Option<u64>) -> Expr {
-    make_symbol(cls, name, assumptions, dummy_index, None)
+    make_symbol(cls, name, assumptions, dummy_index, None, None)
 }
 
 fn make_symbol(
@@ -35,6 +35,7 @@ fn make_symbol(
     assumptions: &[(Fact, bool)],
     dummy_index: Option<u64>,
     wild: Option<Arc<WildData>>,
+    coordinate: Option<(Expr, i64)>,
 ) -> Expr {
     let (kb, orig) = canonical(assumptions);
     let data = SymbolData {
@@ -43,6 +44,7 @@ fn make_symbol(
         assumptions_orig: orig,
         dummy_index,
         wild,
+        coordinate,
     };
     Expr::make_with_kb(cls, Data::Sym(Arc::new(data)), vec![], kb)
 }
@@ -121,7 +123,24 @@ pub fn wild_with(
             properties,
         })
     });
-    make_symbol(C::Wild, name, assumptions, None, data)
+    make_symbol(C::Wild, name, assumptions, None, data, None)
+}
+
+/// The node of a `CoordinateSymbol` (see
+/// [`crate::diffgeom::coordinate_symbol`]) for a system and an index in it.
+pub(crate) fn coordinate_symbol(
+    name: &str,
+    assumptions: &[(Fact, bool)],
+    coordinate: (Expr, i64),
+) -> Expr {
+    make_symbol(
+        C::CoordinateSymbol,
+        name,
+        assumptions,
+        None,
+        None,
+        Some(coordinate),
+    )
 }
 
 /// `Symbol._eval_subs(old, new)`: a symbol is a power with exponent 1 when

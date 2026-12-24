@@ -32,6 +32,8 @@
 //! | [`relational`] | `core.relational`: `Eq`, `Lt`, ..., the fuzzy comparisons (`is_ge`, `is_eq`, ...) and Python's `<`, `<=`, ... |
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
+//! | [`algebras`] | `sympy.algebras`: `Quaternion` |
+//! | [`diffgeom`] | `sympy.diffgeom` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`tensor`] | `sympy.tensor`: indexed objects |
@@ -52,6 +54,7 @@
 
 pub mod accumbounds;
 pub mod add;
+pub mod algebras;
 pub mod assume;
 pub mod assumptions;
 pub mod basic;
@@ -71,6 +74,7 @@ pub mod cse;
 pub mod ctx;
 pub(crate) mod delta;
 pub mod derivative;
+pub mod diffgeom;
 pub mod discrete;
 mod doit;
 pub mod epathtools;
@@ -121,6 +125,7 @@ pub mod powsimp;
 pub mod printing;
 pub mod py;
 pub mod radsimp;
+pub mod rcall;
 pub mod relational;
 pub mod rewrite;
 pub mod rewrite_sums;

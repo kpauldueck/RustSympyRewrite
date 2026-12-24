@@ -6,11 +6,11 @@
 //! dispatch, and the `std::ops` impls at the bottom route Rust's operators
 //! through them.
 //!
-//! All `Expr`s but `AccumBounds` share `_op_priority = 10.0`, so
+//! All `Expr`s but `AccumBounds` and `Quaternion` share `_op_priority = 10.0`, so
 //! `call_highest_priority` hands the operation to the right operand only
 //! when that is one (`accumbounds::binary`).
 
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{self, s};
@@ -23,6 +23,16 @@ use crate::numbers::{self, s};
 /// define none, so Python raises TypeError itself. Tuples and sets have their own
 /// operators, whose result is returned.
 fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    if [a, b].iter().any(|e| e.is_cls(C::Quaternion)) {
+        if !(a.is_a(Tag::Expr) && b.is_a(Tag::Expr)) {
+            not_ported(format!(
+                "a {} and a {} as operands",
+                a.class_name(),
+                b.class_name()
+            ));
+        }
+        return crate::algebras::quaternion::binary(op, a, b);
+    }
     if let r @ Some(_) = crate::tensor::tensor::binary(op, a, b) {
         return r;
     }
@@ -224,6 +234,7 @@ pub fn neg(a: &Expr) -> Expr {
         // Order.__neg__
         C::Order => a.clone(),
         C::AccumulationBounds => crate::accumbounds::neg(a),
+        C::Quaternion => crate::algebras::quaternion::quaternion_neg(a),
         _ if a.is_a(Tag::MatrixExpr) => crate::matrices::operators::neg(a),
         // Expr.__neg__: a 2-arg Mul with -1 in the coefficient slot.
         _ => crate::mul::from_args(vec![s::negative_one(), a.clone()], Some(a.is_commutative())),

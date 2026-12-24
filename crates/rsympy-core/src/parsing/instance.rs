@@ -241,6 +241,9 @@ pub fn parse(text: &str) -> Obj {
     v
 }
 
+/// How the class of an object of `sympy.diffgeom` starts.
+const DIFFGEOM: &str = "'sympy.diffgeom.";
+
 impl Reader<'_> {
     fn fail(&self, what: &str) -> ! {
         let near: String = self.src[self.pos..].chars().take(40).collect();
@@ -354,9 +357,13 @@ impl Reader<'_> {
 
     /// The expression up to `end`, which can name objects by number.
     fn expression(&mut self, end: usize) -> Obj {
-        let text = &self.src[self.pos..end];
-        self.pos = end;
-        Obj::Expr(crate::testing::parse_with(text, &mut self.exprs))
+        let start = std::mem::replace(&mut self.pos, end);
+        Obj::Expr(crate::testing::parse_part(
+            self.src,
+            start,
+            end,
+            &mut self.exprs,
+        ))
     }
 
     fn value(&mut self) -> Obj {
@@ -388,6 +395,16 @@ impl Reader<'_> {
             let known = self.objects.get(&n).cloned();
             return match known.or_else(|| READ.with(|r| r.borrow().get(&n).cloned())) {
                 Some(v) => v,
+                None if self.src.contains(&format!("New_({n}, {DIFFGEOM}")) => {
+                    let text = format!("Ref_({n})");
+                    let start = self.pos - text.len();
+                    Obj::Expr(crate::testing::parse_part(
+                        self.src,
+                        start,
+                        self.pos,
+                        &mut self.exprs,
+                    ))
+                }
                 None => not_ported("an object that refers to one written after it"),
             };
         }

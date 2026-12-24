@@ -372,6 +372,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CompanionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CompanionMatrix
     &["DotProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DotProduct
     &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
+    &["Quaternion", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Quaternion
     &["ImmutableDenseNDimArray", "DenseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableDenseNDimArray
     &["ImmutableSparseNDimArray", "SparseNDimArray", "ImmutableNDimArray", "NDimArray", "Basic", "Printable", "object"], // ImmutableSparseNDimArray
     &["ArrayComprehension", "Basic", "Printable", "object"], // ArrayComprehension
@@ -493,6 +494,20 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["MatrixSolve", "Token", "CodegenAST", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MatrixSolve
     &["amin", "Token", "CodegenAST", "Basic", "Printable", "object"], // Amin
     &["amax", "Token", "CodegenAST", "Basic", "Printable", "object"], // Amax
+    &["Manifold", "Basic", "Printable", "object"], // Manifold
+    &["Patch", "Basic", "Printable", "object"], // Patch
+    &["CoordSystem", "Basic", "Printable", "object"], // CoordSystem
+    &["CoordinateSymbol", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // CoordinateSymbol
+    &["Point", "Basic", "Printable", "object"], // DiffgeomPoint
+    &["BaseScalarField", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseScalarField
+    &["BaseVectorField", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseVectorField
+    &["Commutator", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DiffgeomCommutator
+    &["Differential", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Differential
+    &["TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DiffgeomTensorProduct
+    &["WedgeProduct", "TensorProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // WedgeProduct
+    &["LieDerivative", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LieDerivative
+    &["BaseCovarDerivativeOp", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseCovarDerivativeOp
+    &["CovarDerivativeOp", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CovarDerivativeOp
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
     &["Circle", "Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Circle

@@ -108,6 +108,14 @@ impl ReprPrinter {
             "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
             "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
+            "_print_CoordinateSymbol" => {
+                let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+                let facts: String = crate::diffgeom::coords::generator(e)
+                    .iter()
+                    .map(|(f, v)| format!(", {}={}", f.name(), if *v { "True" } else { "False" }))
+                    .collect();
+                format!("CoordinateSymbol({}, {index}{facts})", self.print(&sys))
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 match self.settings.perm_cyclic {

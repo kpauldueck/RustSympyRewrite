@@ -133,7 +133,7 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
         C::Add | C::MatAdd => crate::add::handler(obj, fact),
         C::Mul | C::MatMul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
-        C::Symbol | C::Dummy | C::Wild => None,
+        C::Symbol | C::Dummy | C::Wild | C::CoordinateSymbol => None,
         C::AssumptionsWrapper => crate::assumptions::wrapper_handler(obj, fact),
         _ => crate::functions::handler(obj, fact),
     }

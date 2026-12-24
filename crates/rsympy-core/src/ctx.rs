@@ -126,5 +126,7 @@ pub fn reset() {
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
+    crate::diffgeom::coords::reset();
+    crate::basic::clear_subs_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
 }
