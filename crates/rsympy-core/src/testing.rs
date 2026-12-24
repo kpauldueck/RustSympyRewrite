@@ -37,7 +37,8 @@ use crate::parsing::core::mpnum;
 use crate::parsing::frontends::pattern;
 use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::{
-    Obj, PyIter, dispatch, matobj, namespace, objects, pyrun, routes_agca, strategies,
+    Obj, PyIter, dispatch, matobj, namespace, objects, pyrun, routes_agca, routes_puiseux,
+    strategies,
 };
 use crate::plotting::{array, numeric};
 use crate::polys::algebraicnumber;
@@ -46,8 +47,7 @@ use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
-pub(crate) use polys::encode_puiseux;
-pub(crate) use polys::{anp_text, dmf_text};
+pub(crate) use polys::{anp_text, dmf_text, puiseux_ring_text, puiseux_text};
 pub use polys::{
     domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
 };
@@ -1203,6 +1203,11 @@ impl Parser<'_> {
                     }
                     made
                 }
+                Obj::Inst(i) if i.is(routes_puiseux::POLY) => {
+                    let made = routes_puiseux::from_attributes(&i.attributes());
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
                 Obj::Inst(i) if routes_agca::is_class(i.path()) => {
                     let made = routes_agca::from_instance(&i);
                     instance::complete(|o| routes_agca::completed(o, &i, &made));
@@ -1368,6 +1373,7 @@ impl Parser<'_> {
                         || crate::parsing::domainmatrix::is_class(&path)
                         || path == array::PATH
                         || crate::parsing::numberfields::is_class(&path)
+                        || path == routes_puiseux::POLY
                         || routes_agca::is_class(&path) =>
                     {
                         ObjClass::of_path(&path)

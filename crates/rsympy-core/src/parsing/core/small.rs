@@ -4,7 +4,6 @@
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
-use crate::logic::simplify::patterns;
 use crate::rounding;
 use crate::traversal::Keys;
 
@@ -232,14 +231,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         };
     }
     Ok(match target {
-        "sympy.logic.boolalg._simplify_patterns_and"
-        | "sympy.logic.boolalg._simplify_patterns_and3"
-        | "sympy.logic.boolalg._simplify_patterns_or"
-        | "sympy.logic.boolalg._simplify_patterns_xor" => {
-            let name = target.rsplit('_').next().expect("a name");
-            let pair = |(p, s): &(Expr, Expr)| Obj::tuple(vec![expr(p.clone()), expr(s.clone())]);
-            Obj::tuple(patterns(name).iter().map(pair).collect())
-        }
         "sympy.plotting.utils._plot_sympify" => {
             let [a] = args.bind(["args"], 1);
             plot_sympify(&required(a))

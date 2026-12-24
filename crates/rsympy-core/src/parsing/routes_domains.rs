@@ -15,13 +15,14 @@ use crate::polys::domains::{self, from_sympy, to_sympy, unwrap_all, wrap_all};
 use crate::polys::options;
 
 use super::ast::Kind;
+use super::dispatch;
 use super::eval::{self, Args, index, py_eq, sympify_expr, type_error, type_name};
 use super::polyobj::{
     self, convert, elem, frac_elem, monom, monom_obj, own_domain, poly_elem, ring_index,
 };
 use super::pyobj::Obj;
 use super::routes::{flag, given};
-use super::{dispatch, routes_algnum};
+use super::routes_algnum;
 
 fn attribute_error(o: &Obj, name: &str) -> ! {
     let known = ["from_", "monomial_", "leading_expv", "dup_", "dmp_", "gf_"];
@@ -88,6 +89,11 @@ pub(super) fn items(o: &Obj) -> Option<Vec<Obj>> {
 }
 
 /// `PolyRing(symbols, domain, order)`.
+/// `PolyRing(symbols, domain)`.
+pub(super) fn ring_of(symbols: &Obj, domain: &Obj) -> Arc<PolyRing> {
+    new_ring(symbols, domain, None)
+}
+
 fn new_ring(symbols: &Obj, domain: &Obj, order: Option<Obj>) -> Arc<PolyRing> {
     let symbols = parse_symbols(symbols);
     let order = order.map_or(Order::Lex, |o| options::monomial_key(&o));
@@ -173,6 +179,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 raise(ErrorKind::ValueError, "modulus must be an integer");
             }
             let Some(n) = index(&m) else {
+                if matches!(m, Obj::Float(_)) {
+                    // (`ZZ.convert(2.1)` in the arithmetic's constructor)
+                    raise(ErrorKind::ValueError, "modulus must be an integer");
+                }
                 not_ported("a modulus that is no integer")
             };
             if !n.is_positive() {
@@ -364,7 +374,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             match (name, k) {
                 ("zero", _) => elem(k, k.zero()),
                 ("one", _) => elem(k, k.one()),
-                ("Expression", _) if k.is_ex() => dispatch::object(
+                ("Expression", k) if k.is_ex() => dispatch::object(
                     "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression",
                     true,
                 ),
@@ -615,14 +625,16 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 };
                 return Obj::Bool(ops::le(&(diff / larger), &eps).truthy());
             }
-            if let Some(tol) = given(tol) {
-                let tol = sympify_expr(&tol);
-                if (k.is_rr() || k.is_cc()) && ops::ge(&tol, &sympify_expr(&int(0))).truthy() {
-                    let (a, b) = (own(k, &a), own(k, &b));
-                    if a == b {
-                        return Obj::Bool(true);
-                    }
-                }
+            let tol = given(tol);
+            if (k.is_rr() || k.is_cc())
+                && tol
+                    .as_ref()
+                    .is_none_or(|t| ops::ge(&sympify_expr(t), &sympify_expr(&int(0))).truthy())
+                && own(k, &a) == own(k, &b)
+            {
+                return Obj::Bool(true);
+            }
+            if tol.is_some() {
                 not_ported("almosteq with a tolerance");
             }
             if k.is_rr() || k.is_cc() {
@@ -667,7 +679,7 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                     type_name(one(pos))
                 ),
             ),
-            Obj::List(_) if k.is_exraw() => raise(ErrorKind::CoercionFailed, "expected an Expr"),
+            o if k.is_exraw() => polyobj::coercion_failed(k, o),
             o => not_ported(format!("from_sympy of a {}", type_name(o))),
         },
         "to_sympy" => Obj::Expr(to_sympy(k, &a())),

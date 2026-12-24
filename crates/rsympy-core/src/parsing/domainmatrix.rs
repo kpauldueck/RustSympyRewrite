@@ -526,11 +526,6 @@ impl MatrixObj {
                 let out = Sdm::from_dok(Sdm::new(map, m.shape(), &k).items(), m.shape(), &k);
                 wrap(DomainMatrix::from(out).to_fmt(m.fmt()))
             }
-            "applyfunc" => {
-                let [f, domain] = args.bind(["func", "domain"], 1);
-                let to = given(domain).map_or(k, |d| domain_of(&d));
-                wrap(applied(&m, &f.expect("required"), &to))
-            }
             "flat" => row_obj(&k, &m.to_ddm().to_list_flat()),
             "scalarmul" | "rscalarmul" => {
                 let [b] = args.bind(["lamda"], 1);
@@ -685,15 +680,6 @@ impl MatrixObj {
             return Ok(v);
         }
         Ok(match name {
-            "to_dfm" => raise(
-                ErrorKind::NotImplementedError,
-                "DFM requires to be used with python-flint",
-            ),
-            "applyfunc" => {
-                let [f, to] = args.bind(["func", "domain"], 2);
-                let (f, to) = (f.expect("required"), domain_of(&to.expect("required")));
-                wrap_rep(applied(&m, &f, &to))
-            }
             "setitem" => {
                 let [i, j, v] = args.bind(["i", "j", "value"], 3);
                 let (i, j) = (small(&i.expect("required")), small(&j.expect("required")));
@@ -815,10 +801,38 @@ impl MatrixObj {
     fn shared_method(&self, name: &str, mut args: Args) -> Obj {
         let m = self.get();
         let k = m.domain().clone();
+        let m_raw = self.raw();
         let all = |v: Vec<DomainMatrix>| v.into_iter().map(|m| self.wrap(m)).collect::<Vec<_>>();
         match name {
             "copy" => self.wrap(m),
             "to_ddm" | "to_dfm_or_ddm" => wrap_rep(m.to_dense()),
+            "to_dfm" => raise(
+                ErrorKind::NotImplementedError,
+                "DFM matrices need python-flint",
+            ),
+            "applyfunc" => {
+                let [f, domain] = args.bind(["func", "domain"], if m_raw { 2 } else { 1 });
+                let f = f.expect("required");
+                let out = given(domain).map_or(k.clone(), |d| domain_of(&d));
+                let apply = |e: &El| {
+                    let v = eval::call(&f, vec![elem(&k, e.clone())], vec![]);
+                    element(&out, &v)
+                };
+                let shape = m.shape();
+                self.wrap(match m.fmt() {
+                    Fmt::Dense => {
+                        let rows = m.to_list();
+                        let row = |r: &Vec<El>| r.iter().map(apply).collect();
+                        Ddm::new(rows.iter().map(row).collect(), shape, &out).into()
+                    }
+                    Fmt::Sparse => {
+                        let row = |(i, r): (&usize, &Row)| {
+                            (*i, r.iter().map(|(j, e)| (*j, apply(e))).collect())
+                        };
+                        Sdm::new(m.to_sdm().map.iter().map(row).collect(), shape, &out).into()
+                    }
+                })
+            }
             "to_sdm" => wrap_rep(m.to_sparse()),
             "to_list" => rows_obj(&k, &m.to_list()),
             "to_list_flat" => row_obj(&k, &m.to_ddm().to_list_flat()),
@@ -1563,30 +1577,6 @@ fn from_items(shape: Shape, items: &[((usize, usize), Expr)], opt: &Options) -> 
 }
 
 /// A class method, `class.name(*args)`.
-/// `m.applyfunc(f, to)`: the entries that are there, each through `f`.
-fn applied(m: &DomainMatrix, f: &Obj, to: &Dom) -> DomainMatrix {
-    let k = m.domain();
-    let entries: Vec<(_, El)> = match &m.rep {
-        Rep::Dense(d) => (d.rows.iter().enumerate())
-            .flat_map(|(i, row)| {
-                let row = row.iter().enumerate();
-                row.map(move |(j, e)| ((i, j), e.clone()))
-            })
-            .collect(),
-        Rep::Sparse(_) => m.to_sdm().items(),
-    };
-    let (places, old): (Vec<_>, Vec<El>) = entries.into_iter().unzip();
-    let new = old
-        .into_iter()
-        .map(|e| eval::call(f, vec![elem(k, e)], vec![]));
-    let new = elements(to, &Obj::list(new.collect()));
-    if m.fmt() == Fmt::Sparse && new.contains(&to.zero()) {
-        not_ported("SDM.applyfunc that gives a zero");
-    }
-    let dok = places.into_iter().zip(new);
-    DomainMatrix::from_dok(dok, m.shape(), to).to_fmt(m.fmt())
-}
-
 fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
     let raw = class != DOMAIN_MATRIX;
     let fmt = if class == DDM {

@@ -21,7 +21,7 @@ use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PrinterObj};
 
 use super::classes::{self, PyClass};
-use super::{Native, PyObj};
+use super::{Native, PyObj, multidispatch};
 
 const FUNCTION: &str = "sympy.core.function.Function";
 const DEFINED: &str = "sympy.core.function.DefinedFunction";
@@ -778,6 +778,14 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 v
             })
         }
+        (Native::MONOMIAL_KEY, [gens, order]) => {
+            // order(expr.as_poly(*gens).degree_list())
+            given(1, &args);
+            let gens = dispatch::iterate(gens);
+            let p = dispatch::method(&args.pos[0], "as_poly", gens, vec![]);
+            let degrees = dispatch::method(&p, "degree_list", vec![], vec![]);
+            eval::call(order, vec![degrees], vec![])
+        }
         (Native::SOLVER, [method]) => {
             // Matrix.solve(A, b, method=linear_solver)
             given(2, &args);
@@ -788,6 +796,10 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 vec![b],
                 vec![("method".into(), method.clone())],
             )
+        }
+        (Native::REGISTER | Native::DISPATCH, _) => {
+            given(1, &args);
+            multidispatch::decorate(n, args.pos.remove(0))
         }
         _ => not_ported(format!("{} with these arguments", n.target)),
     }

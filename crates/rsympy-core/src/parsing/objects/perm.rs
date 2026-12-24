@@ -244,7 +244,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
 /// `is_sequence(o)`.
 fn is_sequence(o: &Obj) -> bool {
     match o {
-        Obj::List(_) | Obj::Tuple(_) => true,
+        Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) => true,
         Obj::Expr(e) => e.is_cls(C::Tuple),
         _ => false,
     }

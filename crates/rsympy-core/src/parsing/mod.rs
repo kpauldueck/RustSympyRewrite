@@ -62,6 +62,7 @@ mod routes_polyrings;
 mod routes_polys;
 mod routes_powrad;
 pub(crate) mod routes_printing;
+pub(crate) mod routes_puiseux;
 mod routes_resultants;
 mod routes_ring_series;
 mod routes_roots;

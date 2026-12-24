@@ -13,7 +13,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_num::Int;
-use rsympy_poly::El;
 
 use crate::basic::{self, Pattern};
 use crate::compare;
@@ -324,6 +323,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     };
     if let Some(v) = number_abc(o, e.target)
         .or_else(|| super::matobj::isinstance(o, e))
+        .or_else(|| super::routes_puiseux::isinstance(o, e.target))
         .or_else(|| super::domainmatrix::isinstance(o, e.target))
         .or_else(|| super::numberfields::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
@@ -412,7 +412,8 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     | "sympy.core.function.BadArgumentsError" => {
                         [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
                     }
-                    _ => not_ported(format!("issubclass of {}", a.target)),
+                    _ => super::members::derives(a.target, b.target)
+                        .unwrap_or_else(|| not_ported(format!("issubclass of {}", a.target))),
                 },
             }
         }
@@ -1179,6 +1180,26 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 dontcare.as_ref(),
             ))
         }
+        "sympy.logic.boolalg.conjuncts" | "sympy.logic.boolalg.disjuncts" => {
+            // cls.make_args(expr): `expr.args` as they are, or `expr` in a set
+            let [e] = args.bind(["expr"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            let v = if target.ends_with("conjuncts") {
+                boolalg::conjuncts(&e)
+            } else {
+                boolalg::disjuncts(&e)
+            };
+            Obj::FrozenSet(Rc::new(exprs(v)))
+        }
+        path if path.starts_with("sympy.logic.boolalg._simplify_patterns_") => {
+            let name = &path["sympy.logic.boolalg._simplify_patterns_".len()..];
+            let Some(v) = crate::logic::simplify::patterns(name) else {
+                return Err(args);
+            };
+            args.bind::<0>([], 0);
+            let pair = |(a, b): &(Expr, Expr)| Obj::tuple(vec![expr(a.clone()), expr(b.clone())]);
+            Obj::tuple(v.iter().map(pair).collect())
+        }
         "sympy.logic.boolalg.gateinputcount" => {
             let [e] = args.bind(["expr"], 1);
             let n = boolalg::gateinputcount(&basic(e, "gateinputcount"));
@@ -1525,7 +1546,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&crate::printing::matrix_str(&m)));
             }
-            if let Some(text) = super::routes_agca::text(&o) {
+            if let Some(text) =
+                super::routes_puiseux::text(&o).or_else(|| super::routes_agca::text(&o))
+            {
                 return Ok(Obj::str(&text));
             }
             if super::objects::involved(&o) || super::objects::holds(&o) {
@@ -1551,12 +1574,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
-            }
-            if let Obj::Elem(e) = &o
-                && let El::Rat(q) = &e.1
-                && name == "repr"
-            {
-                return Ok(Obj::str(&format!("MPQ({},{})", q.numer(), q.denom())));
             }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
@@ -1861,15 +1878,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     compare::py_sort_by(&mut v, lt);
                     Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
-                Some(key @ Obj::Entry(_)) => {
-                    let of = |o: Obj| (eval::call(&key, vec![o.clone()], vec![]), o);
-                    let mut v: Vec<(Obj, Obj)> = items.into_iter().map(of).collect();
+                Some(key) => {
+                    let mut v: Vec<(Obj, Obj)> = items
+                        .into_iter()
+                        .map(|o| (eval::call(&key, vec![o.clone()], vec![]), o))
+                        .collect();
                     let lt =
                         |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
-                    compare::py_sort_by(&mut v, lt);
+                    if reverse {
+                        compare::py_sort_by_reverse(&mut v, lt);
+                    } else {
+                        compare::py_sort_by(&mut v, lt);
+                    }
                     Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
-                Some(_) => not_ported("sorted() with this key"),
             }
         }
         _ => return Err(args),

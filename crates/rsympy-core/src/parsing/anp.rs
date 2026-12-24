@@ -430,7 +430,7 @@ fn anp_method(a: &Anp, name: &str, pos: &[Obj]) -> Option<Obj> {
             let per = if same {
                 Obj::Method(Rc::new((a.clone().obj(), "per".to_string())))
             } else {
-                Native::closure(Native::UNIFY, vec![k.clone(), list(&f.modulus)])
+                Native::returned(Native::UNIFY, vec![k.clone(), list(&f.modulus)])
             };
             Obj::tuple(vec![k, per, list(&f.rep), list(&g.rep), list(&f.modulus)])
         }

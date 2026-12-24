@@ -9,7 +9,7 @@ mod codegen;
 mod crypto;
 mod discrete;
 mod factors;
-pub(super) mod facts;
+pub(in crate::parsing) mod facts;
 pub(crate) use discrete::linrec_coeffs;
 mod elliptic;
 mod fp;
@@ -29,7 +29,8 @@ pub(super) use nt::{factor_product, visual_factors};
 
 use crate::stats::routes::FINITE_DENSITY;
 use rsympy_ntheory::{NtError, NtResult};
-use rsympy_num::Int;
+use rsympy_num::{Int, Rational};
+use rsympy_poly::El;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -174,7 +175,10 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(crate) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path)
+    // (what an ExceptionInfo holds)
+    let exception = |n: &str| n.ends_with("Error") || n == "Exception";
+    path.strip_prefix("builtins.").is_some_and(exception)
+        || STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
         || super::core::known(path)
         || path == super::routes_monomials::MONOMIAL
@@ -186,7 +190,7 @@ pub(crate) fn known(path: &str) -> bool {
         || super::routes_integrals::known_object(path)
         || crate::holonomic::CLASSES.contains(&path)
         || path == FINITE_DENSITY
-        || path == super::pyrun::DISPATCHER
+        || super::pyrun::DISPATCH_CLASSES.contains(&path)
 }
 
 /// A `Partition` as the `FiniteSet` that it is.
@@ -562,6 +566,9 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             .or_else(|| factors::property(i, name))
     {
         return Some(v);
+    }
+    if super::pyrun::is_dispatcher_method(o, name) {
+        return Some(Obj::Method(Rc::new((o.clone(), name.to_string()))));
     }
     not_ported(format!("the attribute {}.{name}", type_name(o)))
 }
@@ -951,11 +958,29 @@ pub(super) fn holds(o: &Obj) -> bool {
     match o {
         Obj::Tuple(v) => v.iter().any(holds),
         Obj::List(v) => v.borrow().iter().any(holds),
-        o => matches!(o, Obj::Inst(_)),
+        Obj::Dict(d) => d.borrow().iter().any(|(k, v)| holds(k) || holds(v)),
+        o => matches!(o, Obj::Inst(_)) || as_mpq(o).is_some(),
+    }
+}
+
+/// A `PythonMPQ`.
+fn as_mpq(o: &Obj) -> Option<&Rational> {
+    match o {
+        Obj::Elem(e) => match &e.1 {
+            El::Rat(q) => Some(q),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
 pub(super) fn py_str(o: &Obj, repr: bool) -> String {
+    if let Some(q) = as_mpq(o) {
+        return match repr {
+            true => format!("MPQ({},{})", q.numer(), q.denom()),
+            false => q.to_string(),
+        };
+    }
     if let Some(i) = protocol::handles(o) {
         return match protocol::text(i, if repr { "__repr__" } else { "__str__" }) {
             Obj::Str(s) => s.to_string(),
@@ -1030,7 +1055,15 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Tuple(v) if v.len() == 1 => format!("({},)", py_str(&v[0], true)),
         Obj::Tuple(v) => format!("({})", all(v).join(", ")),
         Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
+        Obj::Dict(d) => {
+            let item = |(k, v): &(Obj, Obj)| format!("{}: {}", py_str(k, true), py_str(v, true));
+            let items: Vec<String> = d.borrow().iter().map(item).collect();
+            format!("{{{}}}", items.join(", "))
+        }
         Obj::Int(i) => i.to_string(),
+        Obj::Str(t) if repr => super::pyrepr::str_repr(t),
+        Obj::Bool(true) => "True".to_string(),
+        Obj::Bool(false) => "False".to_string(),
         Obj::None => "None".to_string(),
         Obj::Inst(i) if i.path() == "sympy.simplify.epathtools.EPath" => match i.get("_path") {
             Obj::Str(path) => format!("EPath({})", crate::py::repr_str(&path)),

@@ -106,7 +106,7 @@ impl Map {
     }
 
     fn inner(domain: Module, multiplier: Element) -> Obj {
-        let mapping = Native::returned(Native::MULTIPLY, element(multiplier.clone()));
+        let mapping = Native::returned(Native::MULTIPLY, vec![element(multiplier.clone())]);
         object(Field::Map(Rc::new(Map {
             class: INNER,
             codomain: domain.clone(),
