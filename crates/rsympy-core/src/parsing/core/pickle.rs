@@ -13,17 +13,17 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Expr, SymbolExtra};
+use crate::parsing::anp::{self, ANP};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::instance::Instance;
-use crate::parsing::anp::{self, ANP};
+use crate::parsing::members;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::objects::ARRAY;
 use crate::parsing::printers;
-use crate::parsing::routes_agca::DMF;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::members;
+use crate::parsing::routes_agca::DMF;
 
 use super::required;
 
@@ -95,7 +95,10 @@ fn reduce_expr(o: &Obj, e: &Expr) -> Reduced {
     let cls = || dispatch::object(path, true);
     let owner = |name| members::owner(path, name);
     if let Some(name) = e.undef_data() {
-        return new(Obj::UndefFunction(name.clone()), dispatch::iterate(&dispatch::attribute(o, "args")));
+        return new(
+            Obj::UndefFunction(name.clone()),
+            dispatch::iterate(&dispatch::attribute(o, "args")),
+        );
     }
     if let Some(symbol) = reduce_symbol(e, cls()) {
         return symbol;
@@ -121,7 +124,11 @@ fn reduce_expr(o: &Obj, e: &Expr) -> Reduced {
             let precision = dispatch::attribute(o, "_prec");
             let how = How::New(cls(), vec![("precision".to_string(), precision)]);
             let state = None;
-            return Reduced { how, args: vec![arg], state };
+            return Reduced {
+                how,
+                args: vec![arg],
+                state,
+            };
         }
         "sympy.polys.polytools.Poly" | "sympy.polys.polytools.PurePoly" => {}
         _ if e.python().is_some() => {
@@ -167,10 +174,12 @@ fn reduce(o: &Obj, protocol: u8) -> Option<Reduced> {
             if f.nargs.is_some() || f.imp.is_some() || f.args.is_some() || !f.methods.is_empty() {
                 not_ported("pickling a Function with more than assumptions");
             }
-            let mut kw = facts(f.kwargs
-                .items(false)
-                .into_iter()
-                .map(|(k, v)| (k.name(), v == Some(true))));
+            let mut kw = facts(
+                f.kwargs
+                    .items(false)
+                    .into_iter()
+                    .map(|(k, v)| (k.name(), v == Some(true))),
+            );
             kw.extend(facts(f.attributes.iter().map(|(k, v)| (&**k, *v))));
             if kw.len() > 1 {
                 not_ported("pickling a Function with several assumptions: their order");
@@ -190,17 +199,8 @@ fn reduce(o: &Obj, protocol: u8) -> Option<Reduced> {
         }
         Obj::Domain(k) if k.is_alg() => {
             const HELD: [&str; 11] = [
-                "orig_ext",
-                "ext",
-                "mod",
-                "domain",
-                "dom",
-                "ngens",
-                "symbols",
-                "gens",
-                "unit",
-                "zero",
-                "one",
+                "orig_ext", "ext", "mod", "domain", "dom", "ngens", "symbols", "gens", "unit",
+                "zero", "one",
             ];
             let value = |n: &str| (Obj::str(n), dispatch::attribute(o, n));
             let mut held: Vec<_> = HELD.into_iter().map(value).collect();
@@ -240,7 +240,10 @@ fn reduce(o: &Obj, protocol: u8) -> Option<Reduced> {
                 "to_list" => dispatch::method(o, n, vec![], vec![]),
                 n => dispatch::attribute(o, n),
             });
-            let state = ["_rep", "dom", "lev"].map(Obj::str).into_iter().zip(args.clone());
+            let state = ["_rep", "dom", "lev"]
+                .map(Obj::str)
+                .into_iter()
+                .zip(args.clone());
             let mut made = new(dispatch::object(&type_path(o), true), args.to_vec());
             made.state = Some(Obj::tuple(vec![Obj::None, Obj::dict(state.collect())]));
             made
@@ -262,9 +265,7 @@ fn reduce(o: &Obj, protocol: u8) -> Option<Reduced> {
         Obj::Inst(i) if i.is(ARRAY) => reduce_array(i, protocol),
         Obj::Elem(e) if e.0.is_alg() => return reduce(&anp::of_element(o)?, protocol),
         Obj::Inst(i) => reduce_instance(o, i),
-        Obj::Py(p) if p.as_any().is::<Registry>() => {
-            new(dispatch::object(REGISTRY, true), vec![])
-        }
+        Obj::Py(p) if p.as_any().is::<Registry>() => new(dispatch::object(REGISTRY, true), vec![]),
         Obj::Py(p) if p.class() == DOMAIN_MATRIX => {
             let rep = dispatch::attribute(o, "rep");
             let format = dispatch::attribute(&rep, "fmt");
@@ -278,7 +279,9 @@ fn reduce(o: &Obj, protocol: u8) -> Option<Reduced> {
         }
         Obj::Py(p) if p.class() == ANP => {
             let parts = ["to_list", "mod_to_list"];
-            let mut args = parts.map(|n| dispatch::method(o, n, vec![], vec![])).to_vec();
+            let mut args = parts
+                .map(|n| dispatch::method(o, n, vec![], vec![]))
+                .to_vec();
             args.push(dispatch::attribute(o, "dom"));
             call_of(ANP, args)
         }
@@ -309,7 +312,9 @@ fn reduce_array(i: &Rc<Instance>, protocol: u8) -> Reduced {
         _ => not_ported("pickling an array of this kind"),
     };
     let number = |o: &Obj| match o {
-        Obj::Int(n) => n.as_i64().unwrap_or_else(|| not_ported("pickling a large number")),
+        Obj::Int(n) => n
+            .as_i64()
+            .unwrap_or_else(|| not_ported("pickling a large number")),
         _ => not_ported("pickling an array of what is no int"),
     };
     let items = dispatch::iterate(&items);
@@ -318,7 +323,12 @@ fn reduce_array(i: &Rc<Instance>, protocol: u8) -> Reduced {
         .flat_map(|o| number(o).to_le_bytes()[..size].to_vec())
         .collect();
     let class = dispatch::object(ARRAY, true);
-    let args = vec![class, code, Obj::Int(format.into()), Obj::Bytes(bytes.into())];
+    let args = vec![
+        class,
+        code,
+        Obj::Int(format.into()),
+        Obj::Bytes(bytes.into()),
+    ];
     call_of(ARRAY_AGAIN, args)
 }
 
@@ -339,14 +349,22 @@ fn array_again(args: &[Obj]) -> Obj {
     .into_iter()
     .map(Obj::Int)
     .collect();
-    if items.iter().any(|n| matches!(n, Obj::Int(n) if n.is_negative())) && matches!(format.as_i64(), Some(10)) {
+    if items
+        .iter()
+        .any(|n| matches!(n, Obj::Int(n) if n.is_negative()))
+        && matches!(format.as_i64(), Some(10))
+    {
         not_ported("reading an array of large numbers");
     }
     made_array(code, Obj::list(items))
 }
 
 fn made_array(code: &Obj, items: Obj) -> Obj {
-    Obj::Inst(Instance::new(ARRAY, items, vec![("typecode", code.clone())]))
+    Obj::Inst(Instance::new(
+        ARRAY,
+        items,
+        vec![("typecode", code.clone())],
+    ))
 }
 
 fn reduce_instance(o: &Obj, i: &Rc<Instance>) -> Reduced {
@@ -357,7 +375,11 @@ fn reduce_instance(o: &Obj, i: &Rc<Instance>) -> Reduced {
         (!held.is_empty()).then(|| Obj::dict(held))
     };
     if path == WARNING {
-        let names = ["message", "deprecated_since_version", "active_deprecations_target"];
+        let names = [
+            "message",
+            "deprecated_since_version",
+            "active_deprecations_target",
+        ];
         let args = names.map(|n| dispatch::attribute(o, n));
         return call_of(&format!("{WARNING}._new"), args.to_vec());
     }
@@ -385,7 +407,12 @@ fn reduce_instance(o: &Obj, i: &Rc<Instance>) -> Reduced {
         "sympy.polys.monomials.Monomial" => Some(["exponents", "gens"].as_slice()),
         _ => None,
     };
-    let plain = ["__reduce__", "__reduce_ex__", "__getstate__", "__getnewargs_ex__"];
+    let plain = [
+        "__reduce__",
+        "__reduce_ex__",
+        "__getstate__",
+        "__getnewargs_ex__",
+    ];
     if slots.is_none() && plain.iter().any(|n| own(n).is_some())
         || !matches!(i.base(), Obj::None)
         || !path.starts_with("sympy.")
@@ -421,7 +448,10 @@ impl PyObject for Registry {
     }
 
     fn attribute(&self, name: &str) -> Option<Obj> {
-        Some(members::attribute(&dispatch::object("sympy.S", false), name))
+        Some(members::attribute(
+            &dispatch::object("sympy.S", false),
+            name,
+        ))
     }
 }
 
@@ -441,7 +471,10 @@ fn make(cls: &Obj, args: Vec<Obj>, kw: Kw, stateful: bool) -> Obj {
     }
     let bare = stateful && args.is_empty() && kw.is_empty();
     let printer = printers::is_plain(path);
-    if bare && !printer || path == "sympy.core.logic.Logic" || path == "sympy.polys.monomials.MonomialOps" {
+    if bare && !printer
+        || path == "sympy.core.logic.Logic"
+        || path == "sympy.polys.monomials.MonomialOps"
+    {
         return Obj::Inst(Instance::bare(path));
     }
     dispatch::call(cls, args, kw)
@@ -453,7 +486,11 @@ fn apply(f: &Obj, args: Vec<Obj>) -> Obj {
         not_ported("unpickling the call of another object");
     };
     if e.target == REBUILD_UNDEF {
-        let mut args = Args { name: "_rebuild_undef".to_string(), pos: args, kw: vec![] };
+        let mut args = Args {
+            name: "_rebuild_undef".to_string(),
+            pos: args,
+            kw: vec![],
+        };
         let [name, kw] = args.bind(["name", "kwargs"], 2).map(required);
         let function = dispatch::object("sympy.core.function.Function", true);
         return dispatch::call(&function, vec![name], keywords(&kw));
@@ -461,8 +498,16 @@ fn apply(f: &Obj, args: Vec<Obj>) -> Obj {
     if let Some(class) = e.target.strip_suffix("._new")
         && class == WARNING
     {
-        let mut args = Args { name: "_new".to_string(), pos: args, kw: vec![] };
-        let names = ["message", "deprecated_since_version", "active_deprecations_target"];
+        let mut args = Args {
+            name: "_new".to_string(),
+            pos: args,
+            kw: vec![],
+        };
+        let names = [
+            "message",
+            "deprecated_since_version",
+            "active_deprecations_target",
+        ];
         let [message, version, target] = args.bind(names, 3).map(required);
         let kw = [(names[1], version), (names[2], target)];
         let kw = kw.map(|(k, v)| (k.to_string(), v)).to_vec();
@@ -491,7 +536,10 @@ fn keywords(kw: &Obj) -> Kw {
         Obj::Str(s) => s.to_string(),
         _ => not_ported("unpickling keywords that are no text"),
     };
-    d.borrow().iter().map(|(k, v)| (name(k), v.clone())).collect()
+    d.borrow()
+        .iter()
+        .map(|(k, v)| (name(k), v.clone()))
+        .collect()
 }
 
 /// `obj` with this state; a new object where what [`make`] gave was only its
@@ -595,7 +643,14 @@ impl Pickler {
             out.extend([0; 9]);
         }
         let (memo, kept) = (HashMap::new(), vec![]);
-        Pickler { protocol, out, memo, count: 0, frame: 2, kept }
+        Pickler {
+            protocol,
+            out,
+            memo,
+            count: 0,
+            frame: 2,
+            kept,
+        }
     }
 
     fn close_frame(&mut self) {
@@ -686,7 +741,10 @@ impl Pickler {
             self.out.push(0x93);
         } else if let Some((class, name)) = name.split_once('.') {
             self.line("builtins", "getattr");
-            not_ported(format!("pickling {class}.{name} with protocol {}", self.protocol));
+            not_ported(format!(
+                "pickling {class}.{name} with protocol {}",
+                self.protocol
+            ));
         } else {
             self.line(module, name);
         }
@@ -770,7 +828,11 @@ impl Pickler {
         let items = dispatch::iterate(o);
         let frozen = matches!(o, Obj::FrozenSet(_));
         if self.protocol < 4 {
-            self.global(if frozen { "builtins.frozenset" } else { "builtins.set" });
+            self.global(if frozen {
+                "builtins.frozenset"
+            } else {
+                "builtins.set"
+            });
             self.list(&items, None);
             self.out.push(0x85);
             self.put(None);
@@ -966,7 +1028,9 @@ fn twos_complement(n: &Int) -> Vec<u8> {
 /// The number that [`twos_complement`] writes so.
 fn signed(bytes: &[u8]) -> Int {
     let base = Int::from(256);
-    let n = bytes.iter().rev().fold(Int::from(0), |n, b| &(&n * &base) + &Int::from(i64::from(*b)));
+    let n = bytes.iter().rev().fold(Int::from(0), |n, b| {
+        &(&n * &base) + &Int::from(i64::from(*b))
+    });
     match bytes.last() {
         Some(b) if b & 0x80 != 0 => &n - &base.pow(bytes.len() as u64),
         _ => n,
@@ -1017,7 +1081,10 @@ fn broken() -> ! {
 
 impl Unpickler<'_> {
     fn take(&mut self, n: usize) -> &[u8] {
-        let part = self.at.checked_add(n).and_then(|end| self.bytes.get(self.at..end));
+        let part = self
+            .at
+            .checked_add(n)
+            .and_then(|end| self.bytes.get(self.at..end));
         self.at += n;
         part.unwrap_or_else(|| broken())
     }
@@ -1059,7 +1126,7 @@ impl Unpickler<'_> {
         items
     }
 
-    fn to_mark(&mut self) -> Vec<Obj> {
+    fn after_mark(&mut self) -> Vec<Obj> {
         let mark = self.stack.iter().rposition(|v| matches!(v, Value::Mark));
         let mark = mark.unwrap_or_else(|| broken());
         let items = self.popped(self.stack.len() - mark - 1);
@@ -1146,14 +1213,12 @@ impl Unpickler<'_> {
                 let [f] = &*args else { broken() };
                 return self.stack.push(Value::Partial(f.clone(), vec![], vec![]));
             }
-            Some(Value::Obj(Obj::Entry(e))) if e.target == "builtins.getattr" => {
-                match &*args {
-                    [Obj::Entry(c), Obj::Str(n)] if matches!(&**n, "__new__" | "_new") => {
-                        dispatch::object(&format!("{}.{n}", c.target), false)
-                    }
-                    _ => not_ported("unpickling a call of getattr"),
+            Some(Value::Obj(Obj::Entry(e))) if e.target == "builtins.getattr" => match &*args {
+                [Obj::Entry(c), Obj::Str(n)] if matches!(&**n, "__new__" | "_new") => {
+                    dispatch::object(&format!("{}.{n}", c.target), false)
                 }
-            }
+                _ => not_ported("unpickling a call of getattr"),
+            },
             Some(Value::Obj(f)) => apply(&f, args),
             _ => broken(),
         };
@@ -1211,7 +1276,7 @@ impl Unpickler<'_> {
                     self.stack.pop();
                 }
                 b'1' => {
-                    self.to_mark();
+                    self.after_mark();
                 }
                 b'2' => {
                     let v = self.stack.last().cloned().unwrap_or_else(|| broken());
@@ -1256,7 +1321,7 @@ impl Unpickler<'_> {
                     self.push(Obj::tuple(items));
                 }
                 b't' => {
-                    let items = self.to_mark();
+                    let items = self.after_mark();
                     self.push(Obj::tuple(items));
                 }
                 b']' => self.push(Obj::list(vec![])),
@@ -1266,12 +1331,12 @@ impl Unpickler<'_> {
                     self.add(items);
                 }
                 b'e' | b'u' => {
-                    let items = self.to_mark();
+                    let items = self.after_mark();
                     self.add(items);
                 }
                 0x8f => self.push(Obj::Set(Rc::new(vec![]))),
                 0x90 => {
-                    let items = self.to_mark();
+                    let items = self.after_mark();
                     let old = self.pop();
                     let mut all = dispatch::iterate(&old);
                     all.extend(items);
@@ -1281,7 +1346,7 @@ impl Unpickler<'_> {
                     self.push(set);
                 }
                 0x91 => {
-                    let items = self.to_mark();
+                    let items = self.after_mark();
                     let frozen = dispatch::object("builtins.frozenset", true);
                     self.push(apply(&frozen, vec![Obj::list(items)]));
                 }
@@ -1291,7 +1356,9 @@ impl Unpickler<'_> {
                 }
                 0x93 => {
                     let names = self.popped(2);
-                    let [Obj::Str(module), Obj::Str(name)] = &*names else { broken() };
+                    let [Obj::Str(module), Obj::Str(name)] = &*names else {
+                        broken()
+                    };
                     self.global(module, name);
                 }
                 0x94 => self.remember(self.memo.len()),
@@ -1336,7 +1403,13 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported(format!("pickle.loads of a {}", type_name(&data)));
             };
             let (stack, memo) = (vec![], HashMap::new());
-            Unpickler { bytes, at: 0, stack, memo }.run()
+            Unpickler {
+                bytes,
+                at: 0,
+                stack,
+                memo,
+            }
+            .run()
         }
         "inspect.ismodule" => {
             let [o] = args.bind(["object"], 1).map(required);

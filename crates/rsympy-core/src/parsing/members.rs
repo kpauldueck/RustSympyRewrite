@@ -81,12 +81,9 @@ pub(super) fn is_known(path: &str) -> bool {
 pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     let class = row(path)?;
     let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
-    (mro.filter(|r| {
-        r.3.split(' ')
-            .any(|n| n.trim_end_matches(MARKS) == name)
-    }))
-    .map(|r| r.0)
-    .next()
+    (mro.filter(|r| r.3.split(' ').any(|n| n.trim_end_matches(MARKS) == name)))
+        .map(|r| r.0)
+        .next()
 }
 
 /// Whether `name` is a function in the class of this path, or in the first of
@@ -211,9 +208,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         None if set => true,
         None if lookup(class, "__getattr__").is_some() => readable(o, name),
         // (a name of this kind is a class's, not an object's)
-        None if lookup(class, "__dict__").is_some() && !name.starts_with("__") => {
-            readable(o, name)
-        }
+        None if lookup(class, "__dict__").is_some() && !name.starts_with("__") => readable(o, name),
         None => false,
     })
 }
@@ -274,10 +269,10 @@ fn class_of(o: &Obj) -> Option<Row> {
 fn is_value(o: &Obj, name: &str) -> bool {
     let class = class_of(o);
     let row = class.or_else(|| row(&path_of(o)?));
-    match row.and_then(|row| lookup(row, name)) {
-        Some(Found::Data | Found::Code | Found::Slot) => true,
-        _ => false,
-    }
+    matches!(
+        row.and_then(|row| lookup(row, name)),
+        Some(Found::Data | Found::Code | Found::Slot)
+    )
 }
 
 /// `Expr.expr_free_symbols` and those of the classes below it.
@@ -350,7 +345,8 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
             (e.symbol_data()?.wild.is_none()).then(|| Obj::tuple(vec![]))
         }
         ("sympy.core.add.Add" | "sympy.core.mul.Mul", "_mpc_") => {
-            let split = |o: &Obj, by: &str| dispatch::iterate(&dispatch::method(o, by, vec![], vec![]));
+            let split =
+                |o: &Obj, by: &str| dispatch::iterate(&dispatch::method(o, by, vec![], vec![]));
             let (re, rest) = if own.ends_with("Add") {
                 let parts = split(o, "as_coeff_Add");
                 (parts[0].clone(), parts[1].clone())
@@ -393,7 +389,9 @@ fn own(o: &Obj, name: &str) -> Option<Obj> {
         }),
         "_kwargs" if let Obj::UndefFunction(f) = o => {
             let facts = f.kwargs.items(false).into_iter();
-            let mut kw: Vec<_> = facts.map(|(k, v)| (k.name().to_string(), v == Some(true))).collect();
+            let mut kw: Vec<_> = facts
+                .map(|(k, v)| (k.name().to_string(), v == Some(true)))
+                .collect();
             if f.nargs.is_some() || f.imp.is_some() || f.args.is_some() || !f.methods.is_empty() {
                 return None;
             }
@@ -402,15 +400,11 @@ fn own(o: &Obj, name: &str) -> Option<Obj> {
             Some(Obj::dict(kw.into_iter().map(item).collect()))
         }
         "__dict__" if class.is_none() => {
-            if lookup(row(&path_of(o)?)?, name).is_none() {
-                return None;
-            }
+            lookup(row(&path_of(o)?)?, name)?;
             instance_dict(o)
         }
         // (nothing here makes a weak reference to an object)
-        "__weakref__" if class.is_none() => {
-            lookup(row(&path_of(o)?)?, name).map(|_| Obj::None)
-        }
+        "__weakref__" if class.is_none() => lookup(row(&path_of(o)?)?, name).map(|_| Obj::None),
         _ => None,
     }
 }
@@ -485,11 +479,13 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     };
     let fail = || -> ! {
         match e.clone() {
-        Some(e) => reraise(e),
-        None => not_ported(format!("the attribute {name} of a {}", type_name(o))),
+            Some(e) => reraise(e),
+            None => not_ported(format!("the attribute {name} of a {}", type_name(o))),
         }
     };
-    if e.as_ref().is_some_and(|e| e.kind != ErrorKind::NotPortedYet) {
+    if e.as_ref()
+        .is_some_and(|e| e.kind != ErrorKind::NotPortedYet)
+    {
         fail()
     }
     let class = class_of(o);
@@ -498,7 +494,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     };
     // (a property of the metaclass goes first)
     if class.is_some()
-        && matches!(lookup(&MEMBERS[row.1], name), Some(Found::Code | Found::Slot))
+        && matches!(
+            lookup(&MEMBERS[row.1], name),
+            Some(Found::Code | Found::Slot)
+        )
     {
         return match name {
             "__base__" => match row.2 {
@@ -508,10 +507,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
                 }
                 _ => fail(),
             },
-            "__abstractmethods__" if !own_names(row).any(|n| n == name) => raise(
-                ErrorKind::AttributeError,
-                "__abstractmethods__".to_string(),
-            ),
+            "__abstractmethods__" if !own_names(row).any(|n| n == name) => {
+                raise(ErrorKind::AttributeError, "__abstractmethods__".to_string())
+            }
             _ => held(o.clone(), name),
         };
     }
@@ -519,7 +517,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         (Some(Found::Plain | Found::Method), Some(_)) if class.is_none() => {
             Obj::Method(Rc::new((o.clone(), name.to_string())))
         }
-        (Some(Found::Plain | Found::Method), Some(c)) => dispatch::object(&format!("{c}.{name}"), false),
+        (Some(Found::Plain | Found::Method), Some(c)) => {
+            dispatch::object(&format!("{c}.{name}"), false)
+        }
         (Some(Found::Data), Some(c)) => held(dispatch::object(c, true), name),
         (Some(_), Some(c)) if class.is_some() => held(dispatch::object(c, true), name),
         _ => fail(),
@@ -545,7 +545,9 @@ pub(super) fn dir(o: &Obj) -> Option<Vec<String>> {
             names.extend(f.attributes.iter().map(|(n, _)| n.to_string()));
             names.extend(f.methods.iter().map(|(n, _)| n.to_string()));
         }
-        _ if class.is_none() && let Some(Obj::Dict(d)) = instance_dict(o) => {
+        _ if class.is_none()
+            && let Some(Obj::Dict(d)) = instance_dict(o) =>
+        {
             for (k, _) in &*d.borrow() {
                 if let Obj::Str(k) = k {
                     names.insert(k.to_string());

@@ -46,13 +46,19 @@ fn is_plain_error(path: &str) -> bool {
     let pythons = |name| members::owner(path, name).is_none_or(|c| c.starts_with("builtins."));
     members::inherits(path, "builtins.BaseException")
         && !MORE.iter().any(|m| members::inherits(path, m))
-        && ["__init__", "__new__", "__str__", "__repr__"].into_iter().all(pythons)
+        && ["__init__", "__new__", "__str__", "__repr__"]
+            .into_iter()
+            .all(pythons)
 }
 
 /// `SymPyDeprecationWarning(message, *, deprecated_since_version,
 /// active_deprecations_target)`.
 fn deprecation(mut args: Args) -> Obj {
-    let names = ["message", "deprecated_since_version", "active_deprecations_target"];
+    let names = [
+        "message",
+        "deprecated_since_version",
+        "active_deprecations_target",
+    ];
     if args.pos.len() > 1 {
         let n = args.pos.len() + 1;
         type_error(format!(
@@ -84,7 +90,11 @@ fn deprecation(mut args: Args) -> Obj {
     let held = [message.clone(), version.clone(), target.clone()];
     let mut attributes: Vec<_> = names.into_iter().zip(held.clone()).collect();
     attributes.push(("full_message", Obj::str(&full)));
-    Obj::Inst(Instance::new(WARNING, Obj::tuple(held.to_vec()), attributes))
+    Obj::Inst(Instance::new(
+        WARNING,
+        Obj::tuple(held.to_vec()),
+        attributes,
+    ))
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -112,9 +122,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             ])
         }
         LINEAR_ENTITY if args.pos.len() == 2 && args.kw.is_empty() => {
-            let plane = |o: &Obj| {
-                matches!(o, Obj::Expr(e) if e.info().path == "sympy.geometry.point.Point2D")
-            };
+            let plane = |o: &Obj| matches!(o, Obj::Expr(e) if e.info().path == "sympy.geometry.point.Point2D");
             if !args.pos.iter().all(plane) {
                 not_ported("a LinearEntity of what are no points of the plane");
             }
@@ -164,7 +172,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         // (classes without an `__eq__`)
         (Obj::Inst(x), Obj::Inst(y))
             if x.is(SIEVE) && y.is(SIEVE)
-                || [x, y].iter().all(|i| members::inherits(i.path(), "builtins.BaseException")) =>
+                || [x, y]
+                    .iter()
+                    .all(|i| members::inherits(i.path(), "builtins.BaseException")) =>
         {
             Some(Rc::ptr_eq(x, y))
         }

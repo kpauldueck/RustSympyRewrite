@@ -16,9 +16,9 @@ use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::instance::Instance;
+use crate::parsing::members;
 use crate::parsing::pyobj::{Obj, PyIter, Resume};
 use crate::parsing::routes_sets;
-use crate::parsing::members;
 use crate::printing::repr::{ReprSettings, srepr_obj};
 use crate::relational::CmpOp;
 
@@ -201,7 +201,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         },
         ("callable", [o]) if plain && !matches!(o, Obj::Inst(_)) => Obj::Bool(o.callable()),
         ("getattr", [o, Obj::Str(n)]) if plain => members::attribute(o, n),
-        ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| members::attribute(o, n)) {
+        ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| members::attribute(o, n))
+        {
             Ok(v) => v,
             Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
             Err(e) => reraise(e),

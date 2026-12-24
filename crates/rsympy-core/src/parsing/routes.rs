@@ -2035,15 +2035,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             [Obj::Kind(_), Obj::Str(name)] if &**name == "__call__" => Obj::Bool(false),
             [Obj::Inst(i), Obj::Str(name)]
-                if &**name == "__call__" && (super::core::mpnum::is_number(i) || i.is(super::objects::ARRAY)) =>
+                if &**name == "__call__"
+                    && (super::core::mpnum::is_number(i) || i.is(super::objects::ARRAY)) =>
             {
                 Obj::Bool(false)
             }
-            [o @ (Obj::Entry(_) | Obj::Method(_) | Obj::Run(_)), Obj::Str(name)]
-                if &**name == "__call__" =>
-            {
-                Obj::Bool(o.callable())
-            }
+            [
+                o @ (Obj::Entry(_) | Obj::Method(_) | Obj::Run(_)),
+                Obj::Str(name),
+            ] if &**name == "__call__" => Obj::Bool(o.callable()),
             [o, Obj::Str(name)] if &**name == "__call__" && super::members::is_held(o) => {
                 Obj::Bool(false)
             }
@@ -2052,7 +2052,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         "dir" if args.pos.len() == 1 => {
             let o = one(&args);
             let names = super::members::dir(&o);
-            let names = names.unwrap_or_else(|| not_ported(format!("dir() of a {}", type_name(&o))));
+            let names =
+                names.unwrap_or_else(|| not_ported(format!("dir() of a {}", type_name(&o))));
             Obj::list(names.iter().map(|n| Obj::str(n)).collect())
         }
         "sum" => {
