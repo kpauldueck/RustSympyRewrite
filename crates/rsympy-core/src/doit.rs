@@ -27,7 +27,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
     if let Some(v) = crate::parsing::areas::overridden(e, "doit", vec![], hints) {
         // (what holds it sympifies the number)
         let v = match v {
-            v @ (crate::parsing::Obj::Int(_) | crate::parsing::Obj::Float(_)) => crate::parsing::Obj::Expr(crate::parsing::eval::sympify_expr(&v)),
+            v @ (crate::parsing::Obj::Int(_) | crate::parsing::Obj::Float(_)) => {
+                crate::parsing::Obj::Expr(crate::parsing::eval::sympify_expr(&v))
+            }
             v => v,
         };
         return crate::parsing::areas::optional(v, "doit").expect("doit gives an object");

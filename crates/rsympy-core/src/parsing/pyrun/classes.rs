@@ -701,9 +701,7 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
                     Obj::None
                 }
                 (b, name) if matrices::is_part(b) => matrices::call(name, me, args),
-                (b, name)
-                    if let (Some(base), Obj::Inst(i)) = (protocol::base_class(b), me) =>
-                {
+                (b, name) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(b), me) => {
                     protocol::call_inherited(&base, i, name, args)
                 }
                 (_, name) if derived::class_method(me, name, &args).is_some() => {
@@ -894,9 +892,7 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
         Found::Outside(b) if matrices::is_part(&b) => {
             matrices::call(name, o, super::arguments(name, args))
         }
-        Found::Outside(b)
-            if let (Some(base), Obj::Inst(i)) = (protocol::base_class(&b), o) =>
-        {
+        Found::Outside(b) if let (Some(base), Obj::Inst(i)) = (protocol::base_class(&b), o) => {
             let mut a = super::arguments(name, args);
             a.name = name.to_string();
             let v = protocol::call_inherited(&base, i, name, a);

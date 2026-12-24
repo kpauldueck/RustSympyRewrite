@@ -344,14 +344,23 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
                 Some(o) => type_error(format!("Expected a generator, got {o:?}.")),
             };
             let map = match given(map) {
-                Some(Obj::Dict(d)) => d.borrow().iter().map(|(k, v)| (k.clone(), sympify(v))).collect(),
+                Some(Obj::Dict(d)) => d
+                    .borrow()
+                    .iter()
+                    .map(|(k, v)| (k.clone(), sympify(v)))
+                    .collect(),
                 None => vec![],
                 Some(o) => type_error(format!("Expected dict for existing map, got {o:?}.")),
             };
             let seq = sequence(&unpack(seq?));
             let mut state = Symbolic::new(start, gener, map);
             let v = state.convert(&seq);
-            Obj::tuple(vec![Obj::tuple(v), Obj::dict(state.map), state.index, state.numbers])
+            Obj::tuple(vec![
+                Obj::tuple(v),
+                Obj::dict(state.map),
+                state.index,
+                state.numbers,
+            ])
         }
         "convert_to_real_indices" => {
             let [seq, map] = a.bind(["seq", "qubit_map"], 2);

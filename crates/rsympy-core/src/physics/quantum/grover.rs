@@ -52,7 +52,11 @@ pub(super) static MODULE: Module = Module {
         ("OracleGate", "_eval_hilbert_space") => {
             let v = items(a.pos.first()?);
             let space = super::construct(C::ComplexSpace, &[int(2)]);
-            Some(crate::parsing::eval::binop(Kind::Pow, &Obj::Expr(space), &v[0]))
+            Some(crate::parsing::eval::binop(
+                Kind::Pow,
+                &Obj::Expr(space),
+                &v[0],
+            ))
         }
         _ => None,
     },
@@ -65,7 +69,11 @@ fn oracle_function(f: &Obj) -> Expr {
     if !f.callable() {
         type_error("Callable expected");
     }
-    Expr::make(C::OracleGateFunction, Data::Function(nodes::keep(f)), vec![])
+    Expr::make(
+        C::OracleGateFunction,
+        Data::Function(nodes::keep(f)),
+        vec![],
+    )
 }
 
 /// `e.function`.
@@ -144,7 +152,10 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         }
         ("OracleGate", "_apply_operator_Qubit") => {
             let qubits = expr(a.pos[0].clone());
-            let (n, given) = (expr(attribute(e, "nqubits")), expr(attribute(&qubits, "nqubits")));
+            let (n, given) = (
+                expr(attribute(e, "nqubits")),
+                expr(attribute(&qubits, "nqubits")),
+            );
             if n != given {
                 quantum_error(format!("OracleGate operates on {n} qubits, got: {given}"));
             }

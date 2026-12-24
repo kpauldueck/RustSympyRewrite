@@ -179,9 +179,8 @@ fn class_method(class: &str, name: &str, _: C, a: &Args) -> Option<Obj> {
         // hasattr(expr, 'trace') and callable(expr.trace)
         o @ Obj::Inst(_) => {
             use crate::parsing::eval;
-            let f = crate::error::catch_kind(ErrorKind::AttributeError, || {
-                eval::getattr(o, "trace")
-            });
+            let f =
+                crate::error::catch_kind(ErrorKind::AttributeError, || eval::getattr(o, "trace"));
             let f = f.filter(Obj::callable)?;
             Some(eval::call(&f, vec![], vec![]))
         }

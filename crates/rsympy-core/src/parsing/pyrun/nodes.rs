@@ -91,7 +91,11 @@ pub(crate) fn own(e: &Expr, name: &str) -> Option<Obj> {
 pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let c = class(e)?;
     let v = classes::own_attribute(&c, name)?;
-    Some(classes::bound(v, &Obj::Expr(e.clone()), &classes::object(&c)))
+    Some(classes::bound(
+        v,
+        &Obj::Expr(e.clone()),
+        &classes::object(&c),
+    ))
 }
 
 const FUNCTION: &str = "sympy.physics.biomechanics.curve.CharacteristicCurveFunction";
@@ -130,7 +134,8 @@ pub(crate) fn node(c: &Rc<PyClass>, args: Vec<Expr>) -> Expr {
     for b in classes::mro(c) {
         let Obj::Run(p) = b else { continue };
         for (name, _) in p.class().expect("a base is a class").attributes() {
-            if !asked(&name) && (name.starts_with('_') || crate::parsing::calls::class_has(cls, &name))
+            if !asked(&name)
+                && (name.starts_with('_') || crate::parsing::calls::class_has(cls, &name))
             {
                 not_ported(format!("a class derived from SymPy's with its own {name}"));
             }

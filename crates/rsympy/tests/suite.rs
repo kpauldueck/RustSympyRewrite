@@ -535,7 +535,10 @@ fn encode(o: &Obj) -> Json {
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         // (inside another value: what it gives first)
         Obj::Iter(it) => {
-            let first: Vec<Json> = (0..50).map_while(|_| it.next()).map(|x| encode(&x)).collect();
+            let first: Vec<Json> = (0..50)
+                .map_while(|_| it.next())
+                .map(|x| encode(&x))
+                .collect();
             json!({"iter": first, "done": first.len() < 50})
         }
         o => match testing::encode_obj(o) {
@@ -699,7 +702,8 @@ fn same(got: &Json, want: &Json) -> bool {
     // (a view of a dict is a list of its items here, a generator its items)
     if let Some(y) = want.get("obj")
         && y[0].as_str().is_some_and(|c| {
-            c.starts_with("builtins.dict_") || c == "builtins.generator" && got.get("iter").is_some()
+            c.starts_with("builtins.dict_")
+                || c == "builtins.generator" && got.get("iter").is_some()
         })
     {
         let view = || encode(&testing::parse_object(y[1].as_str().expect("a text")));
@@ -744,7 +748,9 @@ fn same(got: &Json, want: &Json) -> bool {
                     catch(|| {
                         instance::forget();
                         let e = testing::parse_object(text);
-                        testing::with_sorted_terms(|| testing::encode_object(&e))
+                        testing::number_objects(&testing::with_sorted_terms(|| {
+                            testing::encode_object(&e)
+                        }))
                     })
                 };
                 same_text(x, y) || matches!((read(x), read(y)), (Ok(x), Ok(y)) if x == y)

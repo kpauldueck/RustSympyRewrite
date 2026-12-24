@@ -1,8 +1,8 @@
 //! `sympy.physics.quantum.operator`: operators.
 
 use super::{
-    Module, Printer, args_cnc, call, construct, dispatch_method, expr, is, is_bra,
-    is_ket, not_implemented, option, print, qexpr,
+    Module, Printer, args_cnc, call, construct, dispatch_method, expr, is, is_bra, is_ket,
+    not_implemented, option, print, qexpr,
 };
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
