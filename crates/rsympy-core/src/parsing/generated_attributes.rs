@@ -4053,6 +4053,22 @@ pub(crate) static CLASS_FLAGS: &[(u64, u64)] = &[
     (0x63073df70ccd1d, 0x20000000008000), // MultiFactorial
     (0x63073df70ccd1d, 0x20000000008000), // Carmichael
     (0x43073df70ccd1d, 0x8010), // BooleanFunction
+    (0x43073df70ccd1d, 0x18), // BooleanAtom
+    (0x63073df70ccd1d, 0x20000000008000), // CombinatorialFunction
+    (0x63073df70ccd1d, 0x20000000008000), // ExpBase
+    (0x63073df70ccd1d, 0x20000000008000), // HyperbolicFunction
+    (0x63073df70ccd1d, 0x20000000008000), // InverseHyperbolicFunction
+    (0x63073df70ccd1d, 0x20000000008000), // TrigonometricFunction
+    (0x63073df70ccd1d, 0x20000000008000), // InverseTrigonometricFunction
+    (0x63073df70ccd1d, 0x20000000008000), // AiryBase
+    (0x63073df70ccd1d, 0x20000000008000), // BesselBase
+    (0x63073df70ccd1d, 0x20000000008000), // SphericalBesselBase
+    (0x63073df70ccd1d, 0x20000000008000), // SphericalHankelBase
+    (0x63073df70ccd1d, 0x20000000008000), // FresnelIntegral
+    (0x63073df70ccd1d, 0x20000000008000), // HyperRep
+    (0x63073df70ccd1d, 0x20000000008000), // TupleParametersBase
+    (0x63073df70ccd1d, 0x20000000008000), // MathieuBase
+    (0x63073df70ccd1d, 0x20000000008000), // OrthogonalPolynomial
     (0x43073df70ccd1d, 0x0), // Manifold
     (0x43073df70ccd1d, 0x0), // Patch
     (0x43073df70ccd1d, 0x0), // CoordSystem
@@ -4464,6 +4480,7 @@ pub(crate) static CLASS_FLAGS: &[(u64, u64)] = &[
     (0x43073df70ccd1d, 0x0), // TensorIndex
     (0x43073df70ccd1d, 0x0), // WildTensorIndex
     (0x43073df70ccd1d, 0x0), // TensorSymmetry
+    (0x43073df70ccd1d, 0x0), // TensorType
     (0x43073df70ccd1d, 0x0), // TensorHead
     (0x43073df70ccd1d, 0x0), // WildTensorHead
     (0x63073df70ccd1d, 0x20000000000000), // Tensor
