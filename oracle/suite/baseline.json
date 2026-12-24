@@ -60,12 +60,12 @@
     759
   ],
   "categories/tests/test_baseclasses.py": [
-    0,
-    6
+    2,
+    148
   ],
   "categories/tests/test_drawing.py": [
-    0,
-    2
+    4,
+    457
   ],
   "codegen/tests/test_abstract_nodes.py": [
     0,
@@ -224,8 +224,8 @@
     3797
   ],
   "core/tests/test_args.py": [
-    310,
-    4092
+    312,
+    4126
   ],
   "core/tests/test_arit.py": [
     91,
@@ -664,8 +664,8 @@
     10
   ],
   "liealgebras/tests/test_weyl_group.py": [
-    0,
-    33
+    1,
+    35
   ],
   "logic/tests/test_boolalg.py": [
     73,
@@ -701,7 +701,7 @@
   ],
   "matrices/expressions/tests/test_derivatives.py": [
     0,
-    792
+    793
   ],
   "matrices/expressions/tests/test_determinant.py": [
     3,
@@ -748,8 +748,8 @@
     61
   ],
   "matrices/expressions/tests/test_matexpr.py": [
-    31,
-    814
+    32,
+    815
   ],
   "matrices/expressions/tests/test_matmul.py": [
     24,
@@ -1613,7 +1613,7 @@
   ],
   "printing/pretty/tests/test_pretty.py": [
     106,
-    2434
+    2463
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1669,7 +1669,7 @@
   ],
   "printing/tests/test_latex.py": [
     120,
-    3037
+    3063
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1724,8 +1724,8 @@
     150
   ],
   "printing/tests/test_str.py": [
-    78,
-    1142
+    79,
+    1151
   ],
   "printing/tests/test_tableform.py": [
     0,
@@ -1993,7 +1993,7 @@
   ],
   "stats/tests/test_finite_rv.py": [
     0,
-    1344
+    1346
   ],
   "stats/tests/test_joint_rv.py": [
     0,
@@ -2040,8 +2040,8 @@
     2
   ],
   "strategies/tests/test_rl.py": [
-    2,
-    44
+    3,
+    45
   ],
   "strategies/tests/test_tools.py": [
     0,
@@ -2050,6 +2050,10 @@
   "strategies/tests/test_traverse.py": [
     0,
     31
+  ],
+  "strategies/tests/test_tree.py": [
+    0,
+    2
   ],
   "tensor/array/expressions/tests/test_array_expressions.py": [
     24,
@@ -2081,7 +2085,7 @@
   ],
   "tensor/array/expressions/tests/test_deprecated_conv_modules.py": [
     0,
-    16
+    17
   ],
   "tensor/array/tests/test_array_comprehension.py": [
     1,
@@ -2093,7 +2097,7 @@
   ],
   "tensor/array/tests/test_arrayop.py": [
     4,
-    339
+    340
   ],
   "tensor/array/tests/test_immutable_ndim_array.py": [
     15,
@@ -2149,7 +2153,7 @@
   ],
   "unify/tests/test_unify.py": [
     1,
-    47
+    48
   ],
   "utilities/tests/test_autowrap.py": [
     0,
@@ -2209,7 +2213,7 @@
   ],
   "vector/tests/test_field_functions.py": [
     0,
-    320
+    322
   ],
   "vector/tests/test_functions.py": [
     0,
