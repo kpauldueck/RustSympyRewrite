@@ -352,7 +352,16 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
             if e.kind == NsKind::Type
                 || e.kind == NsKind::Callable && e.target.starts_with("sympy.") =>
         {
-            return format!("<'{}'>", e.target);
+            // (__module__ and __name__, without the class that it is in)
+            let mut parts: Vec<&str> = e.target.split('.').collect();
+            let name = parts.pop().expect("a name");
+            while parts
+                .last()
+                .is_some_and(|p| p.starts_with(char::is_uppercase))
+            {
+                parts.pop();
+            }
+            return format!("<'{}.{name}'>", parts.join("."));
         }
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();

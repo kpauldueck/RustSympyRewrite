@@ -96,6 +96,17 @@ pub(crate) fn module(name: &str) -> Obj {
     Obj::Inst(Instance::with_base(MODULE, Obj::str(name)))
 }
 
+/// The path of a module.
+pub(crate) fn module_name(o: &Obj) -> Option<Rc<str>> {
+    match o {
+        Obj::Inst(i) if i.is(MODULE) => match i.base() {
+            Obj::Str(path) => Some(path),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// `module.name`
 fn module_attribute(module: &str, name: &str) -> Obj {
     match (module, name) {
@@ -106,7 +117,7 @@ fn module_attribute(module: &str, name: &str) -> Obj {
             &format!("sympy.plotting.intervalmath.lib_interval.{name}"),
             false,
         ),
-        _ => not_ported(format!("{module}.{name}")),
+        _ => super::modules::attribute(module, name),
     }
 }
 
@@ -596,6 +607,13 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Entry(e) = o
+        && e.kind == NsKind::Type
+        && !name.starts_with("__")
+        && super::members::is_function(e.target, name)
+    {
+        return Some(Obj::Method(Rc::new((o.clone(), name.to_string()))));
+    }
+    if let Obj::Entry(e) = o
         && is_galois(o)
         && let Some(class) = e.target.split('.').nth(3)
         && crate::combinatorics::named::galois(class, name).is_some()
@@ -764,6 +782,18 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     }
     if op == Kind::Mult && (groups::is_group(a) || groups::is_group(b)) {
         return Some(groups::mul(a, b));
+    }
+    // (a set does not take `object()`, and neither does it a set)
+    let nothing = |o: &Obj| matches!(o, Obj::Inst(i) if i.is("builtins.object"));
+    let set = |o: &Obj| {
+        matches!(o, Obj::Set(_) | Obj::FrozenSet(_)) || o.as_expr().is_some_and(crate::sets::is_set)
+    };
+    if nothing(a) && set(b) || nothing(b) && set(a) {
+        type_error(format!(
+            "unsupported operand type(s): '{}' and '{}'",
+            type_name(a),
+            type_name(b)
+        ));
     }
     let dicts = |o: &Obj| matches!(o, Obj::Dict(_)) || matches!(o, Obj::Inst(i) if i.is(CYCLE));
     if dicts(a) && dicts(b) && op != Kind::BitOr {
@@ -1023,7 +1053,16 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
             &Int::from(10_000),
         ));
     }
-    not_ported(format!("iterating over a {}", type_name(o)))
+    match o {
+        // (derived from `tuple`)
+        Obj::Inst(i)
+            if matches!(i.base(), Obj::Tuple(_))
+                && super::members::derives(i.path(), "builtins.tuple") == Some(true) =>
+        {
+            super::dispatch::iterate(&i.base())
+        }
+        _ => not_ported(format!("iterating over a {}", type_name(o))),
+    }
 }
 
 pub(super) fn len(o: &Obj) -> Obj {
@@ -1274,6 +1313,13 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
             format!("{}({})", i.class_name(), args.join(", "))
         }
         Obj::Expr(e) => e.to_string(),
+        Obj::Inst(i) if lie::is_type(i) => format!("{}()", i.class_name()),
+        Obj::Inst(i)
+            if i.path().starts_with("sympy.physics.quantum.kind.")
+                && let Some(k) = crate::kind::Kind::from_obj(o) =>
+        {
+            k.to_string()
+        }
         Obj::Inst(i) if i.path() == "sympy.tensor.tensor._IndexStructure" => {
             let [free, dum] = ["free", "dum"].map(|name| py_str(&i.get(name), false));
             // (the types by their name, as in `repr`)

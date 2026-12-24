@@ -37,6 +37,11 @@ pub(super) fn is_basic(path: &str) -> bool {
     OURS.contains(&path) && path != GENERATOR
 }
 
+/// Whether it is a Cartan type.
+pub(super) fn is_type(i: &Instance) -> bool {
+    i.is(STANDARD) || i.path().starts_with(TYPE)
+}
+
 /// A `Standard_Cartan`: its series and `n`.
 #[derive(Clone, Copy)]
 struct Cartan {

@@ -74,6 +74,30 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (set, e) = gruntz::mrv(&basic(e, "mrv"), &basic(x, "mrv"));
             Obj::tuple(vec![Obj::SubsSet(Rc::new(set)), expr(e)])
         }
+        "sympy.series.fourier.finite_check" => {
+            let [f, x, l] = args.bind(["f", "x", "L"], 3);
+            let (f, x, l) = (sympified(f), sympified(x), sympified(l));
+            let found = crate::series::fourier::finite_check(&f, &x, &l);
+            Obj::tuple(vec![Obj::Bool(found.is_some()), expr(found.unwrap_or(f))])
+        }
+        "sympy.series.gruntz.SubsSet" => {
+            let [] = args.bind([], 0);
+            Obj::SubsSet(Rc::default())
+        }
+        "sympy.series.gruntz.moveup" => {
+            let [l, x] = args.bind(["l", "x"], 2);
+            let l = super::dispatch::iterate(&l.expect("required"));
+            let x = basic(x, "moveup");
+            let up = |e: &Obj| expr(gruntz::moveup(&basic(Some(e.clone()), "moveup"), &x));
+            Obj::list(l.iter().map(up).collect())
+        }
+        "sympy.series.gruntz.moveup2" => {
+            let [s, x] = args.bind(["s", "x"], 2);
+            let Some(Obj::SubsSet(s)) = s else {
+                not_ported("moveup2 of what is no SubsSet")
+            };
+            Obj::SubsSet(Rc::new(gruntz::moveup2(&s, &basic(x, "moveup2"))))
+        }
         "sympy.series.gruntz.rewrite" => {
             let [e, omega, x, wsym] = args.bind(["e", "Omega", "x", "wsym"], 4);
             let Some(Obj::SubsSet(omega)) = omega else {
@@ -133,7 +157,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.series.acceleration.richardson" => {
             let [a, k, n, terms] = args.bind(["A", "k", "n", "N"], 4);
             let count = |o: Option<Obj>| small(&o.expect("required"), "richardson with a count");
-            let (a, k) = (basic(a, "richardson"), basic(k, "richardson"));
+            let (a, k) = (sympified(a), sympified(k));
             expr(acceleration::richardson(&a, &k, count(n), count(terms)))
         }
         "sympy.series.acceleration.shanks" => {
@@ -142,7 +166,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Ok(i) => i,
                 Err(_) => not_ported("shanks with a negative count"),
             };
-            let (a, k) = (basic(a, "shanks"), basic(k, "shanks"));
+            let (a, k) = (sympified(a), sympified(k));
             let m = m.map_or(1, |m| count(&m));
             expr(acceleration::shanks(
                 &a,

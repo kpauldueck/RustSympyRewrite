@@ -1602,7 +1602,14 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             raise(ErrorKind::ZeroDivisionError, "integer modulo by zero");
         }
     };
-    let lazy = |v: Box<dyn Iterator<Item = Int>>| int_iter(v);
+    let lazy = |mut v: Box<dyn Iterator<Item = Int>>| {
+        let first: Vec<Int> = v.by_ref().take(4000).collect();
+        if first.len() < 4000 {
+            return int_list(first);
+        }
+        let all = first.into_iter().chain(v).map(Obj::Int);
+        Obj::Iter(Rc::new(crate::parsing::pyobj::PyIter::new(all)))
+    };
     Ok(match name {
         "n_order" => {
             let [a, n] = args.bind(["a", "n"], 2).map(need);

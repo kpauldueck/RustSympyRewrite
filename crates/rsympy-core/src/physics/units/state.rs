@@ -284,6 +284,11 @@ pub(super) fn prefixes() -> Vec<Expr> {
     with(|s| s.prefixes.iter().map(|(_, p)| p.clone()).collect())
 }
 
+/// SymPy's own object for this prefix.
+pub(crate) fn known_prefix(prefix: &Expr) -> Option<Expr> {
+    prefixes().into_iter().find(|p| p == prefix)
+}
+
 // ---------------------------------------------------------------------------
 // the global maps
 

@@ -609,6 +609,12 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             }
             "shape" | "_shape" => tuple(comprehension::shape(e)),
             "is_shape_numeric" => Obj::Bool(comprehension::is_shape_numeric(e)),
+            // (a class that puts the function in front)
+            "func" if let Some(f) = e.attr("_lambda") => {
+                let class = "sympy.tensor.array.array_comprehension.ArrayComprehensionMap";
+                let class = crate::parsing::dispatch::object(class, true);
+                crate::parsing::pyrun::library::partial(class, vec![f.to_obj()])
+            }
             _ => return basic_attribute(e, name),
         }),
         (C::ArrayDerivative, _) => Some(match name {

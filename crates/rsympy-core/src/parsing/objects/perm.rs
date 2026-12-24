@@ -1,6 +1,9 @@
 //! `sympy.combinatorics.permutations`: `Permutation`, `Cycle` and
 //! `AppliedPermutation`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use rsympy_num::Int;
 
 use crate::combinatorics::perm::{self as pm, Af, permutation};
@@ -424,6 +427,16 @@ fn runs(a: &[usize]) -> Vec<Vec<usize>> {
     out
 }
 
+thread_local! {
+    /// The permutations whose `_rank` is set, by their address.
+    static RANKED: RefCell<HashMap<usize, (Expr, Int)>> = RefCell::default();
+}
+
+/// `e._rank = rank`.
+fn ranked(e: &Expr, rank: Int) {
+    RANKED.with_borrow_mut(|r| r.insert(e.address(), (e.clone(), rank)));
+}
+
 /// `Permutation.print_cyclic`.
 pub(super) fn print_cyclic() -> Obj {
     crate::ctx::print_cyclic().map_or(Obj::None, Obj::Bool)
@@ -438,7 +451,11 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "size" | "_size" => point_obj(a.len()),
         "cyclic_form" => lists(pm::cyclic_form(a)),
         "full_cyclic_form" => lists(pm::full_cyclic_form(a)),
-        "_cyclic_form" | "_cycle_structure" | "_rank" => Obj::None,
+        "_rank" => RANKED.with_borrow(|r| match r.get(&e.address()) {
+            Some((_, r)) => Obj::Int(r.clone()),
+            None => Obj::None,
+        }),
+        "_cyclic_form" | "_cycle_structure" => Obj::None,
         "print_cyclic" => print_cyclic(),
         "_hashable_content" => Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string()))),
         "is_Permutation" => Obj::Bool(true),
@@ -611,7 +628,9 @@ pub(super) fn perm_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "next_nonlex" => maybe_perm(pm::next_nonlex(a)),
         "rank" => {
             let [] = args.bind([], 0);
-            Obj::Int(pm::rank(a))
+            let rank = pm::rank(a);
+            ranked(e, rank.clone());
+            Obj::Int(rank)
         }
         "parity" => point_obj(pm::parity(a)),
         "ascents" => points(
@@ -723,7 +742,11 @@ pub(super) fn binop(op: Kind, x: &Obj, y: &Obj) -> Option<Obj> {
                 let n = if op == Kind::Add { n } else { -&n };
                 let r = &pm::rank(a) + &n;
                 let r = r.py_mod(&pm::factorial(a.len())).expect("not zero");
-                return Some(af_obj(pm::unrank_lex(a.len(), &r)));
+                let p = af_obj(pm::unrank_lex(a.len(), &r));
+                if let Obj::Expr(e) = &p {
+                    ranked(e, r);
+                }
+                return Some(p);
             }
             _ => return None,
         }

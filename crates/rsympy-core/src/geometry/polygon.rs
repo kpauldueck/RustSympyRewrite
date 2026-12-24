@@ -1,7 +1,5 @@
 //! `sympy.geometry.polygon`.
 
-use std::hash::Hasher;
-
 use super::ellipse::{about, circle, circle_through};
 use super::entity::{self, Entity};
 use super::helpers::{
@@ -11,7 +9,7 @@ use super::{deps, line, point};
 use crate::basic::{SubsArgs, subs};
 use crate::compare::ordered;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr, FxHasher};
+use crate::expr::{Data, Expr};
 use crate::functions::{abs, call, cos, sin};
 use crate::generated::{ClassId as C, Tag};
 use crate::logic::boolalg;
@@ -74,10 +72,11 @@ fn at(len: usize, i: isize) -> usize {
 /// over the pairs of neighbours.
 pub(crate) fn ring_hash(args: &[Expr]) -> u64 {
     let n = args.len();
+    // (not a multiple of `v`, or the sums of other pairs would be the same)
     let mix = |v: u64| {
-        let mut h = FxHasher::default();
-        h.write_u64(v);
-        h.finish()
+        let v = (v ^ (v >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        let v = (v ^ (v >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        v ^ (v >> 31)
     };
     (0..n)
         .map(|i| {

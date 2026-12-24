@@ -649,6 +649,8 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
             "_diff_wrt" => Obj::Bool(false),
             "_imp_" => f.imp?.get(),
+            // (`fdiff` or `eval` that the class was made with)
+            _ if let Some((_, m)) = f.methods.iter().find(|(k, _)| &**k == name) => m.object(),
             _ => {
                 // the facts that follow from the given ones are values
                 let fact = crate::facts::Fact::from_name(name.strip_prefix("is_")?)?;
@@ -1085,9 +1087,13 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
                     let items = d.0.borrow().clone();
                     eval::convert(&Obj::Dict(Rc::new(RefCell::new(items)))).expect("a dict")
                 }
-                [Obj::Dict(_) | Obj::Inst(_)] => {
-                    eval::convert(&args.pos[0]).unwrap_or_else(|| not_ported("a Dict of this"))
-                }
+                [Obj::Dict(_) | Obj::Inst(_)] => match eval::convert(&args.pos[0]) {
+                    Some(e) => e,
+                    None => match super::pyrun::classes::converted(&args.pos[0]) {
+                        Some(d @ Obj::Dict(_)) => eval::sympify_strict(&d),
+                        _ => not_ported("a Dict of this"),
+                    },
+                },
                 _ => containers::dict(args.sympify()),
             }
         }
