@@ -235,6 +235,14 @@ def utilities():
         call("utilities.misc.translate", s, "abc", "xyz")
         call("utilities.misc.translate", s, None, "ab")
         call("utilities.misc.translate", s, {"a": "ab", "bc": "", "d": "b"}, "xy")
+    filled = random.Random(5)
+    for _ in times(80):
+        s = "".join(filled.choice(["a", "bc", "d_1", "-", "--", " ", "  ", "\n", "\n  ", "\t", ",", "!",
+                                   "**", "goof-ball", "(x-y)"]) for _ in range(filled.randint(0, 60)))
+        call("utilities.misc.filldedent", s)
+        call("utilities.misc.filldedent", s, w=filled.randint(1, 30))
+        call("utilities.misc.filldedent", "    " + s)
+    call("utilities.misc.filldedent", x**2 - y)
 
 
 # ---------------------------------------------------------------------------

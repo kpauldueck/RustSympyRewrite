@@ -22,10 +22,16 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "compogen" => {
             let [g_s, symbol] = args.bind(["g_s", "symbol"], 2);
-            let g_s: Vec<Expr> = rsympy_core::parsing::dispatch::iterate(&g_s.expect("required"))
-                .iter()
-                .map(sympify_expr)
-                .collect();
+            let g_s = rsympy_core::parsing::dispatch::iterate(&g_s.expect("required"));
+            match g_s.as_slice() {
+                [first] => return Ok(first.clone()),
+                [Obj::Int(_) | Obj::Float(_), ..] => raise(
+                    ErrorKind::AttributeError,
+                    "a number has no attribute 'subs'",
+                ),
+                _ => {}
+            }
+            let g_s: Vec<Expr> = g_s.iter().map(sympify_expr).collect();
             Obj::Expr(compogen(&g_s, &sympify_expr(&symbol.expect("required"))))
         }
         _ => return Err(args),

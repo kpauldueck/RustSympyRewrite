@@ -352,6 +352,35 @@ pub(crate) fn expr_arg(o: Option<Obj>, what: &str) -> Expr {
     }
 }
 
+/// The equation of dsolve, classify_ode, pdsolve, classify_pde and rsolve,
+/// which look for its methods without sympifying it.
+pub(crate) fn equation_arg(o: Option<Obj>, what: &str) -> Expr {
+    match o.expect("required") {
+        Obj::None
+        | Obj::Bool(_)
+        | Obj::Int(_)
+        | Obj::Float(_)
+        | Obj::Str(_)
+        | Obj::List(_)
+        | Obj::Tuple(_) => raise(
+            ErrorKind::AttributeError,
+            format!("{what}: the equation has no such attribute"),
+        ),
+        o => expr_arg(Some(o), what),
+    }
+}
+
+/// The equation of checkodesol and checkpdesol, which goes to `Eq(ode, 0)`.
+pub(crate) fn checked_equation_arg(o: Option<Obj>, what: &str) -> Expr {
+    match o {
+        Some(o @ (Obj::None | Obj::Str(_) | Obj::List(_) | Obj::Tuple(_))) => raise(
+            ErrorKind::SympifyError,
+            format!("{what} of a {}", type_name(&o)),
+        ),
+        o => equation_arg(o, what),
+    }
+}
+
 /// The functions of this module, by the name after `sympy.solvers.deutils.`.
 pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
