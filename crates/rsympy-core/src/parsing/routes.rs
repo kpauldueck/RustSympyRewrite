@@ -2298,9 +2298,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
             let mut r = r.expect("required");
-            if let Obj::Dict(d) = &mut r
-                && super::matobj::is_matrix_expr(e)
-            {
+            if let Obj::Dict(d) = &mut r {
                 // (a mutable matrix in the place of an arg: the class
                 // sympifies it)
                 let item = |(k, v): &(Obj, Obj)| match v {

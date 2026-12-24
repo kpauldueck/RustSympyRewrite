@@ -1,5 +1,7 @@
 //! The series methods of `core.power.Pow`.
 
+use std::cell::Cell;
+
 use crate::basic::{Pattern, has};
 use crate::error::{ErrorKind, catch, raise, reraise};
 use crate::expand::mexpand;
@@ -20,10 +22,19 @@ use crate::symbol::wild_with;
 use super::expr::{as_leading_term, dir, except_not_implemented, leadterm, order_term, remove_o};
 use super::function::range_stop;
 use super::mul::leadterm_or_whole;
+use super::nested::Nested;
 use super::outside::{limit_at_zero, powdenest_force, simplify, trigsimp};
 use super::protocol::{
     eval_as_leading_term as own_leading_term, eval_nseries as own_nseries, nseries,
 };
+
+/// How many series of a base may be open at once: that of
+/// `1/besselj(1, x)` for a negative x needs itself.
+const MAX_NESTED: usize = 60;
+
+thread_local! {
+    static OPEN: Cell<usize> = const { Cell::new(0) };
+}
 
 /// `raise PoleError(...)`.
 fn pole_error(message: impl Into<String>) -> ! {
@@ -148,6 +159,7 @@ pub(super) fn eval_nseries(
             } else {
                 two
             };
+            let _nested = Nested::enter(&OPEN, MAX_NESTED);
             b = remove_o(&own_nseries(&b, x, &more, logx, cdir));
             if b.has(&s::nan()) || b.has(&s::complex_infinity()) {
                 not_implemented();

@@ -456,6 +456,9 @@ impl PrettyPrinter {
                 };
                 p.parens(sym).left(self.greek_or("Pi", "Pi"))
             }
+            "_print_SeqFormula" | "_print_SeqPer" | "_print_SeqAdd" | "_print_SeqMul" => {
+                self.print_SeqFormula(e)
+            }
             "_print_SingularityFunction" => {
                 let [x, a, n] = unpack(e);
                 if !self.unicode() {
@@ -597,6 +600,38 @@ impl PrettyPrinter {
         } else {
             ascii
         }
+    }
+
+    /// `_print_SeqFormula`, which prints every kind of sequence.
+    fn print_SeqFormula(&self, e: &Expr) -> Pict {
+        use crate::series::sequences as seq;
+        let (start, stop) = (seq::start(e), seq::stop(e));
+        if !start.free_symbols().is_empty() || !stop.free_symbols().is_empty() {
+            raise(
+                ErrorKind::NotImplementedError,
+                "Pretty printing of sequences with symbolic bound not implemented",
+            );
+        }
+        let four = Expr::integer(4);
+        let dots = || Item::from(self.sym.atom_or("Dots", "..."));
+        let term = |i: i64| seq::coeff(e, &ops::sub(&stop, &Expr::integer(i)));
+        let from_left = start.is_cls(C::NegativeInfinity);
+        let endless = !from_left
+            && (stop.is_cls(C::Infinity) || crate::relational::gt(&seq::length(e), &four).truthy());
+        let terms = if from_left {
+            vec![term(3), term(2), term(1), seq::coeff(e, &stop)]
+        } else if endless {
+            seq::slice(e, None, Some(&four), None)
+        } else {
+            seq::terms(e)
+        };
+        let mut printset: Vec<Item<'_>> = terms.iter().map(Item::from).collect();
+        if from_left {
+            printset.insert(0, dots());
+        } else if endless {
+            printset.push(dots());
+        }
+        self.print_seq(printset, &between("[", "]"))
     }
 
     /// `self._print_seq(seq, left, right, delimiter, parenthesize,

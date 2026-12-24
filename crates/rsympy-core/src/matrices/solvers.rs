@@ -112,7 +112,7 @@ impl Mat {
         } else if self.is_hermitian() != Some(true) {
             reform = true;
         }
-        if reform || self.fuzzy_positive_definite() == Some(false) {
+        if reform || self.is_positive_definite() == Some(false) {
             let h = self.adjoint();
             let m = h.matmul(self);
             let hermitian = !m.is_symmetric(true);
