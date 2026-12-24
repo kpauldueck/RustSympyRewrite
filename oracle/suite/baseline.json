@@ -228,8 +228,8 @@
     4009
   ],
   "core/tests/test_arit.py": [
-    93,
-    4968
+    94,
+    4977
   ],
   "core/tests/test_assumptions.py": [
     69,
@@ -237,7 +237,7 @@
   ],
   "core/tests/test_basic.py": [
     14,
-    367
+    369
   ],
   "core/tests/test_complex.py": [
     18,
@@ -249,7 +249,7 @@
   ],
   "core/tests/test_containers.py": [
     8,
-    210
+    211
   ],
   "core/tests/test_count_ops.py": [
     4,
@@ -269,31 +269,35 @@
   ],
   "core/tests/test_evalf.py": [
     40,
-    2137
+    2162
   ],
   "core/tests/test_expand.py": [
     16,
     1126
   ],
   "core/tests/test_expr.py": [
-    74,
-    5470
+    77,
+    5497
   ],
   "core/tests/test_exprtools.py": [
-    9,
-    885
+    12,
+    1152
+  ],
+  "core/tests/test_facts.py": [
+    1,
+    151
   ],
   "core/tests/test_function.py": [
-    59,
-    2100
+    60,
+    2104
   ],
   "core/tests/test_kind.py": [
     0,
     46
   ],
   "core/tests/test_logic.py": [
-    6,
-    121
+    10,
+    185
   ],
   "core/tests/test_match.py": [
     41,
@@ -332,28 +336,32 @@
     21
   ],
   "core/tests/test_relational.py": [
-    57,
-    2866
+    58,
+    2879
   ],
   "core/tests/test_singleton.py": [
     0,
     5971
   ],
+  "core/tests/test_sorting.py": [
+    0,
+    3
+  ],
   "core/tests/test_subs.py": [
-    59,
-    1791
+    61,
+    1794
   ],
   "core/tests/test_symbol.py": [
     10,
-    13115
+    13116
   ],
   "core/tests/test_sympify.py": [
     28,
-    507
+    508
   ],
   "core/tests/test_traversal.py": [
-    2,
-    86
+    3,
+    92
   ],
   "core/tests/test_truediv.py": [
     3,
@@ -416,12 +424,12 @@
     4810
   ],
   "functions/elementary/tests/test_complexes.py": [
-    26,
-    1675
+    28,
+    1677
   ],
   "functions/elementary/tests/test_exponential.py": [
-    43,
-    2668
+    44,
+    2669
   ],
   "functions/elementary/tests/test_hyperbolic.py": [
     76,
@@ -1816,8 +1824,8 @@
     53
   ],
   "sets/tests/test_fancysets.py": [
-    38,
-    9138
+    40,
+    9140
   ],
   "sets/tests/test_ordinals.py": [
     9,
@@ -1828,8 +1836,8 @@
     161
   ],
   "sets/tests/test_setexpr.py": [
-    12,
-    540
+    13,
+    542
   ],
   "sets/tests/test_sets.py": [
     90,
@@ -1897,7 +1905,7 @@
   ],
   "solvers/diophantine/tests/test_diophantine.py": [
     0,
-    2021
+    2026
   ],
   "solvers/ode/tests/test_lie_group.py": [
     0,
@@ -2177,7 +2185,7 @@
   ],
   "utilities/tests/test_iterables.py": [
     26,
-    940
+    941
   ],
   "utilities/tests/test_lambdify.py": [
     1,
@@ -2189,7 +2197,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    19547
+    19691
   ],
   "utilities/tests/test_wester.py": [
     139,
