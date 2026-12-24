@@ -475,7 +475,19 @@ for e in [x**2 - 1, x**2 - 2*x + 1, x + 1, C1*(x - 1)]:
     add("order_at_1", [e], lambda e: O(e, (x, 1)))
 
 path = DIFF / "solvers_ode_core.json"
-path.write_text("[\n" + ",\n".join(json.dumps(v) for v in vectors) + "\n]\n")
+
+
+def renumbered(vec):
+    """`vec` with the dummies of its arguments and its result numbered from 1
+    in the same order: their real numbers depend on how much ran before, down
+    to what timed out. (The answers are numbered by `rows_text`.)"""
+    text = json.dumps([vec["args"], vec["out"]])
+    order = {n: i for i, n in enumerate(sorted({int(m) for m in INDEX.findall(text)}), 1)}
+    text = INDEX.sub(lambda m: f"dummy_index={order[int(m[1])]}", text)
+    return dict(vec, **dict(zip(("args", "out"), json.loads(text))))
+
+
+path.write_text("[\n" + ",\n".join(json.dumps(renumbered(v)) for v in vectors) + "\n]\n")
 ops = {}
 for v in vectors:
     ops.setdefault(v["op"], [0, 0])

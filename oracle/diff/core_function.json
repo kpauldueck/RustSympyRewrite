@@ -77345,6 +77345,116 @@
    "op": "class_key",
    "args": [],
    "params": {
+    "cls": "frac"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "frac"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "frac"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "frac",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "frac",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "frac(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "frac",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "frac",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "frac",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "frac(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
     "cls": "factorial"
    },
    "out": {
@@ -85625,6 +85735,95 @@
    "op": "class_key",
    "args": [],
    "params": {
+    "cls": "Coeff"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "Coeff"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "Coeff"
+   },
+   "out": {
+    "str": "{3}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "Coeff",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "Coeff",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "Coeff",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "Coeff",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
     "cls": "float_floor"
    },
    "out": {
@@ -85779,116 +85978,6 @@
    },
    "out": {
     "error": "TypeError"
-   }
-  },
-  {
-   "op": "class_key",
-   "args": [],
-   "params": {
-    "cls": "frac"
-   },
-   "out": {
-    "tuple": [
-     {
-      "int": "4"
-     },
-     {
-      "int": "10000"
-     },
-     {
-      "str": "frac"
-     }
-    ]
-   }
-  },
-  {
-   "op": "class_nargs",
-   "args": [],
-   "params": {
-    "cls": "frac"
-   },
-   "out": {
-    "str": "{1}"
-   }
-  },
-  {
-   "op": "defined_call",
-   "args": [],
-   "params": {
-    "cls": "frac",
-    "evaluate": false
-   },
-   "out": {
-    "error": "TypeError"
-   }
-  },
-  {
-   "op": "defined_call",
-   "args": [
-    {
-     "expr": "Symbol('x')"
-    }
-   ],
-   "params": {
-    "cls": "frac",
-    "evaluate": false
-   },
-   "out": {
-    "expr": "frac(Symbol('x'))"
-   }
-  },
-  {
-   "op": "defined_call",
-   "args": [
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Symbol('y')"
-    }
-   ],
-   "params": {
-    "cls": "frac",
-    "evaluate": false
-   },
-   "out": {
-    "error": "TypeError"
-   }
-  },
-  {
-   "op": "defined_call",
-   "args": [
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Symbol('y')"
-    },
-    {
-     "expr": "Symbol('z')"
-    }
-   ],
-   "params": {
-    "cls": "frac",
-    "evaluate": false
-   },
-   "out": {
-    "error": "TypeError"
-   }
-  },
-  {
-   "op": "defined_call",
-   "args": [
-    {
-     "expr": "Float('1.5', precision=53)"
-    }
-   ],
-   "params": {
-    "cls": "frac",
-    "evaluate": false
-   },
-   "out": {
-    "expr": "frac(Float('1.5', precision=53))"
    }
   },
   {
