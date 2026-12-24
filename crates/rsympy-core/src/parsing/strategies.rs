@@ -812,7 +812,8 @@ fn basic(mut args: Vec<Obj>) -> Obj {
     };
     let part = |o: Obj| match o {
         Obj::Expr(e) => e,
-        o => not_ported(format!("a Basic with a {} in its args", type_name(&o))),
+        o => super::pyrun::nodes::node(&o)
+            .unwrap_or_else(|| not_ported(format!("a Basic with a {} in its args", type_name(&o)))),
     };
     Obj::Expr(crate::construct::raw(
         cls,

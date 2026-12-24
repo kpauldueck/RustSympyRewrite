@@ -171,7 +171,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 pub(crate) fn known(path: &str) -> bool {
     STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::is_basic(path)
         || path == super::routes_monomials::MONOMIAL
         || super::routes_sdm::known(path)
         || super::routes_polyoptions::known(path)
@@ -196,7 +196,7 @@ pub(super) fn is_basic(path: &str) -> bool {
         || PLAIN.contains(&path)
         || BASIC.contains(&path)
         || lie::is_basic(path)
-        || super::core::args::CLASSES.contains(&path)
+        || super::core::is_basic(path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.

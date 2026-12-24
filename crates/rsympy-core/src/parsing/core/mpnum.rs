@@ -179,6 +179,9 @@ pub(crate) fn value(o: &Obj) -> Option<Value> {
 
 /// `sympify(o)`: the converters of `mpnumeric`, `Fraction` and `Decimal`.
 pub(crate) fn convert(o: &Obj) -> Option<Expr> {
+    if matches!(o, Obj::Inst(i) if i.is(CONSTANT)) {
+        return convert(&of_constant(o.clone()));
+    }
     if let Some(v) = value(o) {
         // Expr._from_mpmath(x, x.context.prec)
         return Some(evalf::from_mpmath(&v, mp::prec()));

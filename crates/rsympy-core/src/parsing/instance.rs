@@ -220,12 +220,7 @@ impl Instance {
 
     /// `path(*args)`, an object that its args rebuild.
     pub fn plain(path: &str, args: Vec<Obj>) -> Rc<Instance> {
-        Instance::plain_with(path, args, vec![])
-    }
-
-    /// The same with attributes that its text does not show.
-    pub fn plain_with(path: &str, args: Vec<Obj>, attributes: Vec<(String, Obj)>) -> Rc<Instance> {
-        Instance::raw(ObjClass::of_path(path), Obj::tuple(args), attributes, true)
+        Instance::raw(ObjClass::of_path(path), Obj::tuple(args), vec![], true)
     }
 
     fn with(class: ObjClass, base: Obj, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {

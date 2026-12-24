@@ -272,6 +272,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if e.target == "builtins.object" {
         return false;
     }
+    if e.target == NAMED_ARGS {
+        return matches!(name, "_argnames" | "__getattr__");
+    }
     // the classes without objects of their own: whether they derive from
     // Expr or only from Basic, and what they add to it
     let adds: Option<(bool, &[&str])> = match e.target {
@@ -328,6 +331,18 @@ fn outside_has(class: &Obj, name: &str) -> bool {
             e.name
         )),
     }
+}
+
+const NAMED_ARGS: &str = "sympy.stats.rv.NamedArgsMixin";
+
+/// `NamedArgsMixin.__getattr__`: the args by the names in `_argnames`.
+fn named_arg(c: &Rc<PyClass>, i: &Instance, name: &str) -> Option<Obj> {
+    let Found::Own(names) = find(c, "_argnames", None) else {
+        return None; // (the mixin has no names)
+    };
+    let names = dispatch::iterate(&names);
+    let at = (names.iter()).position(|n| matches!(n, Obj::Str(n) if **n == *name))?;
+    i.args().get(at).cloned()
 }
 
 /// Looks `name` up in the class and its bases, or in those after `after`.
@@ -454,6 +469,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             },
             Found::Nothing => match find(&c, "__getattr__", None) {
                 Found::Own(f) => eval::call(&f, vec![o.clone(), Obj::str(name)], vec![]),
+                Found::Outside(Obj::Entry(b)) if b.target == NAMED_ARGS => {
+                    named_arg(&c, i, name).unwrap_or_else(|| no_attribute(o, name))
+                }
                 _ => no_attribute(o, name),
             },
         });

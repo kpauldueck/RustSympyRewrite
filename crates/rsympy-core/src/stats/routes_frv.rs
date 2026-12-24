@@ -266,10 +266,11 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "items" | "values" => {
             let d = crate::parsing::dispatch::attribute(&expr(d.clone()), "dict");
-            let Obj::Dict(d) = &d else {
-                not_ported(format!("dict.{name}()"))
-            };
-            crate::parsing::core::views::of_pairs(name, &d.borrow())
+            match &d {
+                Obj::Dict(d) => crate::parsing::core::views::of_pairs(name, &d.borrow()),
+                // (the Dict of a handmade distribution)
+                d => dispatch::method(d, name, vec![], vec![]),
+            }
         }
         _ => return Err(args),
     })

@@ -67,6 +67,9 @@ fn indexed_integral(function: &Obj, limits: &[Obj]) -> Obj {
     all.append(&mut new);
     let made = class("sympy.integrals.integrals.Integral", all);
     let args = dispatch::iterate(&dispatch::attribute(&made, "args"));
+    if repl.is_empty() {
+        return Obj::Inst(Instance::plain(INDEXED_INTEGRAL, args));
+    }
     let pairs = |back: bool| {
         let pair = |(a, b): &(Expr, Expr)| {
             let (a, b) = if back { (b, a) } else { (a, b) };
@@ -75,10 +78,18 @@ fn indexed_integral(function: &Obj, limits: &[Obj]) -> Obj {
         dict(repl.iter().map(pair).collect())
     };
     let attributes = vec![
-        ("_indexed_repl".to_string(), pairs(false)),
-        ("_indexed_reverse_repl".to_string(), pairs(true)),
+        (
+            "is_commutative",
+            dispatch::attribute(&made, "is_commutative"),
+        ),
+        ("_indexed_repl", pairs(false)),
+        ("_indexed_reverse_repl", pairs(true)),
     ];
-    Obj::Inst(Instance::plain_with(INDEXED_INTEGRAL, args, attributes))
+    Obj::Inst(Instance::new(
+        INDEXED_INTEGRAL,
+        Obj::tuple(args),
+        attributes,
+    ))
 }
 
 /// `_WildAbstract.__new__` and `__init__`.
@@ -111,9 +122,7 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     if !i.is(INDEXED_INTEGRAL) || name != "doit" {
         return Err(args);
     }
-    let Some(back) = i.find("_indexed_reverse_repl") else {
-        not_ported("an IndexedIntegral without its variables");
-    };
+    let back = i.find("_indexed_reverse_repl");
     if !args.pos.is_empty() || !args.kw.is_empty() {
         raise(
             ErrorKind::TypeError,
@@ -122,5 +131,8 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     }
     let base = class("sympy.integrals.integrals.Integral", i.args());
     let result = dispatch::method(&base, "doit", vec![], vec![]);
-    Ok(dispatch::method(&result, "xreplace", vec![back], vec![]))
+    Ok(match back {
+        Some(back) => dispatch::method(&result, "xreplace", vec![back], vec![]),
+        None => result,
+    })
 }
