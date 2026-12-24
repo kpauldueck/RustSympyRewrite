@@ -272,11 +272,16 @@ impl Parser<'_> {
                 self.expect(b',');
                 let ext = self.tuple_of(Self::expr);
                 self.expect(b',');
-                if self.ident() != "None" {
-                    not_ported("an algebraic field with an alias");
-                }
+                let save = self.pos;
+                let alias = match self.ident().as_str() {
+                    "None" => None,
+                    _ => {
+                        self.pos = save;
+                        Some(self.expr())
+                    }
+                };
                 self.expect(b')');
-                return domains::algebraic_field(&ext);
+                return domains::algebraic_field_as(&ext, alias);
             }
             _ => {}
         }
@@ -499,7 +504,12 @@ fn write_domain(out: &mut String, k: &Dom) {
             write_tuple(out, &a.orig_ext, |out, e| {
                 super::write_expr(out, &unwrap(e))
             });
-            out.push_str(", None)");
+            out.push_str(", ");
+            match &a.alias {
+                Some(x) => super::write_expr(out, &unwrap(x)),
+                None => out.push_str("None"),
+            }
+            out.push(')');
         }
         Dom::Ext(_) => not_ported("the short text of a domain over an extension"),
         Dom::Poly(r) => {
@@ -794,8 +804,7 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             "sympy.polys.polyclasses.DMP_Python"
         }
         Obj::Py(p)
-            if domainmatrix::is_ours(o)
-                || [anp::ANP, routes_agca::DMF].contains(&p.class()) =>
+            if domainmatrix::is_ours(o) || [anp::ANP, routes_agca::DMF].contains(&p.class()) =>
         {
             out = p.text();
             p.class()

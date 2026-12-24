@@ -72,6 +72,8 @@ pub(crate) enum Data {
     Root(Arc<crate::polys::rootoftools::RootOf>),
     /// A `RootSum`, likewise.
     RootSum(Arc<crate::polys::rootoftools::RootSum>),
+    /// An `AlgebraicNumber`.
+    Algebraic(Arc<crate::polys::algebraicnumber::AlgebraicNumber>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
 }

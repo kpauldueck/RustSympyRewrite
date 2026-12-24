@@ -92,20 +92,37 @@ pub struct RoundTwo {
     pub radical: Option<(Int, Rc<Submodule>)>,
 }
 
+/// `round_two(K, radicals)`.
+pub fn round_two_of(k: &Dom) -> RoundTwo {
+    let Dom::Alg(f) = k else {
+        not_ported("round_two of a field that is no algebraic field")
+    };
+    let g = crate::polys::domains::generator(f);
+    let g = crate::polys::algebraicnumber::number(&g).expect("K.ext");
+    enlarge(&g.minpoly_of_element(), Some(k))
+}
+
 /// `round_two(T, radicals)`.
 pub fn round_two(t: &Poly) -> RoundTwo {
+    enlarge(t, None)
+}
+
+fn enlarge(t: &Poly, k: Option<&Dom>) -> RoundTwo {
     if !t.is_univariate() || !t.rep.is_irreducible() || !(t.dom().is_zz() || t.dom().is_qq()) {
         raise(
             ErrorKind::ValueError,
             "Round 2 requires an irreducible univariate polynomial over ZZ or QQ.",
         );
     }
+    let whole_t = t.clone();
     let (t, _) = t.make_monic_over_integers_by_scaling_roots();
     let n = t.degree(0).unwrap_or(0);
     let d = integer(&t.discriminant().as_expr());
     let modulus = d.abs();
     let (_, mut primes) = extract_fundamental_discriminant(&d);
-    let theta = PowerBasis::new(&t);
+    // (`PowerBasis(K)` has the polynomial of the generator, which is not
+    // scaled)
+    let theta = PowerBasis::within(k.map_or(&t, |_| &whole_t), k);
     let whole = Module::Power(theta.clone());
     let mut h = whole.whole_submodule();
     let mut radical = None;

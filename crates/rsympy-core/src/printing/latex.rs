@@ -753,6 +753,10 @@ impl LatexPrinter {
 
             "_print_Piecewise" => self.print_Piecewise(e),
             "_print_Tuple" => self.print_tuple(self.print_all(e.args())),
+            "_print_AlgebraicNumber" => {
+                let a = crate::polys::algebraicnumber::number(e).expect("an AlgebraicNumber");
+                self.print(&a.printed())
+            }
             "_print_ComplexRootOf" | "_print_RootSum" => {
                 let root = e.is_cls(C::ComplexRootOf);
                 let mut args = vec![self.print(arg(e, 0))];

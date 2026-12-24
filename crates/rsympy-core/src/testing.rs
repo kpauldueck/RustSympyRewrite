@@ -20,6 +20,7 @@
 //! is the inverse; `Debug` for [`Expr`] uses it. The oracle side is
 //! `oracle/exprenc.py`.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
@@ -37,6 +38,7 @@ use crate::parsing::frontends::pattern;
 use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::{Obj, PyIter, dispatch, matobj, namespace, objects, pyrun, routes_agca};
 use crate::plotting::{array, numeric};
+use crate::polys::algebraicnumber;
 use crate::polys::options::Options;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
@@ -863,6 +865,9 @@ impl Parser<'_> {
                 o => not_ported(format!("{o:?} among the args of an expression")),
             };
         }
+        if name == "AlgebraicNumber" {
+            return self.algebraic_number();
+        }
         if let "Poly" | "PurePoly" = name.as_str() {
             return self.poly(name == "PurePoly");
         }
@@ -992,6 +997,26 @@ impl Parser<'_> {
                 crate::construct::raw(cls, args)
             }
         }
+    }
+
+    /// `AlgebraicNumber(root, [coeffs])`, whose name is read already.
+    fn algebraic_number(&mut self) -> Expr {
+        self.expect(b'(');
+        let root = self.expr();
+        self.expect(b',');
+        let Obj::List(coeffs) = self.list() else {
+            unreachable!("a list")
+        };
+        self.expect(b')');
+        let coeffs: Vec<Expr> = coeffs
+            .borrow()
+            .iter()
+            .map(|o| match o {
+                Obj::Expr(e) => e.clone(),
+                _ => self.fail("the coefficients of an AlgebraicNumber"),
+            })
+            .collect();
+        algebraicnumber::plain(&root, &coeffs)
     }
 
     /// `[a, b]`.
@@ -1662,6 +1687,46 @@ impl Parser<'_> {
 // ---------------------------------------------------------------------------
 // encoding
 
+thread_local! {
+    /// Whether every attribute of an `AlgebraicNumber` is written that the
+    /// text of its root and coefficients leaves out.
+    static WHOLE_NUMBERS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The recorder writes the whole state of the `AlgebraicNumber`s for some of
+/// the tests only (`strict` in oracle/suite/codec.py).
+pub fn whole_numbers(on: bool) {
+    WHOLE_NUMBERS.set(on);
+}
+
+fn write_algebraic_number(out: &mut String, e: &Expr) {
+    let a = algebraicnumber::number(e)
+        .unwrap_or_else(|| not_ported("the text of an AlgebraicNumber without attributes"));
+    if WHOLE_NUMBERS.get() && !a.is_plain() {
+        let node = |p: Option<&crate::polys::Poly>| p.map_or(Obj::None, |p| Obj::Expr(p.expr()));
+        let attrs = [
+            ("rep", Obj::Dmp(Rc::new(a.data.rep.clone()))),
+            ("root", Obj::Expr(a.root().clone())),
+            (
+                "alias",
+                a.alias().map_or(Obj::None, |x| Obj::Expr(x.clone())),
+            ),
+            ("minpoly", node(Some(&a.data.minpoly))),
+            ("_own_minpoly", node(a.data.own_minpoly.get())),
+        ];
+        instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
+        return;
+    }
+    out.push_str("AlgebraicNumber(");
+    write_expr(out, a.root());
+    out.push_str(", [");
+    for (i, c) in a.coeffs().iter().enumerate() {
+        out.push_str(if i > 0 { ", " } else { "" });
+        write_expr(out, c);
+    }
+    out.push_str("])");
+}
+
 fn write_expr(out: &mut String, e: &Expr) {
     let name = match e.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
@@ -1780,6 +1845,10 @@ fn write_expr(out: &mut String, e: &Expr) {
             }
             return;
         }
+        C::AlgebraicNumber => {
+            write_algebraic_number(out, e);
+            return;
+        }
         // (their args say nothing about `auto` and the order)
         C::RootSum
             if let Some(r) = crate::polys::rootoftools::RootSum::of(e).filter(|r| !r.auto) =>
@@ -1889,6 +1958,10 @@ fn needs_state(e: &Expr) -> bool {
         .attrs()
         .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
     e.symbol_data().is_some_and(|d| d.extra.is_some())
+        // (a number that is not equal to what its text makes)
+        || WHOLE_NUMBERS.get()
+            && algebraicnumber::number(e)
+                .is_some_and(|a| a.alias().is_some() || e.arg(1).args() != a.coeffs())
         || attrs && !silent
         || matches!(e.cls(), C::CoordinateSym | C::Pauli)
         // (the constructor's fourth parameter is `w`, the fourth arg is `n`)

@@ -1,17 +1,14 @@
 //! Routes of `sympy.polys.numberfields.galoisgroups`, and the methods
 //! `galois_group` of polynomials and algebraic fields.
 
-use rsympy_num::Int;
 use rsympy_poly::El;
 
 use crate::combinatorics::named;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::generated::ClassId as C;
-use crate::polys::domains;
 use crate::polys::galoisgroups::{self as gg, Name};
 use crate::polys::options::Options;
 use crate::polys::polytools::poly_from_expr;
-use crate::polys::rootoftools::{RootOfOptions, rootof};
 use crate::polys::{DMP, Poly};
 
 use super::areas::Area;
@@ -156,27 +153,6 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let rep = DMP::new(k.modulus.clone(), &rsympy_poly::Dom::QQ, 0);
             let p = Poly::new(rep, vec![crate::symbol::symbol("x")]);
             Ok(group(gg::galois_group(&p, s.max_tries), s.by_name))
-        }
-        (Obj::Domain(k), "alg_field_from_poly") => {
-            let [p, alias, index_] = args.bind(["poly", "alias", "root_index"], 1);
-            if alias.is_some_and(|a| !matches!(a, Obj::None)) {
-                not_ported("an algebraic field with an alias");
-            }
-            if !(k.is_zz() || k.is_qq()) {
-                not_ported("alg_field_from_poly of this domain");
-            }
-            let i = index_.map_or(Some(-Int::ONE), |i| index(&i));
-            let i = i.unwrap_or_else(|| raise(ErrorKind::ValueError, "expected an integer index"));
-            let root = rootof(
-                &sympify_expr(&p.expect("required")),
-                None,
-                &crate::expr::Expr::integer(i),
-                RootOfOptions {
-                    radicals: false,
-                    expand: true,
-                },
-            );
-            Ok(Obj::Domain(domains::algebraic_field(&[root])))
         }
         _ => Err(args),
     }

@@ -33,6 +33,7 @@ pub(crate) mod polyobj;
 mod pyop;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
+mod routes_algnum;
 mod routes_assumptions;
 mod routes_calculus;
 mod routes_classes;

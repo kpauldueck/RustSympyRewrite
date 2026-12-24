@@ -11,6 +11,8 @@ use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::polys::algebraicnumber::{self, Coeffs};
+use crate::polys::domains;
 use crate::polys::matrices::DomainMatrix;
 use crate::polys::numberfields::basis::{nilradical_mod_p, round_two};
 use crate::polys::numberfields::modules::{
@@ -81,7 +83,7 @@ fn module(m: &Module) -> Obj {
     object(Field::Module(m.clone()))
 }
 
-fn sub(s: Rc<Submodule>) -> Obj {
+pub(super) fn sub(s: Rc<Submodule>) -> Obj {
     object(Field::Module(Module::Sub(s)))
 }
 
@@ -89,7 +91,7 @@ fn element(e: Element) -> Obj {
     object(Field::Element(e))
 }
 
-fn ideal(p: PrimeIdeal) -> Obj {
+pub(super) fn ideal(p: PrimeIdeal) -> Obj {
     object(Field::Ideal(p))
 }
 
@@ -314,7 +316,7 @@ impl Instances {
         match m {
             Module::Power(p) => self.made(place(p), |_| {
                 let attributes = vec![
-                    ("K", Obj::None),
+                    ("K", option(&p.field, |k| Obj::Domain(k.clone()))),
                     ("T", poly(&p.t)),
                     ("_n", size(p.n)),
                     ("_mult_tab", tab(&p.tab)),
@@ -385,10 +387,11 @@ pub(crate) fn from_instance(i: &Instance) -> Obj {
     object(match path {
         MODULE => Field::Abstract,
         POWER_BASIS => {
-            if maybe("K").is_some() {
-                not_ported("a PowerBasis with its field");
-            }
-            let p = PowerBasis::new(&poly_of(&get("T")));
+            let field = maybe("K").map(|k| match k {
+                Obj::Domain(k) => k,
+                k => unknown(&k, "a field"),
+            });
+            let p = PowerBasis::within(&poly_of(&get("T")), field.as_ref());
             *p.tab.borrow_mut() = maybe("_mult_tab").map(|t| tab_of(&t));
             Field::Module(Module::Power(p))
         }
@@ -492,7 +495,9 @@ fn module_attribute(m: &Module, name: &str) -> Option<Obj> {
     Some(match (name, m) {
         ("n", _) => size(m.n()),
         ("parent", _) => m.parent().map_or(Obj::None, module),
-        ("number_field", _) | ("K", Module::Power(_)) => Obj::None,
+        ("number_field", _) | ("K", Module::Power(_)) => {
+            option(&m.power_basis().field, |k| Obj::Domain(k.clone()))
+        }
         ("T", Module::Power(p)) => poly(&p.t),
         ("matrix", Module::Sub(s)) => wrap(s.matrix.clone()),
         ("coeffs", Module::Sub(s)) => ints(&s.coeffs()),
@@ -574,6 +579,9 @@ fn module_method(m: &Module, name: &str, mut args: Args) -> Obj {
                 unknown(&a, "an ANP")
             };
             element(p.element_from_anp(&a.rep.rep, &a.modulus.rep))
+        }
+        "element_from_alg_num" if let Module::Power(p) = m => {
+            element(from_alg_num(p, &one(args, "a")))
         }
         "submodule_from_gens" => {
             let [gens, hnf, modulus] = args.bind(["gens", "hnf", "hnf_modulus"], 1);
@@ -724,10 +732,31 @@ fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
         }
         "to_alg_num" if e.power => {
             no_arguments(args);
-            raise(ErrorKind::StructureError, "No associated AlgebraicField")
+            to_alg_num(e)
         }
         _ => not_ported(format!("the method {name} of a ModuleElement")),
     }
+}
+
+/// `K.to_alg_num(e.to_ANP())`.
+fn to_alg_num(e: &Element) -> Obj {
+    let Some(Dom::Alg(f)) = &e.module.power_basis().field else {
+        raise(ErrorKind::StructureError, "No associated AlgebraicField")
+    };
+    let ext = domains::generator(f);
+    let ext = algebraicnumber::number(&ext).expect("K.ext");
+    Obj::Expr(ext.field_element(Coeffs::Anp(&e.to_anp().0)))
+}
+
+/// `P.element_from_alg_num(a)`.
+fn from_alg_num(p: &Rc<PowerBasis>, a: &Obj) -> Element {
+    let Obj::Expr(e) = a else {
+        unknown(a, "an AlgebraicNumber")
+    };
+    let Some(n) = algebraicnumber::number(e) else {
+        unknown(a, "an AlgebraicNumber")
+    };
+    p.element_from_anp(&n.data.rep.rep, &n.data.minpoly.rep.rep)
 }
 
 fn ideal_attribute(p: &PrimeIdeal, name: &str) -> Option<Obj> {
@@ -771,6 +800,10 @@ fn ideal_method(p: &PrimeIdeal, name: &str, mut args: Args) -> Obj {
             let e = (p.order.parent.power_basis()).element_from_anp(&a.rep.rep, &a.modulus.rep);
             let (rep, modulus) = p.as_submodule().reduce_element(&e).to_anp();
             anp(rep, modulus)
+        }
+        "reduce_alg_num" => {
+            let e = from_alg_num(&p.order.parent.power_basis(), &one(args, "a"));
+            to_alg_num(&p.as_submodule().reduce_element(&e))
         }
         _ => not_ported(format!("the method PrimeIdeal.{name}")),
     }
@@ -1041,6 +1074,16 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     }
 }
 
+/// `PowerBasis(K)`.
+fn power_basis(k: &Dom) -> Rc<PowerBasis> {
+    let Dom::Alg(f) = k else {
+        unreachable!("an algebraic field")
+    };
+    let ext = domains::generator(f);
+    let ext = algebraicnumber::number(&ext).expect("K.ext");
+    PowerBasis::within(&ext.minpoly_of_element(), Some(k))
+}
+
 fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "modules.Module" => {
@@ -1048,8 +1091,11 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
             object(Field::Abstract)
         }
         "modules.PowerBasis" => {
-            let t = one(args, "T");
-            module(&Module::Power(PowerBasis::new(&poly_of(&t))))
+            let p = match one(args, "T") {
+                Obj::Domain(k @ Dom::Alg(_)) => power_basis(&k),
+                t => PowerBasis::new(&poly_of(&t)),
+            };
+            module(&Module::Power(p))
         }
         "modules.Submodule" => {
             let [parent, matrix, denom, tab] =

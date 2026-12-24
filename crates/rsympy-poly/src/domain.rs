@@ -99,8 +99,10 @@ pub struct AlgField {
     pub ops: &'static dyn ExOps,
     /// `orig_ext`: the elements given.
     pub orig_ext: Vec<Obj>,
-    /// `ext`: the primitive element, an `AlgebraicNumber`.
+    /// `ext.root`: the primitive element.
     pub ext: Obj,
+    /// `ext.alias`: the name it is printed by.
+    pub alias: Option<Obj>,
     /// `mod.to_list()`: its minimal polynomial over QQ.
     pub modulus: Dup,
     /// The powers of `ext` as expressions, once they are known
@@ -148,7 +150,7 @@ impl PartialEq for Dom {
             | (Dom::EXRAW(_), Dom::EXRAW(_)) => true,
             (Dom::FF(a), Dom::FF(b)) => a.modulus == b.modulus,
             (Dom::RR(a), Dom::RR(b)) | (Dom::CC(a), Dom::CC(b)) => a == b,
-            (Dom::Alg(a), Dom::Alg(b)) => Arc::ptr_eq(a, b) || a.ext == b.ext,
+            (Dom::Alg(a), Dom::Alg(b)) => Arc::ptr_eq(a, b) || a.ext == b.ext && a.alias == b.alias,
             (Dom::Ext(a), Dom::Ext(b)) => Arc::ptr_eq(a, b) || a == b,
             (Dom::Poly(a), Dom::Poly(b)) | (Dom::Frac(a), Dom::Frac(b)) => {
                 Arc::ptr_eq(a, b) || a == b

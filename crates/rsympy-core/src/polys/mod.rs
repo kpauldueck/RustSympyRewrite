@@ -4,6 +4,7 @@
 //! `rsympy-poly`.
 
 pub mod agca;
+pub mod algebraicnumber;
 pub mod constructor;
 pub mod dispersion;
 pub mod distributedmodules;

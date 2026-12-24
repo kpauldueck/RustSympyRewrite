@@ -945,6 +945,7 @@ fn gauss_field() -> Dom {
         ops: &GaussOps,
         orig_ext: vec![i.clone()],
         ext: i,
+        alias: None,
         modulus: alg_modulus(&Dom::QQI),
         powers: Default::default(),
     }))

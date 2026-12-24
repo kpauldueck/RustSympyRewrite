@@ -409,7 +409,9 @@ fn anp_method(a: &Anp, name: &str, pos: &[Obj]) -> Option<Obj> {
         ("to_tuple", []) => Obj::tuple(coefficients(&a.rep)),
         ("to_DMP", []) => dmp(a.rep.clone()),
         ("mod_to_DMP", []) => dmp(a.modulus.clone()),
-        ("to_dict" | "to_sympy_dict" | "LC" | "TC", []) => dispatch::method(&dmp(a.rep.clone()), name, vec![], vec![]),
+        ("to_dict" | "to_sympy_dict" | "LC" | "TC", []) => {
+            dispatch::method(&dmp(a.rep.clone()), name, vec![], vec![])
+        }
         ("to_sympy_list", []) => {
             let v = a.rep.rep.iter();
             Obj::list(

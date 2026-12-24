@@ -665,7 +665,10 @@ impl RootOf {
         match e.is_Add() {
             true => {
                 let (re, im): (Vec<_>, Vec<_>) = e.args().iter().partition(|a| a.is_Rational());
-                (re.first().and_then(|a| of(a)).unwrap_or_else(zero), part(im[0]))
+                (
+                    re.first().and_then(|a| of(a)).unwrap_or_else(zero),
+                    part(im[0]),
+                )
             }
             false => (zero(), part(&e)),
         }

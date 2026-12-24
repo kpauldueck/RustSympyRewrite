@@ -5178,6 +5178,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // AlgebraicNumber
+    PrintInfo {
+        repr_print: "_print_AlgebraicNumber",
+        latex_print: "_print_AlgebraicNumber",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CompoundPSpace
     PrintInfo {
         repr_print: "emptyPrinter",

@@ -84,6 +84,8 @@ pub enum Module {
 /// The module that the powers of a root of a monic irreducible polynomial
 /// over ZZ generate.
 pub struct PowerBasis {
+    /// `K`: the field, if it was made from one.
+    pub field: Option<Dom>,
     pub t: Poly,
     pub n: usize,
     pub tab: RefCell<Option<MultTab>>,
@@ -130,8 +132,15 @@ fn closure_failure(message: &str) -> ! {
 
 impl PowerBasis {
     pub fn new(t: &Poly) -> Rc<PowerBasis> {
+        PowerBasis::within(t, None)
+    }
+
+    /// `PowerBasis(T)`, or `PowerBasis(K)` where `t` is the minimal
+    /// polynomial of the generator of `K`.
+    pub fn within(t: &Poly, field: Option<&Dom>) -> Rc<PowerBasis> {
         let t = t.set_domain(&Dom::ZZ);
         Rc::new(PowerBasis {
+            field: field.cloned(),
             n: degree(&t),
             t,
             tab: RefCell::default(),
