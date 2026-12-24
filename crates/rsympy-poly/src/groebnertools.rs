@@ -503,11 +503,10 @@ pub fn groebner_lcm(f: &PolyElem, g: &PolyElem) -> PolyElem {
     let with = |n: i64, m: &[i64]| [&[n], m].concat();
     let f_terms = f.terms(None).into_iter().map(|(m, c)| (with(1, &m), c));
     let g_terms = g.terms(None);
-    let g_terms = g_terms.iter().map(|(m, c)| (with(0, m), c.clone())).chain(
-        g_terms
-            .iter()
-            .map(|(m, c)| (with(1, m), k.neg(c))),
-    );
+    let g_terms = g_terms
+        .iter()
+        .map(|(m, c)| (with(0, m), c.clone()))
+        .chain(g_terms.iter().map(|(m, c)| (with(1, m), k.neg(c))));
     let mut symbols = vec![Obj::new(Name("_t".into()))];
     symbols.extend(ring.symbols.iter().cloned());
     let t_ring = PolyRing::new(symbols, k.clone(), Order::Lex);

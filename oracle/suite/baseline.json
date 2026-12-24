@@ -224,8 +224,8 @@
     3828
   ],
   "core/tests/test_args.py": [
-    287,
-    3992
+    288,
+    3999
   ],
   "core/tests/test_arit.py": [
     93,
@@ -276,8 +276,8 @@
     1126
   ],
   "core/tests/test_expr.py": [
-    72,
-    5464
+    73,
+    5465
   ],
   "core/tests/test_exprtools.py": [
     8,
@@ -285,7 +285,7 @@
   ],
   "core/tests/test_function.py": [
     55,
-    2085
+    2086
   ],
   "core/tests/test_kind.py": [
     0,
@@ -408,8 +408,8 @@
     121
   ],
   "functions/combinatorial/tests/test_comb_factorials.py": [
-    11,
-    2712
+    12,
+    2713
   ],
   "functions/combinatorial/tests/test_comb_numbers.py": [
     27,
@@ -420,16 +420,16 @@
     1672
   ],
   "functions/elementary/tests/test_exponential.py": [
-    40,
-    2654
+    42,
+    2660
   ],
   "functions/elementary/tests/test_hyperbolic.py": [
-    73,
-    3060
+    74,
+    3061
   ],
   "functions/elementary/tests/test_integers.py": [
     10,
-    950
+    972
   ],
   "functions/elementary/tests/test_interface.py": [
     0,
@@ -468,8 +468,8 @@
     443
   ],
   "functions/special/tests/test_error_functions.py": [
-    21,
-    2118
+    22,
+    2119
   ],
   "functions/special/tests/test_gamma_functions.py": [
     17,
@@ -1389,7 +1389,7 @@
   ],
   "polys/matrices/tests/test_eigen.py": [
     0,
-    45
+    70
   ],
   "polys/matrices/tests/test_fflu.py": [
     0,
@@ -1437,7 +1437,7 @@
   ],
   "polys/numberfields/tests/test_minpoly.py": [
     12,
-    1054
+    1088
   ],
   "polys/numberfields/tests/test_modules.py": [
     0,
@@ -1465,7 +1465,7 @@
   ],
   "polys/tests/test_constructor.py": [
     3,
-    263
+    268
   ],
   "polys/tests/test_densearith.py": [
     49,
@@ -1493,7 +1493,7 @@
   ],
   "polys/tests/test_factortools.py": [
     18,
-    1163
+    1189
   ],
   "polys/tests/test_fields.py": [
     13,
@@ -1501,11 +1501,11 @@
   ],
   "polys/tests/test_galoistools.py": [
     28,
-    376
+    434
   ],
   "polys/tests/test_groebnertools.py": [
-    0,
-    1186
+    24,
+    2115
   ],
   "polys/tests/test_heuristicgcd.py": [
     1,
@@ -1560,8 +1560,8 @@
     1834
   ],
   "polys/tests/test_polytools.py": [
-    127,
-    5121
+    128,
+    5174
   ],
   "polys/tests/test_polyutils.py": [
     8,
@@ -1593,7 +1593,7 @@
   ],
   "polys/tests/test_rootoftools.py": [
     0,
-    585
+    618
   ],
   "polys/tests/test_solvers.py": [
     9,
@@ -1613,7 +1613,7 @@
   ],
   "printing/pretty/tests/test_pretty.py": [
     105,
-    2300
+    2305
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1725,7 +1725,7 @@
   ],
   "printing/tests/test_str.py": [
     77,
-    1123
+    1127
   ],
   "printing/tests/test_tableform.py": [
     0,
@@ -1768,16 +1768,16 @@
     323
   ],
   "series/tests/test_gruntz.py": [
-    25,
-    724
+    28,
+    727
   ],
   "series/tests/test_kauers.py": [
     2,
     83
   ],
   "series/tests/test_limits.py": [
-    157,
-    2501
+    158,
+    2502
   ],
   "series/tests/test_limitseq.py": [
     9,
@@ -1804,8 +1804,8 @@
     402
   ],
   "series/tests/test_series.py": [
-    31,
-    1095
+    33,
+    1098
   ],
   "sets/tests/test_conditionset.py": [
     8,
@@ -1833,7 +1833,7 @@
   ],
   "sets/tests/test_sets.py": [
     82,
-    2859
+    2860
   ],
   "simplify/tests/test_combsimp.py": [
     0,
@@ -1841,7 +1841,7 @@
   ],
   "simplify/tests/test_cse.py": [
     29,
-    1133
+    1134
   ],
   "simplify/tests/test_cse_diff.py": [
     0,
@@ -1913,7 +1913,7 @@
   ],
   "solvers/ode/tests/test_single.py": [
     0,
-    1326
+    1338
   ],
   "solvers/ode/tests/test_subscheck.py": [
     0,
@@ -1933,7 +1933,7 @@
   ],
   "solvers/tests/test_inequalities.py": [
     0,
-    852
+    863
   ],
   "solvers/tests/test_numeric.py": [
     0,
@@ -1957,11 +1957,11 @@
   ],
   "solvers/tests/test_solvers.py": [
     0,
-    5288
+    5300
   ],
   "solvers/tests/test_solveset.py": [
     0,
-    7943
+    7974
   ],
   "stats/sampling/tests/test_sample_continuous_rv.py": [
     0,
@@ -2189,11 +2189,11 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    12058
+    12361
   ],
   "utilities/tests/test_wester.py": [
-    134,
-    3876
+    135,
+    3879
   ],
   "vector/tests/test_coordsysrect.py": [
     0,
