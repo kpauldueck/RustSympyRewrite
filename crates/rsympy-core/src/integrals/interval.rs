@@ -4,7 +4,7 @@
 
 use crate::basic::{Pattern, has, is_illegal};
 use crate::concrete::Limit;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::call;
 use crate::functions::piecewise::{clip, intervals, piecewise, piecewise_fold};
@@ -199,7 +199,14 @@ fn handle_irel(p: &Expr, x: &Expr, handler: &dyn Fn(&Expr) -> Expr) -> Option<Ex
                 }
             }
             let t = if let [v] = free.as_slice() {
-                needs::reduce_inequalities(&andargs, v)
+                // ValueError when there are potentially
+                // nonvanishing imaginary parts
+                let kinds = [ErrorKind::ValueError, ErrorKind::NotImplementedError];
+                catch_any(&kinds, || needs::reduce_inequalities(&andargs, v)).unwrap_or_else(|_| {
+                    // at least isolate free symbol on left
+                    let isolated = |a| crate::inequality::solve_inequality(a, v, true);
+                    and(andargs.iter().map(isolated).collect())
+                })
             } else {
                 and(andargs)
             };

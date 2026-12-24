@@ -325,8 +325,7 @@ fn relation_coeffs(r: &Expr, v: &Expr) -> Option<Vec<Rational>> {
         .filter(|p| !p.is_empty() && !r.has_cls(C::Float))
 }
 
-/// `reduce_inequalities(relationals, v)`, for relationals in `v` alone; the
-/// fallback `And(*[_solve_inequality(...)])` is for the errors it raises.
+/// `reduce_inequalities(relationals, v)`, for relationals in `v` alone.
 pub fn reduce_inequalities(rels: &[Expr], v: &Expr) -> Expr {
     let in_full = || crate::solver_calls::reduce_inequalities(rels, v);
     if v.is_extended_real() == Some(false) {
@@ -437,7 +436,7 @@ pub fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
         .iter()
         .any(|d| d.is_Pow() && free(d) && d.arg(1).is_negative() != Some(false))
     {
-        not_ported("_solve_inequality with denominators");
+        return in_full();
     }
     let mut rhs = ops::neg(&p.nth(&[0]));
     let e = ops::mul(&p.nth(&[1]), sym);

@@ -1,9 +1,8 @@
 //! `sympy.functions.special.tensor_functions`: `KroneckerDelta` and
 //! `LeviCivita`.
 //!
-//! `KroneckerDelta`'s Fermi-level properties read assumptions
-//! (`below_fermi`, `above_fermi`) that no rsympy symbol can have, so they
-//! are left out.
+//! `KroneckerDelta`'s Fermi-level properties are left out, but not what its
+//! `eval` reads of them.
 
 use crate::compare::{default_sort_key, key_lt};
 use crate::error::{ErrorKind, raise};
@@ -18,6 +17,20 @@ use crate::relational::unequality;
 
 /// The head of `KroneckerDelta`.
 pub struct KroneckerDeltaHead;
+
+/// `e.assumptions0.get(name)`, for a name that is no fact: whether it is True.
+fn other_assumption(e: &Expr, name: &str) -> bool {
+    e.symbol_data()
+        .is_some_and(|d| d.others().contains(&(name, true)))
+}
+
+fn below_fermi(e: &Expr) -> bool {
+    other_assumption(e, "below_fermi")
+}
+
+fn above_fermi(e: &Expr) -> bool {
+    other_assumption(e, "above_fermi")
+}
 
 impl Head for KroneckerDeltaHead {
     fn class_id(&self) -> C {
@@ -55,6 +68,9 @@ impl Head for KroneckerDeltaHead {
             return Some(zero);
         }
 
+        if below_fermi(i) && above_fermi(j) || below_fermi(j) && above_fermi(i) {
+            return Some(zero);
+        }
         // to make KroneckerDelta canonical
         // following lines will check if inputs are in order
         // if not, will return KroneckerDelta with correct order
