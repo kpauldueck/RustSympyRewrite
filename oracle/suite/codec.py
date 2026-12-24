@@ -94,7 +94,7 @@ from sympy.tensor.array import NDimArray
 import exprenc
 import pysource
 
-MAX_TEXT = 200_000
+MAX_TEXT = 4_000_000  # longer texts are not written down
 
 # Whether numpy's arrays and the functions `lambdify` returned are written down
 # (see `numeric.py`): only in the files that need them.
@@ -103,11 +103,11 @@ NUMERIC = False
 
 def for_file(rel):
     """Sets the module up for a test file."""
-    global NUMERIC, MAX_TEXT
+    global NUMERIC
     if rel.startswith(("plotting/tests/", "physics/control/tests/test_control_plots")):
         import numeric
         if numeric.np is not None:
-            NUMERIC, MAX_TEXT = numeric, 4_000_000
+            NUMERIC = numeric
             numeric.watch_lambdify()
 
 
@@ -909,8 +909,14 @@ class _Dotted:
         return _build_generic(cls, [_undot(a) for a in args])
 
 
+# exprenc builds without evaluation with functions named like the classes;
+# where a class itself stands in a text, it is meant
+_CLASS_OF = {id(f): exprenc._NS[name] for name, f in exprenc._RAW_NS.items()
+             if f is not exprenc._NS[name]}
+
+
 def _undot(v):
-    return resolve(v.path) if isinstance(v, _Dotted) else v
+    return resolve(v.path) if isinstance(v, _Dotted) else _CLASS_OF.get(id(v), v)
 
 
 def _namespace():
@@ -996,6 +1002,12 @@ def _namespace():
         if isinstance(cls, type) and issubclass(cls, LatticeOp):
             ns[name] = lattice(cls)
     ns.update(Add=assoc(sp.Add), Mul=assoc(sp.Mul))
+
+    def wild(name, exclude=(), properties=(), **kw):
+        return exprenc._RAW_NS["Wild"](name, exclude=[_undot(x) for x in exclude],
+                                       properties=properties, **kw)
+
+    ns.update(Wild=wild, Tuple=lambda *args, new=ns["Tuple"]: new(*map(_undot, args)))
     for cls in (sp.MutableDenseMatrix, sp.ImmutableDenseMatrix,
                 sp.MutableSparseMatrix, sp.ImmutableSparseMatrix):
         ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
@@ -1867,6 +1879,10 @@ def _any_order(text):
     return ast.dump(Order().visit(ast.parse(text, mode="eval")))
 
 
+# the indices of the Dummies made while a test is recorded (see record.py)
+SHOWN_DUMMY = re.compile(r"(?<!\d)731\d{4}(?!\d)")
+
+
 def number_dummies(inputs, output):
     """Renumbers the Dummies of one event's JSON texts.
 
@@ -1902,4 +1918,6 @@ def number_dummies(inputs, output):
             count[k] += 1
         return m[1] + table[k, m[2]]
 
-    return inputs, _INDEX.sub(new, output)
+    output = _INDEX.sub(new, output)
+    # a text may show the index of a Dummy of the inputs (C code's `i_7310005`)
+    return inputs, SHOWN_DUMMY.sub(lambda m: table.get(("Dummy", m[0]), m[0]), output)

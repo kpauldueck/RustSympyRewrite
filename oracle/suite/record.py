@@ -46,7 +46,7 @@ sys.path.insert(0, str(HERE))
 VERSION = 1
 EVENTS = pathlib.Path(os.environ.get("RSYMPY_SUITE_EVENTS") or HERE / "events")
 MEMORY = 6 << 30
-EVENT_LIMIT = 15  # CPU seconds for one event on its own
+EVENT_LIMIT = int(os.environ.get("RSYMPY_EVENT_LIMIT", 15))  # CPU seconds for one event on its own
 
 
 # ---------------------------------------------------------------------------
@@ -992,9 +992,6 @@ def check(rel, limit, lines, known, seed="1"):
     return {int(i): why for i, why in json.loads(r.stdout.splitlines()[-1]).items()}
 
 
-SECRET = re.compile(r"(?<!\d)731\d{4}(?!\d)")
-
-
 def finish(ev):
     """An event's line, with its Dummies numbered and strings that show a
     Dummy's index or an address marked."""
@@ -1002,8 +999,9 @@ def finish(ev):
         return codec.dumps(ev)
     out = {k: ev.pop(k) for k in ("r", "m", "ma", "w", "p") if k in ev}
     a, b = codec.number_dummies(codec.dumps(ev), codec.dumps(out))
-    if '"str"' in b and re.search(r"dummy_index=|0x[0-9a-f]{8,}", "".join(
-            re.findall(r'"str":"(?:[^"\\]|\\.)*"', b))) or SECRET.search(b):
+    if '"str"' in b and re.search(r"dummy_index=(?=1\d{6})|0x[0-9a-f]{8,}", "".join(
+            re.findall(r'"str":"(?:[^"\\]|\\.)*"', b))) or any(
+                int(n) <= codec.BASE_DUMMY + 100 + codec.sp.Dummy._count for n in codec.SHOWN_DUMMY.findall(b)):
         Recorder.drop(ev, "unstable", "the answer shows a Dummy's index or an address")
         return codec.dumps(ev)
     return a[:-1] + ("," + b[1:] if out else "}")

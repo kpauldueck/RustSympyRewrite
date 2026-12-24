@@ -427,6 +427,9 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             expr_free_symbols(e, &mut out);
             Some(Obj::Set(Rc::new(exprs(out))))
         }
+        (Obj::Expr(e), "dummy_index") if e.is_cls(C::Dummy) => {
+            e.symbol_data()?.dummy_index.map(int)
+        }
         // the class attributes that say which class it is
         (Obj::Entry(e), "is_Add" | "is_Mul" | "is_Pow")
             if matches!(
