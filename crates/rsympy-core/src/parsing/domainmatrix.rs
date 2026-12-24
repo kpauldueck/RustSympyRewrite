@@ -396,6 +396,12 @@ const MOVES: &[&str] = &[
 ];
 
 impl MatrixObj {
+    fn moves(&self, name: &str) -> bool {
+        MOVES.contains(&name)
+            || name == "qr"
+            || !self.raw() && matches!(name, "to_dense" | "to_sparse")
+    }
+
     pub(super) fn get(&self) -> DomainMatrix {
         let m = self.m.borrow().clone();
         if !m.is_pure() {
@@ -812,7 +818,7 @@ impl MatrixObj {
 
     /// The methods that all three classes have.
     fn shared_method(&self, name: &str, mut args: Args) -> Obj {
-        let m = match self.raw() && MOVES.contains(&name) {
+        let m = match self.moves(name) {
             true => self.m.borrow().clone(),
             false => self.get(),
         };
@@ -948,7 +954,8 @@ impl MatrixObj {
                 Obj::tuple(v)
             }
             "qr" => {
-                let (q, r) = m.qr();
+                // (it divides by elements of the domain only)
+                let (q, r) = converted(m).qr();
                 Obj::tuple(all(vec![q, r]))
             }
             "fflu" => Obj::tuple(all(m.fflu().into())),
@@ -1118,8 +1125,13 @@ impl PyObject for MatrixObj {
         {
             return Obj::Bool(self.eq(other));
         }
-        let tried = if self.raw() && MOVES.contains(&name) && !self.m.borrow().is_pure() {
-            Err(args)
+        let tried = if !self.m.borrow().is_pure() && self.moves(name) {
+            let m = self.m.borrow();
+            match name {
+                "to_dense" => return wrap(m.to_dense()),
+                "to_sparse" => return wrap(m.to_sparse()),
+                _ => Err(args),
+            }
         } else if self.raw() {
             self.raw_method(name, args)
         } else {
@@ -1696,7 +1708,7 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [m] = args.bind(["other"], 1);
             let m = required(m);
             match as_matrix(&m) {
-                Some(m) if m.raw() => out(m.get()),
+                Some(m) if m.raw() => out(m.m.borrow().clone()),
                 _ => not_ported("from_ddm of another object"),
             }
         }
@@ -2048,6 +2060,24 @@ thread_local! {
 
 /// The argument of `dom_eigenvects`. (Integers that a matrix over QQ holds
 /// become elements of QQ in every step of it.)
+/// `m` with its integers as elements of its domain QQ.
+fn converted(m: DomainMatrix) -> DomainMatrix {
+    if m.is_pure() {
+        return m;
+    }
+    let k = m.domain();
+    if !k.is_qq() || matches!(m.rep, Rep::Sparse(_)) {
+        not_ported("computing with a matrix that holds elements of another domain");
+    }
+    let one = |e: &El| match e {
+        El::Int(_) => k.convert(e, &Dom::ZZ),
+        e => e.clone(),
+    };
+    let rows = m.to_list();
+    let rows = rows.iter().map(|r| r.iter().map(one).collect()).collect();
+    DomainMatrix::dense(rows, m.shape(), k)
+}
+
 fn eigen_matrix(o: &Obj) -> DomainMatrix {
     if let Some(m) = as_matrix(o) {
         let m = m.m.borrow();
