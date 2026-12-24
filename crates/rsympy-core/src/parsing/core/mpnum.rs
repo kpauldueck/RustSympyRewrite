@@ -253,10 +253,8 @@ fn operand(o: &Obj) -> Option<Value> {
         Obj::Expr(e) if e.is_Float() => {
             return Some(Value::Mpf(e.as_float().expect("a Float").0.clone()));
         }
-        // Rational._mpmath_ and Integer._mpmath_
-        Obj::Expr(e) if e.is_Rational() => {
-            return Some(Value::Mpf(numbers::as_mpf_val(e, mp::prec())));
-        }
+        // (registered as a `numbers.Rational`: `convert` rounds it down)
+        Obj::Expr(e) if e.is_Rational() => Num::Mpq(e.p(), e.q()),
         _ => return None,
     };
     Some(ok(mp::convert(&num)))
@@ -299,8 +297,30 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         // NotImplemented: the reflected method of the SymPy object
         _ => match b {
             Obj::Expr(_) => Some(crate::parsing::eval::binop(op, &Obj::Expr(convert(a)?), b)),
+            Obj::None | Obj::Str(_) => raise(
+                ErrorKind::TypeError,
+                format!(
+                    "unsupported operand type(s): '{}' and '{}'",
+                    type_name(a),
+                    type_name(b)
+                ),
+            ),
             _ => None,
         },
+    }
+}
+
+/// `float(o)` of an mpmath number.
+pub(crate) fn py_float(o: &Obj) -> Option<f64> {
+    match value(o)? {
+        Value::Mpf(m) => match rsympy_mpf::to_float(&m, false, mp::rounding()) {
+            Some(x) => Some(x),
+            None => raise(ErrorKind::OverflowError, "math range error"),
+        },
+        Value::Mpc(_) => raise(
+            ErrorKind::TypeError,
+            "float() argument must be a string or a real number, not 'mpc'",
+        ),
     }
 }
 
@@ -337,7 +357,12 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if let Obj::Expr(_) = a {
         return Some(crate::parsing::eval::order(op, a, &Obj::Expr(convert(b)?)));
     }
-    if let (Some(x), Some(y)) = (operand(a), operand(b)) {
+    // mpf_convert_rhs, which takes Rational._mpmath_ instead
+    let compared = |o: &Obj| match o {
+        Obj::Expr(e) if e.is_Rational() => Some(Value::Mpf(numbers::as_mpf_val(e, mp::prec()))),
+        o => operand(o),
+    };
+    if let (Some(x), Some(y)) = (compared(a), compared(b)) {
         return Some(Obj::Bool(ok(match op {
             CmpOp::Lt => mp::lt(&x, &y),
             CmpOp::Le => mp::le(&x, &y),

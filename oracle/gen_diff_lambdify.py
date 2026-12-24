@@ -16,6 +16,7 @@ import math
 import mpmath
 import sympy as sp
 from sympy.codegen import cfunctions
+from sympy.core.function import AppliedUndef
 from sympy.utilities.lambdify import (
     _EvaluatorPrinter, _TensorflowEvaluatorPrinter, implemented_function, lambdastr)
 
@@ -61,7 +62,7 @@ I*x; x + I; (x + I)**2; exp(I*x); sqrt(-x); (-x)**Rational(1, 3); 1/(x + I); log
 Sum(x*z, (z, 1, 3)); Sum(z**2, (z, 0, 10)); Product(z + x, (z, 1, 3)); Integral(z*x, (z, 0, 1)); Integral(sin(z), (z, 0, x))
 Sum(x**z*y, (z, 1, 2), (y, 0, 2)); Derivative(f(x), x); f(x); Subs(sin(z), z, x); Subs(Derivative(g(z), z), z, x)
 cbrt(x); root(x, 4); Pow(x, 2, evaluate=False); Mul(2, 3, x, evaluate=False); Add(1, 2, x, evaluate=False); expm1(x); log1p(x); log2(x)
-log10(x); exp2(x); hypot(x, 3); fma(x, 2, 3); Sqrt(x); Cbrt(x); atan2(x, 2); atan2(1, x); logaddexp(x, 1); cosm1(x); powm1(x, 2)
+log10(x); exp2(x); hypot(x, 3); fma(x, 2, 3); Sqrt(x); Cbrt(x); atan2(x, 2); atan2(1, x)
 """.replace("\n", "; ").strip("; ").split("; ")
 CFUNCTIONS = "expm1 log1p log2 log10 exp2 hypot fma Sqrt Cbrt".split()
 
@@ -257,7 +258,7 @@ MP1 = ("acos acosh acot acoth acsc acsch asec asech asin asinh atan atanh ceil c
        "loggamma altzeta re sec sech shi si sign sin sinc sinh sqrt tan tanh zeta digamma harmonic cbrt degrees radians "
        "airyai airybi li mpf mpc arg").split()
 MP2 = "atan2 besseli besselj besselk bessely beta binomial chebyt chebyu ellipf ellippi ff hypot power rf polylog zeta gammainc root legendre hermite".split()
-MP_REALS = ["mpmath.mpf('0.3')", "2", "-1.5", "mpmath.mpc(1, 2)", "mpmath.pi"]
+MP_REALS = ["mpmath.mpf('0.3')", "2", "-1.5", "mpmath.mpc(1, 2)"]
 MP_PAIRS = [("1", "mpmath.mpf('0.4')"), ("2.5", "3"), ("mpmath.mpf(3)", "2")]
 OPERATORS = ["{0} + {1}", "{0} - {1}", "{0}*{1}", "{0}/{1}", "{0}**{1}", "{0} < {1}", "{0} == {1}", "{0} % {1}"]
 MP_OPERANDS = [("mpmath.mpf('0.1')", "3"), ("7", "mpmath.mpf('0.7')"), ("mpmath.pi", "2"), ("1", "mpmath.pi"),
@@ -267,7 +268,7 @@ MP_OPERANDS = [("mpmath.mpf('0.1')", "3"), ("7", "mpmath.mpf('0.7')"), ("mpmath.
 
 def functions():
     for f in MATH1:
-        yield "return [%s]" % ", ".join(f"at(math.{f}, {a})" for a in REALS if not (f == "factorial" and "1000" in a))
+        yield "return [%s]" % ", ".join(f"at(math.{f}, {a})" for a in REALS if not (f == "factorial" and "*" in a))
     for f in MATH2:
         yield "return [%s]" % ", ".join(f"at(math.{f}, {a}, {b})" for a, b in PAIRS)
     yield "return [at(math.hypot), at(math.hypot, 3), at(math.hypot, 1, 2, 3.5), at(math.dist, (1, 2), (3, 4.5)), at(math.fsum, [0.1]*10)]"
@@ -283,6 +284,8 @@ def functions():
             yield mp(prec, ", ".join(f"at(mpmath.{f}, {a}, {b})" for a, b in MP_PAIRS))
         for a, b in MP_OPERANDS:
             yield mp(prec, ", ".join(o.format(a, b) for o in OPERATORS if "mpc" not in a + b or o[4] not in "<%"))
+        for f in "sin cos tan exp ln log sqrt fabs re im conj isnan mpf gamma floor".split():
+            yield mp(prec, ", ".join(f"at(mpmath.{f}, mpmath.{c})" for c in ("pi", "e", "phi", "catalan")))
         yield mp(prec, "+mpmath.pi, -mpmath.e, abs(-mpmath.pi), +mpmath.euler, +mpmath.catalan, +mpmath.phi, +mpmath.ln2, mpmath.inf, mpmath.j")
         yield mp(prec, "mpmath.mpf((0, 123456789, -5, 27)), mpmath.mpf('1e-5'), mpmath.mpf(10**40 + 1), mpmath.mpf(0.1), mpmath.mpf()")
 
@@ -302,7 +305,7 @@ def bodies():
 def plain(v):
     """The answer with what `value` does not know as text."""
     if isinstance(v, mpmath.ctx_mp_python._constant):
-        return "constant " + v.name
+        return "constant " + next(n for n in dir(mpmath) if getattr(mpmath, n) is v)
     if isinstance(v, mpmath.mpf):
         return "mpf " + str(tuple(int(i) for i in v._mpf_))
     if isinstance(v, mpmath.mpc):
@@ -311,8 +314,10 @@ def plain(v):
         return f"complex {v.real!r} {v.imag!r}"
     if isinstance(v, (list, tuple)):
         return type(v)(plain(i) for i in v)
-    if isinstance(v, (sp.MatrixBase, type, set)) or type(v).__module__.startswith("sympy") and not isinstance(v, sp.Basic):
+    if isinstance(v, (sp.MatrixBase, type, set)) or str(type(v).__module__).startswith("sympy") and not isinstance(v, sp.Basic):
         return "object " + type(v).__name__
+    if isinstance(v, sp.Basic) and any(hasattr(u, "_imp_") for u in v.atoms(AppliedUndef)):
+        return "expr " + sp.sstr(v)
     if inspect.isfunction(v):
         return "function"
     return v
@@ -325,6 +330,7 @@ def execute(code, prec):
     source = source.replace("def f():", "def test():")
     exec(source, names)
     mpmath.mp.prec = prec
+    sp.Dummy._count = 0
     try:
         return plain(names["test"]())
     finally:

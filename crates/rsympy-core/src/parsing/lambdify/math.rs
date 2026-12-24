@@ -10,9 +10,10 @@ use rsympy_num::Int;
 
 use super::super::dispatch;
 use super::super::eval::{Args, int_to_float, type_name};
-use super::super::namespace::builtin;
+use super::super::namespace::{builtin, default_global_obj};
 use super::super::pyobj::Obj;
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::generated::Tag;
 
 fn domain() -> ! {
     raise(ErrorKind::ValueError, "math domain error")
@@ -32,8 +33,16 @@ pub(super) fn double(o: &Obj) -> f64 {
         Obj::Float(x) => *x,
         Obj::Int(i) => int_to_float(i),
         Obj::Bool(b) => f64::from(u8::from(*b)),
-        Obj::Str(_) | Obj::Complex(..) | Obj::None | Obj::List(_) | Obj::Tuple(_)
-        | Obj::Dict(_) | Obj::Set(_) | Obj::FrozenSet(_) | Obj::Lambda(_) | Obj::Entry(_)
+        Obj::Str(_)
+        | Obj::Complex(..)
+        | Obj::None
+        | Obj::List(_)
+        | Obj::Tuple(_)
+        | Obj::Dict(_)
+        | Obj::Set(_)
+        | Obj::FrozenSet(_)
+        | Obj::Lambda(_)
+        | Obj::Entry(_)
         | Obj::Matrix(_) => type_error(format!("must be real number, not {}", type_name(o))),
         o => {
             let float = Obj::from_entry(builtin("float").expect("a builtin"));
@@ -516,7 +525,9 @@ fn frexp(x: f64) -> (f64, i32) {
 
 /// `vector_norm`.
 fn vector_norm(vec: &mut [f64]) -> f64 {
-    let max = vec.iter().fold(0.0, |m: f64, x| if *x > m { *x } else { m });
+    let max = vec
+        .iter()
+        .fold(0.0, |m: f64, x| if *x > m { *x } else { m });
     if max.is_infinite() {
         return max;
     }
@@ -533,7 +544,11 @@ fn vector_norm(vec: &mut [f64]) -> f64 {
         return f64::MIN_POSITIVE * vector_norm(vec);
     }
     let scale = f64::from_bits(((1023 - i64::from(max_e)) as u64) << 52);
-    let scale = if max_e == 1024 { 2.0f64.powi(-1024) } else { scale };
+    let scale = if max_e == 1024 {
+        2.0f64.powi(-1024)
+    } else {
+        scale
+    };
     let (mut csum, mut frac1, mut frac2) = (1.0, 0.0, 0.0);
     let mut add = |x: f64, y: f64| -> f64 {
         let hi = x * y;
@@ -554,6 +569,19 @@ fn vector_norm(vec: &mut [f64]) -> f64 {
     (h + x / (2.0 * h)) / scale
 }
 
+/// `_PyLong_Frexp` of a positive int past the floats: its digits rounded
+/// to an even float from 0.5 to 1, and the exponent.
+fn long_frexp(i: &Int) -> (f64, u64) {
+    let e = i.bit_length();
+    let (q, r) = i
+        .div_mod(&Int::from(2).pow(e - 55))
+        .expect("a power of two");
+    let q = q.as_i64().expect("55 bits");
+    // (two bits past a float's; the lower one says that there is more)
+    let x = (q | i64::from(!r.is_zero())) as f64 / 2.0f64.powi(55);
+    if x == 1.0 { (0.5, e + 1) } else { (x, e) }
+}
+
 /// `math.log(o)` with a C function: also of ints that are no floats.
 fn loghelper(o: &Obj, func: fn(f64) -> f64) -> f64 {
     if let Obj::Int(i) = o {
@@ -562,11 +590,18 @@ fn loghelper(o: &Obj, func: fn(f64) -> f64) -> f64 {
         }
         return match i.to_f64() {
             Some(x) if x.is_finite() => func(x),
-            _ => not_ported("the logarithm of an int past the floats"),
+            _ => {
+                let (x, e) = long_frexp(i);
+                func(x) + func(2.0) * e as f64
+            }
         };
     }
     let x = double(o);
-    if x.is_nan() || x > 0.0 { func(x) } else { domain() }
+    if x.is_nan() || x > 0.0 {
+        func(x)
+    } else {
+        domain()
+    }
 }
 
 fn pow(x: f64, y: f64) -> f64 {
@@ -610,10 +645,7 @@ fn fsum(seq: Vec<Obj>) -> f64 {
         p.truncate(i);
         if x != 0.0 {
             if !x.is_finite() {
-                raise(
-                    ErrorKind::OverflowError,
-                    "intermediate overflow in fsum",
-                );
+                raise(ErrorKind::OverflowError, "intermediate overflow in fsum");
             }
             p.push(x);
         }
@@ -645,8 +677,10 @@ fn rounded(name: &str, o: &Obj) -> Obj {
     let x = match o {
         Obj::Int(_) => return o.clone(),
         Obj::Bool(b) => return Obj::Int(Int::from(i64::from(*b))),
-        Obj::Expr(_) => {
-            return dispatch::method(o, &format!("__{name}__"), vec![], vec![]);
+        Obj::Expr(e) if e.is_a(Tag::Number) => {
+            let f = if name == "ceil" { "ceiling" } else { "floor" };
+            let f = default_global_obj(f).expect("a function of SymPy");
+            return dispatch::call(&f, vec![o.clone()], vec![]);
         }
         Obj::Inst(_) if name == "trunc" => type_error(format!(
             "type {} doesn't define __trunc__ method",
@@ -677,6 +711,13 @@ fn rounded(name: &str, o: &Obj) -> Obj {
         Int::from(r as i64)
     })
 }
+
+/// The names that [`unary`] knows.
+const UNARY: [&str; 30] = [
+    "acos", "acosh", "asin", "asinh", "atan", "atanh", "cbrt", "cos", "cosh", "degrees", "erf",
+    "erfc", "exp", "exp2", "expm1", "fabs", "frexp", "gamma", "isfinite", "isinf", "isnan",
+    "lgamma", "log1p", "modf", "radians", "sin", "sinh", "sqrt", "tan", "tanh",
+];
 
 /// The functions of one float.
 fn unary(name: &str, x: f64) -> Option<Obj> {
@@ -763,10 +804,7 @@ fn factorial(n: &Int) -> Int {
 /// `math.perm(n, k)`, over `k!` for `math.comb`.
 fn choose(name: &str, n: &Int, k: &Int) -> Int {
     if *n < Int::ZERO || *k < Int::ZERO {
-        raise(
-            ErrorKind::ValueError,
-            "n must be a non-negative integer",
-        );
+        raise(ErrorKind::ValueError, "n must be a non-negative integer");
     }
     if k > n {
         return Int::ZERO;
@@ -785,25 +823,40 @@ fn choose(name: &str, n: &Int, k: &Int) -> Int {
     out
 }
 
+/// `float(s)`.
+pub(in crate::parsing) fn float_of_str(s: &str) -> f64 {
+    let t = s.trim();
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t).to_lowercase();
+    let number = digits.starts_with(|c: char| c.is_ascii_digit() || c == '.');
+    let known = matches!(&*digits, "inf" | "infinity" | "nan");
+    match t.parse::<f64>() {
+        Ok(x) if number || known => x,
+        _ if t.contains('_') || !t.is_ascii() => not_ported("float() of such a string"),
+        _ => raise(
+            ErrorKind::ValueError,
+            format!("could not convert string to float: '{s}'"),
+        ),
+    }
+}
+
 /// `math.<name>(*args)`.
 pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
-    if matches!(name, "isclose" | "prod" | "sumprod" | "nextafter" | "ulp" | "ldexp" | "fma")
-        || !args.kw.is_empty()
+    if matches!(
+        name,
+        "isclose" | "prod" | "sumprod" | "nextafter" | "ulp" | "ldexp" | "fma"
+    ) || !args.kw.is_empty()
     {
         return Err(args);
     }
     let v = &args.pos;
-    let wrong = |n: &str| -> ! {
-        type_error(format!(
-            "{name}() takes {n} argument ({} given)",
-            v.len()
-        ))
-    };
+    let wrong =
+        |n: &str| -> ! { type_error(format!("{name}() takes {n} argument ({} given)", v.len())) };
     let two = || match v.as_slice() {
         [a, b] => (int(a), int(b)),
         _ => wrong("exactly 2"),
     };
     Ok(match (name, v.as_slice()) {
+        ("trunc", [Obj::Expr(_)]) => return Err(args),
         ("floor" | "ceil" | "trunc", [x]) => rounded(name, x),
         ("log", [x]) => Obj::Float(loghelper(x, f64::ln)),
         ("log", [x, b]) => {
@@ -846,17 +899,12 @@ pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
             let (n, k) = two();
             Obj::Int(choose(name, &n, &k))
         }
-        (_, [x]) if unary(name, 0.5).is_some() => {
-            unary(name, double(x)).expect("one of them")
-        }
+        (_, [x]) if UNARY.contains(&name) => unary(name, double(x)).expect("one of them"),
         (_, [x, y]) if binary(name, 1.0, 1.0).is_some() => {
             Obj::Float(binary(name, double(x), double(y)).expect("one of them"))
         }
-        (_, v) if unary(name, 0.5).is_some() => {
-            let _ = v;
-            wrong("exactly one")
-        }
-        (_, _) if binary(name, 1.0, 1.0).is_some() => wrong("exactly 2"),
+        _ if UNARY.contains(&name) => wrong("exactly one"),
+        _ if binary(name, 1.0, 1.0).is_some() => wrong("exactly 2"),
         _ => return Err(args),
     })
 }

@@ -1634,6 +1634,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
             o if name == "float"
+                && let Some(x) = super::core::mpnum::py_float(&o) =>
+            {
+                Obj::Float(x)
+            }
+            Obj::Str(s) if name == "float" => Obj::Float(super::lambdify::float_of_str(&s)),
+            o if name == "float"
                 && let Some(q) = super::polyobj::rational(&o) =>
             {
                 let x = rounding::py_float(&Expr::rational(q.numer().clone(), q.denom().clone()));

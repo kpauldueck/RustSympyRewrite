@@ -12,6 +12,7 @@ use super::super::eval::{Args, type_name};
 use super::super::pyobj::Obj;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::functions::application::mpmath_call;
+use crate::generated::ClassId as C;
 
 fn ok<T>(r: mp::CtxResult<T>) -> T {
     r.unwrap_or_else(|e| crate::error::raise_ctx(e))
@@ -84,9 +85,8 @@ fn num(o: &Obj) -> Num {
         Obj::Expr(e) if e.is_Float() => {
             Num::Val(Value::Mpf(e.as_float().expect("a Float").0.clone()))
         }
-        Obj::Expr(e) if e.is_Rational() => {
-            Num::Val(Value::Mpf(crate::numbers::as_mpf_val(e, mp::prec())))
-        }
+        // (registered as a `numbers.Rational`, which `convert` rounds down)
+        Obj::Expr(e) if e.is_Rational() => Num::Mpq(e.p(), e.q()),
         o => raise(
             ErrorKind::TypeError,
             format!("cannot create mpf from a {}", type_name(o)),
@@ -103,6 +103,12 @@ fn mpf(o: &Obj) -> Value {
             _ => not_ported("mpf of (man, exp)"),
         };
     }
+    if let Obj::Expr(e) = o
+        && e.is_Rational()
+    {
+        // mpf_convert_arg: Rational._mpmath_
+        return Value::Mpf(crate::numbers::as_mpf_val(e, mp::prec()));
+    }
     Value::Mpf(ok(mp::mpf(&num(o))))
 }
 
@@ -113,13 +119,59 @@ fn numbers(o: &Obj) -> Vec<N> {
 /// `mpmath.quad(f, points)` in one variable.
 fn quad(f: &Obj, points: &Obj) -> Obj {
     let points = dispatch::iterate(points);
-    let points: Vec<N> = points.iter().map(|p| N::V(converted(p))).collect();
+    let infinite = |o: &Obj, sign: f64| match o {
+        Obj::Float(x) => *x == sign * f64::INFINITY,
+        Obj::Expr(e) if sign > 0.0 => e.is_cls(C::Infinity),
+        Obj::Expr(e) => e.is_cls(C::NegativeInfinity),
+        _ => false,
+    };
+    let points: Vec<N> = match points.as_slice() {
+        // (looked at before they are converted)
+        [a, b] if infinite(a, -1.0) && infinite(b, 1.0) => [-f64::INFINITY, f64::INFINITY]
+            .iter()
+            .map(|x| N::V(converted(&Obj::Float(*x))))
+            .collect(),
+        v => v.iter().map(|p| N::V(converted(p))).collect(),
+    };
     let at = |x: &N| -> N {
         let v = dispatch::call(f, vec![from_value(&x.value())], vec![]);
         number(&v)
     };
     let v = ok(pynum::attempt(|| ctx_quad::quad(&at, &points)));
     from_value(&v.value())
+}
+
+/// Whether one of mpmath's constants is in the arguments. The functions that
+/// work with more digits than the caller get more digits of it.
+fn has_constant(args: &[Obj]) -> bool {
+    args.iter().any(|a| match a {
+        Obj::Entry(e) => constant(e.target).is_some(),
+        Obj::List(v) => has_constant(&v.borrow()),
+        Obj::Tuple(v) => has_constant(v),
+        _ => false,
+    })
+}
+
+/// The functions that take their arguments as they are at the working
+/// precision.
+fn is_direct(name: &str) -> bool {
+    const DIRECT: [&str; 14] = [
+        "mpf",
+        "mpc",
+        "isnan",
+        "isinf",
+        "isfinite",
+        "isnormal",
+        "hypot",
+        "power",
+        "log",
+        "ln",
+        "atan2",
+        "fabs",
+        "im",
+        "mpmathify",
+    ];
+    DIRECT.contains(&name) || mp::Builtin::from_name(name).is_some()
 }
 
 /// The classes and functions that give no mpmath number, or take something
@@ -144,9 +196,15 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
         ("log10", [x]) => from_value(&ok(mp::log10(&converted(x)))),
         ("degrees", [x]) => from_value(&ok(mp::degrees(&converted(x)))),
         ("radians", [x]) => from_value(&mp::radians(&converted(x))),
-        ("root" | "nthroot", [x, Obj::Int(n)]) if n.as_i64().is_some() => {
-            let n = n.as_i64().expect("just seen");
-            from_value(&ok(mp::nthroot(&converted(x), n)))
+        ("root" | "nthroot", [x, n]) => {
+            let n = match converted(n) {
+                Value::Mpf(m) => rsympy_mpf::pynum::to_f64(&m),
+                Value::Mpc(_) => raise(ErrorKind::TypeError, "int() of an mpc"),
+            };
+            if n.is_nan() || n.abs() > 1e9 {
+                not_ported("mpmath.root with this n");
+            }
+            from_value(&ok(mp::root(&converted(x), n as i64, 0)))
         }
         ("hyper", [a, b, z]) => {
             from_value(&ok(special::hyper(&numbers(a), &numbers(b), &number(z))))
@@ -160,6 +218,10 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
             let one = N::from(1);
             from_value(&ok(special::meijerg(&an, &ap, &bm, &bq, &number(z), &one)))
         }
+        ("psi" | "polygamma", [m, z]) => from_value(&ok(rsympy_mpf::ctx_gamma::psi(
+            &converted(m),
+            &converted(z),
+        ))),
         ("quad", [f, points]) => quad(f, points),
         _ => return None,
     })
@@ -169,6 +231,12 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
 pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
     if constant(&format!("mpmath.{name}")).is_some() {
         not_ported("calling a constant of mpmath");
+    }
+    if has_constant(&args.pos) && !is_direct(name) {
+        if let ("re" | "conj", [x @ Obj::Entry(_)]) = (name, args.pos.as_slice()) {
+            return Ok(x.clone());
+        }
+        not_ported(format!("mpmath.{name} of a constant of mpmath"));
     }
     if args.kw.is_empty()
         && let Some(v) = special(name, &args)
@@ -196,14 +264,34 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
     if args.pos.is_empty()
         || matches!(
             &*name,
-            "matrix" | "sum" | "nsum" | "nprod" | "diff" | "findroot" | "taylor" | "fsum"
-                | "fprod" | "fdot" | "expm1" | "log1p" | "quad" | "hyper" | "meijerg" | "mpf"
-                | "mpc" | "primepi" | "fibonacci"
+            "matrix"
+                | "sum"
+                | "nsum"
+                | "nprod"
+                | "diff"
+                | "findroot"
+                | "taylor"
+                | "fsum"
+                | "fprod"
+                | "fdot"
+                | "expm1"
+                | "log1p"
+                | "quad"
+                | "hyper"
+                | "meijerg"
+                | "mpf"
+                | "mpc"
+                | "primepi"
+                | "fibonacci"
         )
     {
         return Err(args);
     }
-    if args.pos.iter().any(|a| matches!(a, Obj::List(_) | Obj::Tuple(_))) {
+    if args
+        .pos
+        .iter()
+        .any(|a| matches!(a, Obj::List(_) | Obj::Tuple(_)))
+    {
         raise(ErrorKind::TypeError, "cannot create mpf from a list");
     }
     let numbers: Vec<N> = args.pos.iter().map(number).collect();

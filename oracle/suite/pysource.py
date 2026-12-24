@@ -77,7 +77,8 @@ def open_names(source):
     def inner(t):
         out = set()
         for s in t.get_symbols():
-            if s.is_global() or s.is_free():
+            # (a free one belongs to a function of this source)
+            if s.is_global():
                 out.add(s.get_name())
         for c in t.get_children():
             out |= inner(c)

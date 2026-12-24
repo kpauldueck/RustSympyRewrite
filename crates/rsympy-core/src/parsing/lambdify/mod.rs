@@ -34,6 +34,7 @@ use evaluator::{EvaluatorPrinter, flatten, is_deferred, iterable};
 use namespace::Layer;
 
 pub(super) use cmath::pow as complex_pow;
+pub(super) use math::float_of_str;
 pub(super) use mp::constant;
 pub(super) use namespace::is_module;
 
@@ -149,9 +150,7 @@ impl Printer {
             Obj::Lambda(_) => Printer::Function(printer.clone()),
             Obj::Entry(e) if e.kind == NsKind::Callable => Printer::Function(printer.clone()),
             // inspect.isclass(printer)
-            Obj::Entry(e) if e.kind == NsKind::Type => {
-                object(eval::call(printer, vec![], vec![]))
-            }
+            Obj::Entry(e) if e.kind == NsKind::Type => object(eval::call(printer, vec![], vec![])),
             Obj::Run(c) if matches!(&**c, PyObj::Class(_)) => {
                 object(eval::call(printer, vec![], vec![]))
             }
@@ -162,6 +161,10 @@ impl Printer {
     /// `self._exprrepr(e)`.
     pub fn exprrepr(&self, e: &Obj) -> String {
         let text = match self {
+            Printer::Code(_) if matches!(e, Obj::None) => raise(
+                ErrorKind::AttributeError,
+                "'NoneType' object has no attribute 'replace'",
+            ),
             Printer::Code(p) => match p.doprint(&eval::sympify_expr(e)) {
                 Setting::Str(s) => return s,
                 _ => not_ported("lambdify with a printer whose human is False"),
@@ -398,8 +401,11 @@ fn lambdify(mut args: Args) -> Obj {
         Some(p) => Printer::new(p),
         None => Printer::Code(default_printer(&namespaces)),
     };
-    if matches!(args, Obj::Set(_)) {
+    if let Obj::Set(v) = &args {
         crate::ctx::warn_deprecated();
+        if v.len() > 1 {
+            not_ported("lambdify with a set of arguments, whose order depends on hashes");
+        }
     }
     // Get the names of the args, for creating a docstring
     let iterable_args = match &args {
@@ -420,6 +426,8 @@ fn lambdify(mut args: Args) -> Obj {
     );
     let made = match cse {
         None | Some(Obj::None) => None,
+        // cse == True
+        Some(Obj::Lambda(f)) => Some(pyrun::call(&f, vec![expr.clone()], vec![])),
         Some(v) if eval::py_eq(&v, &Obj::Bool(true)) => {
             let f = dispatch::object("sympy.simplify.cse_main.cse", false);
             let list = ("list".to_string(), Obj::Bool(false));
@@ -527,11 +535,14 @@ fn module_member(module: &str, name: &str) -> Obj {
 fn arg_name(var: &Obj, n: usize) -> String {
     let named = match var {
         Obj::Expr(e) if e.is_a(Tag::Symbol) => return e.name().expect("a name").to_string(),
-        Obj::Str(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Int(_)
+        Obj::Str(_)
+        | Obj::List(_)
+        | Obj::Tuple(_)
+        | Obj::Dict(_)
+        | Obj::Int(_)
         | Obj::Matrix(_) => false,
-        var => super::members::hasattr(var, "name").unwrap_or_else(|| {
-            not_ported(format!("lambdify with a {} argument", type_name(var)))
-        }),
+        var => super::members::hasattr(var, "name")
+            .unwrap_or_else(|| not_ported(format!("lambdify with a {} argument", type_name(var)))),
     };
     if named {
         pyrun::text(&eval::getattr(var, "name"), "str")
@@ -566,9 +577,8 @@ fn default_printer(namespaces: &[Obj]) -> Rc<CodePrinter> {
                 not_ported("lambdify with a dict whose keys are no strings")
             };
             let k = Setting::Str(k.to_string());
-            functions.retain(|(f, _)| {
-                !matches!((f, &k), (Setting::Str(a), Setting::Str(b)) if a == b)
-            });
+            functions
+                .retain(|(f, _)| !matches!((f, &k), (Setting::Str(a), Setting::Str(b)) if a == b));
             functions.push((k.clone(), k));
         }
     }
@@ -615,7 +625,9 @@ fn lambdastr(args: &Obj, expr: &Obj, printer: &Printer, dummify: Option<bool>) -
                 .any(|e| evaluator::is_function(&Obj::Expr(e))),
             _ => false,
         };
-        items.as_ref().map_or_else(|| has(args), |v| v.iter().any(has))
+        items
+            .as_ref()
+            .map_or_else(|| has(args), |v| v.iter().any(has))
     });
     if let Some(items) = &items
         && items.iter().any(isiter)

@@ -15,8 +15,8 @@
 
 pub(crate) mod areas;
 pub(crate) mod calls;
-pub mod domainmatrix;
 pub(crate) mod core;
+pub mod domainmatrix;
 mod generated_attributes;
 mod generated_grammar;
 mod generated_members;

@@ -108,20 +108,14 @@ fn acos(z: Cx) -> Cx {
     small(z);
     let s1 = sqrt((1.0 - z.0, -z.1));
     let s2 = sqrt((1.0 + z.0, z.1));
-    (
-        2.0 * s1.0.atan2(s2.0),
-        asinh(s2.0 * s1.1 - s2.1 * s1.0),
-    )
+    (2.0 * s1.0.atan2(s2.0), asinh(s2.0 * s1.1 - s2.1 * s1.0))
 }
 
 fn acosh(z: Cx) -> Cx {
     small(z);
     let s1 = sqrt((z.0 - 1.0, z.1));
     let s2 = sqrt((z.0 + 1.0, z.1));
-    (
-        asinh(s1.0 * s2.0 + s1.1 * s2.1),
-        2.0 * s1.1.atan2(s2.0),
-    )
+    (asinh(s1.0 * s2.0 + s1.1 * s2.1), 2.0 * s1.1.atan2(s2.0))
 }
 
 fn casinh(z: Cx) -> Cx {

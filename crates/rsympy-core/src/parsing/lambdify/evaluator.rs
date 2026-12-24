@@ -70,12 +70,8 @@ pub(super) fn flatten(args: &[Obj]) -> Vec<Obj> {
 /// `keyword.iskeyword`, `str.isidentifier`.
 fn is_safe_ident(s: &str) -> bool {
     let mut chars = s.chars();
-    let start = chars
-        .next()
-        .is_some_and(|c| c == '_' || c.is_alphabetic());
-    start
-        && chars.all(|c| c == '_' || c.is_alphanumeric())
-        && !super::super::pyrepr::iskeyword(s)
+    let start = chars.next().is_some_and(|c| c == '_' || c.is_alphabetic());
+    start && chars.all(|c| c == '_' || c.is_alphanumeric()) && !super::super::pyrepr::iskeyword(s)
 }
 
 /// `LambdaPrinter().doprint(e)`.
@@ -147,8 +143,7 @@ impl<'a> EvaluatorPrinter<'a> {
         } else {
             let mut exprs = vec![expr.clone()];
             exprs.extend(cses.iter().map(|(_, e)| e.clone()));
-            let (argstrs, exprs) =
-                self.preprocess(&args, Obj::list(exprs), &cses, &mut rule);
+            let (argstrs, exprs) = self.preprocess(&args, Obj::list(exprs), &cses, &mut rule);
             let mut exprs = dispatch::iterate(&exprs).into_iter();
             let expr = exprs.next().expect("the expression");
             let vars = cses.into_iter().map(|(v, _)| v);
@@ -259,7 +254,7 @@ impl<'a> EvaluatorPrinter<'a> {
             } else if is_deferred(arg) {
                 ArgStr::One(text(arg))
             } else if let Obj::Expr(a) = arg
-                && is_symbol(a)
+                && a.info().is_symbol
             {
                 let mut s = text(arg);
                 if dummify || !is_safe_ident(&s) {
@@ -296,7 +291,10 @@ impl<'a> EvaluatorPrinter<'a> {
                 ArgStr::One(s) => s.clone(),
                 ArgStr::Many(v) => lhs(v),
             };
-            format!("[{}]", values.iter().map(one).collect::<Vec<_>>().join(", "))
+            format!(
+                "[{}]",
+                values.iter().map(one).collect::<Vec<_>>().join(", ")
+            )
         }
         fn flat<'a>(v: &'a [ArgStr], at: &str, out: &mut Vec<(String, &'a str)>) {
             for (n, a) in v.iter().enumerate() {
@@ -315,17 +313,6 @@ impl<'a> EvaluatorPrinter<'a> {
         let names: Vec<&str> = found.iter().map(|(_, s)| *s).collect();
         let indexed: Vec<String> = found.iter().map(|(at, _)| format!("{arg}{at}")).collect();
         format!("[{}] = [{}]", names.join(", "), indexed.join(", "))
-    }
-}
-
-/// `e.is_symbol`.
-fn is_symbol(e: &Expr) -> bool {
-    if e.is_a(Tag::Symbol) {
-        return true;
-    }
-    match eval::getattr(&Obj::Expr(e.clone()), "is_symbol") {
-        Obj::Bool(b) => b,
-        o => o.truthy(),
     }
 }
 

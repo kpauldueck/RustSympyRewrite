@@ -707,7 +707,9 @@ impl Parser<'_> {
                             let items = items.borrow().clone().into_iter();
                             return Val::Obj(Obj::Iter(Rc::new(PyIter::new(items))));
                         }
-                        "sympy" | "builtins" | "math" | "cmath" if self.src.get(self.pos) == Some(&b'.') => {
+                        "sympy" | "builtins" | "math" | "cmath"
+                            if self.src.get(self.pos) == Some(&b'.') =>
+                        {
                             // a class or function by its dotted name, unless
                             // it is called
                             while self.src.get(self.pos) == Some(&b'.') {
