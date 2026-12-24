@@ -113,10 +113,7 @@ pub fn csinh((x, y): C) -> C {
         if y.is_finite() && y != 0.0 {
             let (s, c) = sincos(y);
             let re = f64::INFINITY.copysign(c);
-            return (
-                if negate { -re } else { re },
-                f64::INFINITY.copysign(s),
-            );
+            return (if negate { -re } else { re }, f64::INFINITY.copysign(s));
         }
         let re = if negate { f64::NEG_INFINITY } else { x };
         if y == 0.0 {

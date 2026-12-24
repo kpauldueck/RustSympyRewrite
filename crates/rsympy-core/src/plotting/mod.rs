@@ -1,6 +1,6 @@
 //! `sympy.plotting`: what plots are computed from, without the drawing.
 
-mod array;
+pub(crate) mod array;
 mod cmath;
 mod generated_numpy;
 pub(crate) mod intervalmath;

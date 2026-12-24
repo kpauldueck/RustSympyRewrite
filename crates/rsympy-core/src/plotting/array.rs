@@ -120,6 +120,13 @@ impl NdArray {
         ))
     }
 
+    /// `list(a)` for one dimension: numbers of numpy's.
+    pub fn items(&self) -> Vec<Obj> {
+        (0..self.len())
+            .map(|i| super::numeric::item(self, i).into_obj())
+            .collect()
+    }
+
     /// `a.astype(complex)`.
     pub fn complex(&self) -> Vec<C> {
         match &self.data {

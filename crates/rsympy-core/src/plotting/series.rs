@@ -75,14 +75,8 @@ fn string(x: &V) -> Option<&str> {
 }
 
 /// `callable(x)`.
-pub(super) fn callable(x: &V) -> bool {
-    match &x.0 {
-        Obj::Inst(i) => {
-            matches!(i.path(), numeric::LAMBDA | numeric::LAMBDIFIED)
-                || i.class.lookup("__call__").is_some()
-        }
-        x => x.callable(),
-    }
+fn callable(x: &V) -> bool {
+    x.0.callable()
 }
 
 /// `hasattr(x, "__iter__")`.
@@ -99,23 +93,45 @@ fn iterable(x: &V) -> bool {
 /// `exprs if hasattr(exprs, "__iter__") else [exprs]`.
 fn several(x: &V) -> Vec<V> {
     if iterable(x) {
-        x.items()
+        items(x)
     } else {
         vec![x.clone()]
     }
+}
+
+/// `list(x)`.
+fn items(x: &V) -> Vec<V> {
+    match NdArray::read(&x.0) {
+        Some(a) if a.shape.len() == 1 => a.items().into_iter().map(V).collect(),
+        Some(_) => not_ported("the rows of an array"),
+        None => x.items(),
+    }
+}
+
+/// `int`, `float` or `complex` of `x`.
+fn number(class: &str, x: &V) -> V {
+    let class = crate::parsing::dispatch::object(class, true);
+    V(crate::parsing::dispatch::call(
+        &class,
+        vec![x.0.clone()],
+        vec![],
+    ))
 }
 
 /// `int(x)`.
 fn to_int(x: &V) -> V {
     match &x.0 {
         Obj::Int(_) => x.clone(),
-        _ => call("builtins.int", args![x], vec![]),
+        _ => number("builtins.int", x),
     }
 }
 
 /// `float(x)`.
 fn to_float(x: &V) -> f64 {
-    match &call("builtins.float", args![x], vec![]).0 {
+    if let Value::I(x) = Value::from(x.0.clone()).numpy() {
+        return x as f64;
+    }
+    match &number("builtins.float", x).0 {
         Obj::Float(x) => *x,
         _ => unreachable!("float() gives a float"),
     }
@@ -132,7 +148,7 @@ fn latex(x: &V) -> V {
         // (the repr of a function, which has its address)
         not_ported("the LaTeX of a Python function");
     }
-    f("latex", args![x])
+    call("sympy.printing.latex.latex", args![x], vec![])
 }
 
 fn none() -> V {
@@ -167,7 +183,13 @@ fn method(owner: &str, name: &str, s: &V, args: &mut Args) -> Option<Obj> {
         }
         (_, "get_data") => {
             args.bind([], 0);
-            tuple(get_data(owner, s)?)
+            let data = get_data(owner, s)?;
+            if owner == "Line2DBaseSeries" && is(s, "exclude") {
+                // (_insert_exclusions gives a list)
+                Obj::list(data)
+            } else {
+                tuple(data)
+            }
         }
         ("LineOver1DRangeSeries", "get_points") => tuple(line_points(s)),
         ("ParametricLineBaseSeries", "get_points") => {
@@ -180,10 +202,20 @@ fn method(owner: &str, name: &str, s: &V, args: &mut Args) -> Option<Obj> {
         }
         ("SurfaceOver2DRangeSeries", "get_meshes") => s.m("get_data", vec![]).0,
         ("ParametricSurfaceSeries", "get_meshes") => {
-            tup(s.m("get_data", vec![]).items()[..3].iter().map(v).map(|x| x.0).collect()).0
+            tup(s.m("get_data", vec![]).items()[..3]
+                .iter()
+                .map(v)
+                .map(|x| x.0)
+                .collect())
+            .0
         }
         ("ParametricSurfaceSeries", "get_parameter_meshes") => {
-            tup(s.m("get_data", vec![]).items()[3..].iter().map(v).map(|x| x.0).collect()).0
+            tup(s.m("get_data", vec![]).items()[3..]
+                .iter()
+                .map(v)
+                .map(|x| x.0)
+                .collect())
+            .0
         }
         _ => return None,
     })
@@ -220,7 +252,8 @@ fn property(owner: &str, name: &str, s: &V) -> Option<Obj> {
                 return Some(Obj::None);
             }
             let x = range(0, if name == "start" { 1 } else { 2 });
-            let complex = matches!(&s.attr("_cast").0, Obj::Entry(e) if e.target == "builtins.complex");
+            let complex =
+                matches!(&s.attr("_cast").0, Obj::Entry(e) if e.target == "builtins.complex");
             if complex {
                 or_itself(&x, || {
                     let (x, y) = to_complex(&x);
@@ -455,8 +488,10 @@ fn init(owner: &str, s: &V, args: &mut Args) -> Option<()> {
             init_parametric_line(s, &[x, y], &range, &label, &Kwargs::of(args));
         }
         "Parametric3DLineSeries" => {
-            let [x, y, z, range, label] =
-                parameters(args, ["expr_x", "expr_y", "expr_z", "var_start_end", "label"]);
+            let [x, y, z, range, label] = parameters(
+                args,
+                ["expr_x", "expr_y", "expr_z", "var_start_end", "label"],
+            );
             init_parametric_line(s, &[x, y, z], &range, &label, &Kwargs::of(args));
         }
         "SurfaceBaseSeries" => {
@@ -563,8 +598,8 @@ fn init_base(s: &V, kw: &Kwargs) {
     s.set("use_cm", kw.get("use_cm", false));
     s.set("is_polar", kw.either("is_polar", "polar", false));
     s.set("is_point", kw.either("is_point", "point", false));
-    s.set("_latex_label", "");
     s.set("_label", "");
+    s.set("_latex_label", "");
     s.set("_ranges", V(Obj::list(vec![])));
     let default = s.attr("_N");
     let n = ["n1", "n2", "n3"].map(|n| to_int(&kw.get(n, &default)));
@@ -646,7 +681,10 @@ fn block_lambda_functions(s: &V, exprs: &[&V]) {
 /// `List2DSeries.__init__`.
 fn init_list(s: &V, list_x: &V, list_y: &V, label: &V, kw: &Kwargs) {
     init_line(s, kw);
-    let (x, y) = (list_x.items(), list_y.items());
+    if !iterable(list_x) || !iterable(list_y) {
+        type_error("object of this type has no len()");
+    }
+    let (x, y) = (items(list_x), items(list_y));
     if x.len() != y.len() {
         raise(
             ErrorKind::ValueError,
@@ -854,7 +892,10 @@ fn init_parametric_surface(s: &V, exprs: &[V], ranges: &[V], label: &V, kw: &Kwa
     init_surface_base(s, kw);
     set_components(s, exprs);
     s.set("ranges", ranges.to_vec());
-    s.set("color_func", kw.get("color_func", lambda("x, y, z, u, v: z")));
+    s.set(
+        "color_func",
+        kw.get("color_func", lambda("x, y, z, u, v: z")),
+    );
     set_surface_label(s, label);
     post_init(s);
 }
@@ -1256,7 +1297,12 @@ fn text(owner: &str, s: &V) -> Option<String> {
 /// `lambdify(signature, expr, modules=modules, dummify=dummify)`.
 fn lambdify(signature: &V, expr: &V, modules: V, dummify: bool) -> V {
     let signature = signature.items().into_iter().map(|x| x.0).collect();
-    V(numeric::lambdify(signature, expr.0.clone(), modules.0, dummify))
+    V(numeric::lambdify(
+        signature,
+        expr.0.clone(),
+        modules.0,
+        dummify,
+    ))
 }
 
 /// `sorted(symbols, key=lambda t: t.name)`.
@@ -1293,7 +1339,10 @@ fn create_lambda_func(s: &V) {
     }
     let color = s.attr("color_func");
     if color.is_a(EXPR) {
-        s.set("color_func", lambdify(&s.attr("_signature"), &color, none(), false));
+        s.set(
+            "color_func",
+            lambdify(&s.attr("_signature"), &color, none(), false),
+        );
         s.set("_eval_color_func_with_signature", true);
     }
 }
@@ -1330,9 +1379,7 @@ fn discretize(start: &V, end: &V, n: &V, scale: &V, only_integers: bool) -> NdAr
     let Obj::Int(n) = &n.0 else {
         type_error("'N' object cannot be interpreted as an integer");
     };
-    let n = n
-        .as_i64()
-        .unwrap_or_else(|| not_ported("that many points"));
+    let n = n.as_i64().unwrap_or_else(|| not_ported("that many points"));
     let linear = string(scale) == Some("linear");
     let is_complex = |x: &V| matches!(x.0, Obj::Complex(..));
     if is_complex(&start) || is_complex(&end) {
@@ -1365,7 +1412,13 @@ fn create_discretized_domain(s: &V) {
         };
         let (start, end) = (value(r.at(1)), value(r.at(2)));
         let real = start.1 == 0.0 && end.1 == 0.0;
-        let number = |z: (f64, f64)| if real { v(z.0) } else { V(Obj::Complex(z.0, z.1)) };
+        let number = |z: (f64, f64)| {
+            if real {
+                v(z.0)
+            } else {
+                V(Obj::Complex(z.0, z.1))
+            }
+        };
         let i = i as i64;
         let only_integers = is(s, "only_integers") || whole.has(r.at(0));
         // (`only_integers is True`)
@@ -1394,7 +1447,10 @@ fn create_discretized_domain(s: &V) {
     // _create_discretized_domain_helper
     let meshes = array::meshgrid(&axes);
     let pairs = symbols.into_iter().zip(&meshes);
-    s.set("_discretized_domain", dict(pairs.map(|(x, m)| (x, V(m.obj())))));
+    s.set(
+        "_discretized_domain",
+        dict(pairs.map(|(x, m)| (x, V(m.obj())))),
+    );
 }
 
 /// `BaseSeries._aggregate_args`.
@@ -1440,9 +1496,8 @@ fn uniform_eval(f1: &V, f2: &V, args: &[Value]) -> NdArray {
             })
         };
         let caught = [ErrorKind::ZeroDivisionError, ErrorKind::OverflowError];
-        let point = |i| {
-            crate::error::catch_any(&caught, || point(i)).unwrap_or((f64::NAN, f64::NAN))
-        };
+        let point =
+            |i| crate::error::catch_any(&caught, || point(i)).unwrap_or((f64::NAN, f64::NAN));
         Data::C((0..size).map(point).collect())
     };
     let data = match catch(|| evaluate(f1)) {
@@ -1584,7 +1639,11 @@ fn get_data(owner: &str, s: &V) -> Option<Vec<Obj>> {
             let mut data: Vec<Obj> = results.iter().map(|r| r.real_or_nan().obj()).collect();
             set_limits(
                 s,
-                &[("_xlim", &data[0]), ("_ylim", &data[1]), ("_zlim", &data[2])],
+                &[
+                    ("_xlim", &data[0]),
+                    ("_ylim", &data[1]),
+                    ("_zlim", &data[2]),
+                ],
             );
             data.extend(axes.iter().map(NdArray::obj));
             apply_transform(s, data)
@@ -1601,16 +1660,19 @@ fn surface_is_3d(s: &V) -> bool {
 fn set_limits(s: &V, of: &[(&str, &Obj)]) {
     for (name, a) in of {
         let a = NdArray::read(a).unwrap_or_else(|| not_ported("the limits of a number"));
-        s.set(name, tup(match &a.data {
-            Data::I(x) if !x.is_empty() => {
-                let limit = |x: Option<&i64>| Value::I(*x.expect("one")).into_obj();
-                vec![limit(x.iter().min()), limit(x.iter().max())]
-            }
-            _ => {
-                let (low, high) = array::limits(&a.reals());
-                vec![numeric::float64(low), numeric::float64(high)]
-            }
-        }));
+        s.set(
+            name,
+            tup(match &a.data {
+                Data::I(x) if !x.is_empty() => {
+                    let limit = |x: Option<&i64>| Value::I(*x.expect("one")).into_obj();
+                    vec![limit(x.iter().min()), limit(x.iter().max())]
+                }
+                _ => {
+                    let (low, high) = array::limits(&a.reals());
+                    vec![numeric::float64(low), numeric::float64(high)]
+                }
+            }),
+        );
     }
 }
 
@@ -1627,7 +1689,11 @@ fn apply_transform(s: &V, args: Vec<Obj>) -> Vec<Obj> {
         _ => return args,
     };
     let one = |(x, name): (Obj, &&str)| {
-        let t = if name.is_empty() { none() } else { s.attr(name) };
+        let t = if name.is_empty() {
+            none()
+        } else {
+            s.attr(name)
+        };
         if t.is_none() {
             x
         } else {
@@ -1637,10 +1703,48 @@ fn apply_transform(s: &V, args: Vec<Obj>) -> Vec<Obj> {
     args.into_iter().zip(names).map(one).collect()
 }
 
+/// `_adaptive_sampling()`, as far as it does not depend on chance: the ends
+/// of the line are evaluated first, which can fail.
+fn adaptive_sampling(s: &V, exprs: &[V], ends: [f64; 2], modules: V) -> ! {
+    let signature = v(vec![s.attr("var")]);
+    let evaluate = |functions: &[V]| {
+        for x in ends {
+            for f in functions {
+                // _adaptive_eval(f, x)
+                let y = V(call_function(f, &[Obj::Float(x)]));
+                let y = if y.is_a(EXPR) && !y.attr("is_Number").truthy() {
+                    y.m("evalf", vec![])
+                } else {
+                    y
+                };
+                to_complex(&y);
+            }
+        }
+        not_ported("adaptive sampling, whose points are random")
+    };
+    let with = |modules: &V| {
+        let one = |e: &V| lambdify(&signature, e, modules.clone(), false);
+        exprs.iter().map(one).collect::<Vec<V>>()
+    };
+    let failed = catch(|| {
+        if exprs.iter().all(callable) {
+            evaluate(exprs)
+        } else {
+            evaluate(&with(&modules))
+        }
+    });
+    match failed {
+        Err(e) if e.kind == ErrorKind::NotPortedYet => crate::error::reraise(e),
+        // (with a warning)
+        _ => evaluate(&with(&v("sympy"))),
+    }
+}
+
 /// `LineOver1DRangeSeries._get_data_helper()`.
 fn line_points(s: &V) -> Vec<Obj> {
     if is(s, "adaptive") && !is(s, "only_integers") {
-        not_ported("adaptive sampling, whose points are random");
+        let ends = ["start", "end"].map(|e| to_complex(&s.attr(e)).0);
+        adaptive_sampling(s, &[s.attr("expr")], ends, s.attr("modules"));
     }
     let (axes, results) = evaluate(s);
     let result = results[0].complex();
@@ -1663,13 +1767,17 @@ fn line_points(s: &V) -> Vec<Obj> {
 /// `ParametricLineBaseSeries._get_data_helper()`.
 fn parametric_points(s: &V) -> Vec<Obj> {
     if is(s, "adaptive") {
-        not_ported("adaptive sampling, whose points are random");
+        let ends = ["start", "end"].map(|e| to_float(&s.attr(e)));
+        adaptive_sampling(s, &s.attr("expr").items(), ends, none());
     }
     let (axes, results) = evaluate(s);
     let mut coords: Vec<Obj> = results.iter().map(|r| r.real_or_nan().obj()).collect();
     coords.push(axes[0].obj());
     if is(s, "is_2Dline") && is(s, "is_polar") {
-        let (x, y) = (results[0].real_or_nan().reals(), results[1].real_or_nan().reals());
+        let (x, y) = (
+            results[0].real_or_nan().reals(),
+            results[1].real_or_nan().reals(),
+        );
         let both = |f: fn(f64, f64) -> f64| {
             NdArray::floats(x.iter().zip(&y).map(|(x, y)| f(*x, *y)).collect()).obj()
         };
@@ -1691,7 +1799,10 @@ fn list_points(s: &V) -> Vec<Obj> {
             return list.0;
         }
         let subs = || vec![("subs", s.attr("params").0)];
-        let numbers = list.items().into_iter().map(|t| t.mk("evalf", vec![], subs()));
+        let numbers = list
+            .items()
+            .into_iter()
+            .map(|t| t.mk("evalf", vec![], subs()));
         float_array(&numbers.collect::<Vec<V>>())
     };
     let mut data = vec![coordinates("list_x"), coordinates("list_y")];
@@ -1717,13 +1828,21 @@ fn line_data(s: &V) -> Vec<Obj> {
     if path(s) == LINE && string(&s.attr("detect_poles")) == Some("symbolic") {
         let poles = NdArray::floats(symbolic_poles(s)).obj();
         let t = s.attr("_tx");
-        let poles = if t.is_none() { poles } else { call_function(&t, &[poles]) };
+        let poles = if t.is_none() {
+            poles
+        } else {
+            call_function(&t, &[poles])
+        };
         s.set("poles_locations", V(poles));
     }
     let mut points = apply_transform(s, points);
     let flat = is(s, "is_2Dline");
     if flat && is(s, "detect_poles") {
-        points[1] = without_poles(&read(&points[0]), &read(&points[1]), to_float(&s.attr("eps")));
+        points[1] = without_poles(
+            &read(&points[0]),
+            &read(&points[1]),
+            to_float(&s.attr("eps")),
+        );
     }
     let unwrap = s.attr("unwrap");
     if unwrap.truthy() && flat {
@@ -1801,7 +1920,10 @@ fn symbolic_poles(s: &V) -> Vec<f64> {
     let is_interval = |x: &V| x.is_a("sympy.sets.sets.Interval");
     let parts = res.attr("args").items();
     if !res.is_a("sympy.sets.sets.Union") || !parts.iter().all(is_interval) {
-        raise(ErrorKind::ValueError, "Could not parse the following object");
+        raise(
+            ErrorKind::ValueError,
+            "Could not parse the following object",
+        );
     }
     let mut poles: Vec<V> = vec![];
     for part in &parts {
@@ -1824,7 +1946,12 @@ fn insert_exclusions(s: &V, points: Vec<Obj>) -> Vec<Obj> {
     let mut points: Vec<Vec<f64>> = points.iter().map(|p| read(p).reals()).collect();
     let n = points.len();
     let k = if n == 2 { 0 } else { n - 1 };
-    let functions: Vec<V> = s.attr("_functions").items().iter().map(|f| f.at(0)).collect();
+    let functions: Vec<V> = s
+        .attr("_functions")
+        .items()
+        .iter()
+        .map(|f| f.at(0))
+        .collect();
     for e in s.attr("exclude").items() {
         let e = to_float(&e);
         let at = &points[k];
@@ -1858,7 +1985,10 @@ fn insert_exclusions(s: &V, points: Vec<Obj>) -> Vec<Obj> {
             values.splice(i..=i, new);
         }
     }
-    points.into_iter().map(|p| NdArray::floats(p).obj()).collect()
+    points
+        .into_iter()
+        .map(|p| NdArray::floats(p).obj())
+        .collect()
 }
 
 /// `ImplicitSeries.get_data()`.

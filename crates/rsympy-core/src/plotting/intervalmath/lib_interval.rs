@@ -7,9 +7,7 @@
 
 use std::f64::consts::FRAC_PI_2;
 
-use super::interval::{
-    everything, is_false, is_interval, is_number, of, valid,
-};
+use super::interval::{everything, is_false, is_interval, is_number, of, valid};
 use super::libm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
@@ -99,12 +97,10 @@ fn at(f: fn(f64) -> f64, x: &V) -> Obj {
         Obj::Bool(_) => not_ported("numpy's half precision result for a bool"),
         Obj::Float(x) => f(*x),
         // numpy's integers go from -2**63 to 2**64 - 1
-        x if v(x).cmp("<", v(2).pow(64)) && v(x).cmp(">=", -v(2).pow(63)) => {
-            match (v(x) * 1.0).0 {
-                Obj::Float(x) => f(x),
-                _ => unreachable!("a float"),
-            }
-        }
+        x if v(x).cmp("<", v(2).pow(64)) && v(x).cmp(">=", -v(2).pow(63)) => match (v(x) * 1.0).0 {
+            Obj::Float(x) => f(x),
+            _ => unreachable!("a float"),
+        },
         _ => type_error("loop of ufunc does not support argument 0 of type int"),
     };
     of(y, y, Obj::Bool(true))
@@ -176,7 +172,9 @@ fn sin(x: &Obj) -> Obj {
     match sort(x) {
         X::Number(x) => at(f64::sin, &x),
         X::Interval(_, _, is_valid) if !is_valid.truthy() => of(-1.0, 1.0, is_valid.0),
-        X::Interval(a, b, is_valid) => periodic(f64::sin, a, b, is_valid, Obj::Bool(true), [1.0, 3.0]),
+        X::Interval(a, b, is_valid) => {
+            periodic(f64::sin, a, b, is_valid, Obj::Bool(true), [1.0, 3.0])
+        }
         X::Neither => unknown(),
     }
 }
@@ -199,14 +197,7 @@ fn cos(x: &Obj) -> Obj {
 /// `sin` or `cos` of an interval, which has a maximum at the start of the
 /// quadrants `peaks[0] + 4*n` and a minimum at `peaks[1] + 4*n`. The result
 /// is `turning` if the interval is in several quadrants, else `is_valid`.
-fn periodic(
-    f: fn(f64) -> f64,
-    a: f64,
-    b: f64,
-    is_valid: V,
-    turning: Obj,
-    peaks: [f64; 2],
-) -> Obj {
+fn periodic(f: fn(f64) -> f64, a: f64, b: f64, is_valid: V, turning: Obj, peaks: [f64; 2]) -> Obj {
     let (na, nb) = (floordiv(a, FRAC_PI_2), floordiv(b, FRAC_PI_2));
     let mut start = py_min(f(a), f(b));
     let mut end = py_max(f(a), f(b));
@@ -248,14 +239,22 @@ fn extreme(name: &str, args: &[Obj]) -> Obj {
         .collect();
     if good.is_empty() {
         let all_false = args.iter().all(|a| is_false(&v(a).attr("is_valid")));
-        return everything(if all_false { Obj::Bool(false) } else { Obj::None });
+        return everything(if all_false {
+            Obj::Bool(false)
+        } else {
+            Obj::None
+        });
     }
     let bound = |which: &str| {
         let bounds: Vec<V> = good
             .iter()
             .map(|a| if is_number(a) { v(a) } else { v(a).attr(which) })
             .collect();
-        if name == "imin" { min(&bounds) } else { max(&bounds) }
+        if name == "imin" {
+            min(&bounds)
+        } else {
+            max(&bounds)
+        }
     };
     valid(&bound("start"), &bound("end"))
 }

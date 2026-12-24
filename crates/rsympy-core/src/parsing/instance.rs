@@ -33,6 +33,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::matrices::{Dom, Mat};
+use crate::plotting::numeric;
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -419,6 +420,11 @@ pub fn forget() {
     super::objects::forget();
 }
 
+/// The type that the recordings give with an object's text.
+pub fn type_path(i: &Instance) -> &'static str {
+    numeric::type_path(i)
+}
+
 /// Whether [`crate::testing::parse_object`] is for this text; the others are
 /// expressions ([`crate::testing::parse`]).
 pub fn is_instance(text: &str) -> bool {
@@ -426,10 +432,9 @@ pub fn is_instance(text: &str) -> bool {
         || text.contains("Ref_(")
         || text.starts_with("Class_(")
         || text.starts_with("Cycle_(")
-        || super::objects::PLAIN.iter().any(|p| {
-            text.strip_prefix(p)
-                .is_some_and(|rest| rest.starts_with('('))
-        })
+        || text
+            .split_once('(')
+            .is_some_and(|(p, _)| super::objects::PLAIN.contains(&p) || numeric::is_plain(p))
 }
 
 /// The object with this number in the texts read since [`reset`].
@@ -607,7 +612,11 @@ fn write(out: &mut String, o: &Obj) {
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
-        Obj::Entry(e) if e.target.starts_with("sympy.") || e.target.starts_with("builtins.") => {
+        Obj::Entry(e)
+            if ["sympy.", "builtins.", "numpy."]
+                .iter()
+                .any(|p| e.target.starts_with(p)) =>
+        {
             // a class or function in an attribute: its name, dotted unless
             // `from sympy import *` has it
             match e.target.rsplit('.').next().and_then(default_global) {

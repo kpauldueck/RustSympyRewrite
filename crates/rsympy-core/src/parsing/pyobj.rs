@@ -246,6 +246,10 @@ impl Obj {
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) => true,
             Obj::Elem(e) => e.0.is_composite(),
+            Obj::Inst(i) => {
+                crate::plotting::numeric::is_function(i.path())
+                    || i.class.lookup("__call__").is_some()
+            }
             _ => false,
         }
     }

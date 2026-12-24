@@ -44,6 +44,11 @@ pub(crate) fn is_plain(path: &str) -> bool {
     path == LAMBDIFIED || path == LAMBDA || SCALARS.contains(&path)
 }
 
+/// Whether objects of this kind are functions.
+pub(crate) fn is_function(path: &str) -> bool {
+    path == LAMBDIFIED || path == LAMBDA
+}
+
 /// The type the recordings give with the text of such an object.
 pub fn type_path(i: &Inst) -> &'static str {
     match i.path() {
@@ -494,7 +499,7 @@ fn from_mp(x: N) -> Value {
 }
 
 /// The items of a one- or more-dimensional array, one by one.
-fn item(a: &NdArray, i: usize) -> Value {
+pub(super) fn item(a: &NdArray, i: usize) -> Value {
     match &a.data {
         Data::B(v) => Value::B(v[i]),
         Data::I(v) => Value::I(v[i]),
@@ -695,12 +700,10 @@ fn numpy_compare(op: Kind, a: &Value, b: &Value) -> Value {
     let (Some(x), Some(y)) = (np(a), np(b)) else {
         not_ported("comparing numpy's numbers with others")
     };
-    let less = |a: C, b: C| {
-        (a.0 < b.0 && !a.1.is_nan() && !b.1.is_nan()) || (a.0 == b.0 && a.1 < b.1)
-    };
-    let less_equal = |a: C, b: C| {
-        (a.0 < b.0 && !a.1.is_nan() && !b.1.is_nan()) || (a.0 == b.0 && a.1 <= b.1)
-    };
+    let less =
+        |a: C, b: C| (a.0 < b.0 && !a.1.is_nan() && !b.1.is_nan()) || (a.0 == b.0 && a.1 < b.1);
+    let less_equal =
+        |a: C, b: C| (a.0 < b.0 && !a.1.is_nan() && !b.1.is_nan()) || (a.0 == b.0 && a.1 <= b.1);
     let (rank, large) = (x.rank().max(y.rank()), 1i64 << 53);
     if let (Np::I(m), Np::I(n)) = (x, y)
         && (m.abs() > large || n.abs() > large)
@@ -1127,19 +1130,21 @@ impl<'a> Names<'a> {
         }
         let float = |x: f64| Value::Py(Obj::Float(x));
         match (self.module, name) {
-            (Module::Sympy, _) => {
-                match crate::parsing::namespace::default_global_obj(name) {
-                    Some(o) => Value::Py(o),
-                    None => not_ported(format!("the name {name} in a numerical function")),
-                }
-            }
+            (Module::Sympy, _) => match crate::parsing::namespace::default_global_obj(name) {
+                Some(o) => Value::Py(o),
+                None => not_ported(format!("the name {name} in a numerical function")),
+            },
             (Module::Numpy, "pi") => float(std::f64::consts::PI),
             (Module::Numpy, "e") => float(std::f64::consts::E),
             (Module::Numpy, "nan") => float(f64::NAN),
             (Module::Numpy, "inf") => float(f64::INFINITY),
             (Module::Numpy, "euler_gamma") => float(0.577_215_664_901_532_9),
             (Module::Mpmath, "pi" | "e") => {
-                let c = if name == "pi" { mp::CtxConstant::Pi } else { mp::CtxConstant::E };
+                let c = if name == "pi" {
+                    mp::CtxConstant::Pi
+                } else {
+                    mp::CtxConstant::E
+                };
                 Value::Mp(c.value())
             }
             _ => not_ported(format!("the name {name} in a numerical function")),
@@ -1402,7 +1407,13 @@ fn lambda(args: &[Obj]) -> Function {
 
 /// `lambdify(args, expr, modules=modules, dummify=dummify)`.
 fn lambdified(args: &[Obj]) -> Function {
-    let [Obj::Tuple(params), Obj::Expr(expr), modules, Obj::Bool(dummify)] = args else {
+    let [
+        Obj::Tuple(params),
+        Obj::Expr(expr),
+        modules,
+        Obj::Bool(dummify),
+    ] = args
+    else {
         not_ported("lambdify() of this")
     };
     let (module, printer) = match modules {
@@ -1434,7 +1445,9 @@ fn lambdified(args: &[Obj]) -> Function {
         if *dummify || any_dummy || !is_safe_identifier(&name) {
             let dummy = V(eval::call_global("Dummy", vec![], vec![]));
             names[i] = format!("_{}", dummy.attr("name").str());
-            expr = v(expr).m("xreplace", args![pair(&params[i], &dummy)]).expr();
+            expr = v(expr)
+                .m("xreplace", args![pair(&params[i], &dummy)])
+                .expr();
         } else {
             names[i] = name;
         }
