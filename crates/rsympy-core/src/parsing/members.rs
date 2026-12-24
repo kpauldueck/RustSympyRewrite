@@ -317,7 +317,7 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
     let class = |path| Some(dispatch::object(path, true));
     match (own, name) {
         ("sympy.core.basic.Basic", "__sympy__") => Some(Obj::Bool(true)),
-        ("sympy.core.basic.Basic", "is_comparable") => Some(Obj::Bool(false)),
+        ("sympy.core.basic.Basic", "is_comparable") => Some(Obj::Bool(e.is_comparable())),
         ("sympy.core.basic.Basic", "canonical_variables")
             if owner(e.info().path, "bound_symbols").is_none() =>
         {
@@ -358,7 +358,20 @@ fn property(o: &Obj, name: &str) -> Option<Obj> {
         ("sympy.sets.sets.Interval", "_boundary" | "_measure") => Some(getattr(o, &name[1..])),
         ("sympy.core.symbol.Str", "name") => Some(Obj::str(e.name()?)),
         ("sympy.core.symbol.Wild", "exclude" | "properties") => {
-            (e.symbol_data()?.wild.is_none()).then(|| Obj::tuple(vec![]))
+            let Some(wild) = e.symbol_data()?.wild.as_ref() else {
+                return Some(Obj::tuple(vec![]));
+            };
+            let all: Option<Vec<Obj>> = if name == "exclude" {
+                let given = |p: &crate::basic::Pattern| match p {
+                    crate::basic::Pattern::Expr(e) => Some(Obj::Expr(e.clone())),
+                    _ => None,
+                };
+                wild.exclude.iter().map(given).collect()
+            } else {
+                let given = super::pyrun::nodes::property_function;
+                wild.properties.iter().map(given).collect()
+            };
+            all.map(Obj::tuple)
         }
         ("sympy.core.add.Add" | "sympy.core.mul.Mul", "_mpc_") => {
             let split =
