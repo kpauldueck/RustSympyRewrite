@@ -1704,8 +1704,8 @@
     250
   ],
   "printing/pretty/tests/test_pretty.py": [
-    148,
-    2857
+    150,
+    2872
   ],
   "printing/tests/test_c.py": [
     47,
@@ -1760,8 +1760,8 @@
     108
   ],
   "printing/tests/test_latex.py": [
-    162,
-    3546
+    163,
+    3547
   ],
   "printing/tests/test_maple.py": [
     35,
@@ -1780,8 +1780,8 @@
     43
   ],
   "printing/tests/test_octave.py": [
-    41,
-    634
+    42,
+    635
   ],
   "printing/tests/test_precedence.py": [
     14,
@@ -1792,8 +1792,8 @@
     4
   ],
   "printing/tests/test_pycode.py": [
-    20,
-    302
+    21,
+    304
   ],
   "printing/tests/test_python.py": [
     11,
