@@ -12,6 +12,7 @@ use rsympy_core::error::{ErrorKind, catch, reraise};
 use rsympy_core::expr::Expr;
 use rsympy_core::parsing::instance::Inst;
 use rsympy_core::parsing::{Obj, dispatch, pyrepr, pyrun};
+use rsympy_core::testing;
 
 fn string(v: &Value) -> &str {
     match v {
@@ -73,7 +74,8 @@ fn read(v: &Value) -> Obj {
 }
 
 fn function(source: &str) -> Obj {
-    Obj::Lambda(pyrun::function(source, vec![]))
+    let np = testing::parse_object("Module_('numpy')");
+    Obj::Lambda(pyrun::function(source, vec![("np".to_string(), np)]))
 }
 
 fn tagged(tag: &str, rest: Vec<Value>) -> Value {

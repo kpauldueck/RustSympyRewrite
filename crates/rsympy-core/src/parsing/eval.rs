@@ -490,7 +490,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
 fn instance_as_expr<T>(o: &Obj, sympify: impl Fn(&Obj) -> T) -> T {
     match o {
         Obj::Inst(i) if i.is("collections.defaultdict") => sympify(&i.base()),
-        Obj::Inst(i) if !matches!(i.class(), Obj::Run(_)) => {
+        Obj::Inst(i) if super::instance::is_basic(i) && !matches!(i.class(), Obj::Run(_)) => {
             not_ported(format!("a {} in an expression", type_name(o)))
         }
         o => match super::pyrun::classes::converted(o) {
@@ -2011,7 +2011,9 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
             super::routes_polys::call_method(&m.0, &m.1, args)
         }
-        f if numeric::is_numerical(f) && args.kw.is_empty() => numeric::call(f, &args.pos),
+        f if numeric::is_numerical(f, &args.pos) && args.kw.is_empty() => {
+            numeric::call(f, &args.pos)
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             let args = if e.kind == NsKind::Type {
                 super::protocol::call_class(e.target, args)
