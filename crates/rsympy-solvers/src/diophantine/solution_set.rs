@@ -193,6 +193,10 @@ impl PyObject for SolutionSet {
         ext::new_text(CLASS, &self.set.borrow().obj(), attributes, &mut 1)
     }
 
+    fn builtin(&self) -> Option<Obj> {
+        Some(self.set.borrow().obj())
+    }
+
     fn eq(&self, other: &Obj) -> bool {
         let mine = self.set.borrow();
         let theirs = match other {

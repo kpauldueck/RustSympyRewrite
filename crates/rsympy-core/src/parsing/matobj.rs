@@ -955,7 +955,30 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         "from_dok" => {
             let [rows, cols, dok] = args.bind(["rows", "cols", "dok"], 3);
             let (r, c) = dimensions(&required(rows), cols);
-            let (_, _, smat) = sparse_inputs(&[int(r), int(c), required(dok)], true);
+            let entries = match required(dok) {
+                Obj::Dict(d) => d.borrow().clone(),
+                o => not_ported(format!("from_dok of a {}", type_name(&o))),
+            };
+            let entries: Vec<(Obj, Expr)> = entries
+                .into_iter()
+                .map(|(k, v)| (k, sympify_expr(&v)))
+                .collect();
+            let mut smat = Vec::new();
+            for (k, v) in entries {
+                let Some([i, j]) = sequence(&k).and_then(|k| <[Obj; 2]>::try_from(k).ok()) else {
+                    not_ported("the keys of this dict as places in a matrix");
+                };
+                if !sdm::nonzero(&v) {
+                    continue;
+                }
+                let at = |o: &Obj, n: usize| match index(o) {
+                    None => not_ported("a place in a matrix of this kind"),
+                    Some(i) => (i.as_usize().filter(|i| *i < n)).unwrap_or_else(|| {
+                        raise(ErrorKind::DMBadInputError, "Row or column out of range")
+                    }),
+                };
+                smat.push(((at(&i, r), at(&j, c)), v));
+            }
             wrap(Mat::from_dok(cls, r, c, smat))
         }
         _ => return Err(args),

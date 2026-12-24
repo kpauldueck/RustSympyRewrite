@@ -130,6 +130,15 @@ fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
     })
 }
 
+const STR_PRINTER: &str = "sympy.printing.str.StrPrinter";
+
+/// `StrPrinter(settings).doprint(expr)`.
+fn sstr_with(settings: &[(String, Obj)], expr: Obj) -> Obj {
+    let args = Args::new(vec![expr], settings.to_vec());
+    super::routes::call_function("sympy.sstr", args)
+        .unwrap_or_else(|_| unreachable!("a function"))
+}
+
 /// `target(settings)` for the class of a code printer.
 fn new_printer(target: &str, mut args: Args) -> Obj {
     let [settings] = args.bind(["settings"], 0);
@@ -182,6 +191,10 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
     };
     if p.class == super::pyrun::nodes::LATEX_PRINTER {
         return super::pyrun::nodes::latex_printed(name, &args);
+    }
+    if p.class == STR_PRINTER {
+        let [expr] = args.bind(["expr"], 1);
+        return sstr_with(&p.settings, expr.expect("required"));
     }
     let class = p.class.rsplit('.').next().expect("a name");
     let settings = p
@@ -571,6 +584,27 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e, assumptions] = args.bind(["node", "assumptions"], 1);
             let e = obj_from_py(&e.expect("required"));
             Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
+        }
+        STR_PRINTER => {
+            let [settings] = args.bind(["settings"], 0);
+            let settings: Vec<(String, Obj)> = match settings {
+                None | Some(Obj::None) => vec![],
+                Some(Obj::Dict(d)) => {
+                    let pair = |(k, v): &(Obj, Obj)| match k {
+                        Obj::Str(k) => (k.to_string(), v.clone()),
+                        k => not_ported(format!("the setting {k:?}")),
+                    };
+                    d.borrow().iter().map(pair).collect()
+                }
+                Some(o) => not_ported(format!("the settings {o:?}")),
+            };
+            // (a setting that it does not know is an error at once)
+            sstr_with(&settings, Obj::Int(0.into()));
+            Obj::Printer(Rc::new(PrinterObj {
+                class: STR_PRINTER,
+                settings,
+                mangled: RefCell::default(),
+            }))
         }
         _ if target.starts_with("sympy.printing.")
             && target.rsplit('.').next().is_some_and(CodePrinter::exists) =>

@@ -125,10 +125,10 @@ struct Call {
 
 impl Call {
     fn new(name: &'static str, n: usize, args: Args, flags: &[&str]) -> Call {
-        options::allowed_flags(&args.kw, flags);
         if args.pos.len() < n {
             type_error(format!("{name}() missing a required positional argument"));
         }
+        options::allowed_flags(&args.kw, flags);
         let opt = Options::build(&args.pos[n..], &args.kw);
         Call {
             f: args.pos[..n].iter().map(sympify_expr).collect(),
@@ -195,7 +195,7 @@ fn on_two(name: &str, args: Args) -> Obj {
         .expect("a function of two polynomials");
     let mut args = args;
     let prs = take(&mut args.kw, "includePRS");
-    if prs.is_some() && name != "resultant" {
+    if prs.is_some() && name != "resultant" && args.pos.len() >= 2 {
         options::allowed_flags(&vec![("includePRS".into(), Obj::None)], &[]);
     }
     let call = Call::new(name, 2, args, flags);

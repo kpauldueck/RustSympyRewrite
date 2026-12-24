@@ -247,7 +247,7 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
 }
 
 /// An argument of `has`, `atoms`, `find`, ...
-pub(crate) fn pattern(o: &Obj) -> Pattern {
+pub fn pattern(o: &Obj) -> Pattern {
     match o {
         Obj::Entry(e) if e.kind == NsKind::Type => class_pattern(e),
         Obj::UndefFunction(f) => Pattern::Undef(f.clone()),

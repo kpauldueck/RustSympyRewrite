@@ -22,6 +22,8 @@ use super::dispatch;
 use super::eval::{self, Args};
 use super::pyobj::Obj;
 
+pub use super::routes::pattern;
+
 /// `f(target, args)` calls the function or class whose `module.qualname` is
 /// `target`, or hands the arguments back when it does not know it.
 pub type FunctionRoute = fn(&str, Args) -> Result<Obj, Args>;
@@ -87,6 +89,12 @@ pub trait PyObject {
     /// The text that `oracle/suite/codec.py` writes for it; the first
     /// `New_` in it has the number 1.
     fn text(&self) -> String;
+
+    /// The value of the builtin base (`set`, ...) that the printers print,
+    /// for a class they have no method for.
+    fn builtin(&self) -> Option<Obj> {
+        None
+    }
 
     /// `a == b` in Python.
     fn eq(&self, other: &Obj) -> bool;

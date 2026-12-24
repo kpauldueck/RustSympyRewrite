@@ -122,7 +122,7 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
-                _ => None,
+                _ => p.builtin(),
             };
         }
         _ => return None,

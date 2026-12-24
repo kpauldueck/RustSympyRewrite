@@ -304,16 +304,38 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         "sparsetools._csrtodok" => {
             let [csr] = args.bind(["csr"], 1);
-            let parts = sequence(&csr.expect("required")).expect("a sequence");
-            let part = |i: usize| sequence(&parts[i]).expect("a sequence");
-            let (a, ja, ia, shape) = (part(0), part(1), part(2), part(3));
-            let at = |o: &Obj| small(o).expect("an index");
+            let part = |o: &Obj| {
+                sequence(o).unwrap_or_else(|| type_error("object is not subscriptable"))
+            };
+            let parts = part(&csr.expect("required"));
+            if parts.len() != 4 {
+                raise(ErrorKind::ValueError, "not four values to unpack");
+            }
+            let (a, ja, ia, shape) = (
+                part(&parts[0]),
+                part(&parts[1]),
+                part(&parts[2]),
+                part(&parts[3]),
+            );
+            let at = |o: &Obj| small(o).unwrap_or_else(|| not_ported("_csrtodok of these"));
             let mut smat: Smat = Vec::new();
             for (i, w) in ia.windows(2).enumerate() {
-                for k in at(&w[0])..at(&w[1]) {
-                    let k = k as usize;
-                    put(&mut smat, (i as i64, at(&ja[k])), a[k].clone());
+                // `v[w[0]:w[1]]`
+                let slice = |v: &[Obj]| {
+                    let n = v.len() as i64;
+                    let end = |o: &Obj| match at(o) {
+                        k if k < 0 => (k + n).max(0),
+                        k => k.min(n),
+                    } as usize;
+                    let (from, to) = (end(&w[0]), end(&w[1]));
+                    v[from..to.max(from)].to_vec()
+                };
+                for (l, m) in slice(&a).into_iter().zip(slice(&ja)) {
+                    put(&mut smat, (i as i64, at(&m)), l);
                 }
+            }
+            if shape.len() != 2 {
+                not_ported("_csrtodok with a shape that is no pair");
             }
             return Ok(wrap(sparse([shape[0].clone(), shape[1].clone()], smat)));
         }
