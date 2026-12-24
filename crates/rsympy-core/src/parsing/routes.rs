@@ -265,6 +265,9 @@ pub(super) fn class_named(cls: C) -> Obj {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
+        _ if CLASSES[cls as usize].area => {
+            super::dispatch::object(CLASSES[cls as usize].path, true)
+        }
         _ => dispatch::hidden_class(name)
             .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
     }
@@ -1361,10 +1364,36 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
         },
+        "issubclass" => {
+            let class = |o: &Obj| match o {
+                Obj::Entry(e) => basic_class(e),
+                _ => None,
+            };
+            match args.pos.as_slice() {
+                [sub, Obj::Entry(base)] if base.target.starts_with("sympy.") => {
+                    let Some(sub) = class(sub) else {
+                        not_ported("issubclass() of this class");
+                    };
+                    let info = &CLASSES[sub as usize];
+                    Obj::Bool(info.mro.contains(&base.target))
+                }
+                _ => not_ported("issubclass() with these arguments"),
+            }
+        }
         "str" | "repr" => {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
+            if let Obj::Expr(e) = &o
+                && name == "repr"
+                && e.is_a(Tag::Token)
+            {
+                // Token.__repr__
+                return Ok(Obj::str(&srepr_obj(
+                    &obj_from_py(&o),
+                    ReprSettings::default(),
+                )));
+            }
             if let Some(m) = super::matobj::matrix(&o)
                 && name == "str"
             {
@@ -1443,6 +1472,29 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
+            Obj::Int(i) => Obj::Int(i),
+            Obj::Bool(b) => Obj::Int(Int::from(i64::from(b))),
+            Obj::Float(x) if x.is_nan() => {
+                raise(ErrorKind::ValueError, "cannot convert float NaN to integer")
+            }
+            Obj::Float(x) if x.is_infinite() => raise(
+                ErrorKind::OverflowError,
+                "cannot convert float infinity to integer",
+            ),
+            Obj::Float(x) => Obj::Int(
+                eval::new_integer(&expr(crate::numbers::float_from_f64(x)))
+                    .as_int()
+                    .expect("one")
+                    .clone(),
+            ),
+            Obj::Str(t) => {
+                let digits = t.trim();
+                let plain = digits.strip_prefix(['+', '-']).unwrap_or(digits);
+                if plain.is_empty() || !plain.bytes().all(|b| b.is_ascii_digit()) {
+                    not_ported("int() of a str that is no plain decimal number");
+                }
+                Obj::Int(digits.parse().expect("digits"))
+            }
             o => not_ported(format!("int() of a {}", type_name(&o))),
         },
         "float" | "complex" => match one(&args) {
@@ -1475,6 +1527,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     not_ported(format!("hasattr with {name}"));
                 }
                 Obj::Bool(has)
+            }
+            // (what `sympy.utilities.decorator.deprecated` sets on functions)
+            [Obj::Entry(e), Obj::Str(name)]
+                if basic_class(e).is_some() && &**name == "_sympy_deprecated_func" =>
+            {
+                Obj::Bool(false)
             }
             _ => not_ported("hasattr of this object"),
         },
@@ -1770,6 +1828,7 @@ pub(crate) const METHODS: &[&str] = &[
     "count",
     "count_ops",
     "dummy_eq",
+    "diff",
     "extract_additively",
     "extract_branch_factor",
     "extract_multiplicatively",
@@ -1784,6 +1843,7 @@ pub(crate) const METHODS: &[&str] = &[
     "primitive",
     "ratsimp",
     "replace",
+    "rewrite",
     "round",
     "together",
     "transpose",
@@ -1791,7 +1851,7 @@ pub(crate) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 11] = [
+const OF_BASIC: [&str; 12] = [
     "atoms",
     "compare",
     "count",
@@ -1802,6 +1862,7 @@ const OF_BASIC: [&str; 11] = [
     "has_xfree",
     "match",
     "replace",
+    "rewrite",
     "xreplace",
 ];
 
@@ -1851,6 +1912,39 @@ pub(super) fn query(o: &Obj) -> ReplaceQuery<'static> {
             class => ReplaceQuery::Type(class),
         },
     }
+}
+
+/// A variable of `diff`: a symbol, a count, or a tuple of both.
+fn derivative_variable(o: &Obj) -> Expr {
+    match o {
+        Obj::Expr(e) => e.clone(),
+        Obj::Int(_) | Obj::Str(_) | Obj::Tuple(_) => sympify_expr(o),
+        o => not_ported(format!("diff with a {}", type_name(o))),
+    }
+}
+
+/// `e.rewrite(*args, deep=deep)`.
+fn rewrite(e: &Expr, args: &[Obj], deep: bool) -> Obj {
+    let Some((rule, pattern)) = args.split_last() else {
+        return expr(e.clone());
+    };
+    let rule = match rule {
+        Obj::Str(t) => t.to_string(),
+        // rule.__name__
+        Obj::Entry(f) if f.kind == NsKind::Type || f.kind == NsKind::Callable => {
+            f.target.rsplit('.').next().expect("a name").to_string()
+        }
+        _ => not_ported("rewrite with this rule"),
+    };
+    // (rewrite([sin, cos], exp))
+    let pattern: Vec<Obj> = match pattern {
+        [Obj::List(l)] => l.borrow().clone(),
+        [Obj::Tuple(t)] => t.to_vec(),
+        p => p.to_vec(),
+    };
+    let pattern: Vec<Pattern> = pattern.iter().map(self::pattern).collect();
+    let hints = functions::Hints::default();
+    expr(crate::rewrite::rewrite(e, &pattern, &rule, deep, &hints))
 }
 
 /// `e.name(*args, **kwargs)` for [`METHODS`].
@@ -2023,6 +2117,18 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 int(simptools::count_ops(e))
             }
         }
+        "diff" => {
+            let evaluate = flag(args.take("evaluate"), true);
+            if !args.kw.is_empty() {
+                not_ported("diff with assumptions");
+            }
+            let variables: Vec<Expr> = args.pos.iter().map(derivative_variable).collect();
+            let options = crate::derivative::Options {
+                evaluate,
+                ..crate::derivative::EVALUATED
+            };
+            expr(crate::derivative::diff_with(e, &variables, options))
+        }
         "extract_additively" | "extract_multiplicatively" => {
             let [c] = args.bind(["c"], 1);
             let c = sympified(c);
@@ -2126,6 +2232,13 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
             expr(e.replace(&query(&q), &value))
+        }
+        "rewrite" => {
+            let deep = flag(args.take("deep"), true);
+            if !args.kw.is_empty() {
+                not_ported("rewrite with hints");
+            }
+            rewrite(e, &args.pos, deep)
         }
         "round" => {
             let [n] = args.bind(["n"], 0);

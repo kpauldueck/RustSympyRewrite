@@ -65,6 +65,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out.retain(|x| !args[1].args().contains(x));
             out.extend(args[2].free_symbols());
         }
+        "CodeBlock" => out = crate::codegen::ast::code_block_free_symbols(e),
         "ConditionSet" => out = crate::sets::conditionset::free_symbols(e),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
         o => not_ported(format!("{o}.free_symbols")),
