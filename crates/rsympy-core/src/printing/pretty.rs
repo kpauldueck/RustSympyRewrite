@@ -445,6 +445,9 @@ impl PrettyPrinter {
                 let names = names.join(sym.xsym(".")) + ":";
                 Pict::from(row![names, self.print_Morphism(e)].text())
             }
+            "_print_Manifold" | "_print_Patch" | "_print_CoordSystem" => {
+                self.symbol_named(e.arg(0).name().expect("a Str"))
+            }
             "_print_Category" => self.symbol_named(e.arg(0).name().expect("a Str")),
             "_print_Diagram" => {
                 let (premises, conclusions) = (categories::premises(e), categories::conclusions(e));
@@ -738,6 +741,11 @@ impl PrettyPrinter {
                 let op = format!(" {} ", sym.xsym(crate::relational::rel_op(e)));
                 row![self.print(arg(e, 0)), op, self.print(arg(e, 1))].bind(OPEN)
             }
+            "_print_AssignmentBase" => {
+                let op = crate::codegen::ast::op(e);
+                let op = format!(" {} ", sym.xsym(&op));
+                row![self.print(arg(e, 0)), op, self.print(arg(e, 1))]
+            }
             "_print_Not" => self.print_Not(e),
             "_print_And" => self.print_LogOp(e, "And"),
             "_print_Or" => self.print_LogOp(e, "Or"),
@@ -881,14 +889,6 @@ impl PrettyPrinter {
             | "_print_TensMul"
             | "_print_TensAdd"
             | "_print_PartialDerivative" => crate::tensor::printing::pretty(self, sym, e),
-            "_print_AssignmentBase" => {
-                let op = format!(" {} ", sym.xsym(&crate::codegen::ast::op(e)));
-                row![self.print(e.arg(0)), op, self.print(e.arg(1))]
-            }
-            // pretty(self.name)
-            "_print_Manifold" | "_print_Patch" | "_print_CoordSystem" => {
-                Pict::from(crate::diffgeom::name(e))
-            }
             "_print_BaseScalarField" => {
                 let name = crate::diffgeom::symbol_name(e.arg(0), e.arg(1));
                 Pict::from(sym.pretty_symbol(name, false))

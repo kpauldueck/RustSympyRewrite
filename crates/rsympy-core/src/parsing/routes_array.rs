@@ -139,12 +139,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.tensor.index_methods._remove_repeated" => {
             let [inds] = args.bind(["inds"], 1);
-            let inds: Vec<Expr> = dispatch::iterate(&inds.expect("required"))
-                .into_iter()
-                .map(|i| basic(Some(i), "_remove_repeated"))
-                .collect();
-            let (u, r) = index_methods::unique_and_repeated(&inds);
-            Obj::tuple(vec![set(u), Obj::tuple(r.into_iter().map(expr).collect())])
+            let (u, r) = unique_and_repeated(&inds.expect("required"));
+            Obj::tuple(vec![Obj::Set(Rc::new(u)), Obj::tuple(r)])
+        }
+        "sympy.tensor.index_methods._unique_and_repeated" => {
+            let [inds] = args.bind(["inds"], 1);
+            let (u, r) = unique_and_repeated(&inds.expect("required"));
+            Obj::tuple(vec![Obj::list(u), Obj::list(r)])
         }
         "sympy.core.function.diff" => {
             if args.pos.is_empty() {
@@ -331,4 +332,18 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         _ => not_ported(format!("the method {name}")),
     }
+}
+
+/// `_unique_and_repeated(inds)`.
+fn unique_and_repeated(inds: &Obj) -> (Vec<Obj>, Vec<Obj>) {
+    let mut all: Vec<(Obj, bool)> = Vec::new();
+    for i in dispatch::iterate(inds) {
+        match all.iter_mut().find(|(j, _)| super::eval::py_eq(j, &i)) {
+            Some((_, once)) => *once = false,
+            None => all.push((i, true)),
+        }
+    }
+    let (unique, repeated): (Vec<_>, Vec<_>) = all.into_iter().partition(|(_, once)| *once);
+    let first = |v: Vec<(Obj, bool)>| v.into_iter().map(|(i, _)| i).collect();
+    (first(unique), first(repeated))
 }

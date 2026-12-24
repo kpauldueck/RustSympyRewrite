@@ -89,33 +89,17 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
     classes::index(o)
 }
 
-thread_local! {
-    /// What `print` writes to: the open `capture`s' texts.
-    static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-}
-
-/// Writes to `sys.stdout`, which only `capture` puts anywhere.
+/// Writes to `sys.stdout`, which only `capture` and `capture_output` put
+/// anywhere.
 pub(in crate::parsing) fn print(text: &str) {
-    PRINTED.with_borrow_mut(|p| match p.last_mut() {
-        Some(p) => p.push_str(text),
-        None => not_ported("printing to the terminal"),
-    });
+    if !crate::ctx::write_out(text) {
+        not_ported("printing to the terminal");
+    }
 }
 
 /// `sympy.utilities.iterables.capture(func)`.
 pub(in crate::parsing) fn capture(func: &Obj) -> String {
-    struct Open;
-    impl Drop for Open {
-        fn drop(&mut self) {
-            PRINTED.with_borrow_mut(|p| p.pop());
-        }
-    }
-    PRINTED.with_borrow_mut(|p| p.push(String::new()));
-    let open = Open;
-    super::eval::call(func, vec![], vec![]);
-    let text = PRINTED.with_borrow_mut(|p| p.last_mut().map(std::mem::take));
-    drop(open);
-    text.expect("open until here")
+    crate::ctx::capture_output(|| super::eval::call(func, vec![], vec![])).1
 }
 
 /// Objects that only running code makes.
@@ -714,6 +698,8 @@ pub struct Scope {
     class: RefCell<Option<Rc<PyClass>>>,
     /// Where `eval` runs: its scope has the locals, the module's the globals.
     names_of_eval: Option<Rc<Namespace>>,
+    /// Of a module: whether it did `from sympy import *`.
+    star: Cell<bool>,
 }
 
 impl Scope {
@@ -726,6 +712,7 @@ impl Scope {
             yielded: RefCell::default(),
             class: RefCell::default(),
             names_of_eval: None,
+            star: Cell::new(false),
         })
     }
 
@@ -740,6 +727,7 @@ impl Scope {
             yielded: RefCell::default(),
             class: RefCell::default(),
             names_of_eval: Some(names.clone()),
+            star: Cell::new(false),
         };
         let module = Rc::new(scope(ScopeKind::Module, None));
         Rc::new(scope(ScopeKind::Eval, Some(module)))
@@ -764,8 +752,12 @@ impl Scope {
 
     fn set_here(&self, name: &str) -> Option<Obj> {
         let names = self.names.borrow();
-        let found = names.iter().find(|(n, _)| n == name);
-        found.map(|(_, v)| v.clone())
+        let own = names.iter().find(|(n, _)| n == name);
+        match own {
+            Some((_, v)) => Some(v.clone()),
+            None if self.star.get() => namespace::default_global_obj(name),
+            None => None,
+        }
     }
 
     fn set(&self, name: &str, value: Obj) {
@@ -1219,6 +1211,120 @@ enum Flow {
 /// runs.
 pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
     Code(Scope::of_eval(names)).eval(n)
+}
+
+/// Statements that run one after the other, as at Python's prompt.
+pub struct Session {
+    code: Code,
+    /// The names that a statement which is not ported would have bound or
+    /// changed, and what it said.
+    broken: Vec<(String, String)>,
+}
+
+impl Default for Session {
+    fn default() -> Session {
+        Session {
+            code: Code(Scope::module(vec![])),
+            broken: vec![],
+        }
+    }
+}
+
+impl Session {
+    pub fn bind(&mut self, name: &str, v: Obj) {
+        self.broken.retain(|(n, _)| n != name);
+        self.code.0.set(name, v);
+    }
+
+    /// `from sympy import *`
+    pub fn import_all(&mut self) {
+        self.code.0.star.set(true);
+    }
+
+    /// Runs one statement: what an expression gives, and what was printed.
+    pub fn run(&mut self, source: &str) -> Result<(Option<Obj>, String), SympyError> {
+        let (made, printed) = crate::ctx::capture_output(|| self.statement(source));
+        Ok((made?, printed))
+    }
+
+    fn statement(&mut self, source: &str) -> Result<Option<Obj>, SympyError> {
+        let tree = catch(|| {
+            let module = super::parser::parse_module(source);
+            let body = module.borrow().children("body");
+            body
+        });
+        tree.and_then(|body| {
+            let made = catch(|| match body.as_slice() {
+                [s] if ast::kind(s) == Kind::ExprStmt => {
+                    Some(self.code.eval(&s.borrow().child("value")))
+                }
+                _ => {
+                    self.code.block(&body);
+                    None
+                }
+            });
+            let mut found = Found::default();
+            body.iter().for_each(|s| found.node(s));
+            body.iter().for_each(|s| changed(s, &mut found.assigned));
+            match made {
+                Err(e) => Err(self.failed(e, found.assigned)),
+                Ok(v) => {
+                    self.broken.retain(|(n, _)| !found.assigned.contains(n));
+                    Ok(v)
+                }
+            }
+        })
+    }
+
+    fn failed(&mut self, mut e: SympyError, names: Vec<String>) -> SympyError {
+        if e.kind == ErrorKind::NameError
+            && let Some(name) = e.message.split('\'').nth(1)
+            && let Some((_, why)) = self.broken.iter().find(|(n, _)| n == name)
+        {
+            e = SympyError {
+                kind: ErrorKind::NotPortedYet,
+                message: why.clone(),
+            };
+        }
+        if e.kind == ErrorKind::NotPortedYet {
+            for n in names {
+                self.code.0.remove(&n);
+                self.broken.retain(|(b, _)| *b != n);
+                self.broken.push((n, e.message.clone()));
+            }
+        }
+        e
+    }
+}
+
+/// The names whose objects a statement may change: `a` of `a.b = c`,
+/// `a[0] = c` and `a.f()`.
+fn changed(statement: &N, names: &mut Vec<String>) {
+    let node = statement.borrow();
+    let targets = match node.kind {
+        Kind::Assign => node.children("targets"),
+        Kind::AugAssign => vec![node.child("target")],
+        Kind::ExprStmt => {
+            let value = node.child("value");
+            let value = value.borrow();
+            match value.kind {
+                Kind::Call => vec![value.child("func")],
+                _ => return,
+            }
+        }
+        _ => return,
+    };
+    for mut t in targets {
+        let mut inner = false;
+        while matches!(ast::kind(&t), Kind::Attribute | Kind::Subscript) {
+            let value = t.borrow().child("value");
+            t = value;
+            inner = true;
+        }
+        if inner && ast::kind(&t) == Kind::Name {
+            names.push(t.borrow().get("id").str().expect("Name.id").to_string());
+        }
+    }
 }
 
 /// Code running in a scope.

@@ -201,7 +201,11 @@ pub fn rsa(i: &Int, (n, d): (&Int, &Int), factors: &[Int]) -> Int {
     if factors.is_empty() || factors.iter().cloned().product::<Int>() != *n || !coprime() {
         return pow(i, d, n);
     }
-    // _decipher_rsa_crt(i, d, factors)
+    rsa_crt(i, d, n, factors)
+}
+
+/// `_decipher_rsa_crt(i, d, factors)`; `n`: their product.
+pub fn rsa_crt(i: &Int, d: &Int, n: &Int, factors: &[Int]) -> Int {
     if factors.iter().any(|p| !p.is_positive()) {
         not_ported("deciphering RSA with a factor that is not positive");
     }

@@ -20,7 +20,7 @@ thread_local! {
         RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
     static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
     /// What `print` printed, while someone asks for it.
-    static PRINTED: RefCell<Option<String>> = const { RefCell::new(None) };
+    static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
@@ -115,23 +115,33 @@ pub fn with_py_random<T>(f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
     PY_RANDOM.with(|r| f(&mut r.borrow_mut()))
 }
 
+/// Writes to `sys.stdout` if a [`capture_output`] is open.
+pub fn write_out(text: &str) -> bool {
+    PRINTED.with_borrow_mut(|p| p.last_mut().map(|all| all.push_str(text)).is_some())
+}
+
 /// `print(text)`: to the screen, unless [`capture_output`] asked for it.
 pub fn print_out(text: &str) {
-    let kept = PRINTED.with(|p| {
-        let mut p = p.borrow_mut();
-        p.as_mut().map(|all| all.extend([text, "\n"])).is_some()
-    });
-    if !kept {
+    if !write_out(&format!("{text}\n")) {
         println!("{text}");
     }
 }
 
 /// Runs `f`, and gives what it printed too.
 pub fn capture_output<T>(f: impl FnOnce() -> T) -> (T, String) {
-    PRINTED.with(|p| *p.borrow_mut() = Some(String::new()));
+    /// Closes it, also when `f` raises.
+    struct Open(usize);
+    impl Drop for Open {
+        fn drop(&mut self) {
+            PRINTED.with_borrow_mut(|p| p.truncate(self.0));
+        }
+    }
+    let open = Open(PRINTED.with_borrow(Vec::len));
+    PRINTED.with_borrow_mut(|p| p.push(String::new()));
     let answer = f();
-    let printed = PRINTED.with(|p| p.borrow_mut().take());
-    (answer, printed.unwrap_or_default())
+    let printed = PRINTED.with_borrow_mut(|p| p.pop());
+    drop(open);
+    (answer, printed.expect("open until here"))
 }
 
 /// `sympy_deprecation_warning(...)`: only that there was one is kept.
