@@ -54,7 +54,7 @@ fn is_tf(x: &V) -> bool {
 }
 
 /// `isinstance(x, SISOLinearTimeInvariant)`.
-fn is_siso_class(x: &V) -> bool {
+pub(super) fn is_siso_class(x: &V) -> bool {
     is_tf(x) || is(x, &[C::Series, C::Parallel, C::Feedback])
 }
 
@@ -106,7 +106,7 @@ fn list_of(x: &V) -> Vec<V> {
     list(&x.expr())
 }
 
-fn var(x: &V) -> V {
+pub(super) fn var(x: &V) -> V {
     x.attr("var")
 }
 
@@ -758,7 +758,7 @@ fn loop_series(e: &Expr) -> V {
 // methods
 
 /// `self.to_expr()`.
-fn to_expr(x: &V) -> V {
+pub(super) fn to_expr(x: &V) -> V {
     let e = x.expr();
     let evaluate = || vec![("evaluate", Obj::Bool(false))];
     match e.cls() {

@@ -10,18 +10,24 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_error};
+use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_error, type_name};
 use crate::parsing::instance::int;
+use crate::parsing::matobj;
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun;
+pub(super) use crate::parsing::utilities::iterable as is_iterable;
 use crate::physics::mechanics::inertia::DYADIC;
 use crate::physics::mechanics::loads::{FRAME, POINT, VECTOR};
 use crate::physics::mechanics::particle::PARTICLE;
 use crate::physics::mechanics::rigidbody::RIGID_BODY;
 use crate::physics::py::{self, V};
+use crate::physics::pyval::{self, args};
 use crate::physics::vector::functions::time;
+use crate::physics::vector::{dyadic, vector};
 
 const MODULE: &str = "sympy.physics.mechanics.functions.";
+const INERTIA_MODULE: &str = "sympy.physics.mechanics.inertia.";
 
 /// The functions of the module.
 pub(crate) fn function(path: &str, args: &mut Args) -> Option<Obj> {
@@ -83,8 +89,75 @@ pub(crate) fn function(path: &str, args: &mut Args) -> Option<Obj> {
             );
             Obj::None
         }
+        "inertia" | "inertia_of_point_mass" => {
+            // (moved)
+            crate::ctx::warn_deprecated();
+            let name = path.strip_prefix(MODULE).expect("matched above");
+            return super::inertia::function(&format!("{INERTIA_MODULE}{name}"), args);
+        }
+        "gravity" => {
+            crate::ctx::warn_deprecated();
+            return super::loads::function("sympy.physics.mechanics.loads.gravity", args);
+        }
+        "mechanics_printing" => dispatch::call(
+            &dispatch::object("sympy.physics.vector.printing.init_vprinting", false),
+            std::mem::take(&mut args.pos),
+            std::mem::take(&mut args.kw),
+        ),
+        "_parse_linear_solver" => {
+            let [solver] = args.bind(["linear_solver"], 1);
+            parse_linear_solver(&solver.expect("required"))
+        }
+        "_f_list_parser" => {
+            let [fl, frame] = args
+                .bind(["fl", "ref_frame"], 2)
+                .map(|o| pyval::V(o.expect("required")));
+            let (velocities, forces) = f_list_parser(&fl, &frame);
+            let tuple = |l: Vec<pyval::V>| Obj::tuple(l.into_iter().map(|x| x.0).collect());
+            Obj::tuple(vec![tuple(velocities), tuple(forces)])
+        }
         _ => return None,
     })
+}
+
+// ---------------------------------------------------------------------------
+// for KanesMethod and LagrangesMethod
+
+/// `_parse_linear_solver(linear_solver)`.
+pub(super) fn parse_linear_solver(linear_solver: &Obj) -> Obj {
+    if linear_solver.callable() {
+        linear_solver.clone()
+    } else {
+        pyrun::Native::returned(pyrun::Native::SOLVER, linear_solver.clone())
+    }
+}
+
+/// `_parse_linear_solver(linear_solver)(a, b)`.
+pub(super) fn linear_solve(linear_solver: &pyval::V, a: &pyval::V, b: &pyval::V) -> pyval::V {
+    let f = parse_linear_solver(&linear_solver.0);
+    pyval::V(dispatch::call(&f, args![a, b], vec![]))
+}
+
+/// `_f_list_parser(fl, ref_frame)`: the velocities in the frame of the points
+/// and frames that the loads act on, and the loads.
+pub(super) fn f_list_parser(fl: &pyval::V, ref_frame: &pyval::V) -> (Vec<pyval::V>, Vec<pyval::V>) {
+    if !fl.truthy() {
+        return (vec![], vec![]);
+    }
+    let one = |pair: &pyval::V| {
+        let Ok([obj, force]) = <[pyval::V; 2]>::try_from(pair.items()) else {
+            raise(ErrorKind::ValueError, "expected two values to unpack")
+        };
+        let velocity = if obj.is_a(FRAME) {
+            "ang_vel_in"
+        } else if obj.is_a(POINT) {
+            "vel"
+        } else {
+            type_error("First entry in each forcelist pair must be a point or frame.")
+        };
+        (obj.m(velocity, args![ref_frame]), force)
+    };
+    fl.items().iter().map(one).unzip()
 }
 
 // ---------------------------------------------------------------------------
@@ -250,21 +323,6 @@ pub(crate) fn find_dynamicsymbols(
     )
 }
 
-/// `iterable(o)`, for the objects that come here.
-fn is_iterable(o: &Obj) -> bool {
-    match o {
-        Obj::Expr(e) => e.is_cls(C::Tuple) || !e.is_a(Tag::Expr),
-        Obj::None
-        | Obj::Bool(_)
-        | Obj::Int(_)
-        | Obj::Float(_)
-        | Obj::Str(_)
-        | Obj::Inst(_)
-        | Obj::Entry(_) => false,
-        _ => true,
-    }
-}
-
 /// The items of an argument that may be one object, several or `None`. (The
 /// order does not matter to those who ask for the items of a set.)
 fn items(o: Option<Obj>) -> Vec<Obj> {
@@ -320,7 +378,7 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
     let mut merged: Vec<(Obj, Obj)> = Vec::new();
     for d in sub_dicts {
         let Obj::Dict(d) = d else {
-            not_ported("msubs with other than dicts")
+            type_error(format!("'{}' object is not iterable", type_name(d)))
         };
         for (k, v) in d.borrow().iter() {
             match merged.iter_mut().find(|(x, _)| py_eq(x, k)) {
@@ -328,10 +386,6 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
                 None => merged.push((k.clone(), v.clone())),
             }
         }
-    }
-    let is_vector = isinstance(expr, VECTOR) || isinstance(expr, DYADIC);
-    if is_vector {
-        not_ported("Vector.applyfunc");
     }
     let sub_dict: SubDict = merged
         .into_iter()
@@ -345,8 +399,13 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
             crawl(e, &|e| sub_func(e, &sub_dict))
         }
     };
+    let entry = |e: &Expr| sympify_expr(&one(e));
+    // `isinstance(expr, (Matrix, Vector, Dyadic))`; an immutable matrix is none
     match expr {
         Obj::Expr(e) => one(e),
+        Obj::Matrix(m) => matobj::wrap(m.borrow().applyfunc(&mut |e| entry(e))),
+        o if isinstance(o, VECTOR) => vector::applyfunc(o, &entry).0,
+        o if isinstance(o, DYADIC) => dyadic::map_exprs(o, &entry).0,
         _ => not_ported("msubs of this object"),
     }
 }

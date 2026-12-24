@@ -12,6 +12,10 @@ unevaluated constructor text) to what SymPy's own tests handle:
     {"global": "mod.name"}  a function, or an object that lives in a SymPy
                             module (S, Q, lex, ...)
     {"complex": [re, im]}   {"bytes": hex}     {"slice": [a, b, c]}
+    {"file": text}          a text file open for reading: all that is left to
+                            read of it. Its name and encoding are not kept: read
+                            back it has none, so an answer that uses them does
+                            not pass verify.py.
     {"set": [...]}          {"fset": [...]}    sorted by their text
     {"iter": [...], "done": bool}  what a generator gave, and whether it
                             was used up
@@ -23,8 +27,10 @@ Token, a FreeGroup, ...) is written with its state,
     New_(7, 'sympy.physics.vector.frame.ReferenceFrame', base, {'name': 'N', ...})
 
 where `base` is what it holds as a Basic (args), tuple, list, dict, str, ...,
-the braces hold its attributes, and 7 is its number in the event: the same
-number is the same object, and `Ref_(7)` stands for it inside its own text.
+the braces hold its attributes (a function among them that SymPy compiled is
+`Lambda_('lambda x0 : ( x0 + 1 )', {name: value})`), and 7 is its number in the
+event: the same number is the same object, and `Ref_(7)` stands for it inside
+its own text.
 
 Functions and classes of a test file are written by their source, with the
 values of the names they use (pysource.py), and run by whoever reads them:
@@ -48,10 +54,19 @@ import enum
 import fractions
 import io
 import json
+import os
 import random
 import re
 import sys
 import types
+
+# numpy has fast versions of exp, acos, tanh, ... for newer CPUs, which differ
+# from the C library (and so from each other) in the last digit. Without them
+# it asks the C library, on every x86-64 CPU, as Python's math module does and
+# as Rust does. (These are all that numpy 2.5 has there; it reads this when it
+# is imported.)
+assert "numpy" not in sys.modules, "numpy is loaded before codec.py"
+os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V3 X86_V4 AVX512_ICL AVX512_SPR"
 
 import mpmath
 import sympy as sp
@@ -80,6 +95,20 @@ import exprenc
 import pysource
 
 MAX_TEXT = 200_000
+
+# Whether numpy's arrays and the functions `lambdify` returned are written down
+# (see `numeric.py`): only in the files that need them.
+NUMERIC = False
+
+
+def for_file(rel):
+    """Sets the module up for a test file."""
+    global NUMERIC, MAX_TEXT
+    if rel.startswith(("plotting/tests/", "physics/control/tests/test_control_plots")):
+        import numeric
+        if numeric.np is not None:
+            NUMERIC, MAX_TEXT = numeric, 4_000_000
+            numeric.watch_lambdify()
 
 
 class Unencodable(Exception):
@@ -191,6 +220,8 @@ class _Text(exprenc._Encoder):
     `codec`, objects may also be written with their state (`New_`)."""
 
     def _print(self, expr, **kwargs):
+        if NUMERIC and (text := NUMERIC.text(expr, self)) is not None:
+            return text
         if self.codec is None or type(expr) in _PLAIN:
             return self._constructor(expr, **kwargs)
         if type(expr) in _CONTAINERS:
@@ -223,6 +254,7 @@ class _Text(exprenc._Encoder):
         return f"{head}{extra}, properties={items}{text[len(head):]}"
 
     def _print_UndefinedFunction(self, expr):
+        self._name(expr.__name__)
         if all(isinstance(v, (bool, int, str, type(None))) for v in expr._kwargs.values()):
             return super()._print_UndefinedFunction(expr)
         kw = "".join(f", {k}={self._print(v)}" for k, v in sorted(expr._kwargs.items()))
@@ -232,6 +264,7 @@ class _Text(exprenc._Encoder):
         super().__init__({"order": "none"})
         self.codec = codec
         self.written = set()
+        self.tokens = {}
         # Lists, dicts and sets that are in several places of an object's
         # state (`frame._dlist[0] is frame._dcm_dict`): `Shared_(8, {...})`
         # where they come first, and `Ref_(8)` after that.
@@ -260,6 +293,24 @@ class _Text(exprenc._Encoder):
         # in an order that depends neither on hashes nor on the numbers
         items = ", ".join(map(self._print, self._sorted(v)))
         return ("Set_" if t is set else "FrozenSet_") + f"([{items}])"
+
+    # SymPy's Lark parser makes symbols and functions whose name is a
+    # `lark.Token`, a str that knows its terminal. They are written with the
+    # plain name: a Token is equal to the str, and what differs is only that
+    # it is not equal to a Token of the same text from another terminal
+    # (`\mathit{x} + x` has two unlike x). An object with two such names has
+    # no text.
+
+    def _name(self, name):
+        if type_path(type(name)) == "lark.lexer.Token" \
+                and self.tokens.setdefault(str(name), name.type) != name.type:
+            raise Unencodable("a lark.lexer.Token")
+
+    def _print_Symbol(self, expr):
+        self._name(expr.name)
+        if type(expr) is sp.Symbol and not expr._assumptions_orig:
+            return f"Symbol({str.__repr__(expr.name)})"
+        return super()._print_Symbol(expr)
 
     blank = False
 
@@ -395,7 +446,17 @@ class _Text(exprenc._Encoder):
         t = type(v)
         path = type_path(t)
         if isinstance(v, types.FunctionType):
+            source = _LAMBDAS.get(v.__code__.co_code) if v.__name__ == "<lambda>" and \
+                v.__module__ in (LAMBDIFY, None) else None  # (None: read back)
+            if source is not None:
+                return self._print(_Lambda(source, v, {}))
             return self._function(v, why)
+        if t is _Lambda:
+            return f"Lambda_({v.source!r}, {self._print(v.names)})"
+        if t is _Name:
+            return v.name
+        if t is types.ModuleType and sys.modules.get(v.__name__) is v:
+            return f"Module_({v.__name__!r})"
         text = self._simple(v)
         if text is not None:
             return text
@@ -515,6 +576,43 @@ class _Text(exprenc._Encoder):
         return f"{type_path(type(expr))}({', '.join(items)})"
 
 
+LAMBDIFY = "sympy.plotting.experimental_lambdify"
+# The functions that Lambdifier.__init__ gives its namespace.
+_LAMBDAS = {eval(s).__code__.co_code: s  # noqa: S307
+            for s in ("lambda x, y: x == y", "lambda x, y: x != y")}
+
+
+class _Name:
+    """A function or class of a module, among the names of a `_Lambda`."""
+
+    def __init__(self, function):
+        self.name = global_name(function)
+
+
+class _Lambda:
+    """A function that SymPy compiled from a text: `Lambda_(source, {name:
+    value})`, with all of the names it can see besides Python's own."""
+
+    def __init__(self, source, function, names=None):
+        if names is None:
+            names = function.__globals__
+            code = compile(f"MYNEWLAMBDA = {source}", "", "exec").co_consts[0]
+            if code != function.__code__ or function.__closure__ or function.__defaults__:
+                raise Unencodable("a function that is not its text")
+        self.source = source
+        self.names = {k: _Name(v) if isinstance(v, (types.FunctionType, type)) and global_name(v) else v
+                      for k, v in sorted(names.items())
+                      if k not in ("__builtins__", "MYNEWLAMBDA")}
+
+
+def _make_lambda(source, names):
+    """The function of `Lambda_(source, names)`."""
+    exec(f"MYNEWLAMBDA = {source}", names)  # noqa: S102: SymPy's own text
+    # (the names are filled in after this)
+    _LATER.append(lambda: names.update({k: _undot(v) for k, v in names.items()}))
+    return names["MYNEWLAMBDA"]
+
+
 _VARIABLES = (["x", "y", "z"], ["r", "theta", "phi"], ["r", "theta", "z"], ["x1", "x2", "x3"])
 
 
@@ -593,6 +691,8 @@ def _attributes(v):
     out = {k: x for k, x in out.items() if type(x).__name__ != "_deprecated_list"}
     if isinstance(v, collections.defaultdict):
         out["default_factory"] = v.default_factory
+    if type_path(type(v)) == f"{LAMBDIFY}.Lambdifier" and "lambda_func" in out:
+        out["lambda_func"] = _Lambda(v.eval_str, v.lambda_func)
     return out
 
 
@@ -898,6 +998,8 @@ def _namespace():
     for name in ("ImmutableDenseNDimArray", "MutableDenseNDimArray",
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = nd_array(getattr(sp, name))
+    if NUMERIC:
+        ns.update(numpy=_Dotted("numpy"), Lambdified_=NUMERIC.make_lambdified)
     ns.update(
         sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
         EXRAW=EXRAW, GF_=lambda p, sym: GF(p, symmetric=sym),
@@ -938,7 +1040,7 @@ def _namespace():
         mpmath_=lambda name: getattr(mpmath.mp, name), mpmatrix_=mpmath.matrix,
         Permutation=lambda af, size: Permutation(af, size=size),
         Cycle_=make_cycle, New_=_new, Class_=_new_class, Ref_=_ref, Shared_=_shared, Count_=int, Holding_=_holding,
-        Method_=getattr, Set_=lambda v: _later_set(v) if callable(v) else set(v),
+        Method_=getattr, Lambda_=_make_lambda, Module_=__import__("importlib").import_module, Set_=lambda v: _later_set(v) if callable(v) else set(v),
         LaterDict_=_later_dict, FrozenSet_=frozenset, float=float)
     return ns
 
@@ -971,6 +1073,9 @@ def _new(n, path, base, attributes):
     """`base` and `attributes` are functions (see `_Lazy`): the object must
     exist before what refers back to it."""
     if n in OBJECTS:
+        return OBJECTS[n]
+    if path == "numpy.ndarray":
+        OBJECTS[n] = NUMERIC.array(*base())
         return OBJECTS[n]
     cls = resolve(path) if isinstance(path, str) else path
     if n in OBJECTS:  # (made while its class was)
@@ -1253,8 +1358,9 @@ def _same(a, b):
         # each RR and CC makes its own mpf and mpc classes
         return type(a).__module__ == type(b).__module__ == "mpmath.ctx_mp_python" \
             and type(a).__name__ == type(b).__name__
-    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf)):
-        return True  # (nan; the text comparison decides)
+    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf, types.FunctionType)) \
+            or NUMERIC and NUMERIC.is_value(a):
+        return True  # (nan, a function; the text comparison decides)
     r = a == b
     return r is True or (r is not False and bool(r) is True)
 
@@ -1444,6 +1550,8 @@ class Codec:
             return {"complex": [repr(v.real), repr(v.imag)]}
         if t is bytes:
             return {"bytes": v.hex()}
+        if t is io.TextIOWrapper:
+            return {"file": _rest_of_file(v)}
         sub = lambda items: [self.encode(x, depth + 1) for x in items]  # noqa: E731
         if t is tuple:
             return {"tuple": sub(v)}
@@ -1465,6 +1573,8 @@ class Codec:
             return {"expr": self.text(v)}
         if isinstance(v, UndefinedFunction):
             return {"expr": self.text(v)}
+        if NUMERIC and (j := NUMERIC.encode(v)) is not None:
+            return j
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
             name = global_name(v)
             if name is not None:
@@ -1518,6 +1628,22 @@ def changed_arguments(c, ev, args):
             if after != ev["a"][i]:
                 out[str(i)] = after
     return out
+
+
+def _rest_of_file(f):
+    """What is left to read of an open text file, which stays where it is."""
+    try:
+        at = f.tell()
+        text = f.read()
+        f.seek(at)
+        text.encode()
+    except (OSError, ValueError) as exc:  # not for reading, closed, a pipe, ...
+        raise Unencodable(f"a _io.TextIOWrapper ({type(exc).__name__})") from None
+    if len(text) > MAX_TEXT:
+        raise Unencodable("a very large object")
+    if "\r" in text:  # its lines may end in other ways than "\n"
+        raise Unencodable("a _io.TextIOWrapper with carriage returns")
+    return text
 
 
 def _set_key(j):
@@ -1636,6 +1762,8 @@ def decode(j):  # noqa: C901, PLR0911, PLR0912
         return complex(float(v[0]), float(v[1]))
     if tag == "bytes":
         return bytes.fromhex(v)
+    if tag == "file":
+        return io.TextIOWrapper(io.BytesIO(v.encode()), encoding="utf-8", newline="\n")
     if tag == "tuple":
         return tuple(map(decode, v))
     if tag == "list":

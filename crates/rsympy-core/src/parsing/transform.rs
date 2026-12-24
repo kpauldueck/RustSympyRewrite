@@ -401,7 +401,7 @@ fn function_exponentiation(tokens: Vec<Token>, ns: &mut Namespace) -> Vec<Token>
 }
 
 /// `split_symbols_custom(predicate)(tokens, local_dict, global_dict)`.
-fn split_symbols_custom(
+pub(super) fn split_symbols_custom(
     predicate: &dyn Fn(&str) -> bool,
     tokens: Vec<Token>,
     ns: &mut Namespace,

@@ -702,6 +702,7 @@ impl MathMlPrinter {
             "_print_GoldenRatio" => mi("&#x3A6;"),
             "_print_Exp1" => mi("&ExponentialE;"),
             "_print_Pi" => mi("&pi;"),
+            "_print_HBar" => mi("&#x210F;"),
             "_print_Infinity" => mi("&#x221E;"),
             "_print_NegativeInfinity" => el("mrow", vec![mo("-"), mi("&#x221E;")]),
             "_print_EulerGamma" => mi("&#x3B3;"),

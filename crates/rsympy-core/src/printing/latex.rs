@@ -149,6 +149,9 @@ pub struct LatexPrinter {
     imaginary_unit_latex: String,
     /// `_settings['diff_operator_latex']`.
     diff_operator_latex: String,
+    /// Whether this is a `VectorLatexPrinter` (see
+    /// [`crate::physics::vector::printing`]).
+    vector: bool,
 }
 
 /// `(sep, open, close)` cannot be chosen for an unknown decimal separator.
@@ -324,6 +327,15 @@ impl LatexPrinter {
             mul_symbol_latex_numbers,
             imaginary_unit_latex,
             diff_operator_latex,
+            vector: false,
+        }
+    }
+
+    /// `VectorLatexPrinter(settings)`.
+    pub(crate) fn vector(settings: LatexSettings) -> LatexPrinter {
+        LatexPrinter {
+            vector: true,
+            ..LatexPrinter::new(settings)
         }
     }
 
@@ -373,7 +385,7 @@ impl LatexPrinter {
     }
 
     /// `self.parenthesize_super(s)`: protects superscripts in `s`.
-    fn parenthesize_super(&self, s: String) -> String {
+    pub(crate) fn parenthesize_super(&self, s: String) -> String {
         if s.contains('^') {
             if self.settings.parenthesize_super {
                 return self.add_parens(&s);
@@ -475,6 +487,16 @@ impl LatexPrinter {
         {
             return text;
         }
+        if self.vector
+            && let Some(text) = crate::physics::vector::printing::latex(self, e, exp)
+        {
+            return text;
+        }
+        self.own_method(e, exp)
+    }
+
+    /// The `LatexPrinter` method for `e`'s class.
+    pub(crate) fn own_method(&self, e: &Expr, exp: Option<&str>) -> String {
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),
@@ -529,6 +551,7 @@ impl LatexPrinter {
                 };
                 format!(r"\sigma_{{{}}}({})", self.print(p), self.print(x))
             }
+            "_print_Tr" => format!(r"\operatorname{{tr}}\left({}\right)", self.print(e.arg(0))),
             "_print_Str" => e.name().expect("a Str").to_string(),
             "_print_BooleanTrue" => r"\text{True}".to_string(),
             "_print_BooleanFalse" => r"\text{False}".to_string(),
@@ -1341,9 +1364,17 @@ impl LatexPrinter {
             tex = self.parenthesize_super(tex);
         } else if base.is_Float() {
             tex = format!("{{{tex}}}");
+        } else if base.is_cls(C::Derivative)
+            && let Some(dotted) = tex
+                .strip_prefix(r"\left(")
+                .and_then(|t| t.strip_suffix(r"\right)"))
+            && [r"\dot", r"\ddot", r"\dddot"]
+                .iter()
+                .any(|d| dotted.starts_with(d))
+        {
+            // don't use parentheses around dotted derivative
+            tex = dotted.to_string();
         }
-        // (a Derivative printed with dots, which would lose its outer
-        // parentheses here, only comes from the vector module)
         template(&tex)
     }
 

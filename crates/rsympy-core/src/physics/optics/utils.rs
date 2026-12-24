@@ -6,6 +6,7 @@ use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, call, f, or, sum, sympify, v};
 
 const MATRIX: &str = "sympy.matrices.dense.MutableDenseMatrix";
+const MEDIUM: &str = "sympy.physics.optics.medium.Medium";
 const RAY: &str = "sympy.geometry.line.Ray3D";
 const PLANE: &str = "sympy.geometry.plane.Plane";
 
@@ -81,6 +82,7 @@ fn to_float(x: &V) -> Option<f64> {
         || matches!(x.0, Obj::None | Obj::Inst(_) | Obj::Matrix(_))
         || x.is_a(RAY)
         || x.is_a(MATRIX)
+        || x.is_a(MEDIUM)
     {
         return None;
     }

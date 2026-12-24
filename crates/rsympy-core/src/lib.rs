@@ -121,6 +121,7 @@ pub mod ops;
 pub mod order;
 pub mod parsing;
 pub mod physics;
+mod plotting;
 pub mod polyhooks;
 pub mod polys;
 mod postprocess;

@@ -10,7 +10,7 @@ pub(crate) mod prefixes;
 pub(crate) mod quantities;
 pub(crate) mod state;
 mod unitsystem;
-mod util;
+pub(crate) mod util;
 
 pub use state::unit;
 
@@ -53,6 +53,10 @@ pub(crate) static AREA: Area = Area {
     latex: |_, e, exp| match e.cls() {
         C::Quantity | C::PhysicalConstant if exp.is_none() => Some(quantities::latex(e)),
         C::Prefix if exp.is_none() => Some(prefixes::latex(e)),
+        _ => None,
+    },
+    pretty: |_, e| match e.cls() {
+        C::Quantity | C::PhysicalConstant => Some(quantities::pretty(e)),
         _ => None,
     },
     ..Area::NONE

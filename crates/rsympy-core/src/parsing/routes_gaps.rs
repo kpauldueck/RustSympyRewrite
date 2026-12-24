@@ -30,6 +30,7 @@ use super::dispatch;
 use super::eval::{
     self, Args, index, is_plain, py_eq, sympify_expr, sympify_strict, type_error, type_name,
 };
+use super::namespace::NsKind;
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
@@ -613,6 +614,9 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if name == "from_index_summation" && entry.target.starts_with("sympy.matrices.expressions.") {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
     }
+    if name == "__name__" && entry.kind == NsKind::Type {
+        return entry.target.rsplit('.').next().map(Obj::str);
+    }
     routes_misc::class_attribute(eval::basic_class(entry)?, name)
 }
 
@@ -631,6 +635,10 @@ fn nargs(n: &functions::Nargs) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`.
 pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
+    let args = match super::frontends::lark::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let args = match routes_classes::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
@@ -648,7 +656,17 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         Err(args) => args,
     };
     Ok(match target {
-        "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
+        path if path.starts_with("sympy.parsing.sympy_parser.") => {
+            let mut args = args;
+            let (pos, kw) = (args.pos.clone(), args.kw.clone());
+            return super::pyfunc::function(path, &mut args).ok_or(Args {
+                name: args.name,
+                pos,
+                kw,
+            });
+        }
+        "sympy.parsing.autolev.parse_autolev" => super::frontends::autolev::route(args),
+        "sympy.parsing.latex.parse_latex" => super::frontends::latex::route(args),
         "sympy.core.function._mexpand" => {
             let [e, recursive] = args.bind(["expr", "recursive"], 1);
             let recursive = flag(recursive, false);
@@ -1084,7 +1102,7 @@ pub(super) fn subscript(e: &Expr, idx: &Obj) -> Option<Obj> {
 /// `list(e)` for a Tuple or a Dict.
 pub(super) fn iterate(e: &Expr) -> Option<Vec<Obj>> {
     match e.cls() {
-        C::Tuple => Some(exprs(e.args().to_vec())),
+        C::Tuple | C::ExprCondPair => Some(exprs(e.args().to_vec())),
         C::Dict => Some(exprs(containers::dict_keys(e))),
         _ => None,
     }
