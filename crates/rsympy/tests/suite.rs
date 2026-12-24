@@ -685,7 +685,9 @@ fn same_text(x: &str, y: &str) -> bool {
             testing::with_sorted_terms(|| testing::encode_obj(&o))
         })
     };
-    if let (Ok(Some(p)), Ok(Some(q))) = (read(x), read(y)) {
+    if let (Ok(Some(p)), Ok(Some(q))) = (read(x), read(y))
+        && (p == q || !instance::is_instance(x))
+    {
         return p == q;
     }
     let read = |text: &str| {

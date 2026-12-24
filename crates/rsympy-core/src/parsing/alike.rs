@@ -2,9 +2,11 @@
 
 use std::rc::Rc;
 
-use super::instance::{Instance, class_path};
+use super::instance::{Instance, begin_answer, class_path};
 use super::pyobj::Obj;
 use super::pyrun::{Function, PyObj};
+use crate::expr::Expr;
+use crate::testing::encode;
 
 /// Whether two values are of the same types and hold the same, attributes
 /// included. The items of sets may come in any order. (Which of the objects
@@ -53,7 +55,11 @@ impl Comparison {
             (Obj::Float(x), Obj::Float(y)) => x.to_bits() == y.to_bits(),
             (Obj::Str(x), Obj::Str(y)) => x == y,
             (Obj::Expr(x), Obj::Expr(y)) => {
-                x == y && crate::testing::encode(x) == crate::testing::encode(y)
+                let text = |e: &Expr| {
+                    begin_answer(); // (the numbers of objects start over)
+                    encode(e)
+                };
+                x == y && text(x) == text(y)
             }
             (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
             (Obj::UndefFunction(_), Obj::UndefFunction(_)) => super::eval::py_eq(a, b),
