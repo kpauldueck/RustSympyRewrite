@@ -25,7 +25,7 @@ fn required(o: Option<Obj>) -> Obj {
 }
 
 /// The `FunctionClass` that `o` is, if it is one.
-pub(super) fn function_class(o: &Obj) -> Option<FunctionClass> {
+pub(crate) fn function_class(o: &Obj) -> Option<FunctionClass> {
     match o {
         Obj::UndefFunction(f) => Some(FunctionClass::Undefined(f.clone())),
         Obj::Entry(e) => {
@@ -549,6 +549,11 @@ fn read_evalf_result(o: &Obj) -> crate::evalf::Res {
             _ => not_ported("this mpf"),
         },
     };
+    // (the test writes a part that is zero as the int)
+    let part = |o: &Obj| match o {
+        Obj::Int(i) if i.is_zero() => None,
+        o => part(o),
+    };
     let acc = |o: &Obj| small(o).map(i128::from);
     match items(o, "complex_accuracy").as_slice() {
         [re, im, re_acc, im_acc] => Res::Quad(Quad {
@@ -669,7 +674,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 crate::evalf::Res::Quad(q) if q.re.is_some() || q.im.is_some() => {
                     Obj::Int(Int::from(crate::evalf::complex_accuracy(&q)))
                 }
-                _ => not_ported("an accuracy that is infinite"),
+                _ => Obj::Float(f64::INFINITY),
             }
         }
         "evalf.get_integer_part" => {
@@ -683,14 +688,18 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Expr(e) => e,
                 _ => not_ported("get_integer_part of a Python object"),
             };
-            match required(options) {
-                Obj::Dict(d) if d.borrow().is_empty() => {}
+            let options = match required(options) {
+                Obj::Dict(d) if d.borrow().is_empty() => d,
                 _ => not_ported("get_integer_part with options"),
-            }
+            };
             if !flag(ints, false) && !e.is_cls(C::ComplexInfinity) {
                 not_ported("get_integer_part without return_ints");
             }
             let (re, im) = crate::evalf::integer_part_ints(&e, no);
+            if e.is_Rational() && !e.is_Integer() {
+                // (evalf_add, for how far `e` is from the integer)
+                (options.borrow_mut()).push((Obj::str("maxprec"), Obj::Int(333.into())));
+            }
             Obj::tuple(vec![Obj::Int(re), Obj::Int(im)])
         }
         _ => return Err(args),

@@ -294,6 +294,8 @@ pub struct UndefData {
     /// when not given). It is part of `_kwargs`, so `__eq__` compares it as
     /// given: `nargs=1` and `nargs=(1,)` make different functions.
     pub nargs: Option<crate::functions::NargsArg>,
+    /// The keywords `is_<fact>=<bool>`.
+    pub attributes: Vec<(Fact, bool)>,
     /// The keyword `_imp_`, a staticmethod, also part of `_kwargs`.
     pub implementation: Option<crate::functions::implementation::Implementation>,
 }
@@ -447,6 +449,12 @@ pub(crate) fn class_defaults(cls: ClassId) -> Kb {
 }
 
 impl Expr {
+    /// Whether code of an area, or the Python code of a test, may define
+    /// methods of the class.
+    pub fn has_hooks(&self) -> bool {
+        self.info().area || self.python().is_some()
+    }
+
     /// The Python object that the node stands for.
     pub(crate) fn python(&self) -> Option<&PythonObject> {
         match &self.0.data {

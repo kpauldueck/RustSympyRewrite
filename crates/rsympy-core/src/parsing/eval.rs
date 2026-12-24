@@ -548,7 +548,8 @@ fn not_basic(o: &Obj) -> ! {
 pub fn sympify_expr(o: &Obj) -> Expr {
     match sympify(o) {
         Obj::Expr(e) => e,
-        other => not_ported(format!("a {} as a SymPy argument", type_name(&other))),
+        other => super::pyrun::nodes::node(&other)
+            .unwrap_or_else(|| not_ported(format!("a {} as a SymPy argument", type_name(&other)))),
     }
 }
 
@@ -636,6 +637,9 @@ fn no_arguments() -> Args {
 pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
+    }
+    if let Some(v) = super::pyrun::nodes::binop(op, a, b) {
+        return v;
     }
     if let Some(v) = super::pyrun::classes::binop(op, a, b) {
         return v;
@@ -2313,7 +2317,10 @@ fn new_pow(b: &Expr, e: &Expr, evaluate: Option<Obj>) -> Expr {
 fn new_lambda(sig: &Obj, body: &Obj) -> Expr {
     let sig = match sig {
         // (deprecated) signature = tuple(signature)
-        Obj::List(l) => sympify_expr(&Obj::tuple(l.borrow().clone())),
+        Obj::List(l) => {
+            crate::ctx::warn_deprecated();
+            sympify_expr(&Obj::tuple(l.borrow().clone()))
+        }
         sig => sympify_expr(sig),
     };
     match crate::error::catch(|| sympify_expr(body)) {
@@ -2722,14 +2729,22 @@ fn new_function(args: Args) -> Obj {
         Obj::Int(_) => NargsArg::Int(small(n)),
         _ => not_ported("Function with these nargs"),
     });
+    let (attributes, kw): (Vec<_>, Vec<_>) = kw.into_iter().partition(|(k, v)| {
+        matches!(v, Obj::Bool(_))
+            && (k.strip_prefix("is_")).is_some_and(|k| Fact::from_name(k).is_some())
+    });
+    let attributes = (attributes.iter())
+        .map(|(k, v)| (Fact::from_name(&k[3..]).expect("a fact"), v.truthy()))
+        .collect();
     let assumptions = function_assumptions(&kw);
-    Obj::UndefFunction(match name {
+    let f = match name {
         Obj::Str(n) => undefined_function(n, &assumptions, nargs),
         Obj::Expr(e) if e.symbol_data().is_some() => {
             undefined_function_from_symbol(e, &assumptions, nargs)
         }
         _ => type_error("expecting string or Symbol for name"),
-    })
+    };
+    Obj::UndefFunction(functions::application::with_attributes(&f, attributes))
 }
 
 /// `Integer(i)`: `int(i)`.

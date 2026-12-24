@@ -238,6 +238,10 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
     }
     match basic_class(e) {
         Some(c) => Pattern::Class(c),
+        // (nothing in an expression is an object of these)
+        None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
+            Pattern::Class(C::FunctionBase)
+        }
         None => not_ported(format!("the class {}", e.target)),
     }
 }
@@ -328,7 +332,14 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Inst(i) if i.is(e.target) => true,
         Obj::Entry(_) | Obj::UndefFunction(_) => {
             // (a class is an instance of its metaclass)
-            if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
+            let function = matches!(o, Obj::UndefFunction(_))
+                || matches!(o, Obj::Entry(f) if class_mro(f.target)
+                    .is_some_and(|m| m.contains(&"sympy.core.function.Application")));
+            if e.target == "sympy.core.function.FunctionClass" {
+                function
+            } else if e.target == "sympy.core.function.UndefinedFunction" {
+                matches!(o, Obj::UndefFunction(_))
+            } else if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
                 false
             } else {
                 not_ported(format!("isinstance of a class and {}", e.target))
@@ -370,7 +381,13 @@ fn issubclass(cls: &Obj, class: &Obj) -> bool {
         (Obj::Entry(a), Obj::Entry(b)) if a.kind == NsKind::Type && b.kind == NsKind::Type => {
             match class_mro(a.target) {
                 Some(mro) => b.target == "builtins.object" || mro.contains(&b.target),
-                None => not_ported(format!("issubclass of {}", a.target)),
+                None => match a.target {
+                    "sympy.core.function.BadSignatureError"
+                    | "sympy.core.function.BadArgumentsError" => {
+                        [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
+                    }
+                    _ => not_ported(format!("issubclass of {}", a.target)),
+                },
             }
         }
         _ => not_ported("issubclass with these arguments"),
@@ -1485,6 +1502,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     StrSettings::default(),
                 )));
             }
+            if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
+                return Ok(Obj::str("S"));
+            }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
@@ -1504,6 +1524,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o if super::matobj::is_matrix(&o) => super::matobj::attribute(&o, "__class__"),
             Obj::Expr(e) => class_of(&e),
             Obj::Inst(i) => i.class(),
+            Obj::UndefFunction(_) => {
+                super::dispatch::object("sympy.core.function.UndefinedFunction", true)
+            }
             o @ (Obj::Int(_)
             | Obj::Bool(_)
             | Obj::Str(_)
@@ -2261,10 +2284,19 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "as_ordered_factors" | "as_ordered_terms" => {
             let [order, data] = args.bind(["order", "data"], 0);
-            if flag(data, false) {
-                not_ported("as_ordered_terms with data");
-            }
             let order = given(order).map(|o| string(&o, "an order"));
+            if flag(data, false) {
+                let (terms, gens) = compare::ordered_term_data(e, order.as_deref());
+                let py =
+                    |v: Vec<i64>| Obj::tuple(v.into_iter().map(|i| Obj::Int(i.into())).collect());
+                let terms = terms.into_iter().map(|t| {
+                    let coeff = Obj::tuple(vec![Obj::Float(t.coeff.0), Obj::Float(t.coeff.1)]);
+                    let ncpart = Obj::tuple(exprs(t.ncpart));
+                    let rest = Obj::tuple(vec![coeff, py(t.monom), ncpart]);
+                    Obj::tuple(vec![Obj::Expr(t.term), rest])
+                });
+                return Obj::tuple(vec![Obj::list(terms.collect()), Obj::list(exprs(gens))]);
+            }
             Obj::list(exprs(if name == "as_ordered_factors" {
                 compare::as_ordered_factors(e, order.as_deref())
             } else {

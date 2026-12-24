@@ -1622,6 +1622,12 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
             }
         }
     }
+    let (ordered, _gens) = ordered_term_data(e, order);
+    ordered.into_iter().map(|t| t.term).collect()
+}
+
+/// `Expr.as_ordered_terms(order, data=True)`.
+pub(crate) fn ordered_term_data(e: &Expr, order: Option<&str>) -> (Vec<TermData>, Vec<Expr>) {
     // key, reverse = self._parse_order(order)
     let (order, reverse) = match order {
         Some(o) => match o.strip_prefix("rev-") {
@@ -1631,7 +1637,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
         None => (None, false),
     };
     let monom_key = monomial_key(order);
-    let (terms, _gens) = as_terms(e);
+    let (terms, gens) = as_terms(e);
     let sort = |mut ts: Vec<TermData>, reverse: bool| {
         let keys = ts.iter().map(|t| term_key(&monom_key, order, t)).collect();
         sort_with_keys(&mut ts, keys, key_lt, reverse);
@@ -1646,7 +1652,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
         out.extend(sort(order_terms, true));
         out
     };
-    ordered.into_iter().map(|t| t.term).collect()
+    (ordered, gens)
 }
 
 /// `expr.as_terms()`: each term's complex coefficient, monomial over the

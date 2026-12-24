@@ -11,26 +11,30 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, PythonObject, SymbolExtra, WildProperty};
 use crate::facts::{Fact, Kb};
-use crate::functions::{self, Head, Nargs};
+use crate::functions::{self, FunctionClass, Head, Nargs};
 use crate::generated::{ALL_FACTS, ClassId as C};
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, Args};
 use crate::parsing::instance::Instance;
-use crate::parsing::pyobj::Obj;
+use crate::parsing::pyobj::{Obj, PrinterObj};
+use crate::printing::latex::LatexPrinter;
 use crate::printing::str::StrPrinter;
+use crate::relational::CmpOp;
 
 use super::classes::{self, PyClass};
 use super::derived;
+
+pub(in crate::parsing) const LATEX_PRINTER: &str = "sympy.printing.latex.LatexPrinter";
 
 thread_local! {
     /// The instances that nodes name, by [`Instance::id`].
     static NAMED: RefCell<HashMap<u64, Rc<Instance>>> = RefCell::default();
     /// The functions among the `properties` of a `Wild`, by their address.
     static PROPERTIES: RefCell<HashMap<u64, (Obj, WildProperty)>> = RefCell::default();
-    /// The predicates that `register_handler` added to `Q`.
+    /// The predicates that `register_handler` added to `Q`, for good.
     static REGISTERED: RefCell<Vec<String>> = RefCell::default();
 }
 
@@ -40,7 +44,6 @@ pub(in crate::parsing) fn forget() {
     drop(named);
     let properties = PROPERTIES.with(|t| std::mem::take(&mut *t.borrow_mut()));
     drop(properties);
-    REGISTERED.take();
 }
 
 /// `register_handler(key, handler)`, which is deprecated.
@@ -105,6 +108,7 @@ pub(crate) fn plain(o: &Obj) -> Option<Obj> {
 fn node_class(c: &Rc<PyClass>) -> Option<C> {
     let target = derived::base(c)?;
     Some(match target {
+        "sympy.core.basic.Basic" => C::Basic,
         "sympy.core.expr.Expr" => C::ExprBase,
         "sympy.core.function.Function" => C::FunctionBase,
         "sympy.core.function.DefinedFunction" => C::DefinedFunctionBase,
@@ -191,6 +195,12 @@ pub(crate) fn has_own(e: &Expr, name: &str) -> bool {
             .is_some_and(|c| classes::own_attribute(&c, name).is_some())
 }
 
+/// The attribute `name` that Python code gives the class of the node.
+pub(crate) fn own_value(e: &Expr, name: &str) -> Option<Obj> {
+    e.python()?;
+    classes::own_attribute(&classes::class_of(&object(e)?)?, name)
+}
+
 /// `e.name(*args)`, if Python code defines it for the class of the node.
 pub(in crate::parsing) fn own_call(e: &Expr, name: &str, args: Vec<Obj>) -> Option<Obj> {
     if !has_own(e, name) {
@@ -273,6 +283,19 @@ impl Head for PythonObject {
         }
     }
 
+    fn inverse(&self, e: &Expr, argindex: usize) -> FunctionClass {
+        let i = Obj::Int((argindex as i64).into());
+        match own_call(e, "inverse", vec![i]) {
+            Some(f) => crate::parsing::routes_core::function_class(&f)
+                .unwrap_or_else(|| not_ported("an inverse that is no function class")),
+            None if self.is_plain_function() => raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'inverse'", self.name),
+            ),
+            None => functions::head(self.base).inverse(e, argindex),
+        }
+    }
+
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         match own_expr(e, "_eval_evalf", vec![Obj::Int(prec.into())]) {
             Some(v) => v,
@@ -346,26 +369,39 @@ fn as_node(o: &Obj) -> Option<Expr> {
     }
 }
 
-/// `a op b` between nodes, whose classes leave the operator to `Expr`.
-pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+/// Both operands with the nodes for the objects, if there is one and the
+/// classes define none of `names`.
+fn as_nodes(a: &Obj, b: &Obj, names: &[&str]) -> Option<(Obj, Obj)> {
     let (x, y) = (node(a), node(b));
-    if x.is_none() && y.is_none() {
-        return None;
-    }
-    let name = classes::operator_name(op);
-    let defines = |e: &Option<Expr>| {
-        e.as_ref().is_some_and(|e| {
-            has_own(e, &format!("__{name}__"))
-                || has_own(e, &format!("__r{name}__"))
-                || has_own(e, "_op_priority")
-        })
-    };
-    if defines(&x) || defines(&y) {
+    let defines =
+        |e: &Option<Expr>| (e.as_ref()).is_some_and(|e| names.iter().any(|n| has_own(e, n)));
+    // (an object of a class that is no SymPy's has operators of its own)
+    let foreign = |o: &Obj, e: &Option<Expr>| e.is_none() && classes::class_of(o).is_some();
+    if x.is_none() && y.is_none() || defines(&x) || defines(&y) || foreign(a, &x) || foreign(b, &y)
+    {
         return None;
     }
     let x = x.map_or_else(|| a.clone(), Obj::Expr);
     let y = y.map_or_else(|| b.clone(), Obj::Expr);
+    Some((x, y))
+}
+
+/// `a op b` between nodes, whose classes leave the operator to `Expr`.
+pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let name = classes::operator_name(op);
+    let names = [
+        &*format!("__{name}__"),
+        &*format!("__r{name}__"),
+        "_op_priority",
+    ];
+    let (x, y) = as_nodes(a, b, &names)?;
     Some(eval::binop(op, &x, &y))
+}
+
+/// `a < b` and the others, likewise.
+pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
+    let (x, y) = as_nodes(a, b, &["__lt__", "__le__", "__gt__", "__ge__"])?;
+    Some(eval::order(op, &x, &y))
 }
 
 /// The functions of `builtins` that look at the object itself get it; the
@@ -373,6 +409,11 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     if target == "sympy.assumptions.ask.register_handler" {
         return Ok(register_handler(&args));
+    }
+    if let ("builtins.type", [o]) = (target, args.pos.as_slice())
+        && let Some(c) = plain(o).and_then(|o| classes::class_of(&o))
+    {
+        return Ok(classes::object(&c));
     }
     let to_object = target.starts_with("builtins.");
     let change = |o: &Obj| match to_object {
@@ -398,6 +439,56 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
         Err(_) if to_object => Err(args),
         v => v,
     }
+}
+
+thread_local! {
+    /// The `LatexPrinter`s that a `_latex` method has at the moment.
+    static LATEX: RefCell<Vec<LatexPrinter>> = RefCell::default();
+}
+
+/// `printer._print(e)` where Python code has the method `_latex`.
+pub(super) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
+    if !has_own(e, "_latex") {
+        return None;
+    }
+    if exp.is_some() {
+        not_ported("_latex with an exponent");
+    }
+    LATEX.with(|t| t.borrow_mut().push(p.clone()));
+    let printer = Obj::Printer(Rc::new(PrinterObj {
+        class: LATEX_PRINTER,
+        settings: vec![],
+        mangled: RefCell::default(),
+    }));
+    let v = crate::error::catch(|| own_call(e, "_latex", vec![printer]));
+    LATEX.with(|t| t.borrow_mut().pop());
+    match v {
+        Ok(Some(Obj::Str(t))) => Some(t.to_string()),
+        Ok(_) => not_ported("a _latex that returns no str"),
+        Err(e) => crate::error::reraise(e),
+    }
+}
+
+/// `printer._print(o)` of the printer that [`latex`] gave a method.
+pub(in crate::parsing) fn latex_printed(name: &str, args: &Args) -> Obj {
+    let p = LATEX.with(|t| t.borrow().last().cloned());
+    match (p, name, args.pos.as_slice()) {
+        (Some(p), "_print", [Obj::Expr(e)]) if args.kw.is_empty() => Obj::str(&p.print(e)),
+        _ => not_ported(format!("{name} of a LatexPrinter with these arguments")),
+    }
+}
+
+/// `printer._print(e)` of a code printer where Python code has the
+/// printer's method.
+pub(crate) fn code(
+    printer: &str,
+    settings: &[(String, crate::printing::Obj)],
+    e: &Expr,
+) -> Option<String> {
+    let settings = settings.iter();
+    let settings =
+        settings.map(|(k, v)| (k.clone(), crate::parsing::routes_printing::py_from_obj(v)));
+    derived::print(printer, settings.collect(), &object(e)?)
 }
 
 /// `printer._print(e)` where Python code has the method.

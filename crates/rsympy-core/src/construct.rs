@@ -371,6 +371,14 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 let e = match cls {
                     C::Add | C::Mul => assoc_from_args(cls, args, None),
                     C::Pow => raw(cls, args),
+                    // `nargs` of an applied function, which its class gives
+                    _ if attrs.iter().all(|(k, _)| k == "nargs")
+                        && crate::generated::CLASSES[cls as usize]
+                            .mro
+                            .contains(&"sympy.core.function.Application") =>
+                    {
+                        return raw(cls, args);
+                    }
                     _ => unknown(),
                 };
                 let plain = attrs.iter().all(|(k, v)| {

@@ -941,6 +941,8 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
         // (its `_op_priority` is below that of a matrix, whose reflected
         // operator is asked)
         Obj::Expr(e) if eval::is_plain(e) && matrices::is_matrix(other) => true,
+        // (Basic itself has no operators, and its `==` knows only Basic)
+        Obj::Expr(e) if e.is_cls(C::Basic) && !c.is_basic() => true,
         Obj::Expr(e) if eval::is_plain(e) && !c.is_basic() => {
             if !matches!(find(&c, "_op_priority", None), Found::Nothing) {
                 not_ported(format!("an operator of a {} on a {}", type_name(o), c.name));
@@ -1098,6 +1100,9 @@ fn eq_unaware(a: &Obj, b: &Obj) -> Option<bool> {
 pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return None;
+    }
+    if let Some(v) = super::nodes::order(op, a, b) {
+        return Some(v);
     }
     let name = |op: CmpOp| match op {
         CmpOp::Lt => "__lt__",

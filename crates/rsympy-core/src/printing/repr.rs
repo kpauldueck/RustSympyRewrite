@@ -67,14 +67,14 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
-        if e.info().area
+        if e.has_hooks()
             && let Some(t) = crate::vector::sympyrepr(self, e)
         {
             return t;
         }
         match self.derived() {
             Some(p) => p.dispatch(e),
-            None if e.info().area
+            None if e.has_hooks()
                 && let Some(s) = crate::parsing::areas::sympyrepr(self, e) =>
             {
                 s

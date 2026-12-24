@@ -224,7 +224,8 @@ pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) ->
     if e.python().is_some() && super::pyrun::nodes::has_own(e, name) {
         let o = super::pyrun::nodes::object(e)?;
         let kw = hints.0.iter().map(|(k, v)| (k.clone(), v.to_obj()));
-        return Some(super::dispatch::method(&o, name, args, kw.collect()));
+        let v = super::dispatch::method(&o, name, args, kw.collect());
+        return Some(super::pyrun::nodes::node(&v).map_or(v, Obj::Expr));
     }
     if !e.info().area || e.info().own.binary_search(&name).is_err() || in_core(e) {
         return None;
@@ -247,7 +248,7 @@ pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) ->
 /// [`overridden`] for a method that takes expressions and gives one or
 /// `None`.
 pub(crate) fn overridden_expr(e: &Expr, name: &str, args: &[&Expr]) -> Option<Option<Expr>> {
-    if !e.info().area {
+    if !e.info().area && e.python().is_none() {
         return None;
     }
     let args = args.iter().map(|&a| Obj::Expr(a.clone())).collect();

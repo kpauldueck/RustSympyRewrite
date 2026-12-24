@@ -213,6 +213,8 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
         // (done)
     } else if let Obj::Py(o) = obj {
         o.set_item(index, value);
+    } else if matches!(obj, Obj::Expr(e) if e.is_cls(C::Dict)) {
+        raise(ErrorKind::NotImplementedError, "SymPy Dicts are Immutable");
     } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }

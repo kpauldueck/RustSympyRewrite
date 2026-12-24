@@ -508,8 +508,24 @@ fn make_undefined(name: &str, kwargs: Kb, nargs: Option<NargsArg>) -> Arc<UndefD
         kwargs,
         assumptions,
         nargs,
+        attributes: Vec::new(),
         implementation: None,
     })
+}
+
+/// The function with the keywords `is_<fact>=<bool>` too, which are its
+/// attributes.
+pub fn with_attributes(f: &Arc<UndefData>, attributes: Vec<(Fact, bool)>) -> Arc<UndefData> {
+    if attributes.is_empty() {
+        return f.clone();
+    }
+    let mut f = (**f).clone();
+    let mut facts = f.kwargs.items(false);
+    facts.retain(|(k, _)| !attributes.iter().any(|(a, _)| a == k));
+    facts.extend(attributes.iter().map(|&(k, v)| (k, Some(v))));
+    f.assumptions = Kb::deduced(&facts);
+    f.attributes = attributes;
+    Arc::new(f)
 }
 
 /// `UndefinedFunction(f.__name__, _imp_=staticmethod(implementation),
@@ -589,6 +605,9 @@ pub fn undefined_kwargs_repr(f: &UndefData) -> Vec<(String, String)> {
         .collect();
     if let Some(n) = &f.nargs {
         out.push(("nargs".to_string(), n.repr()));
+    }
+    for (k, v) in &f.attributes {
+        out.push((format!("is_{}", k.name()), py_bool(*v).to_string()));
     }
     out.sort();
     out

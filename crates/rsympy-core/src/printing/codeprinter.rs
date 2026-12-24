@@ -1186,6 +1186,12 @@ impl Derived for CodePrinter {
                 "maximum recursion depth exceeded",
             );
         }
+        if e.python().is_some()
+            && let Some(t) =
+                crate::parsing::pyrun::nodes::code(self.info.name, &self.settings, e)
+        {
+            return t;
+        }
         let names = PRINT_NAMES[e.cls() as usize];
         if e.info().area && e.info().own.binary_search(&self.info.printmethod).is_ok() {
             if e.is_instance("sympy.physics.biomechanics.curve.CharacteristicCurveFunction") {

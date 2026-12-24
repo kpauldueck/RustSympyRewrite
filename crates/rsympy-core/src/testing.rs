@@ -240,6 +240,7 @@ type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 type FunctionArgs = (
     String,
     Vec<(Fact, bool)>,
+    Vec<(Fact, bool)>,
     Option<crate::functions::NargsArg>,
     Option<Implementation>,
 );
@@ -1534,7 +1535,9 @@ impl Parser<'_> {
                 Arg { key: Some(k), .. } => not_ported(format!("an object written with {k}=")),
                 Arg {
                     val: Val::Obj(o), ..
-                } => not_ported(format!("{o:?} among the args of an expression")),
+                } => pyrun::nodes::node(&o).unwrap_or_else(|| {
+                    not_ported(format!("{o:?} among the args of an expression"))
+                }),
                 _ => self.fail("expected an expression argument"),
             })
             .collect()
@@ -1552,6 +1555,7 @@ impl Parser<'_> {
         };
         let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("nargs"));
         let mut facts = Vec::new();
+        let mut attributes = Vec::new();
         let mut nargs = None;
         let mut implementation = None;
         for a in &args[1..] {
@@ -1568,6 +1572,9 @@ impl Parser<'_> {
                         .collect();
                     nargs = Some(NargsArg::Tuple(v));
                 }
+                (Some(k), Val::Bool(b)) if k.starts_with("is_") => {
+                    attributes.push((fact(&k[3..]), *b));
+                }
                 (Some(k), Val::Bool(b)) => {
                     let f = fact(k);
                     facts.push((f, *b));
@@ -1580,14 +1587,15 @@ impl Parser<'_> {
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, implementation)
+        (name.clone(), facts, attributes, nargs, implementation)
     }
 
     /// `Function('name', ...)`, the function itself.
     fn function(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
         use crate::functions::application;
-        let (name, facts, nargs, implementation) = self.function_args(args);
+        let (name, facts, attributes, nargs, implementation) = self.function_args(args);
         let f = application::undefined_function(&name, &facts, nargs);
+        let f = application::with_attributes(&f, attributes);
         match implementation {
             Some(i) => application::implemented(&f, i),
             None => f,
@@ -1834,14 +1842,8 @@ fn write_expr(out: &mut String, e: &Expr) {
     }
 }
 
-/// A symbol of a subclass with attributes of its own: `New_(...)`.
-fn write_symbol_state(
-    out: &mut String,
-    e: &Expr,
-    d: &crate::expr::SymbolData,
-    extra: &crate::expr::SymbolExtra,
-) {
-    use crate::expr::SymbolExtra as X;
+/// The attributes of a Symbol, as its `__getstate__` has them.
+pub(crate) fn symbol_state(d: &crate::expr::SymbolData) -> Vec<(&'static str, Obj)> {
     let py = |v: bool| Obj::Bool(v);
     let orig = d
         .assumptions_orig
@@ -1854,11 +1856,22 @@ fn write_symbol_state(
         .into_iter()
         .map(|(k, v)| Obj::tuple(vec![Obj::str(k), py(v)]))
         .collect();
-    let mut attrs = vec![
+    vec![
         ("name", Obj::str(&d.name)),
         ("_assumptions_orig", Obj::dict(orig)),
         ("_assumptions0", Obj::tuple(all)),
-    ];
+    ]
+}
+
+/// A symbol of a subclass with attributes of its own: `New_(...)`.
+fn write_symbol_state(
+    out: &mut String,
+    e: &Expr,
+    d: &crate::expr::SymbolData,
+    extra: &crate::expr::SymbolExtra,
+) {
+    use crate::expr::SymbolExtra as X;
+    let mut attrs = symbol_state(d);
     let path = match extra {
         X::Coordinate { frame, index } => {
             let id = vec![instance::obj_by_id(*frame), instance::int(*index)];
@@ -1896,6 +1909,7 @@ fn needs_state(e: &Expr) -> bool {
         .attrs()
         .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
     e.symbol_data().is_some_and(|d| d.extra.is_some())
+        || e.python().is_some()
         || attrs && !silent
         || matches!(e.cls(), C::CoordinateSym | C::Pauli)
         // (the constructor's fourth parameter is `w`, the fourth arg is `n`)

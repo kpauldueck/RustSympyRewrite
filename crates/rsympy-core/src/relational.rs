@@ -16,12 +16,14 @@ use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
+use crate::functions::Hints;
 use crate::generated::{ClassId as C, Method, Tag};
 use crate::generated_relational::{
     EVAL_IS_EQ, EVAL_IS_EQ_IMPLS, EVAL_IS_GE, EVAL_IS_GE_IMPLS, PROPER_SUBCLASSES,
 };
 use crate::numbers::{self, RND, s};
 use crate::ops;
+use crate::parsing::{Obj, areas};
 
 // ===========================================================================
 // Python's comparison operators
@@ -182,6 +184,7 @@ pub fn rich_method(a: &Expr, b: &Expr, op: CmpOp) -> Option<Expr> {
         ),
         // Tuple.__lt__ / __le__: _sympify(self.args < other.args)
         "Tuple" => Some(tuple_rich(a, b, op)),
+        "dict" if op == CmpOp::Lt => Some(tuple_rich(a, b, op)),
         "floor" => Some(round_rich(a, b, op, true)),
         "ceiling" => Some(round_rich(a, b, op, false)),
         "frac" => Some(crate::functions::integers::frac::rich(a, b, op)),
@@ -1158,6 +1161,16 @@ fn tfn(v: Option<bool>) -> Fuzzy {
 
 /// `side._eval_Eq(other)` for the classes that have one.
 fn eval_eq_method(side: &Expr, other: &Expr) -> Fuzzy {
+    let own = side.python().and_then(|_| {
+        let args = vec![Obj::Expr(other.clone())];
+        areas::overridden(side, "_eval_Eq", args, &Hints::default())
+    });
+    match own {
+        None => {}
+        Some(Obj::Expr(e)) => return Fuzzy::Sym(e),
+        Some(Obj::None) => return Fuzzy::Py(None),
+        Some(v) => return Fuzzy::Py(Some(v.truthy())),
+    }
     match side.method_owner(Method::Eval_Eq) {
         "" => Fuzzy::Py(None),
         // Interval._eval_Eq

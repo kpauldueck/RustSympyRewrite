@@ -99,12 +99,10 @@ fn new_symbol(class: &Obj, args: &mut Args) -> Obj {
     let symbol = dispatch::object("sympy.core.symbol.Symbol", true);
     let pos = std::mem::take(&mut args.pos);
     let made = eval::call(&symbol, pos, std::mem::take(&mut args.kw));
-    let get = |name: &str| dispatch::attribute(&made, name);
-    let attributes = vec![
-        ("name", get("name")),
-        ("_assumptions_orig", get("_assumptions_orig")),
-        ("_assumptions0", get("_assumptions0")),
-    ];
+    let Obj::Expr(made) = made else {
+        unreachable!("a Symbol")
+    };
+    let attributes = crate::testing::symbol_state(made.symbol_data().expect("a Symbol"));
     Obj::Inst(Instance::of(class.clone(), Obj::tuple(vec![]), attributes))
 }
 
