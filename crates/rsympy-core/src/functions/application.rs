@@ -15,7 +15,9 @@ use rsympy_mpf::pynum::N;
 
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{AssumptionKey, Data, Expr, UndefData, WildFunctionData, WildFunctionName};
+use crate::expr::{
+    AssumptionKey, Data, Expr, PythonObject, UndefData, WildFunctionData, WildFunctionName,
+};
 use crate::facts::{Fact, Kb};
 use crate::functions::imp::ClassFunction;
 use crate::functions::{Head, hook_owner};
@@ -155,6 +157,8 @@ pub enum FunctionClass {
     /// An `UndefinedFunction` (`Function('f', **kwargs)`); equality is
     /// `UndefinedFunction.__eq__` (same `class_key()` and `_kwargs`).
     Undefined(Arc<UndefData>),
+    /// A class that Python code derives from `Function`.
+    Python(Arc<PythonObject>),
 }
 
 impl FunctionClass {
@@ -163,6 +167,7 @@ impl FunctionClass {
         match self {
             FunctionClass::Defined(c) => crate::functions::head(*c),
             FunctionClass::Undefined(u) => u,
+            FunctionClass::Python(p) => &**p,
         }
     }
 

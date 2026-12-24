@@ -33,6 +33,7 @@ pub(crate) fn function_class(o: &Obj) -> Option<FunctionClass> {
             (crate::generated::CLASSES[cls as usize].tags >> Tag::Application as u8 & 1 == 1)
                 .then_some(FunctionClass::Defined(cls))
         }
+        Obj::Run(_) => super::pyrun::nodes::function_class(o),
         _ => None,
     }
 }
@@ -775,6 +776,7 @@ pub(super) fn subs_with_class(e: &Expr, args: &[Obj], simultaneous: bool) -> Opt
         SubsItem::Expr(e) => expr(e),
         SubsItem::Class(FunctionClass::Defined(c)) => super::routes::class_named(c),
         SubsItem::Class(FunctionClass::Undefined(f)) => Obj::UndefFunction(f),
+        SubsItem::Class(FunctionClass::Python(p)) => super::pyrun::nodes::class_of_function(&p),
     })
 }
 

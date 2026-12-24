@@ -650,6 +650,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 (_, Found::Outside(b)) => match name {
                     "__new__" => eval::getattr(&b, name),
                     "_default_settings" if printers::is_class(&b) => eval::getattr(&b, name),
+                    _ if let Some(v) = super::nodes::class_fact(c, name) => v,
                     _ => not_ported(format!(
                         "the attribute {name} that a class derived from {} inherits",
                         type_name_of_class(&b)

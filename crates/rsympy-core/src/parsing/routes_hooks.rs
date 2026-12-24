@@ -152,6 +152,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                         .unwrap_or_else(|| not_ported(format!("the class {name} as an object")))
                 }
                 FunctionClass::Undefined(f) => Obj::UndefFunction(f),
+                FunctionClass::Python(p) => super::pyrun::nodes::class_of_function(&p),
             }
         }
         "period" => {

@@ -312,6 +312,42 @@ fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
     ))
 }
 
+/// A class derived from `Function`, as `e.func` and `f.inverse()` give it.
+pub(in crate::parsing) fn function_class(o: &Obj) -> Option<FunctionClass> {
+    let Obj::Run(p) = o else {
+        return None;
+    };
+    let c = p.class()?;
+    let base = node_class(c)?;
+    let function = crate::generated::CLASSES[base as usize].tags;
+    if function >> crate::generated::Tag::Application as u8 & 1 == 0 {
+        return None;
+    }
+    // (an object that only has the class)
+    let i = Instance::of(o.clone(), Obj::tuple(vec![]), vec![]);
+    NAMED.with(|t| t.borrow_mut().insert(i.id, i.clone()));
+    Some(FunctionClass::Python(Arc::new(PythonObject {
+        name: Arc::from(c.name.as_str()),
+        class: Rc::as_ptr(c) as *const u8 as u64,
+        object: i.id,
+        base,
+    })))
+}
+
+/// `cls.is_real` and the like for a class derived from `Basic`, if its
+/// attributes decide that.
+pub(super) fn class_fact(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+    let name = name.strip_prefix("is_")?;
+    let kb = class_facts(c, node_class(c)?);
+    let (_, v) = (kb.items(true).into_iter()).find(|(f, _)| f.name() == name)?;
+    Some(v.map_or(Obj::None, Obj::Bool))
+}
+
+/// The class itself.
+pub(in crate::parsing) fn class_of_function(p: &PythonObject) -> Obj {
+    classes::object(&p.python_class())
+}
+
 /// What the class of the node defines in Python code under this name.
 pub(crate) fn has_own(e: &Expr, name: &str) -> bool {
     e.python().is_some()
