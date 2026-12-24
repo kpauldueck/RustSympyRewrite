@@ -677,6 +677,35 @@ pub(crate) fn topological_sort(
 // ---------------------------------------------------------------------------
 // _eval_derivative
 
+type Memo = PyDict<(Expr, Expr, Expr), Option<Expr>>;
+
+thread_local! {
+    /// Derivatives of sums and products, which SymPy's `@cacheit` keeps
+    /// (`Add._eval_derivative`, `Mul._eval_derivative_n_times`).
+    static CACHE: std::cell::RefCell<Memo> = std::cell::RefCell::new(PyDict::new());
+}
+
+/// Forgets the derivatives, as `clear_cache()` does.
+pub(crate) fn clear_cache() {
+    CACHE.with(|c| *c.borrow_mut() = PyDict::new());
+}
+
+fn cached((e, v, n): (&Expr, &Expr, &Expr), find: impl FnOnce() -> Option<Expr>) -> Option<Expr> {
+    let key = (e.clone(), v.clone(), n.clone());
+    if let Some(known) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return known;
+    }
+    let rv = find();
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= 1000 {
+            *c = PyDict::new();
+        }
+        c.insert(key, rv.clone());
+    });
+    rv
+}
+
 /// `e._eval_derivative_n_times(s, n)`: `None` leaves the derivative
 /// unevaluated.
 pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, n: &Expr) -> Option<Expr> {
@@ -686,11 +715,14 @@ pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, n: &Expr) -> Option<Ex
     // (other types of s may not be well behaved, e.g.
     // (cos(x)*sin(y)).diff([[x, y, z]]))
     if e.is_Mul() && (v.is_cls(C::AppliedUndef) || v.is_Symbol()) {
-        return Some(mul_n_times(e, v, n));
+        return cached((e, v, n), || Some(mul_n_times(e, v, n)));
     }
     // Basic._eval_derivative_n_times
     if !n.is_Integer() {
         return None;
+    }
+    if e.is_Add() && *n == s::one() {
+        return cached((e, v, n), || eval_derivative(e, v));
     }
     let mut obj = e.clone();
     let mut left = n.p();
