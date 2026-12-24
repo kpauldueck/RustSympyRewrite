@@ -956,6 +956,7 @@ pub(crate) fn names_of(o: &P) -> Vec<String> {
         P::Other(o) => match python_class(o) {
             Some(c) => class_names(&c),
             None => match o {
+                Obj::Complex(..) => list(&["complex"]),
                 Obj::Inst(i) => (i.class.mro()).map(|p| short(p).to_string()).collect(),
                 o => not_ported(format!("a printer of Python code at a {}", type_name(o))),
             },
