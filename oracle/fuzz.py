@@ -619,12 +619,122 @@ class Problems:
                       f"cse([{self.e(2)}, {self.e(2)}])", f"rad({self.num()})", f"deg({self.num()})", f"N({self.e(2)}, 25)")
 
 
+    def solvers(self):
+        n, p1, p2 = self.num, self.poly("x", 1), self.poly("x", 2)
+        two = self.p("x + y", "x - y", "x*y", "x**2 + y**2", "x**2 - y", "2*x + 3*y", "x**2 + x*y", "x*y + x", "x/y", "exp(x) - y", "sin(x) - y", "x**3 - y")
+        other = self.p("x + 2*y", "x - y", "x**2 - y**2", "y**2 - x", "a*x + y", "x*y + y", "y - 1", "sqrt(x) + y")
+        rel = f"{self.p(p1, p2, f'Abs({p1})', self.ratio(), self.poly('x', 3), 'exp(x)', 'sin(x)', 'x**2/(x + 1)')} {self.p('<', '>', '<=', '>=')} {n()}"
+        dio = self.p(f"{n()}*x + {n()}*y - {n()}", f"x**2 - {self.p(2, 3, 5, 7, 13, 4)}*y**2 - {self.p(1, -1, 4, 9, 0)}", f"x*y + {n()}*x - {n()}*y - {self.p(6, 12, 0)}",
+                     f"x**2 + y**2 - {self.p(5, 25, 50, 3)}", "x**2 + y**2 - a**2", f"x**2 + {self.p(2, 3, 5)}*y**2 - {self.p(2, 3, 7)}*a**2", "x**2 + x*y + y**2 - 7",
+                     f"{n()}*x**2 + {n()}*x*y + {n()}*y**2 + {n()}*x + {n()}*y + {n()}", f"{n()}*x + {n()}*y + {n()}*a - {n()}", "x**2 - y**2 - 15", "x**2 + 3*x - y", p2)
+        rec = self.p(f"f(n + 1) - {n()}*f(n)", f"f(n + 1) - f(n) - {self.p('n', '1', 'n**2', '2**n')}", f"f(n + 2) - {n()}*f(n + 1) + {n()}*f(n) - {self.p('0', '1', 'n', '3**n')}",
+                     "f(n + 1) - n*f(n)", "(n + 1)*f(n + 1) - f(n)", "f(n + 2) - f(n + 1) - f(n)", "n*f(n + 1) - (n + 1)*f(n)")
+        pde = self.p(f"{n()}*u.diff(x) + {n()}*u.diff(y) - {self.p('0', 'u', 'x', 'exp(x)', 'x + y')}", "x*u.diff(x) + y*u.diff(y)", "x*u.diff(x) - y*u.diff(y) - u").replace("u", "f(x, y)")
+        low = f"[x + {self.p(1, 2)}*y <= {self.p(4, 6)}, {self.p(3, 1)}*x + y <= {self.p(5, 9)}, x >= {self.p(0, 1)}, y >= 0]"
+        return self.p(
+            f"solve([{two} - {n()}, {other} - {n()}], [x, y]{self.p('', ', dict=True', ', set=True')})", f"solve([{two} - {n()}, {other} - {n()}], x, y)",
+            f"nonlinsolve([{two} - {n()}, {other} - {n()}], [x, y])", f"linsolve([{n()}*x + {n()}*y - {n()}, {n()}*x + {n()}*y - {self.p(n(), 'a')}], x, y)",
+            f"linsolve([{n()}*x + {n()}*y + {n()}*a - {n()}, x - y + a], (x, y, a))", f"solve_poly_system([{self.p('x*y - 1', 'x**2 - y', 'x + y')}, {self.p('x + y - 2', '2*x**2 - y', 'y - x**3')}], x, y)",
+            f"solve({rel}, x)", f"solveset({rel}, x, S.Reals)", f"reduce_inequalities([{rel}, x {self.p('<', '>')} {n()}], x)", f"solve_univariate_inequality({rel}, x{self.p('', ', relational=False')})",
+            f"diophantine({dio})", f"diophantine({dio})", f"diophantine({dio})", f"rsolve({rec}, f(n))", f"rsolve({rec}, f(n), {{f(0): {n()}, f(1): {n()}}})",
+            f"pdsolve({pde})", f"classify_pde({pde})", f"checkpdesol({pde}, pdsolve({pde}))",
+            f"lpmin({n()}*x + {n()}*y, {low})", f"lpmax({n()}*x + {n()}*y, {low})", f"linprog([{n()}, {n()}], [[1, {n()}], [{n()}, 1]], [{self.p(3, 4)}, 5])",
+            f"nsolve({self.p('cos(x) - x', 'x**3 - 2', 'exp(x) - 3*x - 2', 'log(x) - 1', p2, 'tan(x) - 2')}, x, {self.p('1', '0.5', '2', '(1, 2)')})", f"nsolve([x**2 + y - 2, x - y], [x, y], [1, {self.p(1, 2)}])",
+            f"decompogen({self.p('sin(x**2)', 'exp(sin(x) + 1)', 'x**4 + 2*x**2 + 1', 'sqrt(x**2 - 1)', 'Abs(2*x - 1)', self.poly('x', 4))}, x)",
+            f"solve({self.p('a*x**2 + y*x + 1', 'x**3 + a*x', 'exp(a*x) - y', 'log(x) + log(x + 1) - a', 'x*exp(x) - a', '2**x - 3*x', 'x**x - 2', 'Abs(x - 1) - Abs(x + 2) - 1', 'sqrt(x) + sqrt(x + 1) - 2', 'x + sqrt(x) - a', '(x**2 - 1)**(1/3) - 2', 'Piecewise((x - 1, x > 0), (x + 1, True))', 'LambertW(x) - 1', 'x**6 - 1', 'x**5 - x - 1', 'sinh(x) - 2')}, {self.p('x', 'x', 'a', 'x, dict=True', 'x, check=False', 'x, quick=True')})",
+            f"solveset({self.p('exp(x) - 3', 'x**3 - 1', 'Abs(x) - 2', 'log(x) - 2', 'sqrt(x) - a', 'x**4 - 5*x**2 + 4', '2**x - 8', 'x + 1/x - 3', 'exp(2*x) - exp(x) - 6', 'x**2 + 1', 'sin(x)*cos(x)', 'tan(x) - x', 'Abs(x - 1) + Abs(x)- 3', 'x*exp(x)', '1/x')}, x, {self.p('S.Reals', 'S.Complexes', 'Interval(0, 5)', 'S.Integers')})",
+            f"solve_linear({two}, {self.p(other, n())})", f"linear_eq_to_matrix([{n()}*x + a*y - {n()}, x - {n()}*y], [x, y])", f"checksol({p2}, x, {n()})", f"homogeneous_order({two}, x, y)",
+            f"solve_undetermined_coeffs({n()}*a*x + a + n - {p1}, [a, n], x)", f"det_quick(Matrix([[x, {n()}], [{n()}, a]]))",
+            f"factor_system([{self.p('x**2 - 1', 'x*y - y', 'x**2 - y**2')}, {self.p('y - 1', 'x*y', 'y**2 - 1')}])", f"solve_triangulated([{self.p('x**2 + y - 1', 'x - y')}, y**2 - {self.p(1, 4)}], x, y)")
+
+    def numbers(self):
+        def n(top=400):
+            return self.r.choice([self.r.randint(1, 30), self.r.randint(1, top), self.p(0, 1, 2, 4, 97, 360, 1001, 65537, 2**31 - 1), -self.r.randint(1, 40)])
+        k, m, odd = self.r.randint(0, 9), self.r.randint(1, 60), 2*self.r.randint(1, 60) + 1
+        return self.p(
+            f"factorint({n(10**7)})", f"factorint({n(10**5)}, multiple=True)", f"divisors({n(5000)}{self.p('', ', proper=True')})", f"divisor_count({n(5000)}, {self.p(1, 2, 3)})", f"divisor_sigma({n(5000)}, {self.p(0, 1, 2)})",
+            f"totient({n(5000)})", f"reduced_totient({n(5000)})", f"mobius({n()})", f"primenu({n()})", f"primeomega({n()})", f"isprime({n(10**6)})", f"nextprime({n(10**5)}, {self.p(1, 2, 5)})", f"prevprime({n(10**5)})",
+            f"prime({n()})", f"primepi({n(3000)})", f"list(primerange({n()}, {n()}))", f"primorial({k}, {self.p('True', 'False')})", f"perfect_power({n(5000)})", f"multiplicity({self.p(2, 3, 5, 6)}, {n(5000)})",
+            f"factorrat(Rational({n()}, {m}))", f"n_order({n()}, {m})", f"primitive_root({m})", f"is_primitive_root({k}, {odd})", f"is_quad_residue({n()}, {m})", f"sqrt_mod({n()}, {m}{self.p('', ', True')})",
+            f"nthroot_mod({n()}, {self.p(2, 3, 4, 5)}, {m}{self.p('', ', True')})", f"quadratic_residues({m})", f"legendre_symbol({n()}, {self.p(3, 7, 13, 31, 9)})", f"jacobi_symbol({n()}, {odd})", f"discrete_log({self.p(41, 17, 101)}, {n(40)}, {self.p(2, 3, 7)})",
+            f"npartitions({self.r.randint(0, 200)})", f"continued_fraction({self.p('Rational(' + str(n()) + ', ' + str(m) + ')', 'sqrt(' + str(m) + ')', '(1 + sqrt(' + str(m) + '))/2')})", f"continued_fraction_reduce([{self.many(lambda: self.p("1", "2", "3", "7"), 1, 5)}])",
+            f"egyptian_fraction(Rational({self.r.randint(1, 60)}, {m}){self.p('', ', ' + repr(self.p('Greedy', 'Graham Jewett', 'Takenouchi', 'Golomb')))})", f"binomial_coefficients({k})", f"multinomial_coefficients({self.p(1, 2, 3)}, {k})",
+            f"trailing({n()})", f"digits({n()}, {self.p(2, 10, 16, -2)})", f"antidivisors({n()})", f"udivisors({n()})", f"mersenne_prime_exponent({self.p(1, 5, 9)})", f"is_perfect({self.p(6, 28, 12, 496, n())})", f"is_abundant({n()})", f"is_deficient({n()})", f"is_amicable(220, {self.p(284, 5)})",
+            f"core({n(5000)}, {self.p(2, 3)})", f"proper_divisors({n()})", f"composite({m})", f"compositepi({n()})", f"igcdex({n()}, {n()})", f"mod_inverse({n()}, {m})", f"integer_nthroot({abs(n(10**6))}, {self.p(2, 3, 5)})", f"integer_log({n(10**5)}, {self.p(2, 3, 10)})",
+            f"quadratic_congruence({k}, {n()}, {n()}, {m})", f"polynomial_congruence(x**2 + {k}*x + {n()}, {m})", f"crt([{self.p('5, 7', '6, 4', '3, 5')}], [{self.r.randint(0, 9)}, {self.r.randint(0, 9)}])", f"solve_congruence(({k}, 5), ({k}, {self.p(7, 10, 15)}))",
+            f"factorint({n(10**5)}, limit={self.p(5, 20)})", f"smoothness_p({n(5000)})", f"continued_fraction_periodic({k}, {self.p(1, 2, 3)}, {self.p(2, 7, 13)})", f"mobius(Symbol('n', integer=True, positive=True))", f"abundance({n()})", f"is_carmichael({self.p(561, 1105, 1000, n())})",
+            f"kronecker_symbol({n()}, {n()})", f"randprime(5, 8)", f"totient(x)", f"pi_hex_digits({k}, {self.p(5, 14)})", f"is_strong_lucas_prp({odd})", f"is_square({n()})", f"mr({odd}, [2, 3])")
+
+    def groups(self):
+        size = self.p(3, 4, 5, 6)
+
+        def perm(size=size):
+            v = list(range(size))
+            self.r.shuffle(v)
+            return f"Permutation({v})"
+        p, q = perm(), perm()
+        g = self.p(f"PermutationGroup({p}, {q})", f"PermutationGroup({p})", f"SymmetricGroup({self.p(3, 4, 5)})", f"AlternatingGroup({self.p(3, 4, 5)})", f"DihedralGroup({self.p(3, 4, 5, 6)})", f"CyclicGroup({self.p(3, 4, 6)})", "AbelianGroup(2, 3)", "(SymmetricGroup(3)*CyclicGroup(2))")
+        one = self.p("order()", "is_abelian", "is_transitive()", "orbits()", "center()", "derived_subgroup()", "is_solvable", "is_nilpotent", "basic_orbits", "basic_transversals", "base", "strong_gens", "derived_series()", "lower_central_series()", "is_primitive()", "minimal_blocks([0, 1])", "conjugacy_classes()",
+                     "stabilizer(0)", "abelian_invariants()", "is_cyclic", "is_simple", "is_dihedral", "degree", "composition_series()", "sylow_subgroup(2)", "is_perfect", "max_div", "transitivity_degree", "is_alt_sym()", "generators", "is_symmetric", "is_trivial", "identity", "orbit(1)", "pointwise_stabilizer([0, 1])", "is_polycyclic", "is_elementary(2)", "presentation()", "abelian_invariants()")
+
+        single = self.p("cyclic_form", "full_cyclic_form", "order()", "parity()", "signature()", "inversions()", "rank()", "descents()", "ascents()", "support()", "cycles", "cycle_structure", "transpositions()", "inversion_vector()", "is_odd", "is_Identity", "length()", "index()", "max()", "min()", "next_lex()", "runs()", "rank_trotterjohnson()", "next_trotterjohnson()", "rank_nonlex()", "next_nonlex()", "atoms()", "list()", "get_precedence_matrix()", "get_adjacency_matrix()", "array_form")
+        parts = f"[{', '.join(str(self.r.randint(1, 4)) for _ in range(self.r.randint(1, 4)))}]"
+        subset = f"Subset([{', '.join(repr(c) for c in 'abcd' if self.chance(.5))}], ['a', 'b', 'c', 'd'])"
+        return self.p(
+            f"{g}.{one}", f"{g}.{one}", f"{g}.{one}", f"{p}.{single}", f"{p}.{single}", f"{p}*{q}", f"{p}**{self.p(2, 3, -1, -2)}", f"{p}.commutator({q})", f"{p}.get_precedence_distance({q})", f"{p}^{q}", f"{p}.commutes_with({q})",
+            f"{g}.contains({perm()})", f"{g}.is_subgroup({g})", f"{g}.coset_factor({perm()})", f"{g}.coset_rank({perm()})", f"{g}.centralizer({p})", f"{g}.generator_product({perm()})", f"Permutation({self.r.randint(0, 3)}, {self.r.randint(4, 6)})({self.r.randint(0, 3)}, 7)",
+            f"IntegerPartition({parts}).{self.p('conjugate', 'as_dict()', 'next_lex()', 'prev_lex()', 'as_ferrers()', 'partition')}", f"Partition([1, {self.p(2, 3)}], [{self.p(4, 5)}]).{self.p('rank', 'RGS', 'partition', 'sort_key()')}",
+            f"Prufer([[0, 1], [{self.p(0, 1)}, 2], [{self.p(0, 1, 2)}, 3]]).{self.p('prufer_repr', 'tree_repr', 'rank', 'size', 'nodes', 'next()', 'prev()')}", f"{subset}.{self.p('next_binary()', 'prev_binary()', 'next_lexicographic()', 'prev_lexicographic()', 'next_gray()', 'prev_gray()', 'rank_binary', 'rank_lexicographic', 'rank_gray', 'size', 'cardinality')}",
+            f"GrayCode({self.p(2, 3, 4)}, rank={self.p(1, 2, 3)}).{self.p('current', 'rank', 'next()', 'selections', 'n')}", f"{self.p('tetrahedron', 'cube', 'octahedron')}.{self.p('faces', 'edges', 'corners', 'size', 'pgroup', 'array_form')}", f"Polyhedron(list('abcd')[:{self.p(3, 4)}]).{self.p('corners', 'size', 'faces')}",
+            f"Cycle(1, 2)(2, {self.p(3, 4)}).list()")
+
+    def logic(self):
+        def f(d):
+            if d <= 0 or self.chance(.15):
+                return self.p("x", "y", "a", "n", "x", "y", "true", "false") if self.chance(.12) else self.p("x", "y", "a", "n")
+            op = self.p("And", "Or", "Not", "Implies", "Equivalent", "Xor", "ITE", "Nand", "Nor", "Xnor", "&", "|", "~", ">>")
+            if op in ("Not", "~"):
+                return f"{op}({f(d - 1)})"
+            if op in ("&", "|", ">>"):
+                return f"(({f(d - 1)}) {op} ({f(d - 1)}))"
+            count = {"ITE": 3, "Implies": 2, "Xnor": 2}.get(op) or self.p(2, 2, 3)
+            return f"{op}({', '.join(f(d - 1) for _ in range(count))})"
+        e, g = f(3), f(2)
+        terms = sorted({self.r.randint(0, 7) for _ in range(4)})
+        care = [i for i in range(8) if i not in terms and self.chance(.3)]
+        return self.p(
+            e, f"to_cnf({e}{self.p('', ', True')})", f"to_dnf({e}{self.p('', ', True')})", f"to_nnf({e}{self.p('', ', False')})", f"to_anf({e})", f"simplify_logic({e}{self.p('', ', form=' + repr(self.p('cnf', 'dnf')))})",
+            f"simplify({e})", f"satisfiable({e})", f"satisfiable({e}, algorithm={self.p('dpll', 'dpll2')!r})", f"SOPform([x, y, a], {terms}, {care})", f"POSform([x, y, a], {terms}, {care})", f"ANFform([x, y, a], {[self.r.randint(0, 1) for _ in range(8)]})",
+            f"bool_map({e}, {g})", f"({e}).equals({g})", f"({e}).subs(x, {self.p('true', 'false', 'y', '~y')})", f"list(truth_table({g}, [x, y]))", f"valid({e})", f"entails({e}, [{g}])", f"gateinputcount({e})", f"({e}).atoms()", f"({e}).free_symbols",
+            f"({e}).{self.p('to_nnf()', 'to_anf()', 'args', 'func', 'binary_symbols', 'to_nnf(simplify=False)')}", f"And({self.rel()}, {self.rel()}, {self.rel()})", f"Or({self.rel()}, {self.rel()})", f"simplify(Or(And({self.rel()}, {self.rel()}), {self.rel()}))", f"Not({self.rel()})",
+            f"distribute_and_over_or({e})", f"distribute_or_over_and({e})", f"is_cnf({e})", f"is_dnf({e})", f"is_nnf({e})", f"to_int_repr([x | y, ~y], [x, y])", f"term_to_integer({[self.r.randint(0, 1) for _ in range(4)]})")
+
 KINDS = {
     "parse": 3, "show": 4, "diff": 3, "expand": 3, "factor": 2, "polys": 3, "collect": 2,
     "subs": 3, "solve": 4, "matrix": 4, "simple": 1,
     "integral": 4, "limit": 4, "series": 3, "sums": 3, "ode": 3, "trig": 4, "stats": 3, "shapes": 3,
     "sets": 3, "transforms": 2, "assume": 3,
+    "solvers": 5, "numbers": 3, "groups": 4, "logic": 3,
 }
+# where the names are that `from sympy import *` does not give
+HOMES = {
+    "ntheory.residue_ntheory": "n_order primitive_root is_primitive_root is_quad_residue sqrt_mod nthroot_mod quadratic_residues"
+    " legendre_symbol jacobi_symbol discrete_log quadratic_congruence polynomial_congruence",
+    "ntheory.modular": "crt solve_congruence", "ntheory.digits": "digits", "ntheory.bbp_pi": "pi_hex_digits",
+    "ntheory.continued_fraction": "continued_fraction continued_fraction_periodic continued_fraction_reduce",
+    "ntheory.factor_": "factorrat antidivisors udivisors is_perfect is_abundant is_deficient is_amicable core proper_divisors"
+    " smoothness_p abundance mersenne_prime_exponent is_carmichael",
+    "ntheory.primetest": "is_strong_lucas_prp is_square mr", "ntheory.multinomial": "binomial_coefficients multinomial_coefficients",
+    "core.intfunc": "igcdex",
+    "combinatorics.permutations": "Permutation Cycle", "combinatorics.perm_groups": "PermutationGroup",
+    "combinatorics.named_groups": "SymmetricGroup CyclicGroup AlternatingGroup DihedralGroup AbelianGroup",
+    "combinatorics.graycode": "GrayCode", "combinatorics.polyhedron": "Polyhedron tetrahedron cube octahedron",
+    "combinatorics.subsets": "Subset", "combinatorics.partitions": "Partition IntegerPartition", "combinatorics.prufer": "Prufer",
+    "logic.boolalg": "Xnor to_anf distribute_and_over_or distribute_or_over_and to_int_repr is_nnf is_cnf is_dnf ANFform"
+    " gateinputcount truth_table term_to_integer",
+    "logic.inference": "valid entails", "solvers.simplex": "linprog lpmin lpmax",
+}
+HOMES = {name: module for module, names in HOMES.items() for name in names.split()}
 FACTS = ("positive", "real", "integer", "negative", "nonzero", "nonnegative", "imaginary")
 
 
@@ -640,6 +750,9 @@ def problem(seed, kinds):
             if g.chance(.15):
                 symbol = f"Symbol({name!r}, {g.p(*FACTS)}=True)"
                 code = re.sub(rf"(?<![\w'.]){name}(?![\w'=])", symbol, code)
+    if "\n" not in code:
+        used = [w for w in dict.fromkeys(re.findall(r"(?<![\w'.])[A-Za-z_]\w*", code)) if w in HOMES]
+        code = "".join(f"{'class' if w[0].isupper() else 'function'} sympy.{HOMES[w]}.{w} as {w}\n" for w in used) + code
     return kind, code
 
 
