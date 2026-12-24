@@ -81,6 +81,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::single::OBJECTS,
     &crate::plotting::intervalmath::OBJECTS,
     &crate::plotting::utils::OBJECTS,
+    &crate::plotting::series::OBJECTS,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
     &super::mixins::LATEX,
