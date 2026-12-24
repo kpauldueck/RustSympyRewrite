@@ -13,7 +13,7 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::{Obj, anp, domainmatrix, routes_agca};
+use crate::parsing::{Obj, anp, domainmatrix, routes_agca, routes_modules};
 use crate::polys::agca::extensions;
 use crate::polys::dmf::Dmf;
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
@@ -808,8 +808,10 @@ fn write_option(out: &mut String, v: Value) {
 /// objects with an encoding of their own.
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
     let mut out = String::new();
-    if let Some(text) = routes_agca::state_text(o) {
-        return Some((routes_agca::type_path(o)?, text));
+    if let Obj::Py(p) = o
+        && routes_modules::is_ours(o)
+    {
+        return Some((p.class(), routes_modules::state_text(o)));
     }
     let kind = match o {
         Obj::Domain(k) => {

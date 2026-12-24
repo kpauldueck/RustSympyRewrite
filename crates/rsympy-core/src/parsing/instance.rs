@@ -483,8 +483,8 @@ struct Writer {
     /// The attributes of number fields, by address, and what is there: an
     /// address must not get another object while the answer is written.
     fields: super::numberfields::Instances,
-    /// Those of finite extensions.
-    extensions: super::routes_agca::Instances,
+    /// Those of modules and quotient rings.
+    modules: super::routes_agca::Instances,
     kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
     /// Written in the text at hand.
@@ -647,7 +647,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::FrozenSet(v) => write_set(out, "FrozenSet_", v),
         Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
         Obj::Expr(e) => {
-            writer(|w| w.extensions.of(o));
+            writer(|w| w.modules.of(o));
             out.push_str(&crate::testing::encode(e));
         }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
@@ -682,7 +682,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
-        o if let Some(i) = writer(|w| w.extensions.of(o)) => {
+        o if let Some(i) = writer(|w| w.modules.of(o)) => {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }

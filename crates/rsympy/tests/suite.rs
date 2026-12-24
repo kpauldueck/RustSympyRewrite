@@ -490,6 +490,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({"obj": [kind, instance::encode(o)]})
         }
+        Obj::Method(_) => json!({"obj": ["builtins.method", instance::encode(o)]}),
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();

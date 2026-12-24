@@ -315,7 +315,7 @@ fn agca(o: &Obj) -> Option<&Agca> {
     }
 }
 
-pub(super) fn is_ours(o: &Obj) -> bool {
+pub(crate) fn is_ours(o: &Obj) -> bool {
     agca(o).is_some()
 }
 
@@ -1392,7 +1392,7 @@ impl Parts {
     }
 }
 
-pub(super) fn state_text(o: &Obj) -> String {
+pub(crate) fn state_text(o: &Obj) -> String {
     let mut parts = Parts::default();
     let i = parts.of(o).expect("an object of this module");
     instance::encode(&Obj::Inst(i))

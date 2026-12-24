@@ -1006,8 +1006,7 @@ impl PyObject for MatrixObj {
     }
 
     fn text(&self) -> String {
-        super::routes_agca::matrix_text(self)
-            .unwrap_or_else(|| matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix))
+        matrix_text(&self.m.borrow(), self.wrapper == Wrapper::DomainMatrix)
     }
 
     fn eq(&self, other: &Obj) -> bool {

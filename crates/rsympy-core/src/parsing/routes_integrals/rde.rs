@@ -8,17 +8,16 @@ use crate::expr::Expr;
 use crate::integrals::prde::{self, PolyMatrix};
 use crate::integrals::rde::{self, Frac, Num, Solution};
 use crate::integrals::risch::DifferentialExtension;
-use crate::parsing::ast::Kind;
 use crate::parsing::dispatch::iterate;
 use crate::parsing::domainmatrix;
-use crate::parsing::eval::{Args, slice_places, sympify_expr, type_error};
+use crate::parsing::eval::{Args, sympify_expr, type_error};
 use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::Obj;
 
 use crate::polys::matrices::DomainMatrix;
 use crate::polys::poly::Poly;
 
-use rsympy_poly::{Dom, El};
+use rsympy_poly::El;
 
 use super::Method;
 use super::risch::extension_of;
@@ -243,200 +242,10 @@ fn matrices(v: Vec<PolyMatrix>) -> Obj {
     Obj::list(v.into_iter().map(matrix).collect())
 }
 
-/// `PolyMatrix(*args, ring=ring)`.
-fn new_matrix(args: &mut Args) -> PolyMatrix {
-    let ring = args.take("ring").filter(|r| !matches!(r, Obj::None));
-    args.no_more_keywords();
-    let sizes = |o: &Obj| match o {
-        Obj::Int(i) => i.as_usize(),
-        _ => None,
-    };
-    let (rows, cols, items, gens): (usize, usize, Vec<Obj>, &[Obj]) = match args.pos.as_slice() {
-        [] => {
-            if ring.is_none() {
-                type_error("The ring needs to be specified for an empty PolyMatrix");
-            }
-            (0, 0, vec![], &[])
-        }
-        [Obj::List(v), gens @ ..] => {
-            let v = v.borrow();
-            match v.first() {
-                None => (0, 0, vec![], gens),
-                Some(Obj::List(_) | Obj::Tuple(_)) => {
-                    let rows: Vec<Vec<Obj>> = v.iter().map(iterate).collect();
-                    let cols = rows[0].len();
-                    if rows.iter().any(|r| r.len() != cols) {
-                        not_ported("PolyMatrix with rows of different lengths");
-                    }
-                    (rows.len(), cols, rows.concat(), gens)
-                }
-                Some(_) => (v.len(), 1, v.clone(), gens),
-            }
-        }
-        [r, c, Obj::List(v), gens @ ..] if let (Some(r), Some(c)) = (sizes(r), sizes(c)) => {
-            let v = v.borrow().clone();
-            if v.len() != r * c {
-                not_ported("PolyMatrix with a list of another length");
-            }
-            (r, c, v, gens)
-        }
-        [Obj::Int(_), Obj::Int(_), Obj::Lambda(_), ..] => not_ported("PolyMatrix of a function"),
-        _ => type_error("Invalid arguments"),
-    };
-    let gens = match gens {
-        [Obj::Tuple(t)] => t.to_vec(),
-        g => g.to_vec(),
-    };
-    let items: Vec<Expr> = items.iter().map(sympify_expr).collect();
-    let gens: Vec<Expr> = gens.iter().map(sympify_expr).collect();
-    match ring {
-        None => PolyMatrix::new(rows, cols, &items, &gens),
-        Some(Obj::Domain(ring @ Dom::Poly(_))) => PolyMatrix::in_ring(rows, cols, &items, &ring),
-        Some(_) => not_ported("PolyMatrix with a ring of this kind"),
-    }
-}
-
-/// `m.name(*args)`.
-pub(super) fn object_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
-    let Some(m) = matrix_of(o) else {
-        return Err(args);
-    };
-    let joined = |args: &mut Args, join: fn(&PolyMatrix, &PolyMatrix) -> PolyMatrix| {
-        let a = Given::new(args, &["other"], 1);
-        matrix(join(&m, &a.matrix(0)))
-    };
-    Ok(match name {
-        "nullspace" => {
-            Given::new(&mut args, &[], 0);
-            matrices(m.nullspace())
-        }
-        "rank" => {
-            Given::new(&mut args, &[], 0);
-            int(m.rank() as i64)
-        }
-        "rref" => {
-            Given::new(&mut args, &["simplify", "normalize_last"], 0);
-            let (r, pivots) = m.rref();
-            let pivots = pivots.into_iter().map(|i| int(i as i64)).collect();
-            Obj::tuple(vec![matrix(r), Obj::tuple(pivots)])
-        }
-        "row_join" => joined(&mut args, PolyMatrix::row_join),
-        "col_join" => joined(&mut args, PolyMatrix::col_join),
-        "set_gens" => {
-            let a = Given::new(&mut args, &["gens"], 1);
-            matrix(m.set_gens(&a.expr(0)))
-        }
-        "__len__" => int(m.len() as i64),
-        _ => not_ported(format!("PolyMatrix.{name}")),
-    })
-}
-
-pub(super) fn object_attribute(o: &Obj, name: &str) -> Option<Obj> {
-    let m = matrix_of(o)?;
-    let index = |i: usize| int(i as i64);
-    match name {
-        "rows" => Some(index(m.rows)),
-        "cols" => Some(index(m.cols)),
-        "shape" => Some(Obj::tuple(vec![index(m.rows), index(m.cols)])),
-        _ => None,
-    }
-}
-
-/// `a == b`. (The shapes of the sparse matrices are not compared.)
-pub(super) fn object_eq(a: &Obj, b: &Obj) -> Option<bool> {
-    match (matrix_of(a), matrix_of(b)) {
-        (None, None) => None,
-        (Some(a), Some(b)) => {
-            let rows = |m: &PolyMatrix| -> Vec<_> {
-                let all = m.row_maps().iter().cloned().enumerate();
-                all.filter(|(_, r)| !r.is_empty()).collect()
-            };
-            Some(a.ring() == b.ring() && rows(&a) == rows(&b))
-        }
-        _ => Some(false),
-    }
-}
-
-pub(super) fn object_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
-    let (m, n) = (matrix_of(a), matrix_of(b));
-    if m.is_none() && n.is_none() {
-        return None;
-    }
-    let r = match (op, m, n) {
-        (Kind::Add, Some(a), Some(b)) => a.add(&b),
-        (Kind::Sub, Some(a), Some(b)) => a.sub(&b),
-        (Kind::Mult, Some(a), Some(b)) => a.mul(&b),
-        (Kind::Mult, Some(a), None) if matches!(b, Obj::Int(_) | Obj::Expr(_)) => {
-            a.mul_expr(&sympify_expr(b))
-        }
-        (Kind::Div, Some(a), None) if matches!(b, Obj::Int(_) | Obj::Expr(_)) => {
-            a.truediv(&sympify_expr(b))
-        }
-        _ => not_ported(format!("{op:?} of a PolyMatrix with this object")),
-    };
-    Some(matrix(r))
-}
-
-pub(super) fn object_unary(op: Kind, a: &Obj) -> Option<Obj> {
-    let m = matrix_of(a)?;
-    match op {
-        Kind::USub => Some(matrix(m.neg())),
-        _ => None,
-    }
-}
-
-pub(super) fn object_subscript(o: &Obj, key: &Obj) -> Option<Obj> {
-    let m = matrix_of(o)?;
-    // a contiguous range of places
-    let range = |s: &(Obj, Obj, Obj), len: usize| {
-        let places: Vec<usize> = slice_places(s, len).collect();
-        let start = places.first().copied().unwrap_or(0);
-        if places.iter().enumerate().any(|(i, k)| *k != start + i) {
-            not_ported("a PolyMatrix with a slice that has a step");
-        }
-        start..start + places.len()
-    };
-    let place = |i: i64, len: usize| {
-        let i = if i < 0 { i + len as i64 } else { i };
-        usize::try_from(i)
-            .ok()
-            .filter(|i| *i < len)
-            .unwrap_or_else(|| raise(ErrorKind::IndexError, "index out of range"))
-    };
-    let small = |i: &rsympy_num::Int| i.as_i64().unwrap_or_else(|| not_ported("this index"));
-    Some(match key {
-        Obj::Int(k) => {
-            if m.cols == 0 {
-                raise(ErrorKind::ZeroDivisionError, "integer modulo by zero");
-            }
-            let (k, cols) = (small(k), m.cols as i64);
-            p(m.get(
-                place(k.div_euclid(cols), m.rows),
-                k.rem_euclid(cols) as usize,
-            ))
-        }
-        Obj::Slice(s) => {
-            let all = m.flat();
-            ps(slice_places(s, all.len()).map(|k| all[k].clone()).collect())
-        }
-        Obj::Tuple(t) => match t.as_slice() {
-            [Obj::Int(i), Obj::Int(j)] => {
-                p(m.get(place(small(i), m.rows), place(small(j), m.cols)))
-            }
-            [Obj::Slice(i), Obj::Slice(j)] => matrix(m.block(range(i, m.rows), range(j, m.cols))),
-            _ => not_ported("a PolyMatrix with this index"),
-        },
-        _ => not_ported("a PolyMatrix with this index"),
-    })
-}
-
 // ---------------------------------------------------------------------------
 // functions
 
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
-    if target == MATRIX {
-        return Ok(matrix(new_matrix(&mut args)));
-    }
+pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.integrals.rde.") {
         return rde_function(name, args);
     }
