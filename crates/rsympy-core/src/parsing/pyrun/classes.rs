@@ -268,7 +268,10 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     if OBJECT.contains(&name) {
         return true;
     }
-    if e.target == "builtins.object" {
+    if matches!(
+        e.target,
+        "builtins.object" | "sympy.utilities.iterables.NotIterable"
+    ) {
         return false;
     }
     // the classes without objects of their own: whether they derive from
@@ -519,7 +522,13 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             }
         }),
         Obj::Entry(e) if e.kind == NsKind::Type && matches!(name, "__name__" | "__qualname__") => {
-            e.target.strip_prefix("builtins.").map(Obj::str)
+            match (e.target.strip_prefix("builtins."), name) {
+                (Some(own), _) => Some(Obj::str(own)),
+                (None, "__name__") if e.target.starts_with("sympy.") => {
+                    e.target.rsplit('.').next().map(Obj::str)
+                }
+                _ => None,
+            }
         }
         // object.__new__, Basic.__new__
         Obj::Entry(e) if e.kind == NsKind::Type && name == "__new__" => {
@@ -624,7 +633,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
     let base = match e.target {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
-        "builtins.object" => Obj::None,
+        "builtins.object" | "sympy.utilities.iterables.NotIterable" => Obj::None,
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
         }

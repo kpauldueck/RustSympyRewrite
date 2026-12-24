@@ -984,11 +984,13 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            if given(keys).is_some() || !flag(default, true) {
-                not_ported("ordered with keys");
-            }
             let seq = seq.expect("required");
             let warn = flag(warn, false);
+            let default = flag(default, true);
+            if given(keys.clone()).is_some() || !default {
+                let keys = keys.unwrap_or(Obj::None);
+                return Ok(super::utilities::ordered_with(seq, keys, default, warn));
+            }
             if warn
                 || dispatch::iterate(&seq)
                     .iter()

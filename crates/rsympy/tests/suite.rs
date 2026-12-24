@@ -637,7 +637,7 @@ fn same(got: &Json, want: &Json) -> bool {
     }
     if let (Some(x), Some(y)) = (got.get("iter"), want.get("iter")) {
         return got["done"] == want["done"]
-            && want.get("error").is_none()
+            && got.get("error") == want.get("error")
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
     // (a view of a dict is a list of its items here)
@@ -911,7 +911,16 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             let n = taken.len() + more;
             // (a generator may go on to change what it gave)
             let items = (0..n).map_while(|_| it.next().map(|x| encode(&x)));
-            json!({"list": items.collect::<Vec<_>>()})
+            let mut answer = json!({"list": items.collect::<Vec<_>>()});
+            if ev["r"].get("error").is_some()
+                && let Err(e) = catch(|| it.next())
+            {
+                if e.kind == ErrorKind::NotPortedYet {
+                    unported(e.message);
+                }
+                answer["error"] = json!(e.kind.python_name());
+            }
+            answer
         }
         // (nothing is recorded for a statement)
         _ if ev.get("r").is_none() => json!({"none": null}),
@@ -948,10 +957,14 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let Some(items) = answer.get("list").and_then(Json::as_array) else {
         return answer;
     };
-    json!({
+    let mut out = json!({
         "iter": items[..taken.len().min(items.len())],
         "done": ev["r"]["done"] == json!(true) && items.len() == taken.len(),
-    })
+    });
+    if let Some(e) = answer.get("error") {
+        out["error"] = e.clone();
+    }
+    out
 }
 
 fn replay(line: &str) -> Outcome {

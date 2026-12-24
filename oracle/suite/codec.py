@@ -34,7 +34,9 @@ values of the names they use (pysource.py), and run by whoever reads them:
 
 and an object of such a class is `New_(2, PyClass_(1, ...), args, {...})`.
 A generator (or `zip`, `map`, an itertools object) that a test passes is
-`{"obj": ["builtins.generator", "Gen_([...])"]}`, the items it gives.
+`{"obj": ["builtins.generator", "Gen_([...])"]}`, the items it gives; of one
+that gives thousands `Gen_([...], True)`, the first ones (an event in which
+SymPy asks for more than those does not come out the same, and is dropped).
 
 `encode(v)` raises `Unencodable(reason)` for anything else, and for objects
 that do not come back equal from their text. Nothing is ever approximated.
@@ -346,9 +348,10 @@ class _Text(exprenc._Encoder):
             of = self.codec.given[id(v)][1]
             if isinstance(of, types.GeneratorType):
                 return self._numbered(of)
-            return f"Gen_({self._print(of.items)})"
+            return f"Gen_({self._print(of.items)}{', True' if of.more else ''})"
         elif t is types.GeneratorType and v.gi_code is _generator.__code__:
-            return f"Gen_({self._print(list(v.gi_frame.f_locals['items']))})"
+            of = v.gi_frame.f_locals
+            return f"Gen_({self._print(list(of['items']))}{', True' if of['more'] else ''})"
         elif t is types.GeneratorType and v.gi_code is numbered_symbols.__code__:
             return self._numbered(v)
         elif t.__module__ == "xml.dom.minidom" or t.__name__ == "RawText":
@@ -523,10 +526,12 @@ def _bad(v):
 
 
 class _Items:
-    """The items of an iterator that a test hands to SymPy."""
+    """The items of an iterator that a test hands to SymPy; the first of
+    them if there are `more`."""
 
-    def __init__(self, items):
+    def __init__(self, items, more=False):
         self.items = items
+        self.more = more
 
 
 _VIEWS = {type({}.keys()): "Keys_", type({}.values()): "Values_", type({}.items()): "ItemsView_"}
@@ -1069,8 +1074,10 @@ def _string_io(text, at):
     return f
 
 
-def _generator(items):
+def _generator(items, more=False):
     yield from _undot_all(items)
+    if more:
+        raise Unencodable("an iterator without an end")
 
 
 def _numbered_symbols(prefix, cls, start, exclude, args, assumptions):  # noqa: PLR0913

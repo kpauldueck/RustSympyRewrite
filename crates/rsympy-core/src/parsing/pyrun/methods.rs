@@ -87,6 +87,12 @@ fn given(o: Option<Obj>) -> Option<Obj> {
 /// SymPy's objects only.
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("builtins.") else {
+        if let Some((module, f)) = target.rsplit_once('.')
+            && let Some(Obj::Run(p)) = super::Native::named(module, f)
+            && let PyObj::Native(n) = &*p
+        {
+            return Ok(derived::call_native(n, args));
+        }
         // (SymPy asks a Basic for its methods where the port looks at the
         // class of an expression)
         if let Some(v) = derived::call(target, &args).or_else(|| multidispatch::call(target, &args))

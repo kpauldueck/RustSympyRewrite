@@ -33,6 +33,9 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("iterables.") {
         return iterables::call(name, args);
     }
+    if let Some(name) = target.strip_prefix("source.") {
+        return misc::source(name, args);
+    }
     if let Some(name) = target.strip_prefix("misc.") {
         return misc::call(name, args);
     }
@@ -119,6 +122,14 @@ impl Seq {
                 }
                 Obj::str(&text)
             }
+        }
+    }
+
+    /// `''.join(items)` if this is a `str`, else the list.
+    fn make_str(&self, items: Vec<Obj>) -> Obj {
+        match self.kind {
+            SeqKind::Str => self.make(items),
+            _ => Obj::list(items),
         }
     }
 
@@ -255,6 +266,70 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
         }
     }
     out
+}
+
+/// `ordered(seq, keys, default, warn)`.
+pub(super) fn ordered_with(seq: Obj, keys: Obj, default: bool, warn: bool) -> Obj {
+    // (a generator: an error comes after the items before it)
+    let mut found: Option<std::vec::IntoIter<Obj>> = None;
+    let mut error = None;
+    Obj::iter(std::iter::from_fn(move || {
+        let items = found.get_or_insert_with(|| {
+            let mut out = Vec::new();
+            let r = crate::error::catch(|| {
+                ordered_into(&mut out, items(&seq), &keys, default, warn);
+            });
+            error = r.err();
+            out.into_iter()
+        });
+        items.next().or_else(|| match error.take() {
+            Some(e) => crate::error::reraise(e),
+            None => None,
+        })
+    }))
+}
+
+fn ordered_into(out: &mut Vec<Obj>, seq: Vec<Obj>, keys: &Obj, default: bool, warn: bool) {
+    if !keys.truthy() {
+        if !default {
+            value_error("if default=False then keys must be provided");
+        }
+        let seq = Obj::list(seq);
+        out.extend(items(&super::routes_core::ordered(&seq, warn)));
+        return;
+    }
+    let (f, keys) = match keys {
+        Obj::List(_) | Obj::Tuple(_) => {
+            let mut keys = items(keys);
+            (keys.remove(0), keys)
+        }
+        f => (f.clone(), vec![]),
+    };
+    let mut d: Vec<(Obj, Vec<Obj>)> = Vec::new();
+    for a in seq {
+        let k = eval::call(&f, vec![a.clone()], vec![]);
+        eval::check_hashable(&k);
+        match d.iter_mut().find(|(g, _)| py_eq(g, &k)) {
+            Some((_, v)) => v.push(a),
+            None => d.push((k, vec![a])),
+        }
+    }
+    compare::py_sort_by(&mut d, |a, b| lt(&a.0, &b.0));
+    for (_, value) in d {
+        if value.len() == 1 {
+            out.extend(value);
+        } else if !keys.is_empty() || default {
+            ordered_into(out, value, &Obj::list(keys.clone()), default, warn);
+        } else {
+            if warn {
+                let u: Vec<Obj> = iterables::uniq(&Obj::list(value.clone()), None).collect();
+                if u.len() > 1 {
+                    value_error("not enough keys to break ties");
+                }
+            }
+            out.extend(value);
+        }
+    }
 }
 
 /// `iterable(o)`, with the default exclude of strings and dicts.

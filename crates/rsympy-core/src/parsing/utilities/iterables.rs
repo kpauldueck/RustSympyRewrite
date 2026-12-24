@@ -136,12 +136,12 @@ fn has_variety(v: &[Obj]) -> bool {
     v.iter().skip(1).any(|o| !py_eq(o, &v[0]))
 }
 
-/// `list(uniq(seq))`.
-fn uniq(seq: &[Obj]) -> Vec<Obj> {
-    // Hashable items are looked up in a set, and the first that is not
-    // makes SymPy go on with a list; the results are the same.
+/// The items in the order of their first places (`set(seq)`, but for the
+/// order).
+fn distinct(seq: &[Obj]) -> Vec<Obj> {
     let mut out: Vec<Obj> = Vec::new();
     for o in seq {
+        eval::check_hashable(o);
         if !out.iter().any(|x| py_eq(x, o)) {
             out.push(o.clone());
         }
@@ -149,14 +149,195 @@ fn uniq(seq: &[Obj]) -> Vec<Obj> {
     out
 }
 
+/// What `uniq` goes through.
+enum Source {
+    /// A list, which may change on the way, and its first length.
+    Live(Rc<RefCell<Vec<Obj>>>, usize),
+    /// An iterator: going on with it goes on where it was.
+    Iter(Rc<PyIter>),
+    Items(Vec<Obj>),
+}
+
+/// `uniq(seq, result=None)`.
+///
+/// Items are looked up in the set `seen`. An item that is not hashable goes
+/// to `result` instead, and SymPy then calls itself for the rest with an
+/// empty `seen`: a hashable item that comes again after that is given again.
+pub(super) fn uniq(seq: &Obj, result: Option<Obj>) -> impl Iterator<Item = Obj> + use<> {
+    let mut source = match seq {
+        Obj::List(l) => Source::Live(l.clone(), l.borrow().len()),
+        Obj::Iter(i) => Source::Iter(i.clone()),
+        // (`except TypeError` uses the loop's variable, which has no value)
+        Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) => raise(
+            ErrorKind::UnboundLocalError,
+            "cannot access local variable 's' where it is not associated with a value",
+        ),
+        o => Source::Items(items(o)),
+    };
+    let result = match result {
+        Some(r) if r.truthy() => r.as_list().clone(),
+        _ => Rc::default(),
+    };
+    let mut at = 0;
+    let mut seen: Vec<Obj> = Vec::new();
+    // an item that was given and is not hashable
+    let mut pending: Option<Obj> = None;
+    let mut given = false;
+    std::iter::from_fn(move || {
+        loop {
+            if std::mem::take(&mut given)
+                && let Source::Live(l, n) = &source
+                && l.borrow().len() != *n
+            {
+                raise(
+                    ErrorKind::RuntimeError,
+                    "sequence changed size during iteration",
+                );
+            }
+            if let Some(s) = pending.take() {
+                result.borrow_mut().push(s);
+                slice_rest(&mut source, &mut at);
+            }
+            let s = match &source {
+                Source::Live(l, _) => l.borrow().get(at).cloned(),
+                Source::Items(v) => v.get(at).cloned(),
+                Source::Iter(i) => i.next(),
+            }?;
+            at += 1;
+            if hashable(&s) {
+                if seen.iter().any(|x| py_eq(x, &s)) {
+                    continue;
+                }
+                seen.push(s.clone());
+                given = true;
+                return Some(s);
+            }
+            seen.clear();
+            let new = !result.borrow().iter().any(|x| py_eq(x, &s));
+            if !new {
+                // (nothing was given, so the list is as it was)
+                slice_rest(&mut source, &mut at);
+                continue;
+            }
+            given = true;
+            pending = Some(s.clone());
+            return Some(s);
+        }
+    })
+}
+
+/// `seq[i + 1:]`: a list of its own.
+fn slice_rest(source: &mut Source, at: &mut usize) {
+    if let Source::Live(l, _) = source {
+        let rest = l.borrow().get(*at..).unwrap_or(&[]).to_vec();
+        *source = Source::Items(rest);
+        *at = 0;
+    }
+}
+
+/// `has_dups(seq)`.
 fn has_dups(seq: &Obj) -> bool {
     match seq {
         Obj::Dict(_) | Obj::Set(_) => return false,
         Obj::Expr(e) if e.is_a(Tag::Set) || e.class_name() == "Dict" => return false,
         _ => {}
     }
-    let v = items(seq);
-    uniq(&v).len() != v.len()
+    let mut unique: Vec<Obj> = Vec::new();
+    let mut rest = match seq {
+        Obj::Iter(i) => {
+            let i = i.clone();
+            Box::new(std::iter::from_fn(move || i.next())) as Box<dyn Iterator<Item = Obj>>
+        }
+        o => Box::new(items(o).into_iter()),
+    };
+    rest.by_ref()
+        .find_map(|s| {
+            if !hashable(&s) {
+                let n = len(seq); // (a TypeError for an iterator)
+                return Some(n != uniq(seq, None).count());
+            }
+            let again = unique.iter().any(|x| py_eq(x, &s));
+            unique.push(s);
+            again.then_some(true)
+        })
+        .unwrap_or(false)
+}
+
+/// `random_derangement(t, choice, strict)` with a given `choice`.
+fn random_derangement(t: &Seq, choice: &Obj, strict: bool) -> Vec<Obj> {
+    // Knuth shuffle
+    let shuffle = |rv: &mut Vec<Obj>| {
+        for i in (1..rv.len()).rev() {
+            let x = eval::call(choice, vec![Obj::list(rv[..=i].to_vec())], vec![]);
+            let Some(j) = rv.iter().position(|o| py_eq(o, &x)) else {
+                value_error("the choice is not in list");
+            };
+            rv.swap(i, j);
+        }
+    };
+    let ms = multiset(&t.items).into_iter();
+    let mut ms: Vec<(Obj, usize)> = ms.map(|(o, c)| (o, c as usize)).collect();
+    let tot = t.len();
+    compare::py_sort_by(&mut ms, |a, b| a.1 < b.1);
+    let Some((most, mx)) = ms.last().cloned() else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    let n = t.len();
+    if 2 * mx > tot {
+        let xs = 2 * mx - tot;
+        if strict {
+            value_error("no derangement possible");
+        }
+        let mut opts: Vec<Obj> = (0..n)
+            .filter(|i| py_eq(&t.items[*i], &most))
+            .map(|i| int(i as i64))
+            .collect();
+        shuffle(&mut opts);
+        let mut stay: Vec<usize> = opts[..xs]
+            .iter()
+            .map(|i| small(i, "an index") as usize)
+            .collect();
+        stay.sort_unstable();
+        let mut rv = t.items.clone();
+        for i in stay.iter().rev() {
+            rv.remove(*i);
+        }
+        let rest = Seq {
+            items: rv,
+            kind: SeqKind::List,
+        };
+        let mut rv = random_derangement(&rest, choice, true);
+        for i in stay {
+            rv.insert(i, most.clone());
+        }
+        return rv;
+    }
+    if n == ms.len() {
+        let mut rv = t.items.clone();
+        loop {
+            shuffle(&mut rv);
+            if rv.iter().zip(&t.items).all(|(i, j)| !py_eq(i, j)) {
+                return rv;
+            }
+        }
+    }
+    'again: loop {
+        let mut rv: Vec<Option<Obj>> = vec![None; n];
+        for (e, c) in ms.iter().rev() {
+            let mut opts: Vec<Obj> = (0..n)
+                .filter(|i| rv[*i].is_none() && !py_eq(&t.items[*i], e))
+                .map(|i| int(i as i64))
+                .collect();
+            if opts.len() < *c {
+                continue 'again;
+            }
+            shuffle(&mut opts);
+            for o in &opts[..*c] {
+                rv[small(o, "an index") as usize] = Some(e.clone());
+            }
+        }
+        return rv.into_iter().flatten().collect();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -297,7 +478,7 @@ fn topological_sort(g: &Obj, key: Option<Obj>) -> Vec<Obj> {
         Some(k) => eval::call(k, vec![o.clone()], vec![]),
     };
     let mut l = Vec::new();
-    let mut s: Vec<(Obj, Obj)> = uniq(&v)
+    let mut s: Vec<(Obj, Obj)> = distinct(&v)
         .into_iter()
         .filter(|x| !e.iter().any(|(_, u)| py_eq(u, x)))
         .map(|x| (key(&x), x))
@@ -388,7 +569,7 @@ pub(crate) fn strongly_connected(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
 fn components(g: &Obj, both_ways: bool) -> Obj {
     let (v, e) = graph(g);
     v.iter().for_each(eval::check_hashable);
-    if uniq(&v).len() != v.len() {
+    if distinct(&v).len() != v.len() {
         not_ported("a graph with a repeated vertex");
     }
     let mut edges = vec![Vec::new(); v.len()];
@@ -1051,7 +1232,7 @@ fn set_derangements(s: &[Obj]) -> Vec<Vec<Obj>> {
 fn multiset_derangements(s: &[Obj]) -> Vec<Vec<Obj>> {
     if !s.iter().all(hashable) {
         // number the items, and derange the numbers
-        let key = ordered(uniq(s));
+        let key = ordered(uniq(&Obj::list(s.to_vec()), None).collect());
         let h: Vec<Obj> = s
             .iter()
             .map(|si| int(key.iter().position(|k| py_eq(k, si)).expect("an item") as i64))
@@ -1799,6 +1980,26 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let n = small(&n.expect("required"), "a number");
             generator(binary_partitions(n).into_iter().map(int_list).collect())
         }
+        "random_derangement" => {
+            let [t, choice, strict] = args.bind(["t", "choice", "strict"], 1);
+            let t = t.expect("required");
+            let choice = match choice {
+                None | Some(Obj::None) => not_ported("random numbers of the system"),
+                Some(c) => c,
+            };
+            let seq = Seq::new(&t);
+            let strict = strict.is_none_or(|s| s.truthy());
+            let rv = random_derangement(&seq, &choice, strict);
+            // (only a derangement that leaves items in place is made a str)
+            let stays = multiset(&seq.items)
+                .iter()
+                .any(|(_, c)| 2 * *c as usize > seq.len());
+            if stays {
+                seq.make_str(rv)
+            } else {
+                Obj::list(rv)
+            }
+        }
         "has_dups" => {
             let [seq] = args.bind(["seq"], 1);
             Obj::Bool(has_dups(&seq.expect("required")))
@@ -1809,10 +2010,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "uniq" => {
             let [seq, result] = args.bind(["seq", "result"], 1);
-            if result.is_some_and(|r| r.truthy()) {
-                not_ported("uniq with a result");
-            }
-            generator(uniq(&items(&seq.expect("required"))))
+            let seq = seq.expect("required");
+            let mut found = None;
+            Obj::iter(std::iter::from_fn(move || {
+                let found = found.get_or_insert_with(|| uniq(&seq, result.clone()));
+                found.next()
+            }))
         }
         "generate_bell" => {
             let [n] = args.bind(["n"], 1);

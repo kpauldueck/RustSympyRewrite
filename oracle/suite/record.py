@@ -71,7 +71,7 @@ UNPORTABLE = [
     ("sympy.parsing.c.", "libclang"),
     ("sympy.stats.sampling", "sampling with numpy, scipy or pymc"),
     ("sympy.external.importtools", "importing Python modules"),
-    ("sympy.utilities.source", "reading Python source"),
+    ("sympy.utilities.misc.find_executable", "the files of this machine"),
     ("sympy.utilities.decorator", "Python decorators"),
     ("sympy.utilities.runtests", "SymPy's test runner"),
     ("sympy.utilities.exceptions", "Python warnings"),
@@ -100,6 +100,10 @@ BUILTINS = {
 }
 # ... or in an iterable, because they call its operators.
 AGGREGATE = {"sum", "max", "min", "sorted"}
+
+
+# The iterators of Python's containers.
+ITERATORS = {type(iter(v)) for v in ((), [], "", {}, set(), range(0))}
 
 
 class Timeout(BaseException):
@@ -241,7 +245,8 @@ class Recorder:
                 ev["w"] = True  # it gave a SymPyDeprecationWarning
             if mark is not None and out is sys.stdout and out.tell() > mark:
                 ev["p"] = out.getvalue()[mark:]
-            if (isinstance(r, types.GeneratorType) or type(r).__module__ == "itertools") and not why:
+            if (isinstance(r, types.GeneratorType) or type(r).__module__ == "itertools"
+                    or op == "call" and type(r) in ITERATORS) and not why:
                 return self.generator(ev, r, c)
             if why is None:
                 try:
@@ -284,8 +289,8 @@ class Recorder:
                 return v
             items = list(itertools.islice(v, 5000))
             gen = (x for x in itertools.chain(items, v))
-            if len(items) < 5000:
-                self.codec.given[id(gen)] = gen, codec._Items(items)
+            more = len(items) == 5000
+            self.codec.given[id(gen)] = gen, codec._Items(items[:50] if more else items, more)
             return gen
         return tuple(map(one, args))
 
