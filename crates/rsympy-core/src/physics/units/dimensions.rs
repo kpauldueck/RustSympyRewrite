@@ -301,6 +301,11 @@ pub(super) fn dimension_attribute(e: &Expr, name: &str) -> Option<Obj> {
 
 pub(super) fn dimension_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
+        "_eval_power" => {
+            let [other] = args.bind(["other"], 1);
+            let other = sympify_expr(&other.expect("required"));
+            Obj::Expr(eval_power(e, &other))
+        }
         "has_integer_powers" => {
             let [dim_sys] = args.bind(["dim_sys"], 1);
             let deps = dim_sys
@@ -607,10 +612,8 @@ pub(super) fn equivalent_dims(system: &Expr, dim1: &Expr, dim2: &Expr) -> bool {
 
 /// `DimensionSystem.is_dimensionless(dimension)`.
 pub(super) fn is_dimensionless(system: &Expr, dimension: &Expr) -> bool {
-    if !is_dimension(dimension) {
-        not_ported("DimensionSystem.is_dimensionless of no Dimension");
-    }
-    py_eq(dimension.arg(0), &s::one()) || dependencies(system, dimension, false).is_empty()
+    let name = Obj::Expr(dimension.clone()).attr("name");
+    eval::py_eq(&name, &int(1)) || dependencies(system, dimension, false).is_empty()
 }
 
 /// `DimensionSystem.extend(new_base_dims, new_derived_dims=(),

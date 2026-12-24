@@ -6,6 +6,7 @@ use crate::generated::ClassId as C;
 use crate::matching::replace_where;
 use crate::parsing::eval::{Args, sympify_expr};
 use crate::parsing::pyobj::Obj;
+use crate::printing::stringpict::Pict;
 use crate::symbol::symbol;
 
 use super::prefixes::{is_prefix, scale_factor as prefix_scale_factor};
@@ -129,6 +130,15 @@ pub(super) fn latex(e: &Expr) -> String {
     }
 }
 
+/// `PrettyPrinter._print_Quantity(e)`.
+pub(super) fn pretty(e: &Expr) -> Pict {
+    if e.arg(0).name() == Some("degree") {
+        // (chr(176) in ASCII too)
+        return Pict::from("\u{b0}");
+    }
+    Pict::from(e.to_string())
+}
+
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     Some(match name {
         "name" | "_name" => Obj::Expr(e.arg(0).clone()),
@@ -170,7 +180,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let system = system.unwrap_or_else(|| Obj::str("SI"));
             super::util::convert_to(&Obj::Expr(e.clone()), &other.expect("required"), &system)
         }
-        "_eval_is_constant" => Obj::Bool(true),
+        "_eval_is_constant" | "_eval_is_positive" => Obj::Bool(true),
+        "_eval_Abs" => Obj::Expr(e.clone()),
         _ => return Err(args),
     })
 }

@@ -16,6 +16,17 @@ pub(crate) fn named(name: &str, suffix: &str) -> Obj {
     Obj::Expr(crate::symbol::symbol(&format!("{name}_{suffix}")))
 }
 
+/// The error of setting a property that has no setter.
+pub(crate) fn no_setter(name: &str, obj: &Rc<Inst>) -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        format!(
+            "property '{name}' of '{}' object has no setter",
+            obj.class.name()
+        ),
+    )
+}
+
 /// `BodyBase.__init__`.
 pub(crate) fn init(obj: &Rc<Inst>, name: Obj, masscenter: Option<Obj>, mass: Option<Obj>) {
     let Obj::Str(text) = &name else {
@@ -72,13 +83,7 @@ pub(crate) fn set_property(_owner: &str, name: &str, obj: &Rc<Inst>, value: &Obj
         }
         "mass" => obj.set("_mass", sympify(value)),
         "potential_energy" => obj.set("_potential_energy", sympify(value)),
-        "name" => raise(
-            ErrorKind::AttributeError,
-            format!(
-                "property 'name' of '{}' object has no setter",
-                obj.class.name()
-            ),
-        ),
+        "name" => no_setter(name, obj),
         _ => return None,
     }
     Some(())

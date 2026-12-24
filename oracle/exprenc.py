@@ -138,7 +138,7 @@ class _Encoder(ReprPrinter):
 
     def _print_UndefinedFunction(self, expr):
         kw = "".join(f", {k}={v!r}" for k, v in sorted(expr._kwargs.items()))
-        return f"Function({expr.__name__!r}{kw})"
+        return f"Function({str.__repr__(expr.__name__)}{kw})"  # (a lark.Token is a str)
 
     def _print_Heaviside(self, expr):
         # srepr leaves out the second argument when it is 1/2

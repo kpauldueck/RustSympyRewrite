@@ -11,6 +11,7 @@ use crate::mul::mul;
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::eval::{Args, sympify_expr, type_error};
+use crate::parsing::matobj::matrix;
 
 pub(super) static MODULE: Module = Module {
     name: "trace",
@@ -160,6 +161,9 @@ fn class_method(class: &str, name: &str, _: C, a: &Args) -> Option<Obj> {
             "Arguments to Tr should be of form (expr[, [indices]])",
         ),
     };
+    if let Some(m) = matrix(&a.pos[0]) {
+        return Some(Obj::Expr(m.trace()));
+    }
     match &a.pos[0] {
         Obj::Expr(e) if e.is_a(Tag::Expr) => {
             if e.info()

@@ -23,16 +23,16 @@ pub type Solution = Vec<Expr>;
 
 /// `sorted(solutions, key=default_sort_key)` for tuples of expressions.
 fn sort_solutions(solutions: Vec<Solution>) -> Vec<Solution> {
-    let one = || SortKey::Tuple(vec![SortKey::Int(1)]);
+    let one = || SortKey::tuple(vec![SortKey::Int(1)]);
     let mut keyed: Vec<(SortKey, Solution)> = solutions
         .into_iter()
         .map(|t| {
             // ((10, 0, 'tuple'), (len(args), args), S.One.sort_key(), S.One):
             // all but the args is the same for each
             let args = t.iter().map(|e| default_sort_key(e, None)).collect();
-            let key = SortKey::Tuple(vec![
+            let key = SortKey::tuple(vec![
                 SortKey::Int(t.len() as i64),
-                SortKey::Tuple(args),
+                SortKey::tuple(args),
                 one(),
             ]);
             (key, t)

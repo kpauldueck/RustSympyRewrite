@@ -53,7 +53,7 @@ mod routes_polyoptions;
 mod routes_polyrings;
 mod routes_polys;
 mod routes_powrad;
-mod routes_printing;
+pub(crate) mod routes_printing;
 mod routes_resultants;
 mod routes_ring_series;
 mod routes_roots;
@@ -74,11 +74,14 @@ pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
 pub mod ext;
+pub mod frontends;
 pub mod instance;
+mod mixins;
 pub mod namespace;
 pub mod objects;
 pub mod parser;
 pub mod protocol;
+pub(crate) mod pyfunc;
 pub mod pyobj;
 pub mod pyrepr;
 pub mod pyrun;
@@ -157,24 +160,36 @@ pub const TRANSFORMATIONS: [Transformation; 12] = [
     Transformation::Rationalize,
 ];
 
+/// The functions of `sympy_parser` that these are.
+const TRANSFORMATION_NAMES: [(&str, Transformation); 13] = [
+    ("lambda_notation", Transformation::LambdaNotation),
+    ("auto_symbol", Transformation::AutoSymbol),
+    ("repeated_decimals", Transformation::RepeatedDecimals),
+    ("auto_number", Transformation::AutoNumber),
+    ("factorial_notation", Transformation::FactorialNotation),
+    (
+        "implicit_multiplication_application",
+        Transformation::ImplicitMultiplicationApplication,
+    ),
+    ("convert_xor", Transformation::ConvertXor),
+    ("implicit_application", Transformation::ImplicitApplication),
+    (
+        "implicit_multiplication",
+        Transformation::ImplicitMultiplication,
+    ),
+    ("convert_equals_signs", Transformation::ConvertEqualsSigns),
+    (
+        "function_exponentiation",
+        Transformation::FunctionExponentiation,
+    ),
+    ("rationalize", Transformation::Rationalize),
+    ("split_symbols", Transformation::SplitSymbols),
+];
+
 /// The transformation that is the function `name` of `sympy_parser`.
 pub fn transformation(name: &str) -> Option<Transformation> {
-    Some(match name {
-        "lambda_notation" => Transformation::LambdaNotation,
-        "auto_symbol" => Transformation::AutoSymbol,
-        "repeated_decimals" => Transformation::RepeatedDecimals,
-        "auto_number" => Transformation::AutoNumber,
-        "factorial_notation" => Transformation::FactorialNotation,
-        "implicit_multiplication_application" => Transformation::ImplicitMultiplicationApplication,
-        "convert_xor" => Transformation::ConvertXor,
-        "implicit_application" => Transformation::ImplicitApplication,
-        "implicit_multiplication" => Transformation::ImplicitMultiplication,
-        "convert_equals_signs" => Transformation::ConvertEqualsSigns,
-        "function_exponentiation" => Transformation::FunctionExponentiation,
-        "rationalize" => Transformation::Rationalize,
-        "split_symbols" => Transformation::SplitSymbols,
-        _ => return None,
-    })
+    let found = TRANSFORMATION_NAMES.iter().find(|(n, _)| *n == name);
+    found.map(|(_, t)| *t)
 }
 
 /// `parse_expr`'s `transformations` given as a group name: `'all'` is
@@ -227,12 +242,16 @@ pub fn parse_expr_ns(
     evaluate: bool,
 ) -> Obj {
     let code = stringify_expr(s, ns, transformations);
+    evaluate_code(&code, ns, evaluate)
+}
 
+/// The rest of `parse_expr`, once the transformations have made code.
+fn evaluate_code(code: &str, ns: &mut Namespace, evaluate: bool) -> Obj {
     let compiled = if evaluate {
-        eval::compile_eval_str(&code)
+        eval::compile_eval_str(code)
     } else {
         // code = compile(evaluateFalse(code), '<string>', 'eval')
-        eval::compile_expression(evaluate_false::evaluate_false(&code))
+        eval::compile_expression(evaluate_false::evaluate_false(code))
     };
     let rv = crate::error::catch(|| eval::eval_expr(&compiled, ns));
     // restore neutral definitions for names

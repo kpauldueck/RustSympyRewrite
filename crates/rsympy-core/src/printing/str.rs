@@ -77,6 +77,9 @@ pub struct StrPrinter {
     repr_strings: bool,
     /// How Dummies print, which SymPy's subclasses of `StrPrinter` change.
     dummies: DummyStyle,
+    /// Whether this is a `VectorStrPrinter` (see
+    /// [`crate::physics::vector::printing`]).
+    vector: bool,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
     /// The printer this is the `StrPrinter` part of: its methods come first.
@@ -110,6 +113,7 @@ impl StrPrinter {
             settings,
             repr_strings: false,
             dummies: DummyStyle::Name,
+            vector: false,
             print_level: Cell::new(0),
             derived: None,
         }
@@ -120,6 +124,15 @@ impl StrPrinter {
         StrPrinter {
             dummies: DummyStyle::Key,
             ..StrPrinter::new(StrSettings::default())
+        }
+    }
+
+    /// `VectorStrPrinter(settings)`, or `VectorStrReprPrinter(settings)`.
+    pub(crate) fn vector(settings: StrSettings, repr_strings: bool) -> StrPrinter {
+        StrPrinter {
+            vector: true,
+            repr_strings,
+            ..StrPrinter::new(settings)
         }
     }
 
@@ -269,7 +282,15 @@ impl StrPrinter {
             {
                 s
             }
-            None => self.method(COMPARE_INFO[e.cls() as usize].str_print, e),
+            None => {
+                let method = COMPARE_INFO[e.cls() as usize].str_print;
+                if self.vector
+                    && let Some(text) = crate::physics::vector::printing::str(self, method, e)
+                {
+                    return text;
+                }
+                self.method(method, e)
+            }
         }
     }
 
@@ -300,6 +321,7 @@ impl StrPrinter {
             "_print_Wild" => self.print_Wild(e),
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
             "_print_BooleanFalse" => self.print_BooleanFalse(e),
+            "_print_Tr" => format!("Tr({})", self.print(e.arg(0))),
             "_print_Str" => self.print_Str(e),
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");

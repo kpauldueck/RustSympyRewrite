@@ -683,6 +683,15 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
                 gate_sort(&circuit)
             })
         }
+        "random_circuit" => {
+            let [ngates, nqubits, space] = a.bind(["ngates", "nqubits", "gate_space"], 2);
+            let count = |o: Obj| match crate::parsing::eval::index(&o) {
+                Some(n) => n.as_usize().unwrap_or(0),
+                None => type_error("'range' of what is no integer"),
+            };
+            let space = space.map(|o| items(&o));
+            Obj::Expr(random_circuit(count(ngates?), count(nqubits?), space))
+        }
         "CPHASE" => {
             let [c, t] = a.bind(["a", "b"], 2);
             Obj::Expr(cphase(&c?, &t?))
@@ -697,6 +706,75 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
         }
         _ => return None,
     })
+}
+
+/// `random_circuit(ngates, nqubits, gate_space)`.
+fn random_circuit(ngates: usize, nqubits: usize, gate_space: Option<Vec<Obj>>) -> Expr {
+    let gate_space = gate_space.unwrap_or_else(|| {
+        let classes = [
+            C::XGate,
+            C::YGate,
+            C::ZGate,
+            C::PhaseGate,
+            C::TGate,
+            C::HadamardGate,
+            C::CNotGate,
+            C::SwapGate,
+        ];
+        classes.map(super::class_obj).to_vec()
+    });
+    // `random.choice(range(n))`
+    let choice = |n: usize| {
+        if n == 0 {
+            raise(
+                ErrorKind::IndexError,
+                "Cannot choose from an empty sequence",
+            );
+        }
+        random_below(n)
+    };
+    let gate = |_| {
+        let g = &gate_space[choice(gate_space.len())];
+        let two = matches!(super::class_id(g), Some(C::CNotGate | C::SwapGate));
+        let qubits = if two {
+            sample_two(nqubits).to_vec()
+        } else {
+            vec![choice(nqubits)]
+        };
+        let qubits = qubits.into_iter().map(py_int).collect();
+        expr(dispatch::call(g, qubits, vec![]))
+    };
+    crate::mul::mul((0..ngates).map(gate).collect())
+}
+
+/// A number below `n` from Python's `random`.
+fn random_below(n: usize) -> usize {
+    let n = rsympy_num::Int::from(n as i64);
+    let i = crate::ctx::with_py_random(|r| r.randbelow(&n));
+    i.as_usize().expect("an index")
+}
+
+/// `random.sample(range(n), 2)`.
+fn sample_two(n: usize) -> [usize; 2] {
+    if n < 2 {
+        raise(
+            ErrorKind::ValueError,
+            "Sample larger than population or is negative",
+        );
+    }
+    let first = random_below(n);
+    if n <= 21 {
+        // the pool is a list, where the last one takes the place of the
+        // one that is taken
+        let second = random_below(n - 1);
+        return [first, if second == first { n - 1 } else { second }];
+    }
+    loop {
+        let second = random_below(n);
+        if second != first {
+            return [first, second];
+        }
+    }
 }
 
 /// `CPHASE(a, b)`.

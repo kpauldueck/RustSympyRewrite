@@ -381,7 +381,7 @@ fn issubclass(cls: &Obj, class: &Obj) -> bool {
 // functions
 
 /// The settings of `sstr` and `sstrrepr`.
-pub(super) fn str_settings(args: &mut Args) -> StrSettings {
+pub(crate) fn str_settings(args: &mut Args) -> StrSettings {
     let mut st = StrSettings::default();
     for (k, v) in std::mem::take(&mut args.kw) {
         match (k.as_str(), &v) {
@@ -414,7 +414,7 @@ fn fixed(v: &Obj, what: &str) -> Option<i64> {
     }
 }
 
-fn latex_settings(args: &mut Args) -> LatexSettings {
+pub(crate) fn latex_settings(args: &mut Args) -> LatexSettings {
     let mut st = LatexSettings::default();
     let text = |k: &str, v: &Obj| string(v, &format!("latex with a {k}"));
     let opt = |k: &str, v: &Obj| (!matches!(v, Obj::None)).then(|| text(k, v));
@@ -442,6 +442,7 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
             "diff_operator" => st.diff_operator = opt(k, &v),
             "adjoint_style" => st.adjoint_style = text(k, &v),
             "mat_symbol_style" => st.mat_symbol_style = text(k, &v),
+            "long_frac_ratio" if matches!(v, Obj::None) => st.long_frac_ratio = None,
             "long_frac_ratio" => match num(&v) {
                 Some(Num::I(i)) => st.long_frac_ratio = i.to_f64(),
                 Some(Num::F(x)) => st.long_frac_ratio = Some(x),
@@ -468,7 +469,9 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
             }
             "min" => st.min = fixed(&v, k),
             "max" => st.max = fixed(&v, k),
-            "mat_delim" | "mat_str" => not_ported(format!("latex with {k}")),
+            "mat_str" => st.mat_str = opt(k, &v),
+            // (`if self._settings['mat_delim']:`)
+            "mat_delim" => st.mat_delim = opt(k, &v).unwrap_or_default(),
             _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }
@@ -476,7 +479,7 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
 }
 
 /// The one positional argument of a printing function.
-pub(super) fn printed(args: &Args) -> crate::printing::Obj {
+pub(crate) fn printed(args: &Args) -> crate::printing::Obj {
     match args.pos.as_slice() {
         [o] => obj_from_py(o),
         _ => type_error(format!("{}() takes one argument", args.name)),
@@ -1593,6 +1596,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
+            o @ Obj::Int(_) => o,
+            Obj::Bool(b) => Obj::Int(Int::from(i64::from(b))),
+            Obj::Float(x) => match Int::from_f64_trunc(x) {
+                Some(n) => Obj::Int(n),
+                None if x.is_nan() => {
+                    raise(ErrorKind::ValueError, "cannot convert float NaN to integer")
+                }
+                None => raise(
+                    ErrorKind::OverflowError,
+                    "cannot convert float infinity to integer",
+                ),
+            },
+            Obj::Complex(..) => type_error("int() argument must not be 'complex'"),
+            Obj::None => type_error("int() argument must not be 'NoneType'"),
             // (toward zero)
             o if let Some(q) = super::polyobj::rational(&o) => {
                 Obj::Int(q.numer().div_rem_trunc(q.denom()).expect("not zero").0)
@@ -1613,6 +1630,27 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
+            o @ (Obj::Int(_) | Obj::Bool(_) | Obj::Float(_)) => {
+                let x = match &o {
+                    Obj::Float(x) => *x,
+                    Obj::Bool(b) => f64::from(*b),
+                    Obj::Int(n) => n.to_f64().filter(|x| x.is_finite()).unwrap_or_else(|| {
+                        raise(
+                            ErrorKind::OverflowError,
+                            "int too large to convert to float",
+                        )
+                    }),
+                    _ => unreachable!("one of the three"),
+                };
+                if name == "float" {
+                    Obj::Float(x)
+                } else {
+                    Obj::Complex(x, 0.0)
+                }
+            }
+            o @ Obj::Complex(..) if name == "complex" => o,
+            Obj::Complex(..) => type_error("float() argument must not be 'complex'"),
+            Obj::None => type_error(format!("{name}() argument must not be 'NoneType'")),
             o if name == "float"
                 && let Some(q) = super::polyobj::rational(&o) =>
             {
@@ -1634,6 +1672,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 o => not_ported(format!("round() of a {}", type_name(&o))),
             }
         }
+        "callable" => Obj::Bool(one(&args).callable()),
         "hasattr" => match args.pos.as_slice() {
             [Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
                 not_ported(format!("hasattr of a {}", e.class_name()))
@@ -2452,6 +2491,18 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
             let mut r = r.expect("required");
+            if let Obj::List(_) | Obj::Tuple(_) = &r {
+                // `if self in rule: return rule[self]`
+                let items = dispatch::iterate(&r);
+                fn within(e: &Expr, items: &[Obj]) -> bool {
+                    items.iter().any(|i| py_eq(i, &expr(e.clone())))
+                        || e.args().iter().any(|a| within(a, items))
+                }
+                if within(e, &items) {
+                    type_error("list indices must be integers or slices");
+                }
+                return Obj::Expr(e.clone());
+            }
             if let Obj::Dict(d) = &mut r {
                 // (a mutable matrix in the place of an arg: the class
                 // sympifies it)

@@ -86,6 +86,9 @@ fn shared_node(e: &Expr) -> Option<Expr> {
     })
 }
 
+/// [`PREREQ`], as a static (see `facts.rs`).
+static PREREQS: [u64; PREREQ.len()] = PREREQ;
+
 /// `_ask(fact, obj)`.
 fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
     let handlers = obj.info().handlers;
@@ -109,7 +112,7 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
         if let Some(v) = obj.assumptions_kb().get(fact) {
             return Some(v);
         }
-        let new = PREREQ[fact_i as usize] & !queued;
+        let new = PREREQS[fact_i as usize] & !queued;
         to_check.extend(facts_in(new));
         queued |= new;
     }

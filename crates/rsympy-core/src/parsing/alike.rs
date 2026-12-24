@@ -10,8 +10,9 @@ use crate::expr::Expr;
 use crate::testing::encode;
 
 /// Whether two values are of the same types and hold the same, attributes
-/// included. The items of sets may come in any order. (Which of the objects
-/// inside are one and the same is not looked at.)
+/// included. The items of sets may come in any order. Objects may refer to
+/// each other in circles; where one object comes again in `a`, it has to be
+/// one and the same object in `b` too.
 pub fn alike(a: &Obj, b: &Obj) -> bool {
     Comparison::default().alike(a, b)
 }
@@ -35,10 +36,21 @@ fn hash_order(class: &str, attribute: &str) -> bool {
     )
 }
 
+/// Whether nothing changes such an object or asks which of two equal ones it
+/// is. How many of them SymPy makes can depend on the order of a set.
+fn is_value(i: &Instance) -> bool {
+    i.path().starts_with("sympy.core.logic.")
+        || i.path() == "sympy.assumptions.cnf.Literal"
+        || matches!(i.base(), Obj::Tuple(_)) && i.attributes().is_empty()
+}
+
 #[derive(Default)]
 struct Comparison {
     any_order: bool,
-    /// The addresses of the pairs that are being compared: an object can hold
+    /// The objects taken to be each other's counterparts so far ([`is_value`]
+    /// tells which do not matter).
+    pairs: Vec<(u64, u64)>,
+    /// The addresses of the functions that are being compared: one can hold
     /// itself.
     open: Vec<(usize, usize)>,
 }
@@ -48,9 +60,19 @@ impl Comparison {
         x.len() == y.len() && x.iter().zip(y).all(|(p, q)| self.alike(p, q))
     }
 
+    /// [`Self::alike`] for two that need not be each other's counterparts.
+    fn attempt(&mut self, a: &Obj, b: &Obj) -> bool {
+        let before = self.pairs.len();
+        let same = self.alike(a, b);
+        if !same {
+            self.pairs.truncate(before);
+        }
+        same
+    }
+
     fn alike(&mut self, a: &Obj, b: &Obj) -> bool {
         if let (Some(x), Some(y)) = (numberfields::instance(a), numberfields::instance(b)) {
-            return self.within(&x, &y, Self::instances);
+            return self.instances(&x, &y);
         }
         match (a, b) {
             (Obj::None, Obj::None) => true,
@@ -73,7 +95,7 @@ impl Comparison {
             (Obj::Set(x), Obj::Set(y)) | (Obj::FrozenSet(x), Obj::FrozenSet(y)) => {
                 // (items of a set that are alike are equal, so there are no
                 // two)
-                x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| self.alike(p, q)))
+                x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| self.attempt(p, q)))
             }
             (
                 Obj::Elem(_)
@@ -91,7 +113,7 @@ impl Comparison {
                 text(a).is_some_and(|x| text(b) == Some(x))
             }
             (Obj::Order(x), Obj::Order(y)) => x == y,
-            (Obj::Inst(x), Obj::Inst(y)) => self.within(x, y, Self::instances),
+            (Obj::Inst(x), Obj::Inst(y)) => self.instances(x, y),
             (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
             (Obj::Lambda(x), Obj::Lambda(y)) => self.within(x, y, Self::functions),
             (Obj::Run(x), Obj::Run(y))
@@ -111,17 +133,20 @@ impl Comparison {
     }
 
     fn dicts(&mut self, x: &[(Obj, Obj)], y: &[(Obj, Obj)]) -> bool {
-        let mut same =
-            |(k, v): &(Obj, Obj), (l, w): &(Obj, Obj)| self.alike(k, l) && self.alike(v, w);
         if x.len() != y.len() {
             return false;
         }
-        if x.iter().zip(y).all(|(p, q)| same(p, q)) {
+        let before = self.pairs.len();
+        let mut items = x.iter().zip(y);
+        if items.all(|((k, v), (l, w))| self.alike(k, l) && self.alike(v, w)) {
             return true;
         }
+        self.pairs.truncate(before);
         self.any_order
-            && x.iter()
-                .all(|(k, v)| y.iter().any(|(l, w)| self.alike(k, l) && self.alike(v, w)))
+            && x.iter().all(|(k, v)| {
+                y.iter()
+                    .any(|(l, w)| self.attempt(k, l) && self.attempt(v, w))
+            })
     }
 
     /// The same names with values that are alike.
@@ -133,6 +158,14 @@ impl Comparison {
     }
 
     fn instances(&mut self, a: &Instance, b: &Instance) -> bool {
+        if !is_value(a) {
+            let known = |p: &&(u64, u64)| p.0 == a.id || p.1 == b.id;
+            if let Some(pair) = self.pairs.iter().find(known) {
+                // (compared before, or being compared further out)
+                return *pair == (a.id, b.id);
+            }
+            self.pairs.push((a.id, b.id));
+        }
         let (x, y) = (a.attributes(), b.attributes());
         a.path() == b.path()
             && self.alike(&a.base(), &b.base())
@@ -142,7 +175,7 @@ impl Comparison {
                     && match (v, w) {
                         (Obj::Tuple(v), Obj::Tuple(w)) if hash_order(a.path(), k) => {
                             v.len() == w.len()
-                                && v.iter().all(|p| w.iter().any(|q| self.alike(p, q)))
+                                && v.iter().all(|p| w.iter().any(|q| self.attempt(p, q)))
                         }
                         _ => self.alike(v, w),
                     }

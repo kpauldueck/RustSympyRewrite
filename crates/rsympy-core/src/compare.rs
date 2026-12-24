@@ -18,7 +18,9 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 use rsympy_num::Int;
@@ -1055,6 +1057,13 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
                 return p.cmp(q);
             }
         }
+        ("Symbol._hashable_content", "Symbol._hashable_content")
+        | ("Dummy._hashable_content", "Dummy._hashable_content") => {
+            let [d, o] = [a, b].map(|e| e.symbol_data().expect("a Symbol"));
+            if d.assumptions0 == o.assumptions0 && d.other_assumptions == o.other_assumptions {
+                return d.name.cmp(&o.name).then(d.dummy_index.cmp(&o.dummy_index));
+            }
+        }
         _ => {}
     }
     let st = hashable_content(a);
@@ -1130,15 +1139,23 @@ pub enum SortKey {
     Str(String),
     /// A SymPy Number (the coefficient slot), compared with SymPy's `<`.
     Num(Expr),
-    Tuple(Vec<SortKey>),
+    /// (Shared, so that a key with this one in it copies nothing.)
+    Tuple(Rc<Vec<SortKey>>),
     /// A Python bool (`as_ordered_terms`' term keys).
     Bool(bool),
     /// A Python float (`as_ordered_terms`' term keys).
     Float(f64),
 }
 
+impl SortKey {
+    /// `tuple(v)`.
+    pub fn tuple(v: Vec<SortKey>) -> SortKey {
+        SortKey::Tuple(Rc::new(v))
+    }
+}
+
 fn tup(v: Vec<SortKey>) -> SortKey {
-    SortKey::Tuple(v)
+    SortKey::tuple(v)
 }
 
 fn py_int(i: &Int) -> i64 {
@@ -1175,8 +1192,40 @@ fn one_sort_key() -> SortKey {
     sort_key(&s::one(), None)
 }
 
-/// `expr.sort_key(order)`.
+thread_local! {
+    /// The keys made so far (whether `exp` is a power changes them).
+    static KEYS: RefCell<HashMap<(Expr, bool), SortKey>> = RefCell::default();
+}
+
+/// Forgets the keys of [`sort_key`].
+pub(crate) fn clear_sort_keys() {
+    KEYS.with(|k| k.borrow_mut().clear());
+}
+
+/// `expr.sort_key(order)`. SymPy's has `@cacheit`, and that is more than a
+/// matter of taste: the key of a sum evaluates its numeric terms, whose
+/// functions sort sums again, so without it the work grows exponentially.
 pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
+    const MOST: usize = 20_000;
+    if order.is_some() || e.args().is_empty() || !crate::ctx::evaluate() {
+        return new_sort_key(e, order);
+    }
+    let of = (e.clone(), crate::ctx::exp_is_pow());
+    if let Some(key) = KEYS.with(|k| k.borrow().get(&of).cloned()) {
+        return key;
+    }
+    let key = new_sort_key(e, order);
+    KEYS.with(|k| {
+        let mut k = k.borrow_mut();
+        if k.len() >= MOST {
+            k.clear();
+        }
+        k.insert(of, key.clone());
+    });
+    key
+}
+
+fn new_sort_key(e: &Expr, order: Option<&str>) -> SortKey {
     match info(e).sort_key {
         // Number.sort_key: self.class_key(), (0, ()), (), self
         "Number.sort_key" => tup(vec![
@@ -1225,42 +1274,10 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
             ])
         }
         "TypeCast.sort_key" => sort_key(e.arg(0), order),
-        "Expr.sort_key" if order.is_none() && !e.is_Atom() => cached_sort_key(e),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),
     }
-}
-
-thread_local! {
-    static SORT_KEYS: RefCell<HashMap<(Expr, bool), SortKey>> = RefCell::new(HashMap::new());
-}
-
-/// How many keys the cache holds before it starts anew.
-const SORT_KEYS_MAX: usize = 2000;
-
-/// `Expr.sort_key()` under `@cacheit`. It is more than a matter of taste:
-/// the key of a sum evaluates its numeric terms, whose functions sort sums
-/// again, so without the cache the work grows exponentially.
-fn cached_sort_key(e: &Expr) -> SortKey {
-    let key = (e.clone(), crate::ctx::exp_is_pow());
-    if let Some(k) = SORT_KEYS.with(|c| c.borrow().get(&key).cloned()) {
-        return k;
-    }
-    let k = expr_sort_key(e, None);
-    SORT_KEYS.with(|c| {
-        let mut c = c.borrow_mut();
-        if c.len() >= SORT_KEYS_MAX {
-            c.clear();
-        }
-        c.insert(key, k.clone());
-    });
-    k
-}
-
-/// `clear_cache()`, for the keys of [`sort_key`].
-pub(crate) fn clear_sort_keys() {
-    SORT_KEYS.with(|c| c.borrow_mut().clear());
 }
 
 /// `Expr.sort_key(order)`.
@@ -1390,7 +1407,8 @@ pub fn key_eq(a: &SortKey, b: &SortKey) -> bool {
         // tuple_richcompare: different lengths are unequal at once, then
         // items are compared with == until one differs.
         (K::Tuple(x), K::Tuple(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| key_eq(p, q))
+            Rc::ptr_eq(x, y)
+                || x.len() == y.len() && x.iter().zip(y.iter()).all(|(p, q)| key_eq(p, q))
         }
         (K::Str(x), K::Str(y)) => x == y,
         (K::Num(x), K::Num(y)) => x.ptr_eq(y) || numbers::number_eq(x, y),
@@ -1412,7 +1430,7 @@ pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
         (K::Tuple(x), K::Tuple(y)) => {
             // The first index where the items differ decides; if there is
             // none, the shorter tuple is smaller.
-            for (p, q) in x.iter().zip(y) {
+            for (p, q) in x.iter().zip(y.iter()) {
                 if !key_eq(p, q) {
                     return key_lt(p, q);
                 }
@@ -1759,6 +1777,49 @@ fn group_and_sort<T, K>(
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
+/// [`group_and_sort`] by sort keys, which finds the group of an item by a
+/// hash of its key, like the dict.
+fn group_by_sort_key<T>(seq: Vec<T>, f: impl Fn(&T) -> SortKey) -> Vec<Vec<T>> {
+    let mut groups: Vec<(SortKey, Vec<T>)> = Vec::new();
+    let mut places: HashMap<u64, Vec<usize>> = HashMap::new();
+    for a in seq {
+        let k = f(&a);
+        let mut h = DefaultHasher::new();
+        hash_key(&k, &mut h);
+        let places = places.entry(h.finish()).or_default();
+        match places.iter().find(|&&i| key_eq(&groups[i].0, &k)) {
+            Some(&i) => groups[i].1.push(a),
+            None => {
+                places.push(groups.len());
+                groups.push((k, vec![a]));
+            }
+        }
+    }
+    py_sort_by(&mut groups, |a, b| key_lt(&a.0, &b.0));
+    groups.into_iter().map(|(_, v)| v).collect()
+}
+
+/// A hash that is the same for keys that are [`key_eq`].
+fn hash_key(k: &SortKey, h: &mut DefaultHasher) {
+    // (0.0 and -0.0 are equal)
+    let float = |x: f64| (x + 0.0).to_bits();
+    match k {
+        SortKey::Tuple(v) => {
+            v.len().hash(h);
+            v.iter().for_each(|k| hash_key(k, h));
+        }
+        SortKey::Str(t) => t.hash(h),
+        SortKey::Num(e) if e.is_Rational() || e.is_Float() => {
+            float(numbers::number_float(e)).hash(h);
+        }
+        // (oo, nan, ...)
+        SortKey::Num(_) => 0.hash(h),
+        SortKey::Int(i) => float(*i as f64).hash(h),
+        SortKey::Bool(b) => float(f64::from(u8::from(*b))).hash(h),
+        SortKey::Float(x) => float(*x).hash(h),
+    }
+}
+
 /// `list(ordered(seq, keys, default=default))` for a list of key
 /// functions: group by the first key, sort the groups, and break ties in
 /// a group with the remaining keys (then, if `default`, with the default
@@ -1778,7 +1839,7 @@ pub fn ordered_with(
         return ordered(seq);
     };
     let mut out = Vec::new();
-    for value in group_and_sort(seq, |a| f(a), key_eq, key_lt) {
+    for value in group_by_sort_key(seq, |a| f(a)) {
         if value.len() > 1 {
             if !rest.is_empty() {
                 out.extend(ordered_with(value, rest, default));
@@ -1821,7 +1882,7 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
         if group.len() > 1 {
             // ordered(value, [default_sort_key], default=False): ties keep
             // their order.
-            let groups = group_and_sort(group, |e| default_sort_key(e, None), key_eq, key_lt);
+            let groups = group_by_sort_key(group, |e| default_sort_key(e, None));
             out.extend(groups.into_iter().flatten());
         } else {
             out.extend(group);
@@ -1863,7 +1924,7 @@ pub(crate) fn ordered_pairs(seq: Vec<(Vec<Expr>, Vec<Expr>)>) -> Vec<(Vec<Expr>,
         |a, b| a < b,
     )
     .into_iter()
-    .flat_map(|g| group_and_sort(g, key, key_eq, key_lt))
+    .flat_map(|g| group_by_sort_key(g, key))
     .flatten()
     .collect()
 }

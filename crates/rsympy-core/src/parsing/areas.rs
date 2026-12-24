@@ -16,8 +16,10 @@ use crate::expr::Expr;
 use crate::functions::{Head, Hints};
 use crate::generated::ClassId;
 use crate::printing::latex::LatexPrinter;
+use crate::printing::pretty::PrettyPrinter;
 use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
+use crate::printing::stringpict::Pict;
 
 /// The hooks of one package. The defaults ([`Area::NONE`]) know nothing.
 pub(crate) struct Area {
@@ -55,6 +57,8 @@ pub(crate) struct Area {
     pub sympyrepr: fn(&ReprPrinter, &Expr) -> Option<String>,
     /// `obj._latex(printer, exp=exp)`, or `printer._print_<Class>(obj)`.
     pub latex: fn(&LatexPrinter, &Expr, Option<&str>) -> Option<String>,
+    /// `obj._pretty(printer)`, or `printer._print_<Class>(obj)`.
+    pub pretty: fn(&PrettyPrinter, &Expr) -> Option<Pict>,
 }
 
 impl Area {
@@ -75,6 +79,7 @@ impl Area {
         sympystr: |_, _| None,
         sympyrepr: |_, _| None,
         latex: |_, _, _| None,
+        pretty: |_, _| None,
     };
 }
 
@@ -408,4 +413,10 @@ pub(crate) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
         check_expr(e, "_latex");
     }
     v
+}
+
+/// (What no area prints is `NotPortedYet` in the printer: the class's
+/// method is not in its table.)
+pub(crate) fn pretty(p: &PrettyPrinter, e: &Expr) -> Option<Pict> {
+    AREAS.iter().find_map(|r| (r.pretty)(p, e))
 }
