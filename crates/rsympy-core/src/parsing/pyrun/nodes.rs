@@ -473,11 +473,8 @@ pub(super) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<Str
         not_ported("_latex with an exponent");
     }
     LATEX.with(|t| t.borrow_mut().push(p.clone()));
-    let printer = Obj::Printer(Rc::new(PrinterObj {
-        class: LATEX_PRINTER,
-        settings: vec![],
-        mangled: RefCell::default(),
-    }));
+    // (without settings: `latex_printed` answers for it)
+    let printer = Obj::Printer(PrinterObj::new(LATEX_PRINTER, None));
     let v = crate::error::catch(|| own_call(e, "_latex", vec![printer]));
     LATEX.with(|t| t.borrow_mut().pop());
     match v {

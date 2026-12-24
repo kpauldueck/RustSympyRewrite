@@ -315,14 +315,42 @@ fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     Some(&text[start..end])
 }
 
+/// The text of the class in that of an object of a class derived in Python:
+/// `New_(1, PyClass_(...), ...)`.
+fn python_class(text: &str) -> Option<&str> {
+    let start = text.find("PyClass_(")?;
+    let (mut depth, mut quote, mut escaped) = (0, None, false);
+    let end = text[start..].char_indices().find_map(|(i, c)| {
+        match (quote, c) {
+            (Some(_), _) if escaped => escaped = false,
+            (Some(_), '\\') => escaped = true,
+            (Some(q), c) if q == c => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '(') => depth += 1,
+            (None, ')') => {
+                depth -= 1;
+                return (depth == 0).then_some(start + i + 1);
+            }
+            _ => {}
+        }
+        None
+    })?;
+    Some(&text[start..end])
+}
+
 /// A recorded code printer, by its settings: what else it holds follows from
 /// them, or (`module_imports`) does not change what it prints.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
-    if !target.starts_with("sympy.printing.") || target.ends_with(".LatexPrinter") {
+    let text = v[1].as_str().expect("text");
+    // (an object of a class that the test derives)
+    let derived = target.starts_with("test.") && text.contains("'_settings': {");
+    let known = target.starts_with("sympy.printing.")
+        || target.starts_with("sympy.physics.vector.printing.") && target.ends_with("Printer");
+    if !known && !derived {
         return None;
     }
-    let text = v[1].as_str().expect("text");
     let settings = attribute(text, "_settings")?;
     if settings.contains("New_(") || settings.contains("Ref_(") {
         return None;
@@ -330,10 +358,9 @@ fn printer(v: &Json) -> Option<Obj> {
     // (the constructor takes these out of the settings)
     if let Some(aliases) = attribute(text, "type_aliases") {
         const DEFAULT: [&str; 5] = ["real", "float64", "complex", "complex128", "integer"];
-        let integer = match target {
-            "sympy.printing.fortran.FCodePrinter" => "int32",
-            _ => "intc",
-        };
+        const FORTRAN: &str = "sympy.printing.fortran.FCodePrinter";
+        let fortran = target == FORTRAN || derived && python_class(text)?.contains(FORTRAN);
+        let integer = if fortran { "int32" } else { "intc" };
         let default = |n: &str| DEFAULT.contains(&n) || n == integer;
         let mut names = aliases.split("'text': '").skip(1);
         if !names.all(|n| default(n.split('\'').next().unwrap_or_default())) {
@@ -343,8 +370,22 @@ fn printer(v: &Json) -> Option<Obj> {
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");
     let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
-    let Obj::Printer(p) = dispatch::call(&dispatch::object(target, true), vec![settings], vec![])
-    else {
+    if let Obj::Dict(d) = &settings {
+        // (what `LatexPrinter` works out from the others)
+        const MADE: [&str; 4] = [
+            "mul_symbol_latex",
+            "mul_symbol_latex_numbers",
+            "imaginary_unit_latex",
+            "diff_operator_latex",
+        ];
+        let made = |k: &Obj| matches!(k, Obj::Str(s) if MADE.contains(&&**s));
+        d.borrow_mut().retain(|(k, _)| !made(k));
+    }
+    let class = match derived {
+        true => testing::parse_object(python_class(text)?),
+        false => dispatch::object(target, true),
+    };
+    let Obj::Printer(p) = dispatch::call(&class, vec![settings], vec![]) else {
         return None;
     };
     if let Some(mangled) = attribute(text, "mangled_symbols") {
@@ -537,7 +578,7 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Printer(p) => {
             let settings: Vec<Json> = p
-                .settings
+                .settings()
                 .iter()
                 .map(|(k, v)| json!([k, encode(v)]))
                 .collect();
@@ -547,7 +588,11 @@ fn encode(o: &Obj) -> Json {
                 .iter()
                 .map(|(k, v)| json!([expr(k), expr(v)]))
                 .collect();
-            json!({"obj": [p.class, settings, mangled]})
+            let class = match &p.python {
+                Some(c) => format!("test.{}", c.name),
+                None => p.class.to_string(),
+            };
+            json!({"obj": [class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         Obj::Method(m) if matches!(&m.0, Obj::Inst(i) if i.path() == "random.Random") => {
@@ -927,8 +972,15 @@ fn configure_polys(settings: Option<&Json>) {
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
-    if ev.get("p").is_some() {
-        unported("printing to the screen");
+    if let Some(want) = ev.get("p") {
+        // what it prints on the screen
+        let mut silent = ev.clone();
+        silent.as_object_mut().expect("an event").remove("p");
+        let (answer, printed) = ctx::capture_output(|| perform(&silent, keywords));
+        return match want.as_str() == Some(&printed) {
+            true => answer,
+            false => json!({"answer": answer, "printed": printed}),
+        };
     }
     let func = ev.get("f").map(decode);
     let args: Vec<Obj> = ev["a"].as_array().expect("a").iter().map(decode).collect();

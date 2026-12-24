@@ -130,6 +130,9 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if matches!(obj, Obj::Printer(_)) {
+        return eval::call(&eval::getattr(obj, name), args, kwargs);
+    }
     let (args, kwargs) = {
         let args = eval::Args {
             name: name.to_string(),

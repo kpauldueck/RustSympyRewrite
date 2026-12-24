@@ -61,6 +61,14 @@ impl PrettyPrinter {
         };
         Some(match name {
             "_print_MatrixSymbol" => {
+                if self
+                    .custom
+                    .as_ref()
+                    .is_some_and(|c| c.defines("_print_Symbol"))
+                {
+                    // (`self._print_Symbol(e, bold)`)
+                    crate::error::not_ported("a MatrixSymbol with another _print_Symbol");
+                }
                 let bold = self.settings.mat_symbol_style == "bold";
                 Pict::from(sym.pretty_symbol(&mex::name(e), bold))
             }

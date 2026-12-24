@@ -2124,11 +2124,16 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 
 pub(super) fn py_str(i: &Rc<Instance>) -> Option<String> {
     if i.is(PARTITION) {
-        // sorted(partition), its blocks
-        let mut blocks: Vec<Expr> = i.args().iter().map(sympify_strict).collect();
-        crate::compare::sorted_default(&mut blocks);
-        let blocks: Vec<String> = blocks.iter().map(ToString::to_string).collect();
-        return Some(format!("Partition({})", blocks.join(", ")));
+        // StrPrinter._print_Partition
+        let mut sets: Vec<Expr> = (i.args().iter())
+            .map(|b| match b {
+                Obj::Expr(e) => e.clone(),
+                _ => not_ported("a Partition of this shape"),
+            })
+            .collect();
+        compare::sorted_default(&mut sets);
+        let sets: Vec<String> = sets.iter().map(crate::printing::str_of).collect();
+        return Some(format!("Partition({})", sets.join(", ")));
     }
     i.is(INTEGER_PARTITION).then(|| format!("{:?}", parts(i)))
 }

@@ -11,7 +11,9 @@ use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
+use crate::holonomic::ring::Ring;
 use crate::parsing::objects::perm::cycle_text;
+use crate::parsing::printers::{self, Custom, PrinterObj};
 use crate::polys::domains;
 use crate::py::repr_str;
 
@@ -37,6 +39,9 @@ pub struct ReprPrinter {
     pub settings: ReprSettings,
     /// The printer this is the `ReprPrinter` part of: its methods come first.
     derived: Option<Weak<dyn Derived>>,
+    /// The class that Python code derives from this one: its methods come
+    /// first.
+    pub(crate) custom: Option<Custom>,
 }
 
 #[allow(non_snake_case)]
@@ -45,6 +50,7 @@ impl ReprPrinter {
         ReprPrinter {
             settings,
             derived: None,
+            custom: None,
         }
     }
 
@@ -53,11 +59,43 @@ impl ReprPrinter {
         ReprPrinter {
             settings,
             derived: Some(derived),
+            custom: None,
         }
     }
 
     fn derived(&self) -> Option<Rc<dyn Derived>> {
         self.derived.as_ref()?.upgrade()
+    }
+
+    /// `self` as Python code gets it.
+    fn object(&self) -> Rc<PrinterObj> {
+        if let Some(c) = &self.custom {
+            return c.0.clone();
+        }
+        use crate::parsing::Obj as Py;
+        let order = self.settings.order.as_deref();
+        let settings = vec![
+            ("order".to_string(), order.map_or(Py::None, Py::str)),
+            (
+                "perm_cyclic".to_string(),
+                Py::Bool(self.settings.perm_cyclic),
+            ),
+        ];
+        PrinterObj::with_settings("sympy.printing.repr.ReprPrinter", settings)
+    }
+
+    /// What the class that Python code derives prints for `o`, if it has a
+    /// method of its own for it.
+    fn custom_text(&self, o: &Obj) -> Option<String> {
+        // (no method of this printer looks at the level)
+        let v = self.custom.as_ref()?.print(o, 1, None)?;
+        Some(printers::as_text(v))
+    }
+
+    /// `self._print_<Class>(e)`, without asking the methods of a derived
+    /// class.
+    pub(crate) fn bare(&self, e: &Expr) -> String {
+        self.method(PRINT_INFO[e.cls() as usize].repr_print, e)
     }
 
     /// `self.doprint(expr)`.
@@ -67,6 +105,9 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
+        if let Some(text) = self.custom_text(&Obj::Expr(e.clone())) {
+            return text;
+        }
         if e.has_hooks()
             && let Some(t) = crate::vector::sympyrepr(self, e)
         {
@@ -84,7 +125,7 @@ impl ReprPrinter {
     }
 
     /// `self.<method>(e)`.
-    pub(super) fn method(&self, method: &str, e: &Expr) -> String {
+    pub(crate) fn method(&self, method: &str, e: &Expr) -> String {
         match method {
             "emptyPrinter" => self.call(e.class_name(), e.args()),
             "_print_Integer" => format!("Integer({})", super::py_int_str(&e.p())),
@@ -193,6 +234,11 @@ impl ReprPrinter {
             let l: Vec<String> = v.iter().map(|x| self.print_obj(x)).collect();
             l.join(", ")
         };
+        if !matches!(o, Obj::Expr(_))
+            && let Some(text) = self.custom_text(o)
+        {
+            return text;
+        }
         match o {
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),
@@ -211,6 +257,10 @@ impl ReprPrinter {
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
             Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
             Obj::UndefFunction(u) => undefined_function(&u.name),
+            Obj::Other(x) if printers::python_class(x).is_some() => {
+                printers::text(&self.object(), x, None, &|o| self.print_obj(o))
+                    .expect("an object of Python code's class")
+            }
             Obj::Other(p) => self.print_polys(p).unwrap_or_else(|| o.py_str()),
             // _print_FunctionClass, and emptyPrinter: str(expr)
             o => o.py_str(),
@@ -255,6 +305,12 @@ impl ReprPrinter {
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            // _print_PolynomialRingBase
+            o if let Some(r) = Ring::of(o) => {
+                let gens: Vec<String> = r.gens.iter().map(|g| self.print(g)).collect();
+                let domain = self.print_domain(&r.dom);
+                format!("GlobalPolynomialRing({domain}, {})", gens.join(", "))
+            }
             _ => return None,
         })
     }
@@ -315,11 +371,32 @@ impl ReprPrinter {
         )
     }
 
+    /// A list of elements of the domain, or of such lists.
+    fn print_elements(&self, k: &Dom, v: &[El]) -> String {
+        let v = v.iter().map(|c| match c {
+            El::List(v) => self.print_elements(k, v),
+            c => self.print_element(k, c),
+        });
+        format!("[{}]", v.collect::<Vec<_>>().join(", "))
+    }
+
+    fn print_element(&self, k: &Dom, c: &El) -> String {
+        match c {
+            El::Ex(_) if k.is_exraw() => self.print(&domains::ex(c)),
+            El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
+            c => {
+                let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c.clone())));
+                self.print_obj(&Obj::Other(c))
+            }
+        }
+    }
+
     fn print_terms(&self, p: &PolyElem) -> String {
         let terms = p.terms(None).into_iter().map(|(m, c)| {
             let m: Vec<String> = m.iter().map(ToString::to_string).collect();
             let comma = if m.len() == 1 { "," } else { "" };
-            let c = self.print_coeff(&c, &p.ring.domain);
+            let k = &p.ring.domain;
+            let c = self.print_element(k, &c);
             format!("(({}{comma}), {c})", m.join(", "))
         });
         format!("[{}]", terms.collect::<Vec<_>>().join(", "))

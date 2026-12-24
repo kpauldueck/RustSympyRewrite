@@ -552,6 +552,11 @@ pub(crate) fn domain_set(d: &Expr) -> Expr {
     domain_ops(d).set(d)
 }
 
+/// `hasattr(domain, 'as_boolean')`.
+pub(crate) fn has_as_boolean(d: &Expr) -> bool {
+    !matches!(d.cls(), C::RandomDomain | C::MatrixDomain)
+}
+
 /// `domain.as_boolean()`.
 pub(crate) fn as_boolean(d: &Expr) -> Expr {
     domain_ops(d).as_boolean(d)

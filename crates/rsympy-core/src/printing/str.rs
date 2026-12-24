@@ -20,6 +20,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::generated_compare::COMPARE_INFO;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::printers::{self, Custom, PrinterObj};
 
 /// `StrPrinter`'s `full_prec` setting: `True`, `False` or `"auto"`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,6 +63,35 @@ impl Default for StrSettings {
     }
 }
 
+impl StrSettings {
+    /// The settings as a printer object has them.
+    fn pairs(&self) -> Vec<(String, crate::parsing::Obj)> {
+        use crate::parsing::Obj as Py;
+        let int = |x: Option<i64>| x.map_or(Py::None, |i| Py::Int(i.into()));
+        let all = [
+            ("order", self.order.as_deref().map_or(Py::None, Py::str)),
+            ("full_prec", self.full_prec.object()),
+            ("sympy_integers", Py::Bool(self.sympy_integers)),
+            ("abbrev", Py::Bool(self.abbrev)),
+            ("perm_cyclic", Py::Bool(self.perm_cyclic)),
+            ("min", int(self.min)),
+            ("max", int(self.max)),
+            ("dps", int(self.dps)),
+        ];
+        all.map(|(k, v)| (k.to_string(), v)).to_vec()
+    }
+}
+
+impl FullPrec {
+    /// The setting as Python has it.
+    pub(crate) fn object(self) -> crate::parsing::Obj {
+        match self {
+            FullPrec::Auto => crate::parsing::Obj::str("auto"),
+            p => crate::parsing::Obj::Bool(p == FullPrec::True),
+        }
+    }
+}
+
 /// A subclass of `StrPrinter` or `ReprPrinter`: what its `_print` does.
 pub(super) trait Derived {
     /// The method for a SymPy object.
@@ -84,6 +114,9 @@ pub struct StrPrinter {
     print_level: Cell<usize>,
     /// The printer this is the `StrPrinter` part of: its methods come first.
     derived: Option<Weak<dyn Derived>>,
+    /// The class that Python code derives from this one: its methods come
+    /// first.
+    pub(crate) custom: Option<Custom>,
 }
 
 /// `_print_Dummy` of the printer.
@@ -116,6 +149,7 @@ impl StrPrinter {
             vector: false,
             print_level: Cell::new(0),
             derived: None,
+            custom: None,
         }
     }
 
@@ -134,6 +168,41 @@ impl StrPrinter {
             repr_strings,
             ..StrPrinter::new(settings)
         }
+    }
+
+    pub(crate) fn set_vector(&mut self, vector: bool) {
+        self.vector = vector;
+    }
+
+    /// `self` as Python code gets it.
+    fn object(&self) -> Rc<PrinterObj> {
+        let p = match &self.custom {
+            Some(c) => c.0.clone(),
+            None => {
+                let class = match (self.vector, self.repr_strings) {
+                    (false, false) => "sympy.printing.str.StrPrinter",
+                    (false, true) => "sympy.printing.str.StrReprPrinter",
+                    (true, false) => "sympy.physics.vector.printing.VectorStrPrinter",
+                    (true, true) => "sympy.physics.vector.printing.VectorStrReprPrinter",
+                };
+                PrinterObj::with_settings(class, self.settings.pairs())
+            }
+        };
+        p.level.set(self.print_level());
+        p
+    }
+
+    /// What the class that Python code derives prints for `o`, if it has a
+    /// method of its own for it.
+    fn custom_text(&self, o: &Obj) -> Option<String> {
+        let v = self.custom.as_ref()?.print(o, self.print_level(), None)?;
+        Some(printers::as_text(v))
+    }
+
+    /// `self._print_<Class>(e)`: without counting a level, or asking the
+    /// methods of a derived class.
+    pub(crate) fn bare(&self, e: &Expr) -> String {
+        self.method(COMPARE_INFO[e.cls() as usize].str_print, e)
     }
 
     /// The `StrPrinter` part of `derived`.
@@ -202,6 +271,9 @@ impl StrPrinter {
 
     /// The `StrPrinter` method for a Python object.
     pub(super) fn print_builtin(&self, o: &Obj) -> String {
+        if let Some(text) = self.custom_text(o) {
+            return text;
+        }
         match o {
             Obj::Expr(_) => unreachable!("SymPy objects are dispatched by class"),
             Obj::Matrix(m) => self.print_mat(m),
@@ -224,10 +296,26 @@ impl StrPrinter {
                     .collect();
                 format!("{{{}}}", args.join(", "))
             }
+            // (`'frozenset(%s)' % self._print_set(s)`)
+            Obj::FrozenSet(v) if v.is_empty() => "frozenset()".to_string(),
+            Obj::FrozenSet(v) => {
+                let args: Vec<String> = sorted_objs(v)
+                    .into_iter()
+                    .map(|x| self.print_obj(x))
+                    .collect();
+                format!("frozenset({{{}}})", args.join(", "))
+            }
+            Obj::Other(x) if let Some(t) = self.python_text(x) => t,
             Obj::Other(o) => self.print_polys(o),
             // _print_int, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
+    }
+
+    /// The text of an object of a class that Python code defines.
+    fn python_text(&self, o: &crate::parsing::Obj) -> Option<String> {
+        printers::python_class(o)?;
+        printers::text(&self.object(), o, None, &|o| self.print_obj(o))
     }
 
     /// `self.stringify(objs, ", ")` for a list or tuple (level 0, which no
@@ -250,7 +338,7 @@ impl StrPrinter {
 
     /// `self.parenthesize(item, level, strict)` for a level between two
     /// classes'.
-    pub(super) fn parenthesize_at(&self, item: &Expr, level: f64, strict: bool) -> String {
+    pub(crate) fn parenthesize_at(&self, item: &Expr, level: f64, strict: bool) -> String {
         let p = prec(item);
         if p < level || (!strict && p <= level) {
             format!("({})", self.print(item))
@@ -270,6 +358,9 @@ impl StrPrinter {
 
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> String {
+        if let Some(text) = self.custom_text(&Obj::Expr(e.clone())) {
+            return text;
+        }
         if e.info().area
             && let Some(t) = crate::vector::sympystr(self, e)
         {
@@ -313,7 +404,11 @@ impl StrPrinter {
             "_print_GoldenRatio" => self.print_GoldenRatio(e),
             "_print_TribonacciConstant" => self.print_TribonacciConstant(e),
             "_print_Symbol" => self.print_Symbol(e),
-            "_print_RandomSymbol" => self.print(e.arg(0)),
+            "_print_RandomSymbol" => match e.arg(0).name() {
+                // `_print_Symbol` of this class, not of one derived from it
+                Some(_) if self.custom.is_some() => self.bare(e.arg(0)),
+                _ => self.print(e.arg(0)),
+            },
             "_print_RandomDomain" => match crate::stats::rv::printed_domain(e) {
                 Ok(b) => format!("Domain: {}", self.print(&b)),
                 Err([symbols, set]) => {

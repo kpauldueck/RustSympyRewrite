@@ -89,12 +89,21 @@ const AREAS: &[&ObjectArea] = &[
     &crate::plotting::textplot::OBJECTS,
     &crate::plotting::utils::OBJECTS,
     &crate::plotting::series::OBJECTS,
+    &super::objects::stringpict::OBJECTS,
+    &super::objects::tableform::OBJECTS,
+    &super::objects::printing_helpers::DOT,
+    &super::objects::printing_helpers::SYMBOLOGY,
+    &super::objects::printing_helpers::CONVENTIONS,
+    &super::objects::printing_helpers::GTK,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
-    &super::mixins::LATEX,
 ];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {
+    // ([`super::printers`] has all of these)
+    if super::printers::is_printer(path) {
+        return None;
+    }
     AREAS.iter().find(|a| path.starts_with(a.prefix)).copied()
 }
 

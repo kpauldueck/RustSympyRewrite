@@ -114,7 +114,10 @@ impl StrPrinter {
                 let slice = |x: &Expr, dim: &Expr| {
                     let v: Vec<String> = slice_parts(x, dim)
                         .iter()
-                        .map(|p| p.as_ref().map_or(String::new(), |p| self.print(p)))
+                        .map(|p| {
+                            p.as_ref()
+                                .map_or_else(|| self.print_py_str(""), |p| self.print(p))
+                        })
                         .collect();
                     v.join(":")
                 };

@@ -7,7 +7,7 @@
 //! [`CodePrinter::call`] goes to the module holding that class's methods.
 //! A `StrPrinter` is part of every code printer; it dispatches back to it.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
 use super::precedence::prec;
@@ -19,6 +19,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::{PRINT_NAMES, PRINTERS};
 use crate::numbers::s;
 use crate::parsing::Obj as Py;
+use crate::parsing::printers::{self, Custom, PrinterObj, python_class};
 
 // ===========================================================================
 // What the generated tables hold
@@ -136,7 +137,12 @@ fn checked_block(block: &[Statement]) -> Vec<Statement> {
 
 /// An instance of a subclass of `CodePrinter`.
 pub struct CodePrinter {
-    pub(super) base: StrPrinter,
+    /// Itself.
+    me: Weak<CodePrinter>,
+    /// The class that Python code derives from this one: its methods come
+    /// first.
+    custom: OnceCell<Custom>,
+    pub(crate) base: StrPrinter,
     pub(super) info: &'static PrinterInfo,
     /// `_settings`.
     settings: Vec<(String, Obj)>,
@@ -235,7 +241,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
         Obj::Int(i) => !i.is_zero(),
         Obj::Float(x) => *x != 0.0,
         Obj::Str(s) => !s.is_empty(),
-        Obj::List(v) | Obj::Tuple(v) | Obj::Set(v) => !v.is_empty(),
+        Obj::List(v) | Obj::Tuple(v) | Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
         Obj::Dict(d) => !d.is_empty(),
         Obj::Expr(e) => e.truthy(),
         Obj::UndefFunction(_) | Obj::Class(_) => true,
@@ -316,6 +322,8 @@ impl CodePrinter {
             ..StrSettings::default()
         };
         let p = Rc::new_cyclic(|me: &Weak<CodePrinter>| CodePrinter {
+            me: me.clone(),
+            custom: OnceCell::new(),
             base: StrPrinter::of_derived(st, me.clone()),
             info,
             settings,
@@ -382,7 +390,10 @@ impl CodePrinter {
     /// `self._print(e)` outside `doprint`, which makes `_not_supported` and
     /// `_number_symbols`: without them nothing can be put there.
     pub fn bare_print(&self, e: &Expr) -> String {
-        let s = self.print(e);
+        self.bare(self.print(e))
+    }
+
+    fn bare(&self, s: String) -> String {
         if !self.not_supported.borrow().is_empty() || !self.number_symbols.borrow().is_empty() {
             raise(
                 ErrorKind::AttributeError,
@@ -522,10 +533,65 @@ impl CodePrinter {
         lookup(self.info.operators, name)
     }
 
+    // ----- Python code -----
+
+    /// Makes this the printer of a class that Python code derives.
+    pub(crate) fn set_custom(&self, c: Custom) {
+        assert!(self.custom.set(c).is_ok(), "set once");
+    }
+
+    /// What the class that Python code derives prints for `o`, if it has a
+    /// method of its own for it.
+    fn custom_text(&self, o: &Obj) -> Option<String> {
+        let c = self.custom.get()?;
+        c.print(o, self.base.print_level(), self.me.upgrade())
+            .map(printers::as_text)
+    }
+
+    /// `self` as Python code gets it.
+    fn object(&self) -> Rc<PrinterObj> {
+        match self.custom.get() {
+            Some(c) => c.0.clone(),
+            None => PrinterObj::of_code(self.info.name, &self.settings),
+        }
+    }
+
+    /// `self._print(o)` inside another method.
+    pub(crate) fn print_any(&self, o: &Obj) -> String {
+        self.base.print_obj(o)
+    }
+
+    /// `self._print_<name>(e)` outside `doprint`, as [`CodePrinter::bare_print`].
+    pub(crate) fn bare_method(&self, name: &str, e: &Expr) -> String {
+        self.bare(self.method(name, e))
+    }
+
+    /// `self._print_Pow(e, rational=True)` outside `doprint`, of the Python
+    /// printers whose method takes it.
+    pub(crate) fn rational_pow(&self, e: &Expr) -> Option<String> {
+        let exp = e.arg(1);
+        let negative = exp.is_integer() == Some(true) && exp.is_negative() == Some(true);
+        let text = match self.find_method("Pow")? {
+            // Workaround for negative integer power error
+            "NumPyPrinter._print_Pow" if negative => {
+                let exp = crate::evalf::evalf(exp, 15);
+                let e = crate::power::pow_with(e.arg(0), &exp, false);
+                self.print_python_Pow(&e, true, "")
+            }
+            "PythonCodePrinter._print_Pow"
+            | "CmathPrinter._print_Pow"
+            | "MpmathPrinter._print_Pow"
+            | "SymPyPrinter._print_Pow"
+            | "NumPyPrinter._print_Pow" => self.print_python_Pow(e, true, ""),
+            _ => return None,
+        };
+        Some(self.bare(text))
+    }
+
     // ----- dispatch -----
 
     /// `getattr(self, '_print_' + name, None)`: the function it is.
-    pub(super) fn find_method(&self, name: &str) -> Option<&'static str> {
+    pub(crate) fn find_method(&self, name: &str) -> Option<&'static str> {
         let m = self.info.methods;
         m.binary_search_by(|x| x.0.cmp(name)).ok().map(|i| m[i].1)
     }
@@ -555,7 +621,7 @@ impl CodePrinter {
     }
 
     /// `self._print_<name>(e)`.
-    pub(super) fn method(&self, name: &str, e: &Expr) -> String {
+    pub(crate) fn method(&self, name: &str, e: &Expr) -> String {
         match self.find_method(name) {
             Some(f) => self.call(f, e),
             None => raise(
@@ -933,11 +999,16 @@ impl CodePrinter {
                 ErrorKind::ValueError,
                 format!(
                     "{}._print_Derivative(...) only supports functions with symbols as arguments.",
-                    self.info.name
+                    self.custom
+                        .get()
+                        .map_or(self.info.name.to_string(), |c| c.0.name())
                 ),
             );
         }
         let name = format!("Derivative_{}", obj.class_name());
+        if let Some(text) = self.custom_derivative(&name, e) {
+            return text;
+        }
         match self.find_method(&name) {
             Some("MpmathPrinter._print_Derivative_zeta") => {
                 let [arg] = obj.args() else {
@@ -964,6 +1035,28 @@ impl CodePrinter {
             Some(f) => not_ported(f),
             None => self.print_not_supported(e),
         }
+    }
+
+    /// `pmeth(obj.args, seq_orders)` for a method of the class that Python
+    /// code derives.
+    fn custom_derivative(&self, name: &str, e: &Expr) -> Option<String> {
+        let c = self.custom.get()?;
+        let method = format!("_print_{name}");
+        if !c.defines(&method) {
+            return None;
+        }
+        // orders = dict(wrt_order_pairs)
+        let pairs: Vec<_> = e.args()[1..].iter().map(|p| super::items(p, 2)).collect();
+        let order = |x: &Expr| match pairs.iter().rev().find(|p| p[0] == *x) {
+            Some(p) => Py::Expr(p[1].clone()),
+            None => raise(ErrorKind::KeyError, str_of(x)),
+        };
+        let args = e.arg(0).args();
+        let orders = args.iter().map(order).collect();
+        let args = args.iter().cloned().map(Py::Expr).collect();
+        let given = vec![Py::tuple(args), Py::list(orders)];
+        let v = c.call(&method, given, self.base.print_level(), self.me.upgrade());
+        Some(printers::as_text(v))
     }
 
     /// `CodePrinter._print_NumberSymbol`.
@@ -1186,10 +1279,17 @@ impl Derived for CodePrinter {
                 "maximum recursion depth exceeded",
             );
         }
-        if e.python().is_some()
-            && let Some(t) = crate::parsing::pyrun::nodes::code(self.info.name, &self.settings, e)
-        {
-            return t;
+        if let Some(text) = self.custom_text(&Obj::Expr(e.clone())) {
+            return text;
+        }
+        if e.python().is_some() {
+            let o = crate::parsing::pyrun::nodes::object(e).expect("it stands for one");
+            if let Some(v) = printers::own_method(&self.object(), &o, self.me.upgrade()) {
+                return printers::as_text(v);
+            }
+            if let Some(t) = crate::parsing::pyrun::nodes::code(self.info.name, &self.settings, e) {
+                return t;
+            }
         }
         let names = PRINT_NAMES[e.cls() as usize];
         if e.has_own(self.info.printmethod) {
@@ -1228,6 +1328,9 @@ impl Derived for CodePrinter {
     /// `self._print(o)` for a Python object, in the `_print` call already
     /// counted.
     fn print_py(&self, o: &Obj) -> String {
+        if let Some(text) = self.custom_text(o) {
+            return text;
+        }
         let names: &[&str] = match o {
             Obj::Expr(e) => return self.dispatch(e),
             Obj::Bool(_) => &["bool", "int"],
@@ -1238,6 +1341,12 @@ impl Derived for CodePrinter {
             Obj::Tuple(_) => &["tuple"],
             Obj::Dict(_) => &["dict"],
             Obj::Set(_) => &["set"],
+            Obj::FrozenSet(_) => &["frozenset"],
+            Obj::Other(x) if python_class(x).is_some() => {
+                let me = self.me.upgrade();
+                return printers::text(&self.object(), x, me, &|o| self.base.print_obj(o))
+                    .expect("an object of Python code's class");
+            }
             Obj::None => &["NoneType"],
             Obj::UndefFunction(_) | Obj::Class(_) => &["FunctionClass"],
             Obj::Other(_) => not_ported("code printers for sympy.polys objects"),

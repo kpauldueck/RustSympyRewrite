@@ -19,8 +19,11 @@ mod lie;
 pub(in crate::parsing) mod logic;
 mod nt;
 pub(crate) mod perm;
+pub(crate) mod printing_helpers;
 mod random;
 mod small;
+pub(crate) mod stringpict;
+pub(crate) mod tableform;
 mod unify;
 
 pub(super) use factors::divmod;
@@ -1020,7 +1023,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
         }
-        Obj::Inst(i) if small::py_str(i).is_some() && !repr => {
+        Obj::Inst(i) if small::py_str(i).is_some() && (!repr || i.is(small::PARTITION)) => {
             return small::py_str(i).unwrap_or_default();
         }
         _ => {}

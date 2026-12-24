@@ -55,6 +55,7 @@ use crate::expr::{Expr, UndefData, WildFunctionName};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s as S;
 use crate::parsing::objects::perm::cycle_text;
+use crate::parsing::printers::python_class;
 use crate::parsing::protocol::handles;
 
 /// A Python object handed to a printer: `sstr`, `srepr` and `latex` also
@@ -71,8 +72,9 @@ pub enum Obj {
     Tuple(Vec<Obj>),
     /// A `dict`'s items in insertion order.
     Dict(Vec<(Obj, Obj)>),
-    /// A `set` (or `frozenset`), without repeated items.
+    /// A `set`, without repeated items.
     Set(Vec<Obj>),
+    FrozenSet(Vec<Obj>),
     /// A mutable matrix.
     Matrix(Arc<crate::matrices::Mat>),
     /// `Function('f')` itself.
@@ -100,6 +102,7 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         Py::List(v) => Obj::List(all(&v.borrow())),
         Py::Tuple(v) => Obj::Tuple(all(v)),
         Py::Set(v) => Obj::Set(all(v)),
+        Py::FrozenSet(v) => Obj::FrozenSet(all(v)),
         Py::Dict(d) => Obj::Dict(
             d.borrow()
                 .iter()
@@ -114,7 +117,9 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         Py::Domain(_) | Py::Ring(_) | Py::Field(_) | Py::Order(_) | Py::Elem(_) | Py::Dmp(_) => {
             Obj::Other(o.clone())
         }
-        Py::Inst(_) if handles(o).is_some() => Obj::Other(o.clone()),
+        Py::Inst(_) if handles(o).is_some() || python_class(o).is_some() => Obj::Other(o.clone()),
+        Py::Inst(i) if i.is(crate::holonomic::ring::RING) => Obj::Other(o.clone()),
+        Py::Run(p) if p.class().is_some() => Obj::Other(o.clone()),
         _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
     }
@@ -188,9 +193,19 @@ impl Obj {
             Obj::Other(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {
                 str_of(&crate::polys::domains::to_sympy(&e.0, &e.1))
             }
-            Obj::Other(o) if handles(o).is_some() => crate::physics::py::str(o),
+            Obj::Other(o)
+                if handles(o).is_some()
+                    || python_class(o).is_some()
+                    || matches!(o, crate::parsing::Obj::Run(_)) =>
+            {
+                crate::physics::py::str(o)
+            }
             Obj::Other(o) => str::StrPrinter::new(str::StrSettings::default()).print_polys(o),
-            Obj::Set(_) => not_ported("str() of a set: Python's set order"),
+            Obj::Set(v) if v.is_empty() => "set()".to_string(),
+            Obj::Set(v) if v.len() == 1 => format!("{{{}}}", v[0].py_repr()),
+            Obj::FrozenSet(v) if v.is_empty() => "frozenset()".to_string(),
+            Obj::FrozenSet(v) if v.len() == 1 => format!("frozenset({{{}}})", v[0].py_repr()),
+            Obj::Set(_) | Obj::FrozenSet(_) => not_ported("str() of a set: Python's set order"),
         }
     }
 
@@ -198,7 +213,9 @@ impl Obj {
     pub(crate) fn py_repr(&self) -> String {
         match self {
             Obj::Str(s) => crate::py::repr_str(s),
-            Obj::Other(o) if handles(o).is_some() => crate::physics::py::repr(o),
+            Obj::Other(o) if handles(o).is_some() || python_class(o).is_some() => {
+                crate::physics::py::repr(o)
+            }
             Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             o => o.py_str(),
         }
@@ -259,6 +276,7 @@ fn obj_sort_key(o: &Obj) -> SortKey {
         Obj::Tuple(v) => container("tuple", v.iter().map(obj_sort_key).collect()),
         // the items' keys, sorted
         Obj::Set(v) => container("set", sorted(v.iter().map(obj_sort_key).collect())),
+        Obj::FrozenSet(v) => container("frozenset", sorted(v.iter().map(obj_sort_key).collect())),
         Obj::Dict(d) => {
             let item =
                 |(k, v): &(Obj, Obj)| container("tuple", vec![obj_sort_key(k), obj_sort_key(v)]);
@@ -274,7 +292,7 @@ fn sort_by_key<T>(v: &[T], key: impl Fn(&T) -> SortKey) -> Vec<&T> {
 }
 
 /// `sorted(objs, key=default_sort_key)`.
-fn sorted_objs(v: &[Obj]) -> Vec<&Obj> {
+pub(crate) fn sorted_objs(v: &[Obj]) -> Vec<&Obj> {
     sort_by_key(v, obj_sort_key)
 }
 
@@ -412,6 +430,23 @@ pub(crate) fn py_int_str(i: &Int) -> String {
         );
     }
     s
+}
+
+/// `s.a0` of a FourierSeries with nothing else in it, which the printers
+/// print alone.
+fn fourier_constant(e: &Expr) -> Option<Expr> {
+    use crate::series::{fourier, sequences};
+    let (a0, an, bn) = fourier::coefficients(e);
+    let is_zero = |q: &Expr| {
+        if !q.is_cls(C::SeqFormula) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'formula'", q.class_name()),
+            );
+        }
+        sequences::generator(q).is_cls(C::Zero)
+    };
+    (is_zero(an) && is_zero(bn)).then(|| a0.clone())
 }
 
 #[cfg(test)]

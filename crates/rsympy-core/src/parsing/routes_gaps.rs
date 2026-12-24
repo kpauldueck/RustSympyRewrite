@@ -150,6 +150,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "tuple_count" | "index" if e.is_cls(C::Tuple) => true,
         "get" | "keys" | "values" | "items" => e.is_cls(C::Dict),
         "rcall" => true,
+        "_eval_is_commutative" => matches!(e.cls(), C::Add | C::Mul | C::MatMul),
         "_new_rawargs" => matches!(e.cls(), C::Add | C::Mul),
         "removeO" | "getO" => e.is_a(Tag::Expr),
         "as_expr" => e.is_a(Tag::Expr),
@@ -190,6 +191,15 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "doit_numerically" if e.is_Derivative() => {
             let z0 = one(&mut args, "z0");
             expr(crate::random::doit_numerically(e, &z0))
+        }
+        "_eval_is_commutative" => {
+            none(&mut args);
+            // _fuzzy_group(a.is_commutative for a in self.args)
+            let all: Vec<_> = e.args().iter().map(Expr::is_commutative).collect();
+            match all.contains(&None) {
+                true => Obj::None,
+                false => Obj::Bool(!all.contains(&Some(false))),
+            }
         }
         "doit" => {
             if !args.pos.is_empty() {

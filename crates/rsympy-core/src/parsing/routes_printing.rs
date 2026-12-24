@@ -1,15 +1,12 @@
 //! Routes to `sympy.printing`: the pretty printer and the code printers
 //! (see [`super::routes`]).
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
 use crate::printing::codeprinter::{CodePrinter, Statement};
-use crate::printing::dot::{self, LabelFunc};
+use crate::printing::dot;
 use crate::printing::mathml::mathml;
 use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::python_printer::python;
@@ -18,8 +15,9 @@ use crate::printing::str::FullPrec;
 use crate::printing::{obj_from_py, setting_from_py};
 
 use super::eval::{Args, index, sympify, sympify_expr};
-use super::pyobj::{Obj, PrinterObj};
+use super::pyobj::Obj;
 use super::routes::printed;
+use super::{dispatch, printers};
 
 /// `Printer.__init__`'s check of its settings.
 fn unknown_setting(k: &str) -> ! {
@@ -42,7 +40,7 @@ pub(crate) fn pretty_settings(args: &mut Args) -> PrettySettings {
                     _ => FullPrec::False,
                 }
             }
-            "use_unicode" => st.use_unicode = Some(v.truthy()),
+            "use_unicode" => st.use_unicode = (!matches!(v, Obj::None)).then(|| v.truthy()),
             "wrap_line" => {
                 // `is False`
                 st.wrap_line = !matches!(v, Obj::Bool(false));
@@ -122,84 +120,11 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
     doprint_with(&CodePrinter::new(class, settings), expr, assign_to)
 }
 
-fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
+pub(super) fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
         Obj::List(_) | Obj::Tuple(_) => p.doprint_block(&code_block(expr, assign_to)),
         to => p.doprint_assign(&sympify_expr(expr), &target(expr, to)),
-    })
-}
-
-/// `target(settings)` for the class of a code printer.
-fn new_printer(target: &str, mut args: Args) -> Obj {
-    let [settings] = args.bind(["settings"], 0);
-    let class = target.rsplit('.').next().expect("a name");
-    let settings: Vec<(String, Obj)> = match settings {
-        Some(Obj::None) if !CodePrinter::takes_none(class) => raise(
-            ErrorKind::AttributeError,
-            "'NoneType' object has no attribute 'get'",
-        ),
-        None | Some(Obj::None) => vec![],
-        Some(Obj::Dict(d)) => {
-            let pair = |(k, v): &(Obj, Obj)| match k {
-                Obj::Str(k) => (k.to_string(), v.clone()),
-                k => not_ported(format!("the setting {k:?}")),
-            };
-            d.borrow().iter().map(pair).collect()
-        }
-        Some(o) => not_ported(format!("the settings {o:?}")),
-    };
-    let Obj::Entry(entry) = super::dispatch::object(target, true) else {
-        unreachable!("a class outside the namespace")
-    };
-    let object = |settings| {
-        Obj::Printer(Rc::new(PrinterObj {
-            class: entry.target,
-            settings,
-            mangled: RefCell::default(),
-        }))
-    };
-    let given = settings
-        .iter()
-        .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
-    let p = CodePrinter::new(class, given.collect());
-    let all = p.settings().iter().map(|(k, v)| {
-        let as_given = settings.iter().find(|(name, _)| name == k);
-        // (`strict` is the only one that the constructor changes)
-        let v = match as_given {
-            Some((_, v)) if k != "strict" => v.clone(),
-            _ => py_from_obj(v),
-        };
-        (k.clone(), v)
-    });
-    object(all.collect())
-}
-
-/// `printer.doprint(expr, assign_to=None)` and `printer._print(expr)`.
-pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
-    let Obj::Printer(p) = printer else {
-        unreachable!("a method of a printer")
-    };
-    if p.class == super::pyrun::nodes::LATEX_PRINTER {
-        return super::pyrun::nodes::latex_printed(name, &args);
-    }
-    let class = p.class.rsplit('.').next().expect("a name");
-    let settings = p
-        .settings
-        .iter()
-        .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
-    let printer = CodePrinter::new(class, settings.collect());
-    printer.with_mangled(&p.mangled, || {
-        if name == "doprint" {
-            let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);
-            let assign_to = assign_to.unwrap_or(Obj::None);
-            return doprint_with(&printer, &expr.expect("required"), &assign_to);
-        }
-        let [expr] = args.bind(["expr"], 1);
-        match expr.expect("required") {
-            Obj::Expr(e) => Obj::str(&printer.bare_print(&e)),
-            o => not_ported(format!("_print of {o:?}")),
-        }
     })
 }
 
@@ -296,7 +221,14 @@ pub(in crate::parsing) fn py_from_obj(o: &crate::printing::Obj) -> Obj {
                 .collect(),
         ))),
         P::Set(v) => Obj::Set(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
-        o => unreachable!("{o:?} is not printed"),
+        P::FrozenSet(v) => Obj::FrozenSet(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
+        P::Matrix(m) => super::matobj::wrap((**m).clone()),
+        P::UndefFunction(u) => Obj::UndefFunction(u.clone()),
+        P::Other(o) => o.clone(),
+        P::Class(c) => {
+            let path = crate::generated::CLASSES[*c as usize].mro[0];
+            super::dispatch::object(path, true)
+        }
     }
 }
 
@@ -354,40 +286,6 @@ fn call_code_function(target: &str, args: Args) -> Result<Obj, Args> {
         expr => expr,
     };
     Ok(doprint(class, &expr, &assign_to, settings))
-}
-
-/// The expression of a function of `sympy.printing.dot`.
-fn dot_expr(o: Option<&Obj>) -> Expr {
-    match o {
-        Some(Obj::Expr(e)) => e.clone(),
-        Some(o) => not_ported(format!("a graph of {o:?}")),
-        None => raise(ErrorKind::TypeError, "missing the argument 'expr'"),
-    }
-}
-
-/// `labelfunc`: `str` or `srepr`.
-fn label_function(f: Option<Obj>) -> LabelFunc {
-    match f {
-        None => LabelFunc::Str,
-        Some(Obj::Entry(e)) if e.target == "builtins.str" => LabelFunc::Str,
-        Some(Obj::Entry(e)) if matches!(e.target, "sympy.srepr" | "sympy.printing.repr.srepr") => {
-            LabelFunc::Srepr
-        }
-        Some(f) => not_ported(format!("labelfunc={f:?}")),
-    }
-}
-
-/// A `pos` of `sympy.printing.dot`: a tuple of ints.
-fn position(pos: Option<Obj>) -> Vec<i64> {
-    let get = |o: &Obj| match o {
-        Obj::Int(i) => i.as_i64().expect("a position"),
-        o => not_ported(format!("{o:?} in a position")),
-    };
-    match pos {
-        None => vec![],
-        Some(Obj::Tuple(v)) => v.iter().map(get).collect(),
-        Some(o) => not_ported(format!("the position {o:?}")),
-    }
 }
 
 /// `smtlib_code(...)`.
@@ -454,9 +352,41 @@ fn smtlib(mut args: Args) -> Obj {
     ))
 }
 
+/// The function whose answer `target` prints, for `pprint` and its like.
+fn printed_by(target: &str) -> Option<&'static str> {
+    if !target.starts_with("sympy.printing.") && target.matches('.').count() != 1 {
+        return None;
+    }
+    Some(match target.rsplit('.').next()? {
+        "pretty_print" | "pprint" => "sympy.pretty",
+        "print_latex" => "sympy.latex",
+        "print_ccode" => "sympy.ccode",
+        "print_fcode" => "sympy.fcode",
+        "print_glsl" => "sympy.glsl_code",
+        "print_jscode" => "sympy.jscode",
+        "print_julia_code" => "sympy.julia_code",
+        "print_maple_code" => "sympy.maple_code",
+        "print_octave_code" => "sympy.octave_code",
+        "print_python" => "sympy.python",
+        "print_rcode" => "sympy.rcode",
+        "print_rust_code" => "sympy.rust_code",
+        "print_tree" => "sympy.printing.tree.tree",
+        _ => return None,
+    })
+}
+
 /// Calls the printing function called `target`; gives the arguments back if
 /// there is no route for it.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(name) = printed_by(target) {
+        // print(name(expr, **settings))
+        let text = dispatch::call(&dispatch::object(name, false), args.pos, args.kw);
+        let Obj::Str(text) = text else {
+            unreachable!("a printing function gives a string")
+        };
+        crate::ctx::print_out(&text);
+        return Ok(Obj::None);
+    }
     Ok(match target {
         "sympy.pretty" | "sympy.printing.pretty.pretty.pretty" => {
             let st = pretty_settings(&mut args);
@@ -502,81 +432,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let to = to.unwrap_or(Obj::None);
             doprint("TorchPrinter", &e.expect("required"), &to, settings)
         }
-        "sympy.dotprint" | "sympy.printing.dot.dotprint" => {
-            let mut take = |name: &str| {
-                let i = args.kw.iter().position(|(k, _)| k == name)?;
-                Some(args.kw.remove(i).1)
-            };
-            let given = ["styles", "atom", "maxdepth", "repeat", "labelfunc"].map(&mut take);
-            let kwargs = std::mem::take(&mut args.kw);
-            let mut kwargs: Vec<_> = kwargs
-                .iter()
-                .map(|(k, v)| (k.clone(), setting_from_py(k, v)))
-                .collect();
-            if args.pos.len() > 1 {
-                not_ported("dotprint with positional options");
-            }
-            let [styles, atom, maxdepth, repeat, labelfunc] = given;
-            if styles.is_some() || atom.is_some() {
-                not_ported("dotprint with styles or atom");
-            }
-            let maxdepth = maxdepth.filter(|d| !matches!(d, Obj::None)).map(|d| {
-                let d = index(&d).and_then(|i| i.as_i64());
-                d.unwrap_or_else(|| not_ported("this maxdepth"))
-            });
-            Obj::str(&dot::dotprint(
-                &dot_expr(args.pos.first()),
-                maxdepth,
-                repeat.is_none_or(|r| r.truthy()),
-                label_function(labelfunc),
-                std::mem::take(&mut kwargs),
-            ))
-        }
-        "sympy.printing.dot.dotnode" => {
-            let [e, styles, labelfunc, pos, repeat] =
-                args.bind(["expr", "styles", "labelfunc", "pos", "repeat"], 1);
-            if styles.is_some() {
-                not_ported("dotnode with styles");
-            }
-            let repeat = repeat.is_none_or(|r| r.truthy());
-            let e = dot_expr(e.as_ref());
-            Obj::str(&dot::dotnode(
-                &e,
-                label_function(labelfunc),
-                &position(pos),
-                repeat,
-            ))
-        }
-        "sympy.printing.dot.dotedges" => {
-            let [e, atom, pos, repeat] = args.bind(["expr", "atom", "pos", "repeat"], 1);
-            if atom.is_some() {
-                not_ported("dotedges with atom");
-            }
-            let repeat = repeat.is_none_or(|r| r.truthy());
-            let edges = dot::dotedges(&dot_expr(e.as_ref()), &position(pos), repeat);
-            Obj::list(edges.iter().map(|s| Obj::str(s)).collect())
-        }
-        "sympy.printing.dot.purestr" => {
-            let [e, with_args] = args.bind(["x", "with_args"], 1);
-            let (s, v) = dot::purestr(&dot_expr(e.as_ref()));
-            match with_args.is_some_and(|w| w.truthy()) {
-                true => Obj::tuple(vec![
-                    Obj::str(&s),
-                    Obj::tuple(v.iter().map(|s| Obj::str(s)).collect()),
-                ]),
-                false => Obj::str(&s),
-            }
-        }
         "sympy.printing.tree.tree" => {
             let [e, assumptions] = args.bind(["node", "assumptions"], 1);
             let e = obj_from_py(&e.expect("required"));
             Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
         }
-        _ if target.starts_with("sympy.printing.")
-            && target.rsplit('.').next().is_some_and(CodePrinter::exists) =>
-        {
-            new_printer(target, args)
-        }
+        _ if printers::is_printer(target) => printers::new(target, args),
         "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => smtlib(args),
         _ => return call_code_function(target, args),
     })

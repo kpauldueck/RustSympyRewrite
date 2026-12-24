@@ -454,7 +454,7 @@ pub fn type_name(o: &Obj) -> String {
         Obj::SubsSet(_) => "SubsSet".into(),
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
-        Obj::Printer(p) => p.class.rsplit('.').next().expect("a name").into(),
+        Obj::Printer(p) => p.name(),
         o => super::polyobj::type_name(o).into(),
     }
 }
@@ -1847,9 +1847,11 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             ErrorKind::AttributeError,
             format!("'NoneType' object has no attribute '{name}'"),
         ),
-        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
-            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        Obj::Entry(e) if super::printers::class_attribute(e.target, name).is_some() => {
+            super::printers::class_attribute(e.target, name).expect("just found")
         }
+        Obj::Printer(p) => super::printers::instance_attribute(p, name)
+            .unwrap_or_else(|| super::printers::base_attribute(p, name)),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         // (what is no method is not called either: the call says so)
@@ -2041,6 +2043,9 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         }
         Obj::Bytes(_) | Obj::PyRange(..) => not_ported(format!("indexing a {}", type_name(obj))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
+        Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
+            subscript(&super::printers::precedence_table(), idx)
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
         }
@@ -2213,9 +2218,7 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
             objects::call_method(&m.0, &m.1, args)
         }
-        Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
-            super::routes_printing::printer_method(&m.0, &m.1, args)
-        }
+        Obj::Method(m) if let Obj::Printer(p) = &m.0 => super::printers::method(p, &m.1, args),
         Obj::Method(m) if m.0.as_expr().is_none() && calls::interval_method(&m.1).is_some() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;

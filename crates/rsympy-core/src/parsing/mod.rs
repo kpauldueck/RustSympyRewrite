@@ -31,6 +31,7 @@ mod members;
 pub(crate) mod numberfields;
 mod poly_dense;
 pub(crate) mod polyobj;
+pub(crate) mod printers;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
 pub(crate) mod routes_algebraic;
