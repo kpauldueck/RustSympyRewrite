@@ -37,7 +37,12 @@ fn text(v: &Value) -> &str {
 struct Case {
     diagram: Expr,
     by_name: Vec<(String, Expr)>,
-    grid: DiagramGrid,
+    /// Not laid out to print the diagram: that can be an error.
+    grid: Option<DiagramGrid>,
+}
+
+fn laid_out(c: &Case) -> &DiagramGrid {
+    c.grid.as_ref().expect("a grid")
 }
 
 fn hints(v: &Value) -> Hints {
@@ -102,7 +107,8 @@ fn case(v: &Vector) -> Case {
         };
         groups.map(group).collect()
     });
-    let grid = DiagramGrid::new(&diagram, groups.as_deref(), hints(&v.args[3]));
+    let grid =
+        (v.op != "print").then(|| DiagramGrid::new(&diagram, groups.as_deref(), hints(&v.args[3])));
     Case {
         diagram,
         by_name,
@@ -141,7 +147,7 @@ fn grid(c: &Case) -> Value {
         None => Value::None,
     };
     let row = |r: &Vec<Option<Expr>>| Value::List(r.iter().map(name).collect());
-    Value::List(c.grid.grid.array.iter().map(row).collect())
+    Value::List(laid_out(c).grid.array.iter().map(row).collect())
 }
 
 fn draw(v: &Vector) -> Value {
@@ -158,7 +164,7 @@ fn draw(v: &Vector) -> Value {
             found.expect("a morphism").1.clone()
         })
         .collect();
-    Value::Str(drawer.draw(&c.diagram, &c.grid, &masked, v.str(6)))
+    Value::Str(drawer.draw(&c.diagram, laid_out(&c), &masked, v.str(6)))
 }
 
 fn arrow(v: &Vector) -> Value {
