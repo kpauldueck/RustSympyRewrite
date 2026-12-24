@@ -15,7 +15,9 @@ mod transformer;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::parsing::eval::Args;
+use crate::parsing::dispatch;
+use crate::parsing::eval::{self, Args};
+use crate::parsing::ext::PyObject;
 use crate::parsing::pyobj::Obj;
 pub use forest::{Node, Tree};
 use generated_lark::{MATRIX_DELIMS, TERMINALS};
@@ -97,15 +99,81 @@ pub fn parse_latex_lark(s: &str) -> Value {
     transformer::transform(&parse_tree(s))
 }
 
-/// `parse_latex_lark(s)` as an object of the evaluator, which has no
-/// `lark.Tree`.
+/// `parse_latex_lark(s)` as an object of the evaluator.
 pub(crate) fn parse_object(s: &str) -> Obj {
-    match parse_latex_lark(s) {
-        Value::Obj(o) => o,
-        Value::Tuple(items) if !items.iter().any(|i| matches!(i, Value::Tree(..))) => {
-            Obj::tuple(items.iter().map(Value::operand).collect())
+    object(&parse_latex_lark(s))
+}
+
+fn object(v: &Value) -> Obj {
+    match v {
+        Value::Obj(o) => o.clone(),
+        Value::Tuple(items) => Obj::tuple(items.iter().map(object).collect()),
+        Value::Tree(data, children) => Obj::Py(Rc::new(LarkTree {
+            data,
+            children: children.iter().map(object).collect(),
+        })),
+        Value::Token(_) => not_ported("a lark.Token as an object"),
+    }
+}
+
+/// The `lark.Tree` that `parse_latex_lark` returns for an ambiguous text: the
+/// expressions that it can mean.
+struct LarkTree {
+    data: &'static str,
+    children: Vec<Obj>,
+}
+
+impl PyObject for LarkTree {
+    fn class(&self) -> &'static str {
+        "lark.tree.Tree"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of a lark.Tree")
+    }
+
+    fn repr(&self) -> Option<String> {
+        let f = dispatch::object("builtins.repr", false);
+        let children = Obj::list(self.children.clone());
+        let children = match &self.children[..] {
+            v if v.iter().any(|c| matches!(c, Obj::Py(_))) => {
+                let text = |c: &Obj| match dispatch::call(&f, vec![c.clone()], vec![]) {
+                    Obj::Str(s) => s.to_string(),
+                    _ => unreachable!("a str"),
+                };
+                format!("[{}]", v.iter().map(text).collect::<Vec<_>>().join(", "))
+            }
+            _ => match dispatch::call(&f, vec![children], vec![]) {
+                Obj::Str(s) => s.to_string(),
+                _ => unreachable!("a str"),
+            },
+        };
+        Some(format!("Tree('{}', {children})", self.data))
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        let Obj::Py(o) = other else { return false };
+        o.as_any().downcast_ref::<LarkTree>().is_some_and(|o| {
+            o.data == self.data
+                && o.children.len() == self.children.len()
+                && (self.children.iter().zip(&o.children)).all(|(a, b)| eval::py_eq(a, b))
+        })
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn attribute(&self, name: &str) -> Option<Obj> {
+        match name {
+            "data" => Some(Obj::str(self.data)),
+            "children" => Some(Obj::list(self.children.clone())),
+            _ => None,
         }
-        _ => not_ported("the lark.Tree that parse_latex_lark returns for an ambiguous text"),
     }
 }
 

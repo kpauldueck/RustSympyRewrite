@@ -13,7 +13,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId;
 use crate::generated_codeprinters::PRINT_NAMES;
 pub(crate) use crate::parsing::pyrun::PyClass;
 use crate::parsing::pyrun::classes;
@@ -26,7 +25,7 @@ use crate::printing::{Obj as P, obj_from_py, setting_from_py};
 
 use super::code_printers;
 use super::dispatch;
-use super::eval::{Args, type_name};
+use super::eval::{Args, py_eq, type_name};
 use super::instance::{Member, ObjClass, class_row};
 use super::objects::stringpict;
 use super::pyobj::Obj;
@@ -328,6 +327,13 @@ pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
         return code_printers::attribute(p, name);
     }
     instance_attribute(p, name).unwrap_or_else(|| base_attribute(p, name))
+}
+
+/// Whether `p` is what `StrPrinter()` gives.
+pub(super) fn is_usual_str(p: &PrinterObj) -> bool {
+    p.class == STR
+        && p.python.is_none()
+        && py_eq(&p.settings.borrow(), &dict(default_settings(STR)))
 }
 
 /// `target(settings)` for the class of a printer.
@@ -766,13 +772,16 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
     };
     match (name, p.engine()) {
         ("_print_Pow", Engine::Str(e))
-            if args.pos.len() > 1 || args.kw.iter().any(|(k, _)| k == "rational") =>
+            if args.pos.len() > 1
+                || args.kw.iter().any(|(k, _)| k == "rational")
+                || matches!(args.pos.first(), Some(Obj::Expr(x)) if !x.is_Pow()) =>
         {
             let [expr, rational] = args.bind(["expr", "rational"], 1);
             match expr {
-                Some(Obj::Expr(x)) if x.is_cls(ClassId::Pow) => {
-                    Obj::str(&e.print_Pow(&x, rational.is_some_and(|r| r.truthy())))
-                }
+                Some(Obj::Expr(x)) => Obj::str(&e.print_Pow(
+                    &crate::printing::power_of(&x),
+                    rational.is_some_and(|r| r.truthy()),
+                )),
                 _ => not_ported("StrPrinter._print_Pow of no Pow"),
             }
         }
@@ -789,6 +798,7 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
             let strict = strict.is_some_and(|s| s.truthy());
             let level = match level {
                 Some(Obj::Int(n)) => n.to_f64().unwrap_or(f64::MAX),
+                Some(Obj::Expr(n)) if n.is_Integer() => n.p().to_f64().unwrap_or(f64::MAX),
                 Some(Obj::Float(x)) => x,
                 _ => not_ported("parenthesize with this level"),
             };
@@ -956,6 +966,7 @@ pub(crate) fn names_of(o: &P) -> Vec<String> {
         P::Other(o) => match python_class(o) {
             Some(c) => class_names(&c),
             None => match o {
+                Obj::Complex(..) => list(&["complex"]),
                 Obj::Inst(i) => (i.class.mro()).map(|p| short(p).to_string()).collect(),
                 o => not_ported(format!("a printer of Python code at a {}", type_name(o))),
             },

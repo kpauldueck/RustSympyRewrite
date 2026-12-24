@@ -34,7 +34,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "_eval_is_extended_negative" | "_eval_is_extended_positive" => {
             e.is_Mul() || e.is_Add() || e.is_Pow()
         }
-        "_eval_derivative" => e.is_a(Tag::Expr),
+        "_eval_derivative" | "_eval_evalf" => e.is_a(Tag::Expr),
         "intersection" | "__iter__" | "__len__" => e.is_a(Tag::Set),
         "_intervals" => e.is_cls(C::Piecewise),
         _ => false,
@@ -228,6 +228,12 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let [x] = args.bind(["s"], 1);
             let x = sympify_expr(&x.expect("required"));
             crate::derivative::eval_derivative(e, &x).map_or(Obj::None, expr)
+        }
+        "_eval_evalf" => {
+            let [prec] = args.bind(["prec"], 1);
+            let prec = index(&prec.expect("required")).and_then(|n| n.as_i64());
+            let prec = prec.unwrap_or_else(|| not_ported("this precision"));
+            functions::eval_evalf_of(e, prec).map_or(Obj::None, expr)
         }
         "intersection" => {
             let o = one(&mut args);

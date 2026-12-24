@@ -52,7 +52,12 @@ fn numerator(e: &Expr) -> Int {
 
 /// `_invert_modular(modterm, rhs, n, symbol)`.
 pub fn invert_modular(modterm: &Expr, rhs: &Expr, n: &Expr, symbol: &Expr) -> (Expr, Expr) {
-    let (a, m) = (modterm.arg(0), modterm.arg(1));
+    let [a, m] = modterm.args() else {
+        raise(
+            ErrorKind::ValueError,
+            "a modterm that evaluated is no pair to unpack",
+        );
+    };
     let unchanged = || (modterm.clone(), rhs.clone());
     let nothing = || (symbol.clone(), s::empty_set());
 

@@ -3,6 +3,9 @@
 //! Ported from `sympy/core/power.py`. The `_eval_is_*` handlers live in
 //! [`handler`] at the bottom.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -17,8 +20,42 @@ pub fn pow(b: &Expr, e: &Expr) -> Expr {
     pow_with(b, e, crate::ctx::evaluate())
 }
 
+thread_local! {
+    /// The powers of `CRootOf`s made so far (see [`pow_with`]).
+    static ROOT_POWERS: RefCell<HashMap<(Expr, Expr), Expr>> = RefCell::default();
+}
+
+/// Forgets the cached powers (`clear_cache()`).
+pub(crate) fn clear_cache() {
+    ROOT_POWERS.with_borrow_mut(HashMap::clear);
+}
+
 /// `Pow(b, e, evaluate=evaluate)`: `Pow.__new__`.
+///
+/// SymPy caches it (`@cacheit`). That shows for a root of a polynomial: roots
+/// that differ in the generator only are equal, so the power is that of the
+/// root that came first, and its sort key too.
 pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
+    /// How many results are kept (SymPy's `SYMPY_CACHE_SIZE`).
+    const SIZE: usize = 1000;
+    if !evaluate || !b.is_cls(C::ComplexRootOf) {
+        return new_pow(b, e, evaluate);
+    }
+    let key = (b.clone(), e.clone());
+    if let Some(p) = ROOT_POWERS.with_borrow(|c| c.get(&key).cloned()) {
+        return p;
+    }
+    let p = new_pow(b, e, evaluate);
+    ROOT_POWERS.with_borrow_mut(|c| {
+        if c.len() == SIZE {
+            c.clear();
+        }
+        c.insert(key, p.clone());
+    });
+    p
+}
+
+fn new_pow(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
     if b.is_a(Tag::Relational) || e.is_a(Tag::Relational) {
         raise(ErrorKind::TypeError, "Relational cannot be used in Pow");
     }

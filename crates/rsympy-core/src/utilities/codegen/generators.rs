@@ -19,8 +19,8 @@ use super::routine::{
     output_argument, result, result_variables, sort_by_name, unnamed_output, variables,
 };
 use super::{
-    HashName, class_text, formatted, given, is_a, is_matrix, items, needed, plus, printers,
-    repr_of, shape_of, string, sympified, text_of,
+    class_text, formatted, given, is_a, is_matrix, items, needed, plus, printers, repr_of,
+    shape_of, string, sympified, text_of,
 };
 
 /// The SymPy version in the headers.
@@ -323,10 +323,7 @@ pub fn routine(
 
 /// The `CodeGenArgumentListError` of these arguments.
 pub(crate) fn missing_arguments(missing: &[Rc<Inst>]) -> ! {
-    let name = |m: &Rc<Inst>| {
-        let name = m.attr("_name");
-        HashName::in_message(&name).unwrap_or_else(|| text_of(&name))
-    };
+    let name = |m: &Rc<Inst>| text_of(&m.attr("_name"));
     let names: Vec<String> = missing.iter().map(name).collect();
     raise(
         ErrorKind::CodeGenArgumentListError,
@@ -1197,10 +1194,7 @@ fn dump_code(g: &Inst, routines: &[Rc<Inst>], prefix: &Obj, layout: Layout) -> S
 fn dump_f95(g: &Inst, routines: &[Rc<Inst>], prefix: &Obj, layout: Layout) -> String {
     // check that symbols are unique with ignorecase
     for r in routines {
-        // (`result_123` is a name of its own)
-        let names = variables(r);
-        let names = names.iter().filter(|o| HashName::of(o).is_none());
-        let names: Vec<String> = names.map(text_of).collect();
+        let names: Vec<String> = variables(r).iter().map(text_of).collect();
         let distinct = |v: Vec<String>| {
             let mut v = v;
             v.sort();
@@ -1320,8 +1314,17 @@ pub fn write(g: &Inst, routines: &[Obj], prefix: &Obj, layout: Layout) -> Vec<(S
     dump_functions(g).iter().map(file).collect()
 }
 
-/// `[(filename, contents), ...]`.
-pub(super) fn file_list(files: &[(String, String)]) -> Obj {
+/// What `write` returns: `[(filename, contents), ...]`, or None if it writes
+/// the files (`to_files=True`).
+pub(super) fn output(files: &[(String, String)], to_files: bool) -> Obj {
+    if to_files {
+        for (name, text) in files {
+            if let Err(e) = std::fs::write(name, text) {
+                not_ported(format!("OSError: {name}: {e}"));
+            }
+        }
+        return Obj::None;
+    }
     let file = |(name, text): &(String, String)| Obj::tuple(vec![Obj::str(name), Obj::str(text)]);
     Obj::list(files.iter().map(file).collect())
 }
@@ -1428,15 +1431,13 @@ pub(super) fn method(owner: &str, name: &str, g: &Rc<Inst>, args: &mut Args) -> 
         "write" => {
             let names = ["routines", "prefix", "to_files", "header", "empty"];
             let [routines, prefix, to_files, header, empty] = args.bind(names, 2);
-            if flag(to_files, false) {
-                not_ported("CodeGen.write to files");
-            }
             let layout = Layout {
                 header: flag(header, true),
                 empty: flag(empty, true),
             };
             let routines = iterate(&needed(routines));
-            Some(file_list(&write(g, &routines, &needed(prefix), layout)))
+            let files = write(g, &routines, &needed(prefix), layout);
+            Some(output(&files, flag(to_files, false)))
         }
         "_indent_code" => {
             let [code] = args.bind(["codelines"], 1);

@@ -1,10 +1,8 @@
 //! `sympy.physics.vector.functions`.
 
 use std::cell::RefCell;
-use std::rc::Rc;
 
-use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::Expr;
+use crate::error::{ErrorKind, raise};
 use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, type_error};
@@ -23,40 +21,37 @@ use super::vector::{self, is_vector};
 pub(crate) const DYNAMICSYMBOLS: &str = "sympy.physics.vector.functions.dynamicsymbols";
 
 thread_local! {
-    /// `dynamicsymbols._t` and `dynamicsymbols._str`, once they were set.
-    static TIME: RefCell<Option<Expr>> = const { RefCell::new(None) };
-    static MARK: RefCell<Option<Rc<str>>> = const { RefCell::new(None) };
-}
-
-/// `dynamicsymbols._t`.
-pub(crate) fn time_symbol() -> Expr {
-    TIME.with_borrow(Clone::clone)
-        .unwrap_or_else(|| symbol("t"))
+    static PRIME: RefCell<Option<Obj>> = const { RefCell::new(None) };
+    /// `dynamicsymbols._t`, once it is set.
+    static TIME: RefCell<Option<Obj>> = const { RefCell::new(None) };
 }
 
 /// `dynamicsymbols._t`.
 pub(crate) fn time() -> Obj {
-    Obj::Expr(time_symbol())
+    let set = TIME.with_borrow(Clone::clone);
+    set.unwrap_or_else(|| Obj::Expr(symbol("t")))
 }
 
-/// `dynamicsymbols._str`: what `vprint` writes for each time derivative.
-pub(crate) fn mark() -> String {
-    MARK.with_borrow(|m| m.as_deref().unwrap_or("'").to_string())
+/// `dynamicsymbols._t = t`.
+pub(crate) fn set_time(t: Obj) {
+    TIME.set(Some(t));
 }
 
-/// `dynamicsymbols.name = v`.
-pub(crate) fn set_attribute(name: &str, v: &Obj) {
-    match (name, v) {
-        ("_t", Obj::Expr(t)) if t.is_Symbol() => TIME.set(Some(t.clone())),
-        ("_str", Obj::Str(s)) => MARK.set(Some(Rc::from(&**s))),
-        _ => not_ported(format!("setting {name} of dynamicsymbols to this")),
-    }
+/// `dynamicsymbols._str`: what stands for a derivative by time.
+pub(crate) fn prime() -> Obj {
+    PRIME
+        .with_borrow(Clone::clone)
+        .unwrap_or_else(|| Obj::str("'"))
 }
 
-/// Both as they were in the beginning.
+/// `dynamicsymbols._str = text`.
+pub(crate) fn set_prime(text: Obj) {
+    PRIME.set(Some(text));
+}
+
 pub(crate) fn reset() {
     TIME.set(None);
-    MARK.set(None);
+    PRIME.set(None);
 }
 
 /// `dynamicsymbols(names)`.

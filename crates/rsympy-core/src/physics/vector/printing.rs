@@ -21,8 +21,12 @@ use crate::printing::str::{StrPrinter, StrSettings};
 use crate::printing::stringpict::Pict;
 use crate::symbol::symbol;
 
+/// `dynamicsymbols._t`.
 fn time() -> Expr {
-    super::functions::time_symbol()
+    match super::functions::time() {
+        Obj::Expr(t) => t,
+        _ => not_ported("printing with this dynamicsymbols._t"),
+    }
 }
 
 /// `isinstance(type(e), UndefinedFunction)`.
@@ -43,16 +47,19 @@ pub(crate) fn str(p: &StrPrinter, method: &str, e: &Expr) -> Option<String> {
             let (variables, t) = (variables(e), time());
             let f = e.arg(0);
             if variables.contains(&t) && is_undefined(f) {
-                let mark = super::functions::mark();
+                let prime = match super::functions::prime() {
+                    Obj::Str(s) => s,
+                    _ => not_ported("printing with this dynamicsymbols._str"),
+                };
                 return Some(format!(
                     "{}{}",
                     f.class_name(),
-                    mark.repeat(variables.len())
+                    prime.repeat(variables.len())
                 ));
             }
             Some(plain())
         }
-        "_print_Function" if is_undefined(e) => Some(plain().replace(&format!("({})", time()), "")),
+        "_print_Function" if is_undefined(e) => Some(plain().replace("(t)", "")),
         "_print_Function" => Some(format!(
             "{}({})",
             e.class_name(),

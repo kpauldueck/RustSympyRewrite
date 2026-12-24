@@ -55,7 +55,9 @@ EVENT_LIMIT = int(os.environ.get("RSYMPY_EVENT_LIMIT", 15))  # CPU seconds for o
 # stops"): name prefixes, and the reason shown for them
 
 UNPORTABLE = [
-    ("sympy.utilities.autowrap.", "autowrap"),
+    ("sympy.utilities.autowrap.autowrap", "autowrap"),
+    ("sympy.utilities.autowrap.binary_function", "autowrap"),
+    ("sympy.utilities.autowrap.ufuncify", "autowrap"),
     ("sympy.utilities._compilation", "compiling generated code"),
     ("sympy.testing.", "SymPy's test runner"),
     ("sympy.interactive.", "the IPython integration"),

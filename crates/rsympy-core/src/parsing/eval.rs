@@ -84,6 +84,17 @@ pub(super) trait Names: Sized {
         None
     }
 
+    /// What the code sees of `v`, which the call of `f` gave.
+    fn result(_f: &Obj, v: Obj) -> Obj {
+        v
+    }
+
+    /// Gives the variable `id` another value, for a method that changes a
+    /// set; false if this can't be done here.
+    fn change(&mut self, _id: &str, _value: Obj) -> bool {
+        false
+    }
+
     /// `eval(source)`, which sees the names of the code that calls it.
     fn call_eval(&mut self, _source: &str) -> Option<Obj> {
         None
@@ -322,6 +333,28 @@ impl<T: Names> Evaluator<'_, T> {
         {
             return v;
         }
+        let mut of = of;
+        if let Some((Obj::Set(items), name)) = &mut of
+            && kwargs.is_empty()
+            && SET_CHANGES.contains(&name.as_str())
+        {
+            let place = node.child("func").borrow().child("value");
+            let place = place.borrow();
+            if place.kind == Kind::Name {
+                // (it holds the set too)
+                drop(func);
+                // the variable and `of`: nothing else sees the change
+                if std::rc::Rc::strong_count(items) != 2 {
+                    not_ported(format!("set.{name}() of a set with two names"));
+                }
+                let (left, answer) = change_set(items, name, &args);
+                let id = place.get("id").str().expect("Name.id");
+                if self.names.change(id, Obj::Set(std::rc::Rc::new(left))) {
+                    return answer;
+                }
+                not_ported(format!("set.{name}() here"));
+            }
+        }
         if let [Obj::Str(source)] = args.as_slice()
             && kwargs.is_empty()
             && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.eval")
@@ -344,7 +377,7 @@ impl<T: Names> Evaluator<'_, T> {
             }
         };
         match (func, of) {
-            (Ok(func), _) => call(&func, args, kwargs),
+            (Ok(func), _) => T::result(&func, call(&func, args, kwargs)),
             // a method that is not known as an attribute
             (Err(_), Some((obj, name))) => super::dispatch::method(&obj, &name, args, kwargs),
             (Err(e), None) => crate::error::reraise(e),
@@ -356,6 +389,10 @@ impl<T: Names> Evaluator<'_, T> {
 fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
     match o {
         Obj::Dict(d) => d.borrow().clone(),
+        Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Int(_) | Obj::Str(_) | Obj::None => {
+            type_error("argument after ** must be a mapping")
+        }
+        Obj::Expr(e) if !e.is_cls(C::Dict) => type_error("argument after ** must be a mapping"),
         o => not_ported(format!("** of a {}", type_name(o))),
     }
 }
@@ -492,6 +529,14 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         Obj::Array(a) => a.borrow().to_expr(),
         // (a converter is looked up along the class's MRO)
         Obj::Inst(i) if i.is(super::objects::DEFAULTDICT) => return convert(&i.base()),
+        // sympify_mpmath_matrix
+        Obj::Inst(i) if i.is(super::objects::MPMATRIX) => {
+            match call_global("ImmutableDenseMatrix", vec![o.clone()], vec![]) {
+                Obj::Matrix(m) => m.borrow().to_expr(),
+                Obj::Expr(e) => e,
+                _ => unreachable!("ImmutableDenseMatrix makes a matrix"),
+            }
+        }
         // lambda x: FiniteSet(*x)
         Obj::Set(v) | Obj::FrozenSet(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -1538,6 +1583,7 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
         (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
         (Obj::Float(x), Obj::Float(y)) if x != y && !x.is_nan() => false,
+        (Obj::Elem(x), Obj::Elem(y)) if x.0 != y.0 || x.1 != y.1 => false,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ if super::pyrun::same_class(a, b) => true,
@@ -1850,6 +1896,11 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e)
+            if name == "_sort_variable_count" && e.target == "sympy.core.function.Derivative" =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e)
             if name == "make_args"
                 && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
         {
@@ -1913,8 +1964,56 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
-        _ => routes_gaps::class_attribute(obj, name)
-            .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
+        _ => routes_gaps::class_attribute(obj, name).unwrap_or_else(|| {
+            if let Obj::Entry(e) = obj
+                && e.kind == NsKind::Type
+                && super::members::hasattr(obj, name) == Some(false)
+            {
+                let class = e.target.rsplit('.').next().expect("a name");
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("type object '{class}' has no attribute '{name}'"),
+                );
+            }
+            not_ported(format!("the attribute {name} of a {}", type_name(obj)))
+        }),
+    }
+}
+
+/// The methods that change a set.
+const SET_CHANGES: [&str; 6] = ["add", "clear", "discard", "pop", "remove", "update"];
+
+/// The items of a set after `s.name(*args)`, and what the call gives.
+fn change_set(items: &[Obj], name: &str, args: &[Obj]) -> (Vec<Obj>, Obj) {
+    let without = |x: &Obj| -> Vec<Obj> {
+        let other = items.iter().filter(|y| !py_eq(x, y));
+        other.cloned().collect()
+    };
+    match (name, args) {
+        ("add", [x]) => {
+            let all = items.iter().chain([x]).cloned().collect();
+            (super::dispatch::iterate(&new_set(all)), Obj::None)
+        }
+        ("clear", []) => (vec![], Obj::None),
+        ("discard", [x]) => (without(x), Obj::None),
+        ("remove", [x]) => {
+            let left = without(x);
+            if left.len() == items.len() {
+                raise(ErrorKind::KeyError, format!("{x:?}"));
+            }
+            (left, Obj::None)
+        }
+        ("pop", []) => match items {
+            [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
+            [x] => (vec![], x.clone()),
+            _ => not_ported("set.pop(): Python's set order"),
+        },
+        ("update", more) => {
+            let more = more.iter().flat_map(super::dispatch::iterate);
+            let all = items.iter().cloned().chain(more).collect();
+            (super::dispatch::iterate(&new_set(all)), Obj::None)
+        }
+        _ => type_error(format!("set.{name}() with another number of arguments")),
     }
 }
 
@@ -1938,6 +2037,9 @@ pub(super) fn call_class_method(
 
 /// `S.<name>`.
 fn singleton(name: &str) -> Obj {
+    if let Some(made) = super::pyrun::singleton(name) {
+        return made;
+    }
     Obj::Expr(match name {
         "Zero" => s::zero(),
         "One" => s::one(),
@@ -2308,7 +2410,10 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             // cls(a, b, left_open, right_open)
             let mut args = args;
             let Some((left, right)) = calls::interval_method(&m.1) else {
-                return calls::call_method(&m.0, &m.1, args);
+                return match routes_gaps::class_method(&m.0, &m.1, args) {
+                    Ok(v) => v,
+                    Err(args) => calls::call_method(&m.0, &m.1, args),
+                };
             };
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
@@ -2318,8 +2423,12 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
         }
-        Obj::Expr(e) if matches!(e.cls(), C::Lambda | C::IdentityFunction) => {
+        Obj::Expr(e) if e.is_cls(C::IdentityFunction) => {
             args.no_more_keywords();
+            // (xreplace gives the very object)
+            if let [o] = args.pos.as_slice() {
+                return o.clone();
+            }
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
@@ -2912,8 +3021,10 @@ fn new_symbol(mut args: Args) -> Expr {
 pub fn assumptions(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
     let mut out = vec![];
     for (k, v) in kw {
+        // fuzzy_bool: None for what is not equal to True or False
+        let fuzzy = [true, false].iter().any(|b| py_eq(v, &Obj::Bool(*b)));
         match v {
-            Obj::None if k == "commutative" => raise(
+            _ if k == "commutative" && !fuzzy => raise(
                 ErrorKind::ValueError,
                 "commutativity must be True or False.",
             ),

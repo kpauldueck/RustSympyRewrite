@@ -82,7 +82,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             argindex(&mut args);
             match head_of(e).inverse(e, 1) {
                 FunctionClass::Defined(c) => class_object(c),
-                FunctionClass::Undefined(_) => unreachable!("a curve's inverse is a curve"),
+                _ => unreachable!("a curve's inverse is a curve"),
             }
         }
         "_eval_evalf" => {

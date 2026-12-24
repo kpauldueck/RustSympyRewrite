@@ -93,6 +93,26 @@ fn modular(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             return Ok(poly_elem(modulargcd::func_field_modgcd_m(&f, &g, &m)));
         }
+        "_LC" | "_deg" => {
+            let [f] = args.bind(["f"], 1).map(needed);
+            let f = poly_of(&f);
+            if name == "_LC" {
+                return Ok(poly_elem(modulargcd::lc_last(&f)));
+            }
+            let n = f.ring.ngens() - 1;
+            let heads = f.d.keys().map(|m| m[..n].to_vec());
+            let deg = heads.fold(vec![0; n], Ord::max);
+            return Ok(Obj::tuple(deg.into_iter().map(int).collect()));
+        }
+        "_primitive" => {
+            let [f, p] = args.bind(["f", "p"], 2).map(needed);
+            let (f, p) = (poly_of(&f), small(&p));
+            if !f.ring.domain.is_zz() || p < 2 {
+                not_ported("_primitive of these");
+            }
+            let (c, f) = modulargcd::primitive(&f, p);
+            return Ok(polys([c, f]));
+        }
         "_to_ZZ_poly" | "_to_ANP_poly" => {
             let [f, r] = args.bind(["f", "ring"], 2).map(needed);
             let Obj::Ring(r) = r else {
@@ -201,6 +221,9 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match obj {
         Obj::Ring(r) => ring_method(r, name, args),
         Obj::Elem(e) => match &e.1 {
+            El::Poly(p) if matches!(name, "imul_num" | "_iadd_monom" | "_iadd_poly_monom") => {
+                Ok(in_place(obj, p, name, args))
+            }
             El::Poly(p) => elem_method(p, name, args),
             _ => Err(args),
         },
@@ -259,6 +282,80 @@ fn ring_method(r: &Arc<PolyRing>, name: &str, mut args: Args) -> Result<Obj, Arg
     };
     let v = factortools::dmp_zz_wang_hensel_lifting(&f, &h, &lc, &a, &p, u);
     Ok(of(v))
+}
+
+/// The methods that change the element, which SymPy does unless it is a
+/// generator of its ring. The elements here do not change, so this is for one
+/// that only the evaluator holds (as the object and in the method).
+fn in_place(obj: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
+    let Obj::Elem(e) = obj else {
+        unreachable!("an element")
+    };
+    let ring = &p.ring;
+    let k = &ring.domain;
+    let is_gen = ring.gens().contains(p);
+    if !is_gen && std::rc::Rc::strong_count(e) > 2 {
+        not_ported(format!("PolyElement.{name} of an element that has a name"));
+    }
+    let coeff = |c: &Obj| match own_domain(c) {
+        Some((d, c)) if d == *k => c,
+        _ => not_ported("a coefficient of another domain"),
+    };
+    let term = |mc: &Obj| {
+        let mc = items(mc).unwrap_or_else(|| type_error("cannot unpack this object"));
+        let [m, c] = mc.as_slice() else {
+            raise(ErrorKind::ValueError, "expected two values to unpack")
+        };
+        let m: Vec<i64> = match items(m) {
+            Some(m) if m.len() == ring.ngens() => m.iter().map(small).collect(),
+            _ => not_ported("a monomial of this type"),
+        };
+        (m, coeff(c))
+    };
+    let mut p = p.clone();
+    let put = |p: &mut PolyElem, m: Vec<i64>, c: El| {
+        if c.truthy() {
+            p.d.insert(m, c);
+        } else if p.d.remove(&m).is_none() {
+            raise(ErrorKind::KeyError, "this monomial");
+        }
+    };
+    match name {
+        "_iadd_monom" => {
+            let [mc] = args.bind(["mc"], 1).map(needed);
+            let (m, c) = term(&mc);
+            match p.d.get(&m).cloned() {
+                None => _ = p.d.insert(m, c),
+                Some(old) => put(&mut p, m, k.add(&old, &c)),
+            }
+        }
+        "_iadd_poly_monom" => {
+            let [q, mc] = args.bind(["p2", "mc"], 2).map(needed);
+            let (q, (m, c)) = (poly_of(&q), term(&mc));
+            if q.ring != *ring {
+                not_ported("an element of another ring");
+            }
+            for (n, d) in q.d.iter() {
+                let n: Vec<i64> = n.iter().zip(&m).map(|(a, b)| a + b).collect();
+                let old = p.d.get(&n).cloned().unwrap_or_else(|| k.zero());
+                put(&mut p, n, k.add(&old, &k.mul(d, &c)));
+            }
+        }
+        _ => {
+            let [c] = args.bind(["c"], 1).map(needed);
+            if is_gen {
+                return super::eval::binop(super::ast::Kind::Mult, obj, &c);
+            }
+            if !c.truthy() {
+                return Obj::None;
+            }
+            let c = coeff(&c);
+            for (_, old) in p.d.iter_mut() {
+                *old = k.mul(old, &c);
+            }
+        }
+    }
+    poly_elem(p)
 }
 
 fn elem_method(p: &PolyElem, name: &str, mut args: Args) -> Result<Obj, Args> {

@@ -20,6 +20,7 @@ use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::protocol;
 use crate::parsing::pyobj::Obj;
+use crate::physics::vector::functions;
 use crate::relational::CmpOp;
 
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
@@ -36,6 +37,27 @@ pub struct PyClass {
     pub source: Option<(String, Vec<(String, Obj)>)>,
     /// The scope around the class statement.
     outer: Rc<Scope>,
+    /// Whether its metaclass is `Singleton`, itself or by inheritance.
+    singleton: bool,
+}
+
+thread_local! {
+    /// The classes that `S` got from Python code, each with its object once
+    /// it is made.
+    static SINGLETONS: RefCell<Vec<(Rc<PyClass>, Option<Obj>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Forgets the singletons of Python code.
+pub(super) fn reset() {
+    SINGLETONS.take();
+}
+
+/// `S.name` for a class of Python code.
+pub(crate) fn singleton(name: &str) -> Option<Obj> {
+    let found =
+        |s: &Vec<(Rc<PyClass>, _)>| s.iter().rfind(|c| c.0.name == name).map(|c| c.0.clone());
+    let c = SINGLETONS.with_borrow(found)?;
+    Some(new(&c, Args::new(vec![], vec![])))
 }
 
 impl PyClass {
@@ -124,8 +146,15 @@ pub fn class(source: &str, names: Vec<(String, Obj)>) -> Rc<PyClass> {
 /// Runs a `class` statement.
 pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String, Obj)>)>) -> Obj {
     let node = n.borrow();
-    if !node.get("keywords").list().is_empty() {
-        not_ported("a class with a metaclass or keywords");
+    let mut singleton = false;
+    for k in node.children("keywords") {
+        let k = k.borrow();
+        match (k.get("arg").str(), code.eval(&k.child("value"))) {
+            (Some("metaclass"), Obj::Entry(e)) if e.target == "sympy.core.singleton.Singleton" => {
+                singleton = true;
+            }
+            _ => not_ported("a class with a metaclass or keywords"),
+        }
     }
     let bases: Vec<Obj> = node
         .children("bases")
@@ -134,7 +163,9 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         .collect();
     for b in &bases {
         match b {
-            Obj::Run(p) if p.class().is_some() => {}
+            Obj::Run(p) if p.class().is_some() => {
+                singleton |= p.class().is_some_and(|c| c.singleton);
+            }
             Obj::Entry(e) if e.kind == NsKind::Type => {}
             b => not_ported(format!("a class derived from {b:?}")),
         }
@@ -150,7 +181,11 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
         attributes: RefCell::new(scope.names.borrow().clone()),
         source,
         outer: code.0.clone(),
+        singleton,
     });
+    if singleton {
+        SINGLETONS.with_borrow_mut(|s| s.push((made.clone(), None)));
+    }
     *scope.class.borrow_mut() = Some(made.clone());
     mro(&made); // (which can fail)
     Obj::Run(Rc::new(PyObj::Class(made)))
@@ -427,6 +462,9 @@ fn defines(class: &Obj, name: &str) -> bool {
     let Obj::Entry(e) = class else {
         return true;
     };
+    if e.target == "abc.ABC" {
+        return false;
+    }
     match crate::parsing::members::is_known(e.target) {
         true => {
             crate::parsing::members::owner(e.target, name).is_some_and(|c| c != "builtins.object")
@@ -612,6 +650,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 (_, Found::Outside(b)) => match name {
                     "__new__" => eval::getattr(&b, name),
                     "_default_settings" if printers::is_class(&b) => eval::getattr(&b, name),
+                    _ if let Some(v) = super::nodes::class_fact(c, name) => v,
                     _ => not_ported(format!(
                         "the attribute {name} that a class derived from {} inherits",
                         type_name_of_class(&b)
@@ -694,15 +733,10 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         Obj::Printer(p) => printers::set_attribute(p, name, v),
         Obj::Inst(i) if class_of(o).is_some() => {
             let c = class_of(o).expect("checked");
-            let plain = match find(&c, "__setattr__", None) {
-                Found::Outside(Obj::Entry(e)) if e.target == "builtins.object" || c.is_basic() => {
-                    true
-                }
-                // (every class has object's)
-                Found::Outside(b) => protocol::base_class(&b)
-                    .is_some_and(|b| b.lookup("__setattr__").is_none() && b.lookup(name).is_none()),
-                _ => false,
-            };
+            let plain = matches!(
+                find(&c, "__setattr__", None),
+                Found::Outside(e) if c.is_basic() || !defines(&e, "__setattr__")
+            );
             let property = matches!(find(&c, name, None), Found::Own(Obj::Run(p))
                 if matches!(*p, PyObj::Property(_)));
             if let Found::Outside(b) = find(&c, name, None)
@@ -732,8 +766,11 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
         }
         Obj::Lambda(f) => set_function_attribute(f, name, v),
         Obj::Inst(i) => crate::parsing::protocol::setattr(i, name, v),
-        Obj::Entry(e) if e.target == crate::physics::vector::functions::DYNAMICSYMBOLS => {
-            crate::physics::vector::functions::set_attribute(name, &v);
+        Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_t" => {
+            functions::set_time(v);
+        }
+        Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS && name == "_str" => {
+            functions::set_prime(v);
         }
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
@@ -910,6 +947,24 @@ fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
 
 /// `cls(*args)`: `__new__`, then `__init__`.
 fn new(c: &Rc<PyClass>, args: Args) -> Obj {
+    if !c.singleton {
+        return new_object(c, args);
+    }
+    let same = |s: &(Rc<PyClass>, Option<Obj>)| Rc::ptr_eq(&s.0, c);
+    let kept = SINGLETONS.with_borrow(|s| s.iter().find(|s| same(s)).and_then(|s| s.1.clone()));
+    if let Some(o) = kept {
+        return o;
+    }
+    let made = new_object(c, args);
+    SINGLETONS.with_borrow_mut(|s| {
+        if let Some(s) = s.iter_mut().find(|s| same(s)) {
+            s.1 = Some(made.clone());
+        }
+    });
+    made
+}
+
+fn new_object(c: &Rc<PyClass>, args: Args) -> Obj {
     let class = object(c);
     let init = find(c, "__init__", None);
     let of_printer = mro(c).into_iter().find_map(|b| match b {
@@ -1080,6 +1135,7 @@ fn is_subclass(c: &Rc<PyClass>, class: &Obj) -> bool {
             _ if let (Some(x), Some(_)) = (class_row(x.target), class_row(want.target)) => {
                 x.mro.contains(&want.target)
             }
+            _ if let Some(d) = crate::parsing::members::derives(x.target, want.target) => d,
             _ => not_ported(format!("whether {} derives from {}", x.name, want.name)),
         }
     })

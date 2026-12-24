@@ -150,8 +150,19 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "core.function._coeff_isneg" => Obj::Bool(simptools::coeff_isneg(&one(args))),
         "core.symbol.var" => {
-            // (it only puts the symbols where `sympify` does not look)
-            return super::routes::call_function("sympy.core.symbol.symbols", args);
+            let o = super::routes::call_function("sympy.core.symbol.symbols", args);
+            if let Ok(o) = &o {
+                super::pyrun::inject(o);
+            }
+            return o;
+        }
+        "printing.aesaracode.aesara_function" | "printing.aesaracode.aesara_code" => {
+            let name = target.rsplit('.').next().expect("a name");
+            crate::ctx::warn_deprecated();
+            raise(
+                ErrorKind::ImportError,
+                format!("Aesara is required for {name}"),
+            )
         }
         "core.traversal.walk" => {
             args.no_more_keywords();
