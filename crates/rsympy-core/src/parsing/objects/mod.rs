@@ -1,13 +1,11 @@
 //! What the objects of [`super::instance`] do: their methods, attributes and
-//! operators, and the functions of number theory, combinatorics, `discrete`
-//! and `crypto` that take or make them.
+//! operators, and the functions of number theory and combinatorics that take
+//! or make them.
 //!
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
 mod codegen;
-mod crypto;
-mod discrete;
 mod fp;
 mod free;
 mod groups;
@@ -35,6 +33,7 @@ use super::eval::{Args, index, type_error, type_name};
 use super::instance::Instance;
 use super::namespace::NsKind;
 use super::pyobj::Obj;
+use super::{routes_crypto, routes_discrete};
 
 /// The classes whose objects are written as `path(*args)`.
 pub(super) const PLAIN: &[&str] = &[
@@ -222,11 +221,11 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.utilities.codegen.") {
         return codegen::call(name, args);
     }
-    if target.starts_with("sympy.discrete.") {
-        return discrete::call(target, args);
+    if let Some(name) = target.strip_prefix("sympy.discrete.") {
+        return routes_discrete::call(name, args);
     }
-    if target.starts_with("sympy.crypto.crypto.") {
-        return crypto::call(target, args);
+    if let Some(name) = target.strip_prefix("sympy.crypto.crypto.") {
+        return routes_crypto::call(name, args);
     }
     if let Some(name) = target.strip_prefix("sympy.combinatorics.permutations.") {
         return perm::call(name, args);
