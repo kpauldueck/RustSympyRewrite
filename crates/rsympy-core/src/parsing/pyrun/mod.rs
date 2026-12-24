@@ -1283,8 +1283,7 @@ impl Session {
     fn statement(&mut self, source: &str) -> Result<Option<Obj>, SympyError> {
         let tree = catch(|| {
             let module = super::parser::parse_module(source);
-            let body = module.borrow().children("body");
-            body
+            module.borrow().children("body")
         });
         tree.and_then(|body| {
             let made = catch(|| match body.as_slice() {
@@ -1407,6 +1406,16 @@ impl Names for Code {
             at = s.outer.clone();
         }
         raise(ErrorKind::RuntimeError, "super(): __class__ cell not found")
+    }
+
+    fn call_eval(&mut self, source: &str) -> Option<Obj> {
+        // (leading blanks are dropped)
+        let module = super::parser::parse_module(source.trim_start_matches([' ', '\t']));
+        let body = module.borrow().children("body");
+        match body.as_slice() {
+            [s] if ast::kind(s) == Kind::ExprStmt => Some(self.eval(&s.borrow().child("value"))),
+            _ => raise(ErrorKind::SyntaxError, "invalid syntax"),
+        }
     }
 }
 

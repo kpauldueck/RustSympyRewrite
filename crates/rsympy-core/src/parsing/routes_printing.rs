@@ -593,6 +593,17 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let to = to.unwrap_or(Obj::None);
             doprint("TorchPrinter", &e.expect("required"), &to, settings)
         }
+        "sympy.printing.tree.pprint_nodes" => {
+            let [subtrees] = args.bind(["subtrees"], 1);
+            let text = |o: &Obj| match o {
+                Obj::Str(s) => s.to_string(),
+                _ => not_ported("pprint_nodes of other than strings"),
+            };
+            let subtrees = dispatch::iterate(&subtrees.expect("required"));
+            Obj::str(&dot::pprint_nodes(
+                &subtrees.iter().map(text).collect::<Vec<_>>(),
+            ))
+        }
         "sympy.printing.tree.tree" => {
             let [e, assumptions] = args.bind(["node", "assumptions"], 1);
             let e = obj_from_py(&e.expect("required"));

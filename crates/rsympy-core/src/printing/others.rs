@@ -123,7 +123,9 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
                     Some(Obj::list(dispatch::iterate(o).iter().map(row).collect()))
                 }
                 "sympy.polys.matrices.sdm.SDM" => domainmatrix::entries(o),
-                "sympy.physics.mechanics.loads.Force" | "sympy.physics.mechanics.loads.Torque" => {
+                "sympy.physics.mechanics.loads.Force"
+                | "sympy.physics.mechanics.loads.Torque"
+                | "sympy.physics.mechanics.inertia.Inertia" => {
                     Some(Obj::tuple(dispatch::iterate(o)))
                 }
                 _ => None,

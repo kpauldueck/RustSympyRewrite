@@ -79,7 +79,16 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         (dyadic::DYADIC, "_latex") => Some(dyadic::latex(obj, print)),
         _ => None,
     },
-    pretty: |owner, obj, printer| (owner == vector::VECTOR).then(|| vector::pretty(obj, printer)),
+    pretty: |owner, obj, printer| match owner {
+        vector::VECTOR => Some(vector::pretty(obj, printer)),
+        // (its `_pretty` gives an object that only has a `render`, which
+        // `PrettyPrinter.doprint` asks for)
+        dyadic::DYADIC => crate::error::raise(
+            crate::error::ErrorKind::AttributeError,
+            "'Fake' object has no attribute 'height'",
+        ),
+        _ => None,
+    },
     ..ObjectArea::NONE
 };
 
