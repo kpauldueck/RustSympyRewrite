@@ -419,9 +419,21 @@ pub(crate) enum Value<'a> {
     Domain(&'a Dom),
     Names(Vec<String>),
     Order(&'a Order),
+    Int(&'a Int),
 }
 
 impl Options {
+    /// The `Options` that is this dict.
+    pub fn from_items(items: &[(String, Obj)]) -> Options {
+        let mut opt = Options::default();
+        let mut given = Vec::new();
+        for (k, v) in items {
+            opt.set(k, v, &mut given);
+            opt.key(k);
+        }
+        opt
+    }
+
     /// Options with these generators (which the caller knows to be good).
     pub fn with_gens(gens: &[Expr]) -> Options {
         Options {
@@ -569,6 +581,7 @@ impl Options {
             ("wrt", names(&self.wrt)),
             ("sort", names(&self.sort)),
             ("order", self.order.as_ref().map(Value::Order)),
+            ("modulus", self.modulus.as_ref().map(Value::Int)),
             ("field", flag(self.field)),
             ("greedy", flag(self.greedy)),
             ("composite", flag(self.composite)),

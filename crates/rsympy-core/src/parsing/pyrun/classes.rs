@@ -452,10 +452,13 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             Found::Outside(_) if name == "__class__" => class,
             Found::Outside(_) if name == "args" && c.is_basic() => i.base(),
             Found::Outside(_) if name == "func" && c.is_basic() => class,
-            Found::Outside(b) => not_ported(format!(
-                "the attribute {name} that a class derived from {} inherits",
-                type_name_of_class(&b)
-            )),
+            Found::Outside(b) => match super::nodes::node(o) {
+                Some(e) => eval::getattr(&Obj::Expr(e), name),
+                None => not_ported(format!(
+                    "the attribute {name} that a class derived from {} inherits",
+                    type_name_of_class(&b)
+                )),
+            },
             Found::Nothing => match find(&c, "__getattr__", None) {
                 Found::Own(f) => eval::call(&f, vec![o.clone(), Obj::str(name)], vec![]),
                 _ => no_attribute(o, name),
@@ -870,12 +873,9 @@ fn special(o: &Obj, name: &str, args: Vec<Obj>) -> Option<Obj> {
     (!refused).then_some(v)
 }
 
-/// `a op b` where one is an object of Python code's class.
-pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
-    if class_of(a).is_none() && class_of(b).is_none() {
-        return None;
-    }
-    let name = match op {
+/// `add` of `__add__`.
+pub(super) fn operator_name(op: Kind) -> &'static str {
+    match op {
         Kind::Add => "add",
         Kind::Sub => "sub",
         Kind::Mult => "mul",
@@ -890,7 +890,15 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         Kind::BitXor => "xor",
         Kind::BitAnd => "and",
         _ => unreachable!("not a binary operator"),
-    };
+    }
+}
+
+/// `a op b` where one is an object of Python code's class.
+pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if class_of(a).is_none() && class_of(b).is_none() {
+        return None;
+    }
+    let name = operator_name(op);
     let (left, right) = (format!("__{name}__"), format!("__r{name}__"));
     if class_of(a).is_some() {
         if let Some(v) = special(a, &left, vec![b.clone()]) {
@@ -915,7 +923,10 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
     let c = class_of(o)?;
     if c.is_basic() {
-        not_ported(format!("a {} in an expression", c.name));
+        return match super::nodes::node(o) {
+            Some(e) => Some(Obj::Expr(e)),
+            None => not_ported(format!("a {} in an expression", c.name)),
+        };
     }
     let has = |n: &str| !matches!(find(&c, n, None), Found::Nothing);
     if ["__sympy__", "flat", "shape", "__array__", "dtype"]
@@ -952,6 +963,8 @@ fn foreign_operand(o: &Obj, other: &Obj) -> Option<Obj> {
         // (its `_op_priority` is below that of a matrix, whose reflected
         // operator is asked)
         Obj::Expr(e) if eval::is_plain(e) && matrices::is_matrix(other) => true,
+        // (Basic itself has no operators, and its `==` knows only Basic)
+        Obj::Expr(e) if e.is_cls(C::Basic) && !c.is_basic() => true,
         Obj::Expr(e) if eval::is_plain(e) && !c.is_basic() => {
             if !matches!(find(&c, "_op_priority", None), Found::Nothing) {
                 not_ported(format!("an operator of a {} on a {}", type_name(o), c.name));
@@ -1109,6 +1122,9 @@ fn eq_unaware(a: &Obj, b: &Obj) -> Option<bool> {
 pub(in crate::parsing) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if class_of(a).is_none() && class_of(b).is_none() {
         return None;
+    }
+    if let Some(v) = super::nodes::order(op, a, b) {
+        return Some(v);
     }
     let name = |op: CmpOp| match op {
         CmpOp::Lt => "__lt__",

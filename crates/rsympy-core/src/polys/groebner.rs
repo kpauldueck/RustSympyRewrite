@@ -88,6 +88,24 @@ impl GroebnerBasis {
         }
     }
 
+    /// Whether [`GroebnerBasis::from_args`] of its args makes it again: the
+    /// options are no args.
+    pub fn rebuilds(&self) -> bool {
+        let keys = |g: &GroebnerBasis| {
+            let mut keys: Vec<String> = g.opt.items().iter().map(|(k, _)| k.to_string()).collect();
+            keys.sort();
+            keys
+        };
+        if self.opt.order() != rsympy_poly::Order::Lex
+            || keys(self) != ["domain", "gens", "polys"]
+            || self.opt.polys()
+        {
+            return false;
+        }
+        let again = groebner(&self.exprs(), &Options::with_gens(&self.opt.gens));
+        again.basis == self.basis && again.opt.domain == self.opt.domain
+    }
+
     /// The basis a node is.
     pub fn of(e: &Expr) -> Option<&GroebnerBasis> {
         match e.data() {

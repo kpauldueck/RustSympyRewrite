@@ -110,19 +110,9 @@ pub enum Obj {
 /// The items a generator has yet to give.
 pub struct PyIter {
     items: RefCell<Box<dyn Iterator<Item = Obj>>>,
-    /// Of `numbered_symbols`: its arguments, without the number that is next.
-    pub(super) numbered: Option<Numbered>,
-}
-
-/// The arguments of a running `numbered_symbols(prefix, cls, start, exclude,
-/// *args, **assumptions)`.
-pub(super) struct Numbered {
-    pub prefix: String,
-    pub cls: Obj,
-    pub next: Rc<RefCell<Int>>,
-    pub exclude: Vec<Obj>,
-    pub args: Vec<Obj>,
-    pub assumptions: Vec<(String, Obj)>,
+    /// Of `numbered_symbols(...)`: the arguments that make a generator that
+    /// goes on where this one is.
+    numbered: Option<Box<dyn Fn() -> [Obj; 6]>>,
 }
 
 impl PyIter {
@@ -133,11 +123,21 @@ impl PyIter {
         }
     }
 
-    pub(super) fn numbered(it: impl Iterator<Item = Obj> + 'static, of: Numbered) -> PyIter {
+    /// `numbered_symbols(prefix, cls, start, exclude, *args, **assumptions)`;
+    /// `state` gives these six as they are now.
+    pub fn numbered(
+        it: impl Iterator<Item = Obj> + 'static,
+        state: impl Fn() -> [Obj; 6] + 'static,
+    ) -> PyIter {
         PyIter {
-            items: RefCell::new(Box::new(it)),
-            numbered: Some(of),
+            numbered: Some(Box::new(state)),
+            ..PyIter::new(it)
         }
+    }
+
+    /// The six arguments of [`PyIter::numbered`].
+    pub fn numbered_state(&self) -> Option<[Obj; 6]> {
+        self.numbered.as_ref().map(|f| f())
     }
 
     /// `next(it)`; `None` at the end.

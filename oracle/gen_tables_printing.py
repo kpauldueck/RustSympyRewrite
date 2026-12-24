@@ -136,7 +136,9 @@ def lines():
         if method == "_print_Function":
             # _print_Function looks for `_print_<name>` first; the dispatch
             # above has already ruled it out for these classes.
-            assert not hasattr(LatexPrinter, "_print_" + cls.__name__), cls
+            # (no object is of the class Function itself)
+            assert name == "FunctionBase" \
+                or not hasattr(LatexPrinter, "_print_" + cls.__name__), cls
         trad = PRECEDENCE_TRADITIONAL.get(cls.__name__)
         out.append(f"    // {name}")
         out.append("    PrintInfo {")

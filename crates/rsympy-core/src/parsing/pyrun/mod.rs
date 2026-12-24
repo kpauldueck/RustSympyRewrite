@@ -16,6 +16,7 @@ mod derived;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;
+pub(crate) mod nodes;
 
 pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
 
@@ -39,11 +40,13 @@ pub use classes::PyClass;
 
 /// The interpreter's hooks on the evaluator.
 pub(crate) static AREA: Area = Area {
-    call: methods::call,
-    method: classes::method,
-    attribute: classes::attribute,
+    call: nodes::call,
+    method: nodes::method,
+    attribute: nodes::attribute,
+    sympystr: nodes::sympystr,
+    latex: nodes::latex,
     unary: classes::unary,
-    eq: classes::eq,
+    eq: nodes::eq,
     subscript: classes::subscript,
     contains: classes::contains,
     iterate: classes::iterate,
@@ -54,7 +57,7 @@ pub(crate) static AREA: Area = Area {
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
 pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
-    classes::known_instance(o, class)
+    classes::known_instance(nodes::plain(o).as_ref().unwrap_or(o), class)
 }
 
 /// `issubclass(a, b)` where `a` is a class of Python code.

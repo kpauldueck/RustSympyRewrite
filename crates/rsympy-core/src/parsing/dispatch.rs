@@ -141,6 +141,14 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
             Err(args) => (args.pos, args.kw),
         }
     };
+    if let (Obj::SubsSet(s), "keys" | "values", [], []) = (obj, name, &*args, &*kwargs) {
+        // (views, as those of any other dict)
+        let own = |e: &crate::expr::Expr| Obj::Expr(e.clone());
+        return Obj::list(match name {
+            "keys" => s.vars.keys().map(own).collect(),
+            _ => s.vars.values().map(own).collect(),
+        });
+    }
     if matobj::is_matrix(obj)
         || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
     {
@@ -218,6 +226,8 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
         // (done)
     } else if let Obj::Py(o) = obj {
         o.set_item(index, value);
+    } else if matches!(obj, Obj::Expr(e) if e.is_cls(C::Dict)) {
+        raise(ErrorKind::NotImplementedError, "SymPy Dicts are Immutable");
     } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }

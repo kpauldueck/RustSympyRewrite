@@ -797,6 +797,9 @@ fn write_option(out: &mut String, v: Value) {
             let v: Vec<String> = v.iter().map(|n| crate::py::repr_str(n)).collect();
             let _ = write!(out, "[{}]", v.join(", "));
         }
+        Value::Int(n) => {
+            let _ = write!(out, "{n}");
+        }
         Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
     }
 }

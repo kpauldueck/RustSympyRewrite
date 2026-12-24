@@ -40,6 +40,7 @@ use crate::parsing::{
     strategies,
 };
 use crate::plotting::{array, numeric};
+use crate::polys::options::Options;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
 use crate::symbol;
@@ -891,7 +892,9 @@ impl Parser<'_> {
         if matches!(name.as_str(), "New_" | "Ref_") {
             return match self.numbered(&name) {
                 Obj::Expr(e) => e,
-                o => not_ported(format!("{o:?} among the args of an expression")),
+                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                    not_ported(format!("{o:?} among the args of an expression"))
+                }),
             };
         }
         if let "Poly" | "PurePoly" = name.as_str() {
@@ -1158,6 +1161,21 @@ impl Parser<'_> {
                     instance::set_decoded(n, made.clone());
                     made
                 }
+                Obj::Inst(i) if i.path() == objects::OPTIONS => {
+                    let Obj::Dict(d) = i.base() else {
+                        unreachable!("a dict")
+                    };
+                    let items: Vec<(String, Obj)> = (d.borrow().iter())
+                        .map(|(k, v)| match k {
+                            Obj::Str(k) => (k.to_string(), v.clone()),
+                            _ => unreachable!("the names of options"),
+                        })
+                        .collect();
+                    let made = Options::from_items(&items);
+                    let made = Obj::Options(Rc::new(made));
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
                 Obj::Inst(i) if crate::parsing::numberfields::is_class(i.path()) => {
                     let made = crate::parsing::numberfields::from_instance(&i);
                     instance::set_decoded(n, made.clone());
@@ -1340,7 +1358,9 @@ impl Parser<'_> {
                             .into_iter()
                             .map(|a| match self.object(a) {
                                 Obj::Expr(e) => e,
-                                o => not_ported(format!("{o:?} among the args of an expression")),
+                                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                                    not_ported(format!("{o:?} among the args of an expression"))
+                                }),
                             })
                             .collect();
                         self.expect(b',');
@@ -1526,6 +1546,12 @@ impl Parser<'_> {
             match (a.key, a.val) {
                 (None, Val::Expr(e)) => exprs.push(e),
                 (None, Val::Str(t)) => strings.push(AttrValue::Str(Arc::from(t.as_str()))),
+                (Some(k), Val::Str(t)) if cls == C::Quantity => {
+                    keywords.push((k, AttrValue::Str(Arc::from(t.as_str()))));
+                }
+                (Some(k), Val::Bool(b)) if cls == C::Quantity => {
+                    keywords.push((k, AttrValue::from_obj(&Obj::Bool(b))));
+                }
                 (Some(k), Val::List(items)) => {
                     let items = items.into_iter().map(|v| match v {
                         Val::Str(t) => AttrValue::Str(Arc::from(t.as_str())),
@@ -1536,6 +1562,9 @@ impl Parser<'_> {
                 (Some(k), _) => not_ported(format!("an object written with {k}=")),
                 _ => not_ported("a Python object among the args of an object"),
             }
+        }
+        if cls == C::Quantity && strings.is_empty() && !keywords.is_empty() {
+            return crate::physics::units::quantities::quantity_with(exprs, &keywords);
         }
         let names: &[&'static str] = match cls {
             C::BaseVector | C::BaseScalar => &["_pretty_form", "_latex_form"],
@@ -1573,7 +1602,9 @@ impl Parser<'_> {
                 Arg { key: Some(k), .. } => not_ported(format!("an object written with {k}=")),
                 Arg {
                     val: Val::Obj(o), ..
-                } => not_ported(format!("{o:?} among the args of an expression")),
+                } => pyrun::nodes::node(&o).unwrap_or_else(|| {
+                    not_ported(format!("{o:?} among the args of an expression"))
+                }),
                 _ => self.fail("expected an expression argument"),
             })
             .collect()
@@ -1670,7 +1701,7 @@ impl Parser<'_> {
                     Val::Expr(e) => exclude.push(Pattern::Expr(e)),
                     Val::Class(c) => exclude.push(c),
                     Val::Property(p) => properties.push(p),
-                    Val::Obj(_) => not_ported("a Wild with a Python function as a property"),
+                    Val::Obj(f) => properties.push(pyrun::nodes::property(&f)),
                     _ => self.fail("exclude=(expr or class, ...), properties=(prop_..., ...)"),
                 }
             }
@@ -1703,6 +1734,9 @@ impl Parser<'_> {
 // encoding
 
 fn write_expr(out: &mut String, e: &Expr) {
+    if let Some(o) = crate::parsing::pyrun::nodes::object(e) {
+        return instance::write(out, &o);
+    }
     let name = match e.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
             out.push_str(&format!("Integer({})", e.p()));
@@ -1833,8 +1867,8 @@ fn write_expr(out: &mut String, e: &Expr) {
             return;
         }
         C::GroebnerBasis
-            if let Some(g) = crate::polys::groebner::GroebnerBasis::of(e)
-                .filter(|g| g.opt.order() != rsympy_poly::Order::Lex) =>
+            if let Some(g) =
+                crate::polys::groebner::GroebnerBasis::of(e).filter(|g| !g.rebuilds()) =>
         {
             let basis = g.basis.iter().map(|p| Obj::Expr(p.expr())).collect();
             let attrs = [
@@ -1872,14 +1906,8 @@ fn write_expr(out: &mut String, e: &Expr) {
     }
 }
 
-/// A symbol of a subclass with attributes of its own: `New_(...)`.
-fn write_symbol_state(
-    out: &mut String,
-    e: &Expr,
-    d: &crate::expr::SymbolData,
-    extra: &crate::expr::SymbolExtra,
-) {
-    use crate::expr::SymbolExtra as X;
+/// The attributes of a Symbol, as its `__getstate__` has them.
+pub(crate) fn symbol_state(d: &crate::expr::SymbolData) -> Vec<(&'static str, Obj)> {
     let py = |v: bool| Obj::Bool(v);
     let orig = d
         .assumptions_orig
@@ -1892,11 +1920,22 @@ fn write_symbol_state(
         .into_iter()
         .map(|(k, v)| Obj::tuple(vec![Obj::str(k), py(v)]))
         .collect();
-    let mut attrs = vec![
+    vec![
         ("name", Obj::str(&d.name)),
         ("_assumptions_orig", Obj::dict(orig)),
         ("_assumptions0", Obj::tuple(all)),
-    ];
+    ]
+}
+
+/// A symbol of a subclass with attributes of its own: `New_(...)`.
+fn write_symbol_state(
+    out: &mut String,
+    e: &Expr,
+    d: &crate::expr::SymbolData,
+    extra: &crate::expr::SymbolExtra,
+) {
+    use crate::expr::SymbolExtra as X;
+    let mut attrs = symbol_state(d);
     let path = match extra {
         X::Coordinate { frame, index } => {
             let id = vec![instance::obj_by_id(*frame), instance::int(*index)];
@@ -1908,6 +1947,7 @@ fn write_symbol_state(
             attrs.push(("label", Obj::str(label)));
             "sympy.physics.paulialgebra.Pauli"
         }
+        X::Python(_) => unreachable!("written as the object that it stands for"),
     };
     instance::write_expr_state(out, e.address(), path, &[], &attrs);
 }
@@ -1933,6 +1973,7 @@ fn needs_state(e: &Expr) -> bool {
         .attrs()
         .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
     e.symbol_data().is_some_and(|d| d.extra.is_some())
+        || e.python().is_some()
         || attrs && !silent
         || matches!(e.cls(), C::CoordinateSym | C::Pauli)
         // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
@@ -2031,7 +2072,10 @@ fn write_wild_data(out: &mut String, w: &WildData) {
     if !w.properties.is_empty() {
         out.push_str(", properties=(");
         for p in &w.properties {
-            out.push_str(p.name());
+            match pyrun::nodes::property_function(p) {
+                Some(f) => instance::write(out, &f),
+                None => out.push_str(p.name()),
+            }
             out.push_str(", ");
         }
         out.push(')');

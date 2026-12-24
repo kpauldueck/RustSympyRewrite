@@ -33,6 +33,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::plotting::numeric;
+use crate::polys::options::Value;
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -442,6 +443,7 @@ pub fn forget() {
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop(decoded);
     super::objects::forget();
+    super::pyrun::nodes::forget();
 }
 
 /// The type that the recordings give with an object's text.
@@ -675,18 +677,19 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::Inst(i) => write_instance(out, i),
         Obj::Options(opt) => {
-            // (those that a GroebnerBasis has)
-            let gens = opt.gens.iter().cloned().map(Obj::Expr).collect();
-            let mut items = vec![
-                (Obj::str("order"), Obj::Order(opt.order())),
-                (Obj::str("gens"), Obj::tuple(gens)),
-            ];
-            if let Some(d) = &opt.domain {
-                items.push((Obj::str("domain"), Obj::Domain(d.clone())));
-            }
-            if let Some(p) = opt.polys {
-                items.push((Obj::str("polys"), Obj::Bool(p)));
-            }
+            let value = |v| match v {
+                Value::Flag(b) => Obj::Bool(b),
+                Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
+                Value::Domain(d) => Obj::Domain(d.clone()),
+                Value::Names(v) => Obj::list(v.iter().map(|n| Obj::str(n)).collect()),
+                Value::Order(o) => Obj::Order(o.clone()),
+                Value::Int(n) => Obj::Int(n.clone()),
+            };
+            let items = opt.items();
+            let items: Vec<_> = items
+                .into_iter()
+                .map(|(k, v)| (Obj::str(k), value(v)))
+                .collect();
             let at = Rc::as_ptr(opt) as *const u8 as usize;
             let (n, _) = writer(|w| w.number(CONTAINER, at as u64));
             out.push_str(&format!("New_({n}, '{}', ", super::objects::OPTIONS));
@@ -729,6 +732,11 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             write(out, &m.0);
             out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
         }
+        Obj::Entry(e) if e.target == "object:SingletonRegistry" => out.push_str("sympy.S"),
+        Obj::Entry(e) if e.target == "sympy.core.basic.Basic.__new__" => {
+            let new = super::strategies::shared("sympy.core.basic", "Basic.__new__", 0);
+            write(out, &new.expect("known"));
+        }
         Obj::Entry(e)
             if ["sympy.", "builtins.", "numpy."]
                 .iter()
@@ -741,27 +749,13 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
                 _ => out.push_str(e.target),
             }
         }
-        Obj::Iter(it) if let Some(of) = &it.numbered => {
-            let assumptions: Vec<(Obj, Obj)> = (of.assumptions.iter())
-                .map(|(k, v)| (Obj::str(k), v.clone()))
-                .collect();
-            let next = Obj::Int(of.next.borrow().clone());
-            out.push_str("numbered_symbols_(");
-            for o in [
-                Obj::str(&of.prefix),
-                of.cls.clone(),
-                next,
-                Obj::Set(of.exclude.clone().into()),
-                Obj::tuple(of.args.clone()),
-            ] {
-                write(out, &o);
-                out.push_str(", ");
-            }
-            write_dict(out, &assumptions);
-            out.push(')');
-        }
         Obj::PyRange(..) => out.push_str(&format!("{o:?}")),
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
+        Obj::Iter(it) if let Some(state) = it.numbered_state() => {
+            out.push_str("numbered_symbols_(");
+            separated(out, &state, write);
+            out.push(')');
+        }
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),

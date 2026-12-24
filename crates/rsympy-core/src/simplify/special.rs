@@ -86,7 +86,9 @@ fn inversecombine_node(rv: &Expr) -> Expr {
 /// `hasattr(rv, "inverse") and isinstance(arg, rv.inverse(argindex=1))`.
 fn is_inverse(rv: &Expr, arg: &Expr) -> bool {
     let head = head_of(rv);
-    if hook_owner(head, Hook::Inverse).is_empty() {
+    if hook_owner(head, Hook::Inverse).is_empty()
+        && !crate::parsing::pyrun::nodes::has_own(rv, "inverse")
+    {
         return false;
     }
     if rv.is_cls(C::Conjugate) {

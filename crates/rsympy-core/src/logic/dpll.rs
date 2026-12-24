@@ -157,7 +157,7 @@ pub fn find_unit_clause_int_repr(
 }
 
 /// `dpll(clauses, symbols, model)`.
-/// It removes the symbols that it sets from `symbols`.
+/// It takes symbols out of `symbols`.
 pub fn dpll(mut clauses: Vec<Expr>, symbols: &mut Vec<Expr>, mut model: Model) -> Option<Model> {
     let remove = |symbols: &mut Vec<Expr>, p: &Expr| match symbols.iter().position(|x| x == p) {
         Some(i) => drop(symbols.remove(i)),
@@ -191,7 +191,6 @@ pub fn dpll(mut clauses: Vec<Expr>, symbols: &mut Vec<Expr>, mut model: Model) -
     let mut yes = model.clone();
     set(&mut yes, p.clone(), true);
     set(&mut model, p.clone(), false);
-    // (`symbols_copy = symbols[:]`)
     let mut copy = symbols.clone();
     dpll(unit_propagate(&unknown, &p), symbols, yes)
         .or_else(|| dpll(unit_propagate(&unknown, &not(&p)), &mut copy, model))

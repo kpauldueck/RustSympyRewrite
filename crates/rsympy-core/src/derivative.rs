@@ -75,6 +75,9 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
 
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
+    if let Some(v) = crate::parsing::areas::python_attribute(e, "_diff_wrt") {
+        return v.truthy();
+    }
     match e.cls() {
         C::AppliedUndef
         | C::Indexed
@@ -107,6 +110,13 @@ pub(crate) fn has_diff_wrt(e: &Expr) -> bool {
 /// `hasattr(e, '_eval_derivative')`.
 fn has_eval_derivative(e: &Expr) -> bool {
     !e.method_owner(Method::EvalDerivative).is_empty()
+        || crate::parsing::pyrun::nodes::has_own(e, "_eval_derivative")
+}
+
+/// `not e.is_scalar`, for a class that Python code defines.
+fn not_scalar(e: &Expr) -> bool {
+    let v = crate::parsing::pyrun::nodes::own_value(e, "is_scalar");
+    v.is_some_and(|v| !v.truthy())
 }
 
 /// `e.diff(*variables)`: each variable a symbol-like object, an Integer
@@ -387,6 +397,7 @@ fn with_class(cls: C, expr: &Expr, variables: &[Expr], options: Options) -> Expr
             && let [(v, c)] = variable_count.as_slice()
             && *v == expr
             && py_eq(c, &s::one())
+            && !not_scalar(&expr)
         {
             // special hack providing evaluation for classes
             // that have defined is_scalar=True but have no
@@ -414,6 +425,10 @@ fn with_class(cls: C, expr: &Expr, variables: &[Expr], options: Options) -> Expr
             old_v = Some(std::mem::replace(&mut v, xi));
             if !clashing && !expr.free_symbols().contains(&v) {
                 return expr.diff(&v); // expr's version of 0
+            }
+            let old = old_v.as_ref().expect("just set");
+            if not_scalar(old) && !has_eval_derivative(old) {
+                expr = ops::mul(&expr, &old.diff(old));
             }
         }
 

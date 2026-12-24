@@ -18,7 +18,7 @@ use crate::py::PyDict;
 use super::calls;
 use super::eval::{Args, index, sympify, sympify_expr, sympify_strict, type_error, type_name};
 use super::pyobj::Obj;
-use super::routes_gaps::{dict, expr, exprs, flag, fuzzy, given, int, items, pair};
+use super::routes_gaps::{dict, expr, exprs, flag, fuzzy, given, int, pair};
 
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
@@ -532,7 +532,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let required = |o: Option<Obj>| o.expect("required");
     let fuzzies = |args: &mut Args| -> Vec<Option<bool>> {
         let [v] = args.bind(["args"], 1);
-        items(&required(v), "a fuzzy function")
+        super::dispatch::iterate(&required(v))
             .iter()
             .map(fuzzy_bool)
             .collect()

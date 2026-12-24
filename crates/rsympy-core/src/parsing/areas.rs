@@ -177,7 +177,7 @@ pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args>
         && let Some(Obj::Expr(e)) = args.pos.first()
         && e.info().area
         && crate::testing::class_by_path(class.target) == Some(e.cls())
-        && e.info().own.binary_search(&name).is_ok()
+        && e.has_own(name)
         && !name.starts_with("__")
         && !STATIC.contains(&name)
     {
@@ -222,10 +222,23 @@ pub(crate) fn in_core(e: &Expr) -> bool {
     MODULES.iter().any(|m| e.info().path.starts_with(m))
 }
 
+/// The class attribute `name` of an object of Python code's class, if that
+/// code defines it.
+pub(crate) fn python_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    e.python()?;
+    super::pyrun::nodes::own_call(e, name, vec![])
+}
+
 /// `e.name(*args, **hints)` for core code that asks an object of any class:
 /// `None` if the class has no such method, or none but the core's own.
 pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) -> Option<Obj> {
-    if !e.info().area || e.info().own.binary_search(&name).is_err() || in_core(e) {
+    if e.python().is_some() && super::pyrun::nodes::has_own(e, name) {
+        let o = super::pyrun::nodes::object(e)?;
+        let kw = hints.0.iter().map(|(k, v)| (k.clone(), v.to_obj()));
+        let v = super::dispatch::method(&o, name, args, kw.collect());
+        return Some(super::pyrun::nodes::node(&v).map_or(v, Obj::Expr));
+    }
+    if !e.has_own(name) || in_core(e) {
         return None;
     }
     let args = Args {
@@ -246,7 +259,7 @@ pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) ->
 /// [`overridden`] for a method that takes expressions and gives one or
 /// `None`.
 pub(crate) fn overridden_expr(e: &Expr, name: &str, args: &[&Expr]) -> Option<Option<Expr>> {
-    if !e.info().area {
+    if !e.info().area && e.python().is_none() {
         return None;
     }
     let args = args.iter().map(|&a| Obj::Expr(a.clone())).collect();
@@ -266,7 +279,7 @@ pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
 }
 
 fn check_expr(e: &Expr, name: &str) {
-    if e.info().area && e.info().own.binary_search(&name).is_ok() {
+    if e.has_own(name) {
         not_ported(format!("{}.{name}", e.class_name()));
     }
 }

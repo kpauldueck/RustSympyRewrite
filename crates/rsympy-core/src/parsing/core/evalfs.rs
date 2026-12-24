@@ -88,6 +88,18 @@ fn options(o: Option<Obj>) -> Options {
     }
 }
 
+/// What `f` gives with the options, whose dict gets the `maxprec` that some
+/// functions set.
+fn with_options<T>(given: Option<Obj>, f: impl FnOnce(&mut Options) -> T) -> T {
+    let mut o = options(given.clone());
+    let v = f(&mut o);
+    if let (Some(Obj::Dict(d)), Some(n)) = (given, o.given_maxprec()) {
+        d.borrow_mut()
+            .push((Obj::str("maxprec"), int(Int::from(n))));
+    }
+    v
+}
+
 fn precision(o: Option<Obj>) -> i64 {
     let o = required(o);
     match index(&o).and_then(|i| i.as_i64()) {
@@ -139,7 +151,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(-1) => -1,
                 _ => not_ported("this rounding of get_integer_part"),
             };
-            let r = evalf::get_integer_part(&x, no, &mut options(opts));
+            let r = with_options(opts, |o| evalf::get_integer_part(&x, no, o));
             if ints.is_some_and(|v| v.truthy()) {
                 let q = r.unpack();
                 let part = |x: Option<Mpf>| -> Int {
@@ -153,7 +165,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "evalf" => {
             let [x, prec, opts] = args.bind(["x", "prec", "options"], 3);
             let x = sympify_expr(&required(x));
-            write(evalf::evalf_(&x, precision(prec), &mut options(opts)))
+            write(with_options(opts, |o| {
+                evalf::evalf_(&x, precision(prec), o)
+            }))
         }
         "_evalf_with_bounded_error" => {
             let [x, eps, m, opts] = args.bind(["x", "eps", "m", "options"], 1);
@@ -174,7 +188,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             from_mpm(match x.cls() {
                 C::Infinity => Mpm::Mpf(FINF),
                 C::NegativeInfinity => Mpm::Mpf(FNINF),
-                _ => evalf::quad_to_mpmath(evalf::evalf_(&x, precision(prec), &mut options(opts))),
+                _ => evalf::quad_to_mpmath(with_options(opts, |o| {
+                    evalf::evalf_(&x, precision(prec), o)
+                })),
             })
         }
         "quad_to_mpmath" => {

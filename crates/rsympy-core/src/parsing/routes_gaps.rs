@@ -138,6 +138,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     }
     match name {
         "rewrite" | "doit" | "as_dummy" => true,
+        "doit_numerically" => e.is_Derivative(),
         "refine" => e.is_a(Tag::Basic),
         // Basic's, which routes::call_method knows; the containers and sets
         // that have one of their own are below
@@ -186,6 +187,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         sympify_expr(&x.expect("required"))
     };
     Ok(match name {
+        "doit_numerically" if e.is_Derivative() => {
+            let z0 = one(&mut args, "z0");
+            expr(crate::random::doit_numerically(e, &z0))
+        }
         "doit" => {
             if !args.pos.is_empty() {
                 type_error("doit() takes 1 positional argument");
@@ -324,6 +329,18 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 Some(key) => containers::dict_get(e, &key).map_or(default, expr),
                 None => default,
             }
+        }
+        "keys" | "values" | "items" if e.is_cls(C::Dict) => {
+            none(&mut args);
+            Obj::list(match name {
+                "keys" => exprs(containers::dict_keys(e)),
+                "values" => (containers::dict_items(e).into_iter())
+                    .map(|(_, v)| Obj::Expr(v))
+                    .collect(),
+                _ => (containers::dict_items(e).into_iter())
+                    .map(|(k, v)| Obj::tuple(vec![Obj::Expr(k), Obj::Expr(v)]))
+                    .collect(),
+            })
         }
         "keys" | "values" | "items" => return Err(args),
         // ---------------------------------------------------------- Order

@@ -653,6 +653,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["GroebnerBasis", "Basic", "Printable", "object"], // GroebnerBasis
     &["ComplexRootOf", "RootOf", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ComplexRootOf
     &["RootSum", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RootSum
+    &["Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FunctionBase
     &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
     &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
     &["SingleContinuousDomain", "ContinuousDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleContinuousDomain

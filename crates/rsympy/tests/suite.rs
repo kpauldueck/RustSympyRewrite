@@ -268,9 +268,16 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
                 text if instance::is_instance(text)
-                    || ["PyFunction_(", "Closure_(", "Pattern_("]
-                        .iter()
-                        .any(|p| text.starts_with(p)) =>
+                    || [
+                        "PyFunction_(",
+                        "Closure_(",
+                        "Pattern_(",
+                        "Keys_(",
+                        "Values_(",
+                        "ItemsView_(",
+                    ]
+                    .iter()
+                    .any(|p| text.starts_with(p)) =>
                 {
                     testing::parse_object(text)
                 }
@@ -776,7 +783,15 @@ fn same_text(x: &str, y: &str) -> bool {
         instance::forget();
         testing::parse_object(text)
     };
+    // (written again, since a function has more than one spelling)
+    let rewritten = |text: &str| {
+        let o = read(text);
+        instance::begin_answer();
+        testing::with_sorted_terms(|| encode(&o))
+    };
     same_but_floats(x, y)
+        || instance::is_instance(x)
+            && catch(|| (rewritten(x), rewritten(y))).is_ok_and(|(p, q)| p == q)
         || (instance::is_instance(x) || x.starts_with("Function("))
             && catch(|| {
                 let (x, y) = (read(x), read(y));
