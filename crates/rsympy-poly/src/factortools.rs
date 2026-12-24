@@ -917,7 +917,7 @@ pub fn dmp_zz_wang_seeded(
 /// variable `v` is neither in the monomial `m` nor in `r`, and no variable
 /// of `m` divides `r`.
 fn irreducible_at_sight(f: &[El], u: usize) -> bool {
-    let terms = dmp_to_dict(&f.to_vec(), u);
+    let terms = dmp_to_dict(f, u);
     (0..=u).any(|v| {
         let mut with = terms.iter().filter(|(m, _)| m[v] != 0);
         let (Some((m, _)), None) = (with.next(), with.next()) else {
