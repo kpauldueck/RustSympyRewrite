@@ -12,7 +12,7 @@ use super::routes::{flag, given};
 use super::routes_domains::items;
 use super::routes_poly::{int, small};
 use super::routes_roots::{
-    complex_obj, dense, dense_of, dict_obj, mpq, mpq_pair, pair_of, ratio, real_obj, tuple2,
+    complex_objs, dense, dense_of, dict_obj, mpq, mpq_pair, pair_of, ratio, real_obj, tuple2,
 };
 use crate::error::not_ported;
 
@@ -136,7 +136,7 @@ fn complex_sqf(f: &[El], k: &Dom, o: &Isolate, blackbox: bool) -> Obj {
     let (eps, inf, sup) = (o.eps.as_ref(), o.inf.as_ref(), o.sup.as_ref());
     let v = iso::dup_isolate_complex_roots_sqf(f, k, eps, inf, sup);
     Obj::list(if blackbox {
-        v.iter().map(complex_obj).collect()
+        complex_objs(&v)
     } else {
         v.iter().map(|c| corners(&c.as_tuple())).collect()
     })

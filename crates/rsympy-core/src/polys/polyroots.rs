@@ -7,6 +7,7 @@ use rsympy_poly::{Dom, El};
 use super::options::{Keywords, Options};
 use super::poly::{Poly, PolyOr, coefficients};
 use super::polytools::{self, cancel};
+use super::quintic::roots_quintic;
 use super::specialpolys::cyclotomic_poly;
 use crate::add::unevaluated_add;
 use crate::assume::fuzzy_not;
@@ -650,11 +651,6 @@ impl Finder<'_> {
         result.extend(more);
         result
     }
-}
-
-/// `roots_quintic(f)`: the roots of a solvable irreducible quintic.
-pub fn roots_quintic(_f: &Poly) -> Vec<Expr> {
-    not_ported("roots_quintic")
 }
 
 /// What [`to_rational_coeffs`] finds.

@@ -131,6 +131,30 @@ pub(super) fn complex_obj(c: &ComplexInterval) -> Obj {
     Obj::Inst(Instance::new(COMPLEX, Obj::None, attributes))
 }
 
+/// The intervals of a list. One and its conjugate that share their data in
+/// SymPy share it here.
+pub(super) fn complex_objs(v: &[ComplexInterval]) -> Vec<Obj> {
+    let mut found: Vec<Obj> = Vec::with_capacity(v.len());
+    for (n, c) in v.iter().enumerate() {
+        let twin = v[..n].iter().position(|o| {
+            std::sync::Arc::ptr_eq(&o.r, &c.r) && std::sync::Arc::ptr_eq(&o.f1, &c.f1)
+        });
+        let o = match twin.map(|i| &found[i]) {
+            Some(Obj::Inst(i)) => {
+                let same = i.attributes();
+                let same = same.iter().map(|(k, v)| match k.as_str() {
+                    "conj" => ("conj", Obj::Bool(c.conj)),
+                    k => (k, v.clone()),
+                });
+                Obj::Inst(Instance::new(COMPLEX, Obj::None, same.collect()))
+            }
+            _ => complex_obj(c),
+        };
+        found.push(o);
+    }
+    found
+}
+
 fn interval_obj(i: &Interval) -> Obj {
     match i {
         Interval::Real(r) => real_obj(r),
@@ -545,7 +569,9 @@ fn root_formulas(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::list(exprs(polyroots::roots_cyclotomic(&poly(&mut args))))
         }
-        "roots_quintic" => Obj::list(exprs(polyroots::roots_quintic(&poly(&mut args)))),
+        "roots_quintic" => Obj::list(exprs(crate::polys::quintic::roots_quintic(&poly(
+            &mut args,
+        )))),
         "preprocess_roots" => {
             let (c, p) = polyroots::preprocess_roots(&poly(&mut args));
             tuple2(Obj::Expr(c), node(p))
@@ -959,6 +985,23 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// `ratsimpmodprime(expr, G, *gens, quick=True, polynomial=False, **args)`.
+fn ratsimpmodprime(mut args: Args) -> Obj {
+    let quick = flag(args.take("quick"), true);
+    let polynomial = flag(args.take("polynomial"), false);
+    if args.pos.len() < 2 {
+        type_error("ratsimpmodprime() missing a required positional argument");
+    }
+    let basis = args.pos.remove(1);
+    let basis = items(&basis).unwrap_or_else(|| type_error("a list expected"));
+    let basis: Vec<Expr> = basis.iter().map(sympify_expr).collect();
+    let e = sympify_expr(&args.pos.remove(0));
+    let opt = Options::build(&args.pos, &args.kw);
+    Obj::Expr(crate::simplify::ratsimp::ratsimpmodprime(
+        &e, &basis, &opt, quick, polynomial,
+    ))
+}
+
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
     if target == "builtins.dict"
         && let [o] = &args.pos[..]
@@ -966,6 +1009,9 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         && let Some(d) = super::routes_isolation::terms_dict(o)
     {
         return Ok(d);
+    }
+    if target == "sympy.simplify.ratsimp.ratsimpmodprime" {
+        return Ok(ratsimpmodprime(args));
     }
     let Some((module, name)) = target
         .strip_prefix("sympy.polys.")
@@ -1052,6 +1098,14 @@ fn partial_fractions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 node(poly),
                 Obj::list(parts.into_iter().map(part).collect()),
             ]))
+        }
+        "apart_undetermined_coeffs" => {
+            let [p, q] = args.bind(["P", "Q"], 2);
+            let [p, q] = [p, q].map(|e| sympify_expr(&e.expect("required")));
+            let (Some(p), Some(q)) = (Poly::of(&p), Poly::of(&q)) else {
+                not_ported("apart_undetermined_coeffs of expressions")
+            };
+            Ok(Obj::Expr(partfrac::undetermined_coeffs(p, q)))
         }
         "assemble_partfrac_list" => {
             let [v] = args.bind(["partial_list"], 1);
@@ -1142,14 +1196,14 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 fn pure_get(d: &Instance, k: &Obj) -> Option<Obj> {
     let Obj::Expr(e) = k else { return None };
     let key = match Poly::of(e) {
-        Some(p) if p.pure => e.clone(),
+        Some(p) if p.pure => p.clone(),
         _ if e.is_a(crate::generated::Tag::Expr) && e.free_symbols().len() == 1 => {
             let opt = Options {
                 expand: Some(false),
                 ..Options::default()
             };
             let p = Poly::from_basic(e, &opt);
-            Poly { pure: true, ..p }.expr()
+            Poly { pure: true, ..p }
         }
         _ => return None,
     };
@@ -1158,7 +1212,10 @@ fn pure_get(d: &Instance, k: &Obj) -> Option<Obj> {
     };
     let d = d.borrow();
     d.iter()
-        .find(|(k, _)| matches!(k, Obj::Expr(k) if *k == key))
+        .find(|(k, _)| match k {
+            Obj::Expr(k) => Poly::of(k).is_some_and(|k| k.gens.len() == 1 && k.rep == key.rep),
+            _ => false,
+        })
         .map(|(_, v)| v.clone())
 }
 

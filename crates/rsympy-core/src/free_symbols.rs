@@ -73,6 +73,11 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
         "SeqBase" => out = crate::series::sequences::free_symbols(e),
         "SeriesBase" => out = crate::series::series_class::free_symbols(e),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
+        "Poly" => out = crate::polys::Poly::of(e).expect("a Poly").free_symbols(),
+        "PurePoly" => {
+            let p = crate::polys::Poly::of(e).expect("a PurePoly");
+            out = p.free_symbols_in_domain();
+        }
         o => not_ported(format!("{o}.free_symbols")),
     }
     let mut seen = HashSet::new();

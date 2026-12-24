@@ -8,6 +8,7 @@ use rsympy_poly::{Dom, El, Order};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{self, to_sympy};
 use crate::polys::numberfields as nf;
@@ -312,7 +313,17 @@ fn gcd_or_lcm(name: &str, mut args: Args) -> Obj {
         }
         let opt = Options::build(&args.pos, &args.kw);
         if seq.is_empty() && !bare {
-            not_ported("the gcd of an empty list with generators");
+            let own = if is_gcd { s::zero() } else { s::one() };
+            if opt.gens.is_empty() {
+                raise(
+                    ErrorKind::ComputationFailed,
+                    format!("{name}() failed without generators"),
+                );
+            }
+            if opt.polys() {
+                return node(Poly::from_basic(&own, &opt));
+            }
+            return Obj::Expr(own);
         }
         if seq.is_empty() && is_gcd {
             // domain.zero, an int
@@ -801,13 +812,6 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             if let Some(m) = matrix {
                 return Ok(super::matobj::wrap(m.applyfunc(&mut |e| a.apart(e))));
             }
-            if f.is_a(Tag::Relational) {
-                let v = f.args().iter().map(|e| a.apart(e)).collect();
-                return Ok(Obj::Expr(f.func(v)));
-            }
-            if !f.is_a(Tag::Expr) {
-                not_ported("apart of this object");
-            }
             Obj::Expr(a.apart(&f))
         }
         "numberfields.minpoly.minimal_polynomial" | "numberfields.minpoly.minpoly" => {
@@ -842,7 +846,11 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 (g, c, None)
             };
             let g = if p {
-                node(Poly { pure, ..g })
+                // with ex the polynomial is not made anew by `cls`
+                node(Poly {
+                    pure: pure && !ex,
+                    ..g
+                })
             } else {
                 Obj::Expr(g.as_expr())
             };

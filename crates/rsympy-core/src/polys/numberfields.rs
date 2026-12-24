@@ -13,6 +13,7 @@ use super::poly::{Poly, PolyOr};
 use super::polytools::{
     Method, Polified, generic_factor_list, parallel_poly_from_expr, poly_from_expr,
 };
+use super::polyutils::expand;
 use super::specialpolys::cyclotomic_poly;
 use crate::add::add;
 use crate::basic::{SubsArgs, subs};
@@ -654,7 +655,75 @@ fn minimal_polynomial_raw(ex: &Expr, x: &Expr, compose: bool, domain: Option<&Do
     minpoly_groebner(ex, x)
 }
 
-/// `_minpoly_groebner(ex, x, cls)`, where no Groebner basis is needed.
+/// The relations between the numbers in an expression, each of which
+/// `_minpoly_groebner` gives a symbol.
+struct Scan<'a> {
+    x: &'a Expr,
+    /// The number, its symbol `a` and a polynomial in `a` that is 0.
+    mapping: Vec<(Expr, Expr, Expr)>,
+}
+
+impl Scan<'_> {
+    /// `symbols[ex]`, new with `a**exp + base` where `ex` had none.
+    fn symbol(&mut self, ex: &Expr, exp: &Expr, base: &Expr) -> Expr {
+        if let Some((_, a, _)) = self.mapping.iter().find(|m| m.0 == *ex) {
+            return a.clone();
+        }
+        let a = dummy(Some(&format!("a{}", self.mapping.len())), &[]);
+        let relation = ops::pow(&a, exp) + base;
+        self.mapping.push((ex.clone(), a.clone(), relation));
+        a
+    }
+
+    /// `bottom_up_scan(ex)`: a transformation of the given algebraic
+    /// expression into a multivariate polynomial, by introducing fresh
+    /// variables with defining equations.
+    fn up(&mut self, ex: &Expr) -> Expr {
+        if ex.is_cls(C::ImaginaryUnit) {
+            return self.symbol(ex, &int(2), &s::one());
+        }
+        if ex.is_Rational() {
+            return ex.clone();
+        }
+        if ex.is_Add() {
+            return add(ex.args().iter().map(|g| self.up(g)).collect());
+        }
+        if ex.is_Mul() {
+            return mul(ex.args().iter().map(|g| self.up(g)).collect());
+        }
+        if !ex.is_Pow() || !ex.arg(1).is_Rational() {
+            not_algebraic(ex);
+        }
+        let (mut base, mut exp) = (ex.arg(0).clone(), ex.arg(1).clone());
+        if exp.is_negative() == Some(true) {
+            let minpoly = minpoly_groebner(&base, self.x);
+            let opt = Options::default();
+            let (f, g, _) = out(super::polytools::pair_from_expr(self.x, &minpoly, &opt));
+            let inverse = f.invert(&g, true).as_expr();
+            let inverse = expand(&inverse.subs(self.x, &base));
+            if exp == s::negative_one() {
+                return self.up(&inverse);
+            }
+            let e = ops::pow(&inverse, &-exp);
+            if !e.is_Pow() {
+                not_ported("minimal_polynomial of a power that is none after its inversion");
+            }
+            (base, exp) = (e.arg(0).clone(), e.arg(1).clone());
+        }
+        if !exp.is_Integer() {
+            base = expand(&pow(&base, exp.p()));
+            exp = Expr::rational(1, exp.q());
+        }
+        let base = self.up(&base);
+        let e = ops::pow(&base, &exp);
+        if exp.is_Integer() && !self.mapping.iter().any(|m| m.0 == e) {
+            return expand(&e);
+        }
+        self.symbol(&e, &(s::one() / exp), &-base)
+    }
+}
+
+/// `_minpoly_groebner(ex, x, cls)`.
 fn minpoly_groebner(ex: &Expr, x: &Expr) -> Expr {
     let mut ex = expand_multinomial(ex, true);
     if ex.is_Rational() {
@@ -680,7 +749,21 @@ fn minpoly_groebner(ex: &Expr, x: &Expr) -> Expr {
     } else {
         None
     };
-    let mut result = found.unwrap_or_else(|| not_ported("minimal_polynomial by groebner"));
+    let mut result = found.unwrap_or_else(|| {
+        let mut scan = Scan { x, mapping: vec![] };
+        let mut basis = vec![x - scan.up(&ex)];
+        basis.extend(scan.mapping.iter().map(|(_, _, p)| p.clone()));
+        let mut gens: Vec<Expr> = scan.mapping.iter().map(|(_, a, _)| a.clone()).collect();
+        gens.push(x.clone());
+        let opt = Options {
+            order: Some(rsympy_poly::Order::Lex),
+            ..Options::with_gens(&gens)
+        };
+        let g = super::groebner::groebner(&basis, &opt).exprs();
+        let factors = factor_list(g.last().expect("a basis"), &[], None);
+        // by construction G[-1] has root `ex`
+        choose_factor(&factors, x, &ex, &Dom::QQ).as_expr()
+    });
     if inverted {
         result = invertx(&result, x);
         let c = result.coeff(&pow(x, degree(&result, x)), 1, false);

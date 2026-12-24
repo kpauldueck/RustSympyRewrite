@@ -664,7 +664,7 @@ impl RootOf {
 
     fn find_root(&self) -> N {
         // mpf(str(q))
-        let mpf = |q: &Rational| N::Q(q.numer().clone(), q.denom().clone()).conv();
+        let mpf = |q: &Rational| pynum::nearest(q.numer(), q.denom());
         let mpc = |(x, y): &iso::Pair| mpf(x) + mpf(y) * pynum::j();
         let found = |f: &dyn Fn(&N) -> N, x0: &N, x1: &N| {
             use rsympy_mpf::ctx::CtxError;

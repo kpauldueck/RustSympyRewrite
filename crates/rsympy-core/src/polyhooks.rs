@@ -29,6 +29,7 @@ use crate::polys::polyroots::{self, RootsOptions};
 use crate::polys::{PolyOr, numberfields, polytools, rationaltools};
 use crate::py::PyDict;
 use crate::testing;
+use crate::traversal::{Keys, preorder_traversal};
 
 // ---------------------------------------------------------------------------
 // recorded answers
@@ -236,12 +237,24 @@ pub fn poly_eject_terms(e: &Expr, eject: &[Expr], keep: &[Expr]) -> Vec<(Vec<i64
     terms.into_iter().map(|(m, c)| (m.to_vec(), c)).collect()
 }
 
+/// `gens=gens, order=order, domain=ZZ`.
+fn hook_options(gens: &[Expr], order: &str) -> Options {
+    Options {
+        order: Some(rsympy_poly::Order::from_name(order)),
+        domain: Some(rsympy_poly::Dom::ZZ),
+        ..Options::with_gens(gens)
+    }
+}
+
 /// `list(groebner(ideal, order=order, gens=gens, domain=ZZ))`.
 pub fn groebner_zz(ideal: &[Expr], gens: &[Expr], order: &str) -> Vec<Expr> {
     let args: Vec<Expr> = ideal.iter().chain(gens).cloned().collect();
     match recorded("groebner_zz", &args, &[&gens.len().to_string(), order]) {
         Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
-        None => not_ported("groebner (sympy.polys)"),
+        None => {
+            let opt = hook_options(gens, order);
+            crate::polys::groebner::groebner(ideal, &opt).exprs()
+        }
     }
 }
 
@@ -264,7 +277,10 @@ pub fn ratsimpmodprime_zz(
     match recorded("ratsimpmodprime_zz", &args, &[&flags]).as_deref() {
         Some([one]) => testing::parse(one),
         Some(_) => panic!("the recorded answer of ratsimpmodprime is no expression"),
-        None => not_ported("ratsimpmodprime (sympy.simplify.ratsimp)"),
+        None => {
+            let opt = hook_options(gens, order);
+            crate::simplify::ratsimp::ratsimpmodprime(e, basis, &opt, quick, polynomial)
+        }
     }
 }
 
@@ -469,6 +485,11 @@ pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
         return None;
     };
     let (rest, one) = (add(rest), s::one());
+    // solveset would write one over a sum anew
+    let inverse = |e: &Expr| e.is_Pow() && e.arg(0).is_Add();
+    if preorder_traversal(&rest, Keys::None).any(|e| inverse(&e)) {
+        return None;
+    }
     let (a, power) = term.as_coeff_Mul(false);
     if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
         return Some(ops::mul(&ops::neg(&a), &rest));

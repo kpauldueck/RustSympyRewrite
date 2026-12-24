@@ -14,7 +14,7 @@ use crate::error::{ErrorKind, catch_any, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::lambda::{call, expr as lambda_expr, lambda, variables};
 use crate::functions::{call_undefined, undefined_function};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
@@ -31,8 +31,22 @@ pub struct Apart {
 }
 
 impl Apart {
-    /// `apart(f, x, full, **options)`.
+    /// `apart(f, x, full, **options)`, with its `@xthreaded`: over the
+    /// entries of a matrix and both sides of a relation.
     pub fn apart(&self, f: &Expr) -> Expr {
+        if let Some(m) = f.as_mat() {
+            return m.applyfunc(&mut |e| self.apart(e)).to_expr();
+        }
+        if f.is_a(Tag::Relational) {
+            return f.func(f.args().iter().map(|e| self.apart(e)).collect());
+        }
+        if !f.is_a(Tag::Expr) {
+            not_ported("apart of this object");
+        }
+        self.decompose(f)
+    }
+
+    fn decompose(&self, f: &Expr) -> Expr {
         if f.is_Atom() {
             return f.clone();
         }
@@ -266,7 +280,7 @@ fn full_decomposition(p: &Poly, q: &Poly) -> Expr {
 
 /// `apart_undetermined_coeffs(P, Q)`: the numerators over the powers of
 /// `Q`'s factors solve a linear system over `Q`'s domain.
-fn undetermined_coeffs(p: &Poly, q: &Poly) -> Expr {
+pub fn undetermined_coeffs(p: &Poly, q: &Poly) -> Expr {
     let dom = q.dom();
     if dom.is_rr() || dom.is_cc() || dom.is_ex() {
         not_ported("apart over an inexact domain");
