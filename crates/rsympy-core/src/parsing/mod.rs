@@ -80,6 +80,7 @@ pub mod ext;
 pub mod frontends;
 pub mod instance;
 mod mixins;
+pub mod minidom;
 pub mod namespace;
 pub mod objects;
 pub mod parser;

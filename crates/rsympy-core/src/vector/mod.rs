@@ -41,7 +41,7 @@ pub mod orienters;
 pub mod parametricregion;
 pub mod point;
 pub(crate) mod pretty;
-mod printing;
+pub(crate) mod printing;
 pub(crate) mod routes;
 mod routes_core;
 mod routes_fields;
