@@ -477,7 +477,7 @@
   ],
   "functions/special/tests/test_bessel.py": [
     30,
-    2619
+    2618
   ],
   "functions/special/tests/test_beta_functions.py": [
     3,
@@ -501,7 +501,7 @@
   ],
   "functions/special/tests/test_gamma_functions.py": [
     20,
-    1599
+    1593
   ],
   "functions/special/tests/test_hyper.py": [
     14,
@@ -529,7 +529,7 @@
   ],
   "functions/special/tests/test_zeta_functions.py": [
     15,
-    652
+    650
   ],
   "geometry/tests/test_curve.py": [
     6,
@@ -925,7 +925,7 @@
   ],
   "ntheory/tests/test_hypothesis.py": [
     2,
-    4867
+    4671
   ],
   "ntheory/tests/test_modular.py": [
     2,
@@ -1689,7 +1689,7 @@
   ],
   "polys/tests/test_specialpolys.py": [
     8,
-    305
+    284
   ],
   "polys/tests/test_sqfreetools.py": [
     4,
@@ -2277,7 +2277,7 @@
   ],
   "utilities/tests/test_enumerative.py": [
     4,
-    15022
+    8724
   ],
   "utilities/tests/test_iterables.py": [
     44,
