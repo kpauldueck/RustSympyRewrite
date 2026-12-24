@@ -20,12 +20,15 @@ pub mod el;
 pub mod error;
 pub mod euclidtools;
 pub mod factortools;
+pub mod fglmtools;
 pub mod fields;
 pub mod galoistools;
+pub mod groebnertools;
 pub mod monomials;
 pub mod orderings;
 pub mod orthopolys;
 pub mod rings;
+pub mod rootisolation;
 pub mod sqfreetools;
 
 pub use domain::{Dom, ExBin, ExOps, Sign};
