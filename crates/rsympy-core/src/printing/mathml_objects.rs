@@ -233,14 +233,24 @@ fn print_method(p: &MathMlPrinter, name: &str, args: &mut Args) -> Option<Node> 
         }
         _ => {}
     }
-    let mut option = |name: &str| args.take(name);
-    let (order, style) = match function {
-        "_print_Add" => (order_text(option("order")), None),
-        "_print_Symbol" if p.presentation => (None, option("style")),
-        _ => (None, None),
+    let (mut order, mut style) = (None, None);
+    let e = match function {
+        "_print_Add" => {
+            let [e, given] = args.bind(["expr", "order"], 1);
+            order = order_text(given);
+            e
+        }
+        "_print_Symbol" if p.presentation => {
+            let [e, given] = args.bind(["sym", "style"], 1);
+            style = given;
+            e
+        }
+        _ => {
+            let [e] = args.bind(["expr"], 1);
+            e
+        }
     };
     let bold = matches!(&style, Some(Obj::Str(s)) if &**s == "bold");
-    let [e] = args.bind(["expr"], 1);
     let e: Expr = match e.expect("required") {
         Obj::Expr(e) => e,
         o => {

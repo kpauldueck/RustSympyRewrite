@@ -160,6 +160,14 @@ impl Dom {
         Rc::ptr_eq(&self.0, &other.0)
     }
 
+    fn no_attribute(&self, name: &str) -> ! {
+        let class = PyObject::class(self).rsplit('.').next().expect("a name");
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{class}' object has no attribute '{name}'"),
+        )
+    }
+
     fn is_text(&self) -> bool {
         matches!(self.0.kind, Kind::Text | Kind::RawText)
     }
@@ -200,6 +208,19 @@ impl Dom {
         };
         if !fits {
             dom_error("HierarchyRequestErr");
+        }
+        // (minidom does not look for this)
+        let mut above = Some(self.clone());
+        while let Some(x) = above {
+            if x.is(node) {
+                not_ported("an XML node inside itself");
+            }
+            above =
+                x.0.parent
+                    .borrow()
+                    .as_ref()
+                    .and_then(Weak::upgrade)
+                    .map(Dom);
         }
         node.detach();
     }
@@ -684,6 +705,7 @@ impl PyObject for Dom {
                 Obj::str(name.split_once(':').map_or(&*name, |x| x.1))
             }
             (_, "localName" | "prefix" | "namespaceURI") => Obj::None,
+            (_, "tagName" | "data" | "documentElement") => self.no_attribute(name),
             (_, "ELEMENT_NODE") => int(1),
             (_, "ATTRIBUTE_NODE") => int(2),
             (_, "TEXT_NODE") => int(3),
@@ -698,6 +720,23 @@ impl PyObject for Dom {
             Kind::Text | Kind::RawText => self.text_method(name, &mut args),
             _ => self.document_method(name, &mut args),
         };
+        const OF_ONE_KIND: [&str; 12] = [
+            "appendData",
+            "createElement",
+            "createTextNode",
+            "deleteData",
+            "getAttribute",
+            "hasAttribute",
+            "hasAttributes",
+            "insertData",
+            "removeAttribute",
+            "replaceData",
+            "setAttribute",
+            "substringData",
+        ];
+        if own.is_none() && OF_ONE_KIND.contains(&name) {
+            self.no_attribute(name);
+        }
         own.or_else(|| self.node_method(name, &mut args))
             .unwrap_or_else(|| not_ported(format!("the member {name} of a {}", self.class())))
     }

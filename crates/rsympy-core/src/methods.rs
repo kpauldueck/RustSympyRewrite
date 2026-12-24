@@ -950,8 +950,12 @@ impl Expr {
             return self.is_extended_negative() == Some(true);
         }
         match self.cls() {
-            C::Add | C::MatAdd => crate::add::could_extract_minus_sign(self),
-            C::Mul | C::MatMul => crate::mul::could_extract_minus_sign(self),
+            C::Add | C::MatAdd | C::VectorAdd | C::DyadicAdd => {
+                crate::add::could_extract_minus_sign(self)
+            }
+            C::Mul | C::MatMul | C::VectorMul | C::DyadicMul => {
+                crate::mul::could_extract_minus_sign(self)
+            }
             _ => false,
         }
     }

@@ -1191,9 +1191,13 @@ impl MathMlPrinter {
             "_print_VectorZero" => return hat("0"),
             _ => {}
         }
-        if basisdependent::is_zero(e) {
-            // Not clear if this is ever called
-            return self.print(e);
+        // (it prints `expr.zero` with itself, and so a BaseDyadic, whose only
+        // component is the BaseDyadic)
+        if basisdependent::is_zero(e) || e.is_cls(C::BaseDyadic) {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
         }
         let items: Vec<Expr> = match vector::is_vector(e) {
             true => vector::separate(e).iter().map(|x| x.1.clone()).collect(),
