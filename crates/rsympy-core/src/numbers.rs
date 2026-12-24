@@ -1722,7 +1722,7 @@ pub fn py_eq(x: &Expr, y: &Expr) -> bool {
     if x.is_Number() && y.is_Number() {
         number_eq(x, y)
     } else {
-        x == y
+        x == y || crate::polys::rootoftools::same_sums(x, y)
     }
 }
 

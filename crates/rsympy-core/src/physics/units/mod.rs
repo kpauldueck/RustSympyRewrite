@@ -84,6 +84,10 @@ pub fn module_path(o: &Obj) -> Option<&'static str> {
 
 /// The unit system that a module of the package holds under this path.
 pub(crate) fn module_object(path: &str) -> Option<Obj> {
+    if let Some(name) = path.strip_prefix("sympy.physics.units.definitions.dimension_definitions.")
+    {
+        return state::unit(name).map(Obj::Expr);
+    }
     let name = match path.strip_prefix("sympy.physics.units.systems.")? {
         "SI" | "si.SI" => "SI",
         "MKS" | "mks.MKS" => "MKS",
@@ -230,6 +234,10 @@ fn find_unit(mut args: Args) -> Obj {
             }
         }
         Obj::Expr(e) => rv.extend(units_of(&e, &system)),
+        // (whatever is no unit or dimension has the dimension 1)
+        Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::None => {
+            rv.extend(units_of(&crate::numbers::s::one(), &system));
+        }
         o => not_ported(format!("find_unit of a {}", type_name(&o))),
     }
     // sorted(set(rv), key=lambda x: (len(x), x))

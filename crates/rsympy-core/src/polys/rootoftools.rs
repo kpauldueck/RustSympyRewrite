@@ -861,6 +861,24 @@ impl Hash for RootSum {
     }
 }
 
+/// `a == b` for unequal nodes with a `RootSum` in both: SymPy compares their
+/// polynomials as `PurePoly`s, whatever domains these are over. (Their hashes
+/// differ, so as keys and as terms of a sum they stay two.)
+pub(crate) fn same_sums(a: &Expr, b: &Expr) -> bool {
+    fn same(a: &Expr, b: &Expr) -> bool {
+        if let (Some(x), Some(y)) = (RootSum::of(a), RootSum::of(b)) {
+            return x.fun == y.fun && x.poly.py_eq(&y.poly.expr());
+        }
+        a == b
+            || a.cls() == b.cls()
+                && !a.args().is_empty()
+                && a.args().len() == b.args().len()
+                && a.args().iter().zip(b.args()).all(|(a, b)| same(a, b))
+    }
+    let has = |e: &Expr| e.has_cls(C::RootSum);
+    a.cls() == b.cls() && a.args().len() == b.args().len() && has(a) && has(b) && same(a, b)
+}
+
 /// `RootSum(expr, func, x, auto, quadratic)`. `func` makes the `Lambda` to
 /// sum from the generator; `None` sums the roots.
 pub fn root_sum(
