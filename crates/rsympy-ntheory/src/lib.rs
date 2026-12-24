@@ -27,7 +27,7 @@ pub use external::{
 };
 pub use factor::{
     FactorCache, FactorOpts, Factors, NtCtx, divisors, factorint, multiplicity, perfect_power,
-    perfect_power_raw, pollard_pm1, pollard_rho, pollard_rho_from, primefactors,
+    perfect_power_raw, pollard_pm1, pollard_pm1_from, pollard_rho, pollard_rho_from, primefactors,
 };
 pub use generate::{nextprime, nextprime_ith, primerange};
 pub use misc::*;

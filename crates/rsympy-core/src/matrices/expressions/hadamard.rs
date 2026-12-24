@@ -63,7 +63,7 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
 }
 
 /// `canonicalize(x)`.
-fn canonicalize(e: &Expr) -> Expr {
+pub fn canonicalize(e: &Expr) -> Expr {
     let mut e = e.clone();
     loop {
         let f = flatten(&e);

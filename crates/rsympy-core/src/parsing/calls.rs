@@ -129,6 +129,10 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if let Some(v) = super::routes_matrices::attribute(e, name) {
         return v;
     }
+    if name == "degree" && e.is_cls(C::RecursiveSeq) {
+        // (set by its __new__)
+        return Obj::Expr(Expr::integer(e.arg(3).args().len() as i64));
+    }
     check_attribute(e, name);
     if e.is_cls(C::Interval) {
         // (the args are start, end, left_open, right_open)
@@ -516,7 +520,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 .pos
                 .iter()
                 // _sympify refuses a string: Basic won't have this in it
-                .filter(|o| !matches!(o, Obj::Str(_)))
+                .filter(|o| !matches!(o, Obj::Str(_)) && !routes::is_function_object(o))
                 .map(|o| match o {
                     Obj::Expr(p) => crate::basic::Pattern::Expr(p.clone()),
                     o => routes::pattern(o),
@@ -694,6 +698,12 @@ pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
             ErrorKind::ValueError,
             "could not convert string to float: 'true'",
         ),
+        // (its test asks for `type(i) in (int, int)`)
+        (Obj::Tuple(t), _)
+            if t.len() == 3 && !t.iter().all(|i| matches!(i, Obj::Int(_) | Obj::Str(_))) =>
+        {
+            raise(ErrorKind::ValueError, "malformed mpf")
+        }
         // mpf((man, exp))
         (Obj::Tuple(t), _) if matches!(t.len(), 3 | 4) => float_of_mpf(t, precision),
         (Obj::Tuple(t), _) if t.len() < 2 => {
@@ -1093,6 +1103,9 @@ pub fn chop_option(o: Option<Obj>) -> Chop {
             i.to_f64()
                 .unwrap_or_else(|| not_ported("evalf with this chop")),
         ),
+        Some(Obj::Expr(e)) if e.is_Float() && e.is_zero() == Some(false) => {
+            Chop::Tol(rsympy_mpf::pynum::to_f64(&numbers::as_mpf_val(&e, 53)))
+        }
         _ => not_ported("evalf with this chop in evaluated code"),
     }
 }

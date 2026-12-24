@@ -18,7 +18,7 @@ use crate::ops;
 use crate::tensor::array::{Class, NDimArray};
 
 use super::super::dispatch;
-use super::super::eval::{Args, index, py_eq, sympify_strict, type_error};
+use super::super::eval::{Args, index, py_eq, sympify_expr, sympify_strict, type_error};
 use super::super::routes::{as_int, expr, flag, given};
 use super::groups::{self, ps, ps_obj};
 use super::perm::{af, array_form, point, point_obj, points, usizes};
@@ -402,9 +402,9 @@ fn new_partition(args: &[Obj]) -> Obj {
                 if (0..l.len()).any(again) {
                     value_error("Partition contained duplicate elements.");
                 }
-                finite_set(l.iter().map(sympify_strict).collect())
+                finite_set(l.iter().map(sympify_expr).collect())
             }
-            Obj::Set(v) => finite_set(v.iter().map(sympify_strict).collect()),
+            Obj::Set(v) => finite_set(v.iter().map(sympify_expr).collect()),
             Obj::Inst(_) => not_ported("a Partition of other objects"),
             o => sympify_strict(o),
         };

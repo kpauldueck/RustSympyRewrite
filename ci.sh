@@ -8,6 +8,8 @@
 #                           (needs the recordings; options: docs/PORTING.md)
 #   ./ci.sh suite-record    record SymPy's own tests (about two hours;
 #                           can be stopped and continued)
+#   ./ci.sh docs [MODULE..] compare the examples in SymPy's docstrings, such as
+#                           those of sympy.series (all of SymPy: a minute)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -95,6 +97,17 @@ suite() {
         || fail "SymPy's own tests: a wrong answer, or fewer passes than the baseline"
 }
 
+# Not part of the default run either: it asks SymPy live, and `not the same`
+# may only go down (oracle/docs_baseline.json).
+docs() {
+    local py
+    py="$(python_env)"
+    step "comparing the examples in SymPy's docstrings"
+    cargo build --release -p rsympy --example ask || fail "building the example 'ask'"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" -W ignore oracle/docs_examples.py "$@" \
+        || fail "SymPy's docstrings: more examples than before are not the same"
+}
+
 suite_record() {
     local py="${SUITE_PYTHON:-}"
     if [[ -z "$py" ]]; then
@@ -122,8 +135,9 @@ case "${1:-all}" in
     oracle) oracle_checks ;;
     suite) suite "${@:2}" ;;
     suite-record) suite_record "${@:2}" ;;
+    docs) docs "${@:2}" ;;
     install-hook) install_hook; exit 0 ;;
-    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, install-hook)" ;;
+    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, docs, install-hook)" ;;
 esac
 
 printf '\n\033[32mAll checks passed.\033[0m\n'

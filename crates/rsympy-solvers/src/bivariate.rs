@@ -33,8 +33,9 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "_linab" => {
             let [arg, symbol] = exprs(["arg", "symbol"]);
-            let (a, b, x) = linab(&arg, &symbol);
-            Obj::tuple([a, b, x].map(Obj::Expr).to_vec())
+            let (a, b, x) = linab_parts(&arg, &symbol);
+            let b = b.map_or(Obj::Int(0.into()), Obj::Expr);
+            Obj::tuple(vec![Obj::Expr(a), b, Obj::Expr(x)])
         }
         "_lambert" => {
             let [eq, x] = exprs(["eq", "x"]);
@@ -140,6 +141,12 @@ pub(crate) fn mostfunc(lhs: &Expr, func: C, x: Option<&Expr>) -> Option<Expr> {
 /// `a*X + b` where `X` is a symbol-dependent factor and `a` and `b` are
 /// independent of `symbol`.
 pub(crate) fn linab(arg: &Expr, symbol: &Expr) -> (Expr, Expr, Expr) {
+    let (a, b, x) = linab_parts(arg, symbol);
+    (a, b.unwrap_or_else(s::zero), x)
+}
+
+/// The same; `b` is `None` where SymPy gives the int 0.
+fn linab_parts(arg: &Expr, symbol: &Expr) -> (Expr, Option<Expr>, Expr) {
     let pats = [Pattern::Expr(symbol.clone())];
     let arg = factor_terms(
         &arg.expand(true, &Hints::default()),
@@ -151,13 +158,13 @@ pub(crate) fn linab(arg: &Expr, symbol: &Expr) -> (Expr, Expr, Expr) {
     let (ind, dep) = arg.as_independent(&pats, None);
     if arg.is_Mul() && dep.is_Add() {
         let (a, b, x) = linab(&dep, symbol);
-        return (&ind * a, &ind * b, x);
+        return (&ind * a, Some(&ind * b), x);
     }
     let (b, (mut a, mut x)) = if !arg.is_Add() {
-        (s::zero(), (ind, dep))
+        (None, (ind, dep))
     } else {
         let sep = need::separatevars_expr(&dep, false);
-        (ind, sep.as_independent(&pats, Some(false)))
+        (Some(ind), sep.as_independent(&pats, Some(false)))
     };
     if x.could_extract_minus_sign() {
         a = -&a;

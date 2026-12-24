@@ -67,6 +67,22 @@ pub fn refine(expr: &Expr, assumptions: &Expr) -> Expr {
     }
 }
 
+/// The handler of a class, `refine_Pow` and its kind; it gives `None` where
+/// there is nothing to refine.
+pub fn handler(name: &str) -> Option<fn(&Expr, &Expr) -> Option<Expr>> {
+    Some(match name {
+        "refine_abs" => refine_abs,
+        "refine_Pow" => refine_pow,
+        "refine_atan2" => refine_atan2,
+        "refine_re" => refine_re,
+        "refine_im" => refine_im,
+        "refine_arg" => refine_arg,
+        "refine_sign" => |e, a| Some(refine_sign(e, a)),
+        "refine_matrixelement" => refine_matrix_element,
+        _ => return None,
+    })
+}
+
 /// `expr._eval_refine(assumptions)`.
 fn eval_refine(e: &Expr, a: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Symbol) {
