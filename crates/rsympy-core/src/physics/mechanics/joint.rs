@@ -556,7 +556,7 @@ fn create_aligned_interframe(
     }
     let int_frame = new_frame(&frame_name);
     int_frame.m("orient_axis", args![frame, rotation_axis, angle]);
-    int_frame.m("set_ang_vel", args![frame, 0 * &rotation_axis]);
+    int_frame.m("set_ang_vel", args![frame, v(0) * &rotation_axis]);
     int_frame
 }
 
