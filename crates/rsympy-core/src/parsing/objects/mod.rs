@@ -17,6 +17,7 @@ pub(in crate::parsing) mod logic;
 mod nt;
 pub(crate) mod perm;
 mod random;
+mod sat;
 mod small;
 mod unify;
 
@@ -412,6 +413,10 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     }
     if target.starts_with("sympy.tensor.array.") {
         return arrays::call(target, args);
+    }
+    let mut args = args;
+    if let Some(v) = sat::call(target, &mut args) {
+        return Ok(v);
     }
     logic::call(target, args).or_else(|args| unify::call(target, args))
 }
