@@ -167,7 +167,62 @@ impl State {
 
 /// `multiset_partitions_taocp(multiplicities)`.
 pub fn multiset_partitions_taocp(multiplicities: &[i64], visit: &mut dyn FnMut(&State)) {
-    enum_all(multiplicities, visit);
+    // Step M1 (Initialize): the entire multiset in one part.
+    let mut s = State::new(multiplicities);
+    // the current stack frame is from a to b - 1
+    let (mut a, mut b) = (0, multiplicities.len());
+    loop {
+        loop {
+            // Step M2 (Subtract v from u)
+            let mut k = b;
+            let mut x = false;
+            for j in a..b {
+                let p = s.pstack[j];
+                let u = p.u - p.v;
+                s.pstack[k].u = u;
+                if u == 0 {
+                    x = true;
+                    continue;
+                }
+                s.pstack[k].c = p.c;
+                if x {
+                    s.pstack[k].v = u;
+                } else {
+                    s.pstack[k].v = p.v.min(u);
+                    // x is True iff v has changed
+                    x = u < p.v;
+                }
+                k += 1;
+            }
+            // Step M3 (Push if nonzero.)
+            if k == b {
+                break;
+            }
+            (a, b) = (b, k);
+            s.lpart += 1;
+            s.f[s.lpart + 1] = b;
+        }
+        // M4 Visit a partition
+        visit(&s);
+        // M5 (Decrease v)
+        loop {
+            let j = (a..b).rfind(|&j| s.pstack[j].v != 0).expect("a part");
+            if j > a || s.pstack[j].v != 1 {
+                s.pstack[j].v -= 1;
+                for p in &mut s.pstack[j + 1..b] {
+                    p.v = p.u;
+                }
+                break;
+            }
+            // M6 (Backtrack)
+            if s.lpart == 0 {
+                return;
+            }
+            s.lpart -= 1;
+            b = a;
+            a = s.f[s.lpart];
+        }
+    }
 }
 
 /// `MultisetPartitionTraverser().enum_all(multiplicities)`, which visits

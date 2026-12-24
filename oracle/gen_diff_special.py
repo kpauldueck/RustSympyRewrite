@@ -480,17 +480,17 @@ def late(*_):
 def stress(seed, count, where):
     """COUNT random vectors, without those SymPy takes over two seconds for."""
     warnings.simplefilter("ignore")
-    signal.signal(signal.SIGALRM, late)
+    signal.signal(signal.SIGVTALRM, late)
     vs = el.Vectors(OPS, UNKNOWN)
     draw = Draw(seed)
     names = [c for c in sorted(HEADS) if not ONLY or c in ONLY]
     while len(vs.out) < count:
-        signal.setitimer(signal.ITIMER_REAL, 2)
+        signal.setitimer(signal.ITIMER_VIRTUAL, 2)
         try:
             draw.vector(vs, draw.rng.choice(names))
         except Late:
             pass
-        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.setitimer(signal.ITIMER_VIRTUAL, 0)
     exprenc.DIFF = pathlib.Path(where)
     exprenc.write("special", vs.out, "a throwaway comparison")
 
@@ -616,15 +616,15 @@ def core_vectors(find_slow=False):
             draw.rng.seed(i)
             continue
         if find_slow:
-            signal.signal(signal.SIGALRM, late)
-            signal.setitimer(signal.ITIMER_REAL, 1)
+            signal.signal(signal.SIGVTALRM, late)
+            signal.setitimer(signal.ITIMER_VIRTUAL, 1)
         try:
             draw.vector(vs, names[i % len(names)])
         except Late:
             print(f"slow: {i}")
             draw.rng.seed(i)
         if find_slow:
-            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.setitimer(signal.ITIMER_VIRTUAL, 0)
     for _ in range(40):
         draw.spline(vs)
     for e in (Integer(0), Integer(2), Rational(7, 2)):

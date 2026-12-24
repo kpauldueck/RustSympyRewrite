@@ -139,6 +139,7 @@ impl Default for LatexSettings {
 }
 
 /// A `LatexPrinter(settings)`.
+#[derive(Clone)]
 pub struct LatexPrinter {
     pub settings: LatexSettings,
     /// `_settings['mul_symbol_latex']`.
@@ -463,7 +464,7 @@ impl LatexPrinter {
 
     /// `self._print(expr, exp=exp)`.
     fn print_with_exp(&self, e: &Expr, exp: &str) -> String {
-        if e.info().area
+        if e.has_hooks()
             && let Some(text) = crate::parsing::areas::latex(self, e, Some(exp))
         {
             return text;
@@ -481,7 +482,7 @@ impl LatexPrinter {
     }
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
-        if e.info().area
+        if e.has_hooks()
             && let Some(text) =
                 crate::vector::latex(self, e).or_else(|| crate::parsing::areas::latex(self, e, exp))
         {

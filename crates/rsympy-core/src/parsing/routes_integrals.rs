@@ -16,7 +16,7 @@ use super::pyobj::Obj;
 
 mod concrete;
 mod holonomic;
-mod hyper;
+pub(super) mod hyper;
 mod integrals;
 mod intpoly;
 mod manual;
@@ -135,6 +135,7 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Expr(e) if let Some(group) = area_of(e, name) => {
             Ok((group.call_method)(e, name, args))
         }
+        Obj::Inst(i) if let Some(v) = hyper::objects::method(i, name, &args) => Ok(v),
         _ => holonomic::object_method(obj, name, args)
             .or_else(|args| manual::object_method(obj, name, args))
             .or_else(|args| risch::object_method(obj, name, args)),

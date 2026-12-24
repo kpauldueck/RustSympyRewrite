@@ -632,6 +632,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
 pub fn head_of(e: &Expr) -> &dyn Head {
     match e.data() {
         Data::Undef(u) => u,
+        Data::Python(p) => &**p,
         _ => head(e.cls()),
     }
 }
@@ -893,6 +894,12 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
 /// `e._eval_evalf(prec)` for any expression: the head's for applied
 /// functions and `Lambda`, `core.evalf`'s otherwise.
 pub fn eval_evalf_of(e: &Expr, prec: i64) -> Option<Expr> {
+    if e.python().is_some() {
+        let prec = crate::parsing::Obj::Int(prec.into());
+        if let Some(v) = crate::parsing::pyrun::nodes::own_expr(e, "_eval_evalf", vec![prec]) {
+            return v;
+        }
+    }
     if e.is_a(Tag::Application) {
         return head_of(e).eval_evalf(e, prec);
     }
@@ -1164,6 +1171,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         crate::concrete::summations::rewrite_product,
     ),
     ("Product", "Sum", crate::concrete::products::rewrite_sum),
+    ("Equality", "Add", crate::rewrite::equality_rewrite_add),
     ("Pow", "exp", crate::rewrite::pow_rewrite_exp),
     ("Exp1", "sin", crate::rewrite::exp1_rewrite_sin),
     ("Exp1", "cos", crate::rewrite::exp1_rewrite_cos),
@@ -1518,7 +1526,7 @@ pub fn default_eval_rewrite_as(
     args: &[Expr],
     hints: &Hints,
 ) -> Option<Option<Expr>> {
-    if e.info().area {
+    if e.has_hooks() {
         let args = args
             .iter()
             .cloned()
@@ -1548,7 +1556,7 @@ pub fn default_eval_rewrite_as(
 /// `Basic._eval_rewrite(rule, args, **hints)` (`None`), for any
 /// expression whose class does not override it.
 pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) -> Option<Expr> {
-    if e.info().area {
+    if e.has_hooks() {
         use crate::parsing::{Obj, areas};
         let args = args.iter().cloned().map(Obj::Expr).collect();
         let args = vec![Obj::str(rule), Obj::tuple(args)];
@@ -1565,7 +1573,7 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 /// `getattr(e, "_eval_expand_" + hint, None)(**hints)`, for any
 /// expression: `None` when its class has no such method.
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
-    if e.info().area {
+    if e.has_hooks() {
         let name = format!("_eval_expand_{hint}");
         if let Some(v) = crate::parsing::areas::overridden(e, &name, vec![], hints) {
             return crate::parsing::areas::optional(v, &name);

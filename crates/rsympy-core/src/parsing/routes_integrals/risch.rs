@@ -13,11 +13,10 @@ use crate::integrals::risch::{self, BuildOptions, DifferentialExtension, First, 
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, sympify_expr};
 use crate::parsing::instance::Instance;
-use crate::parsing::pyobj::{Obj, PyIter};
+use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::expr;
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
-use crate::symbol::{dummy, symbol};
 
 use super::Method;
 
@@ -77,12 +76,17 @@ fn slots(de: &DifferentialExtension) -> Vec<(&'static str, Obj)> {
     let ts = if de.fa.is_none() {
         Obj::None
     } else {
-        let make = if de.dummy {
-            |i: usize| Obj::Expr(dummy(Some(&format!("t{i}")), &[]))
-        } else {
-            |i: usize| Obj::Expr(symbol(&format!("t{i}")))
+        let class = if de.dummy { "Dummy" } else { "Symbol" };
+        let class = dispatch::object(&format!("sympy.core.symbol.{class}"), true);
+        let taken = de.T.len() - 1;
+        // (one that has begun has its class)
+        let class = match (taken, de.dummy) {
+            (0, false) => Obj::None,
+            _ => class,
         };
-        Obj::Iter(Rc::new(PyIter::new((de.T.len() - 1..).map(make))))
+        let numbered = crate::parsing::utilities::iterables::numbered;
+        let start = (taken as i64).into();
+        numbered("t".into(), class, start, vec![], vec![], vec![])
     };
     vec![
         ("f", or_none(de.f.clone(), expr)),

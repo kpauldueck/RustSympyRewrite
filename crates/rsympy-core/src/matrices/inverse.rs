@@ -79,6 +79,13 @@ impl Mat {
         rv.convert(self.cls)
     }
 
+    /// `self._eval_inverse()`, which `self.inverse()` and `self.I` of an
+    /// immutable matrix are.
+    pub fn eval_inverse(&self) -> Mat {
+        let method = if self.cls.is_sparse() { "LDL" } else { "GE" };
+        self.inv(Some(method), false)
+    }
+
     fn eye_like(&self) -> Mat {
         special::eye(self.cls, self.rows(), self.rows())
     }

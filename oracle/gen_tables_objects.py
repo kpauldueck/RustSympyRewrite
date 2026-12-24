@@ -28,11 +28,10 @@ SKIP = ("sympy.testing", "sympy.plotting.pygletplot", "sympy.utilities.lambdify"
         "sympy.interactive", "sympy.parsing", "sympy.polys", "sympy.external", "sympy.benchmarks",
         "sympy.deprecated", "sympy.utilities.mathml", "sympy.strategies", "sympy.multipledispatch",
         "sympy.this", "sympy.conftest", "sympy.release", "sympy.galgebra")
+KEEP = ("sympy.polys.polymatrix", "sympy.plotting.intervalmath", "sympy.parsing.mathematica", "sympy.parsing.sym_expr")
 SKIP_NAMES = {"__doc__", "__module__", "__dict__", "__weakref__", "__static_attributes__",
               "__firstlineno__", "__slots__", "__annotations__", "__abstractmethods__",
               "_abc_impl", "__orig_bases__", "__parameters__"}
-# Modules of the packages above whose classes are wanted.
-KEEP = ("sympy.parsing.mathematica", "sympy.parsing.sym_expr", "sympy.polys.polymatrix")
 
 
 def modules():

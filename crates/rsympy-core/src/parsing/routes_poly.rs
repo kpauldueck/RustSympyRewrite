@@ -195,7 +195,17 @@ pub(super) fn class_method(pure: bool, name: &str, args: Args) -> Obj {
     }
     let opt = Options::build(gens, &args.kw);
     let p = match (name, rep) {
-        ("from_dict", Obj::Dict(d)) => from_dict(&d.borrow(), &opt),
+        ("from_dict", Obj::Dict(d)) => {
+            let items = d.borrow().clone();
+            let p = from_dict(&items, &opt);
+            if let Some(k) = &opt.domain {
+                // (it converts the coefficients in the dict itself)
+                for (_, c) in d.borrow_mut().iter_mut() {
+                    *c = elem(k, convert(k, c));
+                }
+            }
+            p
+        }
         ("from_list", o) => from_list(
             &items(o).unwrap_or_else(|| not_ported("Poly.from_list of this object")),
             &opt,
@@ -820,6 +830,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             pair(node(t), if same { int(1) } else { x(c) })
         }
         "copy" => x(e.clone()),
+        name if super::routes_core::has_method(e, name) => {
+            let v = super::routes_core::method(e, name, args);
+            v.unwrap_or_else(|_| not_ported(format!("the method Poly.{name}")))
+        }
         _ => not_ported(format!("the method Poly.{name}")),
     }
 }

@@ -80,6 +80,18 @@ pub struct HyperbolicInverse {
 }
 
 impl HyperbolicInverse {
+    pub(crate) fn new(d: &Expr, masked: impl Iterator<Item = (Expr, Expr)>) -> HyperbolicInverse {
+        HyperbolicInverse {
+            d: d.clone(),
+            masked: masked.collect(),
+        }
+    }
+
+    /// The Dummy, and what the other Dummies stand for.
+    pub(crate) fn parts(&self) -> (&Expr, &PyDict<Expr, Expr>) {
+        (&self.d, &self.masked)
+    }
+
     /// Turns the trigonometric functions of `x` back into hyperbolic ones.
     pub fn apply(&self, x: &Expr) -> Expr {
         let x = osbornei(x, &self.d).xreplace(&self.masked);

@@ -1,6 +1,5 @@
-//! `sympy.crypto.crypto`: the ciphers on strings and integers. The Hill
-//! cipher (matrices) and the shift registers over a finite field are not
-//! ported.
+//! `sympy.crypto.crypto`: the ciphers on strings, integers and matrices,
+//! and the shift registers over a finite field.
 
 use rsympy_ntheory::{self as nt, FactorOpts, invert, isprime, pow_mod};
 use rsympy_num::Int;
@@ -9,8 +8,14 @@ use crate::ctx::with_nt;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 
-use super::super::eval::{Args, type_error, type_name};
+use rsympy_poly::{Dom, El};
+
+use crate::matrices::{Mat, MatClass};
+use crate::{ops, symbol};
+
+use super::super::eval::{self, Args, type_error, type_name};
 use super::super::routes::{as_int, expr, flag, given};
+use super::super::{dispatch, matobj, polyobj};
 use super::random::Random;
 use super::*;
 
@@ -322,12 +327,185 @@ fn decode_morse(msg: &str, sep: &str) -> Obj {
 }
 
 // ---------------------------------------------------------------------------
+// matrices
+
+/// `encipher_hill(msg, key, symbols, pad)`, `decipher_hill(msg, key,
+/// symbols)` without a pad.
+fn hill(msg: Text, key: &Obj, symbols: Option<&Obj>, pad: Option<Text>) -> Obj {
+    let Some(key) = matobj::matrix(key) else {
+        not_ported(format!("the Hill cipher with a {}", type_name(key)));
+    };
+    if key.rows() != key.cols() || pad.as_ref().is_some_and(|p| p.len() != 1) {
+        raise(ErrorKind::AssertionError, "");
+    }
+    let (msg, letter, a) = prep(msg, pad.clone().unwrap_or_default(), symbols, None);
+    let place = |c: &char| a.iter().rposition(|x| x == c).expect("in the alphabet");
+    let (n, k) = (a.len(), key.cols());
+    let mut numbers: Vec<usize> = msg.iter().map(place).collect();
+    if k == 0 {
+        raise(
+            ErrorKind::ZeroDivisionError,
+            "integer division or modulo by zero",
+        );
+    }
+    if !numbers.len().is_multiple_of(k) {
+        let fill = match (&pad, letter.as_slice()) {
+            (None, _) => 0,
+            (_, [c]) => place(c),
+            (_, letter) => raise(
+                ErrorKind::KeyError,
+                crate::parsing::pyrepr::str_repr(&letter.iter().collect::<String>()),
+            ),
+        };
+        numbers.resize(numbers.len().next_multiple_of(k), fill);
+    }
+    let key = match pad {
+        Some(_) => key,
+        None => crate::matrices::domains::inv_mod(&key, &Int::from(n as i64)),
+    };
+    let mut out = Text::new();
+    for part in numbers.chunks(k) {
+        let column = part.iter().map(|i| Expr::integer(*i as i64)).collect();
+        let v = key.matmul(&Mat::new(MatClass::Dense, k, 1, column));
+        for c in v.flat() {
+            // A[c % N]
+            let i = dispatch::binary("%", &Obj::Expr(c), &Obj::Int(Int::from(n as i64)));
+            match i {
+                Obj::Expr(i) if let Some(i) = i.as_int().and_then(Int::as_usize) => out.push(a[i]),
+                _ => type_error("string indices must be integers"),
+            }
+        }
+    }
+    text(out)
+}
+
+/// `bifid_square(key)`.
+fn bifid_square(key: &[char]) -> Obj {
+    let a = uniq(key);
+    let n = a.len().isqrt();
+    if n * n != a.len() {
+        value_error(format!(
+            "Length of alphabet ({}) is not a square number.",
+            a.len()
+        ));
+    }
+    let letters = a.iter().map(|c| symbol::symbol(&c.to_string()));
+    matobj::wrap(Mat::new(MatClass::Dense, n, n, letters.collect()))
+}
+
+// ---------------------------------------------------------------------------
+// shift registers
+
+/// The modulus of the first element.
+fn modulus(v: &[Obj]) -> Int {
+    match v.first() {
+        Some(Obj::Elem(e)) if let Dom::FF(f) = &e.0 => f.modulus.clone(),
+        Some(o) => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'modulus'", type_name(o)),
+        ),
+        None => raise(ErrorKind::IndexError, "list index out of range"),
+    }
+}
+
+/// `lfsr_sequence(key, fill, n)`.
+fn lfsr_sequence(key: &[Obj], fill: &[Obj], n: i64) -> Obj {
+    let f = Dom::gf(modulus(key), true);
+    let mut s = fill.to_vec();
+    let mut out = vec![];
+    for _ in 0..n {
+        let Some(first) = s.first().cloned() else {
+            raise(ErrorKind::IndexError, "list index out of range");
+        };
+        if key.len() < fill.len() {
+            raise(ErrorKind::IndexError, "list index out of range");
+        }
+        let x = (key.iter().zip(&s))
+            .map(|(k, x)| number(&dispatch::binary("*", k, x)))
+            .fold(Int::ZERO, |a, b| &a + &b);
+        out.push(first);
+        s.remove(0);
+        s.push(polyobj::elem(&f, f.from_int(&x)));
+    }
+    Obj::list(out)
+}
+
+/// The coefficients of a polynomial in `x`, the constant first:
+/// `[C.subs(x, 0)] + [C.coeff(x**i) for i in range(1, dC + 1)]`.
+fn coefficients(c: &Expr, x: &Expr) -> Vec<Int> {
+    let x_obj = Obj::Expr(x.clone());
+    let poly = eval::call_global("Poly", vec![Obj::Expr(c.clone())], vec![]);
+    let degree = match dispatch::method(&poly, "degree", vec![], vec![]) {
+        Obj::Int(d) => d.as_i64().expect("a small degree"),
+        _ => not_ported("a connection polynomial without a degree"),
+    };
+    let c = Obj::Expr(c.clone());
+    let int = |o: Obj| match &o {
+        Obj::Expr(e) if let Some(i) = e.as_int() => i.clone(),
+        _ => not_ported("a connection polynomial with other coefficients"),
+    };
+    let zero = dispatch::method(&c, "subs", vec![x_obj.clone(), Obj::Int(Int::ZERO)], vec![]);
+    let mut out = vec![int(zero)];
+    for i in 1..=degree {
+        let power = dispatch::binary("**", &x_obj, &Obj::Int(Int::from(i)));
+        out.push(int(dispatch::method(&c, "coeff", vec![power], vec![])));
+    }
+    out
+}
+
+/// `lfsr_connection_polynomial(s)`.
+fn lfsr_connection_polynomial(s: &[Obj]) -> Expr {
+    let p = modulus(s);
+    let x = symbol::symbol("x");
+    let (mut c, mut b_poly) = (Expr::integer(1), Expr::integer(1));
+    let (mut m, mut b, mut l) = (1usize, Int::ONE, 0usize);
+    let power = |i: usize| ops::pow(&x, &Expr::integer(i as i64));
+    for n in 0..s.len() {
+        let mut d = number(&s[n]);
+        if l > 0 {
+            let coeffs = coefficients(&c, &x);
+            for (i, c) in coeffs.iter().enumerate().take(l + 1).skip(1) {
+                // (s[N - i] counts from the end below zero)
+                let at = (n + s.len() - i) % s.len();
+                d = &d + &(c * &number(&s[at]));
+            }
+            d = md(&d, &p);
+        }
+        if d.is_zero() {
+            m += 1;
+            continue;
+        }
+        let Some(e) = (&p - 2).as_u64() else {
+            not_ported("a connection polynomial with a modulus of this size");
+        };
+        let factor = &d * &md(&b.pow(e), &p);
+        let term = crate::mul::mul(vec![Expr::integer(-&factor), power(m), b_poly.clone()]);
+        let next = ops::add(&c, &term).expand(true, &crate::functions::Hints::default());
+        let old = std::mem::replace(&mut c, next);
+        if 2 * l > n {
+            m += 1;
+        } else {
+            l = n + 1 - l;
+            m = 1;
+            b = d;
+            b_poly = old;
+        }
+    }
+    let terms: Vec<Expr> = (coefficients(&c, &x).iter().enumerate())
+        .map(|(i, k)| ops::mul(&Expr::integer(md(k, &p)), &power(i)))
+        .collect();
+    crate::add::add(terms)
+}
+
+// ---------------------------------------------------------------------------
 // integers
 
 /// A Python int.
 fn number(o: &Obj) -> Int {
     match o {
         Obj::Int(i) => i.clone(),
+        // int(x)
+        Obj::Elem(e) if let El::Ff(n) = &e.1 => n.clone(),
         o => not_ported(format!("cryptography with a {}", type_name(o))),
     }
 }
@@ -619,11 +797,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "encipher_bifid6" | "decipher_bifid6" => small_bifid(args, BIFID6, decipher),
         "bifid_square" => {
             let [key] = args.bind(["key"], 1);
-            let n = uniq(&joined(&required(key))).len();
-            if n.isqrt() * n.isqrt() != n {
-                value_error("Length of alphabet is not a square number.");
-            }
-            not_ported("bifid_square (a Matrix)")
+            bifid_square(&joined(&required(key)))
         }
         "encipher_railfence" | "decipher_railfence" => {
             let [msg, rails] = args.bind(["message", "rails"], 2);
@@ -800,13 +974,48 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             decipher_bg(message, key)
         }
         "lfsr_sequence" => {
-            let [key, fill, _] = args.bind(["key", "fill", "n"], 3);
-            for o in [key, fill] {
-                if !matches!(o, Some(Obj::List(_))) {
-                    type_error("key and fill must be lists");
+            let [key, fill, n] = args.bind(["key", "fill", "n"], 3);
+            let [key, fill] = [("key", key), ("fill", fill)].map(|(name, o)| match o {
+                Some(Obj::List(v)) => v.borrow().clone(),
+                _ => type_error(format!("{name} must be a list")),
+            });
+            lfsr_sequence(&key, &fill, small(&required(n)))
+        }
+        "lfsr_connection_polynomial" => {
+            let [s] = args.bind(["s"], 1);
+            expr(lfsr_connection_polynomial(&items(&required(s))))
+        }
+        "encipher_hill" | "decipher_hill" => {
+            let decipher = name == "decipher_hill";
+            let [msg, key, symbols, pad] = args.bind(["msg", "key", "symbols", "pad"], 2);
+            let pad = match pad {
+                None if decipher => None,
+                None => Some(vec!['Q']),
+                Some(p) => Some(joined(&p)),
+            };
+            hill(
+                joined(&required(msg)),
+                &required(key),
+                given(symbols).as_ref(),
+                pad,
+            )
+        }
+        "bifid5_square" | "bifid6_square" => {
+            let [key] = args.bind(["key"], 0);
+            let all = if name == "bifid5_square" {
+                BIFID5
+            } else {
+                BIFID6
+            };
+            let key = match given(key).filter(Obj::truthy) {
+                None => chars(all),
+                Some(Obj::Str(t)) => {
+                    let (_, key, _) = prep(vec![], chars(&t.to_uppercase()), None, Some(all));
+                    padded_key(&key, &chars(all))
                 }
-            }
-            not_ported("lfsr_sequence (elements of a finite field)")
+                Some(o) => not_ported(format!("a {} as text", type_name(&o))),
+            };
+            bifid_square(&key)
         }
         "lfsr_autocorrelation" => {
             let [l, p, k] = args.bind(["L", "P", "k"], 3);

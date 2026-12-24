@@ -250,6 +250,12 @@ pub(super) fn mpq(args: &[Obj]) -> Obj {
                 }
             }
             Obj::Elem(_) | Obj::Expr(_) | Obj::None | Obj::List(_) | Obj::Tuple(_) => bad(),
+            Obj::Inst(i) if i.is("fractions.Fraction") || i.is("decimal.Decimal") => {
+                match eval::convert(p).as_ref().and_then(Expr::as_rational) {
+                    Some(q) => q,
+                    None => not_ported("PythonMPQ of this object"),
+                }
+            }
             _ => not_ported("PythonMPQ of this object"),
         },
         _ => bad(),
@@ -619,6 +625,11 @@ fn arithmetic(op: Kind) -> bool {
 fn no_truth(exp: &Obj, what: &str) -> ! {
     match exp {
         Obj::Expr(e) if e.is_Symbol() => type_error("cannot determine truth value of Relational"),
+        // (int ** PythonMPQ, and `[] < 0`)
+        Obj::Elem(e) if e.0.is_qq() => type_error("unsupported operand type(s) for ** or pow()"),
+        Obj::List(_) | Obj::Tuple(_) | Obj::Str(_) | Obj::Dict(_) | Obj::None => {
+            type_error("'<' not supported between instances")
+        }
         _ => not_ported(what),
     }
 }

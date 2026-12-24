@@ -24,13 +24,14 @@ use super::classes::{self, PyClass};
 use super::{Native, PyObj};
 
 const FUNCTION: &str = "sympy.core.function.Function";
+const DEFINED: &str = "sympy.core.function.DefinedFunction";
 const EXPR: &str = "sympy.core.expr.Expr";
 const LATTICE: &str = "sympy.core.operations.LatticeOp";
 const ASSOC: &str = "sympy.core.operations.AssocOp";
 const INTEGER: &str = "sympy.core.numbers.Integer";
 
 /// The class of SymPy that comes first in the bases of `c`.
-fn base(c: &Rc<PyClass>) -> Option<&'static str> {
+pub(super) fn base(c: &Rc<PyClass>) -> Option<&'static str> {
     classes::mro(c).iter().find_map(|b| match b {
         Obj::Entry(e) => Some(e.target),
         _ => None,
@@ -38,7 +39,7 @@ fn base(c: &Rc<PyClass>) -> Option<&'static str> {
 }
 
 /// The function class that `target` names, other than `Function`.
-fn function_class(target: &str) -> Option<C> {
+pub(super) fn function_class(target: &str) -> Option<C> {
     let Obj::Entry(e) = dispatch::object(target, true) else {
         return None;
     };
@@ -80,7 +81,10 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
             "{target}.__new__ for a class derived from Add, Mul or Pow"
         ));
     }
-    if target == FUNCTION || function_class(target).is_some() {
+    if target == "sympy.core.symbol.Symbol" {
+        return Some(new_symbol(class, args));
+    }
+    if matches!(target, FUNCTION | DEFINED) || function_class(target).is_some() {
         return Some(new_function(target, &c, class, args));
     }
     match target {
@@ -88,6 +92,18 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         ASSOC => Some(new_assoc(&c, class, args)),
         _ => None,
     }
+}
+
+/// `Symbol.__new__(cls, name, **assumptions)`.
+fn new_symbol(class: &Obj, args: &mut Args) -> Obj {
+    let symbol = dispatch::object("sympy.core.symbol.Symbol", true);
+    let pos = std::mem::take(&mut args.pos);
+    let made = eval::call(&symbol, pos, std::mem::take(&mut args.kw));
+    let Obj::Expr(made) = made else {
+        unreachable!("a Symbol")
+    };
+    let attributes = crate::testing::symbol_state(made.symbol_data().expect("a Symbol"));
+    Obj::Inst(Instance::of(class.clone(), Obj::tuple(vec![]), attributes))
 }
 
 /// The class of the code printer `name`.
@@ -109,7 +125,7 @@ fn printer_target(name: &str) -> Option<String> {
 /// `cls._nargs` of a class derived from Function: what
 /// `FunctionClass.__init__` found (its own `nargs`, the signature of `eval`,
 /// or what the class it derives from has).
-fn nargs(c: &Rc<PyClass>) -> Option<Vec<i64>> {
+pub(super) fn nargs(c: &Rc<PyClass>) -> Option<Vec<i64>> {
     if classes::own_attribute(c, "_nargs").is_some() {
         not_ported("a function class with _nargs of its own");
     }
@@ -165,7 +181,8 @@ fn nargs_set(nargs: Option<Vec<i64>>) -> Obj {
 /// `cls.name` where the metaclass of the classes derived from Function
 /// defines it.
 pub(super) fn class_property(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
-    let is_function = || base(c).is_some_and(|t| t == FUNCTION || function_class(t).is_some());
+    let is_function =
+        || base(c).is_some_and(|t| matches!(t, FUNCTION | DEFINED) || function_class(t).is_some());
     (name == "nargs" && is_function()).then(|| nargs_set(nargs(c)))
 }
 
@@ -212,7 +229,8 @@ fn new_function(target: &str, c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> 
         };
         if let Some(v) = value {
             // `_sympify(result)`, in Function's __new__ and not Application's
-            let of_function = target == FUNCTION || function_class(target).is_some();
+            let of_function =
+                matches!(target, FUNCTION | DEFINED) || function_class(target).is_some();
             return match of_function && !classes::is_basic_object(&v) {
                 true => Obj::Expr(eval::sympify_strict(&v)),
                 false => v,
@@ -447,7 +465,7 @@ fn print_method(printer: &str) -> Option<&'static str> {
 }
 
 /// `printer._print(o)`: what the object's own method for the printer gives.
-fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Option<String> {
+pub(super) fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Option<String> {
     let c = classes::class_of(o)?;
     let method = print_method(printer)?;
     if classes::own_attribute(&c, method).is_some() {
@@ -479,7 +497,7 @@ fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Option<String>
     let args = i.args();
     let known = match base(&c)? {
         LATTICE => true,
-        t => t == FUNCTION || function_class(t).is_some(),
+        t => matches!(t, FUNCTION | DEFINED) || function_class(t).is_some(),
     };
     if !known || classes::own_attribute(&c, "func").is_some() {
         return None;

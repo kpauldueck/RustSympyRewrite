@@ -99,7 +99,7 @@ fn zero() -> Res {
 
 impl Res {
     /// `re, im, re_acc, im_acc = result`, which fails for zoo.
-    fn unpack(self) -> Quad {
+    pub(crate) fn unpack(self) -> Quad {
         match self {
             Res::Quad(q) => q,
             Res::ComplexInfinity => raise(
@@ -166,6 +166,18 @@ pub struct Options {
 }
 
 impl Options {
+    /// `{'chop': chop}`.
+    pub(crate) fn with_chop(chop: Chop) -> Options {
+        Options {
+            chop,
+            ..Options::default()
+        }
+    }
+
+    pub(crate) fn given_maxprec(&self) -> Option<i64> {
+        self.maxprec
+    }
+
     fn maxprec(&self) -> i64 {
         self.maxprec.unwrap_or(DEFAULT_MAXPREC)
     }
@@ -189,7 +201,7 @@ fn mpf<T>(r: mlib::MpfResult<T>) -> T {
 
 /// `fastlog(x)`: fast approximation of `log2(x)` (exponent plus mantissa
 /// width).
-fn fastlog(x: Option<&Mpf>) -> Acc {
+pub(crate) fn fastlog(x: Option<&Mpf>) -> Acc {
     match x {
         Some(x) if *x != FZERO => Acc::from(x.exp) + Acc::from(x.bc),
         _ => MINUS_INF,
@@ -1531,7 +1543,8 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Pow => Some(evalf_pow(x.arg(0), x.arg(1), prec, options)),
         C::Log => {
             if x.args().len() > 1 {
-                not_ported("evalf of log(x, base): doit");
+                let e = x.doit(&functions::Hints::default());
+                return Some(evalf_(&e, prec, options));
             }
             Some(evalf_log(x.arg(0), prec, options))
         }
@@ -1555,7 +1568,9 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
 /// `evalf(x, prec, options)`: evaluates `x` to a binary precision of
 /// `prec`.
 pub fn evalf_(x: &Expr, prec: i64, options: &mut Options) -> Res {
-    let mut r = match table(x, prec, options) {
+    // (`evalf_table` has the types themselves, not what derives from them)
+    let known = (x.python().is_none()).then(|| table(x, prec, options));
+    let mut r = match known.flatten() {
         Some(r) => r,
         None => fallback(x, prec, options),
     };
@@ -1639,7 +1654,7 @@ pub enum Mpm {
 }
 
 /// `quad_to_mpmath(q)`.
-fn quad_to_mpmath(q: Res) -> Mpm {
+pub(crate) fn quad_to_mpmath(q: Res) -> Mpm {
     let Res::Quad(q) = q else { not_implemented() };
     match (q.re, q.im) {
         (re, Some(im)) => Mpm::Mpc(re.unwrap_or(FZERO), im),

@@ -180,6 +180,9 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
     let Obj::Printer(p) = printer else {
         unreachable!("a method of a printer")
     };
+    if p.class == super::pyrun::nodes::LATEX_PRINTER {
+        return super::pyrun::nodes::latex_printed(name, &args);
+    }
     let class = p.class.rsplit('.').next().expect("a name");
     let settings = p
         .settings
@@ -276,7 +279,7 @@ fn target(expr: &Obj, assign_to: &Obj) -> Expr {
 }
 
 /// What `doprint` returns (or a setting), for the evaluator.
-fn py_from_obj(o: &crate::printing::Obj) -> Obj {
+pub(in crate::parsing) fn py_from_obj(o: &crate::printing::Obj) -> Obj {
     use crate::printing::Obj as P;
     match o {
         P::Expr(e) => Obj::Expr(e.clone()),

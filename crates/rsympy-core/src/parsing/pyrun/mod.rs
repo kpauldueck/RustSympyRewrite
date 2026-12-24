@@ -13,9 +13,10 @@
 
 pub mod classes;
 mod derived;
-mod matrices;
+pub(super) mod matrices;
 mod methods;
 mod multidispatch;
+pub(crate) mod nodes;
 
 pub(super) use multidispatch::DISPATCHER;
 
@@ -39,11 +40,13 @@ pub use classes::PyClass;
 
 /// The interpreter's hooks on the evaluator.
 pub(crate) static AREA: Area = Area {
-    call: methods::call,
-    method: classes::method,
-    attribute: classes::attribute,
+    call: nodes::call,
+    method: nodes::method,
+    attribute: nodes::attribute,
+    sympystr: nodes::sympystr,
+    latex: nodes::latex,
     unary: classes::unary,
-    eq: classes::eq,
+    eq: nodes::eq,
     subscript: classes::subscript,
     contains: classes::contains,
     iterate: classes::iterate,
@@ -54,7 +57,7 @@ pub(crate) static AREA: Area = Area {
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
 pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
-    classes::known_instance(o, class)
+    classes::known_instance(nodes::plain(o).as_ref().unwrap_or(o), class)
 }
 
 /// `issubclass(a, b)` where `a` is a class of Python code.
@@ -120,6 +123,29 @@ pub enum PyObj {
     Bound(Obj, Obj),
     /// A decorator of SymPy, or what it returned.
     Native(Native),
+    Closure(Closure),
+}
+
+/// A function made in SymPy's own source: a lambda or a local function (the
+/// recordings' `Closure_`).
+pub struct Closure {
+    pub module: String,
+    /// `__qualname__`.
+    pub name: String,
+    /// Which one of this name it is in the module.
+    pub index: i64,
+    pub captured: RefCell<Vec<(String, Obj)>>,
+}
+
+impl Closure {
+    pub fn object(module: &str, name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
+        Obj::Run(Rc::new(PyObj::Closure(Closure {
+            module: module.to_string(),
+            name: name.to_string(),
+            index,
+            captured: RefCell::new(captured),
+        })))
+    }
 }
 
 /// A function of SymPy that returns functions of its own, with the arguments
@@ -187,6 +213,14 @@ impl Native {
         Some(Self::closure(found.0, captured))
     }
 
+    /// Whether [`Self::by_place`] knows such a function.
+    pub fn is_returned(module: &str, name: &str) -> bool {
+        name.split_once(".<locals>.").is_some_and(|(outer, inner)| {
+            (Self::RETURNED.iter())
+                .any(|r| r.0.rsplit_once('.') == Some((module, outer)) && r.1 == inner)
+        })
+    }
+
     /// If it is one of [`Self::returned`]: the module and qualified name, the
     /// name of what it captured, and that.
     pub fn place(&self) -> Option<(&'static str, String, &'static [&'static str])> {
@@ -232,7 +266,7 @@ impl PyObj {
             PyObj::ClassMethod(_) => "classmethod",
             PyObj::Property(_) => "property",
             PyObj::Bound(..) => "method",
-            PyObj::Native(_) => "function",
+            PyObj::Native(_) | PyObj::Closure(_) => "function",
         }
         .to_string()
     }

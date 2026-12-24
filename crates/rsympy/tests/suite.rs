@@ -268,9 +268,16 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
                 text if instance::is_instance(text)
-                    || ["PyFunction_(", "Closure_(", "Pattern_("]
-                        .iter()
-                        .any(|p| text.starts_with(p)) =>
+                    || [
+                        "PyFunction_(",
+                        "Closure_(",
+                        "Pattern_(",
+                        "Keys_(",
+                        "Values_(",
+                        "ItemsView_(",
+                    ]
+                    .iter()
+                    .any(|p| text.starts_with(p)) =>
                 {
                     testing::parse_object(text)
                 }
@@ -483,12 +490,13 @@ fn encode(o: &Obj) -> Json {
         Obj::Inst(i) => json!({"obj": [instance::type_path(i), instance::encode(o)]}),
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Run(p) => {
-            let kind = if p.class().is_some() {
+            let text = instance::encode(o);
+            let kind = if p.class().is_some() && !text.starts_with("Closure_(") {
                 "builtins.type"
             } else {
                 "builtins.function"
             };
-            json!({"obj": [kind, instance::encode(o)]})
+            json!({ "obj": [kind, text] })
         }
         Obj::Method(_) => json!({"obj": ["builtins.method", instance::encode(o)]}),
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
@@ -776,7 +784,15 @@ fn same_text(x: &str, y: &str) -> bool {
         instance::forget();
         testing::parse_object(text)
     };
+    // (written again, since a function has more than one spelling)
+    let rewritten = |text: &str| {
+        let o = read(text);
+        instance::begin_answer();
+        testing::with_sorted_terms(|| encode(&o))
+    };
     same_but_floats(x, y)
+        || instance::is_instance(x)
+            && catch(|| (rewritten(x), rewritten(y))).is_ok_and(|(p, q)| p == q)
         || (instance::is_instance(x) || x.starts_with("Function("))
             && catch(|| {
                 let (x, y) = (read(x), read(y));
@@ -914,7 +930,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("seterr", "seterr(divide=True)"),
         ("printer", "global settings of the printers"),
         ("tensor_data", "component data of tensors"),
     ] {
@@ -922,6 +937,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported(what);
         }
     }
+    ctx::seterr(flag("seterr").unwrap_or(false));
     for (attribute, value) in ev["c"]
         .get("class")
         .and_then(Json::as_object)

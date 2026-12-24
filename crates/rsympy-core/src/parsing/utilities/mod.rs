@@ -277,7 +277,7 @@ pub(crate) fn iterable(o: &Obj) -> bool {
             "Tuple" | "FiniteSet" | "Dict" | "EmptySet" => true,
             _ if e.is_a(Tag::Set) => not_ported(format!("iterable() of a {}", e.class_name())),
             _ if eval::is_plain(e) => false,
-            "Indexed" | "Idx" | "AccumulationBounds" | "Order" => false,
+            "Indexed" | "Idx" | "AccumulationBounds" | "Order" | "Poly" | "PurePoly" => false,
             n => not_ported(format!("iterable() of a {n}")),
         },
         Obj::Entry(e) if e.kind != super::namespace::NsKind::Type => {
