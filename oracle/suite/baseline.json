@@ -1944,8 +1944,8 @@
     231
   ],
   "solvers/ode/tests/test_ode.py": [
-    31,
-    1434
+    32,
+    1436
   ],
   "solvers/ode/tests/test_riccati.py": [
     15,
@@ -1960,8 +1960,8 @@
     822
   ],
   "solvers/ode/tests/test_systems.py": [
-    28,
-    4815
+    30,
+    4817
   ],
   "solvers/tests/test_constantsimp.py": [
     10,
@@ -1996,8 +1996,8 @@
     348
   ],
   "solvers/tests/test_solvers.py": [
-    136,
-    6116
+    137,
+    6117
   ],
   "solvers/tests/test_solveset.py": [
     176,
