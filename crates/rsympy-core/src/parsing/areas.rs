@@ -60,6 +60,22 @@ static AREAS: [&Area; 5] = [
     &super::routes_integrals::AREA,
 ];
 
+/// Methods of the packages' classes that take no `self`: a first argument of
+/// the class is not the object they belong to.
+const STATIC: [&str; 11] = [
+    "affine_rank",
+    "are_collinear",
+    "are_concurrent",
+    "are_coplanar",
+    "check",
+    "is_collinear",
+    "is_concyclic",
+    "from_args",
+    "locate_new",
+    "project",
+    "sample",
+];
+
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     AREAS
         .iter()
@@ -70,7 +86,25 @@ pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
         .map_or_else(Ok, Err)
 }
 
-pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    // Class.method(obj, ...) is obj.method(...)
+    if let Obj::Entry(class) = obj
+        && let Some(Obj::Expr(e)) = args.pos.first()
+        && e.info().area
+        && crate::testing::class_by_path(class.target) == Some(e.cls())
+        && e.info().own.binary_search(&name).is_ok()
+        && !name.starts_with("__")
+        && !STATIC.contains(&name)
+    {
+        let slf = args.pos.remove(0);
+        return match method(&slf, name, args) {
+            Err(mut args) => {
+                args.pos.insert(0, slf);
+                Err(args)
+            }
+            v => v,
+        };
+    }
     let args = AREAS
         .iter()
         .try_fold(args, |args, a| match (a.method)(obj, name, args) {
