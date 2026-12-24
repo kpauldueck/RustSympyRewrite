@@ -26,6 +26,7 @@
 //!   A class whose `__new__` ends in `QExpr.__new__` calls [`qexpr::new`].
 //! - `print`: `_sympystr`, `_sympyrepr`, `_latex`, `_print_contents`,
 //!   `_print_label_latex`, ..., with the [`Printer`]; [`print`] calls one.
+//! - The `_pretty` methods of all modules are in [`pretty`].
 //! - `function`: the module's functions, as `module.name`.
 //! - Class values that are strings, numbers or `None` (`lbracket`,
 //!   `_label_separator`) are in the table already: [`text_value`].
@@ -78,6 +79,7 @@ pub(crate) mod operatorordering;
 pub(crate) mod operatorset;
 pub(crate) mod pauli;
 pub(crate) mod piab;
+mod pretty;
 pub(crate) mod qapply;
 pub(crate) mod qasm;
 pub(crate) mod qexpr;
@@ -677,6 +679,7 @@ pub(crate) static AREA: Area = Area {
     sympystr: |p, e| printed(e, "_sympystr", Printer::Str(p)),
     sympyrepr: |p, e| printed(e, "_sympyrepr", Printer::Repr(p)),
     latex: hook_latex,
+    pretty: pretty::hook,
     ..Area::NONE
 };
 

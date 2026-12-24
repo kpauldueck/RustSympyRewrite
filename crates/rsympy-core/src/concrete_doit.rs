@@ -17,7 +17,7 @@ use crate::expr::Expr;
 use crate::exprtools::py_gt;
 use crate::facts::Fact;
 use crate::functions::{Hints, call, piecewise};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
@@ -344,7 +344,7 @@ fn apart(f: &Expr, i: &Expr) -> Option<Expr> {
         let e = e.expand(true, &Hints::default());
         e.add_args().iter().flat_map(factors).any(|x| foreign(&x))
     };
-    if no_poly(&n) || no_poly(&d) {
+    if f.is_commutative() == Some(false) || no_poly(&n) || no_poly(&d) {
         if !yes(f.is_commutative()) {
             // non-commutative
             if f.is_Mul() {
@@ -356,7 +356,22 @@ fn apart(f: &Expr, i: &Expr) -> Option<Expr> {
                 let c = apart(&crate::mul::from_args(c, None), i)?;
                 return Some(ops::mul(&c, &nc));
             }
-            not_ported("apart of a noncommutative sum");
+            if f.is_Add() {
+                let (c, nc): (Vec<_>, Vec<_>) =
+                    f.args().iter().partition(|x| yes(x.is_commutative()));
+                let nc = nc.into_iter().map(|x| apart(x, i));
+                let nc = add(nc.collect::<Option<_>>()?);
+                let c = apart(&add(c.into_iter().cloned().collect()), i)?;
+                return Some(ops::add(&c, &nc));
+            }
+            let mut reps = vec![];
+            for e in f.args() {
+                if !e.is_a(Tag::Expr) {
+                    not_ported("apart of a noncommutative expression");
+                }
+                reps.push((e.clone(), apart(e, i)?));
+            }
+            return Some(f.xreplace(&reps.into_iter().collect()));
         }
         return None;
     }
