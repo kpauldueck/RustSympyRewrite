@@ -264,14 +264,6 @@ pub fn simplify_delta(e: &Expr) -> Expr {
     e.clone()
 }
 
-/// `factor(expr)`, for an expression without anything to factor.
-fn factor(e: &Expr) -> Expr {
-    if e.is_Atom() || e.is_cls(C::KroneckerDelta) {
-        return e.clone();
-    }
-    not_ported("deltaproduct: factor (needs polys)")
-}
-
 /// `deltaproduct(f, limit)`: handle products containing a KroneckerDelta.
 pub fn deltaproduct(f: &Expr, limit: &Range) -> Expr {
     if limit.is_empty() {
@@ -315,7 +307,7 @@ pub fn deltaproduct(f: &Expr, limit: &Range) -> Expr {
     if extract_delta(f, k).0.is_none() {
         let g = expand_delta(f, k);
         if *f != g {
-            return factor(&deltaproduct(&g, limit));
+            return crate::polyhooks::factor(&deltaproduct(&g, limit));
         }
         return product(f, limit);
     }

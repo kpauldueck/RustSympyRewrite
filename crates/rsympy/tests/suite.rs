@@ -848,6 +848,8 @@ fn worker() {
                 let line = line.expect("stdin");
                 let (start, path) = line.split_once(' ').expect("start path");
                 let shard = load(Path::new(path));
+                // (what `verify.py` keeps between the events of a file)
+                rsympy::core::polys::rootoftools::clear_cache();
                 for ev in &shard.events[start.parse().expect("a number")..] {
                     STARTED_REAL.store(clock.elapsed().as_millis() as u64, Ordering::Relaxed);
                     STARTED.store(cpu_millis() + 1, Ordering::Relaxed);

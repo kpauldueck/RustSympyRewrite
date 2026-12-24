@@ -6,15 +6,21 @@ use super::dmp::DMP;
 use super::options::{Keywords, Options};
 use super::poly::Poly;
 use super::polytools::{self, parallel_poly_from_expr};
+use super::rootoftools::root_sum;
 use super::solvers::{Row, sdm_irref};
 use crate::add::add;
+use crate::basic::{Pattern, has};
 use crate::error::{ErrorKind, catch_any, not_ported, raise, reraise};
 use crate::expr::Expr;
+use crate::functions::lambda::{call, expr as lambda_expr, lambda, variables};
+use crate::functions::{call_undefined, undefined_function};
+use crate::generated::ClassId as C;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
 use crate::py::PyDict;
+use crate::symbol::dummy;
 use crate::traversal::{Keys, PreorderTraversal, preorder_traversal};
 
 /// The arguments of `apart` other than the function.
@@ -68,13 +74,16 @@ impl Apart {
         let partial = if q.degree(0).is_none_or(|d| d <= 1) {
             ops::div(&p.as_expr(), &q.as_expr())
         } else if self.full {
-            not_ported("apart(full=True): RootSum")
+            full_decomposition(&p, &q)
         } else {
             undetermined_coeffs(&p, &q)
         };
         let terms: Vec<Expr> = super::domains::add_args(&partial)
             .iter()
-            .map(polytools::factor)
+            .map(|t| match has(t, &[Pattern::Class(C::RootSum)]) {
+                true => t.clone(),
+                false => polytools::factor(t),
+            })
             .collect();
         // terms = S.Zero; terms += factor(term)
         let terms = terms.iter().fold(s::zero(), |t, a| ops::add(&t, a));
@@ -115,6 +124,144 @@ impl Apart {
         }
         f.xreplace(&reps)
     }
+}
+
+/// A term of a full decomposition: the sum of
+/// `numer(w)/denom(w)**exponent` over the roots `w` of a polynomial.
+pub struct Part {
+    pub roots: Poly,
+    pub numer: Expr,
+    pub denom: Expr,
+    pub exponent: i64,
+}
+
+/// `apart_list(f, x, dummies, **options)` for an `f` that is no atom: the
+/// common factor, the polynomial part and the rational parts. `dummies`
+/// gives the generators of the parts' polynomials.
+pub fn apart_list(
+    f: &Expr,
+    gens: &[Obj],
+    options: &Keywords,
+    dummies: &mut dyn FnMut() -> Expr,
+) -> (Expr, Poly, Vec<Part>) {
+    let (p, q) = f.as_numer_denom();
+    let opt = Options::build_with(gens, options, Some(("extension", Obj::Bool(true))));
+    let v = match parallel_poly_from_expr(&[p, q], &opt) {
+        Ok((v, _)) => v,
+        Err(e) => e.raise(),
+    };
+    if !v[0].is_univariate() {
+        raise(
+            ErrorKind::NotImplementedError,
+            "multivariate partial fraction decomposition",
+        );
+    }
+    let (common, p, q) = v[0].cancel(&v[1]);
+    let (poly, p) = p.div(&q, true);
+    let (p, q) = p.rat_clear_denoms(&q);
+    let parts = full_decomposition_list(&p, &q, dummies);
+    (common, poly, parts)
+}
+
+/// `apart_list_full_decomposition(P, Q, dummygen)`: Bronstein's algorithm.
+fn full_decomposition_list(p: &Poly, q: &Poly, dummies: &mut dyn FnMut() -> Expr) -> Vec<Part> {
+    let x = p.generator();
+    let gens = std::slice::from_ref(x);
+    let u = call_undefined(&undefined_function("u", &[]), vec![x.clone()]);
+    let a = dummy(Some("a"), &[]);
+    let nth = |e: &Expr, n: i64| (0..n).fold(e.clone(), |e, _| e.diff(x));
+    let int = |n: i64| Expr::integer(n);
+    let mut us: Vec<Expr> = vec![];
+    let mut partial = vec![];
+    for (d, n) in q.sqf_list_include(true) {
+        let b = d.as_expr();
+        us.push(nth(&u, n - 1));
+        let h = polytools::cancel(&p.truediv(&q.quo(&d.pow(n), true)));
+        let mut hs = vec![ops::div(&h, &ops::pow(&u, &int(n)))];
+        for j in 1..n {
+            let h = hs.last().expect("the first").diff(x);
+            hs.push(ops::div(&h, &int(j)));
+        }
+        let subs: Vec<(Expr, Expr)> = (1..=n)
+            .map(|j| {
+                let value = ops::div(&nth(&b, j), &int(j));
+                (us[j as usize - 1].clone(), value)
+            })
+            .collect();
+        for j in 0..n as usize {
+            let (mut num, den) = polytools::cancel(&hs[j]).as_numer_denom();
+            for i in 0..=j {
+                let (old, new) = &subs[j - i];
+                num = num.subs(old, new);
+            }
+            let den = den.subs(&subs[0].0, &subs[0].1);
+            let (num, den) = (Poly::with_gens(&num, gens), Poly::with_gens(&den, gens));
+            let g = num.gcd(&d);
+            let big = d.quo(&g, true);
+            let (inverse, g) = den.half_gcdex(&big, true);
+            let b = num.mul(&inverse.quo(&g, true)).rem(&big, true);
+            partial.push(Part {
+                roots: big.replace(x, &dummies()),
+                numer: lambda(&a, &b.as_expr().subs(x, &a)),
+                denom: lambda(&a, &ops::sub(x, &a)),
+                exponent: n - j as i64,
+            });
+        }
+    }
+    partial
+}
+
+/// The roots a part sums over.
+pub enum Roots {
+    Of(Poly),
+    List(Vec<Expr>),
+}
+
+/// `assemble_partfrac_list((common, polypart, parts))`, a part as
+/// `(roots, numer, denom, exponent)`.
+pub fn assemble(common: &Expr, poly: &Expr, parts: &[(Roots, Expr, Expr, Expr)]) -> Expr {
+    let mut pfd = poly.clone();
+    for (r, nf, df, ex) in parts {
+        match r {
+            Roots::Of(r) => {
+                // Assemble in case the roots are given implicitly by a polynomials
+                let (an, ad) = (variables(nf), variables(df));
+                // Hack to make dummies equal because Lambda created new Dummies
+                let de = lambda_expr(df).subs(&ad[0], &an[0]);
+                let body = ops::div(&lambda_expr(nf), &ops::pow(&de, ex));
+                let func = lambda(&crate::construct::raw(C::Tuple, an), &body);
+                let sum = root_sum(&r.expr(), Some(&|_| func.clone()), None, false, false);
+                pfd = pfd + sum;
+            }
+            Roots::List(v) => {
+                // Assemble in case the roots are given explicitly by a list
+                // of algebraic numbers
+                for root in v {
+                    let at = |l: &Expr| call(l, std::slice::from_ref(root));
+                    pfd = pfd + ops::div(&at(nf), &ops::pow(&at(df), ex));
+                }
+            }
+        }
+    }
+    ops::mul(common, &pfd)
+}
+
+/// `apart_full_decomposition(P, Q)`.
+fn full_decomposition(p: &Poly, q: &Poly) -> Expr {
+    let w = dummy(Some("w"), &[]);
+    let parts = full_decomposition_list(p, q, &mut || w.clone());
+    let parts: Vec<_> = parts
+        .into_iter()
+        .map(|p| {
+            (
+                Roots::Of(p.roots),
+                p.numer,
+                p.denom,
+                Expr::integer(p.exponent),
+            )
+        })
+        .collect();
+    assemble(&s::one(), &s::zero(), &parts)
 }
 
 /// `apart_undetermined_coeffs(P, Q)`: the numerators over the powers of

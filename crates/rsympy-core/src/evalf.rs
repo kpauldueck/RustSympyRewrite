@@ -1574,6 +1574,14 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
         "AssocOp" => Some(assoc_eval_evalf(x, prec)),
         "Mul" => Some(mul_eval_evalf(x, prec)),
         "Pow" => pow_eval_evalf(x, prec),
+        "ComplexRootOf" => {
+            let r = crate::polys::rootoftools::RootOf::of(x).expect("a CRootOf");
+            Some(r.eval_evalf(prec))
+        }
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(x).expect("a RootSum");
+            Some(r.eval_evalf(prec))
+        }
         "Relational" => Some(x.func(x.args().iter().map(|a| evalf_prec(a, prec)).collect())),
         "Set" | "Interval" | "FiniteSet" => Some(crate::sets::eval_evalf(x, prec)),
         "" => raise(

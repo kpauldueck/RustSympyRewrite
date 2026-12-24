@@ -134,6 +134,13 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
         C::Mul | C::MatMul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
         C::Symbol | C::Dummy | C::Wild => None,
+        C::ComplexRootOf if matches!(fact, Fact::Real | Fact::Imaginary) => {
+            let r = crate::polys::rootoftools::RootOf::of(obj).expect("a CRootOf");
+            Some(match fact {
+                Fact::Real => r.is_real(),
+                _ => r.is_imaginary(),
+            })
+        }
         C::AssumptionsWrapper => crate::assumptions::wrapper_handler(obj, fact),
         _ => crate::functions::handler(obj, fact),
     }

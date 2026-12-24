@@ -887,7 +887,7 @@ pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec
 }
 
 /// `f.same_root(a, b)`.
-fn same_root(f: &Poly, a: &Expr, b: &Expr) -> bool {
+pub fn same_root(f: &Poly, a: &Expr, b: &Expr) -> bool {
     // dup_mignotte_sep_bound_squared, over 9
     let f = f.to_field();
     let n = f.degree(0).expect("not zero") as u64;

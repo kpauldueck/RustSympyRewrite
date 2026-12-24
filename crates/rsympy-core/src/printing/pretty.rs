@@ -499,6 +499,15 @@ impl PrettyPrinter {
             "_print_Order" => self.print_Order(e),
             "_print_Subs" => self.print_Subs(e),
             "_print_GroebnerBasis" => self.print_GroebnerBasis(e),
+            "_print_ComplexRootOf" | "_print_RootSum" => {
+                let mut args = vec![Item::P(self.print_Add(arg(e, 0), Some("lex")))];
+                let root = e.is_cls(C::ComplexRootOf);
+                if root || !crate::functions::lambda::is_identity(arg(e, 1)) {
+                    args.push(Item::P(self.print(arg(e, 1))));
+                }
+                let name = if root { "CRootOf" } else { "RootSum" };
+                self.print_seq(args, &SEQ).parens(sym).left(name)
+            }
 
             // sets
             "_print_Tuple" => self.print_tuple(e.args().iter().map(|x| self.print(x)).collect()),

@@ -42,6 +42,7 @@ mod routes_poly;
 mod routes_polys;
 mod routes_powrad;
 mod routes_printing;
+mod routes_roots;
 mod routes_sequences;
 mod routes_series;
 mod routes_sets;
