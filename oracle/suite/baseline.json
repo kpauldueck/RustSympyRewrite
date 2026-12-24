@@ -701,7 +701,7 @@
   ],
   "matrices/expressions/tests/test_derivatives.py": [
     0,
-    792
+    793
   ],
   "matrices/expressions/tests/test_determinant.py": [
     3,
@@ -748,8 +748,8 @@
     61
   ],
   "matrices/expressions/tests/test_matexpr.py": [
-    31,
-    814
+    32,
+    815
   ],
   "matrices/expressions/tests/test_matmul.py": [
     24,
@@ -2081,7 +2081,7 @@
   ],
   "tensor/array/expressions/tests/test_deprecated_conv_modules.py": [
     0,
-    16
+    17
   ],
   "tensor/array/tests/test_array_comprehension.py": [
     1,
@@ -2093,7 +2093,7 @@
   ],
   "tensor/array/tests/test_arrayop.py": [
     4,
-    339
+    340
   ],
   "tensor/array/tests/test_immutable_ndim_array.py": [
     15,
@@ -2128,16 +2128,16 @@
     14
   ],
   "tensor/tests/test_tensor.py": [
-    39,
-    2724
+    40,
+    2767
   ],
   "tensor/tests/test_tensor_element.py": [
-    0,
-    20
+    1,
+    21
   ],
   "tensor/tests/test_tensor_operators.py": [
-    12,
-    526
+    13,
+    546
   ],
   "unify/tests/test_rewrite.py": [
     0,
