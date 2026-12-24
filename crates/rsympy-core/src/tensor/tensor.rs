@@ -2641,7 +2641,7 @@ fn index_symbols(t: &Expr) -> Vec<Expr> {
 /// `Tensor._eval_rewrite_as_Indexed(tens, indices)`.
 pub fn tensor_rewrite_indexed(t: &Expr, args: &[Expr], _: &Hints) -> Option<Expr> {
     let symbols = index_symbols(t);
-    let expr = crate::tensor::indexed::indexed(args[0].arg(0), symbols.clone());
+    let expr = crate::tensor::indexed::indexed(args[0].arg(0), &symbols);
     Some(check_add_sum(t, expr, &symbols))
 }
 
