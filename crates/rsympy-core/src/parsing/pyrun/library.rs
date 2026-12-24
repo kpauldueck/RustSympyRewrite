@@ -284,6 +284,8 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "random" if name == "Random" => STANDARD,
         "io" | "_io" if name == "BytesIO" => STANDARD,
         "operator" | "_operator" if name.ends_with("getter") || name == "methodcaller" => STANDARD,
+        "bisect" | "_bisect" => STANDARD,
+        "pytest" if matches!(name, "approx" | "importorskip") => STANDARD,
         "textwrap" if matches!(name, "wrap" | "fill" | "indent") => STANDARD,
         "sympy.core.power" if name == "power" => OBJECTS,
         "sympy.core.add" if name == "add" => OBJECTS,
@@ -292,6 +294,7 @@ pub(crate) fn python_object(path: &str) -> Option<Obj> {
         "sympy.core.decorators" if name == "_sympifyit" => OBJECTS,
         "sympy.interactive.session" if name == "int_to_Integer" => OBJECTS,
         "sympy.utilities.memoization" => OBJECTS,
+        "sympy.utilities.decorator" if name == "deprecated" => OBJECTS,
         _ => return None,
     };
     let there = |kind| {
@@ -440,7 +443,7 @@ def xthreaded(func):
 ";
 
 /// `copy.copy(o)` or `copy.deepcopy(o)`.
-fn copy(o: &Obj, deep: bool) -> Obj {
+pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
     let part = |o: &Obj| if deep { copy(o, deep) } else { o.clone() };
     match o {
         Obj::List(l) => Obj::list(l.borrow().iter().map(part).collect()),
@@ -462,7 +465,14 @@ fn copy(o: &Obj, deep: bool) -> Obj {
         | Obj::None
         | Obj::FrozenSet(_)
         | Obj::Entry(_)
+        | Obj::Domain(_)
+        | Obj::Order(_)
         | Obj::Lambda(_) => o.clone(),
+        Obj::Elem(e) => Obj::Elem(Rc::new((**e).clone())),
+        Obj::Dmp(p) => Obj::Dmp(Rc::new((**p).clone())),
+        Obj::Py(p) if p.class() == crate::parsing::domainmatrix::DOMAIN_MATRIX => {
+            dispatch::method(o, "copy", vec![], vec![])
+        }
         o if crate::parsing::matobj::is_matrix(o) => dispatch::method(o, "copy", vec![], vec![]),
         o => pickle::copied(o, &part),
     }

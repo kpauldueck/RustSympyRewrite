@@ -769,6 +769,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             PyObj::Class(c) => match (name, find(c, name, None)) {
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
+                ("__mro__", _) => Obj::tuple(mro(c)),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(_))
                     if predicates::is_predicate(c)
@@ -829,9 +830,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
-                    None if name == "__doc__" && f.source.is_none() => {
-                        f.docstring().map_or(Obj::None, |s| Obj::str(&s))
-                    }
+                    None if name == "__doc__" => f.docstring().map_or(Obj::None, |s| Obj::str(&s)),
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))
                     }
@@ -946,6 +945,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             not_ported(format!("setting {module}.{name}"));
         }
         o if crate::parsing::core::mpctx::set_attribute(o, name, &v) => {}
+        o if crate::parsing::core::stdlib::set_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             predicates::set_q_attribute(name, v);
         }
@@ -974,6 +974,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 type_name(o)
             ),
         ),
+        Obj::Matrix(m) => crate::parsing::matobj::give_attribute(m, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)
@@ -1307,19 +1308,22 @@ pub(super) fn mro_length(class: &Obj) -> usize {
     match class {
         Obj::Run(p) if p.class().is_some() => {
             let v = mro(p.class().expect("checked"));
-            let object = v
+            let is_object = |c: &&Obj| matches!(c, Obj::Entry(e) if e.target == "builtins.object");
+            let others: Vec<&Obj> = v
                 .iter()
-                .any(|c| matches!(c, Obj::Entry(e) if e.target == "builtins.object"));
-            if v.iter()
-                .any(|c| matches!(c, Obj::Entry(e) if e.target != "builtins.object"))
-            {
-                not_ported("the length of this mro");
+                .filter(|c| !is_object(c) && matches!(c, Obj::Entry(_)))
+                .collect();
+            let own = v.iter().filter(|c| matches!(c, Obj::Run(_))).count();
+            match others.as_slice() {
+                [] => own + 1,
+                [other] => own + mro_length(other),
+                _ => not_ported("the length of this mro"),
             }
-            v.len() + usize::from(!object)
         }
         Obj::Entry(e) if e.target == "builtins.object" => 1,
         Obj::Entry(e) if e.target == "builtins.bool" => 3,
         Obj::Entry(e) if plain_type(e.target) => 2,
+        Obj::Entry(e) if let Some(n) = crate::parsing::members::mro_length(e.target) => n,
         _ => not_ported("the length of this mro"),
     }
 }

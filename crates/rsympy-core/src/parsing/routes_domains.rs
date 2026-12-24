@@ -1225,7 +1225,11 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
             };
             Obj::Expr(e)
         }
-        "copy" => o.clone(),
+        // (another object with the same value)
+        "copy" => match o {
+            Obj::Elem(e) => Obj::Elem(std::rc::Rc::new((**e).clone())),
+            o => o.clone(),
+        },
         "parent" => Obj::Domain(Dom::Poly(r.clone())),
         "set_ring" => match one(pos) {
             Obj::Ring(new) => poly_elem(p.set_ring(new)),
@@ -1503,7 +1507,11 @@ fn frac_method(o: &Obj, f: &rsympy_poly::FracElem, name: &str, mut args: Args) -
                 if s.is_empty() { None } else { Some(&s) },
             ))
         }
-        "copy" => o.clone(),
+        // (another object with the same value)
+        "copy" => match o {
+            Obj::Elem(e) => Obj::Elem(std::rc::Rc::new((**e).clone())),
+            o => o.clone(),
+        },
         "parent" => Obj::Domain(Dom::Frac(r.clone())),
         "to_poly" => poly_elem(frac_poly(o)),
         "diff" => frac_elem(f.diff(at(one(pos)))),

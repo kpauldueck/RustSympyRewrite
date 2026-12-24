@@ -61,6 +61,19 @@ pub(super) fn reset() {
     IMPORTED.take();
     let old = CONSTANTS.take();
     drop(old);
+    stdlib::reset();
+}
+
+/// `C.__module__` of the class at this path, which may be in another class.
+pub(super) fn of_class(path: &str) -> &str {
+    let mut module = path;
+    while let Some((before, _)) = module.rsplit_once('.') {
+        module = before;
+        if !path.starts_with("sympy.") || is_module(module) {
+            break;
+        }
+    }
+    module
 }
 
 fn is_module(path: &str) -> bool {
@@ -69,6 +82,10 @@ fn is_module(path: &str) -> bool {
 
 /// `module.name`; `None` where the module has no such name.
 pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
+    if module == "pytest" {
+        let own = super::pyrun::library::python_object(&format!("pytest.{name}"));
+        return own.or_else(|| member("sympy.testing.pytest", name));
+    }
     let path = format!("{module}.{name}");
     if path == "sympy.__version__" {
         return Some(Obj::str("1.14.0"));
@@ -146,6 +163,7 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     })
 }
 
+const PERMUTATION: &str = "sympy.combinatorics.permutations.Permutation";
 const CARTAN_TYPE: &str = "sympy.liealgebras.CartanType";
 
 /// The constant at this path, if it was made.
@@ -179,6 +197,7 @@ fn constant(path: String, kind: &str, text: &str) -> Obj {
         (":", _) => {
             let mut code = super::pyrun::Session::default();
             code.import_all();
+            code.bind("Permutation", dispatch::object(PERMUTATION, true));
             for root in ["sympy", "math", "cmath", "operator", "itertools", "mpmath"] {
                 code.bind(root, objects::module(root));
             }
@@ -290,9 +309,14 @@ fn warn_import(path: &str) {
 /// `import path`: the module.
 pub(super) fn module(path: &str) -> Obj {
     if path == "pytest" {
-        return objects::module("sympy.testing.pytest");
+        return objects::module("pytest");
     }
     if !is_module(path) {
+        // (which importing it would run)
+        if path == "sympy.utilities.runtests" {
+            warn_import(path);
+            return objects::module(path);
+        }
         if let Some(m) = stdlib::module(path) {
             return m;
         }
@@ -311,11 +335,7 @@ pub(super) fn module(path: &str) -> Obj {
 
 /// `from module import name`.
 pub(super) fn import_from(module: &str, name: &str) -> Obj {
-    let module = match module {
-        "pytest" => "sympy.testing.pytest",
-        module => module,
-    };
-    if !is_module(module) {
+    if !is_module(module) && module != "pytest" {
         return dispatch::attribute(&self::module(module), name);
     }
     warn_import(module);

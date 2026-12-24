@@ -176,7 +176,7 @@ fn run<T>(f: impl FnOnce() -> T) -> Result<T, SympyError> {
 
 #[test]
 fn agca() {
-    replay("core_agca.json", "RSYMPY_AGCA", 32);
+    replay("core_agca.json", "RSYMPY_AGCA", 24);
 }
 
 /// Algebraic numbers and fields, Galois groups, endomorphisms of modules and

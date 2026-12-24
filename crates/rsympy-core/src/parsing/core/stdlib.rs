@@ -13,14 +13,16 @@ use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::lambdify;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::stringio::StringIO;
 
-const MODULES: [&str; 8] = [
+const MODULES: [&str; 9] = [
     "inspect",
     "os",
     "os.path",
     "pathlib",
     "pickle",
     "shutil",
+    "sys",
     "tempfile",
     "traceback",
 ];
@@ -65,9 +67,17 @@ impl PyObject for Module {
 
     fn attribute(&self, name: &str) -> Option<Obj> {
         Some(match (self.0, name) {
+            ("sys", "stdout" | "__stdout__") => match STDOUT.with_borrow(Clone::clone) {
+                Some(file) if name == "stdout" => file,
+                _ => Obj::Py(Rc::new(Terminal)),
+            },
+            ("sys", name) => not_ported(format!("sys.{name}")),
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
+            ("os" | "os.path", "pardir") => Obj::str(".."),
+            ("os" | "os.path", "curdir") => Obj::str("."),
+            ("os", "linesep") => Obj::str("\n"),
             (module, name) => dispatch::object(&format!("{module}.{name}"), false),
         })
     }
@@ -76,6 +86,74 @@ impl PyObject for Module {
         let f = self.attribute(name).expect("every name is one");
         dispatch::call(&f, args.pos, args.kw)
     }
+}
+
+thread_local! {
+    /// What `sys.stdout` was set to.
+    static STDOUT: RefCell<Option<Obj>> = const { RefCell::new(None) };
+}
+
+/// The `sys.stdout` that Python starts with.
+struct Terminal;
+
+impl PyObject for Terminal {
+    fn class(&self) -> &'static str {
+        "_io.TextIOWrapper"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of sys.stdout")
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        matches!(other, Obj::Py(p) if p.as_any().is::<Terminal>())
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn method(&self, name: &str, mut args: Args) -> Obj {
+        match name {
+            "write" => {
+                let [s] = args.bind(["s"], 1);
+                let s = text(s);
+                crate::parsing::pyrun::print_out(&s);
+                Obj::Int((s.chars().count() as i64).into())
+            }
+            "flush" => Obj::None,
+            _ => not_ported(format!("sys.stdout.{name}")),
+        }
+    }
+}
+
+/// `sys.stdout = file`; false for another module or name.
+pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    let sys = matches!(o, Obj::Py(p) if p.as_any().downcast_ref::<Module>().is_some_and(|m| m.0 == "sys"));
+    if !sys || name != "stdout" {
+        return false;
+    }
+    let first = matches!(v, Obj::Py(p) if p.as_any().is::<Terminal>());
+    STDOUT.set((!first).then(|| v.clone()));
+    true
+}
+
+/// Writes to what `sys.stdout` was set to; false if it was not.
+pub(in crate::parsing) fn write_out(text: &str) -> bool {
+    let Some(file) = STDOUT.with_borrow(Clone::clone) else {
+        return false;
+    };
+    dispatch::method(&file, "write", vec![Obj::str(text)], vec![]);
+    true
+}
+
+/// Forgets it.
+pub(in crate::parsing) fn reset() {
+    STDOUT.set(None);
 }
 
 /// `TmpFileManager.name`.
@@ -279,6 +357,25 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("a Path that is written in another way");
             }
             Obj::Py(Rc::new(FilePath(path)))
+        }
+        "_io.open" => {
+            let [path, mode, _buffering, encoding] =
+                args.bind(["file", "mode", "buffering", "encoding"], 1);
+            let mode = mode.map_or("r".to_string(), |m| text(Some(m)));
+            let encoding = encoding.map_or("utf-8".to_string(), |e| match e {
+                Obj::None => "utf-8".to_string(),
+                e => text(Some(e)).to_lowercase(),
+            });
+            if !matches!(mode.as_str(), "r" | "rt")
+                || !matches!(encoding.as_str(), "utf-8" | "utf8")
+            {
+                not_ported("open() of a file in this way");
+            }
+            let path = text(path);
+            if !Path::new(&path).is_file() {
+                not_ported("open() of what is no file");
+            }
+            StringIO::file(&done(std::fs::read_to_string(path)))
         }
         "os.getcwd" => {
             args.bind([], 0);

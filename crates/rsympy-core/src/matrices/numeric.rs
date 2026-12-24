@@ -22,17 +22,21 @@ fn convert(e: &Expr) -> Value {
     if e.is_Integer() {
         return ctx::convert_int(&e.p());
     }
-    // `e._mpc_` of `Number + Number*I`
+    mpc(e).unwrap_or_else(|| not_ported("a number that mpmath does not convert"))
+}
+
+/// `e._mpc_` of `Number + Number*I`.
+pub(crate) fn mpc(e: &Expr) -> Option<Value> {
     let (re, rest) = e.as_coeff_Add(false);
     let (im, unit) = rest.as_coeff_Mul(false);
     if !unit.is_cls(C::ImaginaryUnit) {
-        not_ported("a number that mpmath does not convert");
+        return None;
     }
     let float = |x: &Expr| {
         let x = crate::numbers::float_of_number(x, 53);
         x.as_float().expect("a Float").0.clone()
     };
-    Value::Mpc((float(&re), float(&im)))
+    Some(Value::Mpc((float(&re), float(&im))))
 }
 
 /// `_eigenvals_eigenvects_mpmath(M)`.

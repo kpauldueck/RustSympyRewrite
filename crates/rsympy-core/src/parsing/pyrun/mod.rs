@@ -124,6 +124,12 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
 
 /// Writes to `sys.stdout`: the text of the open `capture`, or the terminal.
 pub(crate) fn print(text: &str) {
+    if !super::core::stdlib::write_out(text) {
+        print_out(text);
+    }
+}
+
+pub(in crate::parsing) fn print_out(text: &str) {
     if !crate::ctx::write_out(text) {
         print!("{text}");
     }
@@ -584,22 +590,6 @@ pub struct Function {
 }
 
 impl Function {
-    /// `f.__doc__`.
-    fn doc(&self) -> Obj {
-        let Body::Block(body) = &self.body else {
-            return Obj::None;
-        };
-        let first = body.first().filter(|s| ast::kind(s) == Kind::ExprStmt);
-        let value = first.map(|s| s.borrow().child("value"));
-        match value.as_ref().map(|v| v.borrow()) {
-            Some(v) if v.kind == Kind::Constant => match v.get("value") {
-                V::Const(ast::Const::Str(s)) => Obj::str(s),
-                _ => Obj::None,
-            },
-            _ => Obj::None,
-        }
-    }
-
     /// The values that a function made by [`function`] was given for its
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
@@ -631,7 +621,8 @@ impl Function {
             );
             self.set_attribute(
                 "__doc__",
-                of.attribute("__doc__").unwrap_or_else(|| of.doc()),
+                of.attribute("__doc__")
+                    .unwrap_or_else(|| of.docstring().map_or(Obj::None, |s| Obj::str(&s))),
             );
             for (name, value) in kept {
                 self.set_attribute(&name, value);
@@ -659,6 +650,9 @@ impl Function {
         }
         let value = first.child("value");
         let value = value.borrow();
+        if value.kind != Kind::Constant {
+            return None;
+        }
         let ast::V::Const(ast::Const::Str(text)) = value.get("value") else {
             return None;
         };
@@ -807,6 +801,56 @@ pub struct Scope {
     names_of_eval: Option<Rc<Namespace>>,
     /// Of a module: whether it did `from sympy import *`.
     star: Cell<bool>,
+}
+
+/// `globals()` of the code of a module.
+struct Globals(Rc<Scope>);
+
+impl super::ext::PyObject for Globals {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of globals()")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing globals()")
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        Some(matches!(item, Obj::Str(name) if self.0.own(name).is_some()))
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        let own = match idx {
+            Obj::Str(name) => self.0.own(name),
+            _ => None,
+        };
+        own.unwrap_or_else(|| raise(ErrorKind::KeyError, methods::text(idx, "repr")))
+    }
+
+    fn set_item(&self, idx: &Obj, value: &Obj) {
+        match idx {
+            Obj::Str(name) => self.0.set(name, value.clone()),
+            _ => not_ported("globals() with a key that is no string"),
+        }
+    }
+
+    fn delete_item(&self, idx: &Obj) {
+        if !matches!(idx, Obj::Str(name) if self.0.remove(name)) {
+            raise(ErrorKind::KeyError, methods::text(idx, "repr"));
+        }
+    }
 }
 
 impl Scope {
@@ -1531,6 +1575,15 @@ impl Names for Code {
         self.0.lookup(id)
     }
 
+    fn globals(&mut self) -> Option<Obj> {
+        let mut scope = &self.0;
+        while let Some(outer) = &scope.outer {
+            scope = outer;
+        }
+        let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
+        known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
+    }
+
     fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {
         if exec {
             let body = super::parser::parse_module(text).borrow().children("body");
@@ -1848,10 +1901,14 @@ impl Code {
         let decorators = node.children("decorator_list");
         // (they are evaluated from the first, and called from the last)
         let decorators: Vec<Obj> = decorators.iter().map(|d| self.eval(d)).collect();
+        let name = node.get("name").str().expect("a name");
         for d in decorators.iter().rev() {
+            if self.0.kind == ScopeKind::Class {
+                multidispatch::found_in_body(self.0.set_here(name));
+            }
             v = eval::call(d, vec![v], vec![]);
         }
-        self.assign_name(node.get("name").str().expect("a name"), v);
+        self.assign_name(name, v);
     }
 
     fn assign_name(&mut self, name: &str, v: Obj) {
@@ -2163,6 +2220,14 @@ impl Code {
 
     /// `with manager as target:` by the manager's own methods.
     fn with_object(&mut self, manager: &Obj, target: Option<&N>, rest: &[N], body: &[N]) -> Flow {
+        if super::stringio::StringIO::of(manager).is_some() {
+            if let Some(target) = target {
+                self.assign(target, manager.clone());
+            }
+            let flow = catch(|| self.with(rest, body));
+            dispatch::method(manager, "close", vec![], vec![]);
+            return flow.unwrap_or_else(|e| reraise(e));
+        }
         if !matches!(manager, Obj::Inst(_)) {
             not_ported("this with statement");
         }

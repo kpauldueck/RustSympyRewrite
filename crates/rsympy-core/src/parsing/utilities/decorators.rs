@@ -155,7 +155,6 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
             run_with(DEPRECATED, pos, kw)
         }
-        "exceptions.sympy_deprecation_warning" => Obj::None,
         "timeutils.timed" => {
             let [func, _, limit] = args.bind(["func", "setup", "limit"], 1);
             let func = func.expect("required");
