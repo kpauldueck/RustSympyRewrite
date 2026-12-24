@@ -95,7 +95,7 @@ pub(crate) static AREA: Area = Area {
 };
 
 /// The methods of the classes of `sympy.stats`.
-const METHODS: [&str; 39] = [
+const METHODS: [&str; 41] = [
     "absorbing_probabilities",
     "as_boolean",
     "canonical_form",
@@ -126,11 +126,13 @@ const METHODS: [&str; 39] = [
     "joint_distribution",
     "limiting_distribution",
     "marginal_distribution",
+    "marginalise_out",
     "pdf",
     "pmf",
     "probability",
     "sample",
     "simple_rv",
+    "sorted_cdf",
     "split",
     "stationary_distribution",
     "transition_probabilities",
@@ -289,6 +291,15 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let e = sympified(e);
                 rv::check_order(&rv::random_symbols(&e));
                 expr(rv::pspace(&e))
+            }
+            "reduce_rational_inequalities_wrap" => {
+                let [c, x] = args.bind(["condition", "var"], 2).map(sympified);
+                let c_or_and = c.is_Relational() || c.is_cls(C::Or) || c.is_cls(C::And);
+                match c_or_and {
+                    true => expr(super::crv::reduce_rational_inequalities_wrap(&c, &x)),
+                    false if c.is_a(crate::generated::Tag::Basic) => Obj::None,
+                    false => not_ported("a condition that is no SymPy object"),
+                }
             }
             "sumsets" => {
                 let [v] = args.bind(["sets"], 1);
@@ -689,7 +700,12 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     if rv::stats_class(e).is_none() {
         return Err(args);
     }
-    if e.is_cls(C::SingleContinuousDomain) && name == "compute_expectation" {
+    let continuous = [
+        C::SingleContinuousDomain,
+        C::ProductContinuousDomain,
+        C::ConditionalContinuousDomain,
+    ];
+    if continuous.contains(&e.cls()) && name == "compute_expectation" {
         let ([x, variables], kw) = bind_kwargs(&mut args, ["expr", "variables"], 1);
         let variables = given(variables).map(|v| {
             (dispatch::iterate(&v).iter())
@@ -752,6 +768,28 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             "compute_cdf" => {
                 let ([x], kw) = bind_kwargs(&mut args, ["expr"], 1);
                 answer(ops.compute_cdf(e, &sympified(x), &kw))
+            }
+            "sorted_cdf" if e.is_instance("sympy.stats.frv.FinitePSpace") => {
+                let [x, float] = args.bind(["expr", "python_float"], 1);
+                let cdf = answer(ops.compute_cdf(e, &sympified(x), &Kwargs::default()));
+                let mut items: Vec<Vec<Obj>> =
+                    (dispatch::iterate(&dispatch::method(&cdf, "items", vec![], vec![])).iter())
+                        .map(dispatch::iterate)
+                        .collect();
+                // (sums of probabilities are in order already)
+                let value = |v: &[Obj]| sympify_expr(&v[1]);
+                let sorted =
+                    |w: &[Vec<Obj>]| !crate::ops::lt(&value(&w[1]), &value(&w[0])).truthy();
+                if !items.windows(2).all(sorted) {
+                    not_ported("sorted_cdf of probabilities that go down");
+                }
+                if flag(float, false) {
+                    let to_float = dispatch::object("builtins.float", true);
+                    for v in &mut items {
+                        v[1] = dispatch::call(&to_float, vec![v[1].clone()], vec![]);
+                    }
+                }
+                Obj::list(items.into_iter().map(Obj::tuple).collect())
             }
             "compute_quantile" => {
                 let ([x], kw) = bind_kwargs(&mut args, ["expr"], 1);
@@ -924,7 +962,13 @@ fn pspace_attribute(e: &Expr, name: &str) -> Option<Obj> {
         "domain" => expr(ops.domain(e)),
         "symbols" => expr(ops.symbols(e)),
         "symbol" if single => expr(e.arg(0).clone()),
+        // self.distribution.set
+        "set" if [C::SingleContinuousPSpace, C::SingleDiscretePSpace].contains(&e.cls()) => {
+            let d = ops.distribution(e)?;
+            expr(rv::distribution_ops(&d).set(&d))
+        }
         "value" => expr(ops.value(e)),
+        "values" if e.is_cls(C::MatrixPSpace) => Obj::Set(std::rc::Rc::new(exprs(ops.values(e)))),
         "values" => Obj::FrozenSet(std::rc::Rc::new(exprs(ops.values(e)))),
         "rs_space_dict" if e.is_instance("sympy.stats.rv.IndependentProductPSpace") => {
             let of = |space: &Expr| {

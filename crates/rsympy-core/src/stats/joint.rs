@@ -393,7 +393,7 @@ fn marginal_pdf(d: &Expr, x: &[Expr]) -> Expr {
 }
 
 /// `self.marginalise_out(expr, rv)`.
-fn marginalise_out(expr: &Expr, r: &Expr) -> Expr {
+pub(crate) fn marginalise_out(expr: &Expr, r: &Expr) -> Expr {
     let ps = pspace_of(r);
     let sym = ps.arg(0).clone();
     let dom = pspace_set(ps);

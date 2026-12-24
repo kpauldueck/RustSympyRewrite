@@ -11,14 +11,16 @@ use crate::expr::Expr;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{self, Args, sympify_expr};
+use crate::parsing::eval::{self, Args, sympify_expr, type_error};
 use crate::parsing::instance::Instance;
 use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::{expr, expr_items, given, sympified};
 use crate::py::PyDict;
-use crate::simplify::hyperexpand::formula::{Formula, FormulaCollection, MeijerFormulaCollection};
+use crate::simplify::hyperexpand::formula::{
+    Formula, FormulaCollection, MeijerFormulaCollection, find_instantiations,
+};
 use crate::simplify::hyperexpand::functions::HyperFunction;
 use crate::simplify::hyperexpand::matrix::Mat;
 use crate::simplify::hyperexpand::operators::{self, HyperParams, Kind, MeijerParams, Operator};
@@ -422,6 +424,22 @@ pub(in super::super) fn method(i: &Rc<Instance>, name: &str, args: &Args) -> Opt
         let [func] = args.bind(["func"], 1);
         let func = hyper_function(&func.expect("required"));
         return Some(lookup_origin(i, &func));
+    }
+    if name == "find_instantiations" && i.path() == format!("{MODULE}Formula") {
+        let [func] = args.pos.as_slice() else {
+            type_error("find_instantiations() takes one argument");
+        };
+        let symbols: Vec<Expr> = dispatch::iterate(&i.get("symbols"))
+            .iter()
+            .map(sympify_expr)
+            .collect();
+        let own = hyper_function(&i.get("func"));
+        let found = find_instantiations(&symbols, &own, &hyper_function(func));
+        let one = |d: PyDict<Expr, Expr>| {
+            let d = d.iter().map(|(k, v)| (expr(k.clone()), expr(v.clone())));
+            Obj::Dict(Rc::new(std::cell::RefCell::new(d.collect())))
+        };
+        return Some(Obj::list(found.into_iter().map(one).collect()));
     }
     if name != "apply" || !known(i.path()) || i.find("_poly").is_none() {
         return None;

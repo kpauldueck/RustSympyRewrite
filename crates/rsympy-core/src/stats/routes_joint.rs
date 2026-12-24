@@ -180,6 +180,22 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
     }
     if let Some(d) = joint_dist(obj)
+        && d.is_cls(C::MarginalDistribution)
+    {
+        match name {
+            "check" => {
+                args.bind::<0>([], 0);
+                return Ok(Obj::None);
+            }
+            "marginalise_out" => {
+                let [e, r] = args.bind(["expr", "rv"], 2);
+                let [e, r] = [e, r].map(|x| sympify_expr(&x.expect("required")));
+                return Ok(expr(joint::marginalise_out(&e, &r)));
+            }
+            _ => {}
+        }
+    }
+    if let Some(d) = joint_dist(obj)
         && name == "pdf"
     {
         args.no_more_keywords();
@@ -209,6 +225,11 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let d = joint_dist(obj)?;
     match name {
         "set" => Some(expr(joint::distribution_set(d))),
+        "symbols" if d.is_cls(C::MarginalDistribution) => {
+            let symbol = |r: &Expr| expr(rv::pspace_of(r).arg(0).clone());
+            let all = d.arg(1).args().iter().map(symbol).collect();
+            Some(crate::parsing::eval::new_set(all))
+        }
         "pdf" if matches!(d.cls(), C::JointDistribution | C::JointDistributionHandmade) => {
             Some(expr(d.arg(0).clone()))
         }
