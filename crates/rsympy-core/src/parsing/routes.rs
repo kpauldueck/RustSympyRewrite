@@ -422,6 +422,7 @@ pub(super) fn issubclass(cls: &Obj, class: &Obj) -> bool {
                     | "sympy.core.function.BadArgumentsError" => {
                         [a.target, "builtins.TypeError", "builtins.Exception"].contains(&b.target)
                     }
+                    _ if let Some(v) = super::pyrun::exception_subclass(cls, class) => v,
                     _ => super::members::derives(a.target, b.target)
                         .unwrap_or_else(|| not_ported(format!("issubclass of {}", a.target))),
                 },
@@ -1299,6 +1300,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::str(&sstrrepr(&printed(&args), st))
         }
         "sympy.latex" | "sympy.printing.latex.latex" => {
+            super::printers::add_globals("LatexPrinter", &mut args);
             let st = latex_settings(&mut args);
             Obj::str(&latex_obj(&printed(&args), st))
         }
@@ -1678,6 +1680,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     "repr" => Obj::str(&super::pyrepr::str_repr(s)),
                     _ => o,
                 });
+            }
+            if let Obj::Run(c) = &o
+                && let Some(text) = c.class().and_then(super::pyrun::classes::class_text)
+            {
+                return Ok(Obj::str(&text));
             }
             if name == "repr" && !same || matches!(o, Obj::Set(_) | Obj::Run(_)) {
                 // (a set's order is Python's)

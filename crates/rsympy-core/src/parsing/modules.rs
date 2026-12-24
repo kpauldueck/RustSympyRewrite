@@ -1,8 +1,9 @@
 //! What `import` finds: the modules of SymPy and some of Python's own, with
 //! the names in them (`oracle/gen_tables_modules.py` says how they are written).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use crate::error::{ErrorKind, catch, not_ported, raise};
@@ -55,9 +56,19 @@ fn table() -> &'static HashMap<&'static str, Module> {
 thread_local! {
     /// The constants that were asked for.
     static CONSTANTS: RefCell<HashMap<String, Obj>> = RefCell::default();
+    /// Whether `sympy.core.trace` was imported, which warns when it runs.
+    static TRACE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// What a module does when it is imported first.
+fn run_once(path: &str) {
+    if path == "sympy.core.trace" && !TRACE.replace(true) {
+        crate::ctx::warn_deprecated();
+    }
 }
 
 pub(super) fn reset() {
+    TRACE.set(false);
     let old = CONSTANTS.take();
     drop(old);
 }
@@ -71,6 +82,11 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     let path = format!("{module}.{name}");
     if path == "sympy.__version__" {
         return Some(Obj::str("1.14.0"));
+    }
+    if path == "sympy.printing.latex.greek_letters_set" {
+        let letters = crate::generated_printing::GREEK_LETTERS;
+        let letters = letters.iter().map(|s| Obj::str(s)).collect();
+        return Some(Obj::FrozenSet(Rc::new(letters)));
     }
     // (the context whose methods the functions of mpmath are)
     if path == "mpmath.mp" {
@@ -231,6 +247,7 @@ pub(super) fn module(path: &str) -> Obj {
         }
         not_ported(format!("importing {path}"));
     }
+    run_once(path);
     objects::module(path)
 }
 
@@ -243,6 +260,7 @@ pub(super) fn import_from(module: &str, name: &str) -> Obj {
     if !is_module(module) {
         return dispatch::attribute(&self::module(module), name);
     }
+    run_once(module);
     member(module, name).unwrap_or_else(|| {
         raise(
             ErrorKind::ImportError,

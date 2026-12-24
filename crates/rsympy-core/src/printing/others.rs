@@ -9,7 +9,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::parsing::eval::{sympify_expr, type_name};
 use crate::parsing::instance::{Instance, ObjClass, is_basic};
-use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
+use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind, pyrun};
 
 /// The classes `StrPrinter`, `LatexPrinter` and `PrettyPrinter` have methods
 /// for, besides those that print as a list, a tuple, a dict or a set.
@@ -364,6 +364,21 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
                 parts.pop();
             }
             return format!("<'{}.{name}'>", parts.join("."));
+        }
+        // (for a class whose metaclass is `type`)
+        Obj::Run(c)
+            if let Some(text) = c.class().and_then(pyrun::classes::class_text)
+                && let Some(name) = text.strip_prefix("<class ") =>
+        {
+            return format!("<{name}");
+        }
+        // (an exception has `args`)
+        Obj::Inst(i) if pyrun::is_exception_object(i) => {
+            let args: Vec<String> = dispatch::iterate(&dispatch::attribute(o, "args"))
+                .iter()
+                .map(print)
+                .collect();
+            return format!("{}({})", i.class_name(), args.join(", "));
         }
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();

@@ -12,15 +12,17 @@ use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 use crate::parsing::utilities::textwrap;
 
-const MODULES: [&str; 8] = [
+const MODULES: [&str; 9] = [
     "inspect",
     "io",
     "os",
     "os.path",
     "shutil",
+    "sys",
     "tempfile",
     "textwrap",
     "traceback",
@@ -59,6 +61,10 @@ impl PyObject for Module {
             ("os", "path") => module("os.path")?,
             ("os", "F_OK") => Obj::Int(0.into()),
             ("os" | "os.path", "sep") => Obj::str("/"),
+            ("sys", "stdout") => {
+                pyrun::stdout().unwrap_or_else(|| dispatch::object("sys.stdout", false))
+            }
+            ("sys", name) => not_ported(format!("sys.{name}")),
             ("io", "StringIO") => dispatch::object(STRING_IO, true),
             (module, name) => dispatch::object(&format!("{module}.{name}"), false),
         })
@@ -68,6 +74,17 @@ impl PyObject for Module {
         let f = self.attribute(name).expect("every name is one");
         dispatch::call(&f, args.pos, args.kw)
     }
+}
+
+/// `sys.stdout = v`; false for another place.
+pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: &Obj) -> bool {
+    let sys = matches!(o, Obj::Py(p)
+        if p.as_any().downcast_ref::<Module>().is_some_and(|m| m.0 == "sys"));
+    if sys && name == "stdout" {
+        let own = matches!(v, Obj::Entry(e) if e.target == "sys.stdout");
+        pyrun::set_stdout((!own).then(|| v.clone()));
+    }
+    sys && name == "stdout"
 }
 
 /// `TmpFileManager.name`.

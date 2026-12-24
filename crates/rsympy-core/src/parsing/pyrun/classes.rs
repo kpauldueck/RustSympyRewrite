@@ -301,6 +301,24 @@ fn make_members(c: &Rc<PyClass>) {
     }
 }
 
+/// `str(c)` of a class whose metaclass is `type`.
+pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
+    // (FunctionClass.__repr__)
+    if printers::is_function_class(c) {
+        return Some(c.name.clone());
+    }
+    // (the classes that this port keeps as Python code know their module)
+    let of_module = c.outer.kind == super::ScopeKind::Module
+        && c.source.is_none()
+        && c.outer.own("__name__").is_none();
+    let plain = (c.bases.iter()).all(|b| match b {
+        Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
+        Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
+        _ => false,
+    });
+    (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+}
+
 /// The class object of a [`PyClass`].
 pub fn object(c: &Rc<PyClass>) -> Obj {
     Obj::Run(Rc::new(PyObj::Class(c.clone())))
@@ -940,6 +958,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
             not_ported(format!("setting {module}.{name}"));
         }
         o if crate::parsing::core::mpctx::set_attribute(o, name, &v) => {}
+        o if crate::parsing::core::stdlib::set_attribute(o, name, &v) => {}
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
             predicates::set_q_attribute(name, v);
         }

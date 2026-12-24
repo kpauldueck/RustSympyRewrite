@@ -1226,6 +1226,11 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         {
             return py_str(&items(&i.base())[0], false);
         }
+        // BaseException.__repr__
+        Obj::Inst(i) if repr && super::pyrun::is_exception_object(i) => {
+            let args: Vec<String> = items(&i.base()).iter().map(|o| py_str(o, true)).collect();
+            return format!("{}({})", i.class_name(), args.join(", "));
+        }
         Obj::Inst(i) if (i.is(FAILED) || super::pyrun::warns::is_warning(i.path())) && !repr => {
             let args = items(&i.base());
             let [Obj::Str(text)] = args.as_slice() else {

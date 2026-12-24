@@ -20,7 +20,7 @@ pub(crate) mod glue;
 mod itertools;
 pub(crate) mod library;
 pub(super) mod matrices;
-mod methods;
+pub(in crate::parsing) mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
 pub(crate) mod predicates;
@@ -74,6 +74,7 @@ pub(crate) static AREA: Area = Area {
 
 /// Forgets what Python code added to SymPy.
 pub(crate) fn reset() {
+    set_stdout(None);
     classes::reset();
     nodes::forget_postprocessors();
     multidispatch::reset();
@@ -122,8 +123,26 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
     classes::index(o)
 }
 
+thread_local! {
+    /// What code put in the place of `sys.stdout`.
+    static STDOUT: RefCell<Option<Obj>> = const { RefCell::new(None) };
+}
+
+pub(in crate::parsing) fn stdout() -> Option<Obj> {
+    STDOUT.with_borrow(Clone::clone)
+}
+
+pub(in crate::parsing) fn set_stdout(o: Option<Obj>) {
+    let old = STDOUT.replace(o);
+    drop(old);
+}
+
 /// Writes to `sys.stdout`: the text of the open `capture`, or the terminal.
 pub(crate) fn print(text: &str) {
+    if let Some(f) = stdout() {
+        dispatch::method(&f, "write", vec![Obj::str(text)], vec![]);
+        return;
+    }
     if !crate::ctx::write_out(text) {
         print!("{text}");
     }
@@ -2041,14 +2060,14 @@ impl Code {
             if let Some(kind) = exception_class(&f) {
                 let args = call.children("args");
                 let args: Vec<Obj> = args.iter().map(|a| self.eval(a)).collect();
-                let message = match args.as_slice() {
-                    [Obj::Str(s)] => {
-                        RAISED_TEXT.set(Some(s.to_string()));
-                        s.to_string()
-                    }
-                    _ => String::new(),
-                };
-                raise(kind, message);
+                if let [Obj::Str(s)] = args.as_slice() {
+                    RAISED_TEXT.set(Some(s.to_string()));
+                    raise(kind, s.to_string());
+                }
+                match exception(&f, Args::new(args, vec![])) {
+                    Ok(Obj::Inst(i)) => raise_object(&i),
+                    _ => raise(kind, ""),
+                }
             }
         }
         match self.eval(e) {
@@ -2288,6 +2307,50 @@ fn error_object(e: &SympyError) -> Rc<Instance> {
         };
         Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![])
     })
+}
+
+/// `ValueError(*args)` and the like, for Python's own classes.
+pub(in crate::parsing) fn exception(class: &Obj, args: Args) -> Result<Obj, Args> {
+    match class {
+        Obj::Entry(e)
+            if e.target.starts_with("builtins.")
+                && (is_catch_all(class) || exception_class(class).is_some())
+                && args.kw.is_empty() =>
+        {
+            let made = Instance::new(e.target, Obj::tuple(args.pos), vec![]);
+            Ok(Obj::Inst(made))
+        }
+        _ => Err(args),
+    }
+}
+
+/// `issubclass(a, b)` where `a` is the class of one of Python's own
+/// exceptions; `None` for classes that are not known here.
+pub(in crate::parsing) fn exception_subclass(a: &Obj, b: &Obj) -> Option<bool> {
+    let (Obj::Entry(a), Obj::Entry(b)) = (a, b) else {
+        return None;
+    };
+    let kind = exception_class(&Obj::Entry(a))?;
+    if !a.target.starts_with("builtins.") {
+        return None;
+    }
+    match b.target {
+        "builtins.object" => Some(true),
+        "builtins.Warning" => Some(warns::is_warning(a.name)),
+        "builtins.LookupError" | "builtins.ArithmeticError" => {
+            Some(is_caught_kind(kind, &Obj::Entry(b)))
+        }
+        _ => (exception_class(&Obj::Entry(b)).is_some() || is_catch_all(&Obj::Entry(b)))
+            .then(|| is_caught_kind(kind, &Obj::Entry(b))),
+    }
+}
+
+/// Whether it is an exception of a class of Python's own whose arguments are
+/// known: a `KeyError` that rsympy raised has only its text.
+pub(crate) fn is_exception_object(i: &Instance) -> bool {
+    let name = i.path().strip_prefix("builtins.");
+    let kind = name.and_then(ErrorKind::from_python_name);
+    kind.is_some_and(|kind| kind != ErrorKind::KeyError || i.find(EXACT).is_none())
 }
 
 fn raise_object(i: &Rc<Instance>) -> ! {
