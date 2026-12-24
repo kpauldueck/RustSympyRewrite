@@ -9,3 +9,5 @@ __pycache__/
 /oracle/suite/events/ntheory/tests/test_primetest.jsonl.gz
 /oracle/.antlr4
 /oracle/.numpy
+# SymPy's documentation, downloaded by oracle/docs_examples.py
+/oracle/.sympy_source

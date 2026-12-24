@@ -344,6 +344,10 @@ impl LatexPrinter {
     fn latex_elem(&self, k: &Dom, c: &El) -> String {
         match c {
             El::Int(n) => n.to_string(),
+            // emptyPrinter
+            El::Ff(n) if let Dom::FF(f) = k => {
+                format!(r"\mathtt{{\text{{{n} mod {}}}}}", f.modulus)
+            }
             El::Ex(_) if !k.is_ex() => self.print(&to_sympy(k, c)),
             El::Poly(p) => poly_text(
                 p,

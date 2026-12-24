@@ -1732,8 +1732,8 @@
     57
   ],
   "printing/tests/test_fortran.py": [
-    42,
-    613
+    43,
+    619
   ],
   "printing/tests/test_glsl.py": [
     37,
@@ -1760,8 +1760,8 @@
     109
   ],
   "printing/tests/test_latex.py": [
-    163,
-    3547
+    164,
+    3555
   ],
   "printing/tests/test_maple.py": [
     35,

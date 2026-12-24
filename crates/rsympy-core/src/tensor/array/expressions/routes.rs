@@ -312,7 +312,7 @@ fn is_mine(e: &Expr) -> bool {
     is_array_expr(e) || is_codegen(e) || e.is_cls(C::ArrayElement)
 }
 
-const METHODS: [&str; 8] = [
+const METHODS: [&str; 9] = [
     "as_explicit",
     "_canonicalize",
     "nest_permutation",
@@ -320,6 +320,7 @@ const METHODS: [&str; 8] = [
     "split_multiple_contractions",
     "flatten_contraction_of_diagonal",
     "_get_contraction_tuples",
+    "_get_contraction_links",
     "subrank",
 ];
 
@@ -364,6 +365,25 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
 fn static_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
     let tuple = |v: Vec<Obj>| Obj::tuple(v);
     match (class, name) {
+        ("ArrayContraction", "_get_index_shifts") => {
+            let [e] = args.bind(["expr"], 1);
+            let Some(Obj::Expr(e)) = e else {
+                not_ported("_get_index_shifts of no expression")
+            };
+            let mut inner: Vec<i64> = groups(&e).concat();
+            inner.sort_unstable();
+            let outer = subranks(&e).iter().sum::<i64>() - inner.len() as i64;
+            let (mut counter, mut pointer) = (0, 0);
+            let shifts = (0..outer).map(|_| {
+                while pointer < inner.len() && counter >= inner[pointer] {
+                    counter += 1;
+                    pointer += 1;
+                }
+                counter += 1;
+                axis(pointer as i64)
+            });
+            Ok(Obj::list(shifts.collect()))
+        }
         ("ArrayContraction", "_push_indices_down" | "_push_indices_up") => {
             let [g, v] = args.bind(["contraction_indices", "indices"], 2);
             let g = group_list(&iterate(&g.expect("required")));
@@ -487,6 +507,16 @@ pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args>
         "sort_args_by_name" => expr(sort_args_by_name(e)),
         "split_multiple_contractions" => expr(editor::split_multiple_contractions(e)),
         "flatten_contraction_of_diagonal" => expr(flatten_contraction_of_diagonal(e)),
+        "_get_contraction_links" => {
+            let links = contraction_links(e).into_iter().map(|(a, by)| {
+                let by = by.into_iter().map(|(i, (b, j))| {
+                    let to = [b, j].map(|n| axis(n as i64));
+                    (axis(i as i64), Obj::tuple(to.into()))
+                });
+                (axis(a as i64), Obj::dict(by.collect()))
+            });
+            Obj::dict(links.collect())
+        }
         "subrank" => axis(subranks(e).iter().sum()),
         _ => Obj::list(
             contraction_tuples(e)

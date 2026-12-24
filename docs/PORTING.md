@@ -351,20 +351,26 @@ in blocks (`RSYMPY_SUITE_JOBS` sets how many), and an event's limit of 90 s
 is CPU time, so a busy machine changes how long a run takes and not what
 passes.
 
-## The examples in SymPy's docstrings
+## The examples in SymPy's documentation
 
-`./ci.sh docs` asks SymPy and rsympy, both live, every example in SymPy's own
-docstrings (about 11,700; a minute on 4 CPUs) and compares how the answers
-print. `./ci.sh docs sympy.series` takes one package or module.
-`oracle/docs_examples.py` turns each `>>>` line into one expression: what was
-assigned before is put in place, and imports and Python's numbers are handed
-over as names. Each difference is asked again with another hash seed, and is
-left out if SymPy itself changes its answer. `oracle/docs_baseline.json` holds,
-for each package, how many examples are not the same (another answer, or not
-ported yet); these numbers only go down (`./ci.sh docs --update`). What an
-example prints is compared too. SymPy has numpy only for the examples of
-`plotting`, `physics.control` and `physics.continuum_mechanics` (`Numpy` in
-`oracle/fuzz.py`), and never matplotlib: there `plot` draws with characters.
+`./ci.sh docs` runs the `>>>` lines of SymPy's docstrings and of its written
+documentation (tutorials, guides, module pages) in SymPy and rsympy, both live,
+and compares how the answers print: about 28,000 statements, two minutes on 4
+CPUs. `./ci.sh docs sympy.series` takes one package or module, and
+`./ci.sh docs doc/src/tutorials` a directory of the pages, which
+`oracle/docs_examples.py` downloads with SymPy's source.
+
+Each docstring or page is one session, statement by statement
+(`pyrun::Session`): functions, classes, loops, `print` and objects that change
+all count. After a statement that is not ported, what uses the names it would
+have bound counts as not ported too. Each difference is asked again with other
+hash seeds, and is left out if SymPy itself changes its answer.
+`oracle/docs_baseline.json` holds, for each package, how many statements are not
+the same (another answer, or not ported yet); these numbers only go down
+(`./ci.sh docs --update`). SymPy has
+numpy only for what uses `plotting`, `physics.control` or
+`physics.continuum_mechanics` (`Numpy` in `oracle/fuzz.py`), and never
+matplotlib: there `plot` draws with characters.
 
 It finds other things than SymPy's tests do: what a function does with
 arguments it is seldom called with, and how unusual objects print.

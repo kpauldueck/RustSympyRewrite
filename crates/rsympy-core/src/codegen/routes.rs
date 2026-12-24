@@ -22,6 +22,7 @@ use crate::parsing::instance::Instance;
 use crate::parsing::pyrun::{self, Origin};
 use crate::parsing::routes;
 use crate::printing::codeprinter::CodePrinter;
+use crate::printing::latex::{LatexPrinter, latex_escape};
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -33,8 +34,22 @@ pub(crate) static AREA: Area = Area {
     subscript,
     contains,
     iterate,
+    latex,
     ..Area::NONE
 };
+
+/// `String._latex` and `Type._latex`.
+fn latex(_: &LatexPrinter, e: &Expr, _: Option<&str>) -> Option<String> {
+    if ast::is_string(e) {
+        return Some(format!("\\texttt{{\"{}\"}}", latex_escape(ast::text(e))));
+    }
+    crate::generated_mro::MRO_NAMES[e.cls() as usize]
+        .contains(&"Type")
+        .then(|| {
+            let [class, name] = [e.class_name(), ast::text(e.arg(0))].map(latex_escape);
+            format!("\\text{{{class}}}\\left(\\texttt{{{name}}}\\right)")
+        })
+}
 
 pub(crate) const SUM_APPROX: &str = "sympy.codegen.approximations.SumApprox";
 pub(crate) const SERIES_APPROX: &str = "sympy.codegen.approximations.SeriesApprox";
@@ -527,7 +542,7 @@ fn optims(o: &Obj) -> Vec<Optim> {
                 let [lo, hi] = &ast::items(v)[..] else {
                     not_ported("SeriesApprox with these bounds")
                 };
-                known.insert(sympify_expr(k), (number(lo), number(hi)));
+                known.insert(sympify_expr(k), (lo.clone(), hi.clone()));
             }
             vec![Rc::new(SeriesApprox {
                 bounds: known,
@@ -555,6 +570,18 @@ fn optims(o: &Obj) -> Vec<Optim> {
         }
         o => not_ported(format!("optimize with a {}", type_name(o))),
     }
+}
+
+/// `o(expr)` of an optimization.
+pub(crate) fn call_optim(o: &Obj, mut args: Args) -> Option<Obj> {
+    let ours = [SUM_APPROX, SERIES_APPROX, REPLACE_OPTIM, MINUS_ONE_OPTIM];
+    if !matches!(o, Obj::Inst(i) if ours.iter().any(|c| i.is(c))) {
+        return None;
+    }
+    let [e] = args.bind(["expr"], 1);
+    let e = sympify_expr(&e.expect("required"));
+    let all = optims(o);
+    Some(Obj::Expr(all.iter().fold(e, |e, optim| optim.apply(&e))))
 }
 
 /// The class of this package that `o` is.
