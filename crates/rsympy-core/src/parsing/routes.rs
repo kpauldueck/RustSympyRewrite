@@ -697,6 +697,13 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let o = args.pos.remove(0);
                 return Ok(super::matobj::method(&o, "diff", args.pos, args.kw));
             }
+            if let Some(Obj::Expr(f)) = args.pos.first()
+                && f.is_cls(C::Poly)
+            {
+                let f = f.clone();
+                args.pos.remove(0);
+                return Ok(super::routes_poly::method(&f, "diff", args));
+            }
             let options = super::calls::derivative_options(&mut args);
             let a = args.sympify();
             let Some((f, symbols)) = a.split_first() else {
