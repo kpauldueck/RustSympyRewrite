@@ -5,7 +5,7 @@
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El, Order};
 
-use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::polys::constructor::construct_domain;
@@ -624,26 +624,18 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
             node(pt::poly(&f, &opt))
         }
         "nroots" => {
-            let [f, n, steps, cleanup] = args.bind(["f", "n", "maxsteps", "cleanup"], 1);
-            let f = sympify_expr(&f.expect("required"));
-            let p = match Poly::of(&f) {
-                Some(p) => p.clone(),
-                None => {
-                    // (greedy=False)
-                    let kw = vec![("greedy".to_string(), Obj::Bool(false))];
-                    let made = || Poly::from_basic(&f, &Options::build(&[], &kw));
-                    let Some(p) = catch_kind(ErrorKind::GeneratorsNeeded, made) else {
-                        polyutils::polynomial_error(format!(
-                            "Cannot compute numerical roots of {f}, not a polynomial"
-                        ));
-                    };
-                    if !p.gens[0].is_Symbol() {
-                        polyutils::polynomial_error("generator must be a Symbol");
-                    }
-                    p
-                }
+            let [f, n, maxsteps, cleanup] = args.bind(["f", "n", "maxsteps", "cleanup"], 1);
+            let e = sympify_expr(&f.expect("required"));
+            let opt = Options::build(&[], &vec![("greedy".to_string(), Obj::Bool(false))]);
+            let Ok((f, _)) = pt::poly_from_expr(&e, &opt) else {
+                polyutils::polynomial_error(format!(
+                    "Cannot compute numerical roots of {e}, not a polynomial"
+                ));
             };
-            super::routes_poly::numerical_roots(&p, [n, steps, cleanup])
+            if Poly::of(&e).is_none() && !f.gens[0].is_Symbol() {
+                polyutils::polynomial_error("generator must be a Symbol");
+            }
+            rp::nroots(&f, n, maxsteps, cleanup)
         }
         "ground_roots" | "nth_power_roots_poly" => {
             let n = (name == "nth_power_roots_poly").then(|| {

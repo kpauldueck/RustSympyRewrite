@@ -522,6 +522,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             return node(p.replace(&p.gens[0], &sympify_expr(&y.expect("required"))));
         }
+        "nroots" => {
+            let [n, maxsteps, cleanup] = args.bind(["n", "maxsteps", "cleanup"], 0);
+            return nroots(p, n, maxsteps, cleanup);
+        }
         "slice" => {
             let [y, m, n] = args.bind(["x", "m", "n"], 2);
             let (y, m) = (y.expect("required"), m.expect("required"));
@@ -560,10 +564,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 )
             };
             return catch_any(&[ErrorKind::PolynomialError], || opt(e)).unwrap_or(Obj::None);
-        }
-        "nroots" => {
-            let v = args.bind(["n", "maxsteps", "cleanup"], 0);
-            return numerical_roots(p, v);
         }
         "all_roots" | "real_roots" | "root" | "intervals" | "refine_root" | "count_roots"
         | "galois_group" | "dispersion" | "dispersionset" => not_ported(format!("Poly.{name}")),
@@ -848,6 +848,20 @@ fn monomial(p: &Poly, m: &Obj) -> Vec<i64> {
             }
         }
     }
+}
+
+/// `p.nroots(n=15, maxsteps=50, cleanup=True)`
+pub(super) fn nroots(p: &Poly, n: Option<Obj>, maxsteps: Option<Obj>, cleanup: Option<Obj>) -> Obj {
+    let int = |o: Option<Obj>, default: i64| match given(o) {
+        Some(Obj::Int(i)) => i
+            .as_i64()
+            .unwrap_or_else(|| not_ported("nroots: a huge int")),
+        Some(_) => not_ported("nroots with a number that is no int"),
+        None => default,
+    };
+    let roots =
+        super::super::polys::nroots::nroots(p, int(n, 15), int(maxsteps, 50), flag(cleanup, true));
+    Obj::list(roots.into_iter().map(Obj::Expr).collect())
 }
 
 /// `f.ground_roots()`.
@@ -1149,19 +1163,4 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "lift" => dmp_obj(p.lift()),
         _ => not_ported(format!("the method DMP.{name}")),
     }
-}
-
-/// `p.nroots(n=15, maxsteps=50, cleanup=True)`.
-pub(super) fn numerical_roots(p: &Poly, [n, steps, cleanup]: [Option<Obj>; 3]) -> Obj {
-    let int = |o: Option<Obj>, default: i64| match o {
-        None => default,
-        Some(o) => match sympify_expr(&o).as_rational() {
-            Some(q) if q.is_integer() => q.numer().as_i64().expect("a small number"),
-            _ => type_error("nroots() needs integers"),
-        },
-    };
-    let (n, steps) = (int(n, 15), int(steps, 50).max(0) as usize);
-    let cleanup = cleanup.is_none_or(|c| c.truthy());
-    let v = crate::polys::nroots::nroots(p, n, steps, cleanup);
-    Obj::list(v.into_iter().map(Obj::Expr).collect())
 }

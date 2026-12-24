@@ -58,6 +58,7 @@ thread_local! {
 /// Forgets the nodes that share their facts.
 pub(crate) fn clear_shared_nodes() {
     NODES.with(|n| n.borrow_mut().clear());
+    crate::functions::complexes::clear_parts();
 }
 
 /// The node, equal to `e` but not `e` itself, whose KB holds what is known

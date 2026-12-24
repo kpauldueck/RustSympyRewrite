@@ -1,13 +1,13 @@
 //! `sympy.polys.polyroots`: the roots of a univariate polynomial in
 //! radicals.
 
-use rsympy_num::{Int, Rational};
+use rsympy_num::Int;
 use rsympy_poly::{Dom, El};
 
-use super::nroots::{Rationalized, to_rational_coeffs};
 use super::options::{Keywords, Options};
 use super::poly::{Poly, PolyOr, coefficients};
 use super::polytools::{self, cancel};
+use super::rational_coeffs::{Rationalized, to_rational_coeffs};
 use super::specialpolys::cyclotomic_poly;
 use crate::add::unevaluated_add;
 use crate::assume::fuzzy_not;
@@ -403,49 +403,6 @@ fn expand(e: &Expr, hint: &str, on: bool) -> Expr {
     e.expand(true, &Hints(vec![(hint.to_string(), HintValue::Bool(on))]))
 }
 
-/// `PolyQuintic(f).f20`, for `x**5 + p*x**3 + q*x**2 + r*x + s`.
-fn quintic_f20(coeffs: &[Rational; 4]) -> Poly {
-    let coeffs: Vec<Expr> = crate::generated_quintic::F20
-        .iter()
-        .map(|terms| {
-            let sum = terms.iter().fold(Rational::from(0), |sum, (c, m)| {
-                let term = coeffs.iter().zip(m).fold(Rational::from(*c), |t, (b, e)| {
-                    (0..*e).fold(t, |t, _| &t * b)
-                });
-                &sum + &term
-            });
-            Expr::from_rational(&sum)
-        })
-        .collect();
-    // (Poly(f20, x) finds the domain ZZ or QQ)
-    let opt = Options::with_gens(&[crate::symbol::symbol("x")]);
-    let (dom, v) = coefficients(coeffs.iter(), &opt);
-    Poly::from_list(v, &dom, &opt)
-}
-
-/// `roots_quintic(f)`, where the quintic has no solution in radicals.
-fn roots_quintic(f: &Poly) -> Vec<Expr> {
-    let coeffs: Option<Vec<Rational>> = f.all_coeffs().iter().map(Expr::as_rational).collect();
-    let Some(coeffs) = coeffs else {
-        return vec![];
-    };
-    // Cancel coeff_4 to form x^5 + px^3 + qx^2 + rx + s
-    let monic = f.mul_ground_expr(&ops::div(&s::one(), &f.lc()));
-    let shift = ops::div(&Expr::from_rational(&coeffs[1]), &(f.lc() * -5));
-    let x = f.generator();
-    let g = Poly::with_gens(&monic.as_expr().subs(x, &(x + shift)), &f.gens);
-    if !g.rep.is_irreducible() {
-        return vec![];
-    }
-    let c = |n: i64| g.nth(&[n]).as_rational().expect("a Rational");
-    // Check if f20 has linear factors over domain Z
-    if quintic_f20(&[c(3), c(2), c(1), c(0)]).rep.is_irreducible() {
-        return vec![];
-    }
-    // Now, we know that f is solvable
-    not_ported("roots_quintic of a solvable quintic")
-}
-
 /// `roots_binomial(f)`.
 pub fn roots_binomial(f: &Poly) -> Vec<Expr> {
     let n = f.degree(0).expect("two terms");
@@ -690,7 +647,7 @@ impl Finder<'_> {
             _ if f.rep.is_cyclotomic() => roots_cyclotomic(&f),
             3 if o.cubics => roots_cubic(&f, o.trig),
             4 if o.quartics => roots_quartic(&f),
-            5 if o.quintics => roots_quintic(&f),
+            5 if o.quintics => super::quintic::roots_quintic(&f),
             _ => vec![],
         };
         result.extend(more);
