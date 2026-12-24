@@ -167,6 +167,19 @@ CLASSES = [
     ("Covariance", symbolic_probability.Covariance),
     ("Moment", symbolic_probability.Moment),
     ("CentralMoment", symbolic_probability.CentralMoment),
+    # abstract classes that can be made all the same
+    ("SingleDomain", rv.SingleDomain),
+    ("ConditionalDomain", rv.ConditionalDomain),
+    ("ContinuousDomain", crv.ContinuousDomain),
+    ("DiscreteDomain", drv.DiscreteDomain),
+    ("FiniteDomain", frv.FiniteDomain),
+    ("MatrixDistribution", matrix_distributions.MatrixDistribution),
+    ("RandomMatrixEnsembleModel", random_matrix_models.RandomMatrixEnsembleModel),
+    ("StochasticProcess", stochastic_process_types.StochasticProcess),
+    ("DiscreteTimeStochasticProcess", stochastic_process_types.DiscreteTimeStochasticProcess),
+    ("ContinuousTimeStochasticProcess", stochastic_process_types.ContinuousTimeStochasticProcess),
+    ("MarkovProcess", stochastic_process_types.MarkovProcess),
+    ("CountingProcess", stochastic_process_types.CountingProcess),
 ]
 
 TAGS = [

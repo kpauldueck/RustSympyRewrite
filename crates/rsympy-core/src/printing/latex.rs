@@ -521,10 +521,14 @@ impl LatexPrinter {
                 }
                 self.print(e.arg(0))
             }
-            "_print_RandomDomain" => format!(
-                r"\text{{Domain: }}{}",
-                self.print(&crate::stats::rv::as_boolean(e))
-            ),
+            "_print_RandomDomain" => match crate::stats::rv::printed_domain(e) {
+                Ok(b) => format!(r"\text{{Domain: }}{}", self.print(&b)),
+                Err([symbols, set]) => format!(
+                    r"\text{{Domain: }}{} \in {}",
+                    self.print(&symbols),
+                    self.print(&set)
+                ),
+            },
             "_print_Expectation" => {
                 format!(r"\operatorname{{E}}\left[{}\right]", self.print(e.arg(0)))
             }

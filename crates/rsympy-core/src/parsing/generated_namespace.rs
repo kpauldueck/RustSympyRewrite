@@ -8333,5 +8333,12 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "PoissonProcess",
     "WienerProcess",
     "GammaProcess",
+    "MatrixDistribution",
+    "RandomMatrixEnsembleModel",
+    "StochasticProcess",
+    "DiscreteTimeStochasticProcess",
+    "ContinuousTimeStochasticProcess",
+    "MarkovProcess",
+    "CountingProcess",
     "Del",
 ];

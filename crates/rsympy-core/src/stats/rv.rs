@@ -358,26 +358,43 @@ impl PSpaceOps for Base {
 impl DomainOps for Base {
     fn symbols(&self, d: &Expr) -> Expr {
         match d.cls() {
-            C::RandomDomain => d.arg(0).clone(),
-            C::MatrixDomain => sets::finite_set(vec![d.arg(0).clone()]),
+            C::RandomDomain | C::ContinuousDomain | C::DiscreteDomain => d.arg(0).clone(),
+            C::MatrixDomain | C::SingleDomain => sets::finite_set(vec![d.arg(0).clone()]),
+            C::ConditionalDomain => symbols(d.arg(0)),
             _ => product_domain_symbols(d),
         }
     }
     fn set(&self, d: &Expr) -> Expr {
         match d.cls() {
             C::ProductDomain => product_domain_set(d),
-            _ => d.arg(1).clone(),
+            C::ConditionalDomain => raise(
+                ErrorKind::NotImplementedError,
+                "Set of Conditional Domain not Implemented",
+            ),
+            _ => match d.args().get(1) {
+                Some(set) => set.clone(),
+                None => raise(ErrorKind::IndexError, "tuple index out of range"),
+            },
         }
     }
     fn as_boolean(&self, d: &Expr) -> Expr {
         match d.cls() {
             C::ProductDomain => product_domain_as_boolean(d),
-            _ => missing(d, "as_boolean"),
+            C::ConditionalDomain => boolalg::and(vec![as_boolean(d.arg(0)), d.arg(1).clone()]),
+            C::ContinuousDomain => raise(
+                ErrorKind::NotImplementedError,
+                "Not Implemented for generic Domains",
+            ),
+            _ => raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'as_boolean'", d.class_name()),
+            ),
         }
     }
     fn contains(&self, d: &Expr, item: &[(Expr, Expr)]) -> bool {
         match d.cls() {
             C::ProductDomain => product_domain_contains(d, item),
+            C::SingleDomain => crv::single_domain_contains(d, item),
             _ => raise(ErrorKind::NotImplementedError, ""),
         }
     }
@@ -412,10 +429,17 @@ pub(crate) fn pspace_ops(ps: &Expr) -> &'static dyn PSpaceOps {
 /// The module that has the class of this domain.
 pub(crate) fn domain_ops(d: &Expr) -> &'static dyn DomainOps {
     match d.cls() {
-        C::RandomDomain | C::ProductDomain | C::MatrixDomain => &Base,
-        C::SingleFiniteDomain | C::ProductFiniteDomain | C::ConditionalFiniteDomain => {
-            &frv::Domains
-        }
+        C::RandomDomain
+        | C::ProductDomain
+        | C::MatrixDomain
+        | C::SingleDomain
+        | C::ConditionalDomain
+        | C::ContinuousDomain
+        | C::DiscreteDomain => &Base,
+        C::FiniteDomain
+        | C::SingleFiniteDomain
+        | C::ProductFiniteDomain
+        | C::ConditionalFiniteDomain => &frv::Domains,
         C::SingleContinuousDomain | C::ProductContinuousDomain | C::ConditionalContinuousDomain => {
             &crv::Domains
         }
@@ -531,6 +555,18 @@ pub(crate) fn domain_set(d: &Expr) -> Expr {
 /// `domain.as_boolean()`.
 pub(crate) fn as_boolean(d: &Expr) -> Expr {
     domain_ops(d).as_boolean(d)
+}
+
+/// What `_print_RandomDomain` prints: the condition `as_boolean()`, or the
+/// symbols and the set of a class without that method.
+pub(crate) fn printed_domain(d: &Expr) -> Result<Expr, [Expr; 2]> {
+    match d.cls() {
+        C::RandomDomain | C::MatrixDomain | C::SingleDomain | C::DiscreteDomain => {
+            let set = domain_set(d);
+            Err([symbols(d), set])
+        }
+        _ => Ok(as_boolean(d)),
+    }
 }
 
 /// `item in domain`.

@@ -794,6 +794,18 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Covariance", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Covariance
     &["Moment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Moment
     &["CentralMoment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CentralMoment
+    &["SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleDomain
+    &["ConditionalDomain", "RandomDomain", "Basic", "Printable", "object"], // ConditionalDomain
+    &["ContinuousDomain", "RandomDomain", "Basic", "Printable", "object"], // ContinuousDomain
+    &["DiscreteDomain", "RandomDomain", "Basic", "Printable", "object"], // DiscreteDomain
+    &["FiniteDomain", "RandomDomain", "Basic", "Printable", "object"], // FiniteDomain
+    &["MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MatrixDistribution
+    &["RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // RandomMatrixEnsembleModel
+    &["StochasticProcess", "Basic", "Printable", "object"], // StochasticProcess
+    &["DiscreteTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // DiscreteTimeStochasticProcess
+    &["ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // ContinuousTimeStochasticProcess
+    &["MarkovProcess", "StochasticProcess", "Basic", "Printable", "object"], // MarkovProcess
+    &["CountingProcess", "ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // CountingProcess
     &["CoordSys3D", "Basic", "Printable", "object"], // CoordSys3D
     &["Del", "Basic", "Printable", "object"], // Del
     &["BaseDyadic", "Dyadic", "BasisDependent", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseDyadic
