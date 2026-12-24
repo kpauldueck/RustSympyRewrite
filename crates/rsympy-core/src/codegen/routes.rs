@@ -415,9 +415,11 @@ fn closure(name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
     pyrun::inner(REWRITING, name, index, captured).expect("one of them")
 }
 
-/// The place in `sympy.codegen.rewriting` that `o` is the function of, and
-/// what it captured.
-fn place(o: &Obj) -> Option<(&'static str, i64, Vec<(String, Obj)>)> {
+/// A function's name, its number under that name, and what it captured.
+type Place = (&'static str, i64, Vec<(String, Obj)>);
+
+/// The place in `sympy.codegen.rewriting` that `o` is the function of.
+fn place(o: &Obj) -> Option<Place> {
     match o {
         Obj::Lambda(f) => match f.origin {
             Origin::SymPy(at) if at.module == REWRITING => Some((at.name, at.index, f.captured())),
