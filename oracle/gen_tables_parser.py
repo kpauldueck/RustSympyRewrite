@@ -70,6 +70,8 @@ def target(obj):
         return "unmodelled:" + type(obj).__name__
     if isinstance(obj, (type, types.FunctionType, types.BuiltinFunctionType)):
         return f"{obj.__module__}.{obj.__qualname__}"
+    if type(obj).__name__ in ("_PrintFunction", "_lru_cache_wrapper"):  # around a function
+        return target(obj.__wrapped__)
     return "object:" + type(obj).__name__
 
 

@@ -1113,7 +1113,7 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if arrays::ours(i) && arrays::py_str(i).is_some() => {
             return arrays::py_str(i).unwrap_or_default();
         }
-        Obj::Inst(i) if small::py_str(i).is_some() && !repr => {
+        Obj::Inst(i) if small::py_str(i).is_some() && (!repr || i.is(small::PRUFER)) => {
             return small::py_str(i).unwrap_or_default();
         }
         _ => {}

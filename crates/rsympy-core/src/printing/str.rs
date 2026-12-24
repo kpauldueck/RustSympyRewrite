@@ -230,6 +230,10 @@ impl StrPrinter {
                     .collect();
                 format!("{{{}}}", args.join(", "))
             }
+            Obj::Other(o) if let Some(set) = super::others::frozen(o) => match &set {
+                Obj::Set(v) if v.is_empty() => "frozenset()".to_string(),
+                set => format!("frozenset({})", self.print_obj(set)),
+            },
             Obj::Other(o) => self.print_polys(o),
             // _print_int, and emptyPrinter: str(expr)
             o => o.py_str(),

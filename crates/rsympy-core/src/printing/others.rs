@@ -141,6 +141,12 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
     }
 }
 
+/// The items of a `frozenset`, as a set.
+pub(super) fn frozen(o: &Obj) -> Option<super::Obj> {
+    let Obj::FrozenSet(v) = o else { return None };
+    Some(super::Obj::Set(v.iter().map(super::obj_from_py).collect()))
+}
+
 /// `str(o)` or `repr(o)`, unless a printer that does so has no other way.
 fn python_text(o: &Obj) -> String {
     thread_local!(static DEPTH: Cell<usize> = const { Cell::new(0) });
@@ -265,11 +271,7 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
         }
         // (its argument is a list of ints, or of edges, made an array)
         Obj::Inst(i) if i.class_name() == "Prufer" => {
-            let mut items = i
-                .args()
-                .iter()
-                .flat_map(dispatch::iterate)
-                .collect::<Vec<_>>();
+            let mut items = dispatch::iterate(&i.args()[0]);
             let mut shape = vec![Obj::Int(items.len().into())];
             if matches!(items.first(), Some(Obj::List(_) | Obj::Tuple(_))) {
                 items = items.iter().flat_map(dispatch::iterate).collect();
@@ -283,13 +285,24 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
                 format!("Tuple({})", v.join(", "))
             };
             let (items, shape) = (ints(&items), ints(&shape));
-            return format!("Prufer(ImmutableDenseNDimArray({items}, {shape}))");
+            let more: String = i.args()[1..]
+                .iter()
+                .map(|x| format!(", {}", print(x)))
+                .collect();
+            return format!("Prufer(ImmutableDenseNDimArray({items}, {shape}){more})");
         }
         // (those of these classes with `args`)
         Obj::Inst(i)
             if is_basic(i)
-                || ["Dyadic", "Vector", "ComplexInterval", "RealInterval"]
-                    .contains(&i.class_name().as_str()) =>
+                || [
+                    "AND",
+                    "OR",
+                    "Dyadic",
+                    "Vector",
+                    "ComplexInterval",
+                    "RealInterval",
+                ]
+                .contains(&i.class_name().as_str()) =>
         {
             let args = dispatch::iterate(&dispatch::attribute(o, "args"));
             let args: Vec<String> = args.iter().map(print).collect();

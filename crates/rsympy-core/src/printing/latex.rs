@@ -1064,6 +1064,7 @@ impl LatexPrinter {
         let all =
             |v: Vec<&Obj>| -> Vec<String> { v.into_iter().map(|x| self.print_obj(x)).collect() };
         match o {
+            Obj::Other(o) if let Some(set) = super::others::frozen(o) => self.print_obj(&set),
             Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),

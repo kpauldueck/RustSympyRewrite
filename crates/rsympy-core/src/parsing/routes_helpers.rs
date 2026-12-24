@@ -42,6 +42,18 @@ fn optional(e: Option<Expr>) -> Obj {
     e.map_or(Obj::None, expr)
 }
 
+/// The groups of `re.match("([0-9]+)/([1-9][0-9]*)", split)`.
+fn split_numbers(split: &str) -> Option<(Int, Int)> {
+    let (i, rest) = split.split_once('/')?;
+    let end = rest.find(|c: char| !c.is_ascii_digit());
+    let t = &rest[..end.unwrap_or(rest.len())];
+    let digits = !i.is_empty() && i.bytes().all(|c| c.is_ascii_digit());
+    if !digits || t.is_empty() || t.starts_with('0') {
+        return None;
+    }
+    Some((i.parse().ok()?, t.parse().ok()?))
+}
+
 /// All the arguments, as the Basic objects they have to be.
 fn plain(args: &Args) -> Vec<Expr> {
     args.no_more_keywords();
@@ -92,6 +104,25 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let e = sympified(e);
             check_refined(&name["assumptions.refine.".len()..], &e);
             optional(f(&e, &sympified(assumptions)))
+        }
+        // --------------------------------------------------------- testing
+        "testing.runtests.split_list" => {
+            let [l, split, density] = args.bind(["l", "split", "density"], 2);
+            let split = string(&split.expect("required"), "split_list");
+            let (i, t) = split_numbers(&split).unwrap_or_else(|| {
+                raise(
+                    ErrorKind::ValueError,
+                    "split must be a string of the form a/b where a and b are ints",
+                )
+            });
+            if density.is_some_and(|d| d.truthy()) {
+                not_ported("split_list with a density");
+            }
+            let l = l.expect("required");
+            let n = Int::from(items(&l, "split_list").len() as i64);
+            let at = |k: Int| (&k * &n).floor_div(&t).expect("t > 0");
+            let slice = Obj::Slice(Rc::new((int(at(&i - 1)), int(at(i)), Obj::None)));
+            dispatch::subscript(&l, &slice)
         }
         // --------------------------------------------------- combinatorics
         "combinatorics.partitions.RGS_generalized" => {

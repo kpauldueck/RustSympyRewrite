@@ -249,6 +249,13 @@ impl PrettyPrinter {
                 self.print_seq(all(sorted_objs(v)), &SEQ)
                     .brackets(self.sym, "{", "}", true)
             }),
+            Obj::Other(o) if let Some(set) = super::others::frozen(o) => match &set {
+                Obj::Set(v) if v.is_empty() => Pict::from("frozenset()"),
+                set => {
+                    let set = self.print_obj(set).brackets(self.sym, "(", ")", true);
+                    row!["frozenset", set]
+                }
+            },
             Obj::Other(o) => self.nested(|| self.print_other(o)),
             Obj::Matrix(m) => self.nested(|| self.print_mat(m, "[", "]")),
             // _print_FunctionClass

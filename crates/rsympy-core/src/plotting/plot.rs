@@ -548,7 +548,7 @@ fn method(owner: &str, name: &str, s: &V, args: &mut Args) -> Option<Obj> {
             let [arg] = args.bind(["arg"], 1);
             let arg = V(arg?);
             let more = match &arg.0 {
-                Obj::Inst(i) if i.is(PLOT) => arg.attr("_series").items(),
+                _ if arg.is_a(PLOT) => arg.attr("_series").items(),
                 Obj::List(_) | Obj::Tuple(_) => arg.items(),
                 _ => raise(
                     ErrorKind::TypeError,
