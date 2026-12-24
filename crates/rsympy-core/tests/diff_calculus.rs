@@ -79,8 +79,9 @@ fn dispatch(v: &Vector) -> Value {
             let check = v.args[2] == Value::Bool(true);
             util::periodicity(&v.expr(0), &v.expr(1), check).map_or(Value::None, Value::Expr)
         }
-        "is_convex" => util::is_convex(&v.expr(0), &[v.expr(1)], &v.expr(2))
-            .map_or(Value::None, Value::Bool),
+        "is_convex" => {
+            util::is_convex(&v.expr(0), &[v.expr(1)], &v.expr(2)).map_or(Value::None, Value::Bool)
+        }
         "continuous_domain" => over(util::continuous_domain),
         "function_range" => over(util::function_range),
         "stationary_points" => over(util::stationary_points),
