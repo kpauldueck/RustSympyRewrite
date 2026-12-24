@@ -1420,6 +1420,15 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     Obj::Dict(_),
                     Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
                 ) => false,
+                // (the sort keys of one function, which may have been read twice)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == "__str__"
+                        && y.1 == "__str__"
+                        && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g))
+                            if f.source.is_some() && f.source == g.source) =>
+                {
+                    true
+                }
                 (
                     Obj::Dict(_)
                     | Obj::PyRange(..)
