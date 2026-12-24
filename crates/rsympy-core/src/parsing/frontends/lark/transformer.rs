@@ -287,7 +287,7 @@ fn call_rule(data: &'static str, tokens: Vec<Value>) -> Value {
             if !t[0].is_matrix() {
                 parsing_error("primes after what is no matrix");
             }
-            if t[1].token().text.len() % 2 == 0 {
+            if t[1].token().text.len().is_multiple_of(2) {
                 t[0].clone()
             } else {
                 sympy("Transpose", vec![x(0)])
@@ -505,7 +505,7 @@ fn superscript(base: &Value, sup: &Value) -> Value {
         if prime || star {
             let s = &sup.token().text;
             let one = [r"\prime", r"\ast"].into_iter().find(|c| s.starts_with(c));
-            let even = (s.len() / one.map_or(1, str::len)) % 2 == 0;
+            let even = (s.len() / one.map_or(1, str::len)).is_multiple_of(2);
             return match (prime, even) {
                 (true, true) => base,
                 (true, false) => f("Transpose", args![base]),
