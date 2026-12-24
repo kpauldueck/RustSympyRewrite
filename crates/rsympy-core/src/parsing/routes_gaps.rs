@@ -663,7 +663,18 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if name == "__name__" && entry.kind == NsKind::Type {
         return entry.target.rsplit('.').next().map(Obj::str);
     }
-    routes_misc::class_attribute(eval::basic_class(entry)?, name)
+    let class = eval::basic_class(entry)?;
+    let found = routes_misc::class_attribute(class, name);
+    // (those of the class `type` are not in the table)
+    let known = matches!(name, "mro" | "register") || name.starts_with('_');
+    if found.is_none() && !known && !super::calls::class_has(class, name) {
+        let class = crate::generated::CLASSES[class as usize].name;
+        raise(
+            ErrorKind::AttributeError,
+            format!("type object '{class}' has no attribute '{name}'"),
+        );
+    }
+    found
 }
 
 /// `nargs` as the set SymPy keeps it as.

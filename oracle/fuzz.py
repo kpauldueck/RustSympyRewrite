@@ -17,6 +17,7 @@ keep as a vector of a `gen_diff_*.py`.
 import collections
 import contextlib
 import importlib
+import io
 import json
 import multiprocessing
 import multiprocessing.pool
@@ -37,7 +38,7 @@ TARGET = pathlib.Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
 ASK = pathlib.Path(os.environ.get("RSYMPY_ASK", TARGET / "release" / "examples" / "ask"))
 LIM = float(os.environ.get("LIM", "1.5"))
 JOBS = os.cpu_count() or 1
-TEXTS = ("repr", "str", "latex", "pretty")
+TEXTS = ("repr", "str", "latex", "pretty", "printed")
 
 
 class Problems:
@@ -494,10 +495,12 @@ def answer(code):
     try:
         try:
             *imports, code = code.split("\n")
-            a = sympy.sympify(code, locals=dict(map(imported, imports)) or None)
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                a = sympy.sympify(code, locals=dict(map(imported, imports)) or None)
         except Exception as x:
             return {"error": type(x).__name__}
-        out = {}
+        out = {"printed": printed.getvalue()}
         for k, f in texts.items():
             try:
                 out[k] = f(a)

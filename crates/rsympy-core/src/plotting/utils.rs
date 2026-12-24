@@ -69,7 +69,7 @@ fn call(name: &str, args: &mut Args) -> Option<Obj> {
 const TUPLE: &str = "sympy.core.containers.Tuple";
 
 /// `isinstance(x, Tuple)`. (One that holds Python objects is an `Inst`.)
-fn is_tuple(x: &V) -> bool {
+pub(super) fn is_tuple(x: &V) -> bool {
     match &x.0 {
         Obj::Inst(i) => i.is(TUPLE),
         _ => x.is_a(TUPLE),
@@ -155,7 +155,7 @@ fn extract_solution(mut set_sol: V, n: usize) -> V {
 }
 
 /// `_plot_sympify(args)`
-fn plot_sympify(a: &V) -> V {
+pub(super) fn plot_sympify(a: &V) -> V {
     if a.is_a("sympy.core.expr.Expr") {
         return a.clone();
     }
@@ -234,7 +234,7 @@ fn is_str(x: &V) -> bool {
     matches!(x.0, Obj::Str(_))
 }
 
-fn is_dict(x: &V) -> bool {
+pub(super) fn is_dict(x: &V) -> bool {
     matches!(x.0, Obj::Dict(_))
 }
 
@@ -255,7 +255,7 @@ fn unpack_args(args: &[V]) -> (Vec<V>, Vec<V>, V, V) {
 }
 
 /// `_check_arguments(args, nexpr, npar, params=params)`
-fn check_arguments(all: &V, nexpr: usize, npar: usize, params: &V) -> Obj {
+pub(super) fn check_arguments(all: &V, nexpr: usize, npar: usize, params: &V) -> Obj {
     if !all.truthy() {
         return Obj::list(vec![]);
     }

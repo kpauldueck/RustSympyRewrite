@@ -706,6 +706,10 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             (C::Feedback | C::MIMOFeedback, "sys2") => arg(1),
             (C::Feedback | C::MIMOFeedback, "sign") => arg(2),
             (C::Feedback | C::MIMOFeedback, "var") => var(&arg(0)),
+            (C::StateSpace, "var") => raise(
+                ErrorKind::AttributeError,
+                "'StateSpace' object has no attribute 'var'",
+            ),
             (C::Feedback, "num") => arg(0),
             (C::Feedback, "den") => {
                 let unit = tf(1, 1, &var(&arg(0)));

@@ -6,6 +6,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
 use crate::parsing::eval::type_name;
 use crate::parsing::instance::{Instance, ObjClass, is_basic};
 use crate::parsing::{Obj, dispatch, domainmatrix, namespace::NsKind};
@@ -100,6 +101,16 @@ const REPR: &[&str] = &[
     "PolynomialRingBase",
 ];
 
+/// The classes, no `Basic`, whose objects have `args`, which `srepr` shows.
+const WITH_ARGS: &[&str] = &[
+    "ComplexInterval",
+    "Dyadic",
+    "GenericDataSeries",
+    "PlotGrid",
+    "RealInterval",
+    "Vector",
+];
+
 /// The class's name and those of its bases.
 fn classes(o: &Obj) -> Vec<String> {
     let short = |p: &str| p.rsplit('.').next().expect("a name").to_string();
@@ -158,6 +169,7 @@ fn python_text(o: &Obj) -> String {
         Obj::Kind(k) => k.to_string(),
         Obj::Entry(e) if e.kind == NsKind::Type => format!("<class '{}'>", e.target),
         Obj::Entry(_) => not_ported("printing a function"),
+        Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
         o => crate::physics::py::str(o),
     }
 }
@@ -168,6 +180,21 @@ fn plain(o: &Obj, methods: &[&str], printer: &str) -> String {
         not_ported(format!("{printer}._print_{c}"));
     }
     python_text(o)
+}
+
+/// An `IndexedIntegral` as the `Integral` it is for every printer but
+/// `srepr`.
+pub(super) fn as_integral(o: &Obj) -> Option<Expr> {
+    let Obj::Inst(i) = o else {
+        return None;
+    };
+    if i.class_name() != "IndexedIntegral" {
+        return None;
+    }
+    let args = i.args();
+    let args: Option<Vec<Expr>> = args.iter().map(|x| x.as_expr().cloned()).collect();
+    let integral = crate::generated::ClassId::Integral;
+    Some(crate::construct::raw(integral, args?))
 }
 
 pub(super) fn str(o: &Obj) -> String {
@@ -241,11 +268,7 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
             not_ported("ReprPrinter of the arrays of a Prufer")
         }
         // (those of these classes with `args`)
-        Obj::Inst(i)
-            if is_basic(i)
-                || ["Dyadic", "Vector", "ComplexInterval", "RealInterval"]
-                    .contains(&i.class_name().as_str()) =>
-        {
+        Obj::Inst(i) if is_basic(i) || WITH_ARGS.contains(&i.class_name().as_str()) => {
             let args = dispatch::iterate(&dispatch::attribute(o, "args"));
             let args: Vec<String> = args.iter().map(print).collect();
             return format!("{}({})", i.class_name(), args.join(", "));

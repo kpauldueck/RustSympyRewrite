@@ -6,14 +6,14 @@
 //! For each, one line on stdout: the object `{"repr", "str", "latex",
 //! "pretty"}` of the answer, where a text that could not be made is an
 //! `{"error": class}`, `{"unported": message}` or `{"panic": message}`, or
-//! one of these for the whole answer. `"timeout"` ends the process, as a
+//! one of these for the whole answer. `"printed"` has what the code printed. `"timeout"` ends the process, as a
 //! crash does; the caller starts it again behind that line.
 
 use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use rsympy::core::parsing::{Obj, dispatch, instance};
+use rsympy::core::parsing::{Obj, dispatch, instance, pyrun};
 use rsympy::core::printing::latex::latex_obj;
 use rsympy::core::printing::pretty::{PrettySettings, pretty};
 use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
@@ -67,10 +67,11 @@ fn answer(code: &str) -> Json {
         };
         locals.insert(name.to_string(), object);
     }
-    let o: Obj = match attempt(|| sympify_str_with(code, options)) {
+    let (o, printed) = match attempt(|| pyrun::printed(|| sympify_str_with(code, options))) {
         Ok(o) => o,
         Err(e) => return e,
     };
+    let o: Obj = o;
     let repr = ReprSettings {
         order: Some("none".into()),
         ..ReprSettings::default()
@@ -80,6 +81,7 @@ fn answer(code: &str) -> Json {
         "str": text(|| sstr_obj(&obj_from_py(&o), StrSettings::default())),
         "latex": text(|| latex_obj(&obj_from_py(&o), LatexSettings::default())),
         "pretty": text(|| pretty(&obj_from_py(&o), PrettySettings::default())),
+        "printed": printed,
     })
 }
 
