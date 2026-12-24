@@ -850,7 +850,9 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
         C::Dict => {
             args.no_more_keywords();
             match args.pos.as_slice() {
-                [Obj::Dict(_)] => eval::convert(&args.pos[0]).expect("a dict"),
+                [Obj::Dict(_) | Obj::Inst(_)] => {
+                    eval::convert(&args.pos[0]).unwrap_or_else(|| not_ported("a Dict of this"))
+                }
                 _ => containers::dict(args.sympify()),
             }
         }

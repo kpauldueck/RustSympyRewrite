@@ -733,7 +733,7 @@ pub fn collect_const(expr: &Expr, vars: &[Expr], numbers: bool) -> Expr {
 fn divided_term(m: &Expr, fv: &Factors) -> Option<Expr> {
     let is_integer = |e: &Exponent| match e {
         Exponent::Expr(e) => e.is_Integer(),
-        Exponent::Int(_) => raise(
+        _ => raise(
             ErrorKind::AttributeError,
             "'int' object has no attribute 'is_Integer'",
         ),

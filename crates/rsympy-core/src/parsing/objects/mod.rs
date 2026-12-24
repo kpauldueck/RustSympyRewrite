@@ -8,6 +8,8 @@
 mod codegen;
 mod crypto;
 mod discrete;
+mod factors;
+pub(super) mod facts;
 mod fp;
 mod free;
 mod groups;
@@ -19,6 +21,7 @@ mod random;
 mod small;
 mod unify;
 
+pub(super) use factors::divmod;
 pub(super) use logic::to_encoded;
 pub(super) use nt::{factor_product, visual_factors};
 
@@ -54,7 +57,14 @@ pub(super) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
-    "collections.defaultdict",
+    facts::DEFAULT_DICT,
+    facts::AND,
+    facts::OR,
+    facts::NOT,
+    facts::RULES,
+    facts::KB,
+    factors::FACTORS,
+    factors::TERM,
     logic::CNF,
     logic::CONTEXT,
     logic::ENCODED_CNF,
@@ -187,6 +197,11 @@ fn required(o: Option<Obj>) -> Obj {
     o.expect("a required argument")
 }
 
+/// A Python int.
+fn given_int(o: &Obj) -> Int {
+    index(o).unwrap_or_else(|| not_ported(format!("a {} as an int", type_name(o))))
+}
+
 /// A machine integer.
 fn small(o: &Obj) -> i64 {
     match index(o).and_then(|i| i.as_i64()) {
@@ -215,6 +230,16 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
             Some(_) => not_ported("default_sort_key with this order"),
         };
         return Ok(default_sort_key(&required(item), order.as_deref()));
+    }
+    if let Some(name) = target.strip_prefix("sympy.core.") {
+        let mut args = args;
+        return match facts::call(name, &mut args).or_else(|| factors::call(name, &mut args)) {
+            Some(v) => {
+                args.no_more_keywords();
+                Ok(v)
+            }
+            None => Err(args),
+        };
     }
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
@@ -313,6 +338,16 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
             args.no_more_keywords();
             v
         }
+        Obj::Inst(i) if i.path().starts_with("sympy.core.") || i.is(facts::DEFAULT_DICT) => {
+            let mut args = args;
+            let v = if factors::ours(i) {
+                factors::method(i, name, &mut args)
+            } else {
+                facts::method(i, name, &mut args)
+            };
+            args.no_more_keywords();
+            v
+        }
         Obj::Inst(i) => logic::method(i, name, args),
         _ => None,
     };
@@ -370,7 +405,9 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Inst(i) = o
-        && let Some(v) = logic::property(i, name).or_else(|| codegen::property(i, name))
+        && let Some(v) = logic::property(i, name)
+            .or_else(|| codegen::property(i, name))
+            .or_else(|| factors::property(i, name))
     {
         return Some(v);
     }
@@ -387,6 +424,11 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
         && free::ours(w)
     {
         return free::item(w, i);
+    }
+    if let Obj::Inst(d) = o
+        && (d.is(facts::DEFAULT_DICT) || d.is(facts::KB))
+    {
+        return facts::item(d, i);
     }
     if groups::is_group(o) {
         return super::eval::subscript(&Obj::list(items(o)), i);
@@ -416,7 +458,7 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return perm::binop(op, a, b);
     }
-    if let Some(v) = free::binop(op, a, b) {
+    if let Some(v) = factors::binop(op, a, b).or_else(|| free::binop(op, a, b)) {
         return Some(v);
     }
     if let Some(v) = small::binop(op, a, b) {
@@ -450,6 +492,9 @@ pub(super) fn same_object(a: &Rc<Instance>, b: &Rc<Instance>) -> bool {
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     if !matches!((a, b), (_, Obj::Inst(_)) | (Obj::Inst(_), _)) {
         return perm::eq(a, b);
+    }
+    if let Some(v) = facts::eq(a, b).or_else(|| factors::eq(a, b)) {
+        return v;
     }
     for (x, y) in [(a, b), (b, a)] {
         if let Obj::Inst(x) = x
@@ -547,7 +592,7 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
 
 /// Whether `o` is an object of a subclass of `set`.
 fn holds_set(o: &Obj) -> bool {
-    matches!(o, Obj::Inst(i) if i.is(logic::CONTEXT))
+    matches!(o, Obj::Inst(i) if i.is(logic::CONTEXT) || i.is(facts::DEFAULT_DICT) || i.is(facts::KB))
 }
 
 pub(super) fn iterate(o: &Obj) -> Vec<Obj> {

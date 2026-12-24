@@ -1427,6 +1427,27 @@ pub fn n2(a: &Expr, b: &Expr) -> Option<Expr> {
     None
 }
 
+/// `Equality._eval_rewrite_as_Add(L, R)` (deprecated): `L - R`.
+pub(crate) fn eq_rewrite_add(
+    _e: &Expr,
+    args: &[Expr],
+    hints: &crate::functions::Hints,
+) -> Option<Expr> {
+    use crate::functions::HintValue;
+    crate::ctx::warn_deprecated();
+    let (l, r) = (&args[0], &args[1]);
+    if *l == s::zero() {
+        return Some(r.clone());
+    }
+    if *r == s::zero() {
+        return Some(l.clone());
+    }
+    match hints.get("evaluate") {
+        None | Some(HintValue::Bool(true)) => Some(ops::sub(l, r)),
+        _ => not_ported("Equality._eval_rewrite_as_Add without evaluation"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1449,26 +1470,5 @@ mod tests {
         assert!(r.is_cls(C::StrictLessThan));
         assert!(negated(&r).is_cls(C::GreaterThan));
         assert!(reversed(&r).is_cls(C::StrictGreaterThan));
-    }
-}
-
-/// `Equality._eval_rewrite_as_Add(L, R)` (deprecated): `L - R`.
-pub(crate) fn eq_rewrite_add(
-    _e: &Expr,
-    args: &[Expr],
-    hints: &crate::functions::Hints,
-) -> Option<Expr> {
-    use crate::functions::HintValue;
-    crate::ctx::warn_deprecated();
-    let (l, r) = (&args[0], &args[1]);
-    if *l == s::zero() {
-        return Some(r.clone());
-    }
-    if *r == s::zero() {
-        return Some(l.clone());
-    }
-    match hints.get("evaluate") {
-        None | Some(HintValue::Bool(true)) => Some(ops::sub(l, r)),
-        _ => not_ported("Equality._eval_rewrite_as_Add without evaluation"),
     }
 }

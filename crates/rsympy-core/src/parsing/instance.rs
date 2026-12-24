@@ -463,6 +463,11 @@ impl Reader<'_> {
                     Err(_) => not_ported("a Python number in an object"),
                 }
             }
+            _ if text.starts_with("float('") => match text[7..].trim_end_matches("')").parse() {
+                Ok(x) => Obj::Float(x),
+                Err(_) => not_ported("this float in an object"),
+            },
+            _ if text.starts_with("builtins.") => dispatch::object(text, true),
             // a class or a function by its name
             _ if text.starts_with("sympy.") && !text.contains('(') => {
                 let last = text.rsplit('.').next().unwrap_or_default();

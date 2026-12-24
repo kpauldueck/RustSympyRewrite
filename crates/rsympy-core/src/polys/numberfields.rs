@@ -21,7 +21,7 @@ use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::evalf::evalf;
 use crate::expand::{expand_mul, expand_multinomial};
 use crate::expr::Expr;
-use crate::exprtools::{Exponent, Factors};
+use crate::exprtools::Factors;
 use crate::functions::misc::{cbrt, sqrt};
 use crate::functions::{cos, exponential};
 use crate::generated::ClassId as C;
@@ -564,10 +564,7 @@ fn minpoly_mul(ex: &Expr, x: &Expr, dom: &Dom) -> Expr {
     let mut rational: Vec<(Expr, Rational)> = vec![];
     let mut others = vec![];
     for (b, e) in Factors::from_expr(ex).factors.iter() {
-        let e = match e {
-            Exponent::Int(i) => int(i.clone()),
-            Exponent::Expr(e) => e.clone(),
-        };
+        let e = e.to_expr();
         if b.is_Rational() && e.is_Rational() {
             rational.push((b.clone(), Rational::new(e.p(), e.q()).expect("not zero")));
         } else {

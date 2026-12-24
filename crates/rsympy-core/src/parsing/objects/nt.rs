@@ -310,12 +310,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let b = maybe(b, 10);
             let counts = ok(nt::count_digits(&need(n), &b));
             let counts = counts.into_iter().map(|(d, n)| (Obj::Int(d), int(n)));
-            let int_class = super::super::dispatch::object("builtins.int", true);
-            Obj::Inst(Instance::new(
-                "collections.defaultdict",
-                dict(counts.collect()),
-                vec![("default_factory", int_class)],
-            ))
+            super::facts::default_dict("int", counts.collect())
         }
         "digits.is_palindromic" => {
             let [n, b] = args.bind(["n", "b"], 1);
@@ -849,6 +844,7 @@ pub(in crate::parsing) fn factor_product(
                 let v = match v {
                     Exponent::Int(i) => Some(i.clone()),
                     Exponent::Expr(e) => e.as_int().cloned(),
+                    Exponent::Float(_) => None,
                 };
                 match (k.as_rational().map(|k| trunc(&k)), v) {
                     (Some(k), Some(v)) => (k, small(&Obj::Int(v))),

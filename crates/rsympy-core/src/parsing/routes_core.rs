@@ -350,6 +350,173 @@ fn iterfreeargs(e: &Expr, first: bool) -> Vec<Expr> {
 }
 
 // ---------------------------------------------------------------------------
+// traversal and sorting of Python objects
+
+/// `iterable(o)`: its items (a string or a dict is none).
+fn iterable(o: &Obj) -> Option<Vec<Obj>> {
+    match o {
+        Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..) | Obj::Matrix(_) => {
+            Some(dispatch::iterate(o))
+        }
+        Obj::Set(v) | Obj::FrozenSet(v) if v.len() < 2 => Some(v.to_vec()),
+        Obj::None
+        | Obj::Bool(_)
+        | Obj::Int(_)
+        | Obj::Float(_)
+        | Obj::Complex(..)
+        | Obj::Str(_)
+        | Obj::Dict(_)
+        | Obj::UndefFunction(_) => None,
+        Obj::Entry(e) if eval::basic_class(e).is_some() => None,
+        o => not_ported(format!("the items of a {}", type_name(o))),
+    }
+}
+
+/// `preorder_traversal(node)` (with `pre`) or `postorder_traversal(node)`;
+/// `basic` has the nodes of a `Basic`.
+pub(super) fn traverse(
+    node: &Obj,
+    out: &mut Vec<Obj>,
+    pre: bool,
+    basic: &dyn Fn(&Expr) -> Vec<Expr>,
+) {
+    if let Obj::Expr(e) = node {
+        out.extend(basic(e).into_iter().map(expr));
+        return;
+    }
+    if pre {
+        out.push(node.clone());
+    }
+    for item in iterable(node).into_iter().flatten() {
+        traverse(&item, out, pre, basic);
+    }
+    if !pre {
+        out.push(node.clone());
+    }
+}
+
+/// `Basic.is_same(a, b)` for any objects.
+pub(super) fn is_same(a: &Obj, b: &Obj) -> bool {
+    let nodes = |o: &Obj| {
+        let mut v = Vec::new();
+        traverse(o, &mut v, false, &|e| {
+            crate::traversal::postorder_traversal(e, crate::traversal::Keys::None)
+        });
+        v
+    };
+    let (a, b) = (nodes(a), nodes(b));
+    a.len() == b.len()
+        && a.iter().zip(&b).all(|(x, y)| match (x, y) {
+            (Obj::Expr(x), Obj::Expr(y)) => {
+                (!x.is_Number() || y.is_Number()) && x == y && x.cls() == y.cls()
+            }
+            (Obj::Expr(_), _) | (_, Obj::Expr(_)) => false,
+            (x, y) => type_name(x) == type_name(y) && eval::py_eq(x, y),
+        })
+}
+
+/// `_nodes(e)` for a Python object.
+fn nodes(o: &Obj) -> f64 {
+    match o {
+        Obj::Expr(e) => crate::compare::nodes(e),
+        Obj::Dict(d) => {
+            let d = d.borrow();
+            1.0 + d.iter().map(|(k, v)| nodes(k) + nodes(v)).sum::<f64>()
+        }
+        o => 1.0 + iterable(o).iter().flatten().map(nodes).sum::<f64>(),
+    }
+}
+
+/// `list(ordered(seq, warn=warn))`.
+pub(super) fn ordered(seq: &Obj, warn: bool) -> Obj {
+    let mut v: Vec<(f64, Obj, Obj)> = (dispatch::iterate(seq).into_iter())
+        .map(|o| (nodes(&o), super::objects::default_sort_key(&o, None), o))
+        .collect();
+    let lt = |a: &(f64, Obj, Obj), b: &(f64, Obj, Obj)| {
+        a.0 < b.0 || a.0 == b.0 && dispatch::binary("<", &a.1, &b.1).truthy()
+    };
+    crate::compare::py_sort_by(&mut v, lt);
+    let tied = |w: &[(f64, Obj, Obj)]| {
+        w[0].0 == w[1].0 && eval::py_eq(&w[0].1, &w[1].1) && !eval::py_eq(&w[0].2, &w[1].2)
+    };
+    if warn && v.windows(2).any(tied) {
+        raise(ErrorKind::ValueError, "not enough keys to break ties");
+    }
+    Obj::list(v.into_iter().map(|t| t.2).collect())
+}
+
+// ---------------------------------------------------------------------------
+// evalf
+
+/// A raw mpf as the tuple `(sign, man, exp, bc)`.
+fn mpf(x: &rsympy_mpf::Mpf) -> Obj {
+    let parts = [
+        Obj::Int(Int::from(i64::from(x.sign))),
+        Obj::Int(x.man.clone()),
+        Obj::Int(Int::from(x.exp)),
+        Obj::Int(Int::from(x.bc)),
+    ];
+    Obj::tuple(parts.to_vec())
+}
+
+/// `(re, im, re_acc, im_acc)`.
+fn evalf_result(r: crate::evalf::Res) -> Obj {
+    use crate::evalf::Res;
+    let Res::Quad(q) = r else {
+        return expr(s::complex_infinity());
+    };
+    let part = |x: &Option<_>| x.as_ref().map_or(Obj::None, mpf);
+    let acc = |x: Option<i128>| x.map_or(Obj::None, |x| Obj::Int(Int::from(x)));
+    let acc = [acc(q.re_acc), acc(q.im_acc)];
+    let [re_acc, im_acc] = acc;
+    Obj::tuple(vec![part(&q.re), part(&q.im), re_acc, im_acc])
+}
+
+/// A result of `evalf` given as a tuple.
+fn read_evalf_result(o: &Obj) -> crate::evalf::Res {
+    use crate::evalf::{Quad, Res};
+    if matches!(o, Obj::Expr(e) if e.is_cls(C::ComplexInfinity)) {
+        return Res::ComplexInfinity;
+    }
+    let small = |o: &Obj| index(o).and_then(|i| i.as_i64());
+    let part = |o: &Obj| match o {
+        Obj::None => None,
+        o => match items(o, "complex_accuracy").as_slice() {
+            [_, Obj::Int(man), exp, _] => {
+                let negative = small(&items(o, "a mpf")[0]) == Some(1);
+                let man = if negative { -man } else { man.clone() };
+                let exp = small(exp).unwrap_or_else(|| not_ported("a mpf with this exponent"));
+                Some(rsympy_mpf::from_man_exp(
+                    &man,
+                    exp,
+                    0,
+                    rsympy_mpf::Rnd::Nearest,
+                ))
+            }
+            _ => not_ported("this mpf"),
+        },
+    };
+    let acc = |o: &Obj| small(o).map(i128::from);
+    match items(o, "complex_accuracy").as_slice() {
+        [re, im, re_acc, im_acc] => Res::Quad(Quad {
+            re: part(re),
+            im: part(im),
+            re_acc: acc(re_acc),
+            im_acc: acc(im_acc),
+        }),
+        _ => raise(ErrorKind::ValueError, "not enough values to unpack"),
+    }
+}
+
+fn no_options(o: Option<Obj>) {
+    match given(o) {
+        None => {}
+        Some(Obj::Dict(d)) if d.borrow().is_empty() => {}
+        Some(_) => not_ported("evalf with options"),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // functions
 
 /// Calls the SymPy function called `target`.
@@ -423,6 +590,34 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e] = args.bind(["expr"], 1);
             let (b, x) = exprtools::decompose_power_rat(&sympify_expr(&required(e)));
             Obj::tuple(exprs(vec![b, x]))
+        }
+        "evalf.evalf" => {
+            let [x, prec, options] = args.bind(["x", "prec", "options"], 3);
+            no_options(options);
+            let prec = index(&required(prec)).and_then(|p| p.as_i64());
+            let prec = prec.unwrap_or_else(|| not_ported("evalf to this precision"));
+            let x = sympify_expr(&required(x));
+            evalf_result(crate::evalf::evalf_(&x, prec, &mut Default::default()))
+        }
+        "evalf._evalf_with_bounded_error" => {
+            let [x, eps, m, options] = args.bind(["x", "eps", "m", "options"], 1);
+            no_options(options);
+            let eps = given(eps).map(|e| sympify_expr(&e));
+            let m = given(m).map_or(0, |m| {
+                let m = index(&m).and_then(|m| m.as_i64());
+                m.unwrap_or_else(|| not_ported("an error bound of this size"))
+            });
+            let x = sympify_expr(&required(x));
+            evalf_result(crate::evalf::evalf_with_bounded_error(&x, eps.as_ref(), m))
+        }
+        "evalf.complex_accuracy" => {
+            let [r] = args.bind(["result"], 1);
+            match read_evalf_result(&required(r)) {
+                crate::evalf::Res::Quad(q) if q.re.is_some() || q.im.is_some() => {
+                    Obj::Int(Int::from(crate::evalf::complex_accuracy(&q)))
+                }
+                _ => not_ported("an accuracy that is infinite"),
+            }
         }
         "evalf.get_integer_part" => {
             let [e, no, options, ints] = args.bind(["expr", "no", "options", "return_ints"], 3);
@@ -601,6 +796,8 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "as_poly" => e.is_cls(C::Equality),
         "simplify" => e.is_a(Tag::Set),
         "_eval_func" => e.is_cls(C::SetExpr),
+        "as_powers_dict" | "as_coefficients_dict" => e.is_a(Tag::Expr),
+        "equals" => e.is_a(Tag::Relational),
         _ => false,
     }
 }
@@ -650,12 +847,157 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 .unwrap_or_else(|| crate::sets::image_set(&f, vec![e.arg(0).clone()]));
             expr(crate::construct::raw(C::SetExpr, vec![set]))
         }
+        "as_powers_dict" => {
+            args.bind::<0>([], 0);
+            let pairs = e.as_powers_dict();
+            let pairs = pairs.into_iter().map(|(b, x)| {
+                let x = match x {
+                    exprtools::Exponent::Int(i) => Obj::Int(i),
+                    exprtools::Exponent::Float(x) => Obj::Float(x),
+                    exprtools::Exponent::Expr(x) => expr(x),
+                };
+                (expr(b), x)
+            });
+            if e.is_cls(C::NegativeInfinity) {
+                dict(pairs.collect())
+            } else {
+                super::objects::facts::default_dict("int", pairs.collect())
+            }
+        }
+        "as_coefficients_dict" => {
+            args.no_more_keywords();
+            let syms: Vec<Pattern> = args.pos.iter().map(super::routes::pattern).collect();
+            let pairs = as_coefficients_dict(e, &syms).into_iter();
+            let pairs = pairs.map(|(k, v)| (expr(k), expr(v)));
+            super::objects::facts::default_dict("int", pairs.collect())
+        }
+        "equals" => {
+            let [o, failing] = args.bind(["other", "failing_expression"], 1);
+            let o = sympify_expr(&required(o));
+            if !flag(failing, false) {
+                return Err(Args::new(vec![expr(o)], vec![]));
+            }
+            relational_equals(e, &o)
+        }
         "as_poly" => {
             let d = crate::ops::sub(e.arg(0), e.arg(1));
             super::calls::call_method(&expr(d), name, args)
         }
         _ => return Err(args),
     })
+}
+
+/// `e.as_coefficients_dict(*syms)`.
+fn as_coefficients_dict(e: &Expr, syms: &[Pattern]) -> crate::py::PyDict<Expr, Expr> {
+    let terms = |e: &Expr| match e.is_Add() {
+        true => e.args().to_vec(),
+        false => vec![e.clone()],
+    };
+    let mut d: crate::py::PyDict<Expr, Vec<Expr>> = crate::py::PyDict::new();
+    let mut independent = s::zero();
+    if syms.is_empty() {
+        for a in terms(e) {
+            let (c, m) = a.as_coeff_Mul(false);
+            d.setdefault_with(m, Vec::new).push(c);
+        }
+    } else {
+        let (ind, dep) = e.as_independent(syms, Some(true));
+        independent = ind;
+        for i in terms(&dep) {
+            if i.is_Mul() {
+                let (c, x) = i.as_coeff_mul_deps(syms);
+                let k = match c.is_cls(C::One) {
+                    true => i,
+                    false => crate::mul::new_rawargs(&i, x),
+                };
+                d.setdefault_with(k, Vec::new).push(c);
+            } else if i.truthy() {
+                d.setdefault_with(i, Vec::new).push(s::one());
+            }
+        }
+    }
+    let mut out = crate::py::PyDict::new();
+    for (k, mut v) in d {
+        let v = match v.len() {
+            1 => v.remove(0),
+            _ => crate::add::add(v),
+        };
+        out.insert(k, v);
+    }
+    if !independent.is_cls(C::Zero) {
+        out.insert(s::one(), independent);
+    }
+    out
+}
+
+/// `e.equals(other, failing_expression=True)` for a Relational `e`.
+fn relational_equals(e: &Expr, other: &Expr) -> Obj {
+    if !other.is_a(Tag::Relational) {
+        return Obj::None;
+    }
+    if other == e || *other == crate::relational::reversed(e) {
+        return Obj::Bool(true);
+    }
+    let side = |a: &Expr, b: &Expr| {
+        use crate::simplify::constant::{Equality, equals_or_expression};
+        if !a.is_a(Tag::Expr) {
+            not_ported("equals of a side that is no Expr, with failing_expression");
+        }
+        match equals_or_expression(a, b) {
+            Equality::Known(v) => super::routes_gaps::fuzzy(v),
+            Equality::Failing(e) => expr(e),
+        }
+    };
+    let is = |o: &Obj, v: bool| matches!(o, Obj::Bool(b) if *b == v);
+    let eq_ne = |e: &Expr| matches!(e.cls(), C::Equality | C::Unequality);
+    let (a, mut b) = (e, other.clone());
+    if eq_ne(a) || eq_ne(&b) {
+        if a.cls() != b.cls() {
+            return Obj::Bool(false);
+        }
+        let left = side(a.arg(0), b.arg(0));
+        let right = side(a.arg(1), b.arg(1));
+        if is(&left, true) {
+            return right;
+        }
+        if is(&right, true) {
+            return left;
+        }
+        let r = crate::relational::reversed(&b);
+        let lr = side(a.arg(0), r.arg(0));
+        let rl = side(a.arg(1), r.arg(1));
+        if is(&lr, true) {
+            return rl;
+        }
+        if is(&rl, true) {
+            return lr;
+        }
+        // (`i not in (True, False)`: 1 and 0 are in it)
+        let undecided = |o: &Obj| {
+            !matches!(o, Obj::Bool(_))
+                && !matches!(o, Obj::Expr(e) if e.is_cls(C::One) || e.is_cls(C::Zero))
+        };
+        let sides = [left, right, lr, rl];
+        if sides.iter().all(|o| is(o, false)) {
+            return Obj::Bool(false);
+        }
+        return sides.into_iter().find(undecided).unwrap_or(Obj::None);
+    }
+    if a.cls() != b.cls() {
+        b = crate::relational::reversed(&b);
+    }
+    if a.cls() != b.cls() {
+        return Obj::Bool(false);
+    }
+    let left = side(a.arg(0), b.arg(0));
+    if is(&left, false) {
+        return left;
+    }
+    let right = side(a.arg(1), b.arg(1));
+    if is(&right, false) {
+        return right;
+    }
+    if is(&left, true) { right } else { left }
 }
 
 /// `isqrt(n)` for a SymPy number: `int(n)` is taken first.

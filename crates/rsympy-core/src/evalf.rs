@@ -186,6 +186,35 @@ fn fastlog(x: Option<&Mpf>) -> Acc {
     }
 }
 
+/// `_evalf_with_bounded_error(x, eps, m)`: `x` to within `eps`, or within
+/// `2**(-m)` without it.
+pub fn evalf_with_bounded_error(x: &Expr, eps: Option<&Expr>, m: i64) -> Res {
+    let parts = |r: Res| match r {
+        Res::Quad(q) => (q.re, q.im),
+        Res::ComplexInfinity => raise(ErrorKind::TypeError, "cannot unpack ComplexInfinity"),
+    };
+    let mut m = Acc::from(m);
+    if let Some(eps) = eps {
+        if !(eps.is_Rational() || eps.is_Float()) || eps.is_extended_positive() != Some(true) {
+            raise(ErrorKind::ValueError, "eps must be positive");
+        }
+        let inverse = ops::div(&s::one(), eps);
+        m = fastlog(
+            parts(evalf_(&inverse, 1, &mut Options::default()))
+                .0
+                .as_ref(),
+        );
+    }
+    let (c, d) = parts(evalf_(x, 1, &mut Options::default()));
+    let n = fastlog(c.as_ref()).max(fastlog(d.as_ref())) + 1;
+    // If x is 0, then n is MINUS_INF, and p will be 1. Otherwise,
+    // n - 1 bits get us past the integer parts of a and b, and +1 accounts for
+    // the factor of <= sqrt(2) that is |x|/max(|a|, |b|).
+    let p = i64::try_from((m + n + 1).max(1));
+    let p = p.unwrap_or_else(|_| not_ported("evalf to so many bits"));
+    evalf_(x, p, &mut Options::default())
+}
+
 /// `pure_complex(v, or_real)`: `(a, b)` when `v` is `a + I*b` with Numbers
 /// `a` and `b` (`b` nonzero), or `(v, 0)` for a Number `v` when `or_real`.
 pub fn pure_complex(v: &Expr, or_real: bool) -> Option<(Expr, Expr)> {
@@ -222,7 +251,7 @@ fn iszero(x: &Mpf) -> bool {
 
 /// `complex_accuracy(result)`: the relative accuracy of a complex number
 /// with given accuracies for the real and imaginary parts.
-fn complex_accuracy(q: &Quad) -> Acc {
+pub fn complex_accuracy(q: &Quad) -> Acc {
     let none = || -> ! {
         raise(
             ErrorKind::TypeError,

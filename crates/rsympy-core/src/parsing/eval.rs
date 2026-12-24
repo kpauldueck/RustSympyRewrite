@@ -383,6 +383,10 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
         // Tuple(*tup), which sympifies its items (not strictly)
         Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
         // Dict(*d.items())
+        // (a defaultdict: a dict too)
+        Obj::Inst(_) if objects::facts::pairs_of(o).is_some() => {
+            return convert(&routes_gaps::dict(objects::facts::pairs_of(o)?));
+        }
         Obj::Dict(d) => {
             let items = d.borrow();
             let pair = |(k, v): &(Obj, Obj)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]);
@@ -2522,7 +2526,21 @@ fn new_number(args: &Args) -> Expr {
 /// `pow(base, exp, mod)`.
 fn pow_mod(base: &Obj, exp: &Obj, m: &Obj) -> Obj {
     let (Some(b), Some(e), Some(md)) = (index(base), index(exp), index(m)) else {
-        not_ported("pow(base, exp, mod) of these objects");
+        if !matches!(base, Obj::Expr(b) if b.is_a(Tag::Expr)) {
+            not_ported("pow(base, exp, mod) of these objects");
+        }
+        // Expr.__pow__: as_int raises ValueError
+        let unsupported = || -> ! { type_error("unsupported operand type(s) for ** or pow()") };
+        if [exp, m].iter().any(|o| matches!(o, Obj::Str(_))) {
+            unsupported();
+        }
+        if [exp, m]
+            .iter()
+            .any(|o| convert(o).is_none_or(|e| !e.is_a(Tag::Expr)))
+        {
+            not_ported("pow(base, exp, mod) of these objects");
+        }
+        return binop(Kind::Mod, &binop(Kind::Pow, base, exp), m);
     };
     // Expr.__pow__ (or __rpow__) gives a SymPy Integer.
     let sympy = match base {

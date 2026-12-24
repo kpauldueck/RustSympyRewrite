@@ -127,6 +127,7 @@ fn call_convolution(name: &str, mut args: Args) -> Result<Obj, Args> {
             let object = |n| match n {
                 Number::Int(i) => Obj::Int(i),
                 Number::Expr(e) => expr(e),
+                Number::Float(x) => Obj::Float(x),
             };
             return Ok(Obj::list(out.into_iter().map(object).collect()));
         }

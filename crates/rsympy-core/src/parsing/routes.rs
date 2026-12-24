@@ -567,7 +567,10 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             if given(approx).is_some() {
                 not_ported("is_same with approx");
             }
-            Obj::Bool(basic::is_same(&basic(a, "is_same"), &basic(b, "is_same")))
+            Obj::Bool(match (a.expect("required"), b.expect("required")) {
+                (Obj::Expr(a), Obj::Expr(b)) => basic::is_same(&a, &b),
+                (a, b) => super::routes_core::is_same(&a, &b),
+            })
         }
         // -------------------------------------------- sympy.core.function
         "sympy.core.function.diff" => {
@@ -647,11 +650,13 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (prim, clear, fraction) =
                 (flag(prim, false), flag(clear, true), flag(fraction, true));
             expr(match t.expect("required") {
-                Obj::Expr(e) if e.is_cls(C::Dict) => not_ported("gcd_terms of a Dict"),
                 Obj::Expr(e) => exprtools::gcd_terms(&e, prim, clear, fraction),
                 o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Set(_)) => {
                     let v: Vec<Expr> = dispatch::iterate(&o).iter().map(sympify_expr).collect();
                     exprtools::gcd_terms_seq(&v, prim, clear, fraction)
+                }
+                o @ (Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) | Obj::None | Obj::Bool(_)) => {
+                    return Ok(o);
                 }
                 o => not_ported(format!("gcd_terms of a {}", type_name(&o))),
             })
@@ -835,24 +840,41 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         // --------------------------------------- traversal and sorting
         "sympy.core.traversal.preorder_traversal" | "sympy.core.traversal.postorder_traversal" => {
             let [node, keys] = args.bind(["node", "keys"], 1);
-            let node = basic(node, "a traversal");
+            let by_sort_key: [&dyn Fn(&Expr) -> compare::SortKey; 1] =
+                [&|e| compare::default_sort_key(e, None)];
             let keys = match given(keys) {
                 None => Keys::None,
                 Some(Obj::Bool(true)) => Keys::Default,
+                Some(Obj::Entry(f)) if f.target == "sympy.core.sorting.default_sort_key" => {
+                    Keys::With(&by_sort_key)
+                }
                 Some(_) => not_ported("a traversal with keys"),
             };
-            Obj::list(exprs(if target.ends_with("preorder_traversal") {
-                traversal::preorder_traversal(&node, keys).collect()
-            } else {
-                traversal::postorder_traversal(&node, keys)
-            }))
+            let pre = target.ends_with("preorder_traversal");
+            let mut nodes = Vec::new();
+            super::routes_core::traverse(&node.expect("required"), &mut nodes, pre, &|e| {
+                if pre {
+                    traversal::preorder_traversal(e, keys).collect()
+                } else {
+                    traversal::postorder_traversal(e, keys)
+                }
+            });
+            Obj::list(nodes)
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            if given(keys).is_some() || !flag(default, true) || flag(warn, false) {
+            if given(keys).is_some() || !flag(default, true) {
                 not_ported("ordered with keys");
             }
             let seq = seq.expect("required");
+            let warn = flag(warn, false);
+            if warn
+                || dispatch::iterate(&seq)
+                    .iter()
+                    .any(|o| o.as_expr().is_none())
+            {
+                return Ok(super::routes_core::ordered(&seq, warn));
+            }
             let items = match &seq {
                 Obj::List(l) => l.borrow().clone(),
                 Obj::Tuple(t) => t.to_vec(),
@@ -1339,6 +1361,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         "divmod" => match args.pos.as_slice() {
             [Obj::Expr(a), b] => divmod(a, &sympify_strict(b)),
             [a, Obj::Expr(b)] => divmod(&sympify_strict(a), b),
+            [a, b] => match super::objects::divmod(a, b) {
+                Some(v) => v,
+                None => return Err(args),
+            },
             _ => return Err(args),
         },
         "int" => match one(&args) {
@@ -1980,7 +2006,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "find" => {
             let [q, group] = args.bind(["query", "group"], 1);
             if flag(group, false) {
-                not_ported("find with group");
+                let found = crate::matching::find_group(e, &query(&q.expect("required")));
+                let found = found.into_iter().map(|(e, n)| (expr(e), int(n as i64)));
+                return super::routes_gaps::dict(found.collect());
             }
             Obj::Set(Rc::new(exprs(e.find(&query(&q.expect("required"))))))
         }
@@ -2033,9 +2061,10 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "replace" => {
             let [q, v, map, simultaneous, exact] =
                 args.bind(["query", "value", "map", "simultaneous", "exact"], 2);
-            if flag(map, false) || !flag(simultaneous, true) || given(exact).is_some() {
-                not_ported("replace with map, simultaneous or exact");
-            }
+            let options = crate::matching::ReplaceOptions {
+                simultaneous: flag(simultaneous, true),
+                exact: given(exact).map(|x| x.truthy()),
+            };
             let (q, v) = (q.expect("required"), v.expect("required"));
             if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
                 type_error("an argument to replace() must be a type, an expression or a callable");
@@ -2053,7 +2082,11 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            expr(e.replace(&query(&q), &value))
+            let (e, changes) = crate::matching::replace(e, &query(&q), &value, options);
+            if flag(map, false) {
+                return Obj::tuple(vec![expr(e), repl(Some(changes))]);
+            }
+            expr(e)
         }
         "round" => {
             let [n] = args.bind(["n"], 0);
