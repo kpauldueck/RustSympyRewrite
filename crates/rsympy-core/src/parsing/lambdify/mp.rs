@@ -185,6 +185,7 @@ fn special(name: &str, args: &Args) -> Option<Obj> {
     Some(match (name, args.pos.as_slice()) {
         ("mpf", []) => from_value(&Value::Mpf(rsympy_mpf::FZERO)),
         ("mpf", [x]) => from_value(&mpf(x)),
+        ("mpc", [z @ Obj::Complex(..)]) => from_value(&converted(z)),
         ("mpc", [re]) => match value(re) {
             Some(Value::Mpc(z)) => from_value(&Value::Mpc(z)),
             _ => from_value(&Value::Mpc(ok(mp::mpc_new(&num(re), &Num::Int(Int::ZERO))))),

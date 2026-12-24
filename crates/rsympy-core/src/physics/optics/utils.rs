@@ -348,6 +348,10 @@ pub(super) fn function(name: &str, mut a: Args) -> Result<Obj, Args> {
                 .map(need);
             fresnel_coefficients(&V(angle), &m1, &m2)
         }
+        "refractive_index_of_medium" => {
+            let [medium] = a.bind(["medium"], 1).map(need);
+            refractive_index(&medium)
+        }
         "brewster_angle" => {
             let [m1, m2] = a.bind(["medium1", "medium2"], 2).map(need);
             f("atan2", args![refractive_index(&m2), refractive_index(&m1)])

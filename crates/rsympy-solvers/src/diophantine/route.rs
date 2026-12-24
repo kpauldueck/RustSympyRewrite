@@ -224,7 +224,15 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [d, n] = required(a, ["D", "N"]);
             pairs(pell::special_diop_DN(&d, &n))
         }
-        "PQa" => not_ported("PQa as an object: a generator without end"),
+        "PQa" => {
+            let [p, q, d] = required(a, ["P_0", "Q_0", "D"]);
+            let mut steps = None;
+            Obj::iter(std::iter::from_fn(move || {
+                let steps = steps.get_or_insert_with(|| pell::PQa::new(&p, &q, &d));
+                let i = steps.step();
+                Some(tuple(&[i.P, i.Q, i.a, i.A, i.B, i.G]))
+            }))
+        }
         "cornacchia" => {
             let [x, y, m] = required(a, ["a", "b", "m"]);
             pell::cornacchia_set(&x.as_int(), &y.as_int(), &m.as_int()).obj()

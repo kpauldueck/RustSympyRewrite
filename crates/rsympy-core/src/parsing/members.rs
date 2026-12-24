@@ -1,7 +1,9 @@
 //! `hasattr(o, name)`: what the classes of SymPy and of Python define
 //! ([`MEMBERS`]), and what an object has of its own.
 
-use crate::error::{ErrorKind, catch_kind, not_ported};
+use std::rc::Rc;
+
+use crate::error::{ErrorKind, catch, catch_kind, not_ported, reraise};
 use crate::expr::Expr;
 use crate::generated::{CLASSES, Tag};
 use crate::testing;
@@ -21,8 +23,10 @@ fn row(path: &str) -> Option<Row> {
 /// How a class defines a name.
 #[derive(Clone, Copy, PartialEq)]
 enum Found {
-    /// A method or a value: reading it cannot fail.
+    /// A value: reading it cannot fail.
     Plain,
+    /// A method.
+    Method,
     /// A property.
     Code,
     /// A `__slots__` attribute, which may not be set.
@@ -38,11 +42,41 @@ fn lookup(class: Row, name: &str) -> Option<Found> {
                 "" | "=" => Some(Found::Plain),
                 "*" => Some(Found::Code),
                 "+" => Some(Found::Slot),
+                "(" => Some(Found::Method),
                 _ => None,
             }
         })
     };
     own(class).or_else(|| class.2.iter().find_map(|i| own(&MEMBERS[*i])))
+}
+
+/// Whether `name` is a public method of this class of matrices. (Of what is
+/// none, the names are these.)
+pub(super) fn is_matrix_method(path: &str, name: &str) -> bool {
+    path.starts_with("sympy.matrices.")
+        && path.ends_with("Matrix")
+        && !name.starts_with('_')
+        && !name.starts_with("is_")
+        && !matches!(name, "one" | "zero" | "default_assumptions")
+        && row(path).is_some_and(|r| matches!(lookup(r, name), Some(Found::Plain | Found::Method)))
+}
+
+/// `getattr(o, name)` as [`getattr`], and `o.name` for a method that is only
+/// known as `o.name(...)`.
+pub(super) fn read(o: &Obj, name: &str) -> Obj {
+    match catch(|| getattr(o, name)) {
+        Ok(v) => v,
+        Err(e) if e.kind == ErrorKind::NotPortedYet && is_method(o, name) => {
+            Obj::Method(Rc::new((o.clone(), name.to_string())))
+        }
+        Err(e) => reraise(e),
+    }
+}
+
+/// Whether the object's class has a method of this name.
+fn is_method(o: &Obj, name: &str) -> bool {
+    let class = path_of(o);
+    (class.as_deref().and_then(row)).and_then(|c| lookup(c, name)) == Some(Found::Method)
 }
 
 /// Whether the table has the class.
@@ -56,7 +90,7 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
     let mro = std::iter::once(class).chain(class.2.iter().map(|i| &MEMBERS[*i]));
     (mro.filter(|r| {
         r.3.split(' ')
-            .any(|n| n.trim_end_matches(['*', '+', '=']) == name)
+            .any(|n| n.trim_end_matches(['*', '+', '=', '(']) == name)
     }))
     .map(|r| r.0)
     .next()
@@ -66,7 +100,7 @@ pub(super) fn owner(path: &str, name: &str) -> Option<&'static str> {
 /// its MRO that has the name.
 pub(super) fn is_function(path: &str, name: &str) -> bool {
     let owner = owner(path, name).and_then(row);
-    owner.is_some_and(|r| r.3.split(' ').any(|n| n == name))
+    owner.is_some_and(|r| r.3.split(' ').any(|n| n.trim_end_matches('(') == name))
 }
 
 /// Whether the class `a` derives from `b`, for classes of the table. (Others
@@ -155,7 +189,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
             _ => &MEMBERS[class.1],
         };
         return Some(match lookup(meta, name) {
-            Some(Found::Plain) => true,
+            Some(Found::Plain | Found::Method) => true,
             Some(_) => readable(o, name),
             None if matches!(o, Obj::UndefFunction(_)) => readable(o, name),
             None => false,
@@ -168,7 +202,7 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         _ => false,
     };
     Some(match lookup(class, name) {
-        Some(Found::Plain) => true,
+        Some(Found::Plain | Found::Method) => true,
         Some(_) if safe => true,
         Some(Found::Slot) if set => true,
         Some(_) => readable(o, name),

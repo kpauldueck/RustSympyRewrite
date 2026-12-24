@@ -173,10 +173,10 @@ pub(crate) fn is_sequence(e: &Expr) -> bool {
 }
 
 /// `on_morph` of `Point.__new__`: what to do when the dimension changes.
-/// (`Warn` only warns, which rsympy does not.)
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum OnMorph {
     Ignore,
+    Warn,
     Error,
     Invalid,
 }
@@ -227,8 +227,23 @@ pub(crate) fn new_morph(
             "Point requires 2 or more coordinates or keyword `dim` > 1.",
         );
     }
-    if v.len() != dim && on_morph != OnMorph::Ignore {
-        raise(ErrorKind::ValueError, "Dimension needs to be changed");
+    if v.len() != dim {
+        let message = || {
+            let coords = crate::construct::raw(C::Tuple, v.clone());
+            format!(
+                "Dimension of {coords} needs to be changed from {} to {dim}.",
+                v.len()
+            )
+        };
+        match on_morph {
+            OnMorph::Ignore => {}
+            OnMorph::Warn => crate::warnings::warn(ErrorKind::UserWarning, message()),
+            OnMorph::Error => raise(ErrorKind::ValueError, message()),
+            OnMorph::Invalid => raise(
+                ErrorKind::ValueError,
+                "\non_morph value should be 'error', 'warn' or 'ignore'.",
+            ),
+        }
     }
     if v.iter().skip(dim).any(Expr::truthy) {
         raise(
@@ -407,7 +422,8 @@ pub(crate) fn normalize_dimension_to(points: &[Expr], dim: Option<usize>) -> Vec
     if points.iter().all(|i| entity::ambient_dimension(i) == dim) {
         return points.to_vec();
     }
-    points.iter().map(|i| new(i, Some(dim), None)).collect()
+    let morphed = |i| new_morph(i, Some(dim), None, OnMorph::Warn);
+    points.iter().map(morphed).collect()
 }
 
 /// `[Point(i) for i in args]`, normalized.

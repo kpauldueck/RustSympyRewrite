@@ -8,9 +8,7 @@ call. This gives rsympy the source of a test file instead, statement by
 statement: rsympy reads it as Python and runs it, its imports, helpers and
 loops too, and the test's own `assert`s say whether the answers are right. SymPy
 passes its tests, so nothing runs on its side. Left out are the tests that SymPy
-skips or expects to fail, and files whose package is not installed. rsympy gives
-no warnings, so `with warns_deprecated_sympy():` runs its block without asking
-for one.
+skips or expects to fail, and files whose package is not installed.
 
 It fails when an area has fewer tests that pass than `direct_baseline.json`
 says (`--update` raises its numbers). `--show` prints for all tests that do not
@@ -26,12 +24,16 @@ import io
 import json
 import multiprocessing
 import multiprocessing.pool
+import os
 import pathlib
 import sys
 
 import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 import sympy
+
+# (seconds for one statement; a busy machine needs them)
+os.environ.setdefault("RSYMPY_ASK_LIMIT", "60")
 
 BASELINE = pathlib.Path(__file__).with_name("direct_baseline.json")
 
@@ -74,10 +76,14 @@ def looped(test):
                  else [n.value for n in given.elts])
         names += given
         loops.append((", ".join(f"{n}_" for n in given), ast.unparse(values)))
-    code = "\n".join("    " * i + f"for {n} in {v}:" for i, (n, v) in enumerate(loops))
-    code += "\n" + "    " * len(loops) + f"{test.name}({', '.join(f'{n}={n}_' for n in names)})"
+    # (pytest skips a case that calls `skip`, not the others)
+    case = ["try:", f"    {test.name}({', '.join(f'{n}={n}_' for n in names)})", "    skipped_ = False",
+            "except Skipped_:", "    pass"]
+    code = ["    " * i + f"for {n} in {v}:" for i, (n, v) in enumerate(loops)]
+    code += ["    " * len(loops) + line for line in case]
     test.decorator_list = []
-    return [ast.unparse(test), code]
+    return ["from sympy.testing.pytest import Skipped as Skipped_", ast.unparse(test), "skipped_ = True",
+            "\n".join(code), "if skipped_:\n    raise Skipped_('all cases')"]
 
 
 def runs(path):
@@ -101,7 +107,7 @@ def sessions(path):
             n.module, n.level = ".".join(module_of(path).split(".")[:-n.level] + [n.module]), 0
     body = tree.body
     tests = [n for n in body if isinstance(n, ast.FunctionDef) and n.name.startswith("test")]
-    before = [ast.unparse(m) for n in body if n not in tests for m in helpers(n)]
+    before = [f"__file__ = {str(path)!r}"] + [ast.unparse(m) for n in body if n not in tests for m in helpers(n)]
     out = []
     for t in tests:
         if any(word in ast.unparse(d) for d in t.decorator_list for word in LEFT_OUT):

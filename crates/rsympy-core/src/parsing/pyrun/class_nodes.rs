@@ -127,7 +127,14 @@ fn asked(name: &str) -> bool {
     PREFIXES.iter().any(|p| name.starts_with(p))
         || matches!(
             name,
-            "dual_class" | "default_args" | "_eval_trace" | "eval" | "doit" | "__doc__"
+            "gate_name"
+                | "gate_name_latex"
+                | "dual_class"
+                | "default_args"
+                | "_eval_trace"
+                | "eval"
+                | "doit"
+                | "__doc__"
         )
 }
 

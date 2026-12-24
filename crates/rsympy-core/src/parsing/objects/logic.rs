@@ -554,6 +554,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
                 add(&mut v, a);
             }
             i.set_base(set(v));
+            publish(i);
             Obj::None
         }
         (CONTEXT, "remove" | "discard") => {
@@ -565,11 +566,13 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
                 None => {}
             }
             i.set_base(set(v));
+            publish(i);
             Obj::None
         }
         (CONTEXT, "clear") => {
             args.bind([], 0);
             i.set_base(set(vec![]));
+            publish(i);
             Obj::None
         }
         // (decorators)
@@ -593,16 +596,6 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         }
         _ => return None,
     })
-}
-
-/// What `global_assumptions` holds now is what `ask` uses.
-pub(super) fn share(i: &Rc<Instance>) {
-    let global = || crate::parsing::modules::global_assumptions();
-    if i.is(CONTEXT) && global().is_some_and(|g| Rc::ptr_eq(&g, i)) {
-        let facts = items(&i.base());
-        let facts = facts.iter().map(crate::parsing::eval::sympify_expr);
-        crate::assumptions::set_global_assumptions(facts.collect());
-    }
 }
 
 fn cnf_of(i: &Instance) -> Cnf {
@@ -648,6 +641,27 @@ fn str_of(o: &Obj) -> String {
     }
 }
 
+thread_local! {
+    /// `sympy.assumptions.assume.global_assumptions`.
+    static GLOBAL: Rc<Instance> = Instance::new(CONTEXT, set(vec![]), vec![]);
+}
+
+/// The one context that `ask` looks at, as it is now.
+pub(in crate::parsing) fn global_context() -> Obj {
+    let facts = crate::assumptions::global_assumptions();
+    let facts = facts.into_iter().map(Obj::Expr).collect();
+    let i = GLOBAL.with(Rc::clone);
+    i.set_base(set(facts));
+    Obj::Inst(i)
+}
+
+/// Lets `ask` see what a method did to `i`.
+fn publish(i: &Rc<Instance>) {
+    if GLOBAL.with(|g| Rc::ptr_eq(g, i)) {
+        crate::assumptions::set_global_assumptions(exprs(&items(&i.base())));
+    }
+}
+
 /// `str(i)`.
 pub(super) fn text(i: &Instance) -> Option<String> {
     match i.path() {
@@ -663,6 +677,13 @@ pub(super) fn text(i: &Instance) -> Option<String> {
         }
         // (only its __str__ is a set's: `AssumptionsContext()` when empty)
         CONTEXT if items(&i.base()).is_empty() => Some("AssumptionsContext()".to_string()),
+        // (`printer._print_set(self)`)
+        CONTEXT => {
+            let mut v = exprs(&items(&i.base()));
+            crate::compare::sorted_default(&mut v);
+            let v: Vec<String> = v.iter().map(ToString::to_string).collect();
+            Some(format!("AssumptionsContext({{{}}})", v.join(", ")))
+        }
         // (a set of sets: with more than one the order is that of the hashes)
         CNF => {
             let clauses: Vec<Vec<Obj>> = items(&i.get("clauses")).iter().map(items).collect();

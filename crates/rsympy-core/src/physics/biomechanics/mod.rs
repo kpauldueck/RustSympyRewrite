@@ -64,6 +64,14 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         let x = sympify_expr(&x.expect("required"));
         return Ok(Obj::Expr(curve::with_defaults(class, &x)));
     }
+    if name == "eval" && args.kw.is_empty() {
+        // (it has no body)
+        let n = curve::number_of_constants(class) + 1;
+        if args.pos.len() != n {
+            type_error(format!("eval() takes {n} arguments"));
+        }
+        return Ok(Obj::None);
+    }
     let Obj::Expr(e) = obj else {
         return Err(args);
     };
@@ -152,6 +160,21 @@ fn collection_method(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj>
                 obj.set(f, v.expect("required"));
             }
             Obj::None
+        }
+        "__repr__" => {
+            let one = |(f, v): (&str, &Obj)| {
+                let repr = dispatch::object("builtins.repr", false);
+                match dispatch::call(&repr, vec![v.clone()], vec![]) {
+                    Obj::Str(v) => format!("{f}={v}"),
+                    _ => unreachable!("repr() gives a string"),
+                }
+            };
+            let fields = fields(obj);
+            let fields: Vec<String> = curve::FIELDS.into_iter().zip(&fields).map(one).collect();
+            Obj::str(&format!(
+                "CharacteristicCurveCollection({})",
+                fields.join(", ")
+            ))
         }
         "__iter__" => Obj::tuple(fields(obj).to_vec()),
         "__eq__" => match &args.pos[..] {

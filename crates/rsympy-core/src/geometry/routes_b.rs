@@ -249,6 +249,15 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 }
 
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if name == "_is_clockwise"
+        && (matches!(obj, Obj::Entry(e) if e.target == "sympy.geometry.polygon.Polygon")
+            || ours(obj).is_some_and(|e| e.is_a(Tag::Polygon)))
+    {
+        // (static)
+        let point = |p: Option<Obj>| sympify_expr(&p.expect("required"));
+        let [a, b, c] = args.bind(["a", "b", "c"], 3).map(point);
+        return Ok(Obj::Bool(polygon::is_clockwise(&a, &b, &c)));
+    }
     let Some(e) = ours(obj) else {
         return Err(args);
     };

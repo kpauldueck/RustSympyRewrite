@@ -401,6 +401,8 @@ pub(super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
         "is_symmetric" => Obj::Bool(g.is_symmetric()),
         "is_alternating" => Obj::Bool(g.is_alternating()),
         "is_cyclic" => Obj::Bool(g.is_cyclic()),
+        "_is_abelian" => g.is_abelian.get().map_or(Obj::None, Obj::Bool),
+        "_random_gens" => Obj::list(g.random_gens().iter().map(|a| points(a)).collect()),
         "is_dihedral" => Obj::Bool(g.is_dihedral()),
         "transitivity_degree" => point_obj(g.transitivity_degree()),
         "max_div" => point_obj(g.max_div()),

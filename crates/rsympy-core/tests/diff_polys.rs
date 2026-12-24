@@ -74,7 +74,14 @@ fn show(o: &Obj) -> String {
             format!("{{{items}}}")
         }
         Obj::Expr(e) => encode(e),
-        Obj::Entry(e) if e.target.starts_with("sympy.polys.polytools.") => e.name.to_string(),
+        Obj::Entry(e)
+            if e.target.starts_with("sympy.polys.polytools.")
+                || e.target == "sympy.core.expr.Expr" =>
+        {
+            e.name.to_string()
+        }
+        // (a class, by its path)
+        Obj::Entry(e) => e.target.to_string(),
         o => match encode_obj(o) {
             Some((_, text)) => text,
             None => format!("{o:?}"),

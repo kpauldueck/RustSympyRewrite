@@ -16,6 +16,7 @@ use crate::matrices::expressions::{self as mex, blockmatrix};
 use crate::matrices::{Mat, MatClass, determinant, reductions, simp};
 use crate::numbers::s;
 
+use super::dispatch;
 use super::eval::{self, Args, index, sympify_expr, type_error};
 use super::matobj::{self, matrix, wrap};
 use super::namespace;
@@ -366,11 +367,12 @@ fn rand_matrix(mut args: Args) -> Obj {
         Some(n) => n,
         None => not_ported("randMatrix of this size"),
     };
-    let prng = given(prng).filter(|p| match p {
-        Obj::Inst(i) if i.is(RANDOM) => true,
-        p if p.truthy() => not_ported("randMatrix with this prng"),
-        _ => false,
-    });
+    let prng = given(prng).filter(Obj::truthy);
+    // (an object with a `sample` and a `randint` of its own)
+    let other = prng
+        .clone()
+        .filter(|p| !matches!(p, Obj::Inst(i) if i.is(RANDOM)));
+    let ask = |p: &Obj, name: &str, args: Vec<Obj>| dispatch::method(p, name, args, vec![]);
     let rows = size(r.expect("required"));
     let cols = given(c).map_or(rows, size);
     let symmetric = symmetric.is_some_and(|s| s.truthy());
@@ -381,9 +383,9 @@ fn rand_matrix(mut args: Args) -> Obj {
         );
     }
     let mut rng = match (&prng, given(seed)) {
-        (Some(p), _) => generator(p),
+        (Some(p), _) if other.is_none() => generator(p),
         (None, Some(seed)) => PyRandom::new(&int(seed)),
-        (None, None) => crate::ctx::with_py_random(|rng| {
+        _ => crate::ctx::with_py_random(|rng| {
             // (`prng = prng or random.Random(seed)`, which starts anywhere)
             PyRandom::new(&rng.getrandbits(64))
         }),
@@ -395,7 +397,19 @@ fn rand_matrix(mut args: Args) -> Obj {
         let k = (&Int::from(places.len() as i64) * &percent)
             .floor_div(&100.into())
             .expect("not zero");
-        let picked = k.as_usize().and_then(|k| rng.sample(places.len(), k));
+        let picked = match &other {
+            Some(p) => {
+                let all = Obj::list(
+                    places
+                        .iter()
+                        .map(|i| Obj::Int((*i as i64).into()))
+                        .collect(),
+                );
+                let picked = dispatch::iterate(&ask(p, "sample", vec![all, Obj::Int(k)]));
+                Some(picked.into_iter().map(size).collect())
+            }
+            None => k.as_usize().and_then(|k| rng.sample(places.len(), k)),
+        };
         places = picked.unwrap_or_else(|| {
             let message = "Sample larger than population or is negative";
             raise(ErrorKind::ValueError, message)
@@ -407,16 +421,24 @@ fn rand_matrix(mut args: Args) -> Obj {
         if symmetric && i > j {
             continue;
         }
-        let Ok(n) = rng.randint(&min, &max) else {
-            raise(ErrorKind::ValueError, "empty range for randrange()");
+        let n = match &other {
+            Some(p) => {
+                let limits = vec![Obj::Int(min.clone()), Obj::Int(max.clone())];
+                Expr::integer(int(ask(p, "randint", limits)))
+            }
+            None => match rng.randint(&min, &max) {
+                Ok(n) => Expr::integer(n),
+                Err(_) => raise(ErrorKind::ValueError, "empty range for randrange()"),
+            },
         };
-        let n = Expr::integer(n);
         if symmetric {
             m.set(j, i, n.clone());
         }
         m.set(i, j, n);
     }
-    if let Some(Obj::Inst(p)) = prng {
+    if other.is_none()
+        && let Some(Obj::Inst(p)) = prng
+    {
         // (it goes on from here the next time)
         let words = rng.state().into_iter().map(|w| Obj::Int(w.into()));
         let words = Obj::tuple(words.collect());

@@ -9,6 +9,7 @@ use super::super::eval::{self, Args, py_eq};
 use super::super::instance::Instance;
 use super::super::objects;
 use super::super::pyobj::Obj;
+use super::super::pyrun;
 use super::super::routes::given;
 use super::{int, required};
 
@@ -101,6 +102,20 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             let more = dispatch::iterate(&v[3]);
             Ok(apply_pairs(&v[0], &v[1], &v[2], &more, u, &zero))
         }
+        // (rsympy has none of these packages)
+        "sympy.external.importtools.import_module" => match args.pos.first() {
+            Some(Obj::Str(name))
+                if matches!(
+                    name.split('.').next(),
+                    Some(
+                        "scipy" | "numpy" | "pymc" | "pymc3" | "matplotlib" | "tensorflow" | "jax"
+                    )
+                ) =>
+            {
+                Ok(Obj::None)
+            }
+            _ => Err(args),
+        },
         "sympy.matrices.common._matrixify" => match args.pos.as_slice() {
             [mat @ Obj::Inst(m)] if m.path() == objects::MPMATRIX => {
                 let rows = dispatch::iterate(&m.base());
@@ -124,10 +139,12 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             Ok(objects::tuple_of(items.collect()))
         }
         "builtins.str" => match args.pos.as_slice() {
-            [Obj::Inst(i)] if i.path() == FAILED => match i.args().as_slice() {
-                [o @ Obj::Str(_)] => Ok(o.clone()),
-                _ => not_ported("str() of an exception with other than one argument"),
-            },
+            [Obj::Inst(i)] if i.path() == FAILED || i.find(pyrun::EXACT).is_some() => {
+                match i.args().as_slice() {
+                    [o @ Obj::Str(_)] => Ok(o.clone()),
+                    _ => not_ported("str() of an exception with other than one argument"),
+                }
+            }
             _ => Err(args),
         },
         _ => Err(args),

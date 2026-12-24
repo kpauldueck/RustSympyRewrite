@@ -104,6 +104,8 @@ pub(crate) fn pytest_class(name: &str) -> Option<Obj> {
 
 /// (`slow` and the others only mark a test)
 const PYTEST_SOURCE: &str = "
+from sympy.testing.pytest import Failed
+
 class ExceptionInfo:
     def __init__(self, value):
         self.value = value
@@ -112,9 +114,6 @@ class ExceptionInfo:
         return '<ExceptionInfo {!r}>'.format(self.value)
 
 class Skipped(Exception):
-    pass
-
-class Failed(Exception):
     pass
 
 class RaisesContext:

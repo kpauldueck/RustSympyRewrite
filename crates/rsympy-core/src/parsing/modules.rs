@@ -10,7 +10,6 @@ use crate::generated::ClassId as C;
 use crate::testing;
 
 use super::core::{mpctx, stdlib};
-use super::instance::Instance;
 use super::pyobj::Obj;
 use super::{dispatch, instance, namespace, objects};
 
@@ -116,7 +115,10 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
                 ":",
                 "sympy.liealgebras.cartan_type.CartanType_generator()",
             ),
-            path => dispatch::object(path, false),
+            path => (path.starts_with("sympy."))
+                .then(|| super::pyrun::library::python_object(path))
+                .flatten()
+                .unwrap_or_else(|| dispatch::object(path, false)),
         },
         "?" => not_ported(format!("{module}.{name}")),
         "." => {
@@ -145,14 +147,6 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
 
 const CARTAN_TYPE: &str = "sympy.liealgebras.CartanType";
 
-/// The object `global_assumptions`, if code has used it.
-pub(super) fn global_assumptions() -> Option<std::rc::Rc<Instance>> {
-    match made("sympy.assumptions.global_assumptions") {
-        Some(Obj::Inst(i)) => Some(i),
-        _ => None,
-    }
-}
-
 /// The constant at this path, if it was made.
 fn made(path: &str) -> Option<Obj> {
     CONSTANTS.with(|c| c.borrow().get(path).cloned())
@@ -174,6 +168,9 @@ pub(super) fn converter_for(classes: &[Obj]) -> Option<Obj> {
 
 /// The constant at this path, which is made once.
 fn constant(path: String, kind: &str, text: &str) -> Obj {
+    if path.ends_with(".global_assumptions") {
+        return objects::global_context();
+    }
     if let Some(o) = made(&path) {
         return o;
     }

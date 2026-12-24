@@ -3,7 +3,8 @@
 
 use super::Module;
 use crate::error::not_ported;
-use crate::parsing::eval::{Args, py_eq, type_name};
+use crate::parsing::eval::{self, Args, py_eq, type_name};
+use crate::parsing::pyrun::{Native, classes};
 use crate::parsing::{Obj, dispatch};
 
 pub(super) static MODULE: Module = Module {
@@ -57,6 +58,36 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
             let labels = (0..n).rev().map(|i| Obj::str(&format!("{symbol}_{i}")));
             Obj::list(labels.collect())
         }
+        "CreateOneQubitGate" => {
+            let [name, latexname] = a.bind(["name", "latexname"], 1);
+            one_qubit_gate(name?, latexname)
+        }
+        "CreateCGate" => {
+            let [name, latexname] = a.bind(["name", "latexname"], 1);
+            Native::returned(Native::CONTROLLED, vec![one_qubit_gate(name?, latexname)])
+        }
         _ => return None,
     })
+}
+
+/// `CreateOneQubitGate(name, latexname)`: a class derived from `OneQubitGate`.
+fn one_qubit_gate(name: Obj, latexname: Option<Obj>) -> Obj {
+    let latexname = latexname.filter(Obj::truthy).unwrap_or(name.clone());
+    let Obj::Str(text) = &name else {
+        not_ported(format!("CreateOneQubitGate of a {}", type_name(&name)))
+    };
+    let base = dispatch::object("sympy.physics.quantum.gate.OneQubitGate", true);
+    let attributes = vec![
+        ("gate_name".to_string(), name.clone()),
+        ("gate_name_latex".to_string(), latexname),
+    ];
+    classes::made(&format!("{text}Gate"), vec![base], attributes)
+}
+
+/// `ControlledGate(ctrls, target)` of `CreateCGate`.
+pub(crate) fn controlled_gate(gate: &Obj, ctrls: &Obj, target: Obj) -> Obj {
+    let controls = Obj::tuple(super::items(ctrls));
+    let gate = eval::call(gate, vec![target], vec![]);
+    let cgate = dispatch::object("sympy.physics.quantum.gate.CGate", true);
+    eval::call(&cgate, vec![controls, gate], vec![])
 }

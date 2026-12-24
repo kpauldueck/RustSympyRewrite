@@ -516,7 +516,7 @@ pub(super) fn field_new(r: &Arc<PolyRing>, o: &Obj) -> Obj {
 }
 
 /// `F.ground_new(o)`.
-fn frac_ground(r: &Arc<PolyRing>, o: &Obj) -> Obj {
+pub(super) fn frac_ground(r: &Arc<PolyRing>, o: &Obj) -> Obj {
     let k = &r.domain;
     let (k0, a) = match try_convert(k, o) {
         Some(a) => (k.clone(), a),

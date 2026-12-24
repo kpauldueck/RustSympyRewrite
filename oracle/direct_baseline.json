@@ -1,6 +1,6 @@
 {
  "algebras": 20,
- "assumptions": 142,
+ "assumptions": 146,
  "calculus": 42,
  "categories": 12,
  "codegen": 89,
@@ -24,7 +24,7 @@
  "parsing": 61,
  "physics": 753,
  "plotting": 34,
- "polys": 1346,
+ "polys": 1379,
  "printing": 1048,
  "sandbox": 1,
  "series": 474,
@@ -34,7 +34,7 @@
  "stats": 210,
  "strategies": 47,
  "tensor": 218,
- "testing": 12,
+ "testing": 25,
  "unify": 33,
  "utilities": 546,
  "vector": 64

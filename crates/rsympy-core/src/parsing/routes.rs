@@ -242,6 +242,8 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
         None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
             Pattern::Never
         }
+        // (the only class that derives from it)
+        None if e.target == "sympy.polys.rootoftools.RootOf" => Pattern::Class(C::ComplexRootOf),
         None => not_ported(format!("the class {}", e.target)),
     }
 }
@@ -1714,6 +1716,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Tuple(_)
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
+            Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
             Obj::Printer(p) => super::printers::class_of(&p),
             // (a class of its own for each modulus)
             Obj::Elem(x) if !matches!(x.0, rsympy_poly::Dom::FF(_)) => {
@@ -1723,7 +1726,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Dmp(_) => super::dispatch::object("sympy.polys.polyclasses.DMP_Python", true),
             Obj::Ring(_) => super::dispatch::object("sympy.polys.rings.PolyRing", true),
             Obj::Field(_) => super::dispatch::object("sympy.polys.fields.FracField", true),
-            Obj::Iter(it) if !it.builtin => super::dispatch::object("builtins.generator", true),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
@@ -1913,6 +1915,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 && let Some(x) = super::core::mpnum::py_float(&o) =>
             {
                 Obj::Float(x)
+            }
+            Obj::Elem(e) if name == "float" && matches!(e.1, rsympy_poly::El::Real(_)) => {
+                let x = super::eval::getattr(&Obj::Elem(e), "real");
+                Obj::Float(super::core::mpnum::py_float(&x).expect("an mpf"))
             }
             Obj::Str(s) if name == "float" => Obj::Float(super::lambdify::float_of_str(&s)),
             o if name == "float"

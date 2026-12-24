@@ -32,6 +32,7 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::Tag;
 use crate::plotting::numeric;
 use crate::polys::options::{Extension, Options, Value};
 use crate::py::intern;
@@ -419,6 +420,7 @@ pub fn reset() {
     super::modules::reset();
     pyrun::class_nodes::reset();
     pyrun::reset();
+    super::core::sieve::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
     begin_answer();
@@ -446,9 +448,14 @@ pub fn class_path(cls: &Obj) -> String {
 // reading
 
 /// The numbers in the texts that follow are for other objects.
-pub fn forget() {
+pub fn forget_numbers() {
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop(decoded);
+}
+
+/// The same, and what goes with the objects made so far.
+pub fn forget() {
+    forget_numbers();
     super::objects::forget();
     super::pyrun::nodes::forget();
 }
@@ -1118,6 +1125,10 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
 }
 
 fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
+    let of_predicate = |o: &Obj| matches!(o, Obj::Expr(p) if p.is_a(Tag::Predicate));
+    if n.captured.iter().any(of_predicate) {
+        not_ported("writing the handler of a predicate of SymPy's");
+    }
     let (module, name) = n.target.rsplit_once('.').expect("a path");
     if let Some((module, name, captured)) = n.place() {
         if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {

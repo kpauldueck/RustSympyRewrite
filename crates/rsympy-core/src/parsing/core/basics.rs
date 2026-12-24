@@ -224,6 +224,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let pos = random_args(name, args);
             ctx::with_nt(|nt| random_number(&mut nt.rng, name, &pos))
         }
+        "sympy.core.random._assumptions_shuffle" => {
+            let pos = random_args("shuffle", args);
+            ASSUMPTIONS_RANDOM.with_borrow_mut(|rng| random_number(rng, "shuffle", &pos))
+        }
         // (Python's own generator, which starts anywhere)
         _ if let Some(name) = target.strip_prefix("random.")
             && RANDOM_NAMES.contains(&name) =>
@@ -309,6 +313,17 @@ thread_local! {
     /// The generators of the `random.Random` objects.
     static OWN_RANDOM: std::cell::RefCell<Vec<rsympy_num::PyRandom>> =
         const { std::cell::RefCell::new(vec![]) };
+}
+
+thread_local! {
+    /// `sympy.core.random._assumptions_rng`.
+    static ASSUMPTIONS_RANDOM: std::cell::RefCell<rsympy_num::PyRandom> =
+        std::cell::RefCell::new(rsympy_num::PyRandom::new(&Int::ZERO));
+}
+
+/// What `sympy.core.random.seed` does to it.
+pub(in crate::parsing) fn seed_assumptions(seed: &Int) {
+    ASSUMPTIONS_RANDOM.with_borrow_mut(|rng| rng.seed(seed));
 }
 
 const RANDOM_NAMES: &[&str] = &[
@@ -501,6 +516,13 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         (Obj::Entry(e), "fromiter") if e.target == "sympy.core.containers.Tuple" => {
             return fromiter(args);
         }
+        (Obj::Entry(e), "fromiter")
+            if matches!(e.target, "sympy.core.mul.Mul" | "sympy.core.add.Add")
+                && args.pos.len() == 1 =>
+        {
+            // return cls(*list(args), **assumptions)
+            return Ok(dispatch::call(o, dispatch::iterate(&args.pos[0]), args.kw));
+        }
         _ => {}
     }
     let Obj::Expr(e) = o else {
@@ -656,6 +678,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         (Obj::Expr(e), "dummy_index") if e.is_cls(C::Dummy) => {
             e.symbol_data()?.dummy_index.map(int)
         }
+        // (how many there were, for the class and all objects)
+        (Obj::Expr(e), "_count") if e.is_cls(C::Dummy) => Some(int(ctx::dummy_count())),
         (Obj::Expr(e), "_args") => Some(Obj::tuple(exprs(e.args().to_vec()))),
         (Obj::Expr(e), "_assumptions_orig") => {
             let item =

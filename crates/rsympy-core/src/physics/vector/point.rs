@@ -1,8 +1,5 @@
 //! `sympy.physics.vector.point`: [`POINT`], with its positions, velocities
 //! and accelerations in dicts that `_pdlist` shares.
-//!
-//! SymPy's `warn(...)`s about loops and several candidates leave no trace in
-//! an answer, so they are left out.
 
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -12,6 +9,7 @@ use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::Inst;
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::utilities::textwrap;
 use crate::physics::pyval::{V, args, v};
 
 use super::frame::{check_frame, get, partial_velocity, path, sum_along, vector_value};
@@ -68,9 +66,10 @@ fn vel(obj: &Rc<Inst>, frame: &V) -> V {
         return vel;
     }
     let mut found = None;
+    let mut candidates: Vec<V> = vec![];
+    let mut cyclic = false;
     let mut visited: Vec<V> = vec![];
     let mut queue = VecDeque::from([this.clone()]);
-    // (all of the graph, as SymPy does to warn of loops: any of it may raise)
     while let Some(node) = queue.pop_front() {
         if visited.contains(&node) {
             continue;
@@ -87,10 +86,12 @@ fn vel(obj: &Rc<Inst>, frame: &V) -> V {
             if known.is_none() {
                 continue;
             }
+            cyclic |= queue.contains(&neighbor);
             let Some(velocity) = get(&neighbor.attr("_vel_dict"), &frame.0) else {
                 queue.push_back(neighbor);
                 continue;
             };
+            candidates.push(neighbor.clone());
             if found.is_none() {
                 let path = pdict_list(obj, &neighbor.0, 0);
                 let moving = sum_along(&path, "_pos_dict").m("dt", args![frame]);
@@ -98,6 +99,30 @@ fn vel(obj: &Rc<Inst>, frame: &V) -> V {
                 found = get(&this.attr("_vel_dict"), &frame.0);
             }
         }
+    }
+    let warn = |text: &str| {
+        let text = format!("\n{}", textwrap::fill(text, 70));
+        crate::warnings::warn(ErrorKind::UserWarning, text);
+    };
+    if cyclic {
+        warn(
+            "Kinematic loops are defined among the positions of points. This\nis likely not \
+             desired and may cause errors in your calculations.",
+        );
+    }
+    if let [first, others @ ..] = candidates.as_slice()
+        && !others.is_empty()
+    {
+        let name = |p: &V| p.attr("name").str().to_string();
+        let others: Vec<_> = others.iter().map(name).collect();
+        warn(&format!(
+            "Velocity of {} automatically calculated based on point\n{} but it is also possible \
+             from\npoints(s): [{}]. Velocities from these\npoints are not necessarily the same. \
+             This may cause errors in\nyour calculations.",
+            name(&this),
+            name(first),
+            others.join(", ")
+        ));
     }
     found.unwrap_or_else(|| {
         let (point, frame) = (this.attr("name").str(), frame.attr("name").str());

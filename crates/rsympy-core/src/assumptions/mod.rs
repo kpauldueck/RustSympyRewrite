@@ -485,12 +485,16 @@ pub fn eval(p: &Expr, args: &[Expr], assumptions: &Expr) -> Option<bool> {
         return predicates::evaluate(p, args, assumptions);
     }
     if p.is_cls(C::UndefinedPredicate) {
-        // it asks the deprecated `handlers`, of which there are none here
+        // it asks the deprecated `handlers`
         crate::ctx::warn_deprecated();
         if args.len() != 1 {
             raise(ErrorKind::ValueError, "not enough values to unpack");
         }
-        return None;
+        let name = p.arg(0).to_string();
+        return predicates::ask_handlers(&name, &args[0], assumptions);
+    }
+    if let Some(v) = predicates::added_case(p, args, assumptions) {
+        return v;
     }
     if !is_binary_relation(p.cls()) {
         return handlers::eval(p.cls(), args, assumptions);

@@ -110,6 +110,7 @@ static AREAS: &[&Area] = &[
     &super::routes_modules::AREA,
     &super::routes_agca::AREA,
     &super::routes_polyrings::AREA,
+    &super::routes_poly_methods::AREA,
     &super::routes_ring_series::AREA,
     &super::routes_subresultants::AREA,
     &super::pyrun::AREA,
@@ -141,7 +142,8 @@ static AREAS: &[&Area] = &[
 
 /// Methods of the packages' classes that take no `self`: a first argument of
 /// the class is not the object they belong to.
-const STATIC: [&str; 18] = [
+const STATIC: [&str; 20] = [
+    "_is_clockwise",
     "_generic_mul",
     "affine_rank",
     "are_collinear",
@@ -160,6 +162,7 @@ const STATIC: [&str; 18] = [
     "sample",
     "topological_sort",
     "vector_coplanar",
+    "with_defaults",
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
