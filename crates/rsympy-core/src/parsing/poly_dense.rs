@@ -106,7 +106,7 @@ impl Src<'_> {
             let own = p.ring == *r && u + 1 == n;
             let tail = u + 2 == n && p.ring.symbols[..] == r.symbols[1..];
             let head = u == 0 && p.ring.symbols[..] == r.symbols[..1];
-            (own || tail || head).then(|| p.to_dense())
+            (own || (tail || head) && p.ring.domain == r.domain).then(|| p.to_dense())
         };
         match o {
             Obj::Elem(e) if let El::Poly(p) = &e.1 => {
@@ -125,7 +125,8 @@ impl Src<'_> {
                     }
                     return q.to_dense();
                 }
-                not_ported("an element of another ring in a dense function")
+                // IPolys.wrap
+                raise(ErrorKind::NotImplementedError, "domain conversions")
             }
             o => {
                 let c = convert(&self.k, o);
@@ -963,6 +964,160 @@ fn pairs(f: &[Obj], g: &[Obj], h: &Obj, more: &[Obj], u: i64, k: &Dom) -> Obj {
     })
 }
 
+/// The functions where an empty list above the level of the coefficients
+/// does not give what SymPy gives.
+const EMPTY: &[&str] = &[
+    "dmp_add",
+    "dmp_add_term",
+    "dmp_cancel",
+    "dmp_compose",
+    "dmp_content",
+    "dmp_eval",
+    "dmp_eval_in",
+    "dmp_exclude",
+    "dmp_factor_list",
+    "dmp_factor_list_include",
+    "dmp_gcd",
+    "dmp_ground_LC",
+    "dmp_ground_TC",
+    "dmp_ground_extract",
+    "dmp_ground_monic",
+    "dmp_ground_primitive",
+    "dmp_inflate",
+    "dmp_inner_gcd",
+    "dmp_inner_subresultants",
+    "dmp_irreducible_p",
+    "dmp_lcm",
+    "dmp_max_norm",
+    "dmp_mul",
+    "dmp_mul_term",
+    "dmp_negative_p",
+    "dmp_pdiv",
+    "dmp_pexquo",
+    "dmp_positive_p",
+    "dmp_pow",
+    "dmp_pquo",
+    "dmp_prem",
+    "dmp_primitive",
+    "dmp_prs_resultant",
+    "dmp_resultant",
+    "dmp_slice",
+    "dmp_sqf_list",
+    "dmp_sqf_list_include",
+    "dmp_sqf_part",
+    "dmp_sqr",
+    "dmp_strip",
+    "dmp_sub",
+    "dmp_subresultants",
+    "dmp_terms_gcd",
+    "dmp_true_LT",
+    "dmp_zz_factor",
+    "dmp_zz_mignotte_bound",
+];
+
+/// The functions that always raise TypeError for a polynomial of a higher
+/// level than they are told.
+const FAIL_TOO_DEEP: &[&str] = &[
+    "dmp_abs",
+    "dmp_cancel",
+    "dmp_content",
+    "dmp_eval_tail",
+    "dmp_gcd",
+    "dmp_ground_trunc",
+    "dmp_inner_gcd",
+    "dmp_integrate",
+    "dmp_l1_norm",
+    "dmp_l2_norm_squared",
+    "dmp_lcm",
+    "dmp_max_norm",
+    "dmp_mul",
+    "dmp_neg",
+    "dmp_normal",
+    "dmp_pow",
+    "dmp_primitive",
+    "dmp_quo_ground",
+    "dmp_sqf_part",
+    "dmp_sqr",
+    "dmp_sub",
+    "dmp_validate",
+    "dmp_zz_mignotte_bound",
+    "dup_abs",
+    "dup_cancel",
+    "dup_eval",
+    "dup_gcd",
+    "dup_inflate",
+    "dup_inner_gcd",
+    "dup_integrate",
+    "dup_l1_norm",
+    "dup_l2_norm_squared",
+    "dup_lcm",
+    "dup_max_norm",
+    "dup_mul",
+    "dup_neg",
+    "dup_normal",
+    "dup_pow",
+    "dup_quo_ground",
+    "dup_sqf_part",
+    "dup_sqr",
+    "dup_sub",
+    "dup_zz_mignotte_bound",
+];
+
+/// The functions that always raise TypeError for one of a lower level.
+const FAIL_TOO_SHALLOW: &[&str] = &[
+    "dmp_abs",
+    "dmp_add",
+    "dmp_cancel",
+    "dmp_content",
+    "dmp_copy",
+    "dmp_deflate",
+    "dmp_degree_list",
+    "dmp_eject",
+    "dmp_eval_tail",
+    "dmp_exclude",
+    "dmp_factor_list",
+    "dmp_factor_list_include",
+    "dmp_gcd",
+    "dmp_ground_trunc",
+    "dmp_include",
+    "dmp_inject",
+    "dmp_inner_gcd",
+    "dmp_inner_subresultants",
+    "dmp_integrate",
+    "dmp_irreducible_p",
+    "dmp_l1_norm",
+    "dmp_l2_norm_squared",
+    "dmp_lcm",
+    "dmp_list_terms",
+    "dmp_max_norm",
+    "dmp_mul",
+    "dmp_mul_ground",
+    "dmp_mul_term",
+    "dmp_neg",
+    "dmp_normal",
+    "dmp_permute",
+    "dmp_pow",
+    "dmp_primitive",
+    "dmp_prs_resultant",
+    "dmp_quo_ground",
+    "dmp_raise",
+    "dmp_resultant",
+    "dmp_slice",
+    "dmp_sqf_list",
+    "dmp_sqf_list_include",
+    "dmp_sqf_p",
+    "dmp_sqf_part",
+    "dmp_sqr",
+    "dmp_sub",
+    "dmp_subresultants",
+    "dmp_swap",
+    "dmp_to_dict",
+    "dmp_to_tuple",
+    "dmp_validate",
+    "dmp_zz_factor",
+    "dmp_zz_mignotte_bound",
+];
+
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     let Some(rest) = target.strip_prefix("sympy.polys.") else {
         return Err(args);
@@ -995,6 +1150,11 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     };
     let end = at.unwrap_or(args.pos.len());
     let (before, extra) = (&args.pos[..end], &args.pos[(end + 1).min(args.pos.len())..]);
+    // (of dmp_convert)
+    let pos = match before {
+        [f, _, k0] => vec![f.clone(), k0.clone()],
+        _ => vec![],
+    };
     let src = |pos, u| Src {
         k: k.clone(),
         u,
@@ -1004,47 +1164,99 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         ring: None,
         domain: at.is_some(),
     };
-    let made = if let Some(n) = name.strip_prefix("dup_") {
-        special(name, &src(before, 0), before).or_else(|| run(n, true, &src(before, 0)))
-    } else if let Some(n) = name.strip_prefix("dmp_") {
-        match (n, before.split_last()) {
-            ("LC" | "TC", _) => run(n, true, &src(before, 0)),
-            // f, u, K0, K1
-            ("convert", Some((k0, [f, u]))) if index(u).is_some_and(|u| !u.is_negative()) => {
-                let pos = [f.clone(), k0.clone()];
-                special(name, &src(&pos, small(u) as usize), &pos)
-            }
-            ("ground", Some((u, [c]))) if small(u) == -1 => Some(if c.truthy() {
-                c.clone()
-            } else {
-                Obj::list(vec![])
-            }),
-            ("validate", _) | ("nest", _) => special(name, &src(before, 0), before),
-            (_, Some((u, rest))) if let Some(u) = index(u).and_then(|u| u.as_i64()) => {
-                match usize::try_from(u) {
-                    Ok(u) => {
-                        special(name, &src(rest, u), rest).or_else(|| run(n, false, &src(rest, u)))
-                    }
-                    // no level: elements of the domain
-                    Err(_) if u == -1 && matches!(n, "zeros" | "grounds") => {
-                        let (c, n) = if n == "zeros" {
-                            (elem(&k, k.zero()), rest.first())
-                        } else {
-                            (rest[0].clone(), rest.get(1))
-                        };
-                        n.map(|n| Obj::list(vec![c; small(n) as usize]))
-                    }
-                    Err(_) => None,
+    let made = || {
+        if let Some(n) = name.strip_prefix("dup_") {
+            special(name, &src(before, 0), before).or_else(|| run(n, true, &src(before, 0)))
+        } else if let Some(n) = name.strip_prefix("dmp_") {
+            match (n, before.split_last()) {
+                ("LC" | "TC", _) => run(n, true, &src(before, 0)),
+                // f, u, K0, K1
+                ("convert", Some((_, [_, u]))) if index(u).is_some_and(|u| !u.is_negative()) => {
+                    special(name, &src(&pos, small(u) as usize), &pos)
                 }
+                ("ground", Some((u, [c]))) if small(u) == -1 => Some(if c.truthy() {
+                    c.clone()
+                } else {
+                    Obj::list(vec![])
+                }),
+                ("validate", _) | ("nest", _) => special(name, &src(before, 0), before),
+                (_, Some((u, rest))) if let Some(u) = index(u).and_then(|u| u.as_i64()) => {
+                    match usize::try_from(u) {
+                        Ok(u) => special(name, &src(rest, u), rest)
+                            .or_else(|| run(n, false, &src(rest, u))),
+                        // no level: elements of the domain
+                        Err(_) if u == -1 && matches!(n, "zeros" | "grounds") => {
+                            let (c, n) = if n == "zeros" {
+                                (elem(&k, k.zero()), rest.first())
+                            } else {
+                                (rest[0].clone(), rest.get(1))
+                            };
+                            n.map(|n| Obj::list(vec![c; small(n) as usize]))
+                        }
+                        Err(_) => None,
+                    }
+                }
+                _ => None,
             }
-            _ => None,
+        } else if name == "poly_LC" || name == "poly_TC" {
+            run(&name[5..], true, &src(before, 0))
+        } else {
+            None
         }
-    } else if name == "poly_LC" || name == "poly_TC" {
-        run(&name[5..], true, &src(before, 0))
-    } else {
-        None
     };
-    made.ok_or(args)
+    let level = match (name, before) {
+        ("dmp_convert", [_, u, ..]) => index(u),
+        // (they do not know the level)
+        ("dmp_validate" | "dmp_nest" | "dmp_LC" | "dmp_TC" | "poly_LC" | "poly_TC", _) => None,
+        (_, [.., u]) if name.starts_with("dmp_") => index(u),
+        (_, [..]) => Some(Int::from(0)),
+    };
+    let level = level
+        .and_then(|u| u.as_i64())
+        .and_then(|u| usize::try_from(u).ok());
+    match level.and_then(|u| misfit(before.first()?, u)) {
+        // (these fail there in SymPy; other functions do not look at all of
+        // the polynomial, or join its lists as Python does)
+        Some(Misfit::TooDeep) if FAIL_TOO_DEEP.contains(&name) => {
+            type_error("unsupported operand type(s): 'list' and 'int'")
+        }
+        Some(Misfit::TooShallow) if FAIL_TOO_SHALLOW.contains(&name) => {
+            type_error("'int' object is not subscriptable")
+        }
+        None => made().ok_or(args),
+        Some(Misfit::Empty) if !EMPTY.contains(&name) => made().ok_or(args),
+        Some(_) => not_ported("a dense polynomial of another level"),
+    }
+}
+
+/// How a list is no dense polynomial of a level.
+#[derive(Clone, Copy, PartialEq)]
+enum Misfit {
+    /// It has lists where the coefficients should be.
+    TooDeep,
+    /// It has coefficients where lists should be.
+    TooShallow,
+    /// It has an empty list above the level of the coefficients.
+    Empty,
+    Mixed,
+}
+
+/// Whether, and how, the list `f` is no dense polynomial of level `u`.
+fn misfit(f: &Obj, u: usize) -> Option<Misfit> {
+    let Obj::List(f) = f else { return None };
+    let f = f.borrow();
+    if u > 0 && f.is_empty() {
+        return Some(Misfit::Empty);
+    }
+    let one = |c: &Obj| match (c, u) {
+        (Obj::List(_), 0) => Some(Misfit::TooDeep),
+        (_, 0) => None,
+        (Obj::List(_), _) => misfit(c, u - 1),
+        _ => Some(Misfit::TooShallow),
+    };
+    f.iter()
+        .filter_map(one)
+        .reduce(|a, b| if a == b { a } else { Misfit::Mixed })
 }
 
 fn dict(v: Vec<(Obj, Obj)>) -> Obj {

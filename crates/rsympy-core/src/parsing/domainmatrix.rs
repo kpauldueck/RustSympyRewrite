@@ -250,6 +250,14 @@ fn read_rows(k: &Dom, o: &Obj) -> Option<Rows> {
         .collect()
 }
 
+/// `rows[i][j] = element` for each place, in lists of this shape.
+fn check_assigned(places: impl Iterator<Item = (usize, usize)>, (rows, cols): Shape) {
+    let mut places = places;
+    if places.any(|(i, j)| i >= rows || j >= cols) {
+        raise(ErrorKind::IndexError, "list assignment index out of range");
+    }
+}
+
 /// `{i: {j: element}}`.
 fn read_map(k: &Dom, o: &Obj) -> Map {
     let entries = |o: &Obj| match o {
@@ -1072,13 +1080,13 @@ fn den_obj(r: &DomainMatrix, k: &Dom, den: El) -> Obj {
 
 /// Pivots.
 fn places(o: &Obj) -> Vec<usize> {
-    let v = items(o).unwrap_or_else(|| type_error("expected the pivots"));
+    let v = items(o).unwrap_or_else(|| not_ported("pivots of this type"));
     v.iter().map(size).collect()
 }
 
 /// The coefficients of a polynomial that a matrix is multiplied with.
 fn factors_of(k: &Dom, o: &Obj) -> Vec<El> {
-    let v = items(o).unwrap_or_else(|| type_error("expected a list"));
+    let v = items(o).unwrap_or_else(|| not_ported("coefficients of this type"));
     v.iter().map(|e| factor(k, e)).collect()
 }
 
@@ -1724,14 +1732,21 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
         "from_dod" => {
             let [d, s, k] = args.bind(["dod", "shape", "domain"], 3);
             let (k, s) = (domain_of(&required(k)), shape_of(&required(s)));
-            let m = Sdm::new(read_map(&k, &required(d)), s, &k);
+            let map = read_map(&k, &required(d));
+            if class == DDM {
+                check_assigned(map.iter().flat_map(|(i, r)| r.keys().map(|j| (*i, *j))), s);
+            }
+            let m = Sdm::new(map, s, &k);
             out(DomainMatrix::from_dok(m.items(), s, &k))
         }
         "from_dok" => {
             let [d, s, k] = args.bind(["dok", "shape", "domain"], 3);
             let k = domain_of(&required(k));
-            let items = read_dok(&k, &required(d));
-            out(DomainMatrix::from_dok(items, shape_of(&required(s)), &k))
+            let (items, s) = (read_dok(&k, &required(d)), shape_of(&required(s)));
+            if class == DDM {
+                check_assigned(items.iter().map(|(p, _)| *p), s);
+            }
+            out(DomainMatrix::from_dok(items, s, &k))
         }
         "from_flat_nz" if raw => {
             let [e, data, k] = args.bind(["elements", "data", "domain"], 3);

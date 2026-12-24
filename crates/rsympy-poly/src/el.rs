@@ -16,6 +16,7 @@ use std::sync::Arc;
 use rsympy_mpf::{Mpc, Mpf, mpf_eq};
 use rsympy_num::{Int, Rational};
 
+use crate::error::{Kind, raise};
 use crate::fields::FracElem;
 use crate::rings::PolyElem;
 
@@ -131,6 +132,11 @@ pub enum El {
     List(Dmp),
 }
 
+/// A dense polynomial of a lower level than expected.
+fn lower_level() -> ! {
+    raise(Kind::TypeError, "this object is not subscriptable")
+}
+
 impl El {
     pub fn int(n: i64) -> El {
         El::Int(Int::from(n))
@@ -156,14 +162,14 @@ impl El {
     pub fn list(&self) -> &Dmp {
         match self {
             El::List(v) => v,
-            e => panic!("a dense polynomial of a lower level than expected: {e:?}"),
+            _ => lower_level(),
         }
     }
 
     pub fn into_list(self) -> Dmp {
         match self {
             El::List(v) => v,
-            e => panic!("a dense polynomial of a lower level than expected: {e:?}"),
+            _ => lower_level(),
         }
     }
 
