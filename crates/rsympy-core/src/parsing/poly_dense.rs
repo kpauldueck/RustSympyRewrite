@@ -708,6 +708,34 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
             };
             ps(ft::dmp_zz_wang_seeded(&x.p(0), u, modulus, seed.as_deref()))
         }
+        "zz_wang_lead_coeffs" if u > 0 => {
+            zz(x);
+            let r = x.ring?;
+            let head = r.with_symbols(r.symbols[..1].to_vec());
+            let tail = r.drop_gen(0);
+            let t: Vec<(Dmp, i64)> = super::dispatch::iterate(x.arg(1))
+                .iter()
+                .map(|t| match items(t).as_deref() {
+                    Some([t, k]) => (ring_poly(&tail, t), small(k)),
+                    _ => type_error("a pair expected"),
+                })
+                .collect();
+            let h: Vec<Dmp> = x.list(4).iter().map(|h| ring_poly(&head, h)).collect();
+            let (e, a) = (x.cs(3), x.cs(5));
+            if t.len() < e.len() || h.iter().any(|h| h.is_empty()) || e.iter().any(|e| k.is_zero(e))
+            {
+                return None;
+            }
+            let (f, h, c) = ft::dmp_zz_wang_lead_coeffs(&x.p(0), &t, &x.c(2), &e, &h, &a, u);
+            let of = |r: &Arc<PolyRing>, v: Vec<Dmp>| {
+                Obj::list(v.iter().map(|f| poly_elem(r.from_dense(f))).collect())
+            };
+            Raw::all(vec![
+                poly_elem(r.from_dense(&f)),
+                of(&head, h),
+                of(&tail, c),
+            ])
+        }
         "zz_wang_hensel_lifting" if u > 0 => {
             zz(x);
             let (h, lc) = match x.ring {
@@ -857,6 +885,63 @@ pub(super) fn elem_method(p: &PolyElem, name: &str, pos: &[Obj]) -> Option<Obj> 
 }
 
 /// The functions of the dense modules.
+/// `dup_apply_pairs(f, g, h, args, K)`, `dmp_apply_pairs(f, g, h, args, u, K)`.
+fn apply_pairs(name: &str, mut args: Args) -> Obj {
+    let required = |o: Option<Obj>| o.expect("required");
+    let [f, g, h, more, u, k] = if name == "dup_apply_pairs" {
+        let [f, g, h, more, k] = args.bind(["f", "g", "h", "args", "K"], 5).map(required);
+        [f, g, h, more, Obj::Int(Int::from(0)), k]
+    } else {
+        args.bind(["f", "g", "h", "args", "u", "K"], 6)
+            .map(required)
+    };
+    let Obj::Domain(k) = k else {
+        not_ported(format!("a {} as a domain", type_name(&k)));
+    };
+    let list = |o: &Obj| items(o).unwrap_or_else(|| type_error("expected a list"));
+    pairs(&list(&f), &list(&g), &h, &list(&more), small(&u), &k)
+}
+
+fn pairs(f: &[Obj], g: &[Obj], h: &Obj, more: &[Obj], u: i64, k: &Dom) -> Obj {
+    let zero = || match u {
+        0 => elem(k, k.zero()),
+        _ => (1..u).fold(Obj::list(vec![]), |z, _| Obj::list(vec![z])),
+    };
+    let n = f.len().max(g.len());
+    let at = |v: &[Obj], i: usize| match (i + v.len()).checked_sub(n) {
+        Some(j) => v[j].clone(),
+        None => zero(),
+    };
+    let list = |o: &Obj| items(o).unwrap_or_else(|| type_error("expected a list"));
+    let one = |i: usize| {
+        let (a, b) = (at(f, i), at(g, i));
+        if u == 0 {
+            let all = [a, b].into_iter().chain(more.iter().cloned());
+            super::eval::call(h, all.collect(), vec![])
+        } else {
+            pairs(&list(&a), &list(&b), h, more, u - 1, k)
+        }
+    };
+    // dup_strip, dmp_strip
+    fn is_zero(o: &Obj, u: i64) -> bool {
+        match u {
+            0 => !o.truthy(),
+            _ => items(o).is_some_and(|v| match v.as_slice() {
+                [] => u == 1,
+                [z] => u > 1 && is_zero(z, u - 1),
+                _ => false,
+            }),
+        }
+    }
+    let v: Vec<Obj> = (0..n).map(one).collect();
+    let v: Vec<Obj> = v.into_iter().skip_while(|o| is_zero(o, u)).collect();
+    Obj::list(if v.is_empty() && u > 0 {
+        vec![zero()]
+    } else {
+        v
+    })
+}
+
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     let Some(rest) = target.strip_prefix("sympy.polys.") else {
         return Err(args);
@@ -872,6 +957,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         "densebasic" | "densearith" | "densetools" | "euclidtools" | "sqfreetools" | "factortools"
     ) {
         return Err(args);
+    }
+    if matches!(name, "dup_apply_pairs" | "dmp_apply_pairs") {
+        return Ok(apply_pairs(name, args));
     }
     let is_domain = |o: &Obj| matches!(o, Obj::Domain(_));
     let at = if name.ends_with("_clear_denoms") {

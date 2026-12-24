@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::generated::Tag;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::poly::Poly;
 
 /// An operand, or a result.
 #[derive(Clone, Debug)]
@@ -88,10 +89,14 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
             _ => unknown(),
         });
     }
+    if op == "mul"
+        && let Some(m) = poly_multiple(a, b)
+    {
+        return Operand::Mat(m);
+    }
     for x in [a, b] {
         if let Operand::Expr(e) = x
             && !e.is_a(Tag::Expr)
-            && !(op == "mul" && e.class_name() == "Poly")
         {
             not_ported(format!("a matrix {op} a {}", e.class_name()));
         }
@@ -123,7 +128,6 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
         }
         (Operand::Mat(x), Operand::Expr(y)) if op == "pow" => x.pow_or_expr(y, None),
         (Operand::Mat(x), Operand::Expr(y)) => Operand::Mat(match op {
-            "mul" if y.class_name() == "Poly" => x.applyfunc(&mut |e| times_poly(e, y)),
             "mul" => x.scalar_mul(y),
             "truediv" => x.scalar_mul(&ops::div(&s::one(), y)),
             "mod" => x.applyfunc(&mut |e| ops::rem(e, y)),
@@ -132,9 +136,6 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
             _ => unknown(),
         }),
         (Operand::Expr(x), Operand::Mat(y)) => match op {
-            "mul" if x.class_name() == "Poly" => {
-                Operand::Mat(y.applyfunc(&mut |e| times_poly(x, e)))
-            }
             "mul" => Operand::Mat(y.scalar_rmul(x)),
             "add" | "sub" | "matmul" => unsupported(op, a, b),
             _ if y.cls.is_mutable() => unsupported(op, a, b),
@@ -145,12 +146,23 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
     }
 }
 
-/// `a*b` where one is a `Poly`, whose own `*` this is.
-fn times_poly(a: &Expr, b: &Expr) -> Expr {
-    use crate::parsing::{ast::Kind, eval, pyobj::Obj};
-    crate::ctx::warn_deprecated(); // (a matrix of other than Expr)
-    let [a, b] = [a, b].map(|e| Obj::Expr(e.clone()));
-    eval::sympify_expr(&eval::binop(Kind::Mult, &a, &b))
+/// `a*b` where one is a matrix of Polys and the other is a Poly.
+fn poly_multiple(a: &Operand, b: &Operand) -> Option<Mat> {
+    let (m, p, left) = match (a, b) {
+        (Operand::Mat(m), Operand::Expr(p)) => (m, p, true),
+        (Operand::Expr(p), Operand::Mat(m)) => (m, p, false),
+        _ => return None,
+    };
+    let p = Poly::of(p)?;
+    if !m.rep.to_flat().iter().all(|e| Poly::of(e).is_some()) {
+        return None;
+    }
+    // ("non-Expr objects in a Matrix")
+    crate::ctx::warn_deprecated();
+    Some(m.applyfunc(&mut |e| {
+        let e = Poly::of(e).expect("a Poly");
+        if left { e.mul(p) } else { p.mul(e) }.expr()
+    }))
 }
 
 /// `-e` of a matrix.

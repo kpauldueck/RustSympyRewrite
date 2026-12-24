@@ -5,11 +5,13 @@ use std::sync::Arc;
 use rsympy_poly::{Dom, El, FracElem, Order, PolyElem, PolyRing, Sign};
 
 use super::latex::LatexPrinter;
+use super::modules;
+use super::obj_from_py;
 use super::precedence::{PREC_ADD, PREC_ATOM, PREC_MUL};
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
-use super::{obj_from_py, others};
+use super::others;
 use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -17,6 +19,7 @@ use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::objects::perm::{cycle_array, cycle_text};
 use crate::parsing::protocol::{self, handles};
+use crate::parsing::pyop::P;
 use crate::physics::py;
 use crate::polys::domains::{self, to_sympy, unwrap_all};
 use crate::polys::groebner::GroebnerBasis;
@@ -210,6 +213,7 @@ impl StrPrinter {
                 let print = |x: &Obj| self.print_obj(&obj_from_py(x));
                 protocol::print(i, "_sympystr", &print).unwrap_or_else(|| py::str(o))
             }
+            o if modules::is_ours(o) => P(o.clone()).text(false),
             // _print_Cycle
             o => match cycle_text(o) {
                 Some(t) => t.replace(',', ""),
@@ -372,6 +376,7 @@ impl LatexPrinter {
                     // emptyPrinter
                     .unwrap_or_else(|| self.print_obj(&super::Obj::Str(py::str(o))))
             }
+            o if modules::is_ours(o) => self.print_module(o),
             // _print_Cycle
             o => match cycle_array(o) {
                 Some(a) => perm::cycles_latex(&a),
@@ -513,6 +518,7 @@ impl PrettyPrinter {
             Obj::Inst(i) if handles(o).is_some() => {
                 protocol::pretty(i, self).unwrap_or_else(|| Pict::from(py::str(o)))
             }
+            o if modules::is_ours(o) => self.print_module(o),
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),
                 None => Pict::from(others::pretty(o)),

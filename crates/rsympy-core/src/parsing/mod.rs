@@ -13,6 +13,7 @@
 //!    the default namespace's objects by identity ([`namespace`]) and
 //!    builds rsympy objects where SymPy builds SymPy objects.
 
+pub(crate) mod anp;
 pub(crate) mod areas;
 pub(crate) mod calls;
 pub(crate) mod core;
@@ -30,15 +31,19 @@ mod matrix_tools;
 mod members;
 pub(crate) mod numberfields;
 mod poly_dense;
+mod polymatrix;
 pub(crate) mod polyobj;
+pub(crate) mod pyop;
 pub(crate) mod routes;
 pub(crate) mod routes_agca;
+mod routes_algnum;
 mod routes_assumptions;
 mod routes_calculus;
 mod routes_classes;
 mod routes_core;
 mod routes_cse;
 mod routes_domains;
+mod routes_galois;
 mod routes_gaps;
 mod routes_groebner;
 mod routes_hooks;
@@ -57,6 +62,7 @@ mod routes_polyrings;
 mod routes_polys;
 mod routes_powrad;
 pub(crate) mod routes_printing;
+pub(crate) mod routes_puiseux;
 mod routes_resultants;
 mod routes_ring_series;
 mod routes_roots;

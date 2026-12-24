@@ -531,6 +531,10 @@ impl PrettyPrinter {
             "_print_Order" => self.print_Order(e),
             "_print_Subs" => self.print_Subs(e),
             "_print_GroebnerBasis" => self.print_GroebnerBasis(e),
+            "_print_AlgebraicNumber" => {
+                let a = crate::polys::algebraicnumber::number(e).expect("an AlgebraicNumber");
+                self.print(&a.printed())
+            }
             "_print_ComplexRootOf" | "_print_RootSum" => {
                 let mut args = vec![Item::P(self.print_Add(arg(e, 0), Some("lex")))];
                 let root = e.is_cls(C::ComplexRootOf);

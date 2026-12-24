@@ -6,6 +6,7 @@ use super::instance::{Instance, begin_answer, class_path};
 use super::numberfields;
 use super::pyobj::Obj;
 use super::pyrun::{Function, PyObj};
+use super::routes_modules::{self, Parts};
 use crate::expr::Expr;
 use crate::testing::encode;
 
@@ -41,6 +42,7 @@ fn hash_order(class: &str, attribute: &str) -> bool {
 fn is_value(i: &Instance) -> bool {
     i.path().starts_with("sympy.core.logic.")
         || i.path() == "sympy.assumptions.cnf.Literal"
+        || routes_modules::is_value(i.path())
         || matches!(i.base(), Obj::Tuple(_)) && i.attributes().is_empty()
 }
 
@@ -50,8 +52,8 @@ struct Comparison {
     /// The objects taken to be each other's counterparts so far ([`is_value`]
     /// tells which do not matter).
     pairs: Vec<(u64, u64)>,
-    /// The addresses of the functions that are being compared: one can hold
-    /// itself.
+    /// The addresses of the functions, and the numbers of the values, that
+    /// are being compared: one can hold itself.
     open: Vec<(usize, usize)>,
 }
 
@@ -73,6 +75,10 @@ impl Comparison {
     fn alike(&mut self, a: &Obj, b: &Obj) -> bool {
         if let (Some(x), Some(y)) = (numberfields::instance(a), numberfields::instance(b)) {
             return self.instances(&x, &y);
+        }
+        if routes_modules::is_ours(a) && routes_modules::is_ours(b) {
+            let part = |o: &Obj| Parts::default().of(o).expect("it is ours");
+            return self.instances(&part(a), &part(b));
         }
         match (a, b) {
             (Obj::None, Obj::None) => true,
@@ -165,14 +171,21 @@ impl Comparison {
     }
 
     fn instances(&mut self, a: &Instance, b: &Instance) -> bool {
-        if !is_value(a) {
-            let known = |p: &&(u64, u64)| p.0 == a.id || p.1 == b.id;
-            if let Some(pair) = self.pairs.iter().find(known) {
-                // (compared before, or being compared further out)
-                return *pair == (a.id, b.id);
-            }
-            self.pairs.push((a.id, b.id));
+        if is_value(a) {
+            // (a quotient ring's zero and one hold it)
+            return self.within_pair((a.id as usize, b.id as usize), |c| c.contents(a, b));
         }
+        let known = |p: &&(u64, u64)| p.0 == a.id || p.1 == b.id;
+        if let Some(pair) = self.pairs.iter().find(known) {
+            // (compared before, or being compared further out)
+            return *pair == (a.id, b.id);
+        }
+        self.pairs.push((a.id, b.id));
+        self.contents(a, b)
+    }
+
+    /// The same class, base and attributes.
+    fn contents(&mut self, a: &Instance, b: &Instance) -> bool {
         let (x, y) = (a.attributes(), b.attributes());
         a.path() == b.path()
             && self.alike(&a.base(), &b.base())
@@ -200,11 +213,15 @@ impl Comparison {
     /// `same(a, b)`, or true while that is being asked.
     fn within<T>(&mut self, a: &Rc<T>, b: &Rc<T>, same: fn(&mut Self, &T, &T) -> bool) -> bool {
         let pair = (Rc::as_ptr(a) as usize, Rc::as_ptr(b) as usize);
+        self.within_pair(pair, |c| same(c, a, b))
+    }
+
+    fn within_pair(&mut self, pair: (usize, usize), same: impl FnOnce(&mut Self) -> bool) -> bool {
         if self.open.contains(&pair) {
             return true;
         }
         self.open.push(pair);
-        let out = same(self, a, b);
+        let out = same(self);
         self.open.pop();
         out
     }

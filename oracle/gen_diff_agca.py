@@ -59,7 +59,13 @@ def shown(v):
         return {"s": f"{cls.__name__}: {v!r}"}
     if cls in (list, tuple):
         return {"l": [shown(x) for x in v]}
-    return {"t": codec.Codec().text(v)}
+    return {"t": renumbered(codec.Codec().text(v))}
+
+
+def renumbered(text):
+    """`text` with the indices of its Dummies counted from 0."""
+    seen = {}
+    return re.sub(r"dummy_index=(\d+)", lambda m: "dummy_index=%d" % seen.setdefault(m[1], len(seen)), text)
 
 
 class Out:
@@ -409,11 +415,11 @@ AREAS = [(free, 8), (submodules, 26), (quotients, 18), (ideals, 22), (quotient_r
          (conversions, 14)]
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(out=HERE / "diff" / "core_agca.json", doc=__doc__):
+    p = argparse.ArgumentParser(description=doc.split("\n")[0])
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--times", type=int, default=1)
-    p.add_argument("--out", default=str(HERE / "diff" / "core_agca.json"))
+    p.add_argument("--out", default=str(out))
     p.add_argument("--only")
     args = p.parse_args()
     warnings.simplefilter("ignore")

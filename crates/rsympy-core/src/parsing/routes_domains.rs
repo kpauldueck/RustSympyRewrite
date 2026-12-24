@@ -15,12 +15,14 @@ use crate::polys::domains::{self, from_sympy, to_sympy, unwrap_all, wrap_all};
 use crate::polys::options;
 
 use super::ast::Kind;
+use super::dispatch;
 use super::eval::{self, Args, index, py_eq, sympify_expr, type_error, type_name};
 use super::polyobj::{
     self, convert, elem, frac_elem, monom, monom_obj, own_domain, poly_elem, ring_index,
 };
 use super::pyobj::Obj;
 use super::routes::{flag, given};
+use super::routes_algnum;
 
 fn attribute_error(o: &Obj, name: &str) -> ! {
     let known = ["from_", "monomial_", "leading_expv", "dup_", "dmp_", "gf_"];
@@ -87,6 +89,11 @@ pub(super) fn items(o: &Obj) -> Option<Vec<Obj>> {
 }
 
 /// `PolyRing(symbols, domain, order)`.
+/// `PolyRing(symbols, domain)`.
+pub(super) fn ring_of(symbols: &Obj, domain: &Obj) -> Arc<PolyRing> {
+    new_ring(symbols, domain, None)
+}
+
 fn new_ring(symbols: &Obj, domain: &Obj, order: Option<Obj>) -> Arc<PolyRing> {
     let symbols = parse_symbols(symbols);
     let order = order.map_or(Order::Lex, |o| options::monomial_key(&o));
@@ -172,6 +179,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 raise(ErrorKind::ValueError, "modulus must be an integer");
             }
             let Some(n) = index(&m) else {
+                if matches!(m, Obj::Float(_)) {
+                    // (`ZZ.convert(2.1)` in the arithmetic's constructor)
+                    raise(ErrorKind::ValueError, "modulus must be an integer");
+                }
                 not_ported("a modulus that is no integer")
             };
             if !n.is_positive() {
@@ -213,18 +224,18 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Domain(domains::ex_domain())
         }
         "sympy.polys.domains.algebraicfield.AlgebraicField" => {
-            if args
-                .kw
-                .iter()
-                .any(|(k, v)| k == "alias" && !matches!(v, Obj::None))
-            {
-                not_ported("an AlgebraicField with an alias");
-            }
-            let mut pos = args.pos.into_iter();
-            let k = options::domain(&pos.next().unwrap_or_else(|| {
+            let alias = args.take("alias");
+            args.no_more_keywords();
+            let Some((k, ext)) = args.pos.split_first() else {
                 type_error("AlgebraicField.__init__() missing 1 required positional argument")
-            }));
-            algebraic(&k, &pos.collect::<Vec<_>>())
+            };
+            if !options::domain(k).is_qq() {
+                raise(
+                    ErrorKind::DomainError,
+                    "ground domain must be a rational field",
+                );
+            }
+            Obj::Domain(routes_algnum::field(ext, alias))
         }
         "sympy.polys.domains.polynomialring.PolynomialRing"
         | "sympy.polys.domains.fractionfield.FractionField" => {
@@ -249,24 +260,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-/// `K.algebraic_field(*extension)`.
-fn algebraic(k: &Dom, ext: &[Obj]) -> Obj {
-    let ext: Vec<Expr> = ext.iter().map(sympify_expr).collect();
-    match k {
-        Dom::ZZ | Dom::QQ => Obj::Domain(domains::algebraic_field(&ext)),
-        Dom::QQI => not_ported("QQ_I.algebraic_field"),
-        Dom::Alg(_) => not_ported("algebraic_field of an algebraic field"),
-        k => raise(
-            ErrorKind::DomainError,
-            format!("Cannot create algebraic field over {}", domains::name(k)),
-        ),
-    }
-}
-
 /// An argument that is an element of `k` already.
 pub(super) fn own(k: &Dom, o: &Obj) -> El {
     if k.is_exraw() {
         return convert(k, o);
+    }
+    if let (Dom::Alg(f), Some(a)) = (k, super::anp::as_anp(o))
+        && a.rep.dom.is_qq()
+        && a.modulus.rep == f.modulus
+    {
+        return El::Alg(a.rep.rep.clone());
     }
     match own_domain(o) {
         Some((k0, a)) if k0 == *k => a,
@@ -371,6 +374,10 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             match (name, k) {
                 ("zero", _) => elem(k, k.zero()),
                 ("one", _) => elem(k, k.one()),
+                ("Expression", k) if k.is_ex() => dispatch::object(
+                    "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression",
+                    true,
+                ),
                 ("dom" | "domain", Dom::Alg(_)) => Obj::Domain(Dom::QQ),
                 ("dom" | "domain", _) if k.is_composite() || k.is_gaussian() => {
                     Obj::Domain(k.dom())
@@ -578,13 +585,6 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 k.frac_field(s, order)
             });
         }
-        "algebraic_field" => {
-            if given(args.take("alias")).is_some() {
-                not_ported("an algebraic field with an alias");
-            }
-            args.no_more_keywords();
-            return algebraic(k, &args.pos);
-        }
         "unify" => {
             let [k1, s] = args.bind(["K1", "symbols"], 1);
             let k1 = given_dom(&k1.expect("required"));
@@ -625,14 +625,16 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 };
                 return Obj::Bool(ops::le(&(diff / larger), &eps).truthy());
             }
-            if let Some(tol) = given(tol) {
-                let tol = sympify_expr(&tol);
-                if (k.is_rr() || k.is_cc()) && ops::ge(&tol, &sympify_expr(&int(0))).truthy() {
-                    let (a, b) = (own(k, &a), own(k, &b));
-                    if a == b {
-                        return Obj::Bool(true);
-                    }
-                }
+            let tol = given(tol);
+            if (k.is_rr() || k.is_cc())
+                && tol
+                    .as_ref()
+                    .is_none_or(|t| ops::ge(&sympify_expr(t), &sympify_expr(&int(0))).truthy())
+                && own(k, &a) == own(k, &b)
+            {
+                return Obj::Bool(true);
+            }
+            if tol.is_some() {
                 not_ported("almosteq with a tolerance");
             }
             if k.is_rr() || k.is_cc() {
@@ -677,7 +679,7 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                     type_name(one(pos))
                 ),
             ),
-            Obj::List(_) if k.is_exraw() => raise(ErrorKind::CoercionFailed, "expected an Expr"),
+            o if k.is_exraw() => polyobj::coercion_failed(k, o),
             o => not_ported(format!("from_sympy of a {}", type_name(o))),
         },
         "to_sympy" => Obj::Expr(to_sympy(k, &a())),
@@ -1021,6 +1023,14 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
                         .collect(),
                 ),
             ]);
+        }
+        "to_dict" => {
+            args.no_more_keywords();
+            let items =
+                p.d.iter()
+                    .map(|(m, a)| (monom_obj(m), c(a.clone())))
+                    .collect();
+            return Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(items)));
         }
         "as_expr_dict" => {
             args.no_more_keywords();

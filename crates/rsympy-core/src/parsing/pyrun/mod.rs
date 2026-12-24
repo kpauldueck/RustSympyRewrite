@@ -19,7 +19,7 @@ mod multidispatch;
 pub(crate) mod nodes;
 mod values;
 
-pub(super) use multidispatch::DISPATCHER;
+pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -152,6 +152,9 @@ impl Closure {
     }
 }
 
+/// Names and their values.
+pub type Bindings = Vec<(String, Obj)>;
+
 /// A function of SymPy that returns functions of its own, with the arguments
 /// that it and they were given so far.
 pub struct Native {
@@ -167,51 +170,121 @@ impl Native {
     pub const SPLIT: &'static str = "sympy.parsing.sympy_parser.split_symbols_custom";
     /// What it returned is `lambda A, b: Matrix.solve(A, b, method=...)`.
     pub const SOLVER: &'static str = "sympy.physics.mechanics.functions._parse_linear_solver";
-    /// The functions whose result holds just their argument: that result's
-    /// qualified name, and the argument's.
-    const RETURNED: [(&'static str, &'static str, &'static str); 2] = [
-        (Self::SPLIT, "_split_symbols", "predicate"),
-        (Self::SOLVER, "<lambda>", "linear_solver"),
+    /// It returns, among others, what makes a Poly of a representation. That
+    /// has default arguments, which follow what it captured.
+    pub const POLY_PER: &'static str = "sympy.polys.polytools.Poly._unify";
+    /// What it returned sorts expressions as polynomials in the generators.
+    pub const MONOMIAL_KEY: &'static str = "sympy.polys.orderings.monomial_key";
+    /// What it returned adds a function to the dispatcher.
+    pub const REGISTER: &'static str = "sympy.multipledispatch.dispatcher.Dispatcher.register";
+    pub const DISPATCH: &'static str = "sympy.multipledispatch.core.dispatch";
+    /// What it made is `lambda x: multiplier * x`.
+    pub const MULTIPLY: &'static str =
+        "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
+    /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
+    pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
+    /// The functions whose result holds just their arguments: their module
+    /// and qualified name, that result's name, and the arguments'.
+    const RETURNED: [(
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static [&'static str],
+    ); 8] = [
+        (
+            "sympy.polys.numberfields.modules",
+            Self::MULTIPLY,
+            "<lambda>",
+            &["multiplier"],
+        ),
+        (
+            "sympy.polys.polyclasses",
+            Self::UNIFY,
+            "<lambda>",
+            &["dom", "mod"],
+        ),
+        (
+            "sympy.parsing.sympy_parser",
+            Self::SPLIT,
+            "_split_symbols",
+            &["predicate"],
+        ),
+        (
+            "sympy.physics.mechanics.functions",
+            Self::SOLVER,
+            "<lambda>",
+            &["linear_solver"],
+        ),
+        (
+            "sympy.polys.orderings",
+            Self::MONOMIAL_KEY,
+            "_order",
+            &["gens", "order"],
+        ),
+        ("sympy.polys.polytools", Self::POLY_PER, "per", &["cls"]),
+        (
+            "sympy.multipledispatch.dispatcher",
+            Self::REGISTER,
+            "_",
+            &["kwargs", "self", "types"],
+        ),
+        (
+            "sympy.multipledispatch.core",
+            Self::DISPATCH,
+            "_",
+            &["namespace", "on_ambiguity", "types"],
+        ),
     ];
 
-    /// What the function `target` returned for this argument.
-    pub fn returned(target: &'static str, argument: Obj) -> Obj {
-        Obj::Run(Rc::new(PyObj::Native(Native {
-            target,
-            captured: vec![argument],
-        })))
+    /// What the function `target` returned for these arguments.
+    pub fn returned(target: &'static str, captured: Vec<Obj>) -> Obj {
+        Obj::Run(Rc::new(PyObj::Native(Native { target, captured })))
     }
 
     /// The same by the module and qualified name of the result, and what it
     /// captured.
     pub fn by_place(module: &str, name: &str, captured: &[(String, Obj)]) -> Option<Obj> {
         let (outer, inner) = name.split_once(".<locals>.")?;
-        let [(k, v)] = captured else {
-            return None;
-        };
-        let found = Self::RETURNED
-            .iter()
-            .find(|r| r.0.rsplit_once('.') == Some((module, outer)) && (r.1, r.2) == (inner, k))?;
-        Some(Self::returned(found.0, v.clone()))
+        let found = Self::RETURNED.iter().find(|r| {
+            r.0 == module
+                && r.1[module.len() + 1..] == *outer
+                && r.2 == inner
+                && r.3.iter().eq(captured.iter().map(|c| &c.0))
+        })?;
+        let captured = captured.iter().map(|c| c.1.clone()).collect();
+        Some(Self::returned(found.1, captured))
     }
 
     /// Whether [`Self::by_place`] knows such a function.
     pub fn is_returned(module: &str, name: &str) -> bool {
         name.split_once(".<locals>.").is_some_and(|(outer, inner)| {
             (Self::RETURNED.iter())
-                .any(|r| r.0.rsplit_once('.') == Some((module, outer)) && r.1 == inner)
+                .any(|r| r.0 == module && r.1[module.len() + 1..] == *outer && r.2 == inner)
         })
     }
 
-    /// If it is one of [`Self::returned`]: the module and qualified name, the
-    /// name of what it captured, and that.
-    pub fn place(&self) -> Option<(&'static str, String, &'static str, &Obj)> {
-        let [v] = &self.captured[..] else {
+    /// If it is one of [`Self::returned`]: the module and qualified name, and
+    /// what it captured.
+    pub fn place(&self) -> Option<(&'static str, String, Bindings)> {
+        let (module, target, inner, names) = Self::RETURNED.iter().find(|r| r.1 == self.target)?;
+        if names.len() > self.captured.len() {
             return None;
-        };
-        let (target, inner, k) = Self::RETURNED.iter().find(|r| r.0 == self.target)?;
-        let (module, outer) = target.rsplit_once('.').expect("a path");
-        Some((module, format!("{outer}.<locals>.{inner}"), k, v))
+        }
+        let names = names.iter().map(|k| k.to_string());
+        let outer = &target[module.len() + 1..];
+        Some((
+            module,
+            format!("{outer}.<locals>.{inner}"),
+            names.zip(self.captured.iter().cloned()).collect(),
+        ))
+    }
+
+    /// The default arguments of one of [`Self::returned`].
+    pub fn defaults(&self) -> &[Obj] {
+        match self.target {
+            Self::POLY_PER => &self.captured[1..],
+            _ => &[],
+        }
     }
 
     /// The function by its module and name.

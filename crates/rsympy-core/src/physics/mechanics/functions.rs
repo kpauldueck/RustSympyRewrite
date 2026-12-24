@@ -128,7 +128,7 @@ pub(super) fn parse_linear_solver(linear_solver: &Obj) -> Obj {
     if linear_solver.callable() {
         linear_solver.clone()
     } else {
-        pyrun::Native::returned(pyrun::Native::SOLVER, linear_solver.clone())
+        pyrun::Native::returned(pyrun::Native::SOLVER, vec![linear_solver.clone()])
     }
 }
 

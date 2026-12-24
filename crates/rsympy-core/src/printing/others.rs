@@ -194,11 +194,6 @@ pub(super) fn latex(o: &Obj) -> String {
     {
         not_ported(format!("LatexPrinter._print_Basic of a {}", i.class_name()));
     }
-    if let Obj::Py(p) = o
-        && p.class().starts_with("sympy.polys.agca.")
-    {
-        not_ported(format!("LatexPrinter's method for a {}", p.class()));
-    }
     plain(o, LATEX, "LatexPrinter")
 }
 

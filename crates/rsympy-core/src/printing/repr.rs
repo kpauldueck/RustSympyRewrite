@@ -114,6 +114,12 @@ impl ReprPrinter {
             "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
             "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
+            "_print_AlgebraicNumber" => {
+                let a = crate::polys::algebraicnumber::number(e).expect("an AlgebraicNumber");
+                let coeffs: Vec<String> = a.coeffs().iter().map(|c| self.print(c)).collect();
+                let root = self.print(a.root());
+                format!("AlgebraicNumber({root}, [{}])", coeffs.join(", "))
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 match self.settings.perm_cyclic {
@@ -250,6 +256,8 @@ impl ReprPrinter {
             O::Domain(k @ Dom::Ext(_)) => self.print_domain(k),
             O::Dmp(p) => self.print_dmp(&p.rep, &p.dom),
             o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            o if let Some(t) = self.print_old_ring(o) => t,
+            o if super::modules::is_ours(o) => crate::parsing::pyop::P(o.clone()).text(true),
             _ => return None,
         })
     }

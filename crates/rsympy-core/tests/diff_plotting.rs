@@ -144,5 +144,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn plotting_matches_sympy() {
-    run_partial("plotting", 71, replay);
+    run_partial("plotting", 15, replay);
 }

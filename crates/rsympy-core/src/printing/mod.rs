@@ -28,6 +28,7 @@ mod loops;
 mod mathematica;
 pub mod mathml;
 mod matrices;
+mod modules;
 mod others;
 pub mod precedence;
 pub mod pretty;

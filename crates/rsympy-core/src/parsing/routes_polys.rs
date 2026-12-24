@@ -936,10 +936,17 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             o.filter = filter(args.take("filter"));
             let predicate = given(args.take("predicate"));
+            let holds = |r: &Expr| {
+                let f = predicate.as_ref().expect("given");
+                super::eval::call(f, vec![Obj::Expr(r.clone())], vec![]).truthy()
+            };
+            if predicate.is_some() {
+                o.predicate = Some(&holds);
+            }
             let [f, gens @ ..] = args.pos.as_slice() else {
                 type_error("roots() missing 1 required positional argument: 'f'");
             };
-            let mut v = if let Obj::List(_) = f {
+            let v = if let Obj::List(_) = f {
                 if !gens.is_empty() {
                     raise(ErrorKind::ValueError, "redundant generators given");
                 }
@@ -948,13 +955,6 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 o.flags = args.kw;
                 polyroots::roots(&sympify_expr(f), gens, &o)
             };
-            if let Some(p) = predicate {
-                let keep = |r: &Expr| super::eval::call(&p, vec![Obj::Expr(r.clone())], vec![]);
-                let out: Vec<Expr> = v.keys().filter(|r| !keep(r).truthy()).cloned().collect();
-                for r in out {
-                    v.remove(&r);
-                }
-            }
             if multiple {
                 Obj::list(polyroots::multiple(&v).into_iter().map(Obj::Expr).collect())
             } else {
@@ -1130,8 +1130,11 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
         "polyclasses.DMP" | "polyclasses.DMP_Python" => rp::dmp_new(args),
         "orderings.monomial_key" => {
             let [order, gens] = args.bind(["order", "gens"], 0);
-            if given(gens).is_some() {
-                not_ported("monomial_key with generators");
+            if given(gens.clone()).is_some() {
+                return Err(Args::new(
+                    vec![order.unwrap_or(Obj::None), gens.expect("given")],
+                    vec![],
+                ));
             }
             Obj::Order(given(order).map_or(Order::Lex, |o| options::monomial_key(&o)))
         }

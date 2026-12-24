@@ -85,6 +85,8 @@ pub enum ErrorKind {
     /// `sympy.printing.codeprinter.PrintMethodNotImplementedError` (a
     /// `NotImplementedError` subclass).
     PrintMethodNotImplementedError,
+    /// `sympy.multipledispatch.dispatcher.MDNotImplementedError` (another).
+    MDNotImplementedError,
     /// `sympy.printing.codeprinter.AssignmentError`.
     AssignmentError,
     /// `sympy.utilities.codegen.CodeGenError`.
@@ -103,6 +105,8 @@ pub enum ErrorKind {
     ModularGCDFailed,
     HomomorphismFailed,
     IsomorphismFailed,
+    /// `sympy.polys.numberfields.galoisgroups.MaxTriesException`.
+    MaxTriesException,
     ExtraneousFactors,
     EvaluationFailed,
     RefinementFailed,
@@ -232,6 +236,7 @@ impl ErrorKind {
         ErrorKind::IndexException,
         ErrorKind::IndexConformanceException,
         ErrorKind::PrintMethodNotImplementedError,
+        ErrorKind::MDNotImplementedError,
         ErrorKind::AssignmentError,
         ErrorKind::CodeGenError,
         ErrorKind::CodeGenArgumentListError,
@@ -323,6 +328,7 @@ impl ErrorKind {
             ErrorKind::IndexException => "IndexException",
             ErrorKind::IndexConformanceException => "IndexConformanceException",
             ErrorKind::PrintMethodNotImplementedError => "PrintMethodNotImplementedError",
+            ErrorKind::MDNotImplementedError => "MDNotImplementedError",
             ErrorKind::AssignmentError => "AssignmentError",
             ErrorKind::CodeGenError => "CodeGenError",
             ErrorKind::CodeGenArgumentListError => "CodeGenArgumentListError",
@@ -335,6 +341,7 @@ impl ErrorKind {
             ErrorKind::ModularGCDFailed => "ModularGCDFailed",
             ErrorKind::HomomorphismFailed => "HomomorphismFailed",
             ErrorKind::IsomorphismFailed => "IsomorphismFailed",
+            ErrorKind::MaxTriesException => "MaxTriesException",
             ErrorKind::ExtraneousFactors => "ExtraneousFactors",
             ErrorKind::EvaluationFailed => "EvaluationFailed",
             ErrorKind::RefinementFailed => "RefinementFailed",
@@ -427,7 +434,8 @@ impl ErrorKind {
                     | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
                     | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
                     | (
-                        ErrorKind::PrintMethodNotImplementedError,
+                        ErrorKind::PrintMethodNotImplementedError
+                            | ErrorKind::MDNotImplementedError,
                         ErrorKind::NotImplementedError
                     )
                     | (

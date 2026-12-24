@@ -17,7 +17,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::ops;
 
 use super::super::dispatch;
-use super::super::eval::{Args, index, py_eq, sympify_strict, type_error};
+use super::super::eval::{Args, index, py_eq, sympify_expr, sympify_strict, type_error};
 use super::super::routes::{as_int, expr, flag, given};
 use super::groups::{self, ps, ps_obj};
 use super::perm::{af, array_form, point, point_obj, points, usizes};

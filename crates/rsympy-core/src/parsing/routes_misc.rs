@@ -311,7 +311,7 @@ fn routes_int(e: Expr) -> Result<Obj, Args> {
 }
 
 /// `_nT(n, k)`: the partitions of `n` into `k` parts.
-fn partitions_into(n: i64, k: i64) -> Int {
+pub(super) fn partitions_into(n: i64, k: i64) -> Int {
     if k > n || k < 0 {
         return Int::ZERO;
     }

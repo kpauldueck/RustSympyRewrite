@@ -6169,6 +6169,14 @@ pub(crate) static PRINT_NAMES: [&[&str]; NUM_CLASSES] = [
         "object",
     ],
     &[
+        "AlgebraicNumber",
+        "Expr",
+        "Basic",
+        "Printable",
+        "EvalfMixin",
+        "object",
+    ],
+    &[
         "Function",
         "Application",
         "Expr",
@@ -8357,6 +8365,7 @@ pub(crate) static MODULES: [&str; NUM_CLASSES] = [
     "sympy.polys.polytools",
     "sympy.polys.rootoftools",
     "sympy.polys.rootoftools",
+    "sympy.core.numbers",
     "sympy.core.function",
     "sympy.stats.compound_rv",
     "sympy.stats.compound_rv",

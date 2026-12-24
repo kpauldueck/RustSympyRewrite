@@ -7,20 +7,17 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use rsympy_num::{Int, Rational};
-use rsympy_poly::densearith::{
-    dup_add, dup_mul, dup_neg, dup_pow, dup_quo_ground, dup_rem, dup_sub,
-};
-use rsympy_poly::densebasic::dup_strip;
-use rsympy_poly::euclidtools::{dup_half_gcdex, dup_invert};
 use rsympy_poly::{Dom, El};
 
-use crate::error::{ErrorKind, catch_any, not_ported, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::polys::algebraicnumber::{self, Coeffs};
+use crate::polys::domains;
 use crate::polys::matrices::DomainMatrix;
 use crate::polys::numberfields::basis::{nilradical_mod_p, round_two};
 use crate::polys::numberfields::modules::{
-    Element, Hnf, Module, MultTab, PowerBasis, Submodule, find_min_poly, is_sq_maxrank_hnf, power,
-    to_col,
+    Element, Hnf, Module, MultTab, PowerBasis, Submodule, find_min_poly, hom_kernel, hom_matrix,
+    is_sq_maxrank_hnf, power, product, stacked, to_col,
 };
 use crate::polys::numberfields::primes::{
     PrimeIdeal, check_maximal_order, prime_decomp, prime_valuation, two_elt_rep,
@@ -30,15 +27,17 @@ use crate::polys::numberfields::utilities::{
 };
 use crate::polys::poly::Poly;
 
+use super::anp::{self, anp, anp_binop, as_anp};
 use super::areas::Area;
 use super::ast::Kind;
-use super::dispatch::iterate;
+use super::dispatch::{self, iterate};
 use super::domainmatrix::{domain_matrix, wrap};
 use super::eval::{self, Args, sympify_expr, type_error, type_name};
 use super::ext::PyObject;
 use super::instance::{self, Instance};
 use super::polyobj::own_domain;
 use super::pyobj::Obj;
+use super::pyrun::Native;
 
 const PACKAGE: &str = "sympy.polys.numberfields.";
 const MODULE: &str = "sympy.polys.numberfields.modules.Module";
@@ -47,6 +46,9 @@ const SUBMODULE: &str = "sympy.polys.numberfields.modules.Submodule";
 const ELEMENT: &str = "sympy.polys.numberfields.modules.ModuleElement";
 const POWER_BASIS_ELEMENT: &str = "sympy.polys.numberfields.modules.PowerBasisElement";
 const RING: &str = "sympy.polys.numberfields.modules.EndomorphismRing";
+const HOMOMORPHISM: &str = "sympy.polys.numberfields.modules.ModuleHomomorphism";
+const ENDOMORPHISM: &str = "sympy.polys.numberfields.modules.ModuleEndomorphism";
+const INNER: &str = "sympy.polys.numberfields.modules.InnerEndomorphism";
 const PRIME_IDEAL: &str = "sympy.polys.numberfields.primes.PrimeIdeal";
 const POWERS: &str = "sympy.polys.numberfields.utilities.AlgIntPowers";
 const INTEGER_POWERABLE: &str = "sympy.polys.polyutils.IntegerPowerable";
@@ -59,6 +61,9 @@ pub(crate) fn is_class(path: &str) -> bool {
         ELEMENT,
         POWER_BASIS_ELEMENT,
         RING,
+        HOMOMORPHISM,
+        ENDOMORPHISM,
+        INNER,
         PRIME_IDEAL,
         POWERS,
     ];
@@ -75,6 +80,57 @@ enum Field {
     Powers(Rc<AlgIntPowers>),
     /// `EndomorphismRing(domain)`.
     Ring(Module),
+    Map(Rc<Map>),
+}
+
+/// A homomorphism of modules.
+struct Map {
+    class: &'static str,
+    domain: Module,
+    codomain: Module,
+    mapping: Obj,
+    /// Of an `InnerEndomorphism`.
+    multiplier: Option<Element>,
+}
+
+impl Map {
+    /// `ModuleEndomorphism.__init__` and the like.
+    fn endomorphism(domain: Module, mapping: Obj) -> Obj {
+        object(Field::Map(Rc::new(Map {
+            class: ENDOMORPHISM,
+            codomain: domain.clone(),
+            domain,
+            mapping,
+            multiplier: None,
+        })))
+    }
+
+    fn inner(domain: Module, multiplier: Element) -> Obj {
+        let mapping = Native::returned(Native::MULTIPLY, vec![element(multiplier.clone())]);
+        object(Field::Map(Rc::new(Map {
+            class: INNER,
+            codomain: domain.clone(),
+            domain,
+            mapping,
+            multiplier: Some(multiplier),
+        })))
+    }
+
+    /// The coordinates of the image of `x`.
+    fn image(&self, x: &Element) -> DomainMatrix {
+        let y = match &self.multiplier {
+            Some(m) => product(m, x),
+            None => {
+                let y = dispatch::call(&self.mapping, vec![element(x.clone())], vec![]);
+                element_of(&y)
+            }
+        };
+        self.codomain.represent(&y)
+    }
+
+    fn matrix(&self, modulus: Option<&Int>) -> DomainMatrix {
+        hom_matrix(&self.domain, self.codomain.n(), |x| self.image(x), modulus)
+    }
 }
 
 fn object(f: Field) -> Obj {
@@ -85,7 +141,7 @@ fn module(m: &Module) -> Obj {
     object(Field::Module(m.clone()))
 }
 
-fn sub(s: Rc<Submodule>) -> Obj {
+pub(super) fn sub(s: Rc<Submodule>) -> Obj {
     object(Field::Module(Module::Sub(s)))
 }
 
@@ -93,7 +149,7 @@ fn element(e: Element) -> Obj {
     object(Field::Element(e))
 }
 
-fn ideal(p: PrimeIdeal) -> Obj {
+pub(super) fn ideal(p: PrimeIdeal) -> Obj {
     object(Field::Ideal(p))
 }
 
@@ -101,209 +157,6 @@ fn field(o: &Obj) -> Option<&Field> {
     match o {
         Obj::Py(p) => p.as_any().downcast_ref(),
         _ => None,
-    }
-}
-
-/// An `ANP` over QQ that does not say which field it is of.
-struct Anp {
-    rep: Vec<El>,
-    modulus: Vec<El>,
-}
-
-pub(crate) const ANP: &str = "sympy.polys.polyclasses.ANP";
-
-/// `ANP(rep, mod, QQ)`.
-pub(crate) fn anp(rep: Vec<El>, modulus: Vec<El>) -> Obj {
-    let rep = dup_strip(rep);
-    Obj::Py(Rc::new(Anp { rep, modulus }))
-}
-
-fn as_anp(o: &Obj) -> Option<&Anp> {
-    match o {
-        Obj::Py(p) => p.as_any().downcast_ref(),
-        _ => None,
-    }
-}
-
-/// An `ANP` as such, or as an element of its field.
-fn to_anp(o: &Obj) -> Option<(Vec<El>, Vec<El>)> {
-    if let Some(a) = as_anp(o) {
-        return Some((a.rep.clone(), a.modulus.clone()));
-    }
-    match o {
-        Obj::Elem(e) => match (&e.0, &e.1) {
-            (Dom::Alg(f), El::Alg(v)) => Some((v.clone(), f.modulus.clone())),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// The coefficients of a modulus, which may have been given as integers.
-fn rationals(modulus: &[El]) -> Vec<El> {
-    let q = |c: &El| match c {
-        El::Int(n) => El::Rat(Rational::from_int(n.clone())),
-        c => c.clone(),
-    };
-    modulus.iter().map(q).collect()
-}
-
-/// `o` as an element of the algebraic field `k`, if it is an `ANP` with the
-/// modulus of `k`.
-pub(super) fn in_field(k: &Dom, o: &Obj) -> Option<El> {
-    match (k, as_anp(o)) {
-        (Dom::Alg(f), Some(a)) if rationals(&a.modulus) == f.modulus => {
-            Some(El::Alg(a.rep.clone()))
-        }
-        _ => None,
-    }
-}
-
-/// `f.unify_ANP(g)`: the representations and the modulus in QQ.
-fn unify_anp(f: &Obj, g: &Obj) -> (Vec<El>, Vec<El>, Vec<El>) {
-    if let (Some((f, m)), Some((g, n))) = (to_anp(f), to_anp(g))
-        && rationals(&m) == rationals(&n)
-    {
-        return (f, g, rationals(&m));
-    }
-    raise(ErrorKind::UnificationFailed, "Cannot unify");
-}
-
-/// The operators of `ANP`, where one operand at least is an [`Anp`].
-fn anp_binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
-    let k = &Dom::QQ;
-    // an element of a ring over the field takes it as a coefficient
-    let ring = |o: &Obj| match own_domain(o) {
-        Some((Dom::Poly(r) | Dom::Frac(r), _)) => Some(r.domain.clone()),
-        _ => None,
-    };
-    for (x, first) in [(a, true), (b, false)] {
-        let y = if first { b } else { a };
-        if as_anp(x).is_some()
-            && let Some(d) = ring(y)
-        {
-            if first && op == Kind::Sub && !y.truthy() {
-                // (converted to a rational number first)
-                type_error("bad operand type for unary -: 'list'");
-            }
-            let Some(e) = in_field(&d, x) else {
-                not_ported("an ANP and a polynomial over another domain");
-            };
-            let x = Obj::Elem(Rc::new((d, e)));
-            let (a, b) = if first { (&x, b) } else { (a, &x) };
-            return Some(eval::binop(op, a, b));
-        }
-    }
-    let rational = |o: &Obj| {
-        catch_any(&[ErrorKind::CoercionFailed], || {
-            super::polyobj::convert(k, o)
-        })
-        .ok()
-        .map(|c| dup_strip(vec![c]))
-    };
-    let (Some((f, m)), Some((g, _))) = (to_anp(a), to_anp(b)) else {
-        // one of them is a number
-        let Some((f, m)) = to_anp(a) else {
-            let (g, m) = to_anp(b)?;
-            let v = match op {
-                Kind::Add => dup_add(&g, &rational(a)?, k),
-                Kind::Sub => dup_add(&dup_neg(&g, k), &rational(a)?, k),
-                Kind::Mult => dup_mul(&g, &rational(a)?, k),
-                _ => return None,
-            };
-            return Some(anp(v, m));
-        };
-        let v = match op {
-            Kind::Add => dup_add(&f, &rational(b)?, k),
-            Kind::Sub => {
-                let c = rational(b)?;
-                if c.is_empty() {
-                    // (as `DMP::sub_ground`)
-                    type_error("bad operand type for unary -: 'list'");
-                }
-                dup_sub(&f, &c, k)
-            }
-            Kind::Mult => dup_mul(&f, &rational(b)?, k),
-            Kind::Div => {
-                let c = rational(b)?;
-                let c = c.first().cloned().unwrap_or_else(|| k.zero());
-                dup_quo_ground(&f, &c, k)
-            }
-            Kind::Mod => unify_anp(a, b).0,
-            Kind::Pow => {
-                let Obj::Int(n) = b else {
-                    type_error("``int`` expected");
-                };
-                let n = n.as_i64().unwrap_or_else(|| not_ported("a huge exponent"));
-                let q = rationals(&m);
-                let f = if n < 0 { dup_invert(&f, &q, k) } else { f };
-                dup_rem(&dup_pow(&f, n.abs(), k), &q, k)
-            }
-            _ => return None,
-        };
-        return Some(anp(v, m));
-    };
-    if !matches!(
-        op,
-        Kind::Add | Kind::Sub | Kind::Mult | Kind::Div | Kind::Mod
-    ) {
-        if op == Kind::Pow {
-            type_error("``int`` expected");
-        }
-        return None;
-    }
-    let (_, _, q) = unify_anp(a, b);
-    let v = match op {
-        Kind::Add => dup_add(&f, &g, k),
-        Kind::Sub => dup_sub(&f, &g, k),
-        Kind::Mult => dup_rem(&dup_mul(&f, &g, k), &q, k),
-        Kind::Div => dup_rem(&dup_mul(&f, &dup_invert(&g, &q, k), k), &q, k),
-        _ => {
-            let (_, h) = dup_half_gcdex(&f, &g, k);
-            if h != [k.one()] {
-                raise(ErrorKind::NotInvertible, "zero divisor");
-            }
-            vec![]
-        }
-    };
-    Some(anp(v, m))
-}
-
-impl PyObject for Anp {
-    fn class(&self) -> &'static str {
-        ANP
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn text(&self) -> String {
-        crate::testing::anp_text(&self.rep, &self.modulus)
-    }
-
-    fn eq(&self, other: &Obj) -> bool {
-        if let Obj::Elem(e) = other
-            && let (Dom::Poly(r), El::Poly(p)) = (&e.0, &e.1)
-        {
-            // `PolyElement.__eq__`: its constant term, if it has no other
-            if self.rep.is_empty() || p.is_zero() {
-                return self.rep.is_empty() && p.is_zero();
-            }
-            let c = Obj::Elem(Rc::new((r.domain.clone(), p.constant())));
-            return p.is_ground() && self.eq(&c);
-        }
-        match (to_anp(other), own_domain(other)) {
-            (Some((rep, m)), _) => rationals(&self.modulus) == rationals(&m) && self.rep == rep,
-            (None, Some((d, _))) if d.is_frac() => {
-                not_ported("comparing an ANP with a fraction");
-            }
-            _ => false,
-        }
-    }
-
-    fn truthy(&self) -> bool {
-        !self.rep.is_empty()
     }
 }
 
@@ -499,6 +352,17 @@ impl Instances {
             Field::Ring(m) => Some(self.made(Rc::as_ptr(p).cast(), |all| {
                 (RING, vec![("domain", Obj::Inst(all.module(m)))])
             })),
+            Field::Map(m) => Some(self.made(place(m), |all| {
+                let mut attributes = vec![
+                    ("domain", Obj::Inst(all.module(&m.domain))),
+                    ("codomain", Obj::Inst(all.module(&m.codomain))),
+                    ("mapping", m.mapping.clone()),
+                ];
+                if let Some(e) = &m.multiplier {
+                    attributes.push(("multiplier", Obj::Inst(all.element(e))));
+                }
+                (m.class, attributes)
+            })),
         }
     }
 
@@ -521,7 +385,7 @@ impl Instances {
         match m {
             Module::Power(p) => self.made(place(p), |_| {
                 let attributes = vec![
-                    ("K", Obj::None),
+                    ("K", option(&p.field, |k| Obj::Domain(k.clone()))),
                     ("T", poly(&p.t)),
                     ("_n", size(p.n)),
                     ("_mult_tab", tab(&p.tab)),
@@ -592,10 +456,11 @@ pub(crate) fn from_instance(i: &Instance) -> Obj {
     object(match path {
         MODULE => Field::Abstract,
         POWER_BASIS => {
-            if maybe("K").is_some() {
-                not_ported("a PowerBasis with its field");
-            }
-            let p = PowerBasis::new(&poly_of(&get("T")));
+            let field = maybe("K").map(|k| match k {
+                Obj::Domain(k) => k,
+                k => unknown(&k, "a field"),
+            });
+            let p = PowerBasis::within(&poly_of(&get("T")), field.as_ref());
             *p.tab.borrow_mut() = maybe("_mult_tab").map(|t| tab_of(&t));
             Field::Module(Module::Power(p))
         }
@@ -637,6 +502,17 @@ pub(crate) fn from_instance(i: &Instance) -> Obj {
             *p.powers.borrow_mut() = powers.iter().map(ints_of).collect();
             Field::Powers(Rc::new(p))
         }
+        HOMOMORPHISM | ENDOMORPHISM | INNER => Field::Map(Rc::new(Map {
+            class: match path {
+                HOMOMORPHISM => HOMOMORPHISM,
+                ENDOMORPHISM => ENDOMORPHISM,
+                _ => INNER,
+            },
+            domain: module_of(&get("domain")),
+            codomain: module_of(&get("codomain")),
+            mapping: get("mapping"),
+            multiplier: maybe("multiplier").map(|e| element_of(&e)),
+        })),
         _ => Field::Ring(module_of(&get("domain"))),
     })
 }
@@ -699,7 +575,9 @@ fn module_attribute(m: &Module, name: &str) -> Option<Obj> {
     Some(match (name, m) {
         ("n", _) => size(m.n()),
         ("parent", _) => m.parent().map_or(Obj::None, module),
-        ("number_field", _) | ("K", Module::Power(_)) => Obj::None,
+        ("number_field", _) | ("K", Module::Power(_)) => {
+            option(&m.power_basis().field, |k| Obj::Domain(k.clone()))
+        }
         ("T", Module::Power(p)) => poly(&p.t),
         ("matrix", Module::Sub(s)) => wrap(s.matrix.clone()),
         ("coeffs", Module::Sub(s)) => ints(&s.coeffs()),
@@ -780,7 +658,10 @@ fn module_method(m: &Module, name: &str, mut args: Args) -> Obj {
             let Some(a) = as_anp(&a) else {
                 unknown(&a, "an ANP")
             };
-            element(p.element_from_anp(&a.rep, &a.modulus))
+            element(p.element_from_anp(&a.rep.rep, &a.modulus.rep))
+        }
+        "element_from_alg_num" if let Module::Power(p) = m => {
+            element(from_alg_num(p, &one(args, "a")))
         }
         "submodule_from_gens" => {
             let [gens, hnf, modulus] = args.bind(["gens", "hnf", "hnf_modulus"], 1);
@@ -862,7 +743,7 @@ fn element_attribute(e: &Element, name: &str) -> Option<Obj> {
         "QQ_col" => wrap(e.qq_col()),
         "T" if e.power => poly(&e.module.power_basis().t),
         "is_rational" if e.power => Obj::Bool(e.is_rational()),
-        "generator" if e.power => Obj::Expr(e.module.power_basis().t.gens[0].clone()),
+        "generator" if e.power => Obj::Expr(e.symbol()),
         _ => return None,
     })
 }
@@ -914,7 +795,10 @@ fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
         }
         "as_expr" if e.power => {
             let [x] = args.bind(["x"], 0);
-            Obj::Expr(e.poly(expr_of(x).as_ref()).as_expr())
+            Obj::Expr(
+                e.poly(Some(&expr_of(x).unwrap_or_else(|| e.symbol())))
+                    .as_expr(),
+            )
         }
         "norm" if e.power => {
             let [t] = args.bind(["T"], 0);
@@ -931,10 +815,31 @@ fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
         }
         "to_alg_num" if e.power => {
             no_arguments(args);
-            raise(ErrorKind::StructureError, "No associated AlgebraicField")
+            to_alg_num(e)
         }
         _ => not_ported(format!("the method {name} of a ModuleElement")),
     }
+}
+
+/// `K.to_alg_num(e.to_ANP())`.
+fn to_alg_num(e: &Element) -> Obj {
+    let Some(Dom::Alg(f)) = &e.module.power_basis().field else {
+        raise(ErrorKind::StructureError, "No associated AlgebraicField")
+    };
+    let ext = domains::generator(f);
+    let ext = algebraicnumber::number(&ext).expect("K.ext");
+    Obj::Expr(ext.field_element(Coeffs::Anp(&e.to_anp().0)))
+}
+
+/// `P.element_from_alg_num(a)`.
+fn from_alg_num(p: &Rc<PowerBasis>, a: &Obj) -> Element {
+    let Obj::Expr(e) = a else {
+        unknown(a, "an AlgebraicNumber")
+    };
+    let Some(n) = algebraicnumber::number(e) else {
+        unknown(a, "an AlgebraicNumber")
+    };
+    p.element_from_anp(&n.data.rep.rep, &n.data.minpoly.rep.rep)
 }
 
 fn ideal_attribute(p: &PrimeIdeal, name: &str) -> Option<Obj> {
@@ -975,9 +880,13 @@ fn ideal_method(p: &PrimeIdeal, name: &str, mut args: Args) -> Obj {
             let Some(a) = as_anp(&a) else {
                 unknown(&a, "an ANP")
             };
-            let e = (p.order.parent.power_basis()).element_from_anp(&a.rep, &a.modulus);
+            let e = (p.order.parent.power_basis()).element_from_anp(&a.rep.rep, &a.modulus.rep);
             let (rep, modulus) = p.as_submodule().reduce_element(&e).to_anp();
             anp(rep, modulus)
+        }
+        "reduce_alg_num" => {
+            let e = from_alg_num(p.order.parent.power_basis(), &one(args, "a"));
+            to_alg_num(&p.as_submodule().reduce_element(&e))
         }
         _ => not_ported(format!("the method PrimeIdeal.{name}")),
     }
@@ -993,6 +902,7 @@ impl PyObject for Field {
             Field::Ideal(_) => PRIME_IDEAL,
             Field::Powers(_) => POWERS,
             Field::Ring(_) => RING,
+            Field::Map(m) => m.class,
         }
     }
 
@@ -1008,6 +918,7 @@ impl PyObject for Field {
             Field::Ideal(p) => ideal(p.clone()),
             Field::Powers(p) => object(Field::Powers(p.clone())),
             Field::Ring(m) => object(Field::Ring(m.clone())),
+            Field::Map(m) => object(Field::Map(m.clone())),
         })
     }
 
@@ -1017,6 +928,7 @@ impl PyObject for Field {
             (Field::Element(a), Some(Field::Element(b))) => a == b,
             (Field::Ideal(a), Some(Field::Ideal(b))) => a == b,
             (Field::Powers(a), Some(Field::Powers(b))) => Rc::ptr_eq(a, b),
+            (Field::Map(a), Some(Field::Map(b))) => Rc::ptr_eq(a, b),
             // (each object is equal to itself only)
             (a, Some(b)) => std::ptr::eq(a, b),
             _ => false,
@@ -1040,6 +952,11 @@ impl PyObject for Field {
             (Field::Ideal(p), _) => ideal_attribute(p, name),
             (Field::Ring(m), "domain") => Some(module(m)),
             (Field::Ring(_), _) => None,
+            (Field::Map(m), "domain") => Some(module(&m.domain)),
+            (Field::Map(m), "codomain") => Some(module(&m.codomain)),
+            (Field::Map(m), "mapping") => Some(m.mapping.clone()),
+            (Field::Map(m), "multiplier") => m.multiplier.clone().map(element),
+            (Field::Map(_), _) => None,
             (Field::Powers(_), _) => {
                 instance(&object(Field::Powers(self.powers().clone())))?.find(name)
             }
@@ -1056,10 +973,25 @@ impl PyObject for Field {
                 "mult_tab" | "represent" | "starts_with_unity" | "element_from_rational" | "one",
             ) => raise(ErrorKind::NotImplementedError, ""),
             (Field::Abstract, "power_basis_ancestor") => Obj::None,
-            (Field::Ring(_), "represent") => match one(args, "element") {
-                Obj::Py(_) => not_ported("this object in an endomorphism ring"),
+            (Field::Ring(ring), "represent") => match field(&one(args, "element")) {
+                Some(Field::Map(m)) if m.class != HOMOMORPHISM && m.domain == *ring => {
+                    wrap(stacked(m.matrix(None)))
+                }
                 _ => raise(ErrorKind::NotImplementedError, ""),
             },
+            (Field::Ring(ring), "inner_endomorphism") => {
+                Map::inner(ring.clone(), element_of(&one(args, "multiplier")))
+            }
+            (Field::Map(m), "matrix") => {
+                let [p] = args.bind(["modulus"], 0);
+                wrap(m.matrix(modulus_of(p).as_ref()))
+            }
+            (Field::Map(m), "kernel") => {
+                let [p] = args.bind(["modulus"], 0);
+                let p = modulus_of(p);
+                let n = m.codomain.n();
+                sub(hom_kernel(&m.domain, n, |x| m.image(x), p.as_ref()))
+            }
             (Field::Powers(p), "get") => ints(&p.get(small_of(&one(args, "e")))),
             (Field::Powers(p), "red") => {
                 let [e] = args.bind(["exp"], 1);
@@ -1227,7 +1159,7 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 fn unary(op: Kind, a: &Obj) -> Option<Obj> {
     if let Some(f) = as_anp(a) {
         return match op {
-            Kind::USub => Some(anp(dup_neg(&f.rep, &Dom::QQ), f.modulus.clone())),
+            Kind::USub => Some(anp::neg(f)),
             Kind::UAdd => Some(a.clone()),
             _ => type_error("bad operand type for unary operator"),
         };
@@ -1244,8 +1176,18 @@ fn unary(op: Kind, a: &Obj) -> Option<Obj> {
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
     match target.strip_prefix(PACKAGE) {
         Some(name) => functions(name, args),
-        None => Err(args),
+        None => anp::call(target, args),
     }
+}
+
+/// `PowerBasis(K)`.
+fn power_basis(k: &Dom) -> Rc<PowerBasis> {
+    let Dom::Alg(f) = k else {
+        unreachable!("an algebraic field")
+    };
+    let ext = domains::generator(f);
+    let ext = algebraicnumber::number(&ext).expect("K.ext");
+    PowerBasis::within(&ext.minpoly_of_element(), Some(k))
 }
 
 fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
@@ -1255,8 +1197,29 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
             object(Field::Abstract)
         }
         "modules.PowerBasis" => {
-            let t = one(args, "T");
-            module(&Module::Power(PowerBasis::new(&poly_of(&t))))
+            let p = match one(args, "T") {
+                Obj::Domain(k @ Dom::Alg(_)) => power_basis(&k),
+                t => PowerBasis::new(&poly_of(&t)),
+            };
+            module(&Module::Power(p))
+        }
+        "modules.ModuleHomomorphism" => {
+            let [a, b, f] = args.bind(["domain", "codomain", "mapping"], 3);
+            object(Field::Map(Rc::new(Map {
+                class: HOMOMORPHISM,
+                domain: module_of(&need(a)),
+                codomain: module_of(&need(b)),
+                mapping: need(f),
+                multiplier: None,
+            })))
+        }
+        "modules.ModuleEndomorphism" => {
+            let [m, f] = args.bind(["domain", "mapping"], 2);
+            Map::endomorphism(module_of(&need(m)), need(f))
+        }
+        "modules.InnerEndomorphism" => {
+            let [m, x] = args.bind(["domain", "multiplier"], 2);
+            Map::inner(module_of(&need(m)), element_of(&need(x)))
         }
         "modules.Submodule" => {
             let [parent, matrix, denom, tab] =
