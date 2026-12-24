@@ -52,13 +52,69 @@ fn subs_sol(e: &Expr, sol: &PyDict<Expr, Expr>) -> Expr {
     rsympy_core::basic::subs(e, rsympy_core::basic::SubsArgs::Unordered(pairs), false)
 }
 
-/// `set(set_).pop()` for a set with one element.
-fn only_element(set: &Expr) -> Expr {
+/// Which elements `set.pop()` gives in one run of `substitution`, where the
+/// sets have several. Python's choice hangs on the hash seed.
+#[derive(Default)]
+struct Picks {
+    /// The choices to make, then always the first element.
+    path: Vec<usize>,
+    /// The sizes of the sets met so far.
+    sizes: Vec<usize>,
+}
+
+thread_local! {
+    static PICKS: RefCell<Picks> = RefCell::default();
+}
+
+/// `set(set_).pop()`.
+fn pop(set: &Expr) -> Expr {
     match set.args() {
         [e] => e.clone(),
         [] => raise(ErrorKind::KeyError, "pop from an empty set"),
-        _ => not_ported("substitution: the pop() of a set with several elements"),
+        several => PICKS.with_borrow_mut(|p| {
+            let i = p.path.get(p.sizes.len()).copied().unwrap_or(0);
+            p.sizes.push(several.len());
+            several[i].clone()
+        }),
     }
+}
+
+/// What `run` gives whichever elements [`pop`] takes; `NotPortedYet` if that
+/// makes a difference, as SymPy's own answer is not determined then.
+fn for_every_pick(run: impl Fn() -> Expr) -> Expr {
+    const MANY: usize = 16;
+    let undetermined =
+        || -> ! { not_ported("substitution: the pop() of a set with several elements") };
+    let mut path: Vec<usize> = Vec::new();
+    let mut answer: Option<Expr> = None;
+    for _ in 0..MANY {
+        PICKS.set(Picks {
+            path: path.clone(),
+            sizes: vec![],
+        });
+        let got = catch(&run);
+        let sizes = PICKS.take().sizes;
+        let got = match got {
+            Ok(got) => got,
+            Err(e) if sizes.is_empty() && answer.is_none() => reraise(e),
+            Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
+            Err(_) => undetermined(),
+        };
+        if answer.as_ref().is_some_and(|a| *a != got) {
+            undetermined();
+        }
+        answer = Some(got);
+        // the next choices
+        path.resize(sizes.len(), 0);
+        while path.last().is_some_and(|i| i + 1 == sizes[path.len() - 1]) {
+            path.pop();
+        }
+        match path.last_mut() {
+            Some(i) => *i += 1,
+            None => return answer.expect("one"),
+        }
+    }
+    undetermined()
 }
 
 /// `e == S.Reals`.
@@ -447,7 +503,7 @@ impl Substitution<'_> {
                         // sol is not a `Union` since we checked it
                         // before this loop
                         let sol = self.extract_main_soln(sym, sol, &mut soln_imageset);
-                        let sol = only_element(&sol);
+                        let sol = pop(&sol);
                         let free = sol.free_symbols();
                         if got_symbol.iter().any(|ss| free.contains(ss)) {
                             // sol depends on previously solved symbols
@@ -508,6 +564,26 @@ impl Substitution<'_> {
 /// `substitution(system, symbols, result, known_symbols, exclude,
 /// all_symbols)`. (`result=[{}]` is one empty dict.)
 pub fn substitution(
+    system: &[Expr],
+    symbols: &[Expr],
+    result: Vec<PyDict<Expr, Expr>>,
+    known_symbols: &[Expr],
+    exclude: &[Expr],
+    all_symbols: Option<&[Expr]>,
+) -> Expr {
+    for_every_pick(|| {
+        substitute(
+            system,
+            symbols,
+            result.clone(),
+            known_symbols,
+            exclude,
+            all_symbols,
+        )
+    })
+}
+
+fn substitute(
     system: &[Expr],
     symbols: &[Expr],
     result: Vec<PyDict<Expr, Expr>>,

@@ -89,6 +89,7 @@ static AREAS: &[&Area] = &[
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
     &super::domainmatrix::AREA,
+    &crate::arrayexpr::routes::AREA,
     &super::numberfields::AREA,
     &super::pyrun::AREA,
     &crate::geometry::routes::AREA,

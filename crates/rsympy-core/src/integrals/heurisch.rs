@@ -377,8 +377,11 @@ pub fn heurisch_with(f: &Expr, x: &Expr, o: &HeurischOptions) -> Option<Expr> {
         )
     };
     let (result, choice) = run(false);
-    if choice && run(true).0 != result {
-        not_ported("heurisch: the answer depends on the order of a set");
+    if choice {
+        let other = run(true).0;
+        if other != result && super::set_order::take_reversed("heurisch") {
+            return other;
+        }
     }
     result
 }

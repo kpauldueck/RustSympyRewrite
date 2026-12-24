@@ -878,7 +878,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "rsolve" => {
             let [f, y, init] = args.bind(["f", "y", "init"], 2);
-            let f = sympify_expr(&f.expect("required"));
+            let f = crate::deutils::equation_arg(f, "rsolve");
             let y = sympify_expr(&y.expect("required"));
             let init: Option<Vec<(Expr, Expr)>> = match init {
                 None | Some(Obj::None) => None,

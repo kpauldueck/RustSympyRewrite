@@ -342,6 +342,8 @@ class Recorder:
     # ------------------------------------------------ the hooks
 
     def unportable(self, name):
+        if name == "sympy.utilities.lambdify.implemented_function":
+            return None  # only makes a class
         for prefix, reason in UNPORTABLE:
             if name.startswith(prefix):
                 return reason
@@ -396,6 +398,8 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle:
                 return f(*args, **kwargs)
+            if short == "hash":
+                return HashOf(*args)
             if args and isinstance(args[0], (types.GeneratorType, map, filter, zip)) \
                     and short in ("sum", "max", "min", "sorted", "list", "tuple", "set",
                                   "frozenset"):
@@ -558,6 +562,10 @@ class Recorder:
         f = OPS[sign]
         if self.idle:
             return f(a, b)
+        if isinstance(a, HashOf) and isinstance(b, HashOf) and sign in ("==", "!=") \
+                and (self.is_sympy(a.of) or self.is_sympy(b.of)):
+            r = f(a, b)
+            return self.event("cmp", "hash " + sign, (a.of, b.of), {}, lambda: r)
         if sign in ("is", "is not"):
             r = f(a, b)
             if not (self.is_sympy(a) and self.is_sympy(b)):
@@ -619,6 +627,16 @@ def _operators():
 
 
 OPS, IOPS, INAMES, UOPS = _operators()
+
+
+class HashOf(int):
+    """`hash(v)`. Another language has other hash values, so that only
+    comparing two of them is an event: `hash(a) == hash(b)`."""
+
+    def __new__(cls, v):
+        self = int.__new__(cls, hash(v))
+        self.of = v
+        return self
 
 
 # ---------------------------------------------------------------------------

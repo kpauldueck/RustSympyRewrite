@@ -4,7 +4,7 @@ use std::cell::Cell;
 
 use crate::basic::{Pattern, has};
 use crate::compare::{default_sort_key, key_lt, ordered, py_sort_by, sorted_default};
-use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
+use crate::error::{ErrorKind, catch, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::exponential::{exp_arg, is_exp};
 use crate::functions::{Hints, exp, lambda, log};
@@ -117,7 +117,10 @@ pub(super) fn in_either_order<T: PartialEq>(f: impl Fn() -> T) -> T {
             _ => false,
         };
         if !same {
-            not_ported("risch_integrate: a result that depends on the hash seed");
+            if super::super::set_order::take_reversed("risch_integrate") {
+                return run((1 << mixed) - 1).0.unwrap_or_else(|e| reraise(e));
+            }
+            break;
         }
     }
     first.unwrap_or_else(|e| reraise(e))

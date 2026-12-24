@@ -155,8 +155,19 @@ fn nfloat(e: &Obj, n: i64, exponent: bool, dkeys: bool) -> Obj {
             m.borrow()
                 .applyfunc(&mut |e| crate::nfloat::nfloat(e, n, exponent)),
         ),
-        Obj::Set(_) => not_ported("nfloat of a set"),
-        Obj::Expr(d) if d.is_cls(C::Dict) => not_ported("nfloat of a Dict"),
+        Obj::Set(v) => super::eval::new_set(v.iter().map(one).collect()),
+        Obj::Expr(d) if d.is_cls(C::Dict) => {
+            let one = |e: &Expr| sympify_expr(&one(&expr(e.clone())));
+            let items = d.args().iter().map(|p| {
+                let k = if dkeys {
+                    one(p.arg(0))
+                } else {
+                    p.arg(0).clone()
+                };
+                crate::containers::tuple(vec![k, one(p.arg(1))])
+            });
+            expr(crate::containers::dict(items.collect()))
+        }
         e => expr(crate::nfloat::nfloat(&sympify_expr(e), n, exponent)),
     }
 }

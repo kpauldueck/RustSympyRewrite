@@ -1,5 +1,4 @@
-//! `sympy.solvers.solveset.linear_coeffs` and the
-//! `sympy.polys.matrices.linsolve._lin_eq2dict` it runs on.
+//! `sympy.solvers.solveset.linear_coeffs`.
 
 use crate::expr::Expr;
 use crate::numbers::s;
@@ -10,33 +9,36 @@ use crate::py::PyDict;
 /// symbol, then the constant term. `None` where SymPy raises
 /// `NonlinearError` (a `ValueError`).
 pub fn linear_coeffs(eq: &Expr, syms: &[Expr]) -> Option<Vec<Expr>> {
-    let (c, mut d) = if eq.is_cls(crate::ClassId::Equality) {
-        let (mut coeff, mut terms) = lin_eq2dict(eq.arg(0), syms)?;
-        let (c_r, t_r) = lin_eq2dict(eq.arg(1), syms)?;
-        // there were no nonlinear errors so now
-        // cancellation is allowed
-        coeff = ops::sub(&coeff, &c_r);
-        for (k, v) in t_r {
-            let new = match terms.get(&k) {
-                Some(old) => ops::sub(old, &v),
-                None => ops::neg(&v),
-            };
-            terms.insert(k, new);
-        }
-        // don't store coefficients of 0, however
-        (
-            coeff,
-            terms.into_iter().filter(|(_, v)| v.truthy()).collect(),
-        )
-    } else {
-        lin_eq2dict(eq, syms)?
-    };
+    let (c, mut d) = eq_to_dict(eq, syms)?;
     let mut rv: Vec<Expr> = syms
         .iter()
         .map(|k| d.remove(k).unwrap_or_else(s::zero))
         .collect();
     rv.push(c);
     Some(rv)
+}
+
+/// What `_linear_eq_to_dict` gives for one equation: the part without the
+/// symbols, and their coefficients.
+fn eq_to_dict(e: &Expr, syms: &[Expr]) -> Option<(Expr, PyDict<Expr, Expr>)> {
+    if !e.is_cls(crate::ClassId::Equality) {
+        return lin_eq2dict(e, syms);
+    }
+    let (coeff, mut terms) = lin_eq2dict(e.arg(0), syms)?;
+    let (c_r, t_r) = lin_eq2dict(e.arg(1), syms)?;
+    // there were no nonlinear errors so now
+    // cancellation is allowed
+    let coeff = ops::sub(&coeff, &c_r);
+    for (k, v) in t_r {
+        let new = match terms.get(&k) {
+            Some(old) => ops::sub(old, &v),
+            None => ops::neg(&v),
+        };
+        terms.insert(k, new);
+    }
+    // don't store coefficients of 0, however
+    let terms = terms.into_iter().filter(|(_, v)| v.truthy()).collect();
+    Some((coeff, terms))
 }
 
 /// `_lin_eq2dict(a, symset)`: the part of `a` without the symbols, and the

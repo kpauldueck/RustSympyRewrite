@@ -50,6 +50,22 @@ pub fn install() {
     ext::register_reader(polysys::read);
 }
 
+/// A call that needs integrals, whose sets have no known order.
+fn in_both_orders(args: Args, f: impl Fn(Args) -> Result<Obj, Args>) -> Result<Obj, Args> {
+    let call = || {
+        f(Args {
+            name: args.name.clone(),
+            pos: args.pos.clone(),
+            kw: args.kw.clone(),
+        })
+    };
+    let same = |a: &Result<Obj, Args>, b: &Result<Obj, Args>| match (a, b) {
+        (Ok(a), Ok(b)) => rsympy_core::parsing::eval::py_eq(a, b),
+        (a, b) => a.is_err() == b.is_err(),
+    };
+    rsympy_core::integrals::set_order::in_both_orders(call, same)
+}
+
 fn route(target: &str, args: Args) -> Result<Obj, Args> {
     let Some((module, name)) = target
         .strip_prefix("sympy.")
@@ -72,6 +88,9 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         "solvers.deutils" => deutils::route(name, args),
         "solvers.diophantine.diophantine" => diophantine::route(name, args),
         "solvers.inequalities" => inequalities::route(name, args),
+        "solvers.pde" if matches!(name, "pdsolve" | "checkpdesol") => {
+            in_both_orders(args, |args| pde::route(name, args))
+        }
         "solvers.pde" => pde::route(name, args),
         "solvers.polysys" => polysys::route(name, args),
         "solvers.recurr" => recurr::route(name, args),
@@ -81,9 +100,15 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         "solvers.ode.hypergeometric" => ode::hypergeometric::route(name, args),
         "solvers.ode.lie_group" => ode::lie_group::route(name, args),
         "solvers.ode.nonhomogeneous" => ode::nonhomogeneous::route(name, args),
+        "solvers.ode.ode" if name == "dsolve" => {
+            in_both_orders(args, |args| ode::ode::route(name, args))
+        }
         "solvers.ode.ode" => ode::ode::route(name, args),
         "solvers.ode.riccati" => ode::riccati::route(name, args),
         "solvers.ode.single" => ode::single::route(name, args),
+        "solvers.ode.subscheck" if name == "checkodesol" => {
+            in_both_orders(args, |args| ode::subscheck::route(name, args))
+        }
         "solvers.ode.subscheck" => ode::subscheck::route(name, args),
         "solvers.ode.systems" => ode::systems::route(name, args),
         _ => Err(args),

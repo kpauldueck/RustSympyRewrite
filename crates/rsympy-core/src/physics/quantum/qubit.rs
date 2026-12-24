@@ -374,7 +374,11 @@ fn qubit_to_matrix(qubit: &Obj, format: &Obj) -> Obj {
 
 /// `measure_all(qubit, normalize=normalize)`.
 fn measure_all(m: Mat, normalize: bool) -> Obj {
-    let m = if normalize { m.normalized() } else { m };
+    let m = if normalize {
+        m.normalized(&crate::matrices::simp::iszero)
+    } else {
+        m
+    };
     let size = m.rows().max(m.cols());
     let nqubits = ((size as f64).ln() / 2f64.ln()) as i64;
     let mut results = vec![];
@@ -431,7 +435,9 @@ fn measure_partial_oneshot(m: &Mat, bits: &Obj) -> Obj {
         let product = dispatch::binary("*", &wrap(outcome.adjoint()), &wrap(outcome.clone()));
         total_prob = ops::add(&total_prob, &to_mat(&product).nth(0));
         if crate::relational::ge(&total_prob, &random_number).truthy() {
-            return Obj::Expr(matrix_to_qubit(&outcome.normalized()));
+            return Obj::Expr(matrix_to_qubit(
+                &outcome.normalized(&crate::matrices::simp::iszero),
+            ));
         }
     }
     Obj::None
@@ -446,7 +452,11 @@ fn measure_partial(m: Mat, bits: &Obj, normalize: bool) -> Obj {
             .map(|b| small(b).unwrap_or_else(|| type_error("the bit is no integer")))
             .collect(),
     };
-    let m = if normalize { m.normalized() } else { m };
+    let m = if normalize {
+        m.normalized(&crate::matrices::simp::iszero)
+    } else {
+        m
+    };
     let mut output = vec![];
     for outcome in possible_outcomes(&m, &bits) {
         // Calculate probability of finding the specified bits with
@@ -457,7 +467,7 @@ fn measure_partial(m: Mat, bits: &Obj, normalize: bool) -> Obj {
         // probability.
         if probability != s::zero() {
             let next = if normalize {
-                outcome.normalized()
+                outcome.normalized(&crate::matrices::simp::iszero)
             } else {
                 outcome
             };
@@ -533,7 +543,7 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
         "measure_partial_oneshot" => {
             let [qubit, bits, format] = a.bind(["qubit", "bits", "format"], 2);
             let m = as_matrix(&qubit?, &format.unwrap_or(sympy));
-            measure_partial_oneshot(&m.normalized(), &bits?)
+            measure_partial_oneshot(&m.normalized(&crate::matrices::simp::iszero), &bits?)
         }
         "measure_all_oneshot" => {
             let [qubit, format] = a.bind(["qubit", "format"], 1);
@@ -543,7 +553,9 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
             if format.is_some_and(|f| !matches!(&f, Obj::Str(f) if &**f == "sympy")) {
                 super::not_implemented("This function cannot handle non-SymPy matrix formats yet");
             }
-            Obj::Expr(measure_all_oneshot(&m.normalized()))
+            Obj::Expr(measure_all_oneshot(
+                &m.normalized(&crate::matrices::simp::iszero),
+            ))
         }
         _ => return None,
     })

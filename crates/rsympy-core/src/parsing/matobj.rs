@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::operators::{self, Operand};
@@ -24,6 +24,7 @@ use super::ast::Kind;
 use super::calls;
 use super::domainmatrix;
 use super::eval::{self, Args, index, py_eq, sympify_expr, sympify_strict, type_error, type_name};
+use super::matobj_more as more;
 use super::namespace::{NsEntry, NsKind};
 use super::protocol::{self, ObjectArea};
 use super::pyobj::Obj;
@@ -210,9 +211,37 @@ fn as_int(o: &Obj) -> i64 {
     }
 }
 
+/// An int that Python only compares and counts with: `True` is one, a symbol
+/// has no truth value once it is compared.
+fn whole(o: &Obj) -> i64 {
+    match o {
+        Obj::Bool(b) => i64::from(*b),
+        Obj::Float(_) => not_ported("a float for an int of a matrix method"),
+        Obj::Expr(e) if e.is_Number() && !e.is_Integer() => {
+            not_ported(format!("a {} for an int of a matrix method", type_name(o)))
+        }
+        o if index(o).is_some() => as_int(o),
+        o => type_error(format!("a {} is no int", type_name(o))),
+    }
+}
+
 /// The dimensions of `eye`, `zeros` and the other constructors.
 fn dimensions(rows: &Obj, cols: Option<Obj>) -> (usize, usize) {
     let cols = given(cols).unwrap_or_else(|| rows.clone());
+    // rows < 0 or cols < 0, before anything is an int
+    let negative = |o: &Obj| match o {
+        Obj::Expr(e) if !e.is_Number() && e.is_a(crate::generated::Tag::Expr) => {
+            ops::lt(e, &s::zero()).truthy()
+        }
+        _ => false,
+    };
+    let below = |o: &Obj| index(o).is_some_and(|i| i.is_negative());
+    if !negative(rows) && !below(rows) {
+        negative(&cols);
+    }
+    if below(rows) && index(&cols).is_none() {
+        raise(ErrorKind::ValueError, "Both dimensions must be positive");
+    }
     let (r, c) = (as_int(rows), as_int(&cols));
     if r < 0 || c < 0 {
         raise(
@@ -798,6 +827,7 @@ pub(super) fn is_class_method(name: &str) -> bool {
         "hstack",
         "vstack",
         "irregular",
+        "companion",
         "_fromrep",
     ]
     .contains(&name)
@@ -815,7 +845,12 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         "eye" | "zeros" | "ones" => {
             let cls = target(&mut args);
             let [rows, cols] = args.bind(["rows", "cols"], 1);
-            let (r, c) = dimensions(&required(rows), cols);
+            let rows = required(rows);
+            if name == "ones" {
+                as_int(&rows);
+                given(cols.clone()).map(|c| as_int(&c));
+            }
+            let (r, c) = dimensions(&rows, cols);
             wrap(match name {
                 "eye" => special::eye(cls, r, c),
                 "zeros" => special::zeros(cls, r, c),
@@ -896,6 +931,10 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
             args.no_more_keywords();
             let v: Vec<Mat> = args.pos.iter().map(|o| mat_arg(o, name)).collect();
             mats(Mat::orthogonalize(cls, &v, normalize, rankcheck))
+        }
+        "companion" => {
+            let [p] = args.bind(["poly"], 1);
+            more::companion(cls, &required(p))
         }
         "from_dok" => {
             let [rows, cols, dok] = args.bind(["rows", "cols", "dok"], 3);
@@ -1004,7 +1043,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     "Improper variable list in hessian function",
                 );
             }
-            let Obj::Expr(f) = required(f) else {
+            let f = required(f);
+            let Obj::Expr(f) = f else {
+                if exprs(&vars).is_empty() {
+                    raise(ErrorKind::ShapeError, "`len(varlist)` must not be zero.");
+                }
                 not_ported("hessian of a Python object");
             };
             let constraints = constraints.map_or(vec![], |c| exprs(&c));
@@ -1012,8 +1055,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "GramSchmidt" => {
             let [v, normal] = args.bind(["vlist", "orthonormal"], 1);
-            let v: Vec<Mat> = sequence(&required(v))
-                .unwrap_or_else(|| not_ported("GramSchmidt of this object"))
+            let v: Vec<Mat> = super::dispatch::iterate(&required(v))
                 .iter()
                 .map(|o| mat_arg(o, name))
                 .collect();
@@ -1310,7 +1352,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
 /// `M.name`.
 pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     let m = matrix(o).expect("a matrix");
-    if let Some(v) = value_attribute(&m, name) {
+    if let Some(v) = value_attribute(&m, name).or_else(|| more::attribute(&m, name)) {
         return v;
     }
     if is_missing(m.cls, name) {
@@ -1320,8 +1362,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         (_, "__class__" | "func") if !(name == "func" && m.cls.is_mutable()) => class_obj(m.cls),
         (_, "D") if m.rows() == 4 => wrap(m.adjoint().matmul(&super::matrix_tools::gamma0())),
         (_, "D") if m.rows() != 4 => raise(ErrorKind::AttributeError, "D"),
-        _ if MORE.contains(&name)
-            || TOOLS.contains(&name)
+        _ if more::has_method(name)
+            || MORE.contains(&name)
+            || name == "dual"
+            || super::mateig::is_method(name)
             || is_class_method(name)
             || METHODS.contains(&name)
             || ELEMENTWISE.contains(&name) =>
@@ -1345,14 +1389,6 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         }
     }
 }
-
-/// What [`method`] answers itself.
-const TOOLS: [&str; 4] = [
-    "_eval_matrix_exp_jblock",
-    "_eval_matrix_log_jblock",
-    "dual",
-    "is_nilpotent",
-];
 
 /// What only the mutable classes have.
 const IN_PLACE: [&str; 10] = [
@@ -1388,6 +1424,14 @@ fn is_missing(cls: MatClass, name: &str) -> bool {
         || name == "_mat" && cls.is_sparse()
 }
 
+/// The dotted name of a mutable class.
+fn class_path(cls: MatClass) -> &'static str {
+    match cls {
+        MatClass::Dense => "sympy.matrices.dense.MutableDenseMatrix",
+        _ => "sympy.matrices.sparse.MutableSparseMatrix",
+    }
+}
+
 /// The `AttributeError` for a name that the class of `o` does not have.
 fn check_attribute(o: &Obj, name: &str) {
     let m = matrix(o).expect("a matrix");
@@ -1400,17 +1444,8 @@ fn check_attribute(o: &Obj, name: &str) {
     match o {
         Obj::Expr(e) => calls::check_attribute(e, name),
         _ => {
-            // (the tables only list the immutable classes, which have every
-            // attribute of the mutable ones but the in-place operations)
-            let e = m.to_expr();
-            if !name.starts_with("__")
-                && catch_kind(ErrorKind::AttributeError, || {
-                    calls::check_attribute(&e, name)
-                })
-                .is_none()
-                && !IN_PLACE.contains(&name)
-                && !SPARSE.contains(&name)
-            {
+            let class = super::instance::ObjClass::of_path(class_path(m.cls));
+            if !name.starts_with("__") && class.lookup(name).is_none() {
                 raise(
                     ErrorKind::AttributeError,
                     format!("'{}' object has no attribute '{name}'", m.cls.name()),
@@ -1431,11 +1466,15 @@ fn size(m: &Mat, n: usize) -> Obj {
 
 fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
     Some(match name {
-        "_rep" => domainmatrix::wrap(domainmatrix::rep_of(m)),
+        "_rep" => domainmatrix::wrap(m.rep.to_dm()),
         "T" => wrap(m.transpose()),
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
         "I" if !m.cls.is_mutable() => wrap(m.inv(None, false)),
+        "I" => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'I'", m.cls.name()),
+        ),
         "rows" => size(m, m.rows()),
         "cols" => size(m, m.cols()),
         "shape" => Obj::tuple(vec![size(m, m.rows()), size(m, m.cols())]),
@@ -1461,10 +1500,6 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "is_hermitian" => fuzzy(m.is_hermitian()),
         "is_echelon" => Obj::Bool(m.is_echelon()),
         "is_weakly_diagonally_dominant" => fuzzy(m.is_diagonally_dominant(false)),
-        "is_positive_definite" => fuzzy(m.is_positive_definite()),
-        "is_positive_semidefinite" => fuzzy(m.is_positive_semidefinite()),
-        "is_negative_definite" => fuzzy(m.is_negative_definite()),
-        "is_negative_semidefinite" => fuzzy(m.is_negative_semidefinite()),
         "is_strongly_diagonally_dominant" => fuzzy(m.is_diagonally_dominant(true)),
         "free_symbols" => Obj::Set(Rc::new(
             m.free_symbols().into_iter().map(Obj::Expr).collect(),
@@ -1476,7 +1511,7 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "CL" if m.cls.is_sparse() => col_list(m),
         "one" => Obj::Expr(s::one()),
         "zero" => Obj::Expr(s::zero()),
-        _ => return None,
+        _ => return super::mateig::attribute(m, name),
     })
 }
 
@@ -1519,7 +1554,7 @@ const ELEMENTWISE: [&str; 14] = [
     "together",
 ];
 
-const METHODS: [&str; 122] = [
+const METHODS: [&str; 120] = [
     "LDLdecomposition",
     "LDLsolve",
     "LUdecomposition",
@@ -1568,8 +1603,6 @@ const METHODS: [&str; 122] = [
     "diff",
     "dot",
     "echelon_form",
-    "eigenvals",
-    "eigenvects",
     "elementary_col_op",
     "elementary_row_op",
     "equals",
@@ -1703,13 +1736,14 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
     if ELEMENTWISE.contains(&name) {
         return elementwise(o, &m, name, args);
     }
+    if more::has_method(name) {
+        return more::method(o, &m, name, args);
+    }
     if !METHODS.contains(&name) && !MORE.contains(&name) {
+        if super::mateig::is_method(name) {
+            return super::mateig::method(&m, name, args);
+        }
         match name {
-            "_eval_matrix_exp_jblock" | "_eval_matrix_log_jblock" => {
-                let _: [Option<Obj>; 0] = args.bind([], 0);
-                let log = name == "_eval_matrix_log_jblock";
-                return wrap(super::matrix_tools::jordan_block_function(&m, log));
-            }
             "print_nonzero" => {
                 let [symb] = args.bind(["symb"], 0);
                 let mark = symb.map_or("X".to_string(), |s| super::pyrun::text(&s, "str"));
@@ -1731,10 +1765,6 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
                 super::pyrun::print(&(rows.join("\n") + "\n"));
                 return Obj::None;
             }
-            "is_nilpotent" => {
-                let _: [Option<Obj>; 0] = args.bind([], 0);
-                return Obj::Bool(m.is_nilpotent());
-            }
             "dual" => {
                 let _: [Option<Obj>; 0] = args.bind([], 0);
                 return wrap(super::matrix_tools::dual(&m));
@@ -1748,6 +1778,13 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
 }
 
 fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
+    if name == "simplify" && !args.pos.is_empty() {
+        type_error("MatrixBase.simplify() takes 1 positional argument");
+    }
+    if name == "round" {
+        // Expr.round of the matrix itself
+        type_error("Cannot round symbolic expression");
+    }
     if name == "simplify" && m.cls == MatClass::Dense {
         // in place, on the nonzero entries
         let Obj::Matrix(rc) = o else {
@@ -1762,7 +1799,12 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         }
         return Obj::None;
     }
-    if name == "replace" && args.kw.iter().any(|(k, _)| k == "map") || args.pos.len() > 2 {
+    if name == "replace" {
+        let mut given = args.kw.iter().filter(|(k, _)| k == "map").map(|(_, v)| v);
+        if given.next().or(args.pos.get(2)).is_some_and(Obj::truthy) {
+            return replace_with_map(m, &args);
+        }
+    } else if args.pos.len() > 2 {
         not_ported(format!(
             "the method {name} of a matrix with these arguments"
         ));
@@ -1798,6 +1840,33 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
             o => sympify_expr(&o),
         }
     }))
+}
+
+/// `M.replace(F, G, map=True)`: the matrix and all replacements.
+fn replace_with_map(m: &Mat, args: &Args) -> Obj {
+    let mut all: Vec<(Obj, Obj)> = Vec::new();
+    let new = m.applyfunc(&mut |e| {
+        let args = Args {
+            name: "replace".to_string(),
+            pos: args.pos.clone(),
+            kw: args.kw.clone(),
+        };
+        let v = calls::call_method(&Obj::Expr(e.clone()), "replace", args);
+        let Obj::Tuple(t) = &v else {
+            unreachable!("replace(map=True) gives a pair")
+        };
+        let Obj::Dict(d) = &t[1] else {
+            unreachable!("replace(map=True) gives a dict")
+        };
+        for (k, v) in d.borrow().iter() {
+            match all.iter_mut().find(|(old, _)| py_eq(old, k)) {
+                Some((_, old)) => *old = v.clone(),
+                None => all.push((k.clone(), v.clone())),
+            }
+        }
+        sympify_expr(&t[0])
+    });
+    Obj::tuple(vec![wrap(new), Obj::Dict(Rc::new(RefCell::new(all)))])
 }
 
 /// `_normalize_op_args` and the operation.
@@ -2035,7 +2104,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "reshape" => {
             let [r, c] = args.bind(["rows", "cols"], 2);
-            let (r, c) = (as_int(&required(r)), as_int(&required(c)));
+            let (r, c) = (whole(&required(r)), whole(&required(c)));
             if r * c != m.len() as i64 {
                 raise(
                     ErrorKind::ValueError,
@@ -2076,7 +2145,11 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "row_del" | "col_del" => {
             let [i] = args.bind([&name[..3]], 1);
-            let i = as_int(&required(i));
+            let i = required(i);
+            if matches!((&i, o), (Obj::Bool(_), Obj::Expr(_))) {
+                type_error("'<' not supported between instances of 'Zero' and 'bool'");
+            }
+            let i = whole(&i);
             let new = if name == "row_del" {
                 m.row_del(i)
             } else {
@@ -2113,7 +2186,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "upper_triangular" | "lower_triangular" => {
             let [k] = args.bind(["k"], 0);
-            let k = k.map_or(0, |k| as_int(&k));
+            let k = k.map_or(0, |k| whole(&k));
             wrap(if name == "upper_triangular" {
                 m.upper_triangular(k)
             } else {
@@ -2122,7 +2195,16 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "rot90" => {
             let [k] = args.bind(["k"], 0);
-            wrap(m.rot90(k.map_or(1, |k| as_int(&k))))
+            match k {
+                // (no remainder modulo 4 is one of 0, 1, 2 and 3)
+                Some(Obj::Expr(e))
+                    if !e.is_number() && !e.is_a(crate::generated::Tag::MatrixExpr) =>
+                {
+                    Obj::None
+                }
+                Some(Obj::Matrix(_)) => Obj::None,
+                k => wrap(m.rot90(k.map_or(1, |k| whole(&k)))),
+            }
         }
         "vec" => {
             none(&mut args);
@@ -2235,7 +2317,20 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             }
             let keys = sequence(&key).unwrap_or_default();
             if !keys.iter().any(|k| matches!(k, Obj::Slice(_))) {
-                not_ported("copyin_matrix with other than slices");
+                let [i, j] = keys.as_slice() else {
+                    not_ported("copyin_matrix with such a key");
+                };
+                let one = |k: &Obj, n: usize| {
+                    let i = a2idx(k, n) as i64;
+                    (i, i + 1)
+                };
+                let (r, c) = (one(i, m.rows()), one(j, m.cols()));
+                let m = match name {
+                    "copyin_list" => new(MatClass::Dense, Args::new(vec![value], vec![])),
+                    _ => value,
+                };
+                copyin(mutable(), r, c, &m);
+                return Obj::None;
             }
             set_item(o, &key, &value);
             Obj::None
@@ -2247,7 +2342,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             let (r, c) = m.shape();
             let new = Mat::from_fn(m.cls, r, c, |_, _| value.clone());
             *m = new;
-            m.rep.dom = crate::matrices::Dom::EXRAW;
+            m.rep.convert_to(crate::matrices::Dom::EXRAW);
             Obj::None
         }
         // ----- questions
@@ -2259,7 +2354,14 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             let [simplify] = args.bind(["simplify"], 0);
             let simplify = match simplify {
                 None => true,
-                Some(Obj::Entry(_) | Obj::Lambda(_)) => not_ported("simplify= with a function"),
+                Some(f @ (Obj::Entry(_) | Obj::Lambda(_))) => {
+                    let f = more::simplify_function(Some(f));
+                    return if name == "is_symmetric" {
+                        Obj::Bool(m.is_symmetric_with(&f))
+                    } else {
+                        fuzzy(m.is_anti_symmetric_with(&f))
+                    };
+                }
                 Some(v) => v.truthy(),
             };
             if name == "is_symmetric" {
@@ -2342,6 +2444,18 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 None => Ord::None,
                 Some(Obj::Str(t)) => return expr(m.norm(Ord::Str(&t))),
                 Some(o) => {
+                    // (`list(self.values()) or [0]`: a power of two Python ints)
+                    let vector = m.rows() == 1 || m.cols() == 1;
+                    if let Obj::Int(n) = &o
+                        && *n < Int::from(0)
+                        && vector
+                        && m.values().is_empty()
+                    {
+                        raise(
+                            ErrorKind::ZeroDivisionError,
+                            "0.0 cannot be raised to a negative power",
+                        );
+                    }
                     e = sympify_expr(&o);
                     Ord::Expr(&e)
                 }
@@ -2350,8 +2464,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "normalized" => {
             let [z] = args.bind(["iszerofunc"], 0);
-            plain(z);
-            wrap(m.normalized())
+            wrap(m.normalized(&more::iszero(z)))
         }
         "connected_components" => {
             none(&mut args);
@@ -2405,7 +2518,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "pow" => {
             let [e, method] = args.bind(["exp", "method"], 1);
             let method = given(method).map(|x| method_name(Some(x), ""));
-            wrap(m.pow(&sympify_expr(&required(e)), method.as_deref()))
+            result(m.pow_or_expr(&sympify_expr(&required(e)), method.as_deref()))
         }
         "dot" => {
             let [b, hermitian, convention] =
@@ -2475,6 +2588,8 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             }))
         }
         "as_real_imag" => {
+            args.bind(["deep"], 0);
+            args.bind::<0>([], 0);
             let part = |c| m.applyfunc(&mut |e| crate::functions::call(c, vec![e.clone()]));
             pair((part(C::Re), part(C::Im)))
         }
@@ -2514,10 +2629,17 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         // ----- determinants
         "det" => {
             let [method, z] = args.bind(["method", "iszerofunc"], 0);
-            if given(z).is_some() {
-                not_ported("det with an iszerofunc");
+            let method = method_name(method, "bareiss");
+            let z = given(z);
+            if let Some(o) = &z
+                && !matches!(o, Obj::Lambda(_))
+                && !matches!(o, Obj::Entry(e) if e.kind == NsKind::Callable)
+            {
+                crate::matrices::determinant::det_method(&method.to_lowercase());
+                raise(ErrorKind::ValueError, "Zero testing method unrecognized");
             }
-            expr(m.det(&method_name(method, "bareiss")))
+            let z = more::given_zero_function(z);
+            expr(m.det_with(&method, z.as_deref()))
         }
         "berkowitz_det" => {
             none(&mut args);
@@ -2529,7 +2651,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "det_bareis" => {
             none(&mut args);
-            expr(m.det_bareiss())
+            expr(m.det("bareiss"))
         }
         "adjugate" | "cofactor_matrix" | "cofactorMatrix" => {
             let [method] = args.bind(["method"], 0);
@@ -2543,7 +2665,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "cofactor" | "minor" | "minorEntry" => {
             let [i, j, method] = args.bind(["i", "j", "method"], 2);
             let method = method_name(method, "berkowitz");
-            let (i, j) = (as_int(&required(i)), as_int(&required(j)));
+            if !m.is_square() || name == "cofactor" && m.rows() < 1 {
+                raise(ErrorKind::NonSquareMatrixError, "");
+            }
+            let (i, j) = (whole(&required(i)), whole(&required(j)));
             expr(if name == "cofactor" {
                 m.cofactor(i, j, &method)
             } else {
@@ -2552,7 +2677,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "minor_submatrix" | "minorMatrix" => {
             let [i, j] = args.bind(["i", "j"], 2);
-            wrap(m.minor_submatrix(as_int(&required(i)), as_int(&required(j))))
+            wrap(m.minor_submatrix(whole(&required(i)), whole(&required(j))))
         }
         "per" => {
             none(&mut args);
@@ -2595,10 +2720,8 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "rref" => {
             let [z, simplify, pivots, last] =
                 args.bind(["iszerofunc", "simplify", "pivots", "normalize_last"], 0);
-            plain(z);
-            plain(simplify);
             let last = last.is_none_or(|v| v.truthy());
-            let (r, p) = m.rref(reductions::ISZERO, reductions::SIMPLIFY, last);
+            let (r, p) = m.rref(&more::iszero(z), &more::simplify_function(simplify), last);
             if pivots.is_none_or(|v| v.truthy()) {
                 Obj::tuple(vec![wrap(r), Obj::tuple(ints(&p))])
             } else {
@@ -2622,9 +2745,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "echelon_form" => {
             let [z, simplify, pivots] = args.bind(["iszerofunc", "simplify", "with_pivots"], 0);
-            plain(z);
-            plain(simplify);
-            let (r, p) = m.echelon_form(reductions::ISZERO, reductions::SIMPLIFY);
+            let (r, p) = m.echelon_form(&more::iszero(z), &more::simplify_function(simplify));
             if pivots.is_some_and(|v| v.truthy()) {
                 Obj::tuple(vec![wrap(r), Obj::tuple(ints(&p))])
             } else {
@@ -2633,92 +2754,53 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "rank" => {
             let [z, simplify] = args.bind(["iszerofunc", "simplify"], 0);
-            plain(z);
-            plain(simplify);
-            int(m.rank(reductions::ISZERO, reductions::SIMPLIFY))
+            int(m.rank(&more::iszero(z), &more::simplify_function(simplify)))
         }
         "columnspace" | "rowspace" => {
             let [simplify] = args.bind(["simplify"], 0);
-            plain(simplify);
+            let f = more::simplify_function(simplify);
             mats(if name == "rowspace" {
-                m.rowspace()
+                m.rowspace(&f)
             } else {
-                m.columnspace()
+                m.columnspace(&f)
             })
-        }
-        "eigenvals" => {
-            let [incomplete, simplify, list, rational] = args.bind(
-                ["error_when_incomplete", "simplify", "multiple", "rational"],
-                0,
-            );
-            let set = |o: &Option<Obj>| o.as_ref().is_some_and(Obj::truthy);
-            let known = |o: &Option<Obj>| matches!(o, None | Some(Obj::None | Obj::Bool(_)));
-            if !known(&simplify) || incomplete.is_some() || rational.is_some() {
-                not_ported("eigenvals with these arguments");
-            }
-            let simplified = |e: &Expr| {
-                if set(&simplify) {
-                    crate::simplify::simplify(e)
-                } else {
-                    e.clone()
-                }
-            };
-            if set(&list) {
-                let eigs = m.eigenvals_list();
-                return Obj::list(eigs.iter().map(|e| Obj::Expr(simplified(e))).collect());
-            }
-            let mut items: crate::py::PyDict<Expr, i64> = crate::py::PyDict::new();
-            for (k, n) in m.eigenvals().iter() {
-                items.insert(simplified(k), *n);
-            }
-            let items = items.iter();
-            let items = items.map(|(k, n)| (Obj::Expr(k.clone()), Obj::Int((*n).into())));
-            Obj::dict(items.collect())
-        }
-        "eigenvects" => {
-            if !args.pos.is_empty() || !args.kw.is_empty() {
-                not_ported("eigenvects with arguments");
-            }
-            let triple = |(val, n, v): (Expr, i64, Vec<Mat>)| {
-                Obj::tuple(vec![Obj::Expr(val), Obj::Int(n.into()), mats(v)])
-            };
-            Obj::list(m.eigenvects().into_iter().map(triple).collect())
         }
         "nullspace" => {
             let [simplify, z] = args.bind(["simplify", "iszerofunc"], 0);
-            plain(z);
-            plain(simplify);
-            mats(m.nullspace(reductions::ISZERO))
+            mats(m.nullspace(&more::iszero(z), &more::simplify_function(simplify)))
         }
         "rank_decomposition" => {
             let [z, simplify] = args.bind(["iszerofunc", "simplify"], 0);
-            plain(z);
-            plain(simplify);
-            pair(m.rank_decomposition())
+            pair(m.rank_decomposition_with(&more::iszero(z), &more::simplify_function(simplify)))
         }
         // ----- inverses
         "inv" => {
             let [method, z, blocks] = args.bind(["method", "iszerofunc", "try_block_diag"], 0);
-            plain(z);
             let method = given(method).map(|x| method_name(Some(x), ""));
-            wrap(m.inv(method.as_deref(), blocks.is_some_and(|v| v.truthy())))
+            let blocks = blocks.is_some_and(|v| v.truthy());
+            wrap(match more::zero_function(z) {
+                None => m.inv(method.as_deref(), blocks),
+                Some(z) => m.inv_with(method.as_deref(), blocks, &z),
+            })
         }
         "inverse" => {
             none(&mut args);
             if m.cls.is_mutable() {
                 raise(ErrorKind::AttributeError, "inverse");
             }
-            not_ported("the inverse() of a matrix")
+            // MatrixExpr.inverse
+            if !m.is_square() {
+                raise(
+                    ErrorKind::NonSquareMatrixError,
+                    "Inverse of non-square matrix",
+                );
+            }
+            wrap(m.inv(None, false))
         }
         "inverse_ADJ" | "inverse_BLOCK" | "inverse_CH" | "inverse_GE" | "inverse_LDL"
         | "inverse_LU" | "inverse_QR" => {
             let [z] = args.bind(["iszerofunc"], 0);
-            plain(z);
-            wrap(match name {
-                // (these keep the class of the matrix they find)
-                "inverse_GE" => m.inv_ge().convert(m.cls),
-                other => m.inv(Some(&other[8..]), false),
-            })
+            wrap(m.inv_with(Some(&name[8..]), false, &more::iszero(z)))
         }
         "pinv" => {
             let [method] = args.bind(["method"], 0);
@@ -2727,14 +2809,14 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         // ----- decompositions
         "LUdecomposition" | "LUdecomposition_Simple" => {
             let [z, simpfunc, rankcheck] = args.bind(["iszerofunc", "simpfunc", "rankcheck"], 0);
-            plain(z);
-            plain(simpfunc);
+            let z = more::iszero(z);
+            let f = more::optional_function(simpfunc);
             let check = rankcheck.is_some_and(|v| v.truthy());
             if name == "LUdecomposition" {
-                let (l, u, p) = m.lu(reductions::ISZERO, check);
+                let (l, u, p) = m.lu(&z, f.as_deref(), check);
                 Obj::tuple(vec![wrap(l), wrap(u), swaps(p)])
             } else {
-                let (lu, p) = m.lu_simple(reductions::ISZERO, check);
+                let (lu, p) = m.lu_simple(&z, f.as_deref(), check);
                 Obj::tuple(vec![wrap(lu), swaps(p)])
             }
         }
@@ -2767,8 +2849,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "LDLsolve" => solver(&mut args, &|b| m.ldl_solve(b)),
         "LUsolve" => {
             let [b, z] = args.bind(["rhs", "iszerofunc"], 1);
-            plain(z);
-            wrap(m.lu_solve(&mat_arg(&required(b), name)))
+            wrap(m.lu_solve_with(&mat_arg(&required(b), name), &more::iszero(z)))
         }
         "QRsolve" => wrap(m.qr_solve(&other(&mut args, "b"))),
         "gauss_jordan_solve" => {
@@ -2782,15 +2863,23 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "pinv_solve" => {
             let [b, arbitrary] = args.bind(["B", "arbitrary_matrix"], 1);
-            let Some(a) = given(arbitrary) else {
-                not_ported("pinv_solve: Dummy symbols");
+            let b = mat_arg(&required(b), name);
+            let a = match given(arbitrary) {
+                Some(a) => mat_arg(&a, name),
+                None => m.arbitrary_matrix(&b),
             };
-            wrap(m.pinv_solve(&mat_arg(&required(b), name), &mat_arg(&a, name)))
+            wrap(m.pinv_solve(&b, &a))
         }
         "cramer_solve" => {
             let [b, method] = args.bind(["rhs", "det_method"], 1);
-            let method = method_name(method, "laplace");
-            wrap(m.cramer_solve(&mat_arg(&required(b), name), &method))
+            let b = mat_arg(&required(b), name);
+            if let Some(f) = &method
+                && f.callable()
+            {
+                let det = |m: Mat| sympify_expr(&eval::call(f, vec![wrap(m)], vec![]));
+                return wrap(m.cramer_solve_with(&b, &det));
+            }
+            wrap(m.cramer_solve(&b, &method_name(method, "laplace")))
         }
         "solve" | "solve_least_squares" => {
             let [b, method] = args.bind(["rhs", "method"], 1);

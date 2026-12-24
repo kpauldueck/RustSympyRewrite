@@ -18,6 +18,7 @@ and what `permute=True` gives, is written sorted.
 """
 
 import importlib
+import inspect
 import random
 
 import sympy as sp
@@ -296,9 +297,71 @@ def equations():
     call("check_param", S(4) + x, Rational(3, 2), S(2), (x,))
 
 
+# The tests of SymPy that the suite cannot replay: they pass a zip or a
+# dict's keys to subs in between.
+UNRECORDED = """
+    quadratic_parabolic_case quadratic_perfect_square quadratic_non_perfect_square
+    quadratic_non_perfect_slow transformation_to_pell diop_ternary_quadratic_normal
+    transformation_to_normal diop_ternary_quadratic parametrize_ternary_quadratic
+    no_square_ternary_quadratic diophantine general_pythagorean
+    diop_general_sum_of_squares_quick
+""".split()
+
+
+def test_inputs():
+    """The calls those tests make, each once."""
+    tests = importlib.import_module("sympy.solvers.diophantine.tests.test_diophantine")
+    calls = []
+
+    def record(*call):
+        if call not in calls:
+            calls.append(call)
+        return True
+
+    def recorder(name, f):
+        def recorded(*args, **kwargs):
+            record(name, args, kwargs)
+            return f(*args, **kwargs)
+        return recorded
+
+    functions = {n: f for n, f in vars(tests).items()
+                 if callable(f) and not isinstance(f, type) and getattr(dio, n, None) is f
+                 and f.__module__ == dio.__name__}
+    # (whether SymPy's solutions are right takes long, and is not asked here)
+    check, tests.check_solutions = (
+        tests.check_solutions, lambda eq: record("diophantine", (eq,), {}))
+    try:
+        for n, f in functions.items():
+            setattr(tests, n, recorder(n, f))
+        for n in UNRECORDED:
+            getattr(tests, "test_" + n)()
+    finally:
+        for n, f in functions.items():
+            setattr(tests, n, f)
+        tests.check_solutions = check
+
+    def key(v):
+        return v["op"], str(v["args"]), str(v.get("params"))
+
+    known = [key(v) for v in VECTORS]
+    for name, args, kwargs in calls:
+        if name == "diophantine" and -112 in args[0].args:
+            continue  # 25 seconds (and the suite has this one)
+        # keyword arguments that are no bools, by position
+        for p in list(inspect.signature(functions[name]).parameters.values())[len(args):]:
+            if all(isinstance(v, bool) for v in kwargs.values()):
+                break
+            args += (kwargs.pop(p.name, p.default),)
+        call(name, *args, op="transform" if name.startswith("transformation") else "call",
+             **kwargs)
+        if key(VECTORS[-1]) in known:
+            VECTORS.pop()
+
+
 def main():
     integers()
     equations()
+    test_inputs()
     write("dioph", VECTORS, "sympy.solvers.diophantine.diophantine (oracle/gen_diff_dioph.py)")
 
 

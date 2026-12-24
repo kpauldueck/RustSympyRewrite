@@ -18,6 +18,7 @@ use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
 use crate::polys::matrices::sdm::Sdm;
 use crate::polys::matrices::{DomainMatrix, Rep, Shape};
+use crate::polys::options::Value;
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
@@ -467,6 +468,7 @@ fn write_domain(out: &mut String, k: &Dom) {
         Dom::CC(p) => {
             let _ = write!(out, "CC_({p})");
         }
+        Dom::Ext(_) => not_ported("the text of a FiniteExtension"),
         Dom::Alg(a) => {
             out.push_str("AlgField_(QQ, ");
             write_tuple(out, &a.orig_ext, |out, e| {
@@ -709,6 +711,28 @@ pub fn scalar_text(element: &El, k: &Dom) -> String {
     out
 }
 
+/// A value of an `Options`.
+fn write_option(out: &mut String, v: Value) {
+    match v {
+        Value::Flag(b) => out.push_str(if b { "True" } else { "False" }),
+        Value::Gens([]) => out.push_str("()"),
+        Value::Gens(v) => {
+            out.push('(');
+            for g in v {
+                out.push_str(&super::encode(g));
+                out.push_str(", ");
+            }
+            out.push(')');
+        }
+        Value::Domain(k) => write_domain(out, k),
+        Value::Names(v) => {
+            let v: Vec<String> = v.iter().map(|n| crate::py::repr_str(n)).collect();
+            let _ = write!(out, "[{}]", v.join(", "));
+        }
+        Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
+    }
+}
+
 /// The type and the text of an object that is no `Basic`; `None` for the
 /// objects with an encoding of their own.
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
@@ -742,6 +766,18 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             out = p.text();
             p.class()
         }
+        Obj::Options(o) => {
+            out.push_str("New_(1, 'sympy.polys.polyoptions.Options', {");
+            for (i, (k, v)) in o.items().into_iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                let _ = write!(out, "'{k}': ");
+                write_option(&mut out, v);
+            }
+            out.push_str("}, {})");
+            "sympy.polys.polyoptions.Options"
+        }
         _ => return None,
     };
     Some((kind, out))
@@ -758,6 +794,7 @@ pub fn domain_type(k: &Dom) -> &'static str {
         Dom::RR(_) => "sympy.polys.domains.realfield.RealField",
         Dom::CC(_) => "sympy.polys.domains.complexfield.ComplexField",
         Dom::Alg(_) => "sympy.polys.domains.algebraicfield.AlgebraicField",
+        Dom::Ext(_) => "sympy.polys.agca.extensions.MonogenicFiniteExtension",
         Dom::Poly(_) => "sympy.polys.domains.polynomialring.PolynomialRing",
         Dom::Frac(_) => "sympy.polys.domains.fractionfield.FractionField",
         Dom::EX(_) => "sympy.polys.domains.expressiondomain.ExpressionDomain",
@@ -776,6 +813,7 @@ pub fn element_type(k: &Dom) -> &'static str {
         Dom::RR(_) => "mpmath.ctx_mp_python.mpf",
         Dom::CC(_) => "mpmath.ctx_mp_python.mpc",
         Dom::Alg(_) => "sympy.polys.polyclasses.ANP",
+        Dom::Ext(_) => "sympy.polys.agca.extensions.ExtensionElement",
         Dom::Poly(_) => "sympy.polys.rings.PolyElement",
         Dom::Frac(_) => "sympy.polys.fields.FracElement",
         Dom::EX(_) => "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression",

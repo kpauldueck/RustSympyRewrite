@@ -519,6 +519,15 @@ impl Ctx<'_> {
             ) => return self.closed_group(pred),
             (IntegerElements, "Identity" | "OneMatrix" | "ZeroMatrix") => YES,
 
+            (Unitary, "DFT") => YES,
+            (
+                Orthogonal | Unitary | UpperTriangular | LowerTriangular | Diagonal,
+                "Factorization",
+            ) => {
+                // _Factorization: if predicate in expr.predicates
+                truth(mex::named::factor_predicate(e.cls()) == Some(pred))
+            }
+
             // what most of them have in common
             (Invertible, "Inverse") => YES,
             (_, "Inverse" | "Transpose") => self.is(pred, &args[0]),

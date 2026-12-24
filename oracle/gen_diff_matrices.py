@@ -355,7 +355,9 @@ def run(op, code, names):
             for name, source in names:
                 scope[name] = parse_expr(source, scope, transformations=())
             v = parse_expr(code, scope, transformations=())
-            if op == "print":
+            if op == "str":
+                vec["out"] = {"str": sp.sstr(v)}
+            elif op == "print":
                 if isinstance(v, Basic) and v.atoms(sp.Dummy):
                     return None
                 vec["out"] = {"list": [{"str": f(v)} for f in (sp.sstr, sp.srepr, sp.latex)]}

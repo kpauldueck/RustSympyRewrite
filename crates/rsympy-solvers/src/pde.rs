@@ -25,7 +25,7 @@ use rsympy_core::{ClassId as C, Tag};
 
 use crate::deutils::{
     _desolve, _preprocess, DesolveOptions, DesolveResult, Desolved, HintMatch, Hints, Key, Kind,
-    MatchDict, item, ode_order,
+    MatchDict, checked_equation_arg, equation_arg, item, ode_order,
 };
 use crate::need::{self, SolveFlags};
 use crate::ode::ode::{Sols, dsolve, dsolve_hint};
@@ -862,7 +862,7 @@ fn solvefun_arg(o: Option<Obj>) -> Option<FunctionClass> {
 /// `checkpdesol` with Python's containers of solutions.
 fn check_route(args: &mut Args) -> Obj {
     let [pde, sol, func, solve_for_func] = args.bind(["pde", "sol", "func", "solve_for_func"], 2);
-    let pde = as_equation(&expr_arg(pde));
+    let pde = as_equation(&checked_equation_arg(pde, "checkpdesol"));
     let mut func = func_arg(func);
     let solve_for_func = solve_for_func.is_none_or(|v| v.truthy());
     let sol = sol.expect("required");
@@ -910,7 +910,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let hint = string_arg(hint, "default");
             let solvefun = solvefun_arg(solvefun);
             match pdsolve(
-                &expr_arg(eq),
+                &equation_arg(eq, name),
                 func_arg(func).as_ref(),
                 &hint,
                 solvefun.as_ref(),
@@ -939,7 +939,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             args.kw
                 .retain(|(k, _)| matches!(k.as_str(), "eq" | "func" | "dict"));
             let [eq, func, dict] = args.bind(["eq", "func", "dict"], 1);
-            let (eq, func) = (expr_arg(eq), func_arg(func));
+            let (eq, func) = (equation_arg(eq, name), func_arg(func));
             match classify_pde_dict(&eq, func.as_ref(), prep) {
                 Ok(h) if dict.is_some_and(|d| d.truthy()) => hints_obj(h),
                 Ok(h) => strs_obj(&h.ordered_hints),

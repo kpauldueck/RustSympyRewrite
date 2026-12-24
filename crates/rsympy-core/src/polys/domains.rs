@@ -94,6 +94,15 @@ pub fn ex_el(e: &Expr) -> El {
     El::Ex(wrap(e))
 }
 
+/// `bool(e)` of an element of `k`: one of EX is false when it is known to be
+/// zero, one of EXRAW is a plain expression.
+pub fn truthy(k: &Dom, e: &El) -> bool {
+    match e {
+        El::Ex(_) if k.is_exraw() => ex(e).truthy(),
+        e => e.truthy(),
+    }
+}
+
 /// The arithmetic of EX and EXRAW.
 pub struct CoreOps;
 
@@ -321,6 +330,12 @@ pub fn to_sympy(k: &Dom, a: &El) -> Expr {
         (Dom::RR(p), El::Real(x)) => float(x, *p),
         (Dom::CC(p), El::Cplx(z)) => complex(float(&z.0, *p), float(&z.1, *p)),
         (Dom::Alg(f), El::Alg(v)) => alg_to_sympy(f, v),
+        (Dom::Ext(f), El::Alg(v)) => {
+            // from the lowest power, as dup_to_dict goes
+            let terms = v.iter().rev().enumerate().filter(|(_, c)| c.truthy());
+            let terms = terms.map(|(i, c)| (vec![i as i64], to_sympy(&f.domain, c)));
+            expr_from_dict(terms, &[unwrap(&f.symbol)])
+        }
         (_, El::Poly(p)) => poly_as_expr(p, None),
         (_, El::Frac(f)) => frac_as_expr(f, None),
         (_, El::Ex(e)) => unwrap(e),
@@ -489,6 +504,7 @@ pub fn from_sympy(k: &Dom, e: &Expr) -> El {
             }
         }
         Dom::FF(_) => k.from_int(&int()),
+        Dom::Ext(_) => crate::error::not_ported("FiniteExtension.from_sympy"),
         Dom::ZZI | Dom::QQI => {
             let ground = k.dom();
             let (r, b) = e.as_coeff_Add(false);

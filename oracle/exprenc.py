@@ -202,6 +202,9 @@ def _raw(cls):
     if cls in (sp.IndexedBase, sp.Indexed):
         # (likewise the assumptions they take from the label)
         return cls
+    if cls is sp.ComplexRootOf:
+        # (its __eq__ needs the `poly` and the `index`)
+        return lambda f, i: cls._new(sp.PurePoly(f, greedy=False), int(i))
     if issubclass(cls, ExprWithLimits):
         return _raw_with_limits(cls)
     return lambda *args: sp.Basic.__new__(cls, *args)

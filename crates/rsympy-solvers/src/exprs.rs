@@ -65,6 +65,7 @@ fn container_key(class: &str, keys: Vec<SortKey>) -> SortKey {
 
 /// `e.is_constant(*wrt, simplify=simplify)`.
 pub fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
+    no_boolean(e, "is_constant");
     let flags = ConstantFlags {
         simplify,
         failing_number: false,
@@ -72,6 +73,17 @@ pub fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
     match constant::is_constant_with(e, wrt, flags) {
         Constancy::Known(b) => b,
         Constancy::Number(_) => unreachable!("failing_number is False"),
+    }
+}
+
+/// A method of Expr that a Boolean does not have.
+pub(crate) fn no_boolean(e: &Expr, method: &str) {
+    if e.is_Boolean() && !e.is_Symbol() {
+        let class = e.class_name();
+        rsympy_core::error::raise(
+            rsympy_core::ErrorKind::AttributeError,
+            format!("'{class}' object has no attribute '{method}'"),
+        );
     }
 }
 

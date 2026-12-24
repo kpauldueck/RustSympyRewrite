@@ -78,12 +78,13 @@ pub fn sdm_irref(rows: Vec<Row>, k: &Dom) -> Rref {
     Rref { rows, pivots }
 }
 
-/// `ddm_irref(A)` for rows of `n` columns: over `RR` with partial pivoting.
+/// `ddm_irref(A)` for rows of `n` columns: over `RR` and `CC` with partial pivoting.
 fn ddm_irref(rows: &[Row], n: usize, k: &Dom) -> Rref {
-    let partial_pivot = match k {
-        Dom::RR(_) => true,
-        Dom::CC(_) => crate::error::not_ported("DomainMatrix.rref over CC"),
-        _ => false,
+    let partial_pivot = matches!(k, Dom::RR(_) | Dom::CC(_));
+    let size = |x: &El| match (k, x) {
+        // (an element of RR)
+        (Dom::CC(p), El::Cplx(z)) => El::Real(rsympy_mpf::mpc_abs(z, *p, rsympy_mpf::Rnd::Nearest)),
+        _ => k.abs(x),
     };
     let at = |row: &Row, j: usize| row.get(&j).cloned().unwrap_or_else(|| k.zero());
     let mut a: Vec<Vec<El>> = rows
@@ -101,7 +102,7 @@ fn ddm_irref(rows: &[Row], n: usize, k: &Dom) -> Rref {
         if partial_pivot {
             let mut best = i;
             for ip in i + 1..m {
-                if k.cmp(&k.abs(&a[ip][j]), &k.abs(&a[best][j])).is_gt() {
+                if k.cmp(&size(&a[ip][j]), &size(&a[best][j])).is_gt() {
                     best = ip;
                 }
             }

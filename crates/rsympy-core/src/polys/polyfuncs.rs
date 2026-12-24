@@ -10,7 +10,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::via;
 use crate::functions::Hints;
-use crate::matrices::reductions::ISZERO;
+use crate::matrices::reductions::{ISZERO, SIMPLIFY};
 use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::ops;
@@ -110,7 +110,7 @@ pub fn rational_interpolate(xs: &[Expr], ys: &[Expr], degnum: usize, x: &Expr) -
         }
     }
     let c = Mat::new(MatClass::Dense, rows, cols, c.concat());
-    let r = c.nullspace(ISZERO).swap_remove(0);
+    let r = c.nullspace(ISZERO, SIMPLIFY).swap_remove(0);
     let part = |from: usize, n: usize| {
         let term = |i: usize| r.get(i + from, 0) * ops::pow(x, &Expr::integer(i as i64));
         (0..n).map(term).fold(s::zero(), |a, b| a + b)
