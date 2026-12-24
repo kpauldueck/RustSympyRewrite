@@ -279,7 +279,8 @@ class Recorder:
         def one(v):
             t = type(v)
             if t.__module__ not in ("builtins", "itertools") or not hasattr(t, "__next__") \
-                    or t is types.GeneratorType and v.gi_code is codec.numbered_symbols.__code__:
+                    or t is types.GeneratorType and v.gi_code is codec.numbered_symbols.__code__ \
+                    or id(v) in self.codec.given:
                 return v
             items = list(itertools.islice(v, 5000))
             gen = (x for x in itertools.chain(items, v))
@@ -326,7 +327,10 @@ class Recorder:
                         self.drop(ev, "unencodable", str(exc))
                 yield v
 
-        return pull()
+        out = pull()
+        if getattr(gen, "gi_code", None) is codec.numbered_symbols.__code__:
+            self.codec.given[id(out)] = out, gen
+        return out
 
     # ------------------------------------------------ the hooks
 

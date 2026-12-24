@@ -56,6 +56,11 @@ pub(in crate::parsing) fn isinstance(o: &Obj, class: &Obj) -> Option<bool> {
     classes::known_instance(o, class)
 }
 
+/// `str(o)` or `repr(o)`, as `name` says.
+pub(in crate::parsing) fn text(o: &Obj, name: &str) -> String {
+    methods::text(o, name)
+}
+
 /// `iterable(o)`; `None` for objects of other classes.
 pub(in crate::parsing) fn iterable(o: &Obj) -> Option<bool> {
     classes::iterable(o)

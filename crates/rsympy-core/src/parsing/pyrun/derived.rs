@@ -157,7 +157,7 @@ fn nargs_set(nargs: Option<Vec<i64>>) -> Obj {
             let v = v.iter().map(|n| Obj::Int(Int::from(*n))).collect();
             eval::call_global("FiniteSet", v, vec![])
         }
-        None => dispatch::attribute(&eval::call_global("S", vec![], vec![]), "Naturals0"),
+        None => Obj::Expr(crate::sets::singleton(C::Naturals0).expect("a set")),
     }
 }
 

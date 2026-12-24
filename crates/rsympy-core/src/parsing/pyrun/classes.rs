@@ -78,6 +78,10 @@ impl PyClass {
                 eval::basic_class(e).is_some()
                     || super::super::objects::is_basic(e.target)
                     || e.target.starts_with("sympy.core.operations.")
+                    || matches!(
+                        e.target,
+                        "sympy.core.function.Function" | "sympy.core.function.Application"
+                    )
             }
             _ => false,
         })
@@ -266,6 +270,51 @@ fn outside_has(class: &Obj, name: &str) -> bool {
     }
     if e.target == "builtins.object" {
         return false;
+    }
+    // the classes without objects of their own: whether they derive from
+    // Expr or only from Basic, and what they add to it
+    let adds: Option<(bool, &[&str])> = match e.target {
+        "sympy.core.expr.Expr" => Some((true, &[])),
+        "sympy.core.function.Application" => Some((false, &["_nargs", "eval"])),
+        "sympy.core.function.Function" => Some((
+            true,
+            &[
+                "_eval_aseries",
+                "_eval_derivative",
+                "_eval_is_commutative",
+                "_nargs",
+                "_new_",
+                "_should_evalf",
+                "_singularities",
+                "eval",
+                "fdiff",
+                "is_singular",
+            ],
+        )),
+        "sympy.core.operations.AssocOp" | "sympy.core.operations.LatticeOp" => Some((
+            false,
+            &[
+                "_args_type",
+                "_eval_evalf",
+                "_from_args",
+                "_has_matcher",
+                "_matches_commutative",
+                "_new_rawargs",
+                "flatten",
+                "make_args",
+            ],
+        )),
+        _ => None,
+    };
+    if let Some((expr, own)) = adds {
+        let filter = name == "_new_args_filter" && e.target.ends_with("LatticeOp");
+        // (what these three classes share is what Expr has, but for one)
+        let of_expr = || {
+            let share = [C::Symbol, C::Integral, C::Add];
+            name != "_eval_derivative" && share.iter().all(|c| calls::class_has(*c, name))
+        };
+        let inherited = if expr { of_expr() } else { calls::class_has(C::Basic, name) };
+        return own.contains(&name) || filter || inherited;
     }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
@@ -465,6 +514,11 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 }
             }
         }),
+        Obj::Entry(e)
+            if e.kind == NsKind::Type && matches!(name, "__name__" | "__qualname__") =>
+        {
+            e.target.strip_prefix("builtins.").map(Obj::str)
+        }
         // object.__new__, Basic.__new__
         Obj::Entry(e) if e.kind == NsKind::Type && name == "__new__" => {
             Some(Obj::Method(Rc::new((o.clone(), name.to_string()))))
@@ -1103,6 +1157,11 @@ pub(in crate::parsing) fn truthy(o: &Obj) -> Option<bool> {
         return Some(v.truthy());
     }
     Some(special(o, "__len__", vec![]).is_none_or(|n| n.truthy()))
+}
+
+/// Whether `format(o, '')` is `str(o)`.
+pub(super) fn plain_format(o: &Obj) -> bool {
+    class_of(o).is_some_and(|c| !matches!(find(&c, "__format__", None), Found::Own(_)))
 }
 
 /// `str(o)` and `repr(o)`, `len(o)`, `int(o)`, ...

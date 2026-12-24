@@ -907,6 +907,9 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
             (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
                 type_error("%d format: a real number is required")
             }
+            (Some(c @ ('s' | 'r')), v @ Obj::Inst(_)) => {
+                super::pyrun::text(v, if c == 's' { "str" } else { "repr" })
+            }
             (Some('s' | 'r'), v) => crate::printing::obj_from_py(v).to_string(),
             _ => not_ported("Python string formatting"),
         };

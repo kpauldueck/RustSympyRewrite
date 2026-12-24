@@ -48,6 +48,7 @@ pub(super) fn format_value(o: &Obj, conversion: Option<char>, spec: &str) -> Str
             // (their __format__ is that of object: str())
             Obj::Str(_) | Obj::Int(_) | Obj::Float(_) | Obj::Expr(_) | Obj::None => text(o, "str"),
             Obj::Tuple(_) | Obj::List(_) | Obj::Bool(_) => text(o, "str"),
+            o if classes::plain_format(o) => text(o, "str"),
             o => not_ported(format!("format() of a {}", type_name(o))),
         },
         Some('s') => text(o, "str"),
@@ -219,7 +220,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let start = start.unwrap_or_else(|| int(0));
             items(&o.expect("required")).fold(start, |a, b| dispatch::binary("+", &a, &b))
         }
-        ("sorted", [_]) if args.kw.iter().any(|(k, v)| k == "key" && own_function(v)) => {
+        ("sorted", [_]) if args.kw.iter().any(|(k, v)| k == "key" && plain_function(v)) => {
             let key = given(args.take("key"));
             let reverse = args.take("reverse").is_some_and(|v| v.truthy());
             args.no_more_keywords();
@@ -290,9 +291,45 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-/// Whether this is a function that Python code defines.
-fn own_function(o: &Obj) -> bool {
-    matches!(o, Obj::Lambda(_) | Obj::Py(_))
+/// Whether this is a function that Python code defines, or one of Python's.
+fn plain_function(o: &Obj) -> bool {
+    match o {
+        Obj::Lambda(_) | Obj::Py(_) => true,
+        Obj::Entry(e) => e.target.starts_with("builtins."),
+        _ => false,
+    }
+}
+
+/// `str(o)` or `repr(o)` of a list or tuple that holds an object of ours.
+fn sequence_text(o: &Obj) -> Option<Obj> {
+    let (v, open, close) = match o {
+        Obj::List(l) => (l.borrow().clone(), "[", "]"),
+        Obj::Tuple(t) if t.len() == 1 => (t.to_vec(), "(", ",)"),
+        Obj::Tuple(t) => (t.to_vec(), "(", ")"),
+        _ => return None,
+    };
+    let ours = |o: &Obj| classes::class_of(o).is_some();
+    if !v.iter().any(ours) {
+        return None;
+    }
+    let v: Vec<String> = v.iter().map(|o| text(o, "repr")).collect();
+    Some(Obj::str(&format!("{open}{}{close}", v.join(", "))))
+}
+
+/// `int(text)`.
+fn int_of_text(text: &str) -> Obj {
+    let t = text.trim();
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+    if !text.is_ascii() || digits.contains('_') {
+        not_ported("int() of this str");
+    }
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        raise(
+            ErrorKind::ValueError,
+            "invalid literal for int() with base 10",
+        );
+    }
+    Obj::Int(t.trim_start_matches('+').parse().expect("digits"))
 }
 
 /// `int(o)`, `float(o)`, `len(o)` of Python's own objects.
@@ -311,6 +348,13 @@ fn number(name: &str, args: Args) -> Result<Obj, Args> {
                 ErrorKind::OverflowError,
                 "int too large to convert to float",
             ),
+        },
+        ("int", Obj::Str(s)) => int_of_text(s),
+        ("str", Obj::Str(s)) => Obj::str(s),
+        ("repr", Obj::Str(s)) => Obj::str(&crate::py::repr_str(s)),
+        ("str" | "repr", o) => match sequence_text(o) {
+            Some(v) => v,
+            None => return Err(args),
         },
         ("len", Obj::Str(s)) => int(s.chars().count()),
         ("len", Obj::FrozenSet(v)) => int(v.len()),

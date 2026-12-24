@@ -7,7 +7,7 @@ mod common;
 use common::{Value, run_partial};
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::pyrun::{Native, PyObj, function};
-use rsympy_core::parsing::{Obj, dispatch};
+use rsympy_core::parsing::{Obj, dispatch, namespace};
 use rsympy_core::py::repr_str;
 use rsympy_core::testing::{encode, parse};
 
@@ -27,13 +27,13 @@ fn names() -> Vec<(String, Obj)> {
             native("sympy.core.decorators", "call_highest_priority"),
         ),
     ];
+    for name in "Symbol Function Expr Basic Integer Abs Add sin cos Matrix S sympify refine sstr srepr"
+        .split(' ')
+    {
+        let o = namespace::default_global_obj(name).expect("a name of SymPy");
+        names.push((name.to_string(), o));
+    }
     for (module, defined, is_class) in [
-        (
-            "sympy",
-            "Symbol Function Expr Basic Integer Abs Add sin cos Matrix",
-            true,
-        ),
-        ("sympy", "S sympify refine sstr srepr", false),
         ("sympy.core.operations", "LatticeOp AssocOp", true),
         (
             "sympy.multipledispatch.conflict",
@@ -85,7 +85,7 @@ fn value(o: &Obj) -> Value {
 
 #[test]
 fn python_code_matches_python() {
-    run_partial("pyrun", 0, |v| match v.op.as_str() {
+    run_partial("pyrun", 4, |v| match v.op.as_str() {
         "run" => {
             let lines: Vec<String> = (v.str(0).split('\n'))
                 .map(|line| format!("    {line}"))

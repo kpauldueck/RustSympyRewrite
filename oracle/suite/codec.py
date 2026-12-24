@@ -331,7 +331,12 @@ class _Text(exprenc._Encoder):
         elif t is io.StringIO:
             return f"StringIO_({v.getvalue()!r}, {v.tell()})"
         elif self.codec and id(v) in self.codec.given:
-            return f"Gen_({self._print(self.codec.given[id(v)][1].items)})"
+            of = self.codec.given[id(v)][1]
+            if isinstance(of, types.GeneratorType):
+                return self._numbered(of)
+            return f"Gen_({self._print(of.items)})"
+        elif t is types.GeneratorType and v.gi_code is _generator.__code__:
+            return f"Gen_({self._print(list(v.gi_frame.f_locals['items']))})"
         elif t is types.GeneratorType and v.gi_code is numbered_symbols.__code__:
             return self._numbered(v)
         elif t.__module__ == "xml.dom.minidom" or t.__name__ == "RawText":
@@ -1036,7 +1041,7 @@ def _string_io(text, at):
 
 
 def _generator(items):
-    return (x for x in _undot_all(items))
+    yield from _undot_all(items)
 
 
 def _numbered_symbols(prefix, cls, start, exclude, args, assumptions):  # noqa: PLR0913
@@ -1230,7 +1235,9 @@ class Codec:
 
     def __init__(self, objects=None, strict=False):
         self.strict = strict  # write every attribute that the text would lose
-        self.given = {}  # id of a generator -> (generator, its _Items)
+        # id of a generator -> (generator, its _Items, or the generator of
+        # `numbered_symbols` that it passes on)
+        self.given = {}
         self.memo = {}
         self.simple = {}  # id -> (object, whether it needs its state)
         # id -> (object, number) of the objects written with their state;
@@ -1245,7 +1252,7 @@ class Codec:
         return c
 
     has_numbers = staticmethod(re.compile(
-        r"\b(New_|Class_|PyFunc_|PyClass_|Closure_)\(").search)
+        r"\b(New_|Shared_|Class_|PyFunc_|PyClass_|Closure_)\(").search)
 
     def number(self, v):
         if id(v) not in self.refs:
