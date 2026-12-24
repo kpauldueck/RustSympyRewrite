@@ -881,6 +881,7 @@ def main():
         sys.exit("set PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python")
     if args.one:
         root = setup()
+        codec.use_functions(args.one)
         path = root / args.one
         write_shard(args.one, record_file(path, root, args.limit))
         env = dict(os.environ, PYTHONHASHSEED="1")

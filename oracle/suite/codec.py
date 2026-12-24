@@ -26,6 +26,15 @@ where `base` is what it holds as a Basic (args), tuple, list, dict, str, ...,
 the braces hold its attributes, and 7 is its number in the event: the same
 number is the same object, and `Ref_(7)` stands for it inside its own text.
 
+In the files of `FUNCTION_FILES` some values that other files' recordings leave
+out are written down too:
+
+    Pattern_('text', flags)      a compiled `re` pattern
+    PyFunction_('lambda x: x + 2', {'name': value, ...})
+                                 a function of the test file: its source, and
+                                 every global or outer name that it uses
+    Closure_('mod.outer', (a,))  the function that SymPy's `outer(a)` returns
+
 `encode(v)` raises `Unencodable(reason)` for anything else, and for objects
 that do not come back equal from their text. Nothing is ever approximated.
 """
@@ -65,6 +74,17 @@ from sympy.tensor.array import NDimArray
 import exprenc
 
 MAX_TEXT = 200_000
+
+# Where functions and patterns are written down. (The other recordings are
+# older than this; add a directory when its files are recorded again.)
+FUNCTION_FILES = ("parsing/tests/",)
+FUNCTIONS = False
+
+
+def use_functions(rel):
+    """Called with the test file that is recorded or verified."""
+    global FUNCTIONS
+    FUNCTIONS = rel.startswith(FUNCTION_FILES)
 
 
 class Unencodable(Exception):
@@ -148,7 +168,104 @@ def global_name(v):
             return name
     except LookupError:
         pass
+    if FUNCTIONS and "<locals>" in qual:
+        return _made_functions().get(id(v))
     return None
+
+
+_MADE = None
+
+
+def _made_functions():
+    """id -> dotted name of the module-level functions of SymPy that another
+    function made (`split_symbols = split_symbols_custom(...)`)."""
+    global _MADE
+    if _MADE is None:
+        _MADE = {}
+        for mod in sorted(m for m in sys.modules
+                          if m.split(".")[0] == "sympy" and not is_test_module(m)):
+            for name, v in sorted(vars(sys.modules[mod]).items()):
+                if isinstance(v, types.FunctionType) and v.__module__ == mod:
+                    _MADE.setdefault(id(v), f"{mod}.{name}")
+    return _MADE
+
+
+# id -> (function, source, names) of the functions read back from a text
+_SOURCES = {}
+
+
+def _source(f):
+    """The source of a function of a test file, and the values of the names
+    it takes from outside: with these it does the same anywhere."""
+    if id(f) in _SOURCES:
+        return _SOURCES[id(f)][1:]
+    why = Unencodable("a Python function (a lambda or local helper)")
+    code = f.__code__
+    if f.__defaults__ or f.__kwdefaults__ or f.__dict__ or not is_test_module(f.__module__):
+        raise why
+    with open(code.co_filename) as file:
+        tree = ast.parse(file.read())
+    # (the instrumented code keeps the places of the file's own)
+    found = [n for n in ast.walk(tree)
+             if isinstance(n, ast.Lambda if code.co_name == "<lambda>" else ast.FunctionDef)
+             and n.lineno == code.co_firstlineno
+             and [a.arg for a in n.args.args] == list(code.co_varnames[:code.co_argcount])]
+    if len(found) != 1 or getattr(found[0], "decorator_list", None):
+        raise why
+    node = found[0]
+    args = node.args
+    if args.vararg or args.kwarg or args.kwonlyargs or args.posonlyargs or args.defaults:
+        raise why
+    source = ast.unparse(node)
+    inside = {a.arg for a in args.args} | {
+        n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+    outer = dict(zip(code.co_freevars, f.__closure__ or ()))
+    names = {}
+    for n in ast.walk(node):
+        if not isinstance(n, ast.Name) or n.id in inside or n.id in names:
+            continue
+        if n.id in outer:
+            names[n.id] = outer[n.id].cell_contents
+        elif n.id in f.__globals__:
+            names[n.id] = f.__globals__[n.id]
+        elif not hasattr(builtins, n.id):
+            raise why
+    return source, names
+
+
+def _py_function(source, names):
+    """`PyFunction_(source, names)`"""
+    names = {k: _undot(v) for k, v in names.items()}
+    space = dict(names)
+    if source.startswith("lambda"):
+        f = eval(source, space)  # noqa: S307: from the test file
+    else:
+        exec(source, space)  # noqa: S102
+        f = space[ast.parse(source).body[0].name]
+    _SOURCES[id(f)] = f, source, names
+    return f
+
+
+def _function_text(f, p):
+    """The text of a function that no dotted name finds."""
+    outer, _, inner = f.__qualname__.partition(".<locals>.")
+    if inner and not is_test_module(f.__module__) and id(f) not in _SOURCES:
+        # what SymPy's `outer(...)` returned: the arguments, if all of them
+        # are in its closure, and nothing else is
+        name = f"{f.__module__}.{outer}"
+        try:
+            make = resolve(name)
+        except LookupError:
+            make = None
+        code = getattr(make, "__code__", None)
+        if code is None or f.__defaults__ or f.__kwdefaults__ \
+                or f.__code__.co_freevars != code.co_varnames[:code.co_argcount] \
+                or f.__code__ not in code.co_consts:
+            raise Unencodable("a Python function (a lambda or local helper)")
+        return f"Closure_({name!r}, {_tuple(p(c.cell_contents) for c in f.__closure__)})"
+    source, names = _source(f)
+    names = ", ".join(f"{k!r}: {p(v)}" for k, v in sorted(names.items()))
+    return f"PyFunction_({source!r}, {{{names}}})"
 
 
 # ---------------------------------------------------------------------------
@@ -530,6 +647,10 @@ def _structured(v, p):
             f"{i}: {{" + ", ".join(f"{j}: {_elem_text(x, p)}" for j, x in r.items()) + "}"
             for i, r in v.items()) + "}"
         return f"SDM_({rows}, {tuple(v.shape)!r}, {_domain_text(v.domain, p)})"
+    if FUNCTIONS and isinstance(v, types.FunctionType):
+        return global_name(v) or _function_text(v, p)
+    if FUNCTIONS and t is re.Pattern:
+        return f"Pattern_({v.pattern!r}, {v.flags})"
     name = t.__name__
     if t.__module__.startswith("sympy.polys.domains"):
         if hasattr(v, "mod") and hasattr(v, "val"):
@@ -725,7 +846,9 @@ def _namespace():
         Permutation=lambda af, size: Permutation(af, size=size),
         Cycle_=make_cycle, New_=_new, Class_=_new_class, Ref_=_ref, Shared_=_shared, Count_=int, Holding_=_holding,
         Method_=getattr, Set_=lambda v: _later_set(v) if callable(v) else set(v),
-        LaterDict_=_later_dict, FrozenSet_=frozenset, float=float)
+        LaterDict_=_later_dict, FrozenSet_=frozenset, float=float,
+        Pattern_=re.compile, PyFunction_=_py_function,
+        Closure_=lambda name, args: resolve(name)(*map(_undot, args)))
     return ns
 
 
@@ -899,8 +1022,8 @@ def _same(a, b):
         # each RR and CC makes its own mpf and mpc classes
         return type(a).__module__ == type(b).__module__ == "mpmath.ctx_mp_python" \
             and type(a).__name__ == type(b).__name__
-    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf)):
-        return True  # (nan; the text comparison decides)
+    if isinstance(a, (mpmath.mpf, mpmath.mpc, ivmpf, types.FunctionType)):
+        return True  # (nan, a function; the text comparison decides)
     r = a == b
     return r is True or (r is not False and bool(r) is True)
 
@@ -1099,6 +1222,8 @@ class Codec:
                 raise Unencodable("a class defined in the test file"
                                   if is_test_module(v.__module__)
                                   else f"the class {type_path(v)}")
+            if FUNCTIONS and isinstance(v, types.FunctionType):
+                return {"obj": ["builtins.function", self.text(v)]}
             raise Unencodable("a Python function (a lambda or local helper)")
         if isinstance(v, enum.Enum):
             return {"global": f"{type_path(t)}.{v.name}"}
