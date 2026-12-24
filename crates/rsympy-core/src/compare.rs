@@ -824,16 +824,9 @@ enum Hc {
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
 fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
     let d = e.symbol_data().expect("a Symbol");
-    let mut items: Vec<(&str, bool)> = d
-        .assumptions0
-        .items(false)
-        .into_iter()
-        .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
-        .collect();
-    items.sort();
     let mut out = vec![Hc::Str(d.name.to_string())];
     out.extend(
-        items
+        d.assumptions0_items()
             .into_iter()
             .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)])),
     );
@@ -846,6 +839,12 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
         "Basic._hashable_content" | "Expr._hashable_content" => {
             e.args().iter().cloned().map(Hc::Basic).collect()
         }
+        "Pauli._hashable_content" => {
+            let (i, label) = crate::physics::paulialgebra::index_and_label(e).expect("a Pauli");
+            vec![Hc::Int(Int::from(i)), Hc::Str(label.to_string())]
+        }
+        // (its args are no args of Basic's)
+        "Hyper_Function._hashable_content" => e.args().iter().cloned().map(Hc::Basic).collect(),
         "Rational._hashable_content" => vec![Hc::Int(e.p()), Hc::Int(e.q())],
         "Float._hashable_content" => {
             let (m, prec) = e.as_float().expect("a Float");
@@ -897,6 +896,10 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
                 out
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
+        },
+        "Tr._hashable_content" => match e.subs_content() {
+            Some(v) => v.iter().cloned().map(Hc::Basic).collect(),
+            None => not_ported("Tr._hashable_content"),
         },
         "Polygon._hashable_content" => crate::geometry::polygon::hashable_content(e)
             .into_iter()
@@ -1150,6 +1153,11 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         return crate::functions::head_of(e).class_key();
     }
     let (a, b, n) = info(e).class_key;
+    let n = if e.is_cls(C::Adjoint) {
+        e.class_name()
+    } else {
+        n
+    };
     (a, b, n.to_string())
 }
 

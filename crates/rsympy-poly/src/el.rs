@@ -34,6 +34,10 @@ pub trait Outer: Send + Sync + fmt::Debug + fmt::Display {
     fn hash_value(&self) -> u64;
     /// `not self.is_zero`, the truth of an element of EX.
     fn is_nonzero(&self) -> bool;
+    /// What computes with the expressions of its crate.
+    fn ops(&self) -> Option<&'static dyn crate::domain::ExOps> {
+        None
+    }
 }
 
 /// A shared [`Outer`] object.

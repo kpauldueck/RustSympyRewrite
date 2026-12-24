@@ -8,6 +8,7 @@ pub mod enumerative;
 pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
 mod misc;
+pub mod textwrap;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -23,7 +24,7 @@ use super::dispatch;
 use super::eval::{self, Args, py_eq, type_error, type_name};
 use super::pyobj::{Obj, PyIter};
 
-use misc::as_int;
+pub(super) use misc::as_int;
 
 /// Calls `sympy.utilities.<target>`.
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
@@ -277,6 +278,11 @@ pub(super) fn iterable(o: &Obj) -> bool {
         Obj::Entry(e) if e.kind != super::namespace::NsKind::Type => {
             not_ported(format!("iterable() of {}", e.target))
         }
+        Obj::Inst(i) => super::pyrun::iterable(o).unwrap_or_else(|| {
+            // (a dict is excluded)
+            let has = |n: &str| i.class.lookup(n).is_some();
+            !i.is("collections.defaultdict") && (has("__iter__") || has("__getitem__"))
+        }),
         _ => false,
     }
 }

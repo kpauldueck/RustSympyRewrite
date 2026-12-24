@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use rsympy_poly::{Dom, El};
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::polys::domains::truthy;
 use crate::py::PyDict;
 
 use super::ddm::{Ddm, Rows};
@@ -54,8 +55,8 @@ fn minus<A, B>(a: &PyDict<usize, A>, b: &PyDict<usize, B>) -> Vec<usize> {
     v
 }
 
-fn insert_nonzero(row: &mut Row, j: usize, e: El) {
-    if e.truthy() {
+fn insert_nonzero(k: &Dom, row: &mut Row, j: usize, e: El) {
+    if truthy(k, &e) {
         row.insert(j, e);
     }
 }
@@ -108,7 +109,7 @@ impl Sdm {
             let row = r
                 .iter()
                 .enumerate()
-                .filter(|(_, e)| e.truthy())
+                .filter(|(_, e)| truthy(domain, e))
                 .map(|(j, e)| (j, e.clone()))
                 .collect();
             insert_row(&mut map, i, row);
@@ -147,7 +148,7 @@ impl Sdm {
     ) -> Sdm {
         let mut map = Map::new();
         for ((i, j), e) in dok {
-            if !e.truthy() {
+            if !truthy(domain, &e) {
                 continue;
             }
             match map.get_mut(&i) {
@@ -200,7 +201,7 @@ impl Sdm {
         let map = diagonal
             .iter()
             .enumerate()
-            .filter(|(_, e)| e.truthy())
+            .filter(|(_, e)| truthy(domain, e))
             .map(|(i, e)| (i, [(i, e.clone())].into_iter().collect()))
             .collect();
         Sdm::new(map, shape, domain)
@@ -212,7 +213,7 @@ impl Sdm {
     }
 
     pub fn set(&mut self, i: usize, j: usize, value: El) {
-        if value.truthy() {
+        if truthy(&self.domain, &value) {
             match self.map.get_mut(&i) {
                 Some(row) => {
                     row.insert(j, value);
@@ -302,13 +303,13 @@ impl Sdm {
         Sdm::new(map, (self.shape.1, self.shape.0), &self.domain)
     }
 
-    /// `unop_dict`: `f` of every element that is there.
-    fn map(&self, f: impl Fn(&El) -> El) -> Map {
+    /// `unop_dict`: `f` of every element that is there, in the domain `k`.
+    fn map(&self, k: &Dom, f: impl Fn(&El) -> El) -> Map {
         let mut out = Map::new();
         for (i, row) in self.map.iter() {
             let mut new = Row::new();
             for (j, e) in row.iter() {
-                insert_nonzero(&mut new, *j, f(e));
+                insert_nonzero(k, &mut new, *j, f(e));
             }
             insert_row(&mut out, *i, new);
         }
@@ -319,19 +320,23 @@ impl Sdm {
         if *k == self.domain {
             return self.clone();
         }
-        Sdm::new(self.map(|e| k.convert_from(e, &self.domain)), self.shape, k)
+        Sdm::new(
+            self.map(k, |e| k.convert_from(e, &self.domain)),
+            self.shape,
+            k,
+        )
     }
 
     pub fn neg(&self) -> Sdm {
-        self.with(self.map(|e| self.domain.neg(e)))
+        self.with(self.map(&self.domain, |e| self.domain.neg(e)))
     }
 
     pub fn mul(&self, b: &El) -> Sdm {
-        self.with(self.map(|e| self.domain.mul(e, b)))
+        self.with(self.map(&self.domain, |e| self.domain.mul(e, b)))
     }
 
     pub fn rmul(&self, b: &El) -> Sdm {
-        self.with(self.map(|e| self.domain.mul(b, e)))
+        self.with(self.map(&self.domain, |e| self.domain.mul(b, e)))
     }
 
     /// `binop_dict(A, B, fab, fa, fb)`.
@@ -351,13 +356,13 @@ impl Sdm {
             let (ai, bi) = (&a[&i], &b[&i]);
             let mut row = Row::new();
             for j in common(ai, bi) {
-                insert_nonzero(&mut row, j, fab(&ai[&j], &bi[&j]));
+                insert_nonzero(&self.domain, &mut row, j, fab(&ai[&j], &bi[&j]));
             }
             for j in minus(ai, bi) {
-                insert_nonzero(&mut row, j, fa(&ai[&j]));
+                insert_nonzero(&self.domain, &mut row, j, fa(&ai[&j]));
             }
             for j in minus(bi, ai) {
-                insert_nonzero(&mut row, j, fb(&bi[&j]));
+                insert_nonzero(&self.domain, &mut row, j, fb(&bi[&j]));
             }
             insert_row(&mut out, i, row);
         }
@@ -365,7 +370,7 @@ impl Sdm {
             for i in keys {
                 let mut row = Row::new();
                 for (j, e) in m[&i].iter() {
-                    insert_nonzero(&mut row, *j, f(e));
+                    insert_nonzero(&self.domain, &mut row, *j, f(e));
                 }
                 insert_row(&mut out, i, row);
             }
@@ -611,11 +616,11 @@ fn matmul(a: &Map, b: &Map, k: &Dom) -> Map {
                 match ci.get_mut(j) {
                     Some(c) => {
                         *c = k.add(c, &p);
-                        if !c.truthy() {
+                        if !truthy(k, c) {
                             ci.remove(j);
                         }
                     }
-                    None => insert_nonzero(&mut ci, *j, p),
+                    None => insert_nonzero(k, &mut ci, *j, p),
                 }
             }
         }
@@ -658,7 +663,7 @@ fn matmul_exraw(a: &Map, b: &Map, k: &Dom, m: usize, o: usize) -> Map {
         }
         let mut ci = Row::new();
         for (j, l) in lists.iter() {
-            insert_nonzero(&mut ci, *j, k.sum(l));
+            insert_nonzero(k, &mut ci, *j, k.sum(l));
         }
         insert_row(&mut out, *i, ci);
     }
@@ -732,7 +737,7 @@ pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
             ai.remove(&j);
             for c in both {
                 let e = k.sub(&ai[&c], &k.mul(&aij, &aj[&c]));
-                if e.truthy() {
+                if truthy(k, &e) {
                     ai.insert(c, e);
                 } else {
                     ai.remove(&c);
@@ -758,7 +763,7 @@ pub fn irref(a: &Map, k: &Dom) -> (Map, Vec<usize>, Columns) {
             ar.remove(&j);
             for l in both {
                 let e = k.sub(&ar[&l], &k.mul(&arj, &ai[&l]));
-                if e.truthy() {
+                if truthy(k, &e) {
                     ar.insert(l, e);
                 } else {
                     ar.remove(&l);
@@ -829,7 +834,7 @@ pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
                     }
                     Some(e) => {
                         *e = k.add(e, &p);
-                        if !e.truthy() {
+                        if !truthy(k, e) {
                             cancel.remove(c);
                         }
                     }
@@ -837,7 +842,10 @@ pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
             }
         }
         // (`denom or K.one`)
-        let d = denom.clone().filter(El::truthy).unwrap_or_else(|| k.one());
+        let d = denom
+            .clone()
+            .filter(|d| truthy(k, d))
+            .unwrap_or_else(|| k.one());
         let (new, old, both) = (
             minus(&cancel, &ai),
             minus(&ai, &cancel),
@@ -852,7 +860,7 @@ pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
         }
         for c in both {
             let e = k.sub(&k.mul(&ai[&c], &d), &cancel[&c]);
-            if e.truthy() {
+            if truthy(k, &e) {
                 ai.insert(c, e);
             } else {
                 ai.remove(&c);
@@ -888,7 +896,7 @@ pub fn rref_den(a: &Map, k: &Dom) -> (Map, El, Vec<usize>) {
             }
             for l in both {
                 let e = k.sub(&k.mul(&aij, &ar[&l]), &k.mul(&arj, &ai[&l]));
-                if e.truthy() {
+                if truthy(k, &e) {
                     ar.insert(l, divide(e));
                 } else {
                     ar.remove(&l);
@@ -1009,7 +1017,7 @@ pub fn berk(m: &Map, n: usize, k: &Dom) -> Row {
     for _ in 3..=n {
         let mut next = Row::new();
         for (i, row) in rest.iter() {
-            insert_nonzero(&mut next, *i, dotvec(row, &anc, k));
+            insert_nonzero(k, &mut next, *i, dotvec(row, &anc, k));
         }
         anc = next;
         if anc.is_empty() {
@@ -1017,7 +1025,7 @@ pub fn berk(m: &Map, n: usize, k: &Dom) -> Row {
         }
         t.push(k.neg(&dotvec(&r, &anc, k)));
     }
-    while t.last().is_some_and(|e| !e.truthy()) {
+    while t.last().is_some_and(|e| !truthy(k, e)) {
         t.pop();
     }
     let q = berk(&rest, n - 1, k);
@@ -1032,7 +1040,7 @@ pub fn berk(m: &Map, n: usize, k: &Dom) -> Row {
             .filter(|(d, _)| *d <= i)
             .map(|(d, e)| (i - d, e.clone()))
             .collect();
-        insert_nonzero(&mut out, i, dotvec(&row, &q, k));
+        insert_nonzero(k, &mut out, i, dotvec(&row, &q, k));
     }
     out
 }

@@ -82,6 +82,7 @@ pub(crate) static AREA: Area = Area {
             |args| call_object(obj, args),
         )
     },
+    ..Area::NONE
 };
 
 /// The methods of the classes of `sympy.stats`.
@@ -498,6 +499,8 @@ fn construct(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .iter()
                 .map(|o| match o {
                     Obj::Expr(e) => e.clone(),
+                    // (a set that is no FiniteSet yet is made one)
+                    o @ Obj::Set(_) if cls == C::SingleFiniteDomain => sympify_strict(o),
                     o => not_ported(format!("{target} of a {}", type_name(o))),
                 })
                 .collect();

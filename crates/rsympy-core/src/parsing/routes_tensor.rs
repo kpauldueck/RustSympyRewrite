@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use super::eval::{self, Args, assumptions, sympify_expr, type_error};
+use super::eval::{self, Args, sympify_expr, type_error};
 use super::pyobj::Obj;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -94,7 +94,7 @@ fn new_indexed_base(mut args: Args) -> Obj {
         not_ported("IndexedBase with an offset or strides");
     }
     let [label, shape] = args.bind(["label", "shape"], 1);
-    let facts = assumptions(&known);
+    let facts = eval::function_assumptions(&known);
     let label = match required(label) {
         Obj::Str(name) => crate::symbol::symbol_with(&name, &facts),
         o @ Obj::Expr(_) => sympify_expr(&o),

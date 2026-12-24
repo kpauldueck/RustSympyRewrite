@@ -47,6 +47,18 @@ pub struct Options {
     pub method: Option<String>,
     /// `opt['fraction']`, which `_generic_factor` adds.
     pub fraction: Option<bool>,
+    pub keys: Keys,
+}
+
+/// The keys of the `Options`, a dict, in the order they were set. Two dicts
+/// are equal whatever their order.
+#[derive(Clone, Debug, Default)]
+pub struct Keys(Vec<String>);
+
+impl PartialEq for Keys {
+    fn eq(&self, _: &Keys) -> bool {
+        true
+    }
 }
 
 /// Keyword arguments in the order they were given.
@@ -399,6 +411,16 @@ fn extension(v: &Obj) -> Extension {
     Extension::Of(out)
 }
 
+/// A value in the dict that an `Options` is.
+#[derive(Clone)]
+pub(crate) enum Value<'a> {
+    Flag(bool),
+    Gens(&'a [Expr]),
+    Domain(&'a Dom),
+    Names(Vec<String>),
+    Order(&'a Order),
+}
+
 impl Options {
     /// Options with these generators (which the caller knows to be good).
     pub fn with_gens(gens: &[Expr]) -> Options {
@@ -457,6 +479,9 @@ impl Options {
         {
             opt.set(k, &v, &mut given);
         }
+        for k in &given {
+            opt.key(k);
+        }
         let has = |k: &str| given.iter().any(|g| g == k);
         for g in &given {
             if g == "symmetric" && !has("modulus") {
@@ -488,9 +513,11 @@ impl Options {
                 );
             }
             self.domain = Some(domains::algebraic_field(e));
+            self.key("domain");
         }
         if self.gaussian == Some(true) {
             self.domain = Some(Dom::QQI);
+            self.key("domain");
         }
         if let Some(d) = &self.domain {
             if d.is_composite() && domains::symbols(d).iter().any(|g| self.gens.contains(g)) {
@@ -508,9 +535,11 @@ impl Options {
         }
         if (self.domain.is_some() || self.field.is_some()) && self.auto.is_none() {
             self.auto = Some(false);
+            self.key("auto");
         }
         if let Some(m) = &self.modulus {
             self.domain = Some(finite_field(m.clone(), self.symmetric.unwrap_or(true)));
+            self.key("domain");
         }
         if split {
             raise(
@@ -518,6 +547,66 @@ impl Options {
                 "'split' option is not implemented yet",
             );
         }
+    }
+
+    fn key(&mut self, k: &str) {
+        if !self.keys.0.iter().any(|x| x == k) {
+            self.keys.0.push(k.to_string());
+        }
+    }
+
+    /// `opt.items()`, for what `Options(...)` and `parallel_poly_from_expr`
+    /// make. (These set `gens`, `domain` and `polys` in that order, where
+    /// the options do not have them.)
+    pub(crate) fn items(&self) -> Vec<(&str, Value<'_>)> {
+        let flag = |b: Option<bool>| b.map(Value::Flag);
+        let names = |v: &'_ Option<Vec<String>>| v.clone().map(Value::Names);
+        let all = [
+            ("gens", None),
+            ("domain", self.domain.as_ref().map(Value::Domain)),
+            ("polys", flag(self.polys)),
+            ("expand", flag(self.expand)),
+            ("wrt", names(&self.wrt)),
+            ("sort", names(&self.sort)),
+            ("order", self.order.as_ref().map(Value::Order)),
+            ("field", flag(self.field)),
+            ("greedy", flag(self.greedy)),
+            ("composite", flag(self.composite)),
+            ("gaussian", flag(self.gaussian)),
+            ("symmetric", flag(self.symmetric)),
+            ("strict", flag(self.strict)),
+            ("auto", flag(self.auto)),
+            ("frac", flag(self.frac)),
+            ("formal", flag(self.formal)),
+            ("include", flag(self.include)),
+            ("all", flag(self.all)),
+            ("series", flag(self.series)),
+            ("fraction", flag(self.fraction)),
+        ];
+        let value = |k: &str| {
+            if k == "gens" {
+                return Value::Gens(&self.gens);
+            }
+            let found = all.iter().find(|(name, _)| *name == k);
+            found
+                .and_then(|(_, v)| v.clone())
+                .unwrap_or_else(|| not_ported(format!("the option '{k}' in the dict")))
+        };
+        let mut out: Vec<(&str, Value)> = self.keys.0.iter().map(|k| (&**k, value(k))).collect();
+        for (i, (k, v)) in all.iter().enumerate() {
+            let has = if i == 0 {
+                !self.gens.is_empty()
+            } else {
+                v.is_some()
+            };
+            if has && !out.iter().any(|(name, _)| name == k) {
+                if i > 2 {
+                    not_ported(format!("where the option '{k}' was added"));
+                }
+                out.push((k, value(k)));
+            }
+        }
+        out
     }
 
     fn set(&mut self, k: &str, v: &Obj, given: &mut Vec<String>) {

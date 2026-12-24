@@ -64,6 +64,8 @@ pub(super) fn type_name(o: &Obj) -> &'static str {
 pub(crate) fn elem(k: &Dom, a: El) -> Obj {
     match a {
         El::Int(n) => Obj::Int(n),
+        // (a matrix over ZZ may hold one)
+        a @ El::Rat(_) => Obj::Elem(Rc::new((Dom::QQ, a))),
         El::Ex(_) if k.is_exraw() => Obj::Expr(ex(&a)),
         a => Obj::Elem(Rc::new((k.clone(), a))),
     }
@@ -212,6 +214,17 @@ fn int_of(o: &Obj) -> Int {
             "int() argument must be a string or a real number, not '{}'",
             eval::type_name(o)
         )),
+    }
+}
+
+/// The number that a `PythonMPQ` is.
+pub(super) fn rational(o: &Obj) -> Option<Rational> {
+    match o {
+        Obj::Elem(e) if e.0.is_qq() => match &e.1 {
+            El::Rat(q) => Some(q.clone()),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
@@ -1216,7 +1229,11 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
         Obj::Ring(r) => Some(matches!(other, Obj::Ring(s) if r == s)),
         Obj::Field(r) => Some(matches!(other, Obj::Field(s) if r == s)),
         Obj::Order(r) => Some(matches!(other, Obj::Order(s) if r == s)),
-        Obj::Options(_) => not_ported("comparing Options"),
+        Obj::Options(x) => match other {
+            Obj::Options(y) => Some(x == y),
+            Obj::Dict(_) => not_ported("comparing Options with a dict"),
+            _ => Some(false),
+        },
         Obj::Dmp(p) => match other {
             Obj::Dmp(q) => Some(p.py_eq(q)),
             _ => Some(false),

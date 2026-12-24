@@ -23,6 +23,7 @@ mod fortran;
 mod jscode;
 mod julia;
 pub mod latex;
+mod latex_special;
 mod loops;
 mod mathematica;
 pub mod mathml;
@@ -113,6 +114,29 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         }
         _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
+    }
+}
+
+/// The setting `name` of a printer. The functions among `user_functions`
+/// (the conditions on the arguments) stay what they are.
+pub fn setting_from_py(name: &str, o: &crate::parsing::Obj) -> Obj {
+    use crate::parsing::Obj as Py;
+    fn with_functions(o: &Py) -> Obj {
+        match o {
+            Py::Lambda(_) => Obj::Other(o.clone()),
+            Py::List(v) => Obj::List(v.borrow().iter().map(with_functions).collect()),
+            Py::Tuple(v) => Obj::Tuple(v.iter().map(with_functions).collect()),
+            o => obj_from_py(o),
+        }
+    }
+    match o {
+        Py::Dict(d) if name == "user_functions" => Obj::Dict(
+            d.borrow()
+                .iter()
+                .map(|(k, v)| (obj_from_py(k), with_functions(v)))
+                .collect(),
+        ),
+        o => obj_from_py(o),
     }
 }
 

@@ -2,10 +2,13 @@
 //! `kind` property of each class.
 
 use std::fmt;
+use std::rc::Rc;
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
+use crate::parsing::{Obj, areas, instance};
 
 /// A `Kind`. Equality is Python's: a kind is a singleton for its arguments.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,6 +23,41 @@ pub enum Kind {
     Tuple(Vec<Kind>),
     /// `SetKind(element_kind)`; `None` is the empty set's.
     Set(Option<Box<Kind>>),
+    /// `sympy.physics.quantum.kind.KetKind`
+    Ket,
+    /// `sympy.physics.quantum.kind.BraKind`
+    Bra,
+    /// `sympy.physics.quantum.kind.OperatorKind`
+    Operator,
+}
+
+const QUANTUM: [(Kind, &str); 3] = [
+    (Kind::Ket, "sympy.physics.quantum.kind._KetKind"),
+    (Kind::Bra, "sympy.physics.quantum.kind._BraKind"),
+    (Kind::Operator, "sympy.physics.quantum.kind._OperatorKind"),
+];
+
+impl Kind {
+    /// The Python object. (Those of the quantum package are written with
+    /// their class, the core's by name.)
+    pub fn to_obj(self) -> Obj {
+        match QUANTUM.iter().find(|(k, _)| *k == self) {
+            Some((_, path)) => Obj::Inst(instance::Inst::bare(path)),
+            None => Obj::Kind(Rc::new(self)),
+        }
+    }
+
+    /// The inverse of [`Kind::to_obj`].
+    pub fn from_obj(o: &Obj) -> Option<Kind> {
+        match o {
+            Obj::Inst(i) => QUANTUM
+                .iter()
+                .find(|(_, p)| *p == i.path())
+                .map(|(k, _)| k.clone()),
+            Obj::Kind(k) => Some((**k).clone()),
+            _ => None,
+        }
+    }
 }
 
 /// `repr(kind)`.
@@ -35,6 +73,9 @@ impl fmt::Display for Kind {
                 let v: Vec<String> = v.iter().map(Kind::to_string).collect();
                 write!(f, "TupleKind({})", v.join(", "))
             }
+            Kind::Ket => f.write_str("KetKind"),
+            Kind::Bra => f.write_str("BraKind"),
+            Kind::Operator => f.write_str("OperatorKind"),
             Kind::Set(None) => f.write_str("SetKind()"),
             Kind::Set(Some(k)) => write!(f, "SetKind({k})"),
         }
@@ -56,6 +97,19 @@ fn common(kinds: impl IntoIterator<Item = Kind>) -> Option<Kind> {
     kinds.all(|k| k == first).then_some(first)
 }
 
+/// The kind of several kinds that `pair` joins two at a time.
+pub fn combine(kinds: impl IntoIterator<Item = Kind>, pair: fn(Kind, Kind) -> Kind) -> Kind {
+    let mut set: Vec<Kind> = Vec::new();
+    for k in kinds {
+        if !set.contains(&k) {
+            set.push(k);
+        }
+    }
+    set.into_iter()
+        .reduce(pair)
+        .unwrap_or_else(|| not_ported("the kind of no kinds"))
+}
+
 /// `Mul._kind_dispatcher(k1, k2)`.
 fn mul_two(a: &Kind, b: &Kind) -> Kind {
     match (a, b) {
@@ -64,6 +118,8 @@ fn mul_two(a: &Kind, b: &Kind) -> Kind {
         (Kind::Number, Kind::Matrix(k)) | (Kind::Matrix(k), Kind::Number) => {
             matrix(mul_two(&Kind::Number, k))
         }
+        (Kind::Number, k @ (Kind::Ket | Kind::Bra | Kind::Operator))
+        | (k @ (Kind::Ket | Kind::Bra | Kind::Operator), Kind::Number) => k.clone(),
         // num_vec_mul of sympy/vector/kind.py
         (Kind::Number, Kind::Vector(k)) | (Kind::Vector(k), Kind::Number) => {
             Kind::Vector(Box::new(mul_two(&Kind::Number, k)))
@@ -89,6 +145,10 @@ pub fn kind(e: &Expr) -> Kind {
     if crate::vector::vector::is_vector(e) {
         return Kind::Vector(Box::new(Kind::Number));
     }
+    if let Some(k) = areas::overridden(e, "kind", vec![], &Hints::default()) {
+        return Kind::from_obj(&k)
+            .unwrap_or_else(|| not_ported(format!("this kind of a {}", e.class_name())));
+    }
     e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));
     let args = || e.args().iter().map(kind);
@@ -108,7 +168,7 @@ pub fn kind(e: &Expr) -> Kind {
         return matrix_kind(m);
     }
     match e.cls() {
-        C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem => Kind::Number,
+        C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem | C::HBar => Kind::Number,
         _ if e.is_a(Tag::Symbol) => {
             if e.is_commutative() == Some(true) {
                 Kind::Number

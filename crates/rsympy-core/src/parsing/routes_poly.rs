@@ -62,6 +62,7 @@ fn factors(v: PolyFactors) -> Obj {
 fn iterable(o: &Obj) -> Option<Vec<Obj>> {
     match o {
         Obj::Set(v) => Some(v.to_vec()),
+        Obj::Iter(_) => Some(super::dispatch::iterate(o)),
         Obj::Expr(e) if e.is_a(Tag::Set) => not_ported("a Poly of a set"),
         o => items(o),
     }

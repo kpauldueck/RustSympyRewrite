@@ -152,7 +152,7 @@ fn symbol(name: &Obj, matching: Option<Expr>, kw: &[(String, Obj)]) -> Expr {
     match name {
         Obj::Str(n) => match matching {
             Some(m) if m.name() == Some(&**n) => m,
-            _ => crate::symbol::symbol_with(n, &eval::assumptions(kw)),
+            _ => crate::symbol::symbol_keys(n, &eval::assumptions(kw)),
         },
         Obj::Expr(e) if e.is_Symbol() => e.clone(),
         _ => raise(
@@ -443,6 +443,43 @@ pub(super) fn ordered(seq: &Obj, warn: bool) -> Obj {
         raise(ErrorKind::ValueError, "not enough keys to break ties");
     }
     Obj::list(v.into_iter().map(|t| t.2).collect())
+}
+
+/// `list(ordered(seq, keys, default, warn))` with keys, or without the
+/// default ones.
+pub(super) fn ordered_by(items: Vec<Obj>, keys: &[Obj], default: bool, warn: bool) -> Vec<Obj> {
+    let Some((f, rest)) = keys.split_first() else {
+        raise(
+            ErrorKind::ValueError,
+            "if default=False then keys must be provided",
+        )
+    };
+    // the items with equal keys
+    let mut groups: Vec<(Obj, Vec<Obj>)> = Vec::new();
+    for o in items {
+        let k = eval::call(f, vec![o.clone()], vec![]);
+        match groups.iter_mut().find(|(g, _)| eval::py_eq(g, &k)) {
+            Some((_, v)) => v.push(o),
+            None => groups.push((k, vec![o])),
+        }
+    }
+    crate::compare::py_sort_by(&mut groups, |a, b| {
+        dispatch::binary("<", &a.0, &b.0).truthy()
+    });
+    let mut out = Vec::new();
+    for (_, mut v) in groups {
+        if v.len() > 1 {
+            if !rest.is_empty() {
+                v = ordered_by(v, rest, default, warn);
+            } else if default {
+                v = dispatch::iterate(&ordered(&Obj::list(v), warn));
+            } else if warn && v.iter().any(|o| !eval::py_eq(o, &v[0])) {
+                raise(ErrorKind::ValueError, "not enough keys to break ties");
+            }
+        }
+        out.extend(v);
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -794,7 +831,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "floor" | "ceiling" => e.is_cls(C::ComplexInfinity),
         "fromiter" => e.is_cls(C::Tuple),
         "as_poly" => e.is_cls(C::Equality),
-        "simplify" => e.is_a(Tag::Set),
+        "simplify" => e.is_a(Tag::Set) || e.is_cls(C::Poly),
         "_eval_func" => e.is_cls(C::SetExpr),
         "as_powers_dict" | "as_coefficients_dict" => e.is_a(Tag::Expr),
         "equals" => e.is_a(Tag::Relational),

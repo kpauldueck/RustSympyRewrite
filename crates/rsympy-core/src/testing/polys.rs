@@ -19,6 +19,7 @@ use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
 use crate::polys::matrices::ddm::Ddm;
 use crate::polys::matrices::sdm::Sdm;
 use crate::polys::matrices::{DomainMatrix, Rep, Shape};
+use crate::polys::options::Value;
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
@@ -51,60 +52,9 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        unmade: Vec::new(),
     };
-    let name = p.ident();
-    p.pos = 0;
-    let o = match name.as_str() {
-        "PolyRing_" => Obj::Ring(p.ring("PolyRing_")),
-        "FracField_" => Obj::Field(p.ring("FracField_")),
-        "DMP_" => {
-            p.ident();
-            p.expect(b'(');
-            let rep = p.nested();
-            p.expect(b',');
-            let dom = p.domain();
-            p.expect(b',');
-            let lev = p.int().as_usize().unwrap_or_else(|| p.fail("lev"));
-            p.expect(b')');
-            Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
-        }
-        "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
-        | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" => {
-            Obj::Elem(Rc::new(p.elem()))
-        }
-        "ANP_" => {
-            p.ident();
-            p.expect(b'(');
-            let (rep, modulus) = p.anp();
-            p.expect(b')');
-            numberfields::anp(rep, modulus)
-        }
-        "DMF_" => {
-            p.ident();
-            p.expect(b'(');
-            let num = p.nested();
-            p.expect(b',');
-            let den = p.nested();
-            p.expect(b',');
-            let dom = p.domain();
-            p.expect(b',');
-            let lev = p.int().as_usize().unwrap_or_else(|| p.fail("lev"));
-            p.expect(b')');
-            let (num, den) = (in_domain(&dom, num), in_domain(&dom, den));
-            Obj::Py(Rc::new(Dmf { num, den, lev, dom }))
-        }
-        "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_" | "PolyDomain_"
-        | "FracDomain_" | "AlgField_" => Obj::Domain(p.domain()),
-        "DomainMatrix_" => {
-            p.ident();
-            p.expect(b'(');
-            let m = p.domain_matrix();
-            p.expect(b')');
-            domainmatrix::wrap(m)
-        }
-        "DDM_" | "SDM_" => domainmatrix::wrap_rep(p.domain_matrix()),
-        _ => return None,
-    };
+    let o = p.poly_object()?;
     p.skip_ws();
     if p.pos != p.src.len() {
         p.fail("trailing text");
@@ -134,6 +84,66 @@ fn own(k: &Dom, c: El) -> El {
 }
 
 impl Parser<'_> {
+    /// A polynomial object at this place, or `None` if there is another
+    /// thing.
+    pub(super) fn poly_object(&mut self) -> Option<Obj> {
+        let start = self.pos;
+        let name = self.ident();
+        self.pos = start;
+        let o = match name.as_str() {
+            "PolyRing_" => Obj::Ring(self.ring("PolyRing_")),
+            "FracField_" => Obj::Field(self.ring("FracField_")),
+            "DMP_" => {
+                self.ident();
+                self.expect(b'(');
+                let rep = self.nested();
+                self.expect(b',');
+                let dom = self.domain();
+                self.expect(b',');
+                let lev = self.int().as_usize().unwrap_or_else(|| self.fail("lev"));
+                self.expect(b')');
+                Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
+            }
+            "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
+            | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" => {
+                Obj::Elem(Rc::new(self.elem()))
+            }
+            "ANP_" => {
+                self.ident();
+                self.expect(b'(');
+                let (rep, modulus) = self.anp();
+                self.expect(b')');
+                numberfields::anp(rep, modulus)
+            }
+            "DMF_" => {
+                self.ident();
+                self.expect(b'(');
+                let num = self.nested();
+                self.expect(b',');
+                let den = self.nested();
+                self.expect(b',');
+                let dom = self.domain();
+                self.expect(b',');
+                let lev = self.int().as_usize().unwrap_or_else(|| self.fail("lev"));
+                self.expect(b')');
+                let (num, den) = (in_domain(&dom, num), in_domain(&dom, den));
+                Obj::Py(Rc::new(Dmf { num, den, lev, dom }))
+            }
+            "ZZ" | "QQ" | "ZZ_I" | "QQ_I" | "EX" | "EXRAW" | "GF_" | "RR_" | "CC_"
+            | "PolyDomain_" | "FracDomain_" | "AlgField_" => Obj::Domain(self.domain()),
+            "DomainMatrix_" => {
+                self.ident();
+                self.expect(b'(');
+                let m = self.domain_matrix();
+                self.expect(b')');
+                domainmatrix::wrap(m)
+            }
+            "DDM_" | "SDM_" => domainmatrix::wrap_rep(self.domain_matrix()),
+            _ => return None,
+        };
+        Some(o)
+    }
+
     fn keyword(&mut self, name: &str) {
         if self.ident() != name {
             self.fail(&format!("expected {name}"));
@@ -729,6 +739,28 @@ pub fn scalar_text(element: &El, k: &Dom) -> String {
     out
 }
 
+/// A value of an `Options`.
+fn write_option(out: &mut String, v: Value) {
+    match v {
+        Value::Flag(b) => out.push_str(if b { "True" } else { "False" }),
+        Value::Gens([]) => out.push_str("()"),
+        Value::Gens(v) => {
+            out.push('(');
+            for g in v {
+                out.push_str(&super::encode(g));
+                out.push_str(", ");
+            }
+            out.push(')');
+        }
+        Value::Domain(k) => write_domain(out, k),
+        Value::Names(v) => {
+            let v: Vec<String> = v.iter().map(|n| crate::py::repr_str(n)).collect();
+            let _ = write!(out, "[{}]", v.join(", "));
+        }
+        Value::Order(_) => crate::error::not_ported("the text of Options with an order"),
+    }
+}
+
 /// The type and the text of an object that is no `Basic`; `None` for the
 /// objects with an encoding of their own.
 pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
@@ -767,6 +799,18 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
         {
             out = p.text();
             p.class()
+        }
+        Obj::Options(o) => {
+            out.push_str("New_(1, 'sympy.polys.polyoptions.Options', {");
+            for (i, (k, v)) in o.items().into_iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                let _ = write!(out, "'{k}': ");
+                write_option(&mut out, v);
+            }
+            out.push_str("}, {})");
+            "sympy.polys.polyoptions.Options"
         }
         _ => return None,
     };

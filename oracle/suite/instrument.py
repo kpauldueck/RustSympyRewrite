@@ -10,6 +10,8 @@ import ast
 import importlib.machinery
 import sys
 
+import pysource
+
 REC = "_rec_"
 
 BINOPS = {
@@ -39,6 +41,16 @@ def _str(s):
 class Instrument(ast.NodeTransformer):
     def __init__(self):
         self.classes = 0
+        self.sources = []  # of the functions, lambdas and classes
+
+    def _source(self, node):
+        self.sources.append(pysource.clean(node))
+        return ast.Constant(len(self.sources) - 1)
+
+    def _known(self, name, k):
+        """The innermost decorator, which only takes note of what it gets."""
+        return ast.Call(ast.Attribute(ast.Name(REC, ast.Load()), name, ast.Load()),
+                        [ast.Name("__name__", ast.Load()), k], [])
 
     def visit(self, node):
         new = super().visit(node)
@@ -47,9 +59,11 @@ class Instrument(ast.NodeTransformer):
         return new
 
     def visit_ClassDef(self, node):
+        k = self._source(node)
         self.classes += 1
         self.generic_visit(node)
         self.classes -= 1
+        node.decorator_list.append(self._known("class_", k))
         return node
 
     def visit_arg(self, node):
@@ -61,13 +75,17 @@ class Instrument(ast.NodeTransformer):
         return node
 
     def visit_FunctionDef(self, node):
+        k = self._source(node)
         node.args = self.visit(node.args)
         node.body = [self.visit(s) for s in node.body]
         node.decorator_list = [self.visit(d) for d in node.decorator_list]
+        node.decorator_list.append(self._known("function_", k))
         return node
 
     def visit_Lambda(self, node):
-        return self.generic_visit(node)
+        k = self._source(node)
+        node = self.generic_visit(node)
+        return ast.Call(self._known("function_", k), [node], [])
 
     def _mangled(self, name):
         return self.classes and name.startswith("__") and not name.endswith("__")
@@ -182,7 +200,9 @@ class _Loader(importlib.machinery.SourceFileLoader):
         return self.source_to_code(self.get_data(path), path)
 
     def source_to_code(self, data, path, *, _optimize=-1):
-        tree = Instrument().visit(ast.parse(data, path))
+        work = Instrument()
+        tree = work.visit(ast.parse(data, path))
+        self.recorder.sources[self.name] = work.sources
         return compile(ast.fix_missing_locations(tree), path, "exec",
                        dont_inherit=True, optimize=_optimize)
 

@@ -114,6 +114,7 @@ fn pair((a, b): (Int, Int)) -> Obj {
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let name = &target["sympy.ntheory.".len()..];
     Ok(match name {
+        t if t.starts_with("elliptic_curve.") => return super::elliptic::call(t, args),
         // ------------------------------------------------ deprecated
         "factor_.totient"
         | "factor_.reduced_totient"
@@ -204,6 +205,40 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "primetest.is_euler_pseudoprime" => {
             let [n, a] = args.bind(["n", "a"], 2);
             Obj::Bool(ok(nt::is_euler_pseudoprime(&need(n), &need(a))))
+        }
+        "primetest.is_fermat_pseudoprime" | "primetest.is_euler_jacobi_pseudoprime" => {
+            let [n, a] = args.bind(["n", "a"], 2);
+            let (n, a) = (need(n), need(a));
+            Obj::Bool(if a.is_one() {
+                n == 2 || n.is_odd()
+            } else if name == "primetest.is_fermat_pseudoprime" {
+                ok(nt::is_fermat_prp(&n, &a))
+            } else {
+                ok(nt::is_euler_prp(&n, &a))
+            })
+        }
+        "primetest._lucas_extrastrong_params" => {
+            let [n] = args.bind(["n"], 1);
+            let v = ok(nt::lucas_extrastrong_params(&need(n)));
+            Obj::tuple(ints(v))
+        }
+        "primetest._lucas_lehmer_primality_test" => {
+            let [p] = args.bind(["p"], 1);
+            Obj::Bool(nt::lucas_lehmer_primality_test(size(&need(p)).max(0) as u64))
+        }
+        "primetest.is_gaussian_prime" => {
+            let [num] = args.bind(["num"], 1);
+            let (a, b) = sympify_expr(&required(num)).as_real_imag();
+            let part = |x: Expr| super::super::utilities::as_int(&Obj::Expr(x), false).abs();
+            let (a, b) = (part(a), part(b));
+            let alone = |b: &Int| nt::isprime(b) && rem(b, &Int::from(4)) == 3;
+            Obj::Bool(if a.is_zero() {
+                alone(&b)
+            } else if b.is_zero() {
+                alone(&a)
+            } else {
+                nt::isprime(&(&(&a * &a) + &(&b * &b)))
+            })
         }
         "primetest.is_extra_strong_lucas_prp" => {
             let [n] = args.bind(["n"], 1);
@@ -742,12 +777,11 @@ pub(super) fn sieve_item(i: &Obj) -> Obj {
         if step < 1 || stop < 1 {
             not_ported("a slice of the sieve that goes backwards");
         }
-        // SymPy gives an array.array
-        return int_list(
-            (start..stop)
-                .step_by(step as usize)
-                .map(|i| ok(nt::prime(&Int::from(i)))),
-        );
+        let primes = (start..stop)
+            .step_by(step as usize)
+            .map(|i| ok(nt::prime(&Int::from(i))));
+        let typecode = vec![("typecode", Obj::str("L"))];
+        return Obj::Inst(Instance::new(ARRAY, int_list(primes), typecode));
     }
     let n = as_int(i);
     if n < 1 {
@@ -1436,12 +1470,17 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sqrt_mod_iter" => {
             let [a, p, domain] = args.bind(["a", "p", "domain"], 2);
-            if domain.is_some() {
-                not_ported("sqrt_mod_iter with a domain");
-            }
             let (a, p) = (need(a), need(p));
             let roots = ok(with_nt(|c| residue::sqrt_mod_iter(c, &a, &p)));
-            int_list(roots.take(4000).map(ok))
+            let roots = roots.take(4000).map(ok);
+            match domain {
+                None => int_list(roots),
+                Some(f) => Obj::list(
+                    roots
+                        .map(|r| dispatch::call(&f, vec![Obj::Int(r)], vec![]))
+                        .collect(),
+                ),
+            }
         }
         "_sqrt_mod_prime_power" => {
             let [a, p, k] = args.bind(["a", "p", "k"], 3).map(whole);

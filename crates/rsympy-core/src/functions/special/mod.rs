@@ -147,6 +147,11 @@ pub(crate) fn integral_over(f: &Expr, t: &Expr, lo: &Expr, hi: &Expr) -> Expr {
 
 /// `Dummy(uniquely_named_symbol(name, exprs).name)`.
 pub(crate) fn fresh(name: &str, exprs: &[impl std::borrow::Borrow<Expr>]) -> Expr {
+    crate::symbol::dummy(Some(&fresh_name(name, exprs)), &[])
+}
+
+/// `uniquely_named_symbol(name, exprs).name`.
+pub(crate) fn fresh_name(name: &str, exprs: &[impl std::borrow::Borrow<Expr>]) -> String {
     fn collect(e: &Expr, names: &mut HashSet<String>) {
         if e.is_a(Tag::Symbol) || e.is_cls(C::AppliedUndef) {
             let name = match e.symbol_data() {
@@ -166,7 +171,7 @@ pub(crate) fn fresh(name: &str, exprs: &[impl std::borrow::Borrow<Expr>]) -> Exp
         x = format!("{name}{n}");
         n += 1;
     }
-    crate::symbol::dummy(Some(&x), &[])
+    x
 }
 
 /// `real_to_real_as_real_imag(self, deep, **hints)` of `error_functions`.

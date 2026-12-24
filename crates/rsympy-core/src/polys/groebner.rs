@@ -16,10 +16,17 @@ use crate::parsing::Obj;
 use std::hash::{Hash, Hasher};
 
 /// A reduced Groebner basis.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct GroebnerBasis {
     pub basis: Vec<Poly>,
     pub opt: Options,
+}
+
+impl PartialEq for GroebnerBasis {
+    /// `__eq__` looks at the basis alone.
+    fn eq(&self, other: &GroebnerBasis) -> bool {
+        self.basis == other.basis
+    }
 }
 
 impl Eq for GroebnerBasis {}

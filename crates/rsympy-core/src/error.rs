@@ -65,6 +65,14 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    ImportError,
+    /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
+    /// subclass.
+    QuantumError,
+    /// `sympy.physics.secondquant.SecondQuantizationError`'s subclasses.
+    ContractionAppliesOnlyToFermions,
+    SubstitutionOfAmbigousOperatorFailed,
+    ViolationOfPauliPrinciple,
     /// `sympy.logic.algorithms.lra_theory.UnhandledInput`.
     UnhandledInput,
     /// `sympy.tensor.indexed.IndexException`.
@@ -179,6 +187,86 @@ pub enum ErrorKind {
 }
 
 impl ErrorKind {
+    const ALL: &'static [ErrorKind] = &[
+        ErrorKind::TypeError,
+        ErrorKind::ValueError,
+        ErrorKind::ZeroDivisionError,
+        ErrorKind::RuntimeError,
+        ErrorKind::NotImplementedError,
+        ErrorKind::AttributeError,
+        ErrorKind::NameError,
+        ErrorKind::UnboundLocalError,
+        ErrorKind::NoConvergence,
+        ErrorKind::SyntaxError,
+        ErrorKind::IndentationError,
+        ErrorKind::TabError,
+        ErrorKind::TokenError,
+        ErrorKind::UnicodeDecodeError,
+        ErrorKind::SympifyError,
+        ErrorKind::PrecisionExhausted,
+        ErrorKind::InconsistentAssumptions,
+        ErrorKind::ComplexResult,
+        ErrorKind::PolificationFailed,
+        ErrorKind::RecursionError,
+        ErrorKind::MemoryError,
+        ErrorKind::OverflowError,
+        ErrorKind::IndexError,
+        ErrorKind::KeyError,
+        ErrorKind::AssertionError,
+        ErrorKind::BadSignatureError,
+        ErrorKind::BadArgumentsError,
+        ErrorKind::ArgumentIndexError,
+        ErrorKind::PolynomialError,
+        ErrorKind::NonCommutativeExpression,
+        ErrorKind::UnhandledInput,
+        ErrorKind::IndexException,
+        ErrorKind::IndexConformanceException,
+        ErrorKind::PrintMethodNotImplementedError,
+        ErrorKind::AssignmentError,
+        ErrorKind::CodeGenError,
+        ErrorKind::CodeGenArgumentListError,
+        ErrorKind::ReorderError,
+        ErrorKind::BasePolynomialError,
+        ErrorKind::ExactQuotientFailed,
+        ErrorKind::PolynomialDivisionFailed,
+        ErrorKind::OperationNotSupported,
+        ErrorKind::HeuristicGCDFailed,
+        ErrorKind::ModularGCDFailed,
+        ErrorKind::HomomorphismFailed,
+        ErrorKind::IsomorphismFailed,
+        ErrorKind::ExtraneousFactors,
+        ErrorKind::EvaluationFailed,
+        ErrorKind::RefinementFailed,
+        ErrorKind::CoercionFailed,
+        ErrorKind::NotInvertible,
+        ErrorKind::NotReversible,
+        ErrorKind::NotAlgebraic,
+        ErrorKind::DomainError,
+        ErrorKind::UnificationFailed,
+        ErrorKind::UnsolvableFactorError,
+        ErrorKind::GeneratorsError,
+        ErrorKind::GeneratorsNeeded,
+        ErrorKind::ComputationFailed,
+        ErrorKind::UnivariatePolynomialError,
+        ErrorKind::MultivariatePolynomialError,
+        ErrorKind::OptionError,
+        ErrorKind::FlagError,
+        ErrorKind::PolyNonlinearError,
+        ErrorKind::MatrixError,
+        ErrorKind::DMShapeError,
+        ErrorKind::ShapeError,
+        ErrorKind::NonSquareMatrixError,
+        ErrorKind::NonInvertibleMatrixError,
+        ErrorKind::NonPositiveDefiniteMatrixError,
+        ErrorKind::NotPortedYet,
+    ];
+
+    /// The class of this Python name.
+    pub fn from_python_name(name: &str) -> Option<ErrorKind> {
+        let known = |k: &&ErrorKind| k.python_name() == name && **k != ErrorKind::NotPortedYet;
+        ErrorKind::ALL.iter().find(known).copied()
+    }
+
     /// The Python class name, as the golden cases record it.
     pub fn python_name(self) -> &'static str {
         match self {
@@ -213,6 +301,13 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::ImportError => "ImportError",
+            ErrorKind::QuantumError => "QuantumError",
+            ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
+            ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
+                "SubstitutionOfAmbigousOperatorFailed"
+            }
+            ErrorKind::ViolationOfPauliPrinciple => "ViolationOfPauliPrinciple",
             ErrorKind::UnhandledInput => "UnhandledInput",
             ErrorKind::IndexException => "IndexException",
             ErrorKind::IndexConformanceException => "IndexConformanceException",
@@ -294,6 +389,7 @@ impl ErrorKind {
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
+                    | (ErrorKind::ShapeError, ErrorKind::ValueError)
                     | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)

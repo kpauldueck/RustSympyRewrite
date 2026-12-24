@@ -51,7 +51,7 @@ const PRIME_IDEAL: &str = "sympy.polys.numberfields.primes.PrimeIdeal";
 const POWERS: &str = "sympy.polys.numberfields.utilities.AlgIntPowers";
 const INTEGER_POWERABLE: &str = "sympy.polys.polyutils.IntegerPowerable";
 
-pub(super) fn is_class(path: &str) -> bool {
+pub(crate) fn is_class(path: &str) -> bool {
     let all = [
         MODULE,
         POWER_BASIS,
@@ -585,11 +585,11 @@ fn element_class(e: &Element) -> &'static str {
 }
 
 /// The object that `New_(n, class, None, attributes)` stands for.
-pub(super) fn from_instance(i: &Instance) -> Obj {
+pub(crate) fn from_instance(i: &Instance) -> Obj {
     let get = |name: &str| i.get(name);
     let maybe = |name: &str| given(i.find(name));
     let path = i.path();
-    object(match &*path {
+    object(match path {
         MODULE => Field::Abstract,
         POWER_BASIS => {
             if maybe("K").is_some() {
@@ -1001,7 +1001,7 @@ impl PyObject for Field {
     }
 
     fn text(&self) -> String {
-        instance::text(&match self {
+        instance::encode(&match self {
             Field::Abstract => object(Field::Abstract),
             Field::Module(m) => module(m),
             Field::Element(e) => element(e.clone()),

@@ -21,6 +21,7 @@ import argparse
 import ast
 import gc
 import gzip
+import hashlib
 import importlib
 import inspect
 import io
@@ -86,8 +87,10 @@ UNPORTABLE_ATTRIBUTES = {
     "__annotations__", "__signature__", "__hash__", "__reduce__",
     "__reduce_ex__", "__getstate__", "__setstate__", "__getnewargs__",
     "__getnewargs_ex__", "__sizeof__", "__weakref__", "__subclasses__",
-    "__mro__", "__bases__",
+    "__mro__", "__bases__", "__slotnames__",
 }
+# Methods of a Dispatcher that show its functions' docstrings and files.
+SOURCES = {"help", "_help", "source", "_source", "__doc__"}
 # Builtins that ask a SymPy object given to them directly.
 BUILTINS = {
     "str", "repr", "len", "bool", "int", "float", "complex", "abs", "hash",
@@ -110,8 +113,27 @@ class Recorder:
         self.slice = slice
         self.types = {}
         self.warned = 0
+        self.sources = {}  # module -> sources of its functions and classes
 
-    def start(self):
+    def function_(self, module, k):
+        def note(f):
+            pysource.add_function(f, self.sources[module][k])
+            return f
+        return note
+
+    def class_(self, module, k):
+        frame = sys._getframe(1)
+
+        def note(c):
+            pysource.add_class(c, self.sources[module][k], {**frame.f_globals, **frame.f_locals})
+            return c
+        return note
+
+    def start(self, fresh=(), strict=()):
+        # inputs whose answers hang on what the test did before: these events
+        # run from a fresh state, and the `strict` ones have the whole state
+        # of their objects written (see `record_file`)
+        self.fresh, self.strict = fresh, strict
         from sympy.assumptions.assume import global_assumptions
         from sympy.core.parameters import global_parameters
         self.codec = codec.Codec()
@@ -178,20 +200,25 @@ class Recorder:
             ctx["dummy_count"] = codec.sp.Dummy._count  # Dummy() is called Dummy_<count>
         if ctx:
             ev["c"] = ctx
-        before = None
+        c = self.codec
         if unportable:
             why = "unportable", unportable
         else:
             try:
-                if func is not None:
-                    ev["f"] = self.codec.encode(func)
-                ev["a"] = [self.codec.encode(a) for a in args]
-                if kwargs:
-                    ev["k"] = {k: self.codec.encode(v) for k, v in kwargs.items()}
-                if mutates is not None:
-                    before = ev["a"][0]
+                self.inputs(c, ev, func, args, kwargs)
+                if self.fresh:
+                    key = input_key(ev)
+                    if key in self.strict:
+                        c = codec.Codec(strict=True)
+                        c.given = self.codec.given
+                        self.inputs(c, ev, func, args, kwargs)
+                        c = c.usual()  # (verify.py knows only the inputs)
+                    if key in self.fresh:
+                        exprenc.fresh_state()
             except codec.Unencodable as exc:
                 why = "unencodable", str(exc)
+        before = ev["a"][0] if mutates is not None and why is None else None
+        count = codec.sp.Dummy._count
         self.events.append(ev)
         out = sys.stdout
         mark = out.tell() if isinstance(out, io.StringIO) else None
@@ -214,16 +241,21 @@ class Recorder:
                 ev["w"] = True  # it gave a SymPyDeprecationWarning
             if mark is not None and out is sys.stdout and out.tell() > mark:
                 ev["p"] = out.getvalue()[mark:]
-            if isinstance(r, types.GeneratorType) and not why:
-                return self.generator(ev, r)
+            if (isinstance(r, types.GeneratorType) or type(r).__module__ == "itertools") and not why:
+                return self.generator(ev, r, c)
             if why is None:
                 try:
                     if op != "setitem":
-                        ev["r"] = self.codec.encode(r)
+                        ev["r"] = c.encode(r)
+                        if count and "dummy_count" not in ctx and shows_count(ev, count):
+                            ev["c"] = {**ctx, "dummy_count": count}
                     if mutates is not None:
-                        after = self.codec.encode(mutates)
+                        after = c.encode(mutates)
                         if after != before:
                             ev["m"] = after
+                    changed = codec.changed_arguments(c, ev, args)
+                    if changed:
+                        ev["ma"] = changed
                 except codec.Unencodable as exc:
                     why = "unencodable", str(exc)
             return r
@@ -233,44 +265,78 @@ class Recorder:
                 self.drop(ev, *why)
 
     @staticmethod
+    def inputs(c, ev, func, args, kwargs):
+        if func is not None:
+            ev["f"] = c.encode(func)
+        ev["a"] = [c.encode(a) for a in args]
+        if kwargs:
+            ev["k"] = {k: c.encode(v) for k, v in kwargs.items()}
+
+    def iterators(self, args):
+        """The arguments, with a generator in the place of every iterator:
+        the event holds the items it gives (the test's own code makes them,
+        before the call and not during it)."""
+        def one(v):
+            t = type(v)
+            if t.__module__ not in ("builtins", "itertools") or not hasattr(t, "__next__") \
+                    or t is types.GeneratorType and v.gi_code is codec.numbered_symbols.__code__ \
+                    or id(v) in self.codec.given:
+                return v
+            items = list(itertools.islice(v, 5000))
+            gen = (x for x in itertools.chain(items, v))
+            if len(items) < 5000:
+                self.codec.given[id(gen)] = gen, codec._Items(items)
+            return gen
+        return tuple(map(one, args))
+
+    @staticmethod
     def drop(ev, status, reason):
         name = ev["n"]
         op = ev["o"]
         ev.clear()
         ev.update(o=op, n=name, x=[status, reason])
 
-    def generator(self, ev, gen):
-        """Records what the test takes from a generator, as it takes it."""
+    def generator(self, ev, gen, c):
+        """Records what the test takes from a generator, as it takes it: the
+        first 2000 items, and how it ends if it does so before."""
         items = []
         ev["r"] = {"iter": items, "done": False}
+        full = False
 
         def pull():
+            nonlocal full
             while True:
                 self.depth += 1
                 try:
                     v = next(gen)
                 except StopIteration:
-                    if "r" in ev:
+                    if "r" in ev and not full:
                         ev["r"]["done"] = True
                     return
                 except Exception as exc:
-                    if "r" in ev:
+                    if "r" in ev and not full:
                         ev["r"]["error"] = type(exc).__name__
                     raise
                 finally:
                     self.depth -= 1
-                if "r" in ev and len(items) < 2000:
+                full = full or len(items) == 2000
+                if "r" in ev and not full:
                     try:
-                        items.append(self.codec.encode(v))
+                        items.append(c.encode(v))
                     except codec.Unencodable as exc:
                         self.drop(ev, "unencodable", str(exc))
                 yield v
 
-        return pull()
+        out = pull()
+        if getattr(gen, "gi_code", None) is codec.numbered_symbols.__code__:
+            self.codec.given[id(out)] = out, gen
+        return out
 
     # ------------------------------------------------ the hooks
 
     def unportable(self, name):
+        if name == "sympy.utilities.lambdify.implemented_function":
+            return None  # only makes a class
         for prefix, reason in UNPORTABLE:
             if name.startswith(prefix):
                 return reason
@@ -314,6 +380,7 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle:
                 return f(*args, **kwargs)
+            args = self.iterators(args)
             shown = name or (f"{type(f).__name__} object" if not isinstance(f, type)
                              else f.__name__)
             return self.event("call", shown, args, kwargs, lambda: f(*args, **kwargs),
@@ -324,6 +391,8 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle:
                 return f(*args, **kwargs)
+            if short == "hash":
+                return HashOf(*args)
             if args and isinstance(args[0], (types.GeneratorType, map, filter, zip)) \
                     and short in ("sum", "max", "min", "sorted", "list", "tuple", "set",
                                   "frozenset"):
@@ -343,8 +412,12 @@ class Recorder:
                     and isinstance(args[0], types.GeneratorType):
                 return f(*args, **kwargs)
             name = "builtins." + short
+            args = self.iterators(args)
+            why = self.unportable(name)
+            if short == "hasattr" and args[1] in UNPORTABLE_ATTRIBUTES:
+                why = "Python introspection"
             return self.event("call", name, args, kwargs, lambda: f(*args, **kwargs),
-                              func=f, unportable=self.unportable(name))
+                              func=f, unportable=why)
         return call
 
     def foreign(self, f, name):
@@ -399,8 +472,10 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle:
                 return f(*args, **kwargs)
+            args = self.iterators(args)
             why = None
-            if name in UNPORTABLE_ATTRIBUTES:
+            if name in UNPORTABLE_ATTRIBUTES or name in SOURCES and codec.type_path(
+                    type(o)).startswith("sympy.multipledispatch."):
                 why = "Python introspection"
             if why is None and isinstance(o, type):
                 why = self.unportable(codec.type_path(o))
@@ -480,11 +555,16 @@ class Recorder:
         f = OPS[sign]
         if self.idle:
             return f(a, b)
+        if isinstance(a, HashOf) and isinstance(b, HashOf) and sign in ("==", "!=") \
+                and (self.is_sympy(a.of) or self.is_sympy(b.of)):
+            r = f(a, b)
+            return self.event("cmp", "hash " + sign, (a.of, b.of), {}, lambda: r)
         if sign in ("is", "is not"):
             r = f(a, b)
             if not (self.is_sympy(a) and self.is_sympy(b)):
                 return r  # `x.is_real is None`: the event is x.is_real
-            fixed = any(isinstance(v, type) or isinstance(type(v), Singleton_)
+            # (there is one object of a Kind for each value)
+            fixed = any(isinstance(v, (type, Kind)) or isinstance(type(v), Singleton_)
                         for v in (a, b))
             return self.event("cmp", sign, (a, b), {}, lambda: r,
                               unportable=None if fixed else "object identity")
@@ -540,6 +620,16 @@ def _operators():
 
 
 OPS, IOPS, INAMES, UOPS = _operators()
+
+
+class HashOf(int):
+    """`hash(v)`. Another language has other hash values, so that only
+    comparing two of them is an event: `hash(a) == hash(b)`."""
+
+    def __new__(cls, v):
+        self = int.__new__(cls, hash(v))
+        self.of = v
+        return self
 
 
 # ---------------------------------------------------------------------------
@@ -723,71 +813,162 @@ def in_child(limit, job):
         return json.load(f)
 
 
-def record_file(path, root, limit):
-    """The lines of one test file's shard."""
-    rel = path.relative_to(root).as_posix()
-    modname = "sympy." + rel[:-3].replace("/", ".")
-    found = test_functions(path)
-    error = module = None
-    try:
-        module = importlib.import_module(modname)
-    except BaseException as exc:  # noqa: BLE001
-        if isinstance(exc, KeyboardInterrupt):
-            raise
-        error = f"{type(exc).__name__}: {exc}".split("\n")[0][:200]
-    gc.collect()
-    gc.freeze()
-    lines, index, tests = [], {}, []
-    names = [(n, c) for n, c, _ in found]
-    for i, (name, cls, line) in enumerate(found):
-        test = {"t": f"{cls}.{name}" if cls else name}
-        tests.append(test)
-        if (name, cls) in names[i + 1:]:
-            # Python keeps only the last definition, so SymPy never runs it.
-            test.update(o="skipped", why="a later test of the same name replaces it", l=line)
-            continue
-        if module is None:
-            test.update(o="needs_dependency" if NEEDS.search(error) else "sympy_fails",
-                        why=error)
-            continue
-        if getattr(module, "disabled", False):
-            test.update(o="needs_dependency", why="the file disables itself")
-            continue
-        if not hasattr(getattr(module, cls, None) if cls else module, name):
-            test.update(o="needs_dependency", why="only defined with another package")
-            continue
+def input_key(ev):
+    """The inputs of an event, as a short text."""
+    ev = {k: v for k, v in ev.items() if k in ("o", "n", "f", "a", "k", "c")}
+    c = ev.get("c", {})
+    if "dummy_count" in c:
+        ev["c"] = {k: v for k, v in c.items() if k != "dummy_count"}
+        if not ev["c"]:
+            del ev["c"]
+    text = codec.number_dummies(codec.dumps(ev), "")[0]
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:20]
 
-        def job(name=name, cls=cls):
+
+NAMED = re.compile(r"Dummy_(\d+)")
+
+
+def shows_count(ev, count):
+    """Whether the answer holds a `Dummy()` that the event made: its name is
+    the number of Dummies before it."""
+    text = codec.dumps(ev["r"])
+    return "Dummy_" in text and any(int(m[1]) >= count for m in NAMED.finditer(text))
+
+
+class File:
+    """One test file: its tests, and what each did when it was run."""
+
+    def __init__(self, path, root, limit):
+        self.rel = path.relative_to(root).as_posix()
+        self.limit = limit
+        self.found = test_functions(path)
+        self.error = self.module = None
+        try:
+            self.module = importlib.import_module("sympy." + self.rel[:-3].replace("/", "."))
+        except BaseException as exc:  # noqa: BLE001
+            if isinstance(exc, KeyboardInterrupt):
+                raise
+            self.error = f"{type(exc).__name__}: {exc}".split("\n")[0][:200]
+        gc.collect()
+        gc.freeze()
+        self.ran = {}  # number of the test -> (outcome, reason, events)
+
+    def skipped(self, i):
+        """The outcome of a test that is not run, or None."""
+        name, cls, _ = self.found[i]
+        if (name, cls) in [(n, c) for n, c, _ in self.found[i + 1:]]:
+            # Python keeps only the last definition, so SymPy never runs it.
+            return "skipped", "a later test of the same name replaces it"
+        if self.module is None:
+            return ("needs_dependency" if NEEDS.search(self.error) else "sympy_fails"), self.error
+        if getattr(self.module, "disabled", False):
+            return "needs_dependency", "the file disables itself"
+        if not hasattr(getattr(self.module, cls, None) if cls else self.module, name):
+            return "needs_dependency", "only defined with another package"
+        return None
+
+    def run(self, i, fresh=(), strict=()):
+        name, cls, _ = self.found[i]
+
+        def job():
             exprenc.fresh_state()
             codec.reset_counts()
-            REC.start()
+            REC.start(fresh, strict)
             try:
-                outcome, why = run_test(module, name, cls)
+                outcome, why = run_test(self.module, name, cls)
             finally:
                 REC.on = False
             return [outcome, why, [finish(ev) for ev in REC.events]
                     if outcome not in ("timeout",) else []]
 
         start = time.time()
-        r = in_child(limit, job)
+        r = in_child(self.limit, job) or ("timeout", "killed", [])
         seconds = time.time() - start
-        outcome, why, events = r or ("timeout", "killed", [])
-        test["o"] = outcome
-        if why:
-            test["why"] = why
-        if seconds > limit / 2:
-            print(f"  {rel}::{test['t']}: {outcome}, {seconds:.0f} s", flush=True)
-        ids = []
-        for key in events:
-            if key not in index:
-                index[key] = len(index)
-                lines.append(key)
-            ids.append(index[key])
-        # each event once per test, in the order they first happen
-        test["e"] = list(dict.fromkeys(ids))
-    head = codec.dumps({"file": rel, "version": VERSION, "events": len(lines),
-                        "tests": len(tests)})
-    return [head, *lines, *map(codec.dumps, tests)]
+        if seconds > self.limit / 2:
+            print(f"  {self.rel}::{name}: {r[0]}, {seconds:.0f} s", flush=True)
+        return r
+
+    def lines(self):
+        """The file's shard."""
+        lines, index, tests = [], {}, []
+        for i, (name, cls, line) in enumerate(self.found):
+            test = {"t": f"{cls}.{name}" if cls else name}
+            tests.append(test)
+            if skip := self.skipped(i):
+                test["o"], test["why"] = skip
+                if skip[0] == "skipped":
+                    test["l"] = line
+                continue
+            outcome, why, events = self.ran[i]
+            test["o"] = outcome
+            if why:
+                test["why"] = why
+            ids = []
+            for key in events:
+                if key not in index:
+                    index[key] = len(index)
+                    lines.append(key)
+                ids.append(index[key])
+            # each event once per test, in the order they first happen
+            test["e"] = list(dict.fromkeys(ids))
+        head = codec.dumps({"file": self.rel, "version": VERSION, "events": len(lines),
+                            "tests": len(tests)})
+        return [head, *lines, *map(codec.dumps, tests)]
+
+
+def record_file(path, root, limit):
+    """Records a file, asks SymPy every event again (verify.py), and labels
+    what it answers differently.
+
+    Before that an event gets two more chances. Its answer may hang on what
+    the test did before it, because SymPy caches answers and draws random
+    numbers: then the test runs again with that event from a fresh state,
+    caches empty and the random numbers at their start. SymPy's answer to
+    that is recorded, and it stands if a fresh process that only has the
+    recording gives the same one. If not, the recording has lost something
+    of an object: the third run writes the whole state of the objects."""
+    file = File(path, root, limit)
+    todo = [i for i in range(len(file.found)) if not file.skipped(i)]
+    for i in todo:
+        file.ran[i] = file.run(i)
+    good, fresh, strict = set(), set(), set()
+    for attempt in range(3):
+        lines = file.lines()
+        write_shard(file.rel, lines)
+        bad = check(file.rel, limit, lines, good)
+        good |= {x for i, x in enumerate(lines) if i not in bad}
+        hang = {input_key(json.loads(lines[i])) for i, why in bad.items() if why == "history"}
+        if attempt == 2 or not hang - strict:
+            break
+        fresh |= hang
+        if attempt == 1:
+            strict |= hang
+        again = {lines[i] for i, why in bad.items() if why == "history"}
+        for i in todo:
+            if not again.isdisjoint(file.ran[i][2]):
+                r = file.run(i, fresh, strict)
+                if r[0] == file.ran[i][0]:  # (else it needs its history)
+                    file.ran[i] = r
+    # (two items of a set come in the same order under two hash seeds half of
+    # the time, so a third seed is asked)
+    lost = {i: why for i, why in bad.items() if why != "dict order"}
+    bad = {**bad, **check(file.rel, limit, lines, {lines[i] for i in lost}, "3"), **lost}
+    for i, why in bad.items():
+        lines[i] = codec.unstable(lines[i], why)
+    head = json.loads(lines[0])
+    head["verified"] = True
+    write_shard(file.rel, [codec.dumps(head), *lines[1:]])
+
+
+def check(rel, limit, lines, known, seed="1"):
+    """{line number: reason} for the events that SymPy does not answer again
+    as recorded under this hash seed, but for the lines in `known`."""
+    known = [i for i, x in enumerate(lines) if x in known]
+    env = dict(os.environ, PYTHONHASHSEED=seed)
+    r = subprocess.run([sys.executable, str(HERE / "verify.py"), rel, "--list", "--limit",
+                        str(min(limit, EVENT_LIMIT))], env=env, check=True, text=True,
+                       input=json.dumps(known), stdout=subprocess.PIPE)
+    return {int(i): why for i, why in json.loads(r.stdout.splitlines()[-1]).items()}
 
 
 SECRET = re.compile(r"(?<!\d)731\d{4}(?!\d)")
@@ -798,7 +979,7 @@ def finish(ev):
     Dummy's index or an address marked."""
     if "x" in ev:
         return codec.dumps(ev)
-    out = {k: ev.pop(k) for k in ("r", "m", "w", "p") if k in ev}
+    out = {k: ev.pop(k) for k in ("r", "m", "ma", "w", "p") if k in ev}
     a, b = codec.number_dummies(codec.dumps(ev), codec.dumps(out))
     if '"str"' in b and re.search(r"dummy_index=|0x[0-9a-f]{8,}", "".join(
             re.findall(r'"str":"(?:[^"\\]|\\.)*"', b))) or SECRET.search(b):
@@ -826,15 +1007,16 @@ def finished(rel):
 
 
 def setup():
-    global codec, exprenc, REC, Basic_, Singleton_
+    global codec, exprenc, pysource, REC, Basic_, Singleton_, Kind
     import codec as codec_
     import exprenc as exprenc_
     import instrument
+    import pysource as pysource_
     import sympy
     from sympy.core.singleton import Singleton
     from sympy.utilities.exceptions import SymPyDeprecationWarning
-    codec, exprenc = codec_, exprenc_
-    Basic_, Singleton_ = sympy.Basic, Singleton
+    codec, exprenc, pysource = codec_, exprenc_, pysource_
+    Basic_, Singleton_, Kind = sympy.Basic, Singleton, sympy.core.kind.Kind
     warnings.simplefilter("ignore")
     REC = Recorder()
     instrument.install(REC)
@@ -872,7 +1054,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("paths", nargs="*", help="e.g. core, core/tests/test_add.py")
     p.add_argument("-j", type=int, default=2)
-    p.add_argument("--limit", type=float, default=60, help="CPU seconds per test")
+    p.add_argument("--limit", type=float, default=120, help="CPU seconds per test")
     p.add_argument("--force", action="store_true", help="record again")
     p.add_argument("--one", help=argparse.SUPPRESS)
     args = p.parse_args()
@@ -882,10 +1064,7 @@ def main():
     if args.one:
         root = setup()
         path = root / args.one
-        write_shard(args.one, record_file(path, root, args.limit))
-        env = dict(os.environ, PYTHONHASHSEED="1")
-        subprocess.run([sys.executable, str(HERE / "verify.py"), args.one,
-                        "--limit", str(min(args.limit, EVENT_LIMIT))], env=env, check=True)
+        record_file(path, root, args.limit)
         return
     import sympy
     root = pathlib.Path(sympy.__file__).parent
@@ -893,12 +1072,18 @@ def main():
     if not args.force:
         todo = [r for r in todo if not finished(r)]
     print(f"{len(todo)} files to record", flush=True)
+    def shard(rel):
+        out = EVENTS / (rel[:-3] + ".jsonl.gz")
+        return out.read_bytes() if out.exists() else None
+
     running, start, failed = {}, time.time(), []
+    before = {}
     done = 0
     while todo or running:
         while todo and len(running) < args.j:
             rel = todo.pop(0)
             cmd = [sys.executable, __file__, "--one", rel, "--limit", str(args.limit)]
+            before[rel] = shard(rel)
             running[subprocess.Popen(cmd)] = rel
         time.sleep(0.05)
         for proc in [q for q in running if q.poll() is not None]:
@@ -907,7 +1092,8 @@ def main():
             if proc.returncode:
                 failed.append(rel)
             print(f"[{time.time() - start:6.0f} s] {done} {rel}"
-                  + (" FAILED" if proc.returncode else ""), flush=True)
+                  + (" FAILED" if proc.returncode else
+                     "" if shard(rel) == before.pop(rel) else " (changed)"), flush=True)
     if failed:
         sys.exit("could not record: " + ", ".join(failed))
 

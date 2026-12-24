@@ -117,6 +117,25 @@ fn with_gens(r: Obj, gens: Vec<Obj>) -> Obj {
 /// The functions of `rings`, `fields` and the constructors in `domains`.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
+        "sympy.polys.polyoptions.Options" => {
+            let [gens, given] = args.bind(["gens", "args"], 2).map(|o| o.expect("required"));
+            let gens = match &gens {
+                Obj::Tuple(v) => v.to_vec(),
+                o => super::dispatch::iterate(o),
+            };
+            let Obj::Dict(given) = given else {
+                not_ported("Options without a dict");
+            };
+            let given = given
+                .borrow()
+                .iter()
+                .map(|(k, v)| match k {
+                    Obj::Str(k) => (k.to_string(), v.clone()),
+                    _ => not_ported("Options with a key that is no str"),
+                })
+                .collect();
+            Obj::Options(crate::polys::options::Options::build(&gens, &given).into())
+        }
         "sympy.polys.rings.ring" => {
             let r = ring_args(args);
             let gens = ring_gens(&r);
@@ -223,6 +242,7 @@ fn algebraic(k: &Dom, ext: &[Obj]) -> Obj {
     match k {
         Dom::ZZ | Dom::QQ => Obj::Domain(domains::algebraic_field(&ext)),
         Dom::QQI => not_ported("QQ_I.algebraic_field"),
+        Dom::Alg(_) => not_ported("algebraic_field of an algebraic field"),
         k => raise(
             ErrorKind::DomainError,
             format!("Cannot create algebraic field over {}", domains::name(k)),
@@ -593,6 +613,9 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 not_ported("almosteq with a tolerance");
             }
             return Obj::Bool(super::eval::py_eq(&a, &b));
+        }
+        "alg_field_from_poly" | "cyclotomic_field" if !args.kw.is_empty() => {
+            not_ported(format!("{name} with these keywords"));
         }
         _ => {}
     }

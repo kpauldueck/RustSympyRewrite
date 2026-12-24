@@ -216,7 +216,7 @@ impl Logic {
             Obj::Str(s) => Logic::Atom(s.to_string()),
             Obj::Inst(i) => {
                 let args = items(&i.get("args"));
-                match i.path().as_str() {
+                match i.path() {
                     NOT => match args.as_slice() {
                         [Obj::Str(s)] => Logic::Not(s.to_string()),
                         _ => not_ported("a Not of this object"),
@@ -785,11 +785,11 @@ pub(super) fn call(name: &str, args: &mut Args) -> Option<Obj> {
 }
 
 pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
-    Some(match (i.path().as_str(), name) {
+    Some(match (i.path(), name) {
         (AND | OR | NOT, "expand") => {
             args.bind::<0>([], 0);
             let a = Logic::read(&Obj::Inst(Instance::new(
-                &i.path(),
+                i.path(),
                 Obj::None,
                 vec![("args", i.get("args"))],
             )));
@@ -814,8 +814,7 @@ pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
 
 /// `x == y` if one of them is an object of this module.
 pub(super) fn eq(x: &Obj, y: &Obj) -> Option<bool> {
-    let ours =
-        |o: &Obj, paths: &[&str]| matches!(o, Obj::Inst(i) if paths.contains(&i.path().as_str()));
+    let ours = |o: &Obj, paths: &[&str]| matches!(o, Obj::Inst(i) if paths.contains(&i.path()));
     let dicts = [DEFAULT_DICT, KB];
     if ours(x, &dicts) || ours(y, &dicts) {
         return Some(match (pairs_of(x), pairs_of(y)) {

@@ -1,109 +1,125 @@
-//! `sympy/polys/matrices/eigen.py`: eigenvectors over a domain.
-//!
-//! An eigenvalue that is no element of the domain `K` is the generator `l`
-//! of the field `K[l]/(minpoly)` (`FiniteExtension(minpoly)`), and the
-//! elements of its eigenvectors are polynomials in `l` of a lower degree.
+//! `sympy.polys.matrices.eigen`: eigenvectors from the irreducible factors
+//! of the characteristic polynomial.
 
-use rsympy_poly::densearith::{dup_mul, dup_rem, dup_sub};
-use rsympy_poly::euclidtools::dup_invert;
+use rsympy_poly::densebasic::dup_strip;
 use rsympy_poly::factortools::dup_factor_list;
-use rsympy_poly::{Dom, El};
+use rsympy_poly::{Dom, Dup, El};
 
 use super::DomainMatrix;
+use crate::expr::Expr;
+use crate::parsing::Obj;
+use crate::polys::DMP;
+use crate::polys::agca::extensions::finite_extension;
+use crate::polys::domains::{to_sympy, unwrap};
+use crate::polys::poly::Poly;
+use crate::polys::polyroots::{RootsOptions, roots};
+use crate::polys::rootoftools::{RootOfOptions, rootof};
 
-/// Eigenvectors for an eigenvalue in the domain.
-pub struct Rational {
-    pub value: El,
-    pub multiplicity: i64,
-    /// One in each row.
-    pub vectors: DomainMatrix,
-}
+/// `(field, eigenvalue, multiplicity, basis)`.
+pub type Rational = (Dom, El, i64, DomainMatrix);
+/// `(field, minpoly, multiplicity, basis)`; the field is a
+/// `FiniteExtension`, in whose symbol `minpoly` is.
+pub type Algebraic = (Dom, Dup, i64, DomainMatrix);
 
-/// Eigenvectors for all the roots of one irreducible polynomial.
-pub struct Algebraic {
-    pub minpoly: Vec<El>,
-    pub multiplicity: i64,
-    /// Each element a polynomial in the eigenvalue.
-    pub vectors: Vec<Vec<Vec<El>>>,
-}
-
-/// `dom_eigenvects(A)`.
-pub fn dom_eigenvects(a: &DomainMatrix) -> (Vec<Rational>, Vec<Algebraic>) {
-    let k = a.domain();
-    let n = a.shape().0;
-    let (_, factors) = dup_factor_list(&a.charpoly(), k);
-    let (mut rational, mut algebraic) = (vec![], vec![]);
-    for (base, multiplicity) in factors {
-        if let [lead, last] = &base[..] {
-            let value = k.truediv(&k.neg(last), lead);
-            let shift = DomainMatrix::diag(&vec![value.clone(); n], k, None).to_dense();
-            rational.push(Rational {
-                value,
-                multiplicity,
-                vectors: a.minus(&shift).nullspace(true),
-            });
+/// `dom_eigenvects(A, l)`.
+pub fn dom_eigenvects(a: &DomainMatrix, l: &Expr) -> (Vec<Rational>, Vec<Algebraic>) {
+    let charpoly = a.charpoly();
+    let (rows, cols) = a.shape();
+    let domain = a.domain().clone();
+    let (_, factors) = dup_factor_list(&charpoly, &domain);
+    let scalar = |v: &El, k: &Dom| {
+        let list = (0..rows)
+            .map(|i| {
+                let entry = |j| if i == j { v.clone() } else { k.zero() };
+                (0..cols).map(entry).collect()
+            })
+            .collect();
+        DomainMatrix::dense(list, (rows, cols), k)
+    };
+    let mut rational = Vec::new();
+    let mut algebraic = Vec::new();
+    for (base, exp) in factors {
+        if base.len() == 2 {
+            let eigenval = domain.truediv(&domain.neg(&base[1]), &base[0]);
+            let basis = a.minus(&scalar(&eigenval, &domain)).nullspace(true);
+            rational.push((domain.clone(), eigenval, exp, basis));
         } else {
-            algebraic.push(Algebraic {
-                vectors: algebraic_nullspace(a, &base, k),
-                minpoly: base,
-                multiplicity,
-            });
+            let field = finite_extension(&minpoly_poly(&base, l, &domain));
+            let Dom::Ext(ext) = &field else {
+                unreachable!("an extension")
+            };
+            let eigenval = ext.reduce(&[domain.one(), domain.zero()]);
+            let list = a
+                .to_list()
+                .into_iter()
+                .map(|row| {
+                    row.into_iter()
+                        .map(|x| ext.reduce(&dup_strip(vec![x])))
+                        .collect()
+                })
+                .collect();
+            let aa = DomainMatrix::dense(list, (rows, cols), &field);
+            let basis = aa.minus(&scalar(&eigenval, &field)).nullspace(true);
+            algebraic.push((field, base, exp, basis));
         }
     }
     (rational, algebraic)
 }
 
-/// The null space of `A - l` over `K[l]/(minpoly)`, a row for each vector,
-/// with a 1 in the place of the free variable.
-fn algebraic_nullspace(a: &DomainMatrix, minpoly: &[El], k: &Dom) -> Vec<Vec<Vec<El>>> {
-    if !k.is_field() {
-        crate::error::raise(
-            crate::error::ErrorKind::DMNotAField,
-            "Cannot normalize vectors over a non-field",
-        );
+/// `Poly.from_list(minpoly, l, domain=domain)` in the symbol of a
+/// `FiniteExtension`.
+pub fn minpoly_of(field: &Dom, minpoly: &[El]) -> Poly {
+    let Dom::Ext(ext) = field else {
+        unreachable!("an extension")
+    };
+    minpoly_poly(minpoly, &unwrap(&ext.symbol), &ext.domain)
+}
+
+fn minpoly_poly(minpoly: &[El], l: &Expr, domain: &Dom) -> Poly {
+    Poly::new(DMP::new(minpoly.to_vec(), domain, 0), vec![l.clone()])
+}
+
+/// `dom_eigenvects_to_sympy(rational, algebraic, Matrix, **kwargs)`: each
+/// eigenvalue with its multiplicity and the entries of its vectors.
+pub fn dom_eigenvects_to_sympy(
+    rational: &[Rational],
+    algebraic: &[Algebraic],
+    o: &RootsOptions,
+) -> Vec<(Expr, i64, Vec<Vec<Expr>>)> {
+    let mut result = Vec::new();
+    let entries = |k: &Dom, basis: &DomainMatrix| -> Vec<Vec<Expr>> {
+        let row = |v: Vec<El>| v.iter().map(|x| to_sympy(k, x)).collect();
+        basis.to_list().into_iter().map(row).collect()
+    };
+    for (field, eigenvalue, multiplicity, basis) in rational {
+        let vects = entries(field, basis);
+        result.push((to_sympy(field, eigenvalue), *multiplicity, vects));
     }
-    let mul = |x: &[El], y: &[El]| dup_rem(&dup_mul(x, y, k), minpoly, k);
-    let constant = |e: El| if e.truthy() { vec![e] } else { vec![] };
-    let l = [k.one(), k.zero()];
-    let mut m: Vec<Vec<Vec<El>>> = a
-        .to_list()
-        .into_iter()
-        .map(|row| row.into_iter().map(constant).collect())
-        .collect();
-    for (i, row) in m.iter_mut().enumerate() {
-        row[i] = dup_sub(&row[i], &l, k);
-    }
-    let n = m.len();
-    let mut pivots: Vec<usize> = vec![];
-    for j in 0..n {
-        let i = pivots.len();
-        let Some(p) = (i..n).find(|p| !m[*p][j].is_empty()) else {
-            continue;
+    for (field, minpoly, multiplicity, basis) in algebraic {
+        let Dom::Ext(ext) = field else {
+            unreachable!("an extension")
         };
-        m.swap(i, p);
-        let inv = dup_invert(&m[i][j], minpoly, k);
-        let pivot: Vec<Vec<El>> = m[i].iter().map(|e| mul(e, &inv)).collect();
-        for (r, row) in m.iter_mut().enumerate() {
-            if r == i || row[j].is_empty() {
-                continue;
-            }
-            let f = row[j].clone();
-            for (e, p) in row.iter_mut().zip(&pivot) {
-                *e = dup_sub(e, &mul(&f, p), k);
-            }
+        let vects = entries(field, basis);
+        let l = unwrap(&ext.symbol);
+        let degree = minpoly.len() - 1;
+        let poly = minpoly_of(field, minpoly);
+        let minpoly = poly.as_expr();
+        let found = roots(&minpoly, &[Obj::Expr(l.clone())], o);
+        let mut eigenvals: Vec<Expr> = found.keys().cloned().collect();
+        if eigenvals.len() != degree {
+            let options = RootOfOptions {
+                radicals: false,
+                expand: true,
+            };
+            eigenvals = (0..degree)
+                .map(|i| rootof(&minpoly, Some(&l), &Expr::integer(i as i64), options))
+                .collect();
         }
-        m[i] = pivot;
-        pivots.push(j);
+        for value in &eigenvals {
+            let put = |v: &Vec<Expr>| v.iter().map(|x| x.subs(&l, value)).collect();
+            let vects = vects.iter().map(put).collect();
+            result.push((value.clone(), *multiplicity, vects));
+        }
     }
-    (0..n)
-        .filter(|j| !pivots.contains(j))
-        .map(|j| {
-            let mut v = vec![vec![]; n];
-            v[j] = vec![k.one()];
-            for (row, p) in m.iter().zip(&pivots) {
-                v[*p] = dup_sub(&[], &row[j], k);
-            }
-            v
-        })
-        .collect()
+    result
 }

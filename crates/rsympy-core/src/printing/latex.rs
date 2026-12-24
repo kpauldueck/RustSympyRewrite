@@ -235,7 +235,7 @@ fn eq_int(e: &Expr, i: i64) -> bool {
 
 /// Attaches `^{exp}` when there is an exponent: what most function methods
 /// do with `exp`.
-fn with_exp(tex: String, exp: Option<&str>) -> String {
+pub(super) fn with_exp(tex: String, exp: Option<&str>) -> String {
     match exp {
         Some(exp) => format!("{tex}^{{{exp}}}"),
         None => tex,
@@ -438,7 +438,7 @@ impl LatexPrinter {
         !e.args().iter().any(Expr::is_Function)
     }
 
-    fn print_all(&self, v: &[Expr]) -> Vec<String> {
+    pub(super) fn print_all(&self, v: &[Expr]) -> Vec<String> {
         v.iter().map(|x| self.print(x)).collect()
     }
 
@@ -451,6 +451,11 @@ impl LatexPrinter {
 
     /// `self._print(expr, exp=exp)`.
     fn print_with_exp(&self, e: &Expr, exp: &str) -> String {
+        if e.info().area
+            && let Some(text) = crate::parsing::areas::latex(self, e, Some(exp))
+        {
+            return text;
+        }
         if !PRINT_INFO[e.cls() as usize].latex_exp {
             raise(
                 ErrorKind::TypeError,
@@ -465,9 +470,10 @@ impl LatexPrinter {
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
         if e.info().area
-            && let Some(t) = crate::vector::latex(self, e)
+            && let Some(text) =
+                crate::vector::latex(self, e).or_else(|| crate::parsing::areas::latex(self, e, exp))
         {
-            return t;
+            return text;
         }
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
@@ -482,6 +488,7 @@ impl LatexPrinter {
             "EulerGamma._latex" => r"\gamma".to_string(),
             "Catalan._latex" => "G".to_string(),
             "ImaginaryUnit._latex" => self.imaginary_unit_latex.clone(),
+            "adjoint._latex" => self.adjoint_latex(e, exp),
 
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
@@ -904,7 +911,8 @@ impl LatexPrinter {
             "_print_InverseCosineTransform" => self.print_UnifiedTransform(e, "COS", true),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             m => self
-                .print_matrix_expr(m, e)
+                .special_method(m, e, exp)
+                .or_else(|| self.print_matrix_expr(m, e))
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
     }
@@ -1115,8 +1123,26 @@ impl LatexPrinter {
         } else {
             e.args().to_vec()
         };
-        // (units and prefixes, which go last, are not modelled)
-        self.mul_convert_args(&args)
+        if !e.args().iter().any(|a| self.unit_rank(a) > 0) {
+            return self.mul_convert_args(&args);
+        }
+        // If there are quantities or prefixes, append them at the back.
+        let mut sorted: Vec<Expr> = Vec::new();
+        for rank in 0..3 {
+            sorted.extend(args.iter().filter(|a| self.unit_rank(a) == rank).cloned());
+        }
+        self.mul_convert_args(&sorted)
+    }
+
+    /// Where `convert` puts a factor: 0 for most, 1 for a prefix, 2 for a
+    /// quantity or a power of one.
+    fn unit_rank(&self, x: &Expr) -> u8 {
+        let quantity = |x: &Expr| matches!(x.cls(), C::Quantity | C::PhysicalConstant);
+        match x.cls() {
+            C::Prefix => 1,
+            _ if quantity(x) || x.is_Pow() && quantity(x.arg(0)) => 2,
+            _ => 0,
+        }
     }
 
     /// `convert_args(args)` in `_print_Mul`.
@@ -1125,10 +1151,11 @@ impl LatexPrinter {
         let mut last_term_tex = String::new();
         for (i, term) in args.iter().enumerate() {
             let mut term_tex = self.print(term);
-            if self.needs_mul_brackets(term, i == 0, i == args.len() - 1) {
+            let unit = !term.is_Pow() && self.unit_rank(term) > 0;
+            if !unit && self.needs_mul_brackets(term, i == 0, i == args.len() - 1) {
                 term_tex = self.add_parens(&term_tex);
             }
-            if ends_with_number(&last_term_tex) && starts_with_number(&term_tex) {
+            if !unit && ends_with_number(&last_term_tex) && starts_with_number(&term_tex) {
                 // between two numbers
                 tex.push_str(&self.mul_symbol_latex_numbers);
             } else if !tex.is_empty() {
@@ -1321,6 +1348,11 @@ impl LatexPrinter {
     }
 
     // ----- functions -----
+
+    /// `adjoint._latex`, which `Dagger` of sympy.physics.quantum inherits.
+    pub(crate) fn adjoint_latex(&self, e: &Expr, exp: Option<&str>) -> String {
+        do_exponent(format!(r"{}^{{\dagger}}", self.print(arg(e, 0))), exp)
+    }
 
     /// `_print_re` and `_print_im`.
     fn print_re_im(&self, e: &Expr, name: &str, gothic: &str, exp: Option<&str>) -> String {

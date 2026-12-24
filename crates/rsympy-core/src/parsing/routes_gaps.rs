@@ -15,6 +15,7 @@ use crate::accumbounds;
 use crate::basic::{self, SubsArgs};
 use crate::concrete;
 use crate::containers;
+use crate::ctx;
 use crate::derivative;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -135,7 +136,8 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         return true;
     }
     match name {
-        "doit" | "as_dummy" => true,
+        "rewrite" | "doit" | "as_dummy" => true,
+        "refine" => e.is_a(Tag::Basic),
         // Basic's, which routes::call_method knows; the containers and sets
         // that have one of their own are below
         "atoms" | "compare" | "dummy_eq" | "find" | "has" | "has_free" | "has_xfree" | "match"
@@ -193,6 +195,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let options = calls::derivative_options(&mut args);
             expr(derivative::diff_with(e, &variables(&args.pos), options))
         }
+        "refine" => expr(super::routes_assumptions::refine_method(e, &mut args)),
         "as_dummy" => {
             none(&mut args);
             expr(if e.is_a(Tag::Symbol) {
@@ -589,12 +592,27 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "name" | "__name__" => Obj::str(&f.name),
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
             "_diff_wrt" => Obj::Bool(false),
+            "_imp_" => f.implementation.as_ref()?.object(),
             _ => return None,
         });
     }
     let Obj::Entry(entry) = obj else {
         return None;
     };
+    if entry.target == "sympy.core.add.global_parameters" {
+        return Some(Obj::Bool(match name {
+            "exp_is_pow" => ctx::exp_is_pow(),
+            "evaluate" => ctx::evaluate(),
+            "distribute" => ctx::distribute(),
+            _ => return None,
+        }));
+    }
+    if entry.target == "sympy.matrices.utilities._dotprodsimp_state" && name == "state" {
+        return Some(crate::matrices::simp::dotprodsimp_state().map_or(Obj::None, Obj::Bool));
+    }
+    if name == "from_index_summation" && entry.target.starts_with("sympy.matrices.expressions.") {
+        return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    }
     routes_misc::class_attribute(eval::basic_class(entry)?, name)
 }
 
@@ -748,6 +766,73 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// The `Lambda` that `imageset` makes of a Python function with these
+/// parameters.
+fn of_function(f: &Obj, parameters: &[String]) -> Expr {
+    let call = |vars: &[Expr]| {
+        let vars = vars.iter().cloned().map(Obj::Expr).collect();
+        sympify_strict(&eval::call(f, vars, vec![]))
+    };
+    let dummies: Vec<Expr> = parameters
+        .iter()
+        .map(|_| crate::symbol::dummy(None, &[]))
+        .collect();
+    let at_dummies = call(&dummies);
+    let vars: Vec<Expr> = parameters
+        .iter()
+        .map(|p| {
+            // (the name changes only if the expression has a symbol of that
+            // name, which it can if the function captured one)
+            let symbols =
+                crate::basic::atoms(&at_dummies, &[crate::basic::Pattern::Tag(Tag::Symbol)]);
+            if symbols.iter().any(|s| s.to_string() == *p) {
+                not_ported("imageset of a function that names its parameter like a symbol");
+            }
+            crate::symbol::symbol(p)
+        })
+        .collect();
+    let body = call(&vars);
+    lambda::lambda(&containers::tuple(vars), &body)
+}
+
+/// `imageset(*args)`.
+fn imageset(args: Args) -> Result<Obj, Args> {
+    if args.pos.len() < 2 {
+        raise(
+            ErrorKind::ValueError,
+            format!("imageset expects at least 2 args, got: {}", args.pos.len()),
+        );
+    }
+    let symbolic = |o: &Obj| match o {
+        Obj::Expr(e) => e.is_symbol(),
+        Obj::Tuple(t) => t.iter().all(|o| matches!(o, Obj::Expr(e) if e.is_symbol())),
+        _ => false,
+    };
+    let (f, rest) = if args.pos.len() > 2 && symbolic(&args.pos[0]) {
+        let f = lambda::lambda(&sympify_expr(&args.pos[0]), &sympify_expr(&args.pos[1]));
+        (f, &args.pos[2..])
+    } else {
+        let f = match &args.pos[0] {
+            Obj::Expr(e) if e.is_cls(C::Lambda) || e.is_cls(C::IdentityFunction) => e.clone(),
+            Obj::Lambda(l) => of_function(&args.pos[0], &l.parameters()),
+            Obj::Entry(_) | Obj::UndefFunction(_) => return Err(args),
+            o => type_error(format!(
+                "expecting lambda, Lambda, or FunctionClass, not '{}'.",
+                type_name(o)
+            )),
+        };
+        (f, &args.pos[1..])
+    };
+    let sets: Vec<Expr> = rest.iter().map(sympify_strict).collect();
+    if !sets.iter().all(|x| x.is_a(Tag::Set)) {
+        raise(
+            ErrorKind::ValueError,
+            "arguments after mapping should be sets",
+        );
+    }
+    Ok(expr(sets::arith::imageset(&f, sets)))
 }
 
 /// `parse_expr(s, local_dict, transformations, global_dict, evaluate)`.

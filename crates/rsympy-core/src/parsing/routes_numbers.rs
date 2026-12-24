@@ -180,7 +180,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 }
                 free
             } else {
-                syms.iter().flat_map(Expr::free_symbols).collect()
+                syms
             };
             fuzzy(is_algebraic_expr(e, &syms))
         }
@@ -305,7 +305,7 @@ fn is_algebraic_expr(e: &Expr, syms: &[Expr]) -> Option<bool> {
     let has = |e: &Expr| syms.iter().any(|x| e.has(x));
     match e.cls() {
         // all(): stops at the first that is not True
-        C::Add | C::Mul => Some(
+        C::Add | C::Mul | C::MatAdd | C::MatMul => Some(
             e.args()
                 .iter()
                 .all(|a| is_algebraic_expr(a, syms) == Some(true)),

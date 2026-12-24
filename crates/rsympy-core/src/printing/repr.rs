@@ -74,6 +74,11 @@ impl ReprPrinter {
         }
         match self.derived() {
             Some(p) => p.dispatch(e),
+            None if e.info().area
+                && let Some(s) = crate::parsing::areas::sympyrepr(self, e) =>
+            {
+                s
+            }
             None => self.method(PRINT_INFO[e.cls() as usize].repr_print, e),
         }
     }
@@ -156,8 +161,8 @@ impl ReprPrinter {
     pub fn print_Symbol(&self, e: &Expr) -> String {
         let d = e.symbol_data().expect("a symbol");
         let mut out = format!("{}({}", e.class_name(), repr_str(&d.name));
-        for &(k, v) in &d.assumptions_orig {
-            let v = if v { "True" } else { "False" };
+        for (k, v) in &d.assumptions_orig {
+            let v = if *v { "True" } else { "False" };
             out.push_str(&format!(", {}={v}", k.name()));
         }
         // print the dummy_index like it was an assumption

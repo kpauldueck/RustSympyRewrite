@@ -56,6 +56,9 @@ impl Outer for Sym {
     fn is_nonzero(&self) -> bool {
         self.0.is_zero() != Some(true)
     }
+    fn ops(&self) -> Option<&'static dyn ExOps> {
+        Some(&CoreOps)
+    }
 }
 
 /// The expression as an object of `rsympy-poly`.
@@ -90,6 +93,15 @@ pub fn ex(a: &El) -> Expr {
 /// `EX(e)`.
 pub fn ex_el(e: &Expr) -> El {
     El::Ex(wrap(e))
+}
+
+/// `bool(e)` of an element of `k`: one of EX is false when it is known to be
+/// zero, one of EXRAW is a plain expression.
+pub fn truthy(k: &Dom, e: &El) -> bool {
+    match e {
+        El::Ex(_) if k.is_exraw() => ex(e).truthy(),
+        e => e.truthy(),
+    }
 }
 
 /// The arithmetic of EX and EXRAW.
@@ -200,8 +212,20 @@ impl ExOps for CoreOps {
     }
 
     fn below_zero(&self, k: &Dom, a: &El) -> Option<bool> {
-        let Dom::Alg(field) = k else { return None };
-        if !unwrap(&field.ext).is_comparable() {
+        let supported = match k {
+            Dom::Alg(field) => unwrap(&field.ext).is_comparable(),
+            Dom::Poly(r) | Dom::Frac(r) => match unwrap_all(&r.symbols).as_slice() {
+                // zero equivalence is assured for one transcendental number
+                [x] => {
+                    (r.domain.is_zz() || r.domain.is_qq())
+                        && x.is_transcendental() == Some(true)
+                        && x.is_comparable()
+                }
+                _ => false,
+            },
+            _ => false,
+        };
+        if !supported {
             return None;
         }
         let a = to_sympy(k, a);

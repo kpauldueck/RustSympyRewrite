@@ -66,8 +66,8 @@ fn matches(r: &Json, o: &Obj) -> bool {
             instance::forget();
             match o {
                 // (a mutable matrix is no expression)
-                Obj::Matrix(_) => instance::text(o) == text,
-                _ => alike(&instance::parse(text), o),
+                Obj::Matrix(_) => instance::encode(o) == text,
+                _ => alike(&testing::parse_object(text), o),
             }
         }
         None => false,
@@ -85,7 +85,7 @@ fn class_and_repr(o: &Obj) -> Option<String> {
 }
 
 fn shown(o: &Obj) -> String {
-    catch(|| class_and_repr(o).unwrap_or_else(|| testing::number_objects(&instance::text(o))))
+    catch(|| class_and_repr(o).unwrap_or_else(|| testing::number_objects(&instance::encode(o))))
         .unwrap_or_else(|e| format!("{} ({})", type_name(o), e.message))
 }
 

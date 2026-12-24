@@ -49,7 +49,7 @@ pub(crate) const DMF: &str = "sympy.polys.polyclasses.DMF";
 const DMP_PYTHON: &str = "sympy.polys.polyclasses.DMP_Python";
 
 /// Whether objects of this class can be read ([`from_instance`]).
-pub(super) fn is_class(path: &str) -> bool {
+pub(crate) fn is_class(path: &str) -> bool {
     [EXTENSION, EXT_ELEMENT, LOCAL, FIELD, DMP_PYTHON].contains(&path)
         || routes_modules::is_class(path)
 }
@@ -122,7 +122,7 @@ pub(super) fn ring_obj(r: &OldRing) -> Obj {
 
 pub(super) fn as_ring(o: &Obj) -> Option<OldRing> {
     let Obj::Inst(i) = o else { return None };
-    let class = match i.path().as_str() {
+    let class = match i.path() {
         GLOBAL => Class::Global,
         LOCAL => Class::Local,
         FIELD => Class::Frac,
@@ -162,9 +162,9 @@ fn ext_rep(a: &El) -> &[El] {
 }
 
 /// The object for what [`instance::parse`] read.
-pub(super) fn from_instance(i: &Rc<Instance>) -> Obj {
+pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
     let raw = || Obj::Inst(i.clone());
-    match i.path().as_str() {
+    match i.path() {
         EXTENSION => match i.get("modulus") {
             Obj::Expr(e) => match Poly::of(&e) {
                 Some(p) => Obj::Domain(extensions::finite_extension(p)),
@@ -193,7 +193,7 @@ pub(super) fn from_instance(i: &Rc<Instance>) -> Obj {
 }
 
 /// An element that was read before its extension was complete.
-pub(super) fn completed(o: &Obj, ext: &Rc<Instance>, made: &Obj) -> Option<Obj> {
+pub(crate) fn completed(o: &Obj, ext: &Rc<Instance>, made: &Obj) -> Option<Obj> {
     let (Obj::Inst(i), Obj::Domain(k)) = (o, made) else {
         return None;
     };
@@ -434,14 +434,14 @@ pub(crate) fn state_text(o: &Obj) -> Option<String> {
     // (dropping it clears the instances)
     let mut instances = Instances::default();
     let i = instances.of(o)?;
-    Some(instance::text(&Obj::Inst(i)))
+    Some(instance::encode(&Obj::Inst(i)))
 }
 
 /// [`state_text`] of a matrix.
 pub(super) fn matrix_text(m: &domainmatrix::MatrixObj) -> Option<String> {
     let mut instances = Instances::default();
     let i = instances.matrix(m)?;
-    Some(instance::text(&Obj::Inst(i)))
+    Some(instance::encode(&Obj::Inst(i)))
 }
 
 /// `type(o)` for what [`state_text`] writes.

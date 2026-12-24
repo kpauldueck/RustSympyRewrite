@@ -92,7 +92,7 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
             }
         }
     }
-    from_args(&base, &exp)
+    crate::postprocess::exec(from_args(&base, &exp))
 }
 
 /// The `factor_terms`/`fraction` test in `Pow.__new__` that turns
@@ -125,6 +125,9 @@ fn recognize_exp(base: &Expr, exp: &Expr) -> Option<Expr> {
 
 /// `base._eval_power(exp)`, dispatched on the class that defines it.
 pub(crate) fn eval_power_of(base: &Expr, exp: &Expr) -> Option<Expr> {
+    if let Some(v) = crate::parsing::areas::overridden_expr(base, "_eval_power", &[exp]) {
+        return v;
+    }
     if base.is_a(Tag::MatrixExpr) {
         return Some(crate::matrices::expressions::eval_power(base, exp));
     }

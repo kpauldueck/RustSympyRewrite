@@ -35,7 +35,7 @@ pub(crate) fn assoc_new(
     if args.iter().any(|a| !a.is_a(Tag::Expr)) {
         crate::ctx::warn_deprecated();
     }
-    let post = crate::matrices::expressions::postprocess;
+    let post = |obj| crate::postprocess::exec(crate::matrices::expressions::postprocess(obj));
     if !evaluate {
         return post(crate::construct::assoc_from_args(cls, args, None));
     }

@@ -141,6 +141,7 @@ pub mod exponential;
 pub mod factorials;
 pub mod gamma;
 pub mod hyperbolic;
+pub mod implementation;
 pub mod integers;
 pub mod lambda;
 pub mod minmax;
@@ -527,6 +528,8 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Conjugate => &complexes::ConjugateHead,
         ClassId::Transpose => &complexes::TransposeHead,
         ClassId::Adjoint => &complexes::AdjointHead,
+        ClassId::Dagger => &crate::physics::quantum::dagger::DaggerHead,
+        ClassId::Wavefunction => &crate::physics::quantum::state::WavefunctionHead,
         ClassId::PolarLift => &complexes::PolarLiftHead,
         ClassId::PeriodicArgument => &complexes::PeriodicArgumentHead,
         ClassId::PrincipalBranch => &complexes::PrincipalBranchHead,
@@ -580,6 +583,8 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Heaviside => &delta::HeavisideHead,
         ClassId::KroneckerDelta => &tensor::KroneckerDeltaHead,
         ClassId::LeviCivita => &tensor::LeviCivitaHead,
+        ClassId::Wigner3j => &crate::physics::wigner::Wigner3jHead,
+        ClassId::SqCommutator => &crate::physics::secondquant::wick::CommutatorHead,
         ClassId::Coeff => &crate::series::formal::CoeffHead,
         ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
         ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
@@ -613,6 +618,9 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
             &crate::integrals::transforms::InverseHead(ClassId::InverseMellinTransform)
         }
         ClassId::Rf => &crate::simplify::gammasimp::RfHead,
+        _ if CLASSES[cls as usize].area => {
+            crate::parsing::areas::head(cls).unwrap_or(&GENERIC[cls as usize])
+        }
         _ => special::head(cls)
             .or_else(|| crate::logic::boolmap::head(cls))
             .unwrap_or(&GENERIC[cls as usize]),
@@ -735,6 +743,9 @@ pub fn eval_power(owner: &str, base: &Expr, exp: &Expr) -> Option<Expr> {
     if base.is_cls(ClassId::Order) {
         return crate::order::eval_power(base, exp);
     }
+    if owner == "Dimension" {
+        return Some(crate::physics::units::dimensions::eval_power(base, exp));
+    }
     not_ported(format!("{owner}._eval_power"))
 }
 
@@ -801,6 +812,7 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
             torf(e.args().iter().map(|ec| ec.arg(0).is(fact)))
         }
         Some("Piecewise.<lambda>") => None,
+        Some("Quantity._eval_is_positive") => Some(true),
         Some("AccumulationBounds._eval_is_real") => crate::accumbounds::eval_is_real(e),
         Some(owner) if e.info().area => crate::stats::rv::eval_is(owner, e),
         Some(owner) => not_ported(owner),
@@ -1003,6 +1015,9 @@ pub fn eval_conjugate_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_conjugate(e);
     }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_conjugate", &[]) {
+        return v;
+    }
     match instance_hook_owner(e, Hook::EvalConjugate, "_eval_conjugate") {
         "Expr" => expr_eval_conjugate(e),
         o => crate::complexparts::eval_conjugate(e, o),
@@ -1014,6 +1029,9 @@ pub fn eval_transpose_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_transpose(e);
     }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_transpose", &[]) {
+        return v;
+    }
     match instance_hook_owner(e, Hook::EvalTranspose, "_eval_transpose") {
         "Expr" => expr_eval_transpose(e),
         o => crate::complexparts::eval_transpose(e, o),
@@ -1024,6 +1042,9 @@ pub fn eval_transpose_of(e: &Expr) -> Option<Expr> {
 pub fn eval_adjoint_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_adjoint(e);
+    }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_adjoint", &[]) {
+        return v;
     }
     match instance_hook_owner(e, Hook::EvalAdjoint, "_eval_adjoint") {
         "Expr" => expr_eval_adjoint_of(e),
@@ -1042,6 +1063,9 @@ pub fn eval_subs_of(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_subs(e, old, new);
     }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_subs", &[old, new]) {
+        return v;
+    }
     match instance_hook_owner(e, Hook::EvalSubs, "_eval_subs") {
         "Basic" => None,
         o => not_ported(format!("{o}._eval_subs")),
@@ -1055,6 +1079,17 @@ pub fn eval_subs_of(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
 /// `expand(**hints)`, in the order given.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Hints(pub Vec<(String, HintValue)>);
+
+impl Hints {
+    /// Python's keyword arguments.
+    pub fn from_kwargs(kw: &[(String, crate::parsing::Obj)]) -> Hints {
+        let value = |k: &str, v| {
+            HintValue::from_obj(v)
+                .unwrap_or_else(|| not_ported(format!("the hint {k} with this value")))
+        };
+        Hints(kw.iter().map(|(k, v)| (k.clone(), value(k, v))).collect())
+    }
+}
 
 /// A hint's value.
 #[derive(Clone, Debug, PartialEq)]
@@ -1084,6 +1119,32 @@ impl Hints {
     pub fn pop(&mut self, key: &str) -> Option<HintValue> {
         let i = self.0.iter().position(|(k, _)| k == key)?;
         Some(self.0.remove(i).1)
+    }
+}
+
+impl HintValue {
+    /// The inverse of [`HintValue::to_obj`]: `None` for other objects.
+    pub fn from_obj(o: &crate::parsing::Obj) -> Option<HintValue> {
+        use crate::parsing::Obj;
+        Some(match o {
+            Obj::None => HintValue::None,
+            Obj::Bool(b) => HintValue::Bool(*b),
+            Obj::Int(i) => HintValue::Int(i.clone()),
+            Obj::Expr(e) => HintValue::Expr(e.clone()),
+            _ => return None,
+        })
+    }
+
+    /// The Python object.
+    pub fn to_obj(&self) -> crate::parsing::Obj {
+        use crate::parsing::Obj;
+        match self {
+            HintValue::None => Obj::None,
+            HintValue::Bool(b) => Obj::Bool(*b),
+            HintValue::Int(i) => Obj::Int(i.clone()),
+            HintValue::Expr(e) => Obj::Expr(e.clone()),
+            HintValue::Str(s) => Obj::str(s),
+        }
     }
 }
 
@@ -1457,6 +1518,17 @@ pub fn default_eval_rewrite_as(
     args: &[Expr],
     hints: &Hints,
 ) -> Option<Option<Expr>> {
+    if e.info().area {
+        let args = args
+            .iter()
+            .cloned()
+            .map(crate::parsing::Obj::Expr)
+            .collect();
+        let name = format!("_eval_rewrite_as_{target}");
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, args, hints) {
+            return Some(crate::parsing::areas::optional(v, &name));
+        }
+    }
     let rewrites = FUNCTION_INFO[e.cls() as usize].rewrites;
     let &(_, owner) = rewrites.iter().find(|(t, _)| *t == target)?;
     let builtin = &[
@@ -1476,7 +1548,14 @@ pub fn default_eval_rewrite_as(
 /// `Basic._eval_rewrite(rule, args, **hints)` (`None`), for any
 /// expression whose class does not override it.
 pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) -> Option<Expr> {
-    let _ = (rule, args, hints);
+    if e.info().area {
+        use crate::parsing::{Obj, areas};
+        let args = args.iter().cloned().map(Obj::Expr).collect();
+        let args = vec![Obj::str(rule), Obj::tuple(args)];
+        if let Some(v) = areas::overridden(e, "_eval_rewrite", args, hints) {
+            return areas::optional(v, "_eval_rewrite");
+        }
+    }
     match FUNCTION_INFO[e.cls() as usize].hooks[Hook::EvalRewrite as usize] {
         "Basic" => None,
         o => not_ported(format!("{o}._eval_rewrite")),
@@ -1486,6 +1565,12 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 /// `getattr(e, "_eval_expand_" + hint, None)(**hints)`, for any
 /// expression: `None` when its class has no such method.
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
+    if e.info().area {
+        let name = format!("_eval_expand_{hint}");
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, vec![], hints) {
+            return crate::parsing::areas::optional(v, &name);
+        }
+    }
     let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
     let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
     let builtin = &[

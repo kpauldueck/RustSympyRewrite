@@ -15,15 +15,17 @@
 
 pub(crate) mod areas;
 pub(crate) mod calls;
-pub(crate) mod domainmatrix;
+pub mod domainmatrix;
 mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
+mod generated_objects;
 mod lexer;
+mod mateig;
 pub mod matobj;
+mod matobj_more;
 mod matrix_tools;
 pub(crate) mod numberfields;
-pub(crate) mod objects;
 mod poly_dense;
 pub(crate) mod polyobj;
 pub(crate) mod routes;
@@ -74,12 +76,17 @@ pub mod evaluate_false;
 pub mod ext;
 pub mod instance;
 pub mod namespace;
+pub mod objects;
 pub mod parser;
+pub mod protocol;
 pub mod pyobj;
 pub mod pyrepr;
+pub mod pyrun;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;
+
+pub(crate) use objects::linrec_coeffs;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -88,7 +95,7 @@ use crate::py::PyDict;
 pub(crate) use calls::class_has_attribute as has_attribute;
 pub use eval::call_global;
 pub use namespace::Namespace;
-pub use pyobj::Obj;
+pub use pyobj::{Obj, PyIter};
 pub(crate) use routes_polyoptions::options_items;
 pub use routes_printing::doprint;
 pub(crate) use routes_sdm::order_option;

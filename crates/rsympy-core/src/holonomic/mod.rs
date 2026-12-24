@@ -39,7 +39,7 @@ pub(crate) const CLASSES: &[&str] = &[
 /// `str(self)`, which is also the `repr`, of an object of this package.
 pub(crate) fn text(i: &Rc<Instance>) -> Option<Shown> {
     let o = Obj::Inst(i.clone());
-    Some(match i.path().as_str() {
+    Some(match i.path() {
         ring::RING => ring::Ring::of(&o)?.str(),
         operators::ALGEBRA => operators::Algebra::of(&o)?.str(),
         operators::OPERATOR => operators::Operator::of(&o)?.str(),

@@ -35,7 +35,7 @@ use rsympy_core::error::{ErrorKind, SympyError, catch, catch_kind, not_ported, r
 use rsympy_core::expand::{
     expand_complex, expand_log, expand_mul, expand_multinomial, expand_trig,
 };
-use rsympy_core::expr::Expr;
+use rsympy_core::expr::{AssumptionKey, Expr};
 use rsympy_core::exprtools::fraction;
 use rsympy_core::facts::Fact;
 use rsympy_core::functions::lambda::{self, lambda};
@@ -504,13 +504,12 @@ fn solve_trig2(f: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
             continue; // degree 0, don't care
         }
         let c = poly_ar.all_coeffs()[0].clone(); // got the coefficient of 'symbol'
-        if c.is_Float() {
-            not_ported("_solve_trig2: Rational of a Float");
-        }
-        let Some(c) = c.as_rational() else {
-            return unsolved(&f_original, symbol, domain);
+        // Rational(c)
+        let c = match c.as_rational() {
+            Some(c) => Expr::from_rational(&c),
+            None if c.is_Float() => rsympy_core::numbers::float_to_rational(&c),
+            None => return unsolved(&f_original, symbol, domain),
         };
-        let c = Expr::from_rational(&c);
         numerators.push(c.p());
         denominators.push(c.q());
     }
@@ -1048,11 +1047,11 @@ pub fn solveset(f: &Expr, symbol: Option<&Expr>, domain: &Expr) -> Expr {
     let orig = &symbol.symbol_data().expect("a Symbol").assumptions_orig;
     let mut newsym = None;
     if in_reals(domain) {
-        if orig.as_slice() != [(Fact::Real, true)] {
+        if orig.as_slice() != [(AssumptionKey::Fact(Fact::Real), true)] {
             newsym = Some(dummy(Some("R"), &[(Fact::Real, true)]));
         }
     } else if sets::is_subset(domain, &complexes()) == Some(true)
-        && orig.as_slice() != [(Fact::Complex, true)]
+        && orig.as_slice() != [(AssumptionKey::Fact(Fact::Complex), true)]
     {
         newsym = Some(dummy(Some("C"), &[(Fact::Complex, true)]));
     }

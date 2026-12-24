@@ -335,6 +335,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     Some(match name {
         "ap" if is_hyper(e) => part(0),
         "bq" if is_hyper(e) => part(1),
+        "args" if is_hyper(e) => Obj::tuple(e.args().iter().cloned().map(expr).collect()),
         "sizes" if is_hyper(e) => sizes(),
         "gamma" if is_hyper(e) => count(HyperFunction::from_expr(e)?.gamma()),
         "an" if is_g(e) => part(0),

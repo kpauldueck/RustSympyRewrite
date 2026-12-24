@@ -395,6 +395,7 @@ pub fn as_mpf_val(e: &Expr, prec: i64) -> Mpf {
             let rv = crate::evalf::evalf_prec(&x, prec + 4);
             as_mpf_val(&rv, prec)
         }
+        C::HBar => mlib::from_float(crate::physics::quantum::constants::HBAR, prec, RND),
         _ => not_ported(format!("{}._as_mpf_val", e.class_name())),
     }
 }
@@ -922,7 +923,7 @@ pub(crate) fn integer_floordiv(a: &Expr, b: &Expr) -> Expr {
 }
 
 /// `Rational(f)` for a Float: its exact value (`_as_integer_ratio`).
-pub(crate) fn float_to_rational(f: &Expr) -> Expr {
+pub fn float_to_rational(f: &Expr) -> Expr {
     let (m, _) = f.as_float().expect("Float");
     let mut p = if m.sign == 1 {
         -m.man.clone()

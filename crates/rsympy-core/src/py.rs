@@ -93,6 +93,19 @@ impl PyIntSet {
         }
     }
 
+    /// `set(d)` of a `dict` with these `len` keys: the table is made large
+    /// enough at once.
+    pub fn from_dict(len: usize, keys: impl Iterator<Item = rsympy_num::Int>) -> Self {
+        let mut s = PyIntSet::new();
+        if len * 5 >= (SET_MINSIZE - 1) * 3 {
+            s.resize(len * 2);
+        }
+        for k in keys {
+            s.add(k);
+        }
+        s
+    }
+
     pub fn len(&self) -> usize {
         self.used
     }
@@ -309,6 +322,19 @@ impl FromIterator<rsympy_num::Int> for PyIntSet {
         }
         s
     }
+}
+
+/// A string that lives as long as the program, one for each text: for the
+/// names of attributes.
+pub fn intern(s: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let mut names = NAMES.lock().expect("no panic while it is held");
+    if let Some(n) = names.iter().find(|n| **n == s) {
+        return n;
+    }
+    let n: &'static str = Box::leak(s.to_string().into_boxed_str());
+    names.push(n);
+    n
 }
 
 /// `repr(s)` for a Python `str`.

@@ -47,17 +47,17 @@ pub(super) enum Agca {
 }
 
 /// Whether objects of this class can be read ([`from_instance`]).
-pub(super) fn is_class(path: &str) -> bool {
+pub(crate) fn is_class(path: &str) -> bool {
     [FREE, FREE_POLY, VECTOR, HOMOMORPHISM].contains(&path)
 }
 
 /// The object for what [`instance::parse`] read.
-pub(super) fn from_instance(i: &Rc<Instance>) -> Obj {
+pub(crate) fn from_instance(i: &Rc<Instance>) -> Obj {
     let module = |name: &str| match agca(&i.get(name)) {
         Some(Agca::Module(m)) => m.clone(),
         _ => not_ported("this module"),
     };
-    match i.path().as_str() {
+    match i.path() {
         VECTOR => {
             let data = i.get("data");
             let data = dispatch::iterate(&data);
@@ -1083,7 +1083,7 @@ pub(super) fn state_text(o: &Obj) -> String {
         made.push((m.clone(), i.clone()));
         i
     });
-    instance::text(&Obj::Inst(i.expect("an object of this module")))
+    instance::encode(&Obj::Inst(i.expect("an object of this module")))
 }
 
 fn no_attribute(class: &str, name: &str) -> ! {

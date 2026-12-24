@@ -12,6 +12,7 @@ use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
+use crate::solver_calls;
 use crate::symbol::dummy;
 use crate::testing::parse;
 
@@ -396,12 +397,23 @@ fn extreme(vals: &[Expr], max: bool) -> Expr {
         .fold(first, |m, v| if better(v, &m) { v.clone() } else { m })
 }
 
-/// `n0, = solve(eq, n)` for an equation that is linear in `n`.
+/// `n0, = solve(eq, n)`
 fn solve_shift(eq: &Expr, n: &Expr) -> Expr {
-    let eq = eq.expand(true, &Hints::default());
-    match linear_coeffs(&eq, std::slice::from_ref(n)).as_deref() {
-        Some([c, d]) if c.is_Rational() && !is_zero(c) && d.is_Rational() => -(d / c),
-        _ => not_ported("solve (in Formula.find_instantiations)"),
+    let expanded = eq.expand(true, &Hints::default());
+    if let Some([c, d]) = linear_coeffs(&expanded, std::slice::from_ref(n)).as_deref()
+        && c.is_Rational()
+        && !is_zero(c)
+        && d.is_Rational()
+    {
+        return -(d / c);
+    }
+    match solver_calls::solve_one(eq, n).as_slice() {
+        [n0] if n0.free_symbols().is_empty() => n0.clone(),
+        [_] => raise(ErrorKind::ValueError, "Value should not be true"),
+        v => raise(
+            ErrorKind::ValueError,
+            format!("expected 1 value to unpack, got {}", v.len()),
+        ),
     }
 }
 

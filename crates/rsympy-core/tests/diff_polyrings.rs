@@ -15,7 +15,7 @@ use serde_json::Value as Json;
 
 /// The value of such a text.
 fn read(j: &Json) -> Obj {
-    instance::parse(j.as_str().expect("a text"))
+    testing::parse_object(j.as_str().expect("a text"))
 }
 
 const SERIES: &str = "sympy.polys.ring_series.";
@@ -125,7 +125,7 @@ fn polyrings() {
             // (which of the objects inside are one and the same is not looked at)
             Ok(Ok(o)) if expected(&o) => continue,
             Ok(Ok(o)) => {
-                let text = catch(|| testing::number_objects(&instance::text(&o)));
+                let text = catch(|| testing::number_objects(&instance::encode(&o)));
                 Json::String(text.unwrap_or_else(|e| e.message))
             }
             Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => {

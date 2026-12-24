@@ -1894,6 +1894,24 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
 fn assoc_eval_evalf(x: &Expr, prec: i64) -> Expr {
     let evalf_args =
         |args: &[Expr]| -> Vec<Expr> { args.iter().map(|a| evalf_prec(a, prec)).collect() };
+    if x.is_cls(C::MatMul) || x.is_cls(C::MatAdd) {
+        // self.identity is the generic one, which is neither part of
+        // as_independent
+        let deps = [Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::AppliedUndef)];
+        if !crate::basic::has(x, &deps) {
+            // n is self, and n._evalf(prec) comes back here
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        if x.is_cls(C::MatAdd) {
+            raise(ErrorKind::TypeError, "Mix of Matrix and Scalar symbols");
+        }
+        let mut args = vec![evalf_prec(&s::one(), prec)];
+        args.extend(evalf_args(x.args()));
+        return x.func(args);
+    }
     if x.is_Mul() || x.is_Add() {
         let identity = if x.is_Add() { s::zero() } else { s::one() };
         let deps = [Pattern::Tag(Tag::Symbol), Pattern::Tag(Tag::AppliedUndef)];
@@ -1901,7 +1919,8 @@ fn assoc_eval_evalf(x: &Expr, prec: i64) -> Expr {
         // if x is an AssocOp Function then the _evalf below will
         // call _eval_evalf (here) so we must break the recursion
         // (no modelled class is one)
-        let is_identity = |e: &Expr| e.is_cls(identity.cls());
+        // (a MatMul's or MatAdd's identity is never what as_independent gives)
+        let is_identity = |e: &Expr| e.is_cls(identity.cls()) && !x.is_a(Tag::MatrixExpr);
         if !(is_identity(&tail) || is_identity(&n) && (tail.is_Add() || tail.is_Mul())) {
             // here, we have a number so we just call to _evalf with prec;
             // prec is not the same as n, it is the binary precision so

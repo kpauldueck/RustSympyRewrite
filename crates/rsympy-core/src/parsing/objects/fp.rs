@@ -50,7 +50,7 @@ pub(super) const OURS: &[&str] = &[
 ];
 
 pub(super) fn ours(i: &Instance) -> bool {
-    OURS.contains(&i.path().as_str())
+    OURS.contains(&i.path())
 }
 
 type Inst = Rc<Instance>;
@@ -446,12 +446,17 @@ impl Session {
         }
         let free = group_for(&g.free);
         bind_generators(&free, &g.generators);
+        let relators = words_obj(&free, &g.relators);
+        let relators = match g.relators_tuple.get() {
+            true => Obj::tuple(items(&relators)),
+            false => relators,
+        };
         let i = Instance::new(
             FP_GROUP,
             Obj::None,
             vec![
                 ("free_group", Obj::Inst(free.clone())),
-                ("relators", words_obj(&free, &g.relators)),
+                ("relators", relators),
                 ("generators", free.get("generators")),
             ],
         );
@@ -1372,7 +1377,7 @@ fn collector_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
 
 pub(super) fn attribute(i: &Inst, name: &str) -> Option<Obj> {
     let z = Session::default();
-    let v = match i.path().as_str() {
+    let v = match i.path() {
         FP_GROUP => fp_attribute(&z, i, name),
         TABLE => match name {
             "omega" => Some(points(&read_table(i).omega())),
@@ -1401,7 +1406,7 @@ pub(super) fn attribute(i: &Inst, name: &str) -> Option<Obj> {
 pub(super) fn method(i: &Inst, name: &str, mut args: Args) -> Option<Obj> {
     let args = &mut args;
     let z = Session::default();
-    let v = match i.path().as_str() {
+    let v = match i.path() {
         FP_GROUP => fp_method(&z, i, name, args),
         TABLE => table_method(i, name, args),
         REWRITING if name != "is_confluent" => rewriting_method(&z, i, name, args),
@@ -1450,7 +1455,7 @@ pub(super) fn call_inst(i: &Inst, args: &Args) -> Obj {
 
 pub(super) fn contains(i: &Inst, x: &Obj) -> bool {
     let z = Session::default();
-    let v = match i.path().as_str() {
+    let v = match i.path() {
         FP_GROUP => word_in(&parts(i).0, x).is_some(),
         FP_SUBGROUP => {
             let g = z.fp_sub(i);
@@ -1464,7 +1469,7 @@ pub(super) fn contains(i: &Inst, x: &Obj) -> bool {
 
 pub(super) fn py_str(i: &Inst) -> Option<String> {
     let z = Session::default();
-    Some(match i.path().as_str() {
+    Some(match i.path() {
         FP_GROUP => z.fp(i).text(),
         FP_SUBGROUP => z.fp_sub(i).text(),
         TABLE => {
