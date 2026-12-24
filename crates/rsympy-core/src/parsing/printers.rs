@@ -942,7 +942,7 @@ pub(crate) fn names_of(o: &P) -> Vec<String> {
 }
 
 /// [`names_of`] for the objects of a class that Python code defines.
-fn class_names(c: &Rc<PyClass>) -> Vec<String> {
+pub(crate) fn class_names(c: &Rc<PyClass>) -> Vec<String> {
     let mut names = Vec::new();
     let mut of_sympy: Vec<&'static str> = Vec::new();
     for x in classes::mro(c) {

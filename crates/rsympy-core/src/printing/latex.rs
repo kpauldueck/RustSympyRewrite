@@ -1118,6 +1118,31 @@ impl LatexPrinter {
                     .expect("an object of Python code's class"),
                 None => not_ported("LatexPrinter for an object of Python code's class"),
             },
+            // _print_FunctionClass
+            Obj::Other(crate::parsing::Obj::Run(c)) => {
+                let c = c
+                    .class()
+                    .unwrap_or_else(|| not_ported("LatexPrinter for a function"));
+                if !printers::is_function_class(c) {
+                    not_ported(format!("LatexPrinter for the class {}", c.name));
+                }
+                // (a class of the same name as the one of SymPy it derives from)
+                const SPECIAL: [(&str, C); 6] = [
+                    ("KroneckerDelta", C::KroneckerDelta),
+                    ("gamma", C::Gamma),
+                    ("lowergamma", C::Lowergamma),
+                    ("beta", C::Beta),
+                    ("DiracDelta", C::DiracDelta),
+                    ("Chi", C::Chi),
+                ];
+                let bases = &printers::class_names(c)[1..];
+                match SPECIAL.iter().find(|(n, _)| *n == c.name) {
+                    Some((n, class)) if bases.iter().any(|b| b == n) => {
+                        self.print_obj(&Obj::Class(*class))
+                    }
+                    _ => self.hprint_Function(&c.name),
+                }
+            }
             Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),

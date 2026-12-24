@@ -1646,7 +1646,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 return Ok(Obj::str(&super::objects::py_str(&o, true)));
             }
-            if name == "repr" && !matches!(o, Obj::Float(_)) || matches!(o, Obj::Set(_)) {
+            if name == "repr" && !matches!(o, Obj::Float(_))
+                || matches!(o, Obj::Set(_) | Obj::Run(_))
+            {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
             }
