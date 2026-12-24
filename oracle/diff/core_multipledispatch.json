@@ -120516,21 +120516,28 @@
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.acoth"
+         "str": "sympy.vector.vector.Vector"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.dense.MutableDenseMatrix"
+         "str": "sympy.polys.polyerrors.FlagError"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.gegenbauer"
+         "str": "sympy.calculus.accumulationbounds.AccumulationBounds"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.stats.crv_types.BetaDistribution"
         }
        ]
       },
@@ -120551,49 +120558,42 @@
       {
        "list": [
         {
-         "str": "sympy.sets.sets.DisjointUnion"
+         "str": "sympy.polys.matrices.exceptions.DMBadInputError"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.matrices.exceptions.DMDomainError"
+         "str": "sympy.physics.quantum.pauli.SigmaZBra"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.LaplaceDistribution"
+         "str": "sympy.printing.jscode.JavascriptCodePrinter"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomSymbol"
+         "str": "sympy.vector.integrals.ParametricIntegral"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.polyoptions.Composite"
+         "str": "sympy.physics.secondquant.BosonicBasis"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.random_matrix_models.GaussianEnsembleModel"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.coreerrors.LazyExceptionMessage"
+         "str": "sympy.simplify.hyperexpand.FormulaCollection"
         }
        ]
       }
@@ -120609,7 +120609,7 @@
       "str": "builtins.object"
      },
      {
-      "str": "sympy.matrices.matrixbase.MatrixBase"
+      "str": "builtins.object"
      },
      {
       "str": "builtins.object"
@@ -121359,6 +121359,13 @@
       {
        "list": [
         {
+         "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
          "str": "sympy.vector.basisdependent.BasisDependentAdd"
         }
        ]
@@ -121432,13 +121439,6 @@
          "str": "sympy.core.power.Pow"
         }
        ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.Rational"
-        }
-       ]
       }
      ]
     }
@@ -121448,6 +121448,9 @@
    },
    "out": {
     "list": [
+     {
+      "str": "sympy.core.numbers.ComplexInfinity"
+     },
      {
       "str": "sympy.core.add.Add"
      },
@@ -121480,9 +121483,6 @@
      },
      {
       "str": "sympy.core.power.Pow"
-     },
-     {
-      "str": "sympy.core.numbers.Rational"
      }
     ]
    }
@@ -121642,84 +121642,84 @@
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.order.ExtendedNonPositivePredicate"
+         "str": "sympy.physics.quantum.gate.IdentityGate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.tensor_functions.LeviCivita"
+         "str": "sympy.categories.baseclasses.CompositeMorphism"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.exponential.exp_polar"
+         "str": "sympy.stats.frv.ConditionalFiniteDomain"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.integrals.transforms.SineCosineTypeTransform"
+         "str": "sympy.physics.quantum.cg.Wigner6j"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.gegenbauer"
+         "str": "sympy.tensor.array.expressions.array_expressions.ArrayElement"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.elliptic_integrals.elliptic_k"
+         "str": "sympy.stats.crv_types.VonMisesDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.assoc_laguerre"
+         "str": "sympy.polys.polytools.PurePoly"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.tensor.deprecated.<locals>.deprecated_decorator.<locals>.wrapper"
+         "str": "sympy.stats.crv_types.ParetoDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.hadamard.HadamardPower"
+         "str": "sympy.stats.drv_types.FlorySchulzDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.sets.HermitianPredicate"
+         "str": "sympy.codegen.ast.FunctionDefinition"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.wigner.Wigner3j"
+         "str": "sympy.functions.special.polynomials.OrthogonalPolynomial"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.polytools.Poly"
+         "str": "sympy.functions.special.hyper.hyper"
         }
        ]
       }
@@ -122396,13 +122396,6 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.blockmatrix.BlockMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.matrices.expressions.determinant.Determinant"
         }
        ]
@@ -122476,6 +122469,13 @@
          "str": "sympy.matrices.expressions.inverse.Inverse"
         }
        ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.Factorization"
+        }
+       ]
       }
      ]
     }
@@ -122485,9 +122485,6 @@
    },
    "out": {
     "list": [
-     {
-      "str": "sympy.matrices.expressions.blockmatrix.BlockMatrix"
-     },
      {
       "str": "sympy.matrices.expressions.determinant.Determinant"
      },
@@ -122520,6 +122517,9 @@
      },
      {
       "str": "sympy.matrices.expressions.inverse.Inverse"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
      }
     ]
    }
@@ -123127,84 +123127,84 @@
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.legendre"
+         "str": "sympy.codegen.fnodes.literal_sp"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.bessel._besseli"
+         "str": "sympy.tensor.array.expressions.array_expressions.OneArray"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.combinatorics.permutations.AppliedPermutation"
+         "str": "sympy.codegen.cfunctions.exp2"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.UofLU"
+         "str": "sympy.simplify.hyperexpand.Hyper_Function"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.companion.CompanionMatrix"
+         "str": "sympy.series.formal.FormalPowerSeriesInverse"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.ast.FunctionCall"
+         "str": "sympy.series.order.Order"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.hermite"
+         "str": "sympy.physics.quantum.qubit.QubitState"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.chebyshevt"
+         "str": "sympy.physics.quantum.state.TimeDepKet"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.chebyshevu_root"
+         "str": "sympy.physics.quantum.pauli.SigmaZ"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.error_functions.erf"
+         "str": "sympy.diffgeom.diffgeom.Commutator"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.Rotation"
+         "str": "sympy.codegen.cfunctions.log1p"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.cfunctions.Cbrt"
+         "str": "sympy.matrices.expressions.matpow.MatPow"
         }
        ]
       }
@@ -123217,7 +123217,7 @@
    "out": {
     "list": [
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.numbers.Number"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -123354,84 +123354,84 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.companion.CompanionMatrix"
+         "str": "sympy.physics.quantum.cartesian.PxBra"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.ast.FunctionPrototype"
+         "str": "sympy.logic.boolalg.ITE"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.basic.Basic"
+         "str": "sympy.stats.joint_rv_types.MultivariateNormalDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.LofCholesky"
+         "str": "sympy.functions.special.error_functions.erfcinv"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.complexes.sign"
+         "str": "sympy.vector.dyadic.DyadicAdd"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.ExponentialPowerDistribution"
+         "str": "sympy.codegen.ast.BreakToken"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.assume.AppliedPredicate"
+         "str": "sympy.physics.optics.gaussopt.BeamParameter"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.matrices.InvertiblePredicate"
+         "str": "sympy.codegen.cnodes.PostIncrement"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.frv.SingleFiniteDistribution"
+         "str": "sympy.core.mul.Mul"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.blockmatrix.BlockDiagMatrix"
+         "str": "sympy.tensor.array.ndim_array.ImmutableNDimArray"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.JyBra"
+         "str": "sympy.categories.baseclasses.IdentityMorphism"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.ast.DivAugmentedAssignment"
+         "str": "sympy.stats.drv_types.DiscreteDistributionHandmade"
         }
        ]
       }
@@ -123462,10 +123462,7 @@
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.basic.Basic"
-     },
-     {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -123474,7 +123471,10 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -123889,63 +123889,14 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.SofSVD"
+         "str": "sympy.matrices.expressions.factorizations.LofCholesky"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.EigenValues"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.diagonal.DiagonalMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.diagonal.DiagMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.transpose.Transpose"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.diagonal.DiagMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.GenericIdentity"
+         "str": "sympy.matrices.expressions.factorizations.Factorization"
         }
        ]
       },
@@ -123959,7 +123910,21 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
+         "str": "sympy.matrices.expressions.factorizations.SofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.Factorization"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.SofSVD"
         }
        ]
       },
@@ -123967,6 +123932,41 @@
        "list": [
         {
          "str": "sympy.matrices.expressions.factorizations.UofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.Factorization"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.UofCholesky"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.GenericZeroMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.UofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.slice.MatrixSlice"
         }
        ]
       }
@@ -123985,27 +123985,6 @@
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.matadd.MatAdd"
-     },
-     {
-      "str": "sympy.matrices.expressions.diagonal.DiagonalMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.diagonal.DiagMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.transpose.Transpose"
-     },
-     {
-      "str": "sympy.matrices.expressions.diagonal.DiagMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.Identity"
-     },
-     {
       "str": "sympy.matrices.expressions.matmul.MatMul"
      },
      {
@@ -124013,6 +123992,27 @@
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.slice.MatrixSlice"
      }
     ]
    }
@@ -124480,84 +124480,84 @@
       {
        "list": [
         {
-         "str": "sympy.combinatorics.graycode.GrayCode"
+         "str": "sympy.tensor.array.expressions.array_expressions.ArrayElementwiseApplyFunc"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.LomaxDistribution"
+         "str": "sympy.physics.control.lti.SISOLinearTimeInvariant"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.matrix_nodes.MatrixSolve"
+         "str": "sympy.stats.rv.PSpace"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.complexes.adjoint"
+         "str": "sympy.physics.quantum.gate.TwoQubitGate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.hadamard.HadamardPower"
+         "str": "sympy.assumptions.predicates.common.CommutativePredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.frv_types.BinomialDistribution"
+         "str": "sympy.physics.secondquant.AnnihilateBoson"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.drv.DiscretePSpace"
+         "str": "sympy.functions.elementary.integers.ceiling"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.units.quantities.PhysicalConstant"
+         "str": "sympy.stats.crv_types.CauchyDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.mobius"
+         "str": "sympy.stats.stochastic_process_types.WienerProcess"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.udivisor_sigma"
+         "str": "sympy.vector.vector.VectorMul"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.indexed.Indexed"
+         "str": "sympy.logic.boolalg.Exclusive"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.drv.DiscretePSpace"
+         "str": "sympy.stats.drv_types.ZetaDistribution"
         }
        ]
       }
@@ -124576,7 +124576,13 @@
       "str": "sympy.core.basic.Basic"
      },
      {
+      "str": "sympy.core.basic.Basic"
+     },
+     {
       "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -124591,16 +124597,10 @@
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.mul.Mul"
      },
      {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -124679,202 +124679,24 @@
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.order.ExtendedNonNegativePredicate"
+         "str": "sympy.codegen.ast.String"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.JxBraCoupled"
+         "str": "sympy.physics.vector.frame.CoordinateSym"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.diffgeom.diffgeom.CovarDerivativeOp"
+         "str": "sympy.physics.quantum.spin.JyOp"
         }
        ]
       },
-      {
-       "list": [
-        {
-         "str": "sympy.polys.domains.pythonintegerring.PythonIntegerRing"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.printing.lambdarepr.LambdaPrinter"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.sets.sets.Interval"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.solvers.diophantine.diophantine.Linear"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.special.hyper.HyperRep_cosasin"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.special.gamma_functions.polygamma"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.function.UndefinedFunction"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.crv_types.WignerSemicircleDistribution"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.polys.polyclasses.DUP_Flint"
-        }
-       ]
-      }
-     ]
-    }
-   ],
-   "params": {
-    "name": "ExtendedNegativeHandler"
-   },
-   "out": {
-    "list": [
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     },
-     {
-      "str": "builtins.object"
-     }
-    ]
-   }
-  },
-  {
-   "op": "real_ordering",
-   "args": [
-    {
-     "list": [
-      {
-       "list": [
-        {
-         "str": "builtins.object"
-        }
-       ]
-      }
-     ]
-    }
-   ],
-   "params": {
-    "name": "ExtendedNonNegativeHandler"
-   },
-   "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "builtins.object"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "real_ambiguities",
-   "args": [
-    {
-     "list": [
-      {
-       "list": [
-        {
-         "str": "builtins.object"
-        }
-       ]
-      }
-     ]
-    }
-   ],
-   "params": {
-    "name": "ExtendedNonNegativeHandler"
-   },
-   "out": {
-    "list": []
-   }
-  },
-  {
-   "op": "real_dispatch",
-   "args": [
-    {
-     "list": [
-      {
-       "list": [
-        {
-         "str": "builtins.object"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "list": [
       {
        "list": [
         {
@@ -124885,21 +124707,21 @@
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.JxBraCoupled"
+         "str": "sympy.physics.mechanics.actuator.TorqueActuator"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.cartesian.PxKet"
+         "str": "sympy.parsing.sympy_parser._T"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.array.array_comprehension.ArrayComprehensionMap"
+         "str": "sympy.solvers.ode.single.NthAlgebraic"
         }
        ]
       },
@@ -124920,42 +124742,220 @@
       {
        "list": [
         {
-         "str": "sympy.tensor.array.array_derivatives.ArrayDerivative"
+         "str": "sympy.solvers.ode.single.NthLinearConstantCoeffHomogeneous"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
+         "str": "sympy.matrices.expressions.kronecker.KroneckerProduct"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.agca.modules.QuotientModule"
+         "str": "sympy.stats.joint_rv_types.MultivariateEwensDistribution"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "params": {
+    "name": "ExtendedNegativeHandler"
+   },
+   "out": {
+    "list": [
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     },
+     {
+      "str": "builtins.object"
+     }
+    ]
+   }
+  },
+  {
+   "op": "real_ordering",
+   "args": [
+    {
+     "list": [
+      {
+       "list": [
+        {
+         "str": "builtins.object"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "params": {
+    "name": "ExtendedNonNegativeHandler"
+   },
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "str": "builtins.object"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "real_ambiguities",
+   "args": [
+    {
+     "list": [
+      {
+       "list": [
+        {
+         "str": "builtins.object"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "params": {
+    "name": "ExtendedNonNegativeHandler"
+   },
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "real_dispatch",
+   "args": [
+    {
+     "list": [
+      {
+       "list": [
+        {
+         "str": "builtins.object"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "list": [
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.fnodes.Program"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.matrices.exceptions.DMDomainError"
+         "str": "sympy.solvers.simplex.InfeasibleLPError"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.tensor.WildTensorIndex"
+         "str": "sympy.stats.crv_types.DavisDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.coth"
+         "str": "sympy.stats.stochastic_process_types.ContinuousTimeStochasticProcess"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.biomechanics._mixin._NamedMixin"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.fnodes.isign"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.polys.polyoptions.Frac"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.tensor.array.expressions.array_expressions.PermuteDims"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.immutable.ImmutableDenseMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.stats.crv_types.UniformDistribution"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.fnodes.Subroutine"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.solvers.ode.single.LieGroup"
         }
        ]
       }
@@ -125077,48 +125077,6 @@
       {
        "list": [
         {
-         "str": "sympy.codegen.fnodes.F95Function"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.ast.DivAugmentedAssignment"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.exceptions.NonSquareMatrixError"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.cfunctions.exp2"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.fnodes.Subroutine"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.symbolic_probability.Probability"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.functions.elementary.exponential.exp"
         }
        ]
@@ -125126,21 +125084,21 @@
       {
        "list": [
         {
-         "str": "sympy.solvers.ode.single.SecondLinearAiry"
+         "str": "sympy.polys.polyoptions.Domain"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.simplify.hyperexpand.Hyper_Function"
+         "str": "sympy.polys.numberfields.galois_resolvents.ResolventException"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.BetaNoncentralDistribution"
+         "str": "sympy.polys.polytools.Poly"
         }
        ]
       },
@@ -125155,6 +125113,48 @@
        "list": [
         {
          "str": "sympy.assumptions.predicates.order.NegativePredicate"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.series.fourier.FourierSeries"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.piab.PIABHamiltonian"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.qexpr.QExpr"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.sets.Complement"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.vector.vector.VectorZero"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.functions.combinatorial.numbers.totient"
         }
        ]
       }
@@ -125276,63 +125276,21 @@
       {
        "list": [
         {
-         "str": "sympy.stats.frv.ConditionalFiniteDomain"
+         "str": "sympy.functions.elementary.integers.floor"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.matrices.exceptions.DMNonInvertibleMatrixError"
+         "str": "sympy.polys.domains.groundtypes._GMPYInteger"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.matrices.exceptions.DMRankError"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.joint_rv_types.MultivariateTDistribution"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.series.gruntz.SubsSet"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.numpy_nodes.logaddexp"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.crv_types.BoundedParetoDistribution"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.sets.contains.Contains"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.tensor.array.sparse_ndim_array.ImmutableSparseNDimArray"
+         "str": "sympy.stats.compound_rv.CompoundDistribution"
         }
        ]
       },
@@ -125346,14 +125304,56 @@
       {
        "list": [
         {
-         "str": "sympy.tensor.tensor.WildTensorIndex"
+         "str": "sympy.stats.crv_types.DavisDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.printing.latex.LatexPrinter"
+         "str": "sympy.plotting.series.GenericDataSeries"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.polys.polyoptions.Symmetric"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.fnodes.dsign"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.mechanics.kane.KanesMethod"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.secondquant.VarBosonicBasis"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.cnodes.union"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.basic.Atom"
         }
        ]
       }
@@ -125475,56 +125475,14 @@
       {
        "list": [
         {
-         "str": "sympy.stats.crv.SingleContinuousPSpace"
+         "str": "sympy.stats.crv_types.LevyDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.fnodes.dsign"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.spin.JzOp"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.polys.polyoptions.Wrt"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.cnodes.union"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.basic.Atom"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.utilities.misc.Undecidable"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.crv_types.KumaraswamyDistribution"
+         "str": "sympy.vector.dyadic.DyadicMul"
         }
        ]
       },
@@ -125545,7 +125503,7 @@
       {
        "list": [
         {
-         "str": "sympy.physics.units.unitsystem.UnitSystem"
+         "str": "sympy.physics.optics.gaussopt.RayTransferMatrix"
         }
        ]
       },
@@ -125553,6 +125511,48 @@
        "list": [
         {
          "str": "sympy.functions.combinatorial.factorials.binomial"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.scipy_nodes.powm1"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.functions.elementary.miscellaneous.Min"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.stats.crv_types.LogCauchyDistribution"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.mechanics.pathway.WrappingPathway"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.solvers.ode.single.SinglePatternODESolver"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.functions.special.hyper.HyperRep_log2"
         }
        ]
       }
@@ -125814,49 +125814,7 @@
       {
        "list": [
         {
-         "str": "sympy.codegen.scipy_nodes.powm1"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.elementary.miscellaneous.Min"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.basisdependent.BasisDependent"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.state.State"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.tensor.array.expressions.array_expressions._CodegenArrayAbstract"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.special.hyper.HyperRep_log2"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.polys.solvers.PolyNonlinearError"
+         "str": "sympy.physics.vector.printing.VectorStrPrinter"
         }
        ]
       },
@@ -125870,7 +125828,7 @@
       {
        "list": [
         {
-         "str": "sympy.stats.stochastic_process_types.StochasticStateSpaceOf"
+         "str": "sympy.solvers.diophantine.diophantine.InhomogeneousTernaryQuadratic"
         }
        ]
       },
@@ -125891,7 +125849,49 @@
       {
        "list": [
         {
-         "str": "sympy.tensor.tensor.TensAdd"
+         "str": "sympy.stats.crv_types.ArcsinDistribution"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.stats.crv_types.LogNormalDistribution"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.pauli.SigmaZKet"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.control.lti.TransferFunction"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.mechanics.loads.LoadBase"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.parsing.sympy_parser.AppliedFunction"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.assumptions.relation.equality.StrictLessThanPredicate"
         }
        ]
       }
@@ -126517,48 +126517,6 @@
       {
        "list": [
         {
-         "str": "sympy.vector.vector.VectorMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.symbol.Dummy"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.RationalConstant"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.TribonacciConstant"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.Rational"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.fnodes.literal_dp"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.core.numbers.Half"
         }
        ]
@@ -126587,7 +126545,7 @@
       {
        "list": [
         {
-         "str": "sympy.vector.basisdependent.BasisDependentAdd"
+         "str": "sympy.physics.paulialgebra.Pauli"
         }
        ]
       },
@@ -126595,6 +126553,48 @@
        "list": [
         {
          "str": "sympy.codegen.fnodes._literal"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.Rational"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.GoldenRatio"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.mul.Mul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.RationalConstant"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.diffgeom.diffgeom.CoordinateSymbol"
         }
        ]
       }
@@ -126606,24 +126606,6 @@
    },
    "out": {
     "list": [
-     {
-      "str": "sympy.core.mul.Mul"
-     },
-     {
-      "str": "sympy.core.symbol.Symbol"
-     },
-     {
-      "str": "sympy.core.numbers.Number"
-     },
-     {
-      "str": "sympy.core.numbers.TribonacciConstant"
-     },
-     {
-      "str": "sympy.core.numbers.Number"
-     },
-     {
-      "str": "sympy.core.numbers.Number"
-     },
      {
       "str": "sympy.core.numbers.Number"
      },
@@ -126637,10 +126619,28 @@
       "str": "sympy.core.numbers.NaN"
      },
      {
-      "str": "sympy.core.add.Add"
+      "str": "sympy.core.symbol.Symbol"
      },
      {
       "str": "sympy.core.numbers.Number"
+     },
+     {
+      "str": "sympy.core.numbers.Number"
+     },
+     {
+      "str": "sympy.core.numbers.GoldenRatio"
+     },
+     {
+      "str": "sympy.core.mul.Mul"
+     },
+     {
+      "str": "sympy.core.mul.Mul"
+     },
+     {
+      "str": "sympy.core.numbers.Number"
+     },
+     {
+      "str": "sympy.core.symbol.Symbol"
      }
     ]
    }
@@ -126912,6 +126912,76 @@
       {
        "list": [
         {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.Identity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.Identity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.ZeroMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.inverse.Inverse"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.inverse.Inverse"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.OneMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.GenericIdentity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
          "str": "sympy.matrices.expressions.transpose.Transpose"
         }
        ]
@@ -126920,76 +126990,6 @@
        "list": [
         {
          "str": "sympy.matrices.expressions.matmul.MatMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.GenericZeroMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.OneMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.GenericZeroMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.OneMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.inverse.Inverse"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.inverse.Inverse"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.inverse.Inverse"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.OneMatrix"
         }
        ]
       }
@@ -127002,40 +127002,40 @@
    "out": {
     "list": [
      {
+      "str": "sympy.matrices.expressions.matmul.MatMul"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.Identity"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.Identity"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
+     },
+     {
+      "str": "sympy.matrices.expressions.inverse.Inverse"
+     },
+     {
+      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+     },
+     {
+      "str": "sympy.matrices.expressions.inverse.Inverse"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.OneMatrix"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.Identity"
+     },
+     {
+      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+     },
+     {
       "str": "sympy.matrices.expressions.transpose.Transpose"
      },
      {
       "str": "sympy.matrices.expressions.matmul.MatMul"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.ZeroMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.OneMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.ZeroMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.OneMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.inverse.Inverse"
-     },
-     {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
-     },
-     {
-      "str": "sympy.matrices.expressions.inverse.Inverse"
-     },
-     {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
-     },
-     {
-      "str": "sympy.matrices.expressions.inverse.Inverse"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.OneMatrix"
      }
     ]
    }
@@ -127307,34 +127307,6 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.diagonal.DiagonalOf"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.special.bessel.airyaiprime"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.crv_types.GammaInverseDistribution"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.pynodes.List"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.assumptions.handlers.common.AskHandler"
         }
        ]
@@ -127342,21 +127314,21 @@
       {
        "list": [
         {
-         "str": "sympy.printing.rcode.RCodePrinter"
+         "str": "sympy.polys.agca.modules.FreeModulePolyRing"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.Identity"
+         "str": "sympy.matrices.expressions.permutation.MatrixPermute"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+         "str": "sympy.matrices.expressions.factorizations.QofQR"
         }
        ]
       },
@@ -127370,14 +127342,14 @@
       {
        "list": [
         {
-         "str": "sympy.sets.sets.EmptySet"
+         "str": "sympy.polys.matrices.exceptions.DMDomainError"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.sets.fancysets.PolarComplexRegion"
+         "str": "sympy.polys.domains.rationalfield.RationalField"
         }
        ]
       },
@@ -127385,6 +127357,34 @@
        "list": [
         {
          "str": "sympy.geometry.line.Ray"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.combinatorics.perm_groups.PermutationGroup"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.parsing.sympy_parser.EvaluateFalseTransformer"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.integrals.transforms.FourierTransform"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.solvers.ode.single.FirstLinear"
         }
        ]
       }
@@ -127758,84 +127758,84 @@
       {
        "list": [
         {
-         "str": "sympy.core.function.WildFunction"
+         "str": "sympy.tensor.tensor.TensExpr"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.trigonometric.atan2"
+         "str": "sympy.physics.quantum.spin.WignerD"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.asech"
+         "str": "sympy.tensor.tensor.TensMul"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.hadamard.HadamardProduct"
+         "str": "sympy.functions.special.tensor_functions.KroneckerDelta"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.dyadic.DyadicAdd"
+         "str": "sympy.functions.elementary.hyperbolic.asinh"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.state.OrthogonalBra"
+         "str": "sympy.functions.elementary.hyperbolic.coth"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.QofQR"
+         "str": "sympy.matrices.expressions.trace.Trace"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.concrete.expr_with_intlimits.ExprWithIntLimits"
+         "str": "sympy.matrices.expressions.companion.CompanionMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.integrals.transforms.MellinTransform"
+         "str": "sympy.core.numbers.ComplexInfinity"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.bessel.hankel2"
+         "str": "sympy.vector.operators.Laplacian"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.zeta_functions.zeta"
+         "str": "sympy.physics.quantum.pauli.SigmaOpBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.function.WildFunction"
+         "str": "sympy.functions.special.hyper.HyperRep_atanh"
         }
        ]
       }
@@ -127860,7 +127860,7 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.add.Add"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -127957,84 +127957,84 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matexpr.MatrixElement"
+         "str": "sympy.functions.special.elliptic_integrals.elliptic_e"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.integers.ceiling"
+         "str": "sympy.physics.quantum.spin.WignerD"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.array.expressions.array_expressions.ArrayElement"
+         "str": "sympy.physics.secondquant.AnnihilateFermion"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.symbol.Wild"
+         "str": "sympy.physics.quantum.qubit.Qubit"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.commutator.Commutator"
+         "str": "sympy.matrices.expressions.determinant.Determinant"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.constants.HBar"
+         "str": "sympy.physics.quantum.density.Density"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.complexes.Abs"
+         "str": "sympy.functions.special.zeta_functions.riemann_xi"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.euler"
+         "str": "sympy.physics.secondquant.Dagger"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.gamma_functions.multigamma"
+         "str": "sympy.matrices.expressions.diagonal.DiagonalMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.wigner.Wigner3j"
+         "str": "sympy.physics.quantum.cartesian.XOp"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.printing.rust.float_ceiling"
+         "str": "sympy.core.symbol.Dummy"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.error_functions._erfs"
+         "str": "sympy.codegen.cfunctions.exp2"
         }
        ]
       }
@@ -128464,63 +128464,7 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.GenericIdentity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.OneMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.transpose.Transpose"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.GenericIdentity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.inverse.Inverse"
+         "str": "sympy.matrices.expressions.special.GenericZeroMatrix"
         }
        ]
       },
@@ -128544,6 +128488,62 @@
          "str": "sympy.matrices.expressions.matmul.MatMul"
         }
        ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.trace.Trace"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.determinant.Determinant"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.ZeroMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.ZeroMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.trace.Trace"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.transpose.Transpose"
+        }
+       ]
       }
      ]
     }
@@ -128554,31 +128554,7 @@
    "out": {
     "list": [
      {
-      "str": "sympy.matrices.expressions.special.Identity"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.OneMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
-     },
-     {
-      "str": "sympy.matrices.expressions.transpose.Transpose"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.Identity"
-     },
-     {
-      "str": "sympy.matrices.expressions.matadd.MatAdd"
-     },
-     {
-      "str": "sympy.matrices.expressions.matadd.MatAdd"
-     },
-     {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
-     },
-     {
-      "str": "sympy.matrices.expressions.matpow.MatPow"
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
      },
      {
       "str": "sympy.matrices.expressions.special.Identity"
@@ -128588,6 +128564,30 @@
      },
      {
       "str": "sympy.matrices.expressions.matmul.MatMul"
+     },
+     {
+      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul"
+     },
+     {
+      "str": "sympy.matrices.expressions.trace.Trace"
+     },
+     {
+      "str": "sympy.matrices.expressions.determinant.Determinant"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
+     },
+     {
+      "str": "sympy.matrices.expressions.trace.Trace"
+     },
+     {
+      "str": "sympy.matrices.expressions.transpose.Transpose"
      }
     ]
    }
@@ -129139,84 +129139,84 @@
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.acsch"
+         "str": "sympy.functions.combinatorial.numbers.mobius"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.dyadic.DyadicZero"
+         "str": "sympy.matrices.expressions.diagonal.DiagonalOf"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.gamma_functions.digamma"
+         "str": "sympy.physics.quantum.cg.Wigner9j"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.chebyshevu_root"
+         "str": "sympy.physics.biomechanics.curve.FiberForceVelocityInverseDeGroote2016"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.function.Lambda"
+         "str": "sympy.codegen.cfunctions.Cbrt"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.error_functions.Chi"
+         "str": "sympy.matrices.expressions.hadamard.HadamardPower"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.LofCholesky"
+         "str": "sympy.functions.special.error_functions._erfs"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.dyadic.DyadicAdd"
+         "str": "sympy.physics.quantum.innerproduct.InnerProduct"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.factorials.CombinatorialFunction"
+         "str": "sympy.stats.symbolic_probability.Expectation"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.integrals.transforms.InverseFourierTransform"
+         "str": "sympy.functions.special.mathieu_functions.mathieuc"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Exp1"
+         "str": "sympy.physics.quantum.qubit.QubitBra"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.integers.frac"
+         "str": "sympy.physics.paulialgebra.Pauli"
         }
        ]
       }
@@ -129250,16 +129250,16 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.add.Add"
-     },
-     {
       "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.numbers.Exp1"
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -129702,14 +129702,7 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.Identity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.UofCholesky"
+         "str": "sympy.matrices.immutable.ImmutableSparseMatrix"
         }
        ]
       },
@@ -129723,49 +129716,63 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.Factorization"
+         "str": "sympy.matrices.repmatrix.MutableRepMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.blockmatrix.BlockMatrix"
+         "str": "sympy.matrices.matrixbase.MatrixBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.Factorization"
+         "str": "sympy.matrices.expressions.fourier.DFT"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.transpose.Transpose"
+         "str": "sympy.matrices.expressions.diagonal.DiagonalOf"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.fourier.IDFT"
+         "str": "sympy.physics.optics.gaussopt.RayTransferMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matpow.MatPow"
+         "str": "sympy.matrices.expressions.special.GenericZeroMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.LofLU"
+         "str": "sympy.physics.optics.gaussopt.CurvedRefraction"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.sparse.SparseRepMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.QofQR"
         }
        ]
       },
@@ -129773,13 +129780,6 @@
        "list": [
         {
          "str": "sympy.matrices.expressions.hadamard.HadamardProduct"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.diagonal.DiagMatrix"
         }
        ]
       }
@@ -129792,34 +129792,34 @@
    "out": {
     "list": [
      {
-      "str": "sympy.matrices.expressions.special.Identity"
-     },
-     {
-      "str": "sympy.matrices.expressions.matexpr.MatrixExpr"
+      "str": "sympy.matrices.matrixbase.MatrixBase"
      },
      {
       "str": "sympy.matrices.expressions.blockmatrix.BlockDiagMatrix"
      },
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixExpr"
+      "str": "sympy.matrices.matrixbase.MatrixBase"
      },
      {
-      "str": "sympy.matrices.expressions.blockmatrix.BlockMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.matexpr.MatrixExpr"
-     },
-     {
-      "str": "sympy.matrices.expressions.transpose.Transpose"
+      "str": "sympy.matrices.matrixbase.MatrixBase"
      },
      {
       "str": "sympy.matrices.expressions.matexpr.MatrixExpr"
      },
      {
-      "str": "sympy.matrices.expressions.matpow.MatPow"
+      "str": "sympy.matrices.expressions.matexpr.MatrixExpr"
      },
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixExpr"
+      "str": "sympy.matrices.matrixbase.MatrixBase"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
+     },
+     {
+      "str": "sympy.matrices.matrixbase.MatrixBase"
+     },
+     {
+      "str": "sympy.matrices.matrixbase.MatrixBase"
      },
      {
       "str": "sympy.matrices.expressions.matexpr.MatrixExpr"
@@ -129929,84 +129929,84 @@
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.motzkin"
+         "str": "sympy.assumptions.predicates.order.ExtendedNonNegativePredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.cfunctions.log2"
+         "str": "sympy.physics.quantum.state.BraBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.compound_rv.CompoundPSpace"
+         "str": "sympy.physics.quantum.cg.CG"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.ChiSquaredDistribution"
+         "str": "sympy.codegen.numpy_nodes.maximum"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.logic.boolalg.Equivalent"
+         "str": "sympy.codegen.ast.QuotedString"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.miscellaneous.Max"
+         "str": "sympy.matrices.expressions.factorizations.RofQR"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.SpinState"
+         "str": "sympy.functions.special.error_functions.Li"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.diffgeom.diffgeom.CovarDerivativeOp"
+         "str": "sympy.physics.quantum.sho1d.SHOState"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.array.expressions.array_expressions._ArrayExpr"
+         "str": "sympy.functions.special.spherical_harmonics.Ynm"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.cartesian.YOp"
+         "str": "sympy.physics.paulialgebra.Pauli"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.gamma_functions.uppergamma"
+         "str": "sympy.functions.special.polynomials.legendre"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.array.expressions.array_expressions._ArrayExpr"
+         "str": "sympy.matrices.expressions.factorizations.UofLU"
         }
        ]
       }
@@ -130019,16 +130019,16 @@
    "out": {
     "list": [
      {
+      "str": "sympy.core.basic.Basic"
+     },
+     {
       "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.basic.Basic"
-     },
-     {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -130352,7 +130352,7 @@
       {
        "list": [
         {
-         "str": "sympy.logic.boolalg.BooleanFalse"
+         "str": "sympy.logic.boolalg.Or"
         }
        ]
       },
@@ -130366,7 +130366,7 @@
       {
        "list": [
         {
-         "str": "sympy.logic.boolalg.And"
+         "str": "sympy.assumptions.relation.binrel.AppliedBinaryRelation"
         }
        ]
       },
@@ -130380,7 +130380,14 @@
       {
        "list": [
         {
-         "str": "sympy.assumptions.assume.AppliedPredicate"
+         "str": "sympy.logic.boolalg.Equivalent"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.assumptions.relation.binrel.AppliedBinaryRelation"
         }
        ]
       },
@@ -130394,21 +130401,7 @@
       {
        "list": [
         {
-         "str": "sympy.logic.boolalg.Or"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.logic.boolalg.BooleanFalse"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.logic.boolalg.BooleanFalse"
+         "str": "sympy.logic.boolalg.Not"
         }
        ]
       },
@@ -130422,14 +130415,21 @@
       {
        "list": [
         {
-         "str": "sympy.logic.boolalg.BooleanFalse"
+         "str": "sympy.logic.boolalg.Or"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.logic.boolalg.BooleanTrue"
+         "str": "sympy.logic.boolalg.Implies"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.logic.boolalg.And"
         }
        ]
       }
@@ -130442,13 +130442,16 @@
    "out": {
     "list": [
      {
-      "str": "sympy.logic.boolalg.BooleanFalse"
+      "str": "sympy.logic.boolalg.Or"
      },
      {
       "str": "sympy.logic.boolalg.And"
      },
      {
-      "str": "sympy.logic.boolalg.And"
+      "str": "sympy.assumptions.assume.AppliedPredicate"
+     },
+     {
+      "str": "sympy.logic.boolalg.Equivalent"
      },
      {
       "str": "sympy.logic.boolalg.Equivalent"
@@ -130460,22 +130463,19 @@
       "str": "sympy.assumptions.assume.AppliedPredicate"
      },
      {
-      "str": "sympy.logic.boolalg.Or"
-     },
-     {
-      "str": "sympy.logic.boolalg.BooleanFalse"
-     },
-     {
-      "str": "sympy.logic.boolalg.BooleanFalse"
+      "str": "sympy.logic.boolalg.Not"
      },
      {
       "str": "sympy.logic.boolalg.Or"
      },
      {
-      "str": "sympy.logic.boolalg.BooleanFalse"
+      "str": "sympy.logic.boolalg.Or"
      },
      {
-      "str": "sympy.logic.boolalg.BooleanTrue"
+      "str": "sympy.logic.boolalg.Implies"
+     },
+     {
+      "str": "sympy.logic.boolalg.And"
      }
     ]
    }
@@ -130831,49 +130831,42 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.RofQR"
+         "str": "sympy.matrices.expressions.transpose.Transpose"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.UofCholesky"
+         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.GenericIdentity"
+         "str": "sympy.matrices.expressions.factorizations.LofLU"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+         "str": "sympy.matrices.expressions.matmul.MatMul"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.UofCholesky"
+         "str": "sympy.matrices.expressions.matmul.MatMul"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.RofQR"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
+         "str": "sympy.matrices.expressions.special.Identity"
         }
        ]
       },
@@ -130887,7 +130880,21 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+         "str": "sympy.matrices.expressions.special.ZeroMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.transpose.Transpose"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.SofSVD"
         }
        ]
       },
@@ -130901,14 +130908,7 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.OneMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
+         "str": "sympy.matrices.expressions.matadd.MatAdd"
         }
        ]
       }
@@ -130921,28 +130921,31 @@
    "out": {
     "list": [
      {
+      "str": "sympy.matrices.expressions.transpose.Transpose"
+     },
+     {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul"
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul"
      },
      {
       "str": "sympy.matrices.expressions.special.Identity"
      },
      {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
       "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
      },
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
+     },
+     {
+      "str": "sympy.matrices.expressions.transpose.Transpose"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
@@ -130951,10 +130954,7 @@
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.special.OneMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
+      "str": "sympy.matrices.expressions.matadd.MatAdd"
      }
     ]
    }
@@ -131442,46 +131442,6 @@
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._BraKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.kind.MatrixKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._OperatorKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        },
-        {
-         "str": "sympy.vector.kind.VectorKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.core.kind._NumberKind"
         },
         {
@@ -131495,37 +131455,7 @@
          "str": "sympy.physics.quantum.kind._BraKind"
         },
         {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        },
-        {
-         "str": "sympy.vector.kind.VectorKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.kind.VectorKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._OperatorKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.kind.VectorKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._KetKind"
+         "str": "sympy.physics.quantum.kind._BraKind"
         }
        ]
       },
@@ -131542,6 +131472,26 @@
       {
        "list": [
         {
+         "str": "sympy.matrices.kind.MatrixKind"
+        },
+        {
+         "str": "sympy.core.kind._NumberKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.vector.kind.VectorKind"
+        },
+        {
+         "str": "sympy.matrices.kind.MatrixKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
          "str": "sympy.physics.quantum.kind._KetKind"
         },
         {
@@ -131552,10 +131502,60 @@
       {
        "list": [
         {
-         "str": "sympy.core.kind._NumberKind"
+         "str": "sympy.physics.quantum.kind._KetKind"
         },
         {
          "str": "sympy.physics.quantum.kind._OperatorKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._BraKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._KetKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._BraKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.vector.kind.VectorKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._BraKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._KetKind"
+        },
+        {
+         "str": "sympy.matrices.kind.MatrixKind"
         }
        ]
       }
@@ -131574,25 +131574,7 @@
       "none": null
      },
      {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
+      "str": "sympy.matrices.kind.MatrixKind-sympy.core.kind._NumberKind"
      },
      {
       "str": "sympy.matrices.kind.MatrixKind-sympy.core.kind._NumberKind"
@@ -131601,7 +131583,25 @@
       "none": null
      },
      {
-      "str": "sympy.core.kind._NumberKind-sympy.physics.quantum.kind._OperatorKind"
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
      }
     ]
    }
@@ -131873,84 +131873,84 @@
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.miscellaneous.Rem"
+         "str": "sympy.functions.special.bessel.airybi"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.TribonacciConstant"
+         "str": "sympy.tensor.tensor.deprecated.<locals>.deprecated_decorator.<locals>.wrapper"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.Identity"
+         "str": "sympy.physics.quantum.piab.PIABHamiltonian"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.ast.NoneToken"
+         "str": "sympy.functions.combinatorial.numbers.primepi"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.series.formal.FiniteFormalPowerSeries"
+         "str": "sympy.assumptions.predicates.sets.HermitianPredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.primenu"
+         "str": "sympy.matrices.expressions.special.OneMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.combinatorics.permutations.AppliedPermutation"
+         "str": "sympy.physics.quantum.trace.Tr"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.units.quantities.PhysicalConstant"
+         "str": "sympy.logic.boolalg.Xor"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.deloperator.Del"
+         "str": "sympy.functions.special.bessel.airybi"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.numpy_nodes.logaddexp2"
+         "str": "sympy.assumptions.predicates.sets.IrrationalPredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.JxKet"
+         "str": "sympy.assumptions.predicates.order.PositivePredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.exponential.exp_polar"
+         "str": "sympy.stats.rv.Density"
         }
        ]
       }
@@ -131966,19 +131966,7 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
       "str": "sympy.core.basic.Basic"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -131996,7 +131984,19 @@
       "str": "sympy.core.expr.Expr"
      },
      {
+      "str": "sympy.core.basic.Basic"
+     },
+     {
       "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
      }
     ]
    }
@@ -132128,48 +132128,6 @@
       {
        "list": [
         {
-         "str": "sympy.core.numbers.NegativeInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.Infinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.Infinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.ComplexInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.ComplexInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.Infinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.core.numbers.Infinity"
         }
        ]
@@ -132184,7 +132142,14 @@
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Infinity"
+         "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.ComplexInfinity"
         }
        ]
       },
@@ -132206,6 +132171,41 @@
        "list": [
         {
          "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.Infinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.NegativeInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.NegativeInfinity"
         }
        ]
       }
@@ -132218,31 +132218,16 @@
    "out": {
     "list": [
      {
-      "str": "sympy.core.numbers.NegativeInfinity"
-     },
-     {
-      "str": "sympy.core.numbers.Infinity"
-     },
-     {
-      "str": "sympy.core.numbers.Infinity"
-     },
-     {
-      "str": "sympy.core.numbers.ComplexInfinity"
-     },
-     {
-      "str": "sympy.core.numbers.ComplexInfinity"
-     },
-     {
-      "str": "sympy.core.numbers.Infinity"
-     },
-     {
       "str": "sympy.core.numbers.Infinity"
      },
      {
       "str": "sympy.core.numbers.NegativeInfinity"
      },
      {
-      "str": "sympy.core.numbers.Infinity"
+      "str": "sympy.core.numbers.ComplexInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.ComplexInfinity"
      },
      {
       "str": "sympy.core.numbers.NegativeInfinity"
@@ -132252,6 +132237,21 @@
      },
      {
       "str": "sympy.core.numbers.ComplexInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.ComplexInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.ComplexInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.Infinity"
+     },
+     {
+      "str": "sympy.core.numbers.NegativeInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.NegativeInfinity"
      }
     ]
    }
@@ -132355,84 +132355,84 @@
       {
        "list": [
         {
-         "str": "sympy.stats.matrix_distributions.MatrixNormalDistribution"
+         "str": "sympy.codegen.fnodes.ImpliedDoLoop"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.series.series_class.SeriesBase"
+         "str": "sympy.stats.crv_types.BoundedParetoDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.OneMatrix"
+         "str": "sympy.tensor.tensor.TensorElement"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.NormalDistribution"
+         "str": "sympy.vector.orienters.BodyOrienter"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
+         "str": "sympy.matrices.expressions.permutation.MatrixPermute"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.sets.ExtendedRealPredicate"
+         "str": "sympy.stats.crv_types.FDistributionDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.array.sparse_ndim_array.ImmutableSparseNDimArray"
+         "str": "sympy.series.sequences.SeqExprOp"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.matrices.UnitTriangularPredicate"
+         "str": "sympy.core.numbers.AlgebraicNumber"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.series.sequences.EmptySequence"
+         "str": "sympy.functions.elementary.trigonometric.cot"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.innerproduct.InnerProduct"
+         "str": "sympy.integrals.transforms.IntegralTransform"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.geometry.plane.Plane"
+         "str": "sympy.polys.rootoftools.RootSum"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.delta_functions.DiracDelta"
+         "str": "sympy.functions.special.hyper.hyper"
         }
        ]
       }
@@ -132448,12 +132448,6 @@
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
       "str": "sympy.core.basic.Basic"
      },
      {
@@ -132463,7 +132457,7 @@
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -132475,7 +132469,13 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -132582,84 +132582,84 @@
       {
        "list": [
         {
-         "str": "sympy.vector.operators.Curl"
+         "str": "sympy.physics.quantum.pauli.SigmaPlus"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.relation.equality.EqualityPredicate"
+         "str": "sympy.stats.matrix_distributions.MatrixStudentTDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.elliptic_integrals.elliptic_f"
+         "str": "sympy.assumptions.predicates.ntheory.EvenPredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.relation.equality.EqualityPredicate"
+         "str": "sympy.physics.units.quantities.Quantity"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.fnodes._literal"
+         "str": "sympy.functions.elementary.integers.floor"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.stochastic_process_types.CountingProcess"
+         "str": "sympy.functions.elementary.miscellaneous.MinMaxBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.factorials.MultiFactorial"
+         "str": "sympy.functions.special.error_functions.erf"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.hilbert.FockSpace"
+         "str": "sympy.stats.drv.SingleDiscreteDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.sets.sets.FiniteSet"
+         "str": "sympy.functions.special.hyper.TupleParametersBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.bessel.SphericalBesselBase"
+         "str": "sympy.physics.control.lti.PIDController"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.bessel.SphericalBesselBase"
+         "str": "sympy.vector.dyadic.BaseDyadic"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.error_functions.erfc"
+         "str": "sympy.geometry.line.LinearEntity3D"
         }
        ]
       }
@@ -132678,6 +132678,18 @@
       "str": "sympy.core.basic.Basic"
      },
      {
+      "str": "sympy.core.basic.Basic"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
       "str": "sympy.core.expr.Expr"
      },
      {
@@ -132694,18 +132706,6 @@
      },
      {
       "str": "sympy.core.basic.Basic"
-     },
-     {
-      "str": "sympy.core.basic.Basic"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
      }
     ]
    }
@@ -132949,84 +132949,84 @@
       {
        "list": [
         {
-         "str": "sympy.core.function.Application"
+         "str": "sympy.codegen.ast.QuotedString"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.GumbelDistribution"
+         "str": "sympy.matrices.expressions.factorizations.RofQR"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.expr.UnevaluatedExpr"
+         "str": "sympy.sets.setexpr.SetExpr"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.hyper.TupleArg"
+         "str": "sympy.functions.elementary.hyperbolic.coth"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.symbol.Wild"
+         "str": "sympy.physics.quantum.spin.JxBraCoupled"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Pi"
+         "str": "sympy.physics.quantum.qubit.Qubit"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.miscellaneous.Rem"
+         "str": "sympy.functions.elementary.trigonometric.cot"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.hyper.HyperRep_cosasin"
+         "str": "sympy.core.function.WildFunction"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.symbol.Wild"
+         "str": "sympy.stats.matrix_distributions.MatrixPSpace"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.Identity"
+         "str": "sympy.functions.elementary.hyperbolic.atanh"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.random_matrix_models.CircularUnitaryEnsembleModel"
+         "str": "sympy.sets.conditionset.ConditionSet"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.random_matrix_models.GaussianUnitaryEnsembleModel"
+         "str": "sympy.functions.combinatorial.numbers.bernoulli"
         }
        ]
       }
@@ -133042,7 +133042,22 @@
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -133054,25 +133069,10 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
      }
     ]
    }
@@ -133176,49 +133176,7 @@
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Half"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.elementary.miscellaneous.Min"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.trace.Tr"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.ast.Raise"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.containers.Tuple"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.ComplexInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.combinatorial.numbers.primenu"
+         "str": "sympy.functions.special.hyper.appellf1"
         }
        ]
       },
@@ -133232,28 +133190,70 @@
       {
        "list": [
         {
-         "str": "sympy.functions.special.error_functions.Shi"
+         "str": "sympy.geometry.ellipse.Ellipse"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.cosh"
+         "str": "sympy.physics.quantum.state.OrthogonalKet"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.categories.baseclasses.Diagram"
+         "str": "sympy.concrete.products.Product"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.array.expressions.array_expressions.ArrayDiagonal"
+         "str": "sympy.physics.wigner.Wigner3j"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.expr.UnevaluatedExpr"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.biomechanics.curve.TendonForceLengthDeGroote2016"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.gate.XGate"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.stats.drv.ProductDiscreteDomain"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.pauli.SigmaY"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.control.lti.MIMOFeedback"
         }
        ]
       }
@@ -133269,12 +133269,6 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.expr.Expr"
-     },
-     {
       "str": "sympy.core.basic.Basic"
      },
      {
@@ -133287,7 +133281,10 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -133297,6 +133294,9 @@
      },
      {
       "str": "sympy.core.basic.Basic"
+     },
+     {
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -133627,34 +133627,6 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matpow.MatPow"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.SofSVD"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.UofCholesky"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.matrices.expressions.inverse.Inverse"
         }
        ]
@@ -133662,28 +133634,42 @@
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
+         "str": "sympy.matrices.expressions.matadd.MatAdd"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.Identity"
+         "str": "sympy.matrices.expressions.factorizations.Factorization"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.UofSVD"
+         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.QofQR"
+         "str": "sympy.matrices.expressions.factorizations.UofLU"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.UofLU"
         }
        ]
       },
@@ -133697,14 +133683,28 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.LofLU"
+         "str": "sympy.matrices.expressions.factorizations.SofSVD"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.EigenValues"
+         "str": "sympy.matrices.expressions.matpow.MatPow"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.ZeroMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.LofLU"
         }
        ]
       }
@@ -133717,27 +133717,18 @@
    "out": {
     "list": [
      {
-      "str": "sympy.matrices.expressions.matpow.MatPow"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
       "str": "sympy.matrices.expressions.inverse.Inverse"
      },
      {
+      "str": "sympy.matrices.expressions.matadd.MatAdd"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
       "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
      },
      {
-      "str": "sympy.matrices.expressions.special.Identity"
-     },
-     {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
@@ -133748,6 +133739,15 @@
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.matpow.MatPow"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
@@ -134078,34 +134078,6 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.ZeroMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.ZeroMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.matrices.expressions.inverse.Inverse"
         }
        ]
@@ -134113,21 +134085,7 @@
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.GenericIdentity"
+         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
         }
        ]
       },
@@ -134141,7 +134099,7 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
+         "str": "sympy.matrices.expressions.special.ZeroMatrix"
         }
        ]
       },
@@ -134155,7 +134113,49 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
+         "str": "sympy.matrices.expressions.transpose.Transpose"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.Identity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.transpose.Transpose"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.inverse.Inverse"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matpow.MatPow"
         }
        ]
       }
@@ -134168,40 +134168,40 @@
    "out": {
     "list": [
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
-     },
-     {
-      "str": "sympy.matrices.expressions.matadd.MatAdd"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.ZeroMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.ZeroMatrix"
-     },
-     {
       "str": "sympy.matrices.expressions.inverse.Inverse"
      },
      {
       "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
      },
      {
-      "str": "sympy.matrices.expressions.matmul.MatMul"
-     },
-     {
-      "str": "sympy.matrices.expressions.special.Identity"
-     },
-     {
       "str": "sympy.matrices.expressions.matpow.MatPow"
      },
      {
-      "str": "sympy.matrices.expressions.matmul.MatMul"
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
      },
      {
       "str": "sympy.matrices.expressions.transpose.Transpose"
      },
      {
-      "str": "sympy.matrices.expressions.matadd.MatAdd"
+      "str": "sympy.matrices.expressions.transpose.Transpose"
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul"
+     },
+     {
+      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.Identity"
+     },
+     {
+      "str": "sympy.matrices.expressions.transpose.Transpose"
+     },
+     {
+      "str": "sympy.matrices.expressions.inverse.Inverse"
+     },
+     {
+      "str": "sympy.matrices.expressions.matpow.MatPow"
      }
     ]
    }
@@ -134753,84 +134753,84 @@
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.primeomega"
+         "str": "sympy.core.mod.Mod"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.anticommutator.AntiCommutator"
+         "str": "sympy.physics.control.lti.MIMOSeries"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.concrete.summations.Sum"
+         "str": "sympy.codegen.ast.DivAugmentedAssignment"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.compound_rv.CompoundPSpace"
+         "str": "sympy.codegen.ast.SignedIntType"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.miscellaneous.MinMaxBase"
+         "str": "sympy.vector.basisdependent.BasisDependent"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.reduced_totient"
+         "str": "sympy.functions.special.hyper.appellf1"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.frv.SingleFiniteDomain"
+         "str": "sympy.codegen.ast.Node"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.orienters.Orienter"
+         "str": "sympy.physics.control.lti.LinearTimeInvariant"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.mathieu_functions.mathieuc"
+         "str": "sympy.vector.vector.Vector"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.abstract_nodes.List"
+         "str": "sympy.physics.quantum.pauli.SigmaOpBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.vector.VectorZero"
+         "str": "sympy.tensor.tensor.TensMul"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.acoth"
+         "str": "sympy.functions.combinatorial.numbers.euler"
         }
        ]
       }
@@ -134846,10 +134846,10 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -134870,7 +134870,7 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.basic.Basic"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -135008,6 +135008,41 @@
       {
        "list": [
         {
+         "str": "sympy.core.numbers.NegativeInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.NegativeInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.NegativeInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
          "str": "sympy.core.numbers.Infinity"
         }
        ]
@@ -135029,41 +135064,6 @@
       {
        "list": [
         {
-         "str": "sympy.core.numbers.ComplexInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.NegativeInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.ComplexInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.ComplexInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.NegativeInfinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.core.numbers.Infinity"
         }
        ]
@@ -135071,7 +135071,14 @@
       {
        "list": [
         {
-         "str": "sympy.core.numbers.NegativeInfinity"
+         "str": "sympy.core.numbers.ComplexInfinity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.numbers.ComplexInfinity"
         }
        ]
       },
@@ -135079,13 +135086,6 @@
        "list": [
         {
          "str": "sympy.core.numbers.Infinity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.NegativeInfinity"
         }
        ]
       }
@@ -135098,6 +135098,21 @@
    "out": {
     "list": [
      {
+      "str": "sympy.core.numbers.NegativeInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.NegativeInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.NegativeInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.ComplexInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.ComplexInfinity"
+     },
+     {
       "str": "sympy.core.numbers.Infinity"
      },
      {
@@ -135107,31 +135122,16 @@
       "str": "sympy.core.numbers.ComplexInfinity"
      },
      {
-      "str": "sympy.core.numbers.ComplexInfinity"
-     },
-     {
-      "str": "sympy.core.numbers.NegativeInfinity"
-     },
-     {
-      "str": "sympy.core.numbers.ComplexInfinity"
-     },
-     {
-      "str": "sympy.core.numbers.ComplexInfinity"
-     },
-     {
-      "str": "sympy.core.numbers.NegativeInfinity"
-     },
-     {
       "str": "sympy.core.numbers.Infinity"
      },
      {
-      "str": "sympy.core.numbers.NegativeInfinity"
+      "str": "sympy.core.numbers.ComplexInfinity"
+     },
+     {
+      "str": "sympy.core.numbers.ComplexInfinity"
      },
      {
       "str": "sympy.core.numbers.Infinity"
-     },
-     {
-      "str": "sympy.core.numbers.NegativeInfinity"
      }
     ]
    }
@@ -135515,84 +135515,84 @@
       {
        "list": [
         {
-         "str": "sympy.stats.rv.Distribution"
+         "str": "sympy.sets.fancysets.Integers"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.series.fourier.FourierSeries"
+         "str": "sympy.physics.quantum.spin.JzBra"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.FDistributionDistribution"
+         "str": "sympy.functions.combinatorial.numbers.divisor_sigma"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.LogNormalDistribution"
+         "str": "sympy.stats.joint_rv_types.MultivariateTDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.relational.Equality"
+         "str": "sympy.stats.crv.ContinuousPSpace"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.basisdependent.BasisDependent"
+         "str": "sympy.core.numbers.AlgebraicNumber"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.symbolic_multivariate_probability.ExpectationMatrix"
+         "str": "sympy.physics.quantum.operator.UnitaryOperator"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.Factorization"
+         "str": "sympy.physics.quantum.state.TimeDepKet"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.JzOp"
+         "str": "sympy.sets.sets.EmptySet"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.symbolic_probability.Variance"
+         "str": "sympy.stats.rv.RandomIndexedSymbol"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.assume.Predicate"
+         "str": "sympy.codegen.fnodes.GoTo"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.numbers.udivisor_sigma"
+         "str": "sympy.codegen.ast._SizedIntType"
         }
        ]
       }
@@ -135611,19 +135611,13 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.basic.Basic"
-     },
-     {
-      "str": "sympy.core.basic.Basic"
-     },
-     {
-      "str": "sympy.core.basic.Basic"
-     },
-     {
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -135639,6 +135633,12 @@
      },
      {
       "str": "sympy.core.expr.Expr"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
+     },
+     {
+      "str": "sympy.core.basic.Basic"
      }
     ]
    }
@@ -136330,84 +136330,84 @@
       {
        "list": [
         {
-         "str": "sympy.core.mul.Mul"
+         "str": "sympy.functions.combinatorial.numbers.totient"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.adjoint.Adjoint"
+         "str": "sympy.functions.special.bessel.airybi"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Exp1"
+         "str": "sympy.matrices.expressions.funcmatrix.FunctionMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.acosh"
+         "str": "sympy.functions.elementary.hyperbolic.tanh"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
+         "str": "sympy.functions.elementary.trigonometric.sinc"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.hyper.HyperRep_power1"
+         "str": "sympy.functions.special.bessel.airybiprime"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.numpy_nodes.logaddexp"
+         "str": "sympy.physics.quantum.cartesian.PxBra"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.simplify.hyperexpand.Hyper_Function"
+         "str": "sympy.functions.combinatorial.factorials.FallingFactorial"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.spin.J2Op"
+         "str": "sympy.functions.special.error_functions.erfc"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.series.limits.Limit"
+         "str": "sympy.functions.elementary.miscellaneous.Rem"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.hyperbolic.asinh"
+         "str": "sympy.physics.quantum.circuitplot.Mz"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.polynomials.chebyshevt_root"
+         "str": "sympy.functions.special.bessel.BesselBase"
         }
        ]
       }
@@ -136420,13 +136420,13 @@
    "out": {
     "list": [
      {
-      "str": "sympy.core.mul.Mul"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.numbers.Exp1"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -136781,6 +136781,69 @@
       {
        "list": [
         {
+         "str": "sympy.matrices.expressions.hadamard.HadamardProduct"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.UofLU"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matpow.MatPow"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.RofQR"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matpow.MatPow"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.EigenValues"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.UofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.EigenValues"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
          "str": "sympy.matrices.expressions.factorizations.SofSVD"
         }
        ]
@@ -136795,70 +136858,7 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.matrices.expressions.factorizations.LofCholesky"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.transpose.Transpose"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.determinant.Determinant"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.blockmatrix.BlockMatrix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.UofCholesky"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.Factorization"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.LofCholesky"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.trace.Trace"
         }
        ]
       }
@@ -136871,40 +136871,40 @@
    "out": {
     "list": [
      {
+      "str": "sympy.matrices.expressions.hadamard.HadamardProduct"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.matpow.MatPow"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.matpow.MatPow"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
       "str": "sympy.matrices.expressions.hadamard.HadamardProduct"
      },
      {
-      "str": "sympy.matrices.expressions.matmul.MatMul"
-     },
-     {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.transpose.Transpose"
-     },
-     {
-      "str": "sympy.matrices.expressions.determinant.Determinant"
-     },
-     {
-      "str": "sympy.matrices.expressions.blockmatrix.BlockMatrix"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.trace.Trace"
      }
     ]
    }
@@ -137596,6 +137596,55 @@
       {
        "list": [
         {
+         "str": "sympy.polys.rootoftools.RootSum"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.stats.symbolic_probability.Variance"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.piab.PIABBra"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.functions.special.beta_functions.beta"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.functions.special.bessel.AiryBase"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.secondquant.SqOperator"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
          "str": "sympy.functions.combinatorial.numbers.totient"
         }
        ]
@@ -137603,77 +137652,28 @@
       {
        "list": [
         {
-         "str": "sympy.functions.special.error_functions.TrigonometricIntegral"
+         "str": "sympy.codegen.cfunctions.log1p"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.symbolic_multivariate_probability.CrossCovarianceMatrix"
+         "str": "sympy.core.expr.UnevaluatedExpr"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+         "str": "sympy.physics.quantum.spin.WignerD"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Number"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.special.GenericIdentity"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.One"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.special.gamma_functions.loggamma"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.operator.UnitaryOperator"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.units.prefixes.Prefix"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.trace.Tr"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.numbers.AlgebraicNumber"
+         "str": "sympy.physics.quantum.sho1d.RaisingOp"
         }
        ]
       }
@@ -137704,7 +137704,7 @@
       "str": "sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.numbers.Rational"
+      "str": "sympy.core.expr.Expr"
      },
      {
       "str": "sympy.core.expr.Expr"
@@ -137795,21 +137795,28 @@
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
+         "str": "sympy.matrices.expressions.factorizations.LofCholesky"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
+         "str": "sympy.matrices.expressions.fourier.IDFT"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.immutable.ImmutableSparseMatrix"
+         "str": "sympy.stats.symbolic_multivariate_probability.VarianceMatrix"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.funcmatrix.FunctionMatrix"
         }
        ]
       },
@@ -137823,42 +137830,21 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.UofSVD"
+         "str": "sympy.stats.rv.RandomMatrixSymbol"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+         "str": "sympy.matrices.expressions.permutation.MatrixPermute"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.VofSVD"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.Factorization"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.inverse.Inverse"
+         "str": "sympy.matrices.expressions.slice.MatrixSlice"
         }
        ]
       },
@@ -137872,7 +137858,21 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.immutable.ImmutableSparseMatrix"
+         "str": "sympy.matrices.expressions.factorizations.EigenValues"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.kronecker.KroneckerProduct"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.VofSVD"
         }
        ]
       }
@@ -138246,14 +138246,7 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.transpose.Transpose"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+         "str": "sympy.matrices.expressions.matmul.MatMul"
         }
        ]
       },
@@ -138267,21 +138260,14 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
+         "str": "sympy.matrices.expressions.slice.MatrixSlice"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.transpose.Transpose"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
+         "str": "sympy.matrices.expressions.special.GenericZeroMatrix"
         }
        ]
       },
@@ -138295,14 +138281,28 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+         "str": "sympy.matrices.expressions.special.GenericIdentity"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.transpose.Transpose"
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.GenericIdentity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.special.GenericIdentity"
         }
        ]
       },
@@ -138316,14 +138316,14 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.inverse.Inverse"
+         "str": "sympy.matrices.expressions.matmul.MatMul"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+         "str": "sympy.matrices.expressions.inverse.Inverse"
         }
        ]
       }
@@ -138336,40 +138336,40 @@
    "out": {
     "list": [
      {
-      "str": "sympy.matrices.expressions.transpose.Transpose"
-     },
-     {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+      "str": "sympy.matrices.expressions.matmul.MatMul"
      },
      {
       "str": "sympy.matrices.expressions.matadd.MatAdd"
      },
      {
-      "str": "sympy.matrices.expressions.matmul.MatMul"
-     },
-     {
-      "str": "sympy.matrices.expressions.transpose.Transpose"
-     },
-     {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
-     },
-     {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
-     },
-     {
       "str": "sympy.matrices.expressions.slice.MatrixSlice"
      },
      {
-      "str": "sympy.matrices.expressions.transpose.Transpose"
+      "str": "sympy.matrices.expressions.special.ZeroMatrix"
+     },
+     {
+      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.Identity"
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.Identity"
+     },
+     {
+      "str": "sympy.matrices.expressions.special.Identity"
      },
      {
       "str": "sympy.matrices.expressions.matpow.MatPow"
      },
      {
-      "str": "sympy.matrices.expressions.inverse.Inverse"
+      "str": "sympy.matrices.expressions.matmul.MatMul"
      },
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+      "str": "sympy.matrices.expressions.inverse.Inverse"
      }
     ]
    }
@@ -138537,17 +138537,7 @@
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.kind._OperatorKind"
+         "str": "sympy.physics.quantum.kind._BraKind"
         },
         {
          "str": "sympy.physics.quantum.kind._OperatorKind"
@@ -138558,26 +138548,6 @@
        "list": [
         {
          "str": "sympy.physics.quantum.kind._KetKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._KetKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.kind._BraKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._BraKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.kind._BraKind"
         },
         {
          "str": "sympy.physics.quantum.kind._KetKind"
@@ -138597,10 +138567,10 @@
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.kind._BraKind"
+         "str": "sympy.physics.quantum.kind._OperatorKind"
         },
         {
-         "str": "sympy.physics.quantum.kind._OperatorKind"
+         "str": "sympy.physics.quantum.kind._BraKind"
         }
        ]
       },
@@ -138630,27 +138600,57 @@
          "str": "sympy.physics.quantum.kind._OperatorKind"
         },
         {
-         "str": "sympy.physics.quantum.kind._OperatorKind"
+         "str": "sympy.physics.quantum.kind._KetKind"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.kind._BraKind"
-        },
-        {
-         "str": "sympy.physics.quantum.kind._OperatorKind"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.kind._BraKind"
+         "str": "sympy.physics.quantum.kind._KetKind"
         },
         {
          "str": "sympy.physics.quantum.kind._KetKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._BraKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.kind._BraKind"
+        },
+        {
+         "str": "sympy.physics.quantum.kind._OperatorKind"
         }
        ]
       }
@@ -138663,37 +138663,37 @@
    "out": {
     "list": [
      {
+      "none": null
+     },
+     {
       "str": "sympy.physics.quantum.kind._KetKind-sympy.physics.quantum.kind._KetKind"
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "none": null
+     },
+     {
+      "str": "sympy.physics.quantum.kind._KetKind-sympy.physics.quantum.kind._KetKind"
+     },
+     {
+      "none": null
      },
      {
       "str": "sympy.physics.quantum.kind._OperatorKind-sympy.physics.quantum.kind._OperatorKind"
      },
      {
-      "str": "sympy.physics.quantum.kind._KetKind-sympy.physics.quantum.kind._KetKind"
-     },
-     {
-      "str": "sympy.physics.quantum.kind._BraKind-sympy.physics.quantum.kind._BraKind"
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
       "str": "sympy.physics.quantum.kind._OperatorKind-sympy.physics.quantum.kind._OperatorKind"
-     },
-     {
-      "none": null
      },
      {
       "none": null
@@ -139024,63 +139024,7 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.LofCholesky"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.EigenValues"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.inverse.Inverse"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.fourier.IDFT"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.RofQR"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+         "str": "sympy.matrices.expressions.matpow.MatPow"
         }
        ]
       },
@@ -139094,14 +139038,70 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.factorizations.SofSVD"
+         "str": "sympy.matrices.expressions.factorizations.EigenVectors"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
+         "str": "sympy.matrices.expressions.factorizations.QofQR"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.fourier.IDFT"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.Factorization"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.RofQR"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.LofLU"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.EigenValues"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.RofQR"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.RofQR"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.transpose.Transpose"
         }
        ]
       }
@@ -139114,16 +139114,16 @@
    "out": {
     "list": [
      {
-      "str": "sympy.matrices.expressions.factorizations.Factorization"
+      "str": "sympy.matrices.expressions.matpow.MatPow"
+     },
+     {
+      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.inverse.Inverse"
      },
      {
       "str": "sympy.matrices.expressions.fourier.DFT"
@@ -139135,19 +139135,19 @@
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.matmul.MatMul"
+      "str": "sympy.matrices.expressions.transpose.Transpose"
      }
     ]
    }
@@ -139503,7 +139503,21 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.stats.rv.RandomMatrixSymbol"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.EigenValues"
         }
        ]
       },
@@ -139517,28 +139531,14 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
+         "str": "sympy.matrices.expressions.factorizations.LofLU"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.UofCholesky"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.factorizations.SofSVD"
+         "str": "sympy.matrices.expressions.factorizations.LofCholesky"
         }
        ]
       },
@@ -139546,13 +139546,6 @@
        "list": [
         {
          "str": "sympy.matrices.expressions.matadd.MatAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
         }
        ]
       },
@@ -139566,21 +139559,28 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+         "str": "sympy.matrices.expressions.factorizations.VofSVD"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.slice.MatrixSlice"
+         "str": "sympy.matrices.expressions.factorizations.Factorization"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.rv.RandomMatrixSymbol"
+         "str": "sympy.matrices.expressions.factorizations.VofSVD"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.factorizations.UofLU"
         }
        ]
       }
@@ -139593,13 +139593,7 @@
    "out": {
     "list": [
      {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
-     },
-     {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
-     },
-     {
-      "str": "sympy.matrices.expressions.matadd.MatAdd"
      },
      {
       "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
@@ -139611,22 +139605,28 @@
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.matadd.MatAdd"
-     },
-     {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
       "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+      "str": "sympy.matrices.expressions.matadd.MatAdd"
      },
      {
-      "str": "sympy.matrices.expressions.slice.MatrixSlice"
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
      },
      {
-      "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
+     },
+     {
+      "str": "sympy.matrices.expressions.factorizations.Factorization"
      }
     ]
    }
@@ -139758,84 +139758,84 @@
       {
        "list": [
         {
-         "str": "sympy.functions.special.error_functions.erf"
+         "str": "sympy.functions.special.polynomials.hermite_prob"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.relational.Unequality"
+         "str": "sympy.assumptions.relation.equality.LessThanPredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.hyper.HyperRep"
+         "str": "sympy.codegen.ast.IntBaseType"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.stochastic_process_types.ContinuousTimeStochasticProcess"
+         "str": "sympy.tensor.tensor.deprecated.<locals>.deprecated_decorator.<locals>.wrapper"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.gamma_functions.lowergamma"
+         "str": "sympy.core.relational.Relational"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.complexes.arg"
+         "str": "sympy.core.relational.LessThan"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.cnodes.Label"
+         "str": "sympy.categories.baseclasses.Class"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.stochastic_process_types.WienerProcess"
+         "str": "sympy.stats.crv_types.CauchyDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.matrices.UnitTriangularPredicate"
+         "str": "sympy.core.relational.Relational"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.ast.AddAugmentedAssignment"
+         "str": "sympy.assumptions.predicates.order.ExtendedNonPositivePredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.ast.Comment"
+         "str": "sympy.assumptions.assume.AppliedPredicate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.basisdependent.BasisDependent"
+         "str": "sympy.matrices.expressions.factorizations.EigenValues"
         }
        ]
       }
@@ -139854,16 +139854,16 @@
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
      },
      {
       "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
      },
      {
-      "str": "sympy.core.expr.Expr"
+      "str": "sympy.core.basic.Basic"
      },
      {
       "str": "sympy.core.basic.Basic"
@@ -140849,120 +140849,120 @@
       {
        "list": [
         {
-         "str": "sympy.vector.orienters.SpaceOrienter"
+         "str": "sympy.matrices.expressions.applyfunc.ElementwiseApplyFunction"
         },
         {
-         "str": "sympy.assumptions.relation.equality.EqualityPredicate"
+         "str": "sympy.physics.quantum.gate.Gate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.quantum.state.OrthogonalKet"
+         "str": "sympy.printing.rust.TypeCast"
         },
         {
-         "str": "sympy.stats.crv_types.ChiNoncentralDistribution"
+         "str": "sympy.codegen.ast.Token"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.cfunctions.expm1"
+         "str": "sympy.physics.quantum.spin.JyKet"
         },
         {
-         "str": "sympy.assumptions.predicates.matrices.LowerTriangularPredicate"
+         "str": "sympy.physics.quantum.spin.JminusOp"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.array.ndim_array.ImmutableNDimArray"
+         "str": "sympy.vector.orienters.BodyOrienter"
         },
         {
-         "str": "sympy.geometry.plane.Plane"
+         "str": "sympy.stats.crv_types.FisherZDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.diffgeom.diffgeom.Commutator"
+         "str": "sympy.physics.biomechanics.curve.TendonForceLengthDeGroote2016"
         },
         {
-         "str": "sympy.integrals.integrals.Integral"
+         "str": "sympy.combinatorics.permutations.Permutation"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.physics.units.dimensions.DimensionSystem"
+         "str": "sympy.core.function.Subs"
         },
         {
-         "str": "sympy.vector.point.Point"
+         "str": "sympy.core.relational._Less"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.tensor.indexed.Idx"
+         "str": "sympy.codegen.ast.Raise"
         },
         {
-         "str": "sympy.functions.special.error_functions._eis"
+         "str": "sympy.codegen.fnodes.Subroutine"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.combinatorial.factorials.factorial2"
+         "str": "sympy.codegen.ast.BreakToken"
         },
         {
-         "str": "sympy.stats.joint_rv.JointRandomSymbol"
+         "str": "sympy.functions.combinatorial.numbers.tribonacci"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.frv_types.FiniteDistributionHandmade"
+         "str": "sympy.stats.crv_types.GumbelDistribution"
         },
         {
-         "str": "sympy.stats.frv.SingleFinitePSpace"
+         "str": "sympy.physics.quantum.gate.CGateS"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.crv_types.DagumDistribution"
+         "str": "sympy.functions.special.tensor_functions.LeviCivita"
         },
         {
-         "str": "sympy.stats.crv.SingleContinuousDistribution"
+         "str": "sympy.physics.control.lti.SISOLinearTimeInvariant"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matexpr.MatrixSymbol"
+         "str": "sympy.codegen.numpy_nodes.logaddexp"
         },
         {
-         "str": "sympy.calculus.accumulationbounds.AccumulationBounds"
+         "str": "sympy.codegen.fnodes.Module"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matexpr.MatrixElement"
+         "str": "sympy.matrices.expressions.kronecker.KroneckerProduct"
         },
         {
-         "str": "sympy.series.sequences.RecursiveSeq"
+         "str": "sympy.vector.vector.Cross"
         }
        ]
       }
@@ -140974,6 +140974,9 @@
    },
    "out": {
     "list": [
+     {
+      "str": "sympy.matrices.expressions.matexpr.MatrixExpr-sympy.core.expr.Expr"
+     },
      {
       "str": "sympy.core.basic.Basic-sympy.core.basic.Basic"
      },
@@ -141006,9 +141009,6 @@
      },
      {
       "str": "sympy.matrices.expressions.matexpr.MatrixExpr-sympy.core.expr.Expr"
-     },
-     {
-      "str": "sympy.core.basic.Basic-sympy.core.basic.Basic"
      }
     ]
    }
@@ -141336,120 +141336,120 @@
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.special.GenericZeroMatrix"
+         "str": "sympy.physics.quantum.spin.JzBraCoupled"
         },
         {
-         "str": "sympy.core.numbers.Catalan"
+         "str": "sympy.physics.secondquant.TensorSymbol"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.dyadic.Dyadic"
+         "str": "sympy.functions.special.zeta_functions.polylog"
         },
         {
-         "str": "sympy.functions.special.tensor_functions.KroneckerDelta"
+         "str": "sympy.physics.quantum.sho1d.RaisingOp"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.IntegerConstant"
+         "str": "sympy.functions.special.mathieu_functions.MathieuBase"
         },
         {
-         "str": "sympy.physics.units.quantities.Quantity"
+         "str": "sympy.codegen.scipy_nodes.cosm1"
         }
        ]
       },
       {
        "list": [
-        {
-         "str": "sympy.vector.vector.VectorMul"
-        },
-        {
-         "str": "sympy.core.expr.UnevaluatedExpr"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.physics.quantum.spin.JminusOp"
-        },
-        {
-         "str": "sympy.functions.elementary.hyperbolic.sech"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.polys.rootoftools.RootOf"
-        },
-        {
-         "str": "sympy.physics.quantum.tensorproduct.TensorProduct"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.function.AppliedUndef"
-        },
-        {
-         "str": "sympy.core.numbers.Half"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.diagonal.DiagonalOf"
-        },
-        {
-         "str": "sympy.core.power.Pow"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.codegen.cfunctions.Cbrt"
-        },
-        {
-         "str": "sympy.functions.combinatorial.factorials.factorial2"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.combinatorial.numbers.mobius"
-        },
         {
          "str": "sympy.functions.combinatorial.numbers.lucas"
+        },
+        {
+         "str": "sympy.functions.elementary.trigonometric.sec"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.vector.dyadic.DyadicZero"
+         "str": "sympy.functions.elementary.miscellaneous.IdentityFunction"
         },
         {
-         "str": "sympy.physics.quantum.operator.OuterProduct"
+         "str": "sympy.polys.rootoftools.RootOf"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.bessel.airyaiprime"
+         "str": "sympy.functions.elementary.integers.frac"
         },
         {
-         "str": "sympy.functions.special.mathieu_functions.mathieusprime"
+         "str": "sympy.physics.quantum.spin.JzOp"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.cfunctions.expm1"
+        },
+        {
+         "str": "sympy.codegen.cfunctions.log2"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.density.Density"
+        },
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.secondquant.AntiSymmetricTensor"
+        },
+        {
+         "str": "sympy.integrals.transforms.HankelTypeTransform"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.fnodes.F95Function"
+        },
+        {
+         "str": "sympy.calculus.accumulationbounds.AccumulationBounds"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.functions.elementary.exponential.log"
+        },
+        {
+         "str": "sympy.functions.special.hyper.meijerg"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.secondquant.FockStateBosonBra"
+        },
+        {
+         "str": "sympy.functions.special.elliptic_integrals.elliptic_e"
         }
        ]
       }
@@ -141489,7 +141489,7 @@
       "str": "sympy.core.expr.Expr-sympy.core.expr.Expr"
      },
      {
-      "str": "sympy.core.expr.Expr-sympy.core.expr.Expr"
+      "str": "sympy.core.expr.Expr-sympy.calculus.accumulationbounds.AccumulationBounds"
      },
      {
       "str": "sympy.core.expr.Expr-sympy.core.expr.Expr"
@@ -141623,120 +141623,120 @@
       {
        "list": [
         {
-         "str": "sympy.core.relational._Greater"
+         "str": "sympy.combinatorics.graycode.GrayCode"
         },
         {
-         "str": "sympy.assumptions.predicates.sets.HermitianPredicate"
+         "str": "sympy.matrices.immutable.ImmutableDenseMatrix"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.scipy_nodes.cosm1"
+         "str": "sympy.functions.special.error_functions.erf2inv"
         },
         {
-         "str": "sympy.stats.joint_rv_types.NegativeMultinomialDistribution"
+         "str": "sympy.functions.combinatorial.factorials.factorial"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.symbol.Symbol"
+         "str": "sympy.functions.combinatorial.numbers.jacobi_symbol"
         },
         {
-         "str": "sympy.stats.random_matrix_models.GaussianOrthogonalEnsembleModel"
+         "str": "sympy.physics.quantum.spin.JxBra"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.fnodes.SubroutineCall"
+         "str": "sympy.functions.combinatorial.factorials.MultiFactorial"
         },
         {
-         "str": "sympy.core.numbers.ImaginaryUnit"
+         "str": "sympy.core.numbers.Integer"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.sets.RealPredicate"
+         "str": "sympy.stats.symbolic_probability.Covariance"
         },
         {
-         "str": "sympy.codegen.abstract_nodes.List"
+         "str": "sympy.geometry.line.Line"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.complexes.Abs"
+         "str": "sympy.stats.matrix_distributions.MatrixNormalDistribution"
         },
         {
-         "str": "sympy.functions.elementary.hyperbolic.acsch"
+         "str": "sympy.functions.special.tensor_functions.LeviCivita"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Number"
+         "str": "sympy.functions.special.spherical_harmonics.Znm"
         },
         {
-         "str": "sympy.stats.random_matrix_models.CircularOrthogonalEnsembleModel"
+         "str": "sympy.physics.quantum.circuitplot.Mz"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.ntheory.OddPredicate"
+         "str": "sympy.physics.vector.frame.CoordinateSym"
         },
         {
-         "str": "sympy.codegen.ast.ComplexType"
+         "str": "sympy.physics.quantum.anticommutator.AntiCommutator"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.joint_rv_types.NegativeMultinomialDistribution"
+         "str": "sympy.tensor.array.expressions.array_expressions.ArrayContraction"
         },
         {
-         "str": "sympy.codegen.ast.FloatType"
+         "str": "sympy.functions.special.bessel.BesselBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.NegativeOne"
+         "str": "sympy.physics.control.lti.LinearTimeInvariant"
         },
         {
-         "str": "sympy.codegen.cfunctions.Sqrt"
+         "str": "sympy.functions.combinatorial.numbers.udivisor_sigma"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.assumptions.predicates.matrices.PositiveDefinitePredicate"
+         "str": "sympy.stats.frv_types.BernoulliDistribution"
         },
         {
-         "str": "sympy.vector.basisdependent.BasisDependentZero"
+         "str": "sympy.series.formal.FormalPowerSeriesInverse"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.series.formal.FormalPowerSeriesProduct"
+         "str": "sympy.assumptions.relation.equality.StrictGreaterThanPredicate"
         },
         {
-         "str": "sympy.functions.special.hyper.HyperRep_power1"
+         "str": "sympy.stats.joint_rv.JointDistribution"
         }
        ]
       }
@@ -142470,120 +142470,120 @@
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Half"
+         "str": "sympy.physics.quantum.sho1d.LoweringOp"
         },
         {
-         "str": "sympy.codegen.fnodes.product_"
+         "str": "sympy.physics.quantum.pauli.SigmaOpBase"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.zeta_functions.stieltjes"
+         "str": "sympy.physics.quantum.sho1d.RaisingOp"
         },
         {
-         "str": "sympy.algebras.quaternion.Quaternion"
+         "str": "sympy.physics.quantum.gate.PhaseGate"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.AlgebraicNumber"
+         "str": "sympy.tensor.array.expressions.array_expressions.ArraySymbol"
         },
         {
-         "str": "sympy.matrices.immutable.ImmutableDenseMatrix"
+         "str": "sympy.physics.quantum.density.Density"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.miscellaneous.Max"
+         "str": "sympy.functions.special.bessel.hn2"
         },
         {
-         "str": "sympy.diffgeom.diffgeom.CoordinateSymbol"
+         "str": "sympy.core.symbol.Symbol"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.codegen.numpy_nodes.logaddexp2"
+         "str": "sympy.stats.rv.RandomMatrixSymbol"
         },
         {
-         "str": "sympy.core.numbers.AlgebraicNumber"
+         "str": "sympy.matrices.expressions.matadd.MatAdd"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.elementary.trigonometric.cot"
+         "str": "sympy.physics.quantum.gate.OneQubitGate"
         },
         {
-         "str": "sympy.core.symbol.Wild"
+         "str": "sympy.diffgeom.diffgeom.BaseCovarDerivativeOp"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.function.Lambda"
+         "str": "sympy.functions.combinatorial.numbers.harmonic"
         },
         {
-         "str": "sympy.functions.special.zeta_functions.polylog"
+         "str": "sympy.functions.elementary.complexes.polar_lift"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.tensor_functions.KroneckerDelta"
+         "str": "sympy.codegen.fnodes.merge"
         },
         {
-         "str": "sympy.matrices.expressions.factorizations.Factorization"
+         "str": "sympy.functions.special.error_functions.Si"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.series.formal.FiniteFormalPowerSeries"
+         "str": "sympy.vector.dyadic.Dyadic"
         },
         {
-         "str": "sympy.functions.special.error_functions.erfinv"
+         "str": "sympy.physics.quantum.spin.JzOp"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.Infinity"
+         "str": "sympy.functions.special.mathieu_functions.mathieusprime"
         },
         {
-         "str": "sympy.codegen.numpy_nodes.logaddexp"
+         "str": "sympy.diffgeom.diffgeom.Commutator"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.symbolic_probability.Variance"
+         "str": "sympy.physics.quantum.gate.YGate"
         },
         {
-         "str": "sympy.concrete.products.Product"
+         "str": "sympy.functions.combinatorial.numbers.catalan"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.core.numbers.TribonacciConstant"
+         "str": "sympy.physics.quantum.spin.JzBra"
         },
         {
-         "str": "sympy.polys.rootoftools.RootOf"
+         "str": "sympy.integrals.transforms.InverseMellinTransform"
         }
        ]
       }
@@ -142785,6 +142785,26 @@
          "str": "sympy.vector.dyadic.DyadicAdd"
         },
         {
+         "str": "sympy.vector.vector.VectorAdd"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matadd.MatAdd"
+        },
+        {
+         "str": "sympy.vector.basisdependent.BasisDependentAdd"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matadd.MatAdd"
+        },
+        {
          "str": "sympy.vector.basisdependent.BasisDependentAdd"
         }
        ]
@@ -142793,6 +142813,26 @@
        "list": [
         {
          "str": "sympy.vector.basisdependent.BasisDependentAdd"
+        },
+        {
+         "str": "sympy.vector.vector.VectorAdd"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.vector.dyadic.DyadicAdd"
+        },
+        {
+         "str": "sympy.vector.basisdependent.BasisDependentAdd"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.add.Add"
         },
         {
          "str": "sympy.core.add.Add"
@@ -142805,37 +142845,7 @@
          "str": "sympy.vector.vector.VectorAdd"
         },
         {
-         "str": "sympy.vector.basisdependent.BasisDependentAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.vector.dyadic.DyadicAdd"
-        },
-        {
-         "str": "sympy.vector.dyadic.DyadicAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.dyadic.DyadicAdd"
-        },
-        {
-         "str": "sympy.vector.dyadic.DyadicAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.core.add.Add"
-        },
-        {
-         "str": "sympy.vector.basisdependent.BasisDependentAdd"
         }
        ]
       },
@@ -142852,20 +142862,20 @@
       {
        "list": [
         {
-         "str": "sympy.vector.vector.VectorAdd"
+         "str": "sympy.vector.basisdependent.BasisDependentAdd"
         },
         {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
+         "str": "sympy.vector.basisdependent.BasisDependentAdd"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.matrices.expressions.matadd.MatAdd"
+         "str": "sympy.vector.basisdependent.BasisDependentAdd"
         },
         {
-         "str": "sympy.vector.vector.VectorAdd"
+         "str": "sympy.vector.basisdependent.BasisDependentAdd"
         }
        ]
       },
@@ -142883,16 +142893,6 @@
        "list": [
         {
          "str": "sympy.vector.dyadic.DyadicAdd"
-        },
-        {
-         "str": "sympy.vector.basisdependent.BasisDependentAdd"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.vector.VectorAdd"
         },
         {
          "str": "sympy.vector.vector.VectorAdd"
@@ -142911,7 +142911,10 @@
       "none": null
      },
      {
-      "none": null
+      "str": "sympy.matrices.expressions.matadd.MatAdd-sympy.core.add.Add"
+     },
+     {
+      "str": "sympy.matrices.expressions.matadd.MatAdd-sympy.core.add.Add"
      },
      {
       "none": null
@@ -142929,10 +142932,7 @@
       "str": "sympy.matrices.expressions.matadd.MatAdd-sympy.core.add.Add"
      },
      {
-      "str": "sympy.core.add.Add-sympy.matrices.expressions.matadd.MatAdd"
-     },
-     {
-      "str": "sympy.matrices.expressions.matadd.MatAdd-sympy.core.add.Add"
+      "none": null
      },
      {
       "none": null
@@ -144029,107 +144029,27 @@
       {
        "list": [
         {
-         "str": "sympy.combinatorics.partitions.Partition"
-        },
-        {
-         "str": "sympy.sets.sets.UniversalSet"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.categories.baseclasses.Class"
-        },
-        {
-         "str": "sympy.geometry.entity.GeometrySet"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.line.Line3D"
-        },
-        {
-         "str": "sympy.sets.sets.SymmetricDifference"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.sets.sets.SymmetricDifference"
-        },
-        {
-         "str": "sympy.sets.fancysets.PolarComplexRegion"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.line.Line"
-        },
-        {
-         "str": "sympy.geometry.entity.GeometrySet"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.line.Line"
-        },
-        {
-         "str": "sympy.geometry.line.Ray"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.line.Line3D"
-        },
-        {
-         "str": "sympy.geometry.polygon.Polygon"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.geometry.polygon.Triangle"
         },
         {
-         "str": "sympy.geometry.line.LinearEntity"
+         "str": "sympy.geometry.line.Segment3D"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.geometry.line.Line3D"
+         "str": "sympy.geometry.line.Ray2D"
         },
         {
-         "str": "sympy.geometry.line.Line"
+         "str": "sympy.sets.fancysets.Range"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.sets.sets.Union"
-        },
-        {
-         "str": "sympy.sets.fancysets.ComplexRegion"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.line.Ray3D"
+         "str": "sympy.matrices.expressions.sets.MatrixSet"
         },
         {
          "str": "sympy.geometry.ellipse.Circle"
@@ -144139,10 +144059,90 @@
       {
        "list": [
         {
-         "str": "sympy.sets.fancysets.Naturals"
+         "str": "sympy.sets.fancysets.Complexes"
         },
         {
-         "str": "sympy.geometry.line.Ray3D"
+         "str": "sympy.sets.fancysets.Reals"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.geometry.polygon.RegularPolygon"
+        },
+        {
+         "str": "sympy.sets.fancysets.Naturals0"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.geometry.line.Line2D"
+        },
+        {
+         "str": "sympy.geometry.polygon.Triangle"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.fancysets.Integers"
+        },
+        {
+         "str": "sympy.sets.fancysets.Naturals"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.sets.Intersection"
+        },
+        {
+         "str": "sympy.sets.fancysets.Rationals"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.geometry.line.Segment2D"
+        },
+        {
+         "str": "sympy.geometry.line.Line3D"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.categories.baseclasses.Class"
+        },
+        {
+         "str": "sympy.sets.sets.Set"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.sets.Set"
+        },
+        {
+         "str": "sympy.sets.fancysets.Integers"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.categories.baseclasses.Class"
+        },
+        {
+         "str": "sympy.geometry.ellipse.Ellipse"
         }
        ]
       }
@@ -144155,25 +144155,16 @@
    "out": {
     "list": [
      {
-      "str": "sympy.sets.sets.FiniteSet-sympy.sets.sets.Set"
+      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
      },
      {
       "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
      },
      {
-      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
+      "str": "sympy.sets.fancysets.ComplexRegion-sympy.sets.sets.Set"
      },
      {
       "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
@@ -144185,7 +144176,16 @@
       "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
      },
      {
+      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
+     },
+     {
       "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
      },
      {
       "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
@@ -144341,20 +144341,10 @@
       {
        "list": [
         {
+         "str": "sympy.core.mul.Mul"
+        },
+        {
          "str": "sympy.vector.vector.VectorMul"
-        },
-        {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
-        },
-        {
-         "str": "sympy.vector.basisdependent.BasisDependentMul"
         }
        ]
       },
@@ -144371,20 +144361,10 @@
       {
        "list": [
         {
-         "str": "sympy.vector.vector.VectorMul"
+         "str": "sympy.vector.dyadic.DyadicMul"
         },
         {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.vector.VectorMul"
-        },
-        {
-         "str": "sympy.vector.basisdependent.BasisDependentMul"
+         "str": "sympy.vector.dyadic.DyadicMul"
         }
        ]
       },
@@ -144404,6 +144384,46 @@
          "str": "sympy.matrices.expressions.matmul.MatMul"
         },
         {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        },
+        {
+         "str": "sympy.vector.vector.VectorMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        },
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.core.mul.Mul"
+        },
+        {
+         "str": "sympy.vector.dyadic.DyadicMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        },
+        {
          "str": "sympy.vector.vector.VectorMul"
         }
        ]
@@ -144412,49 +144432,29 @@
        "list": [
         {
          "str": "sympy.vector.dyadic.DyadicMul"
+        },
+        {
+         "str": "sympy.vector.dyadic.DyadicMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.matrices.expressions.matmul.MatMul"
+        },
+        {
+         "str": "sympy.vector.dyadic.DyadicMul"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.vector.vector.VectorMul"
         },
         {
          "str": "sympy.vector.basisdependent.BasisDependentMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.dyadic.DyadicMul"
-        },
-        {
-         "str": "sympy.vector.vector.VectorMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.dyadic.DyadicMul"
-        },
-        {
-         "str": "sympy.vector.dyadic.DyadicMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.vector.vector.VectorMul"
-        },
-        {
-         "str": "sympy.vector.vector.VectorMul"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
-        },
-        {
-         "str": "sympy.matrices.expressions.matmul.MatMul"
         }
        ]
       }
@@ -144467,27 +144467,6 @@
    "out": {
     "list": [
      {
-      "str": "sympy.core.mul.Mul-sympy.matrices.expressions.matmul.MatMul"
-     },
-     {
-      "str": "sympy.matrices.expressions.matmul.MatMul-sympy.core.mul.Mul"
-     },
-     {
-      "none": null
-     },
-     {
-      "str": "sympy.core.mul.Mul-sympy.matrices.expressions.matmul.MatMul"
-     },
-     {
-      "none": null
-     },
-     {
-      "none": null
-     },
-     {
-      "str": "sympy.matrices.expressions.matmul.MatMul-sympy.core.mul.Mul"
-     },
-     {
       "none": null
      },
      {
@@ -144501,6 +144480,27 @@
      },
      {
       "str": "sympy.matrices.expressions.matmul.MatMul-sympy.core.mul.Mul"
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul-sympy.core.mul.Mul"
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul-sympy.core.mul.Mul"
+     },
+     {
+      "none": null
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul-sympy.core.mul.Mul"
+     },
+     {
+      "none": null
+     },
+     {
+      "str": "sympy.matrices.expressions.matmul.MatMul-sympy.core.mul.Mul"
+     },
+     {
+      "none": null
      }
     ]
    }
@@ -144588,10 +144588,50 @@
       {
        "list": [
         {
-         "str": "sympy.tensor.array.arrayop.Flatten"
+         "str": "sympy.functions.combinatorial.factorials.binomial"
         },
         {
-         "str": "sympy.polys.puiseux.PuiseuxPoly"
+         "str": "sympy.physics.mechanics.lagrange.LagrangesMethod"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.quantum.spin.JxBra"
+        },
+        {
+         "str": "sympy.geometry.polygon.Polygon"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.combinatorics.perm_groups.Coset"
+        },
+        {
+         "str": "sympy.stats.frv_types.FiniteDistributionHandmade"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.physics.control.lti.MIMOParallel"
+        },
+        {
+         "str": "sympy.functions.combinatorial.numbers.partition"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.codegen.fnodes._literal"
+        },
+        {
+         "str": "sympy.codegen.cnodes.union"
         }
        ]
       },
@@ -144601,107 +144641,67 @@
          "str": "sympy.functions.special.gamma_functions.digamma"
         },
         {
-         "str": "sympy.polys.agca.modules.FreeModuleElement"
+         "str": "sympy.solvers.simplex.InfeasibleLPError"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.logic.boolalg.BooleanFalse"
+         "str": "sympy.functions.special.bessel.besselk"
         },
         {
-         "str": "sympy.core.basic.Atom"
+         "str": "sympy.integrals.integrals.Integral"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.agca.modules.FreeModulePolyRing"
+         "str": "sympy.matrices.expressions.sets.MatrixSet"
         },
         {
-         "str": "sympy.assumptions.predicates.order.ExtendedPositivePredicate"
+         "str": "sympy.tensor.array.expressions.array_expressions._EditArrayContraction"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.stats.matrix_distributions.MatrixDistribution"
+         "str": "sympy.stats.crv_types.BetaDistribution"
         },
         {
-         "str": "sympy.polys.domains.polynomialring.PolynomialRing"
+         "str": "sympy.stats.crv_types.QuadraticUDistribution"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.polys.agca.modules.SubQuotientModule"
+         "str": "sympy.plotting.series.Parametric2DLineSeries"
         },
         {
-         "str": "sympy.functions.special.polynomials.chebyshevu"
+         "str": "sympy.functions.elementary.hyperbolic.sech"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.functions.special.hyper.HyperRep"
+         "str": "sympy.functions.special.hyper.HyperRep_power1"
         },
         {
-         "str": "sympy.polys.domains.complexfield.ComplexField"
+         "str": "sympy.utilities.lambdify._EvaluatorPrinter"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.sets.powerset.PowerSet"
+         "str": "sympy.polys.matrices.exceptions.DMFormatError"
         },
         {
-         "str": "sympy.logic.boolalg.Equivalent"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.tensor.tensor.TensAdd"
-        },
-        {
-         "str": "sympy.logic.boolalg.Nor"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.polys.polyerrors.ExactQuotientFailed"
-        },
-        {
-         "str": "sympy.solvers.diophantine.diophantine.CubicThue"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.special.hyper.HyperRep_asin2"
-        },
-        {
-         "str": "sympy.physics.quantum.operator.HermitianOperator"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.functions.special.error_functions.li"
-        },
-        {
-         "str": "sympy.physics.quantum.operator.DifferentialOperator"
+         "str": "sympy.polys.polyclasses.DMP_Python"
         }
        ]
       }
@@ -145555,77 +145555,17 @@
       {
        "list": [
         {
-         "str": "sympy.geometry.line.Segment2D"
-        },
-        {
-         "str": "sympy.sets.sets.Intersection"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.line.Line2D"
-        },
-        {
-         "str": "sympy.sets.fancysets.Naturals0"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.polygon.Polygon"
-        },
-        {
-         "str": "sympy.geometry.ellipse.Circle"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.line.Segment3D"
-        },
-        {
-         "str": "sympy.sets.fancysets.Reals"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.sets.fancysets.ComplexRegion"
-        },
-        {
-         "str": "sympy.geometry.line.LinearEntity3D"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.geometry.entity.GeometrySet"
-        },
-        {
-         "str": "sympy.geometry.polygon.Triangle"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
          "str": "sympy.categories.baseclasses.Class"
         },
         {
-         "str": "sympy.geometry.polygon.RegularPolygon"
+         "str": "sympy.geometry.entity.GeometrySet"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.geometry.line.Ray3D"
+         "str": "sympy.geometry.curve.Curve"
         },
         {
          "str": "sympy.sets.fancysets.Range"
@@ -145635,40 +145575,100 @@
       {
        "list": [
         {
-         "str": "sympy.sets.fancysets.CartesianComplexRegion"
+         "str": "sympy.geometry.line.Line2D"
         },
         {
-         "str": "sympy.sets.fancysets.Integers"
+         "str": "sympy.sets.sets.Intersection"
         }
        ]
       },
       {
        "list": [
         {
-         "str": "sympy.sets.conditionset.ConditionSet"
+         "str": "sympy.sets.fancysets.ComplexRegion"
         },
         {
-         "str": "sympy.geometry.polygon.Triangle"
+         "str": "sympy.sets.fancysets.ComplexRegion"
         }
        ]
       },
       {
        "list": [
-        {
-         "str": "sympy.sets.fancysets.Naturals0"
-        },
-        {
-         "str": "sympy.geometry.line.Ray2D"
-        }
-       ]
-      },
-      {
-       "list": [
-        {
-         "str": "sympy.sets.sets.Interval"
-        },
         {
          "str": "sympy.matrices.expressions.sets.MatrixSet"
+        },
+        {
+         "str": "sympy.sets.fancysets.Naturals0"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.sets.ProductSet"
+        },
+        {
+         "str": "sympy.geometry.polygon.RegularPolygon"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.sets.UniversalSet"
+        },
+        {
+         "str": "sympy.sets.sets.Interval"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.fancysets.Range"
+        },
+        {
+         "str": "sympy.geometry.line.LinearEntity"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.geometry.line.LinearEntity2D"
+        },
+        {
+         "str": "sympy.geometry.line.Line2D"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.geometry.line.Line3D"
+        },
+        {
+         "str": "sympy.sets.sets.SymmetricDifference"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.geometry.line.Ray"
+        },
+        {
+         "str": "sympy.sets.sets.Union"
+        }
+       ]
+      },
+      {
+       "list": [
+        {
+         "str": "sympy.sets.fancysets.Complexes"
+        },
+        {
+         "str": "sympy.sets.sets.SymmetricDifference"
         }
        ]
       }
@@ -145681,7 +145681,28 @@
    "out": {
     "list": [
      {
+      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
+     },
+     {
       "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.sets.fancysets.ComplexRegion-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.sets.sets.ProductSet-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.sets.sets.UniversalSet-sympy.sets.sets.Set"
+     },
+     {
+      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
      },
      {
       "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
@@ -145694,27 +145715,6 @@
      },
      {
       "str": "sympy.sets.fancysets.ComplexRegion-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.geometry.entity.GeometrySet-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.sets.fancysets.ComplexRegion-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.sets.sets.Set-sympy.sets.sets.Set"
-     },
-     {
-      "str": "sympy.sets.sets.Interval-sympy.sets.sets.Set"
      }
     ]
    }

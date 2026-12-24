@@ -1970,6 +1970,23 @@
    }
   },
   {
+   "op": "solve",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('x'), Integer(6)), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(6)))), Mul(Integer(-1), Symbol('x'), Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    },
+    {
+     "str": "nth_linear_euler_eq_homogeneous"
+    }
+   ],
+   "out": {
+    "str": "Equality(Function('f')(Symbol('x')), Add(Mul(Symbol('C1'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-154), Pow(Dummy('x', dummy_index=0), Integer(2))), Mul(Integer(-14), Pow(Dummy('x', dummy_index=0), Integer(4))), Mul(Integer(71), Pow(Dummy('x', dummy_index=0), Integer(3))), Mul(Integer(120), Dummy('x', dummy_index=0))), Integer(0)))), Mul(Symbol('C2'), Symbol('x')), Mul(Symbol('C3'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-154), Pow(Dummy('x', dummy_index=0), Integer(2))), Mul(Integer(-14), Pow(Dummy('x', dummy_index=0), Integer(4))), Mul(Integer(71), Pow(Dummy('x', dummy_index=0), Integer(3))), Mul(Integer(120), Dummy('x', dummy_index=0))), Integer(1)))), Mul(Symbol('C4'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-154), Pow(Dummy('x', dummy_index=0), Integer(2))), Mul(Integer(-14), Pow(Dummy('x', dummy_index=0), Integer(4))), Mul(Integer(71), Pow(Dummy('x', dummy_index=0), Integer(3))), Mul(Integer(120), Dummy('x', dummy_index=0))), Integer(2)))), Mul(Symbol('C5'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-154), Pow(Dummy('x', dummy_index=0), Integer(2))), Mul(Integer(-14), Pow(Dummy('x', dummy_index=0), Integer(4))), Mul(Integer(71), Pow(Dummy('x', dummy_index=0), Integer(3))), Mul(Integer(120), Dummy('x', dummy_index=0))), Integer(3)))), Mul(Symbol('C6'), Pow(Symbol('x'), ComplexRootOf(Add(Integer(-1), Pow(Dummy('x', dummy_index=0), Integer(5)), Mul(Integer(-154), Pow(Dummy('x', dummy_index=0), Integer(2))), Mul(Integer(-14), Pow(Dummy('x', dummy_index=0), Integer(4))), Mul(Integer(71), Pow(Dummy('x', dummy_index=0), Integer(3))), Mul(Integer(120), Dummy('x', dummy_index=0))), Integer(4))))))"
+   }
+  },
+  {
    "op": "matches",
    "args": [
     {

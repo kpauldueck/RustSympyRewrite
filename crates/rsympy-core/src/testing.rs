@@ -1943,6 +1943,30 @@ fn write_expr(out: &mut String, e: &Expr) {
                 .attrs()
                 .filter(|a| a.iter().any(|x| x.0 != "hilbert_space"));
             match attrs {
+                // as the call that makes it
+                Some(attrs) if e.is_cls(C::Quantity) => {
+                    out.push_str(e.info().path);
+                    out.push('(');
+                    write_expr(out, e.arg(0));
+                    out.push_str(", ");
+                    write_expr(out, e.arg(1));
+                    for (key, name) in [
+                        ("latex_repr", "_latex_repr"),
+                        ("pretty_unicode_repr", "_unicode_repr"),
+                        ("pretty_ascii_repr", "_ascii_repr"),
+                        ("mathml_presentation_repr", "_mathml_repr"),
+                        ("is_prefixed", "_is_prefixed"),
+                    ] {
+                        let v = attrs
+                            .iter()
+                            .find(|(k, _)| *k == name)
+                            .map(|(_, v)| v.to_obj());
+                        if let Some(v) = v.filter(Obj::truthy) {
+                            out.push_str(&format!(", {key}={}", instance::encode(&v)));
+                        }
+                    }
+                    out.push(')');
+                }
                 Some(attrs)
                     if !matches!(
                         e.cls(),
