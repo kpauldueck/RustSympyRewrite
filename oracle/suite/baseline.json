@@ -164,8 +164,8 @@
     1469
   ],
   "combinatorics/tests/test_perm_groups.py": [
-    55,
-    1579
+    56,
+    1581
   ],
   "combinatorics/tests/test_permutations.py": [
     13,
@@ -184,8 +184,8 @@
     84
   ],
   "combinatorics/tests/test_schur_number.py": [
-    1,
-    38
+    2,
+    39
   ],
   "combinatorics/tests/test_subsets.py": [
     2,
@@ -292,8 +292,8 @@
     171
   ],
   "core/tests/test_function.py": [
-    79,
-    2197
+    80,
+    2200
   ],
   "core/tests/test_kind.py": [
     7,
@@ -380,8 +380,8 @@
     30
   ],
   "crypto/tests/test_crypto.py": [
-    50,
-    10077
+    51,
+    10078
   ],
   "diffgeom/tests/test_diffgeom.py": [
     0,
@@ -493,7 +493,7 @@
   ],
   "functions/special/tests/test_hyper.py": [
     14,
-    1999
+    2005
   ],
   "functions/special/tests/test_mathieu.py": [
     4,
@@ -801,7 +801,7 @@
   ],
   "matrices/tests/test_commonmatrix.py": [
     76,
-    1100
+    1113
   ],
   "matrices/tests/test_decompositions.py": [
     12,
@@ -832,12 +832,12 @@
     72
   ],
   "matrices/tests/test_matrices.py": [
-    184,
-    4218
+    185,
+    4221
   ],
   "matrices/tests/test_matrixbase.py": [
-    206,
-    4275
+    207,
+    4278
   ],
   "matrices/tests/test_normalforms.py": [
     2,
@@ -933,7 +933,7 @@
   ],
   "ntheory/tests/test_qs.py": [
     5,
-    93
+    94
   ],
   "ntheory/tests/test_residue.py": [
     2,
@@ -1501,7 +1501,7 @@
   ],
   "polys/matrices/tests/test_xxm.py": [
     66,
-    1098
+    1100
   ],
   "polys/numberfields/tests/test_basis.py": [
     0,
