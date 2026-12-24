@@ -58,8 +58,10 @@ pub fn af_invert(v: &[i64]) -> Af {
 fn image(p: &[usize], i: i64) -> i64 {
     match usize::try_from(i).ok().and_then(|i| p.get(i)) {
         Some(k) => *k as i64,
+        // (SymPy's check lets the size itself through)
+        None if i == p.len() as i64 => raise(ErrorKind::IndexError, "list index out of range"),
         None => raise(
-            ErrorKind::NotImplementedError,
+            ErrorKind::TypeError,
             format!(
                 "{i} should be an integer between 0 and {}",
                 p.len() as i64 - 1

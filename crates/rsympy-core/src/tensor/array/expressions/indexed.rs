@@ -83,13 +83,26 @@ fn with_diagonal(e: &Expr, v: &[Name]) -> (Expr, Vec<Name>) {
 pub fn convert_indexed_to_array(e: &Expr, first: &[Expr]) -> Expr {
     let (mut result, mut indices) = convert(e);
     if indices.iter().any(Name::is_number) {
-        let v: Vec<Expr> = indices
-            .iter()
-            .map(|n| match n {
-                Name::One(e) => e.clone(),
-                Name::Set(_) => not_ported("an ArrayElement with a FrozenSet"),
-            })
-            .collect();
+        let shape = get_shape(&result);
+        let mut v: Vec<Expr> = Vec::new();
+        for (i, n) in indices.iter().enumerate() {
+            match n {
+                Name::One(e) => v.push(e.clone()),
+                Name::Set(_) => {
+                    let Some(shape) = shape.as_ref().filter(|s| s.len() == indices.len()) else {
+                        not_ported("an ArrayElement with a FrozenSet");
+                    };
+                    // the comparisons before this one may end the search
+                    if v.iter().zip(shape).any(|(i, n)| ops::ge(i, n) == s::true_()) {
+                        raise(ErrorKind::ValueError, "shape is out of bounds");
+                    }
+                    raise(
+                        ErrorKind::TypeError,
+                        format!("Invalid comparison of set with {}", shape[i].class_name()),
+                    );
+                }
+            }
+        }
         result = array_element(&result, &v);
         indices = vec![];
     }

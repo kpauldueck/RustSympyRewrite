@@ -8,9 +8,12 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::numbers::s;
 use crate::ops;
 
-/// `linrec(coeffs, init, n)` for sympified `coeffs` (at least one) and
+/// `linrec(coeffs, init, n)` for sympified `coeffs` and
 /// `init`.
 pub fn linrec(c: &[Expr], init: &[Expr], n: &Int) -> Expr {
+    if c.is_empty() {
+        return s::zero();
+    }
     if n.is_negative() {
         raise(
             ErrorKind::ValueError,

@@ -355,9 +355,23 @@ fn elementwise_to_matrix(e: &Expr) -> Expr {
 /// `_array_diag2contr_diagmatrix(expr)`: diagonals with a vector as
 /// contractions with a `DiagMatrix`.
 pub fn diagonal_to_contraction(e: &Expr) -> Expr {
-    let x = e.arg(0);
+    let x = match e.cls() {
+        C::ArrayDiagonal | C::ArrayContraction | C::PermuteDims | C::Reshape => e.arg(0),
+        // (a tensor product under a function is not looked into)
+        C::ArrayElementwiseApplyFunc if e.arg(1).is_cls(C::ArrayTensorProduct) => {
+            attribute_error(e, "diagonal_indices")
+        }
+        C::ArrayElementwiseApplyFunc
+        | C::ElementwiseApplyFunction
+        | C::Derivative
+        | C::ArrayDerivative => return e.clone(),
+        _ => attribute_error(e, "expr"),
+    };
     if !x.is_cls(C::ArrayTensorProduct) {
         return e.clone();
+    }
+    if !e.is_cls(C::ArrayDiagonal) {
+        attribute_error(e, "diagonal_indices");
     }
     let mut args = x.args().to_vec();
     let mut replaced = vec![false; args.len()];

@@ -44,6 +44,9 @@ pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, count: &Expr) -> Optio
     if !count.is_Integer() || ops::le(count, &s::zero()) == s::true_() {
         return None;
     }
+    if super::expressions::is_codegen(e) {
+        super::expressions::attribute_error(e, "is_scalar");
+    }
     let known = |x: &Expr| is_scalar(x) || is_array(x) || mat::is_matrix(x);
     if ![e, v].iter().all(|x| known(x)) {
         not_ported(format!(

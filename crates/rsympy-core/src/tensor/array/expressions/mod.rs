@@ -135,7 +135,7 @@ pub fn axes(e: &Expr) -> Vec<i64> {
         .collect()
 }
 
-pub(super) fn attribute_error(e: &Expr, name: &str) -> ! {
+pub(crate) fn attribute_error(e: &Expr, name: &str) -> ! {
     raise(
         ErrorKind::AttributeError,
         format!("'{}' object has no attribute '{name}'", e.class_name()),
