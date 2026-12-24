@@ -201,7 +201,12 @@ pub fn forget() {
 /// Whether [`parse`] is for this text; the others are expressions
 /// ([`crate::testing::parse`]).
 pub fn is_instance(text: &str) -> bool {
-    text.contains("New_(")
+    // (`New_(1, 'sympy.codegen.ast.String', ...)` is an expression)
+    let first = text.split_once("New_(").map(|(_, rest)| {
+        let path = rest.split('\'').nth(1).unwrap_or_default();
+        crate::testing::class_by_path(path).is_none()
+    });
+    first == Some(true)
         || text.starts_with("Cycle_(")
         || super::objects::PLAIN.iter().any(|p| {
             text.strip_prefix(p)
@@ -451,6 +456,14 @@ impl Reader<'_> {
             let d = self.value();
             self.expect(")");
             return Obj::Inst(Instance::new(super::objects::CYCLE, d, vec![]));
+        }
+        if self.eat("float(") {
+            let text = self.string();
+            self.expect(")");
+            let Ok(x) = text.parse() else {
+                self.fail("expected a float")
+            };
+            return Obj::Float(x);
         }
         let end = self.end();
         let text = &self.src[self.pos..end];

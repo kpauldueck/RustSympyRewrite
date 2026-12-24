@@ -15,6 +15,7 @@ use super::precedence::{
     PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_MUL, PREC_NOT, prec,
 };
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
+use crate::codegen::printing::{self as codegen, Printer};
 use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -82,6 +83,8 @@ pub struct StrPrinter {
     dummy_index: bool,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
+    /// `_context['indent_level']`, which the nodes of `sympy.codegen` set.
+    pub(crate) indent_level: Cell<i64>,
     /// The printer this is the `StrPrinter` part of: its methods come first.
     derived: Option<Weak<dyn Derived>>,
 }
@@ -103,6 +106,7 @@ impl StrPrinter {
             repr_strings: false,
             dummy_index: false,
             print_level: Cell::new(0),
+            indent_level: Cell::new(0),
             derived: None,
         }
     }
@@ -360,6 +364,13 @@ impl StrPrinter {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
+            "_print_List" => format!("[{}]", self.stringify(e.args(), ", ", 0)),
+            "Token._sympystr" => Printer::Str(self).token(e, ", "),
+            "CodeBlock._sympystr" => Printer::Str(self).code_block(e),
+            "String._sympystr" => crate::codegen::ast::text(e).to_string(),
+            "Type._sympystr" => crate::codegen::ast::text(e.arg(0)).to_string(),
+            "Attribute._sympystr" => codegen::attribute_str(self, e),
+            "Extent._sympystr" => codegen::extent_str(e),
             "NDimArray._sympystr" => crate::tensor::array::NDimArray::of_expr(e)
                 .expect("an array")
                 .text(&|o| self.print_obj(&super::obj_from_py(o))),

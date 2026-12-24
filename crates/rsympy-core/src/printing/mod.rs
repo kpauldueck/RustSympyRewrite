@@ -17,6 +17,7 @@
 mod arrays;
 mod c;
 mod code_matrices;
+mod codegen_nodes;
 pub mod codeprinter;
 pub mod conventions;
 pub mod dot;

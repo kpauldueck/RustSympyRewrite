@@ -670,8 +670,8 @@ impl Parser<'_> {
 
     /// What follows `New_`: `(7, 'sympy.physics.vector.frame.ReferenceFrame',
     /// (arg, ...), {'attribute': value, ...})`, an object with attributes
-    /// that its args do not determine. Only those of `sympy.diffgeom` are
-    /// known.
+    /// that its args do not determine. Only those of `sympy.diffgeom` and
+    /// `sympy.codegen` are known.
     fn new_object(&mut self) -> Expr {
         self.expect(b'(');
         let id = self.int();
@@ -682,8 +682,17 @@ impl Parser<'_> {
         };
         let name = class.rsplit('.').next().unwrap_or_default();
         let cls = class_by_path(&class)
-            .filter(|_| class.starts_with("sympy.diffgeom."))
+            .filter(|_| {
+                ["sympy.diffgeom.", "sympy.codegen."]
+                    .iter()
+                    .any(|m| class.starts_with(m))
+            })
             .unwrap_or_else(|| not_ported(format!("class {name} in an encoded expression")));
+        if class.starts_with("sympy.codegen.") {
+            let e = self.codegen_object(cls);
+            self.objects.insert(id, e.clone());
+            return e;
+        }
         self.expect(b',');
         let Val::Tuple(args) = self.value() else {
             self.fail("expected the args of an object")
@@ -718,6 +727,58 @@ impl Parser<'_> {
         };
         self.objects.insert(id, e.clone());
         e
+    }
+
+    /// `, args, {'name': value, ...})`, the rest of an object of
+    /// `sympy.codegen`. They have nothing in their state that is not in
+    /// their args, but for the text of a `String` and the value of a Fortran
+    /// literal.
+    fn codegen_object(&mut self, cls: C) -> Expr {
+        self.expect(b',');
+        let Val::Tuple(args) = self.value() else {
+            self.fail("the args of an object")
+        };
+        let args = args.into_iter().map(|v| match v {
+            Val::Expr(e) => e,
+            _ => not_ported("a Python object among the args of an object"),
+        });
+        let args: Vec<Expr> = args.collect();
+        self.expect(b',');
+        self.expect(b'{');
+        let mut state = Vec::new();
+        while !self.eat(b'}') {
+            let name = self.string();
+            self.expect(b':');
+            state.push((name, self.value()));
+            if !self.eat(b',') {
+                self.expect(b'}');
+                break;
+            }
+        }
+        self.expect(b')');
+        match state.as_slice() {
+            [(k, Val::Str(t))] if k == "text" => crate::codegen::ast::string_node(cls, t),
+            [(m, Val::Tuple(mpf)), (p, Val::Int(prec))] if m == "_mpf_" && p == "_prec" => {
+                let [Val::Int(sign), Val::Int(man), Val::Int(exp), Val::Int(_)] = mpf.as_slice()
+                else {
+                    self.fail("the value of a Float");
+                };
+                let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("a small number"));
+                let man = if sign.is_zero() {
+                    man.clone()
+                } else {
+                    -man.clone()
+                };
+                let m = rsympy_mpf::from_man_exp(
+                    &man,
+                    small(exp),
+                    small(prec),
+                    rsympy_mpf::Rnd::Nearest,
+                );
+                Expr::make(cls, Data::Float(m, small(prec)), vec![])
+            }
+            _ => crate::construct::raw(cls, args),
+        }
     }
 
     /// A `CoordinateSymbol` from where the values of its attributes are.
@@ -836,6 +897,33 @@ impl Parser<'_> {
     /// A node of a class written with its module: args, then what
     /// `_Printer._generic` of `oracle/suite/codec.py` adds.
     fn area_node(&self, cls: C, args: Vec<Arg>) -> Expr {
+        // String('text') and literal_dp('1.0', precision=53) of
+        // sympy.codegen
+        match args.as_slice() {
+            [
+                Arg {
+                    key: None,
+                    val: Val::Str(t),
+                },
+            ] if crate::codegen::ast::is_token_class(cls) => {
+                return crate::codegen::ast::string_node(cls, t);
+            }
+            [
+                Arg {
+                    key: None,
+                    val: Val::Str(t),
+                },
+                Arg {
+                    key: Some(k),
+                    val: Val::Int(prec),
+                },
+            ] if k == "precision" && crate::codegen::fnodes::is_literal(cls) => {
+                let prec = prec.as_i64().unwrap_or_else(|| self.fail("precision"));
+                let x = numbers::float_from_str(t, None, Some(prec));
+                return Expr::make(cls, x.data().clone(), vec![]);
+            }
+            _ => {}
+        }
         let mut exprs = Vec::new();
         let mut strings = Vec::new();
         let mut keywords = Vec::new();
@@ -1164,6 +1252,16 @@ pub fn encode_array(a: &NDimArray) -> String {
 fn write_area_node(out: &mut String, e: &Expr) {
     out.push_str(e.info().path);
     out.push('(');
+    if crate::codegen::ast::is_string(e) {
+        out.push_str(&crate::py::repr_str(crate::codegen::ast::text(e)));
+        out.push(')');
+        return;
+    }
+    if let Some((m, prec)) = e.as_float() {
+        let digits = rsympy_mpf::to_str(m, rsympy_mpf::repr_dps(prec), true, None, None, false);
+        out.push_str(&format!("'{digits}', precision={prec})"));
+        return;
+    }
     let mut items: Vec<String> = e.args().iter().map(encode).collect();
     for name in ["_pretty_form", "_latex_form"] {
         if let Some(t) = e.attr_str(name) {
