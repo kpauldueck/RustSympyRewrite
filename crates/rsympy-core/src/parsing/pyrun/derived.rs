@@ -109,6 +109,14 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
     if matches!(target, FUNCTION | DEFINED | HYPER_REP) || function_class(target).is_some() {
         return Some(new_function(target, &c, class, args));
     }
+    if target == INTEGER && args.kw.is_empty() && args.pos.len() == 1 {
+        // (`Integer.__new__` gives the singletons whatever the class)
+        let made = eval::call(&dispatch::object(target, true), args.pos.clone(), vec![]);
+        return match &made {
+            Obj::Expr(e) if matches!(e.cls(), C::One | C::Zero | C::NegativeOne) => Some(made),
+            _ => None,
+        };
+    }
     match target {
         TOKEN | STRING => Some(new_token(target, &c, class, args)),
         ELEMENT => Some(new_element(&c, class, args)),

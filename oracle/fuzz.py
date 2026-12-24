@@ -816,6 +816,75 @@ class Problems:
             f"imageset(x, {self.p(self.e(1), self.poly('x', 2))}, {a})", f"list(({a}))[:3]" if "oo" not in a and "S." not in a else f"({a}).subs(a, 1)", f"simplify({a})", f"len({a})")
 
 
+    # -- special functions and matrices
+
+    FUNCTIONS = {
+        1: "sin cos tan cot sec csc sinc asin acos atan acot asec acsc sinh cosh tanh coth sech csch asinh acosh atanh acoth asech acsch exp log LambertW"
+           " gamma loggamma digamma trigamma erf erfc erfi erfinv erfcinv Ei Si Ci Shi Chi li Li fresnels fresnelc expint(2,X) E1 airyai airybi airyaiprime airybiprime"
+           " factorial factorial2 subfactorial fibonacci lucas tribonacci bernoulli euler catalan harmonic genocchi bell(X) partition motzkin andre"
+           " Abs sign re im arg conjugate floor ceiling frac sqrt cbrt Heaviside DiracDelta zeta dirichlet_eta riemann_xi elliptic_k elliptic_e polar_lift unpolarify periodic_argument(X,2*pi) exp_polar exp_polar(I*X)"
+           " primorial(X) Max(X,2) Min(X,1) adjoint transpose real_root(X,3) stieltjes sympify",
+        2: "besselj bessely besseli besselk hankel1 hankel2 jn yn marcumq(1,X) beta lowergamma uppergamma polygamma zeta polylog atan2 binomial ff rf RisingFactorial"
+           " legendre chebyshevt chebyshevu hermite hermite_prob laguerre chebyshevt_root chebyshevu_root elliptic_f elliptic_e elliptic_pi mathieus(X) harmonic KroneckerDelta Max Min Mod log"
+           " fibonacci bell bernoulli euler root SingularityFunction(1) DiracDelta Heaviside expint betainc(1,1) genocchi stirling LambertW",
+        3: "gegenbauer assoc_legendre assoc_laguerre jacobi(1) Ynm(0) elliptic_pi bell LeviCivita Max Min betainc(X) betainc_regularized(1) SingularityFunction nC multigamma(X) appellf1(1,1) lerchphi",
+    }
+
+    def value(self):
+        """Something to put into a function."""
+        return self.p(
+            self.num(), self.num(), self.num(), "x", "x", "y", "n", "-x", "2*x", "x + 1", "x + pi", "I*x", "x*y", "1/x", "x**2", "sqrt(x)", "0", "1", "-1", "oo", "-oo", "zoo", "nan", "I", "-I", "2*I", "1 + I", "pi", "-pi", "E",
+            f"{self.r.randint(-9, 25)}*pi/{self.p(2, 3, 4, 5, 6, 8, 10, 12, 24)}", f"{self.r.randint(-9, 9)}*I*pi/{self.p(2, 3, 4, 6)}", f"Rational({self.r.randint(-9, 15)}, {self.p(2, 2, 3, 4, 5)})", f"{self.r.randint(-40, 90) / 16}", f"{self.r.randint(-40, 90) / 16} + {self.r.randint(1, 30) / 8}*I",
+            "sqrt(3)/2", "-sqrt(2)/2", "sqrt(2 - sqrt(3))/2", "p", "-p", "t", "k", "exp(x)", "log(x)", "asin(x)", "acos(y)", "f(x)", "exp_polar(I*pi)", "sqrt(2)", "GoldenRatio", "EulerGamma", "AccumBounds(0, 1)")
+
+    def applied(self):
+        n = self.p(1, 1, 1, 2, 2, 3)
+        name = self.p(*self.FUNCTIONS[n].split())
+        name, _, given = name.partition("(")
+        given = given.rstrip(")").split(",") if given else []
+        if "X" in given:
+            return f"{name}({', '.join(self.value() if a == 'X' else a for a in given)})"
+        return f"{name}({', '.join([*given, *(self.value() for _ in range(n - (len(given) if n > 1 else 0)))])})"
+
+    def functions(self):
+        f = self.applied()
+        if self.chance(.3):
+            return f
+        way = self.p(
+            "evalf()", "evalf()", "evalf(30)", "n(5)", "diff(x)", "diff(x, 2)", "diff(y)", "diff(n)", "as_real_imag()", "expand(func=True)", "expand(complex=True)", "expand(trig=True)", "series(x, 0, 3)", "as_leading_term(x)", "is_real", "is_positive",
+            "is_zero", "is_finite", "is_integer", "is_extended_real", "is_nonnegative", "is_algebraic", "is_rational", "conjugate()", "inverse()", "args", "free_symbols", "subs(x, 0)", "subs(x, 1)", "subs(x, oo)", "subs(n, 2)", "subs(x, y)", "limit(x, 0)", "limit(x, oo)",
+            "simplify()", "rewrite(exp)", "rewrite(gamma)", "rewrite(hyper)", "rewrite(meijerg)", "rewrite(cos)", "rewrite(sin)", "rewrite(tan)", "rewrite(log)", "rewrite(besselj)", "rewrite(Piecewise)", "rewrite(Sum)", "rewrite(Integral)", "rewrite(factorial)", "rewrite(erf)", "rewrite(zeta)",
+            "rewrite(uppergamma)", "rewrite(expint)", "rewrite(sqrt)", "rewrite(Heaviside)", "rewrite(polygamma)", "rewrite(harmonic)", "rewrite(jn)", "rewrite(besseli)", "rewrite(binomial)", "rewrite(tractable)", "is_commutative", "period()", "fdiff()", "fdiff(2)", "count_ops()", "is_comparable", "nseries(x, n=2)", "integrate(x)")
+        return f"({f}).{way}" if self.chance(.75) else f"{f} {self.p('+', '*', '-', '/', '**')} {self.applied()}"
+
+    def matrices(self):
+        """Methods of matrices that have a use, with fitting arguments."""
+        n = self.p(1, 2, 2, 3, 3, 4)
+        numbers = self.chance(.7)
+        kind = self.p("", "", "", "", "Sparse", "Immutable", "ImmutableSparse")
+        def new(rows, cols):
+            m = self.mat(rows, cols, numbers)
+            return {"": m, "Sparse": f"SparseMatrix({m})", "Immutable": f"ImmutableMatrix({m})", "ImmutableSparse": f"ImmutableSparseMatrix({m})"}[kind]
+        a, b = new(n, n), new(n, n)
+        if self.chance(.25):
+            a = f"({a} + {a}.T)"
+        i, j = self.r.randrange(n), self.r.randrange(n)
+        way = self.p(
+            "det()", f"det(method='{self.p('berkowitz', 'bareiss', 'lu', 'laplace', 'bird')}')", "inv()", f"inv(method='{self.p('GE', 'LU', 'ADJ', 'CH', 'LDL', 'QR', 'BLOCK')}')", "rref()", "rref(pivots=False)", "rref(normalize_last=False)", "rank()", "nullspace()", "columnspace()", "rowspace()", "left_eigenvects()",
+            "eigenvals()", "eigenvals(multiple=True)", "eigenvects()", "eigenvals(rational=False)", "charpoly()", "charpoly(x)", "charpoly(y).as_expr()", "trace()", "adjugate()", "cofactor_matrix()", f"cofactor({i}, {j})", f"minor({i}, {j})", f"minor_submatrix({i}, {j})", "LUdecomposition()", "LUdecompositionFF()", "LUdecomposition_Simple()",
+            "QRdecomposition()", "LDLdecomposition()", "LDLdecomposition(hermitian=False)", "cholesky()", "cholesky(hermitian=False)", "diagonalize()", "is_diagonalizable()", "is_diagonalizable(reals_only=True)", "jordan_form()", "jordan_form(calc_transform=False)", "singular_values()", "condition_number()", "norm()", "norm(1)", "norm(oo)", "norm(2)", "norm('fro')", "exp()", "log()", "is_positive_definite", "is_negative_semidefinite", "is_indefinite",
+            "is_symmetric()", "is_hermitian", "is_nilpotent()", "is_echelon", "is_upper", "is_lower_hessenberg", "is_strongly_diagonally_dominant", "echelon_form()", "echelon_form(with_pivots=True)", "connected_components()", "connected_components_decomposition()", "strongly_connected_components()", "strongly_connected_components_decomposition()", "upper_hessenberg_decomposition()", "rank_decomposition()", "singular_value_decomposition()",
+            "bidiagonalize()", "bidiagonal_decomposition()", "gauss_jordan_solve(ones(%d, 1))" % n, "LUsolve(ones(%d, 1))" % n, "solve(ones(%d, 1))" % n, "solve_least_squares(ones(%d, 1))" % n, "QRsolve(ones(%d, 1))" % n, "LDLsolve(ones(%d, 1))" % n, "pinv()", "pinv_solve(ones(%d, 1))" % n, "pinv(method='ED')", "irregular()" if n < 1 else "is_square", "flat()", "tolist()", "todok()", "vec()", "vech(check_symmetry=False)",
+            f"row_del({i})" if not kind.startswith("Imm") else "shape", f"row({i})", f"col({j})", f"row_insert({i}, ones(1, {n}))", f"col_insert({j}, zeros({n}, 1))", f"row_join(eye({n}))", f"col_join(eye({n}))", "permute([%s])" % ", ".join(map(str, self.r.sample(range(n), n))), f"elementary_row_op('n->kn', {i}, 3)", f"elementary_col_op('n<->m', col1={i}, col2={j})",
+            f"extract([{i}], [{j}, {i}])", "upper_triangular(1)", "lower_triangular(-1)", "diagonal()", f"diagonal({self.p(-1, 1, 0)})" if n > 1 else "diagonal()", "get_diag_blocks()", "applyfunc(lambda e: e**2)", "xreplace({x: 1})", "subs(x, 2)", "evalf(8)", "simplify()", "expand()", "free_symbols", "atoms()", "has(x)", "values()", "iter_items()" if n < 1 else "nnz()" if "Sparse" in kind else "H", "C", "D" if n == 4 else "T", "as_real_imag()",
+            f"dot({new(n, 1)})", f"multiply_elementwise({b})", f"analytic_func(exp(x), x)", f"jacobian(Matrix([x, y]))" if n < 1 else "vec()", f"reshape(1, {n * n})", f"rot90({self.p(1, 2, -1)})", "is_anti_symmetric()", f"pow(3, method='{self.p('cayley', 'jordan', 'multiply', 'mulsimp')}')", "sum()" if n < 1 else "is_zero_matrix", "kind", "to_DM()" if n < 1 else "is_symbolic()", "hat()" if n < 1 else "limit(x, 0)", "diff(x)", "integrate(x)", "integrate((x, 0, 1))")
+        shape = self.p(1, 2, 3)
+        return self.p(
+            f"({a}).{way}", f"({a}).{way}", f"({a}).{way}", f"({a}).{way}", f"({a})*({b})", f"({a})**{self.p(2, 3, -1, 0, 'n', 'Rational(1, 2)', 10)}", f"({a}) + ({b})", f"({a})/2 - ({b})*x", f"({a}) == ({b})", f"({new(n, shape)}).{self.p('T', 'rref()', 'rank()', 'nullspace()', 'pinv()', 'QRdecomposition()', 'LUdecomposition()', 'singular_values()', 'norm()', 'columnspace()', 'echelon_form()', 'rank_decomposition()')}",
+            f"diag({a}, {b})", f"({a})[{self.p(':, 0', '0, :', '-1, -1', '0', ':', '0:2, 0', '::2, :')}]", f"Matrix.hstack({a}, {b})", f"Matrix.vstack({a}, {b})", f"({new(3, 1)}).cross({new(3, 1)})", f"wronskian([{self.e(1)}, {self.e(1)}], x)", f"hessian({self.poly('xy', 3)}, (x, y))", f"GramSchmidt([{new(2, 1)}, {new(2, 1)}], {self.p('True', 'False')})", f"({new(2, 1)}).jacobian([x, y])",
+            f"smith_normal_form({a}, domain=ZZ)", f"hermite_normal_form({a})", f"smith_normal_decomp({a}, domain=ZZ)", f"casoratian([2**n, n], n)", f"Matrix({n}, {n}, lambda i, j: i {self.p('+', '*', '-', '**')} j)", f"jordan_cell({self.num()}, {n})", f"companion(Poly({self.poly('x', 3)}, x))" if self.chance(.3) else f"randMatrix({n}, seed=1)" if n < 1 else f"kronecker_product({a}, {b})")
+
+
     # -- every method and function there is
 
     def thing(self):
@@ -916,6 +985,7 @@ KINDS = {
     "integral": 4, "limit": 4, "series": 3, "sums": 3, "ode": 3, "trig": 4, "stats": 3, "shapes": 3,
     "sets": 3, "transforms": 2, "assume": 3,
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
+    "functions": 5, "matrices": 5,
     "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4,
 }
 # where the names are that `from sympy import *` does not give
@@ -935,6 +1005,7 @@ HOMES = {
     "logic.boolalg": "Xnor to_anf distribute_and_over_or distribute_or_over_and to_int_repr is_nnf is_cnf is_dnf ANFform"
     " gateinputcount truth_table term_to_integer",
     "logic.inference": "valid entails", "solvers.simplex": "linprog lpmin lpmax",
+    "matrices.normalforms": "smith_normal_form hermite_normal_form smith_normal_decomp", "functions.combinatorial.numbers": "nC stirling",
 }
 HOMES = {name: module for module, names in HOMES.items() for name in names.split()}
 FACTS = ("positive", "real", "integer", "negative", "nonzero", "nonnegative", "imaginary")

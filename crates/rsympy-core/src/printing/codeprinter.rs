@@ -533,6 +533,11 @@ impl CodePrinter {
         }
     }
 
+    /// `_operators`.
+    pub(crate) fn operators(&self) -> &'static [(&'static str, &'static str)] {
+        self.info.operators
+    }
+
     fn operator(&self, name: &str) -> Option<&'static str> {
         lookup(self.info.operators, name)
     }

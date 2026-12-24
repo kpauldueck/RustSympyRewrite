@@ -1828,6 +1828,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Str(t) => Obj::Int(Int::from(t.chars().count() as i64)),
             Obj::Bytes(b) => Obj::Int(Int::from(b.len() as i64)),
+            o @ (Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_)) => {
+                type_error(format!("object of type '{}' has no len()", type_name(&o)))
+            }
             o => not_ported(format!("len() of a {}", type_name(&o))),
         },
         "divmod" => match args.pos.as_slice() {

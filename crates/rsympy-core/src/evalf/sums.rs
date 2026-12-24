@@ -416,6 +416,12 @@ pub(super) fn evalf_sum(expr: &Expr, prec: i64, options: &mut Options) -> Res {
     if options.subs.is_some() {
         expr = crate::basic::subs(&expr, options.subs_args(), false);
     }
+    if !expr.is_a(Tag::ExprWithLimits) {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'function'", expr.class_name()),
+        );
+    }
     let func = expr.arg(0);
     let [limit] = &expr.args()[1..] else {
         not_implemented()

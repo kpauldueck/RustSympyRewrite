@@ -144,7 +144,8 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
                 .flatten()
                 .unwrap_or_else(|| dispatch::object(path, false)),
         },
-        "?" => not_ported(format!("{module}.{name}")),
+        "?" => super::pyrun::library::python_object(&path)
+            .unwrap_or_else(|| not_ported(format!("{module}.{name}"))),
         "." => {
             let path = at(rest);
             let name = path.strip_prefix("sympy.testing.pytest.");
