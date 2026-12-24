@@ -1645,7 +1645,7 @@
   ],
   "polys/tests/test_puiseux.py": [
     0,
-    27
+    86
   ],
   "polys/tests/test_pythonrational.py": [
     13,
@@ -1657,7 +1657,7 @@
   ],
   "polys/tests/test_ring_series.py": [
     25,
-    2018
+    2022
   ],
   "polys/tests/test_rings.py": [
     73,
