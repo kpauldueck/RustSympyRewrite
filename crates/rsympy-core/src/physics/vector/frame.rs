@@ -12,10 +12,11 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, raise};
 use crate::expr::{Expr, SymbolExtra};
+use crate::facts::Fact;
 use crate::generated::ClassId as C;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, py_eq, type_error};
-use crate::parsing::instance::{Inst, int, next_frame_count};
+use crate::parsing::eval::{Args, new_set, py_eq, type_error};
+use crate::parsing::instance::{Inst, int, next_frame_count, obj_by_id};
 use crate::parsing::protocol::{isinstance, referred};
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, call, dict, f, fk, sympify, v};
@@ -217,6 +218,21 @@ pub(super) fn new_coordinate(mut args: Args) -> Obj {
 /// `CoordinateSym._id`.
 pub(super) fn coordinate_id(e: &Expr) -> Option<(u64, i64)> {
     e.symbol_data()?.coordinate()
+}
+
+/// `CoordinateSym.frame`, and what it has from `Symbol`.
+pub(super) fn coordinate_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    let (frame, _) = coordinate_id(e)?;
+    Some(match name {
+        "frame" => obj_by_id(frame),
+        "name" => Obj::str(e.name()?),
+        "args" => Obj::tuple(vec![]),
+        "free_symbols" | "binary_symbols" => new_set(vec![Obj::Expr(e.clone())]),
+        _ => {
+            let fact = Fact::from_name(name.strip_prefix("is_")?)?;
+            e.is(fact).map_or(Obj::None, Obj::Bool)
+        }
+    })
 }
 
 /// `self[ind]`.
