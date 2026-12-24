@@ -584,8 +584,8 @@
     234
   ],
   "integrals/tests/test_failing_integrals.py": [
-    3,
-    251
+    4,
+    252
   ],
   "integrals/tests/test_heurisch.py": [
     31,
@@ -2328,8 +2328,8 @@
     238
   ],
   "vector/tests/test_integrals.py": [
-    3,
-    246
+    4,
+    247
   ],
   "vector/tests/test_operators.py": [
     4,
