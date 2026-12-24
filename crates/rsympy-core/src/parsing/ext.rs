@@ -154,6 +154,12 @@ pub trait PyObject {
         not_ported(format!("item assignment to a {}", self.class()))
     }
 
+    /// `del obj[idx]`.
+    fn delete_item(&self, idx: &Obj) {
+        let _ = idx;
+        not_ported(format!("deleting an item of a {}", self.class()))
+    }
+
     /// `len(obj)`.
     fn length(&self) -> usize {
         not_ported(format!("len() of a {}", self.class()))

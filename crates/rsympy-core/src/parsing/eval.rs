@@ -85,6 +85,11 @@ pub(super) trait Names: Sized {
         None
     }
 
+    /// `globals()`.
+    fn globals(&mut self) -> Option<Obj> {
+        None
+    }
+
     /// `eval(text)`, or `exec(text)`, with the names that the code sees.
     fn run_here(&mut self, _text: &str, _exec: bool) -> Option<Obj> {
         None
@@ -338,6 +343,13 @@ impl<T: Names> Evaluator<'_, T> {
             && kwargs.is_empty()
             && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.super")
             && let Some(v) = self.names.call_super()
+        {
+            return v;
+        }
+        if args.is_empty()
+            && kwargs.is_empty()
+            && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.globals")
+            && let Some(v) = self.names.globals()
         {
             return v;
         }
@@ -2100,7 +2112,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.kind == NsKind::Type && name == "__module__" => {
-            Obj::str(e.target.rsplit_once('.').map_or("builtins", |p| p.0))
+            Obj::str(match e.target.contains('.') {
+                true => super::modules::of_class(e.target),
+                false => "builtins",
+            })
         }
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)
@@ -2118,12 +2133,6 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
                 _ => None,
             })
             .unwrap_or_else(|| {
-                if let Obj::Entry(e) = obj
-                    && e.kind == NsKind::Type
-                    && name == "__module__"
-                {
-                    return Obj::str(super::modules::of_class(e.target));
-                }
                 if let Obj::Entry(e) = obj
                     && e.kind == NsKind::Type
                     && super::members::hasattr(obj, name) == Some(false)

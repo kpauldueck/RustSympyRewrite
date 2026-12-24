@@ -797,6 +797,56 @@ pub struct Scope {
     star: Cell<bool>,
 }
 
+/// `globals()` of the code of a module.
+struct Globals(Rc<Scope>);
+
+impl super::ext::PyObject for Globals {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of globals()")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing globals()")
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        Some(matches!(item, Obj::Str(name) if self.0.own(name).is_some()))
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        let own = match idx {
+            Obj::Str(name) => self.0.own(name),
+            _ => None,
+        };
+        own.unwrap_or_else(|| raise(ErrorKind::KeyError, methods::text(idx, "repr")))
+    }
+
+    fn set_item(&self, idx: &Obj, value: &Obj) {
+        match idx {
+            Obj::Str(name) => self.0.set(name, value.clone()),
+            _ => not_ported("globals() with a key that is no string"),
+        }
+    }
+
+    fn delete_item(&self, idx: &Obj) {
+        if !matches!(idx, Obj::Str(name) if self.0.remove(name)) {
+            raise(ErrorKind::KeyError, methods::text(idx, "repr"));
+        }
+    }
+}
+
 impl Scope {
     fn new(kind: ScopeKind, outer: Option<Rc<Scope>>, locals: Vec<String>) -> Rc<Scope> {
         Rc::new(Scope {
@@ -1517,6 +1567,15 @@ struct Code(Rc<Scope>);
 impl Names for Code {
     fn name(&mut self, id: &str) -> Obj {
         self.0.lookup(id)
+    }
+
+    fn globals(&mut self) -> Option<Obj> {
+        let mut scope = &self.0;
+        while let Some(outer) = &scope.outer {
+            scope = outer;
+        }
+        let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
+        known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
     }
 
     fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {

@@ -990,6 +990,7 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
                 None => raise(ErrorKind::KeyError, format!("{index:?}")),
             }
         }
+        Obj::Py(o) => o.delete_item(index),
         Obj::Entry(_) if crate::parsing::objects::involved(o) => {
             dispatch::method(o, "__delitem__", vec![index.clone()], vec![]);
         }
