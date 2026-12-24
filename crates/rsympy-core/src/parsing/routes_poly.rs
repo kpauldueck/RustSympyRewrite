@@ -924,8 +924,10 @@ fn dmp_obj(p: DMP) -> Obj {
 /// `DMP(rep, dom, lev)`.
 pub(super) fn dmp_new(mut args: Args) -> Obj {
     let [rep, dom, lev] = args.bind(["rep", "dom", "lev"], 2);
-    let Some(Obj::Domain(k)) = dom else {
-        type_error("a domain expected")
+    let k = match dom {
+        Some(Obj::Domain(k)) => k,
+        Some(Obj::Inst(_)) => not_ported("a DMP over an old polynomial ring"),
+        _ => type_error("a domain expected"),
     };
     fn walk(k: &Dom, o: &Obj) -> El {
         match o {

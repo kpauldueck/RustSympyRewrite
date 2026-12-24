@@ -481,6 +481,9 @@ impl Reader<'_> {
             _ if text.starts_with("Mutable") && text.ends_with(')') => {
                 super::matobj::wrap(crate::testing::parse_matrix(text))
             }
+            "sympy.lex" | "sympy.grlex" | "sympy.grevlex" => {
+                Obj::Order(rsympy_poly::Order::from_name(&text[6..]))
+            }
             // a class or a function by its name
             _ if text.starts_with("sympy.") && !text.contains('(') => {
                 let last = text.rsplit('.').next().unwrap_or_default();
@@ -492,6 +495,10 @@ impl Reader<'_> {
                 && let Some(f) = crate::testing::parse_function(text) =>
             {
                 Obj::UndefFunction(f)
+            }
+            _ if let Some(x) = text.strip_prefix("float('") => {
+                let x = x.strip_suffix("')").and_then(|x| x.parse().ok());
+                Obj::Float(x.unwrap_or_else(|| self.fail("expected a float")))
             }
             // (a domain, a ring, an element of one)
             _ => crate::testing::parse_obj(text)
@@ -637,6 +644,7 @@ impl Writer {
             Obj::Inst(i) => self.instance(i),
             Obj::UndefFunction(f) => crate::testing::encode_function(f),
             Obj::Matrix(m) => crate::testing::encode_matrix(&m.borrow()),
+            Obj::Order(o) => format!("sympy.{}", o.name()),
             _ => match crate::testing::encode_obj(v) {
                 Some((_, text)) => text,
                 None => not_ported(format!("writing {v:?}")),

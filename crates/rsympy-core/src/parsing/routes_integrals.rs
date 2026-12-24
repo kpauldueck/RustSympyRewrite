@@ -18,6 +18,7 @@ mod concrete;
 mod holonomic;
 mod hyper;
 mod integrals;
+mod intpoly;
 mod manual;
 mod meijer;
 mod quad;
@@ -68,6 +69,12 @@ const GROUPS: &[Group] = &[
         methods: integrals::METHODS,
         call_method: integrals::call_method,
         attribute: integrals::attribute,
+    },
+    Group {
+        functions: intpoly::call_function,
+        methods: intpoly::METHODS,
+        call_method: intpoly::call_method,
+        attribute: intpoly::attribute,
     },
     Group {
         functions: manual::call_function,
@@ -128,7 +135,8 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Expr(e) if let Some(group) = area_of(e, name) => {
             Ok((group.call_method)(e, name, args))
         }
-        _ => manual::object_method(obj, name, args)
+        _ => holonomic::object_method(obj, name, args)
+            .or_else(|args| manual::object_method(obj, name, args))
             .or_else(|args| risch::object_method(obj, name, args))
             .or_else(|args| rde::object_method(obj, name, args)),
     }
@@ -144,6 +152,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 _ => None,
             };
             return hyper
+                .or_else(|| holonomic::object_attribute(obj, name))
                 .or_else(|| risch::object_attribute(obj, name))
                 .or_else(|| rde::object_attribute(obj, name));
         }
@@ -157,12 +166,14 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
 fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
     match obj {
         Obj::Expr(e) => hyper::call_object(e, &args).ok_or(args),
+        Obj::Inst(_) => holonomic::call_object(obj, args),
         _ => Err(args),
     }
 }
 
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
-    manual::object_eq(a, b)
+    holonomic::object_eq(a, b)
+        .or_else(|| manual::object_eq(a, b))
         .or_else(|| risch::object_eq(a, b))
         .or_else(|| rde::object_eq(a, b))
 }
@@ -180,8 +191,8 @@ pub(crate) const AREA: Area = Area {
     method: call_method,
     attribute,
     eq,
-    binop: rde::object_binop,
-    unary: rde::object_unary,
+    binop: |op, a, b| holonomic::binop(op, a, b).or_else(|| rde::object_binop(op, a, b)),
+    unary: |op, a| holonomic::unary(op, a).or_else(|| rde::object_unary(op, a)),
     subscript: rde::object_subscript,
     call_object,
     ..Area::NONE

@@ -1,7 +1,16 @@
 //! Comparing objects by all that they hold, for the replay of SymPy's tests.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use super::instance::{DOMAIN_MATRIX, Instance, class_path};
 use super::pyobj::Obj;
+
+thread_local! {
+    /// The pairs of objects that are being compared: objects can hold each
+    /// other.
+    static OPEN: RefCell<Vec<(*const Instance, *const Instance)>> = RefCell::default();
+}
 
 /// Whether two values are of the same types and hold the same, attributes
 /// included. The items of sets may come in any order. (Which of the objects
@@ -32,7 +41,7 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
             // (items of a set that are alike are equal, so there are no two)
             x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| alike(p, q)))
         }
-        (Obj::Elem(_) | Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_), _) => {
+        (Obj::Elem(_) | Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Dmp(_), _) => {
             let text =
                 |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
             text(a) == text(b)
@@ -45,6 +54,7 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
         }
         (Obj::Inst(x), Obj::Inst(y)) => instances(x, y),
         (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
+        (Obj::Order(x), Obj::Order(y)) => x == y,
         _ => false,
     }
 }
@@ -62,7 +72,18 @@ fn sorted(o: &Obj) -> Obj {
     Obj::Dict(std::rc::Rc::new(pairs.into()))
 }
 
-fn instances(a: &Instance, b: &Instance) -> bool {
+fn instances(a: &Rc<Instance>, b: &Rc<Instance>) -> bool {
+    let pair = (Rc::as_ptr(a), Rc::as_ptr(b));
+    if OPEN.with_borrow(|o| o.contains(&pair)) {
+        return true;
+    }
+    OPEN.with_borrow_mut(|o| o.push(pair));
+    let same = hold_the_same(a, b);
+    OPEN.with_borrow_mut(|o| o.pop());
+    same
+}
+
+fn hold_the_same(a: &Instance, b: &Instance) -> bool {
     let (x, y) = (a.attributes(), b.attributes());
     a.path() == b.path()
         && alike(&a.base(), &b.base())

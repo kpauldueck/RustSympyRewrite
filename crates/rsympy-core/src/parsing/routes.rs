@@ -1430,9 +1430,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [items, start] = args.bind(["iterable", "start"], 1);
             let items = dispatch::iterate(&items.expect("required"));
             let start = start.unwrap_or_else(|| Obj::Int(Int::from(0)));
-            items
-                .iter()
-                .fold(start, |a, b| dispatch::binary("+", &a, b))
+            dispatch::sum(items, start)
         }
         "max" | "min" if args.kw.is_empty() => {
             let items = match args.pos.as_slice() {

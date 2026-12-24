@@ -132,6 +132,11 @@ pub enum ErrorKind {
     /// `sympy.integrals.risch.NonElementaryIntegralException`, a plain
     /// `Exception` subclass.
     NonElementaryIntegralException,
+    // sympy.holonomic.holonomicerrors
+    NotPowerSeriesError,
+    NotHolonomicError,
+    SingularityError,
+    NotHyperSeriesError,
     NotPortedYet,
 }
 
@@ -213,6 +218,10 @@ impl ErrorKind {
             ErrorKind::IntegralTransformError => "IntegralTransformError",
             ErrorKind::MellinTransformStripError => "MellinTransformStripError",
             ErrorKind::NonElementaryIntegralException => "NonElementaryIntegralException",
+            ErrorKind::NotPowerSeriesError => "NotPowerSeriesError",
+            ErrorKind::NotHolonomicError => "NotHolonomicError",
+            ErrorKind::SingularityError => "SingularityError",
+            ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
