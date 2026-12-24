@@ -47,6 +47,14 @@ const HELPERS: [&str; 7] = [
     "maxima_sec",
 ];
 
+/// `MaximaHelpers.name`.
+pub(crate) fn helper_object(name: &str) -> Option<Obj> {
+    let path = format!("sympy.parsing.maxima.MaximaHelpers.{name}");
+    HELPERS
+        .contains(&name)
+        .then(|| dispatch::object(&path, false))
+}
+
 /// `\w`: `str.isalnum()` or an underscore. (`char::is_alphanumeric` has the
 /// combining marks that count as alphabetic too.)
 fn is_word(c: char) -> bool {

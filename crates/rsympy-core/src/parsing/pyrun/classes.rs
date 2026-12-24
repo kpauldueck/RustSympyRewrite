@@ -748,7 +748,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             _ => not_ported(format!("the attribute {name} of a {}", p.type_name())),
         }),
         Obj::Lambda(f) => Some(match name {
-            "__name__" | "__qualname__" => Obj::str(&f.name),
+            "__name__" | "__qualname__" => (f.attribute(name)).unwrap_or_else(|| Obj::str(&f.name)),
             _ => {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
@@ -769,12 +769,41 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 _ => None,
             }
         }
+        // a function of SymPy's
+        Obj::Entry(e)
+            if e.kind == NsKind::Callable
+                && name == "__name__"
+                && e.target.starts_with("sympy.") =>
+        {
+            e.target.rsplit('.').next().map(Obj::str)
+        }
+        Obj::Entry(e) if e.target == "sympy.parsing.maxima.MaximaHelpers" => {
+            crate::parsing::frontends::maxima::helper_object(name)
+        }
+        _ if name == "__class__"
+            && let Some(class) = builtin_class(o) =>
+        {
+            Some(crate::parsing::dispatch::object(class, true))
+        }
         // object.__new__, Basic.__new__
         Obj::Entry(e) if e.kind == NsKind::Type && name == "__new__" => {
             Some(Obj::Method(Rc::new((o.clone(), name.to_string()))))
         }
         o => super::methods::attribute(o, name),
     }
+}
+
+/// The class of Python's own that this is an object of.
+fn builtin_class(o: &Obj) -> Option<&'static str> {
+    Some(match o {
+        Obj::List(_) => "builtins.list",
+        Obj::Tuple(_) => "builtins.tuple",
+        Obj::Set(_) => "builtins.set",
+        Obj::FrozenSet(_) => "builtins.frozenset",
+        Obj::Dict(_) => "builtins.dict",
+        Obj::Str(_) => "builtins.str",
+        _ => return None,
+    })
 }
 
 fn type_name_of_class(c: &Obj) -> String {

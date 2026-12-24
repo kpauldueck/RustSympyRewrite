@@ -185,6 +185,8 @@ impl Native {
     /// What it made is `lambda x: multiplier * x`.
     pub const MULTIPLY: &'static str =
         "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
+    /// What it returned gives a function the name of another.
+    pub const WRAPS: &'static str = "functools.wraps";
     /// What it returned makes these replacements in a string.
     pub const REPLACE: &'static str = "sympy.utilities.misc._replace";
     /// What it returned makes a controlled gate of this gate's class.
@@ -1070,7 +1072,12 @@ impl Found {
 /// included, which nothing here counts.)
 const MAX_CALLS: usize = 200;
 
+/// On a caught exception whose text is known to be SymPy's, for `str(e)`.
+pub(in crate::parsing) const EXACT: &str = "<its text is exact>";
+
 thread_local! {
+    /// The text of the last exception that a `raise` of the code made.
+    static RAISED: RefCell<Option<String>> = const { RefCell::new(None) };
     static CALLS: Cell<usize> = const { Cell::new(0) };
 }
 
@@ -1836,7 +1843,10 @@ impl Code {
                 let args = call.children("args");
                 let args: Vec<Obj> = args.iter().map(|a| self.eval(a)).collect();
                 let message = match args.as_slice() {
-                    [Obj::Str(s)] => s.to_string(),
+                    [Obj::Str(s)] => {
+                        RAISED.set(Some(s.to_string()));
+                        s.to_string()
+                    }
                     _ => String::new(),
                 };
                 raise(kind, message);
@@ -1954,6 +1964,11 @@ impl Code {
                 kind => format!("builtins.{}", kind.python_name()),
             };
             let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+            if RAISED.take().is_some_and(|s| s == e.message) && e.kind != ErrorKind::KeyError
+                || e.kind == ErrorKind::PrintMethodNotImplementedError
+            {
+                object.set(EXACT, Obj::Bool(true));
+            }
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));
             let name = h.get("name").str();

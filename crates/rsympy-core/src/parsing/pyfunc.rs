@@ -122,7 +122,7 @@ fn namespace(local: Option<Obj>, global: Option<Obj>) -> Namespace {
 }
 
 /// The functions of a tuple of transformations.
-fn named(transformations: &[Transformation]) -> Obj {
+pub(super) fn named(transformations: &[Transformation]) -> Obj {
     let entry = |t: &Transformation| {
         let name = super::TRANSFORMATION_NAMES
             .iter()
@@ -155,6 +155,57 @@ pub(super) fn parse_expr(args: &mut Args) -> Obj {
     super::evaluate_code(&code, &mut ns, evaluate.is_none_or(|e| e.truthy()))
 }
 
+/// `transform(tokens, local_dict, global_dict)` for a transformation of
+/// SymPy's that is called by its name.
+fn call_transformation(name: &str, t: Transformation, args: &mut Args) -> Obj {
+    let names = ["tokens", "local_dict", "global_dict"];
+    let [tokens, local, global] = args.bind(names, 3).map(|o| o.expect("required"));
+    if let Obj::Str(s) = &tokens
+        && !s.is_empty()
+        && matches!(
+            name,
+            "convert_xor"
+                | "auto_number"
+                | "factorial_notation"
+                | "repeated_decimals"
+                | "rationalize"
+        )
+    {
+        // for toknum, tokval in tokens
+        raise(
+            ErrorKind::ValueError,
+            "not enough values to unpack (expected 2, got 1)",
+        );
+    }
+    // One character has no second item that anything would ask for, and is
+    // not a name, a number or an operator: it comes back as it is.
+    if let Obj::Str(s) = &tokens
+        && s.chars().count() == 1
+        && matches!(
+            name,
+            "implicit_multiplication"
+                | "implicit_application"
+                | "implicit_multiplication_application"
+                | "function_exponentiation"
+                | "convert_equals_signs"
+        )
+    {
+        return Obj::list(vec![tokens.clone()]);
+    }
+    let mut ns = namespace(Some(local.clone()), Some(global));
+    let result = transform::apply(t, tokens_from(&tokens), &mut ns);
+    if let (Transformation::AutoSymbol, Obj::List(l)) = (t, &tokens) {
+        let end = Obj::tuple(vec![int(-1), Obj::str("")]);
+        l.borrow_mut().push(end);
+    }
+    if let Obj::Dict(d) = &local {
+        for (k, v) in ns.local.iter() {
+            super::protocol::dict_set(d, &Obj::str(k), v.clone());
+        }
+    }
+    token_objs(&result)
+}
+
 /// The other functions of `sympy_parser` that a caller may use.
 pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
     Some(match path.strip_prefix(PARSER)? {
@@ -170,6 +221,14 @@ pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
                 _ => type_error("argument is not iterable"),
             }
         }
+        "eval_expr" => {
+            let [code, local, global] = args.bind(["code", "local_dict", "global_dict"], 3);
+            let mut ns = namespace(local, global);
+            match code {
+                Some(Obj::Str(code)) => super::evaluate_code(&code, &mut ns, true),
+                _ => return None,
+            }
+        }
         "stringify_expr" => {
             let [s, local, global, t] = args
                 .bind(["s", "local_dict", "global_dict", "transformations"], 4)
@@ -177,7 +236,7 @@ pub(super) fn function(path: &str, args: &mut Args) -> Option<Obj> {
             let mut ns = namespace(Some(local), Some(global));
             Obj::str(&stringify_expr(&s, &mut ns, &t))
         }
-        _ => return None,
+        name => call_transformation(name, super::transformation(name)?, args),
     })
 }
 
