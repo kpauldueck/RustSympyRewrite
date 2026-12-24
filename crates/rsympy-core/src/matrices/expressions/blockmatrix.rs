@@ -157,7 +157,7 @@ fn structurally_equal(a: &Expr, b: &Expr) -> bool {
         && col_sizes(a) == col_sizes(b)
 }
 
-fn blockmul(a: &Expr, b: &Expr) -> Expr {
+pub(crate) fn blockmul(a: &Expr, b: &Expr) -> Expr {
     if is_block(b) && col_sizes(a) == row_sizes(b) {
         if a.is_cls(C::BlockDiagMatrix) && b.is_cls(C::BlockDiagMatrix) {
             let v = a.args().iter().zip(b.args()).map(|(x, y)| ops::mul(x, y));
@@ -168,7 +168,7 @@ fn blockmul(a: &Expr, b: &Expr) -> Expr {
     ops::mul(a, b)
 }
 
-fn blockadd(a: &Expr, b: &Expr) -> Expr {
+pub(crate) fn blockadd(a: &Expr, b: &Expr) -> Expr {
     if structurally_equal(a, b) {
         if a.is_cls(C::BlockDiagMatrix) && b.is_cls(C::BlockDiagMatrix) {
             let v = a.args().iter().zip(b.args()).map(|(x, y)| ops::add(x, y));

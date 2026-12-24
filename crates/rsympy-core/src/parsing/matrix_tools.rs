@@ -6,7 +6,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::expressions::{self as mex, blockmatrix, matmul};
-use crate::matrices::{Mat, MatClass, determinant, simp};
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::ops;
 
@@ -176,38 +176,21 @@ fn build_banded(mut rows: Option<i64>, mut cols: Option<i64>, bands: Vec<(i64, O
     sparse([Obj::Int(rows.into()), Obj::Int(cols.into())], smat)
 }
 
-/// `_eval_matrix_exp_jblock()`, or `_eval_matrix_log_jblock()`.
-pub(super) fn jordan_block_function(m: &Mat, log: bool) -> Mat {
-    use crate::functions as f;
-    use crate::ops;
-    let size = m.rows();
-    let l = m.get(0, 0);
-    let bands = (0..size).map(|i| {
-        let n = Expr::integer(i as i64);
-        let e = if !log {
-            ops::div(&f::exp(&l), &f::call(C::Factorial, vec![n]))
-        } else if i == 0 {
-            f::log(&l)
-        } else {
-            // -(-l)**(-i) / i
-            let p = ops::pow(&ops::neg(&l), &ops::neg(&n));
-            ops::div(&ops::neg(&p), &n)
-        };
-        (i as i64, Obj::Expr(e))
-    });
-    if log && l.is_zero() == Some(true) {
-        raise(
-            ErrorKind::MatrixError,
-            "Could not take logarithm or reciprocal for the given eigenvalue",
-        );
-    }
-    let n = Some(size as i64);
-    build_banded(n, n, bands.collect()).convert(m.cls)
-}
-
 /// The functions of `sympy.matrices` that [`matobj`] and
 /// [`super::routes_matrices`] do not know.
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match super::matobj_more::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
+    if let Some(name) = target.strip_prefix("sympy.matrices.normalforms.") {
+        args.name = name.to_string();
+        return Ok(super::mateig::normal_forms(name, args));
+    }
+    if let Some(name) = target.strip_prefix("sympy.matrices.determinant._det_") {
+        args.name = format!("_det_{name}");
+        return super::mateig::determinant(name, args);
+    }
     let Some(path) = target
         .strip_prefix("sympy.matrices.")
         .or_else(|| target.strip_prefix("sympy.core."))
@@ -285,23 +268,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 type_error("Incompatible classes");
             };
             return Ok(matobj::class_obj(a.cls.of(b.cls)));
-        }
-        "determinant._find_reasonable_pivot_naive" if args.pos.len() == 1 => {
-            if !args.kw.is_empty() {
-                not_ported("_find_reasonable_pivot_naive with a function");
-            }
-            let col = matrix(&args.pos[0])
-                .map(|m| m.flat())
-                .unwrap_or_else(|| not_ported("the pivot of what is no matrix"));
-            let p = determinant::find_reasonable_pivot_naive(&col, &simp::iszero);
-            let (i, v) =
-                p.at.map_or((Obj::None, Obj::None), |(i, v)| (int(i), Obj::Expr(v)));
-            return Ok(Obj::tuple(vec![
-                i,
-                v,
-                Obj::Bool(p.assumed_nonzero),
-                Obj::list(vec![]),
-            ]));
         }
         "add.add" | "mul.mul" => {
             let given = args.take("evaluate").map(|v| v.truthy());

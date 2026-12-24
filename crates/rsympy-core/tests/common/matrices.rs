@@ -1,8 +1,12 @@
-//! What the vectors of `gen_diff_matrices.py` and `gen_diff_matsimp.py` have
-//! in common: Python source, evaluated with the names of `PRELUDE`.
+//! Replays the vectors of `oracle/gen_diff_matrices.py`'s harness: Python
+//! source over some names.
 
 use rsympy_core::parsing::pyrepr::float_repr;
-use rsympy_core::parsing::{Obj, parse_expr_with};
+use rsympy_core::parsing::{Obj, dispatch, parse_expr_with};
+use rsympy_core::printing::latex::{LatexSettings, latex_obj};
+use rsympy_core::printing::obj_from_py;
+use rsympy_core::printing::repr::{ReprSettings, srepr_obj};
+use rsympy_core::printing::str::{StrSettings, sstr_obj};
 use rsympy_core::py::PyDict;
 use rsympy_core::testing::{encode, encode_matrix};
 
@@ -33,7 +37,7 @@ const PRELUDE: [(&str, &str); 20] = [
 ];
 
 /// The generator's `text`.
-pub fn text(o: &Obj) -> Value {
+fn text(o: &Obj) -> Value {
     let pair = |(k, v): &(Obj, Obj)| Value::List(vec![text(k), text(v)]);
     match o {
         Obj::Expr(e) => Value::Str(encode(e)),
@@ -60,22 +64,47 @@ pub fn text(o: &Obj) -> Value {
     }
 }
 
-/// The value of a vector's source, with `more` names.
-pub fn eval(v: &Vector, more: &[(&str, Obj)]) -> Obj {
+/// The names of a vector's source: those of `imports`, `PRELUDE` and
+/// `sources`, of `more`, and its own.
+fn names_of(v: &Vector, sources: &[(&str, &str)], more: &[(&str, Obj)]) -> PyDict<String, Obj> {
     let mut names: PyDict<String, Obj> = PyDict::new();
-    let eval = |source: &str, names: &PyDict<String, Obj>| {
-        parse_expr_with(source, Some(names.clone()), &[], None, true)
-    };
-    for (name, source) in PRELUDE {
-        let value = eval(source, &names);
+    for path in v.params["imports"].as_array().into_iter().flatten() {
+        let path = path.as_str().expect("a path");
+        let name = path.rsplit('.').next().expect("a name");
+        let is_class = name.starts_with(char::is_uppercase);
+        names.insert(name.to_string(), dispatch::object(path, is_class));
+    }
+    for (name, source) in PRELUDE.iter().chain(sources) {
+        let value = value(source, &names);
         names.insert(name.to_string(), value);
     }
     for (name, value) in more {
         names.insert(name.to_string(), value.clone());
     }
     for pair in v.params["names"].as_array().expect("names") {
-        let value = eval(pair[1].as_str().expect("a source"), &names);
+        let value = value(pair[1].as_str().expect("a source"), &names);
         names.insert(pair[0].as_str().expect("a name").to_string(), value);
     }
-    eval(v.str(0), &names)
+    names
+}
+
+fn value(source: &str, names: &PyDict<String, Obj>) -> Obj {
+    parse_expr_with(source, Some(names.clone()), &[], None, true)
+}
+
+/// The answer to a vector, with the names of `sources` and `more` after those
+/// of `PRELUDE`.
+pub fn answer(v: &Vector, sources: &[(&str, &str)], more: &[(&str, Obj)]) -> Value {
+    let o = value(v.str(0), &names_of(v, sources, more));
+    let printed = || obj_from_py(&o);
+    match v.op.as_str() {
+        "eval" => text(&o),
+        "str" => Value::Str(sstr_obj(&printed(), StrSettings::default())),
+        "print" => Value::List(vec![
+            Value::Str(sstr_obj(&printed(), StrSettings::default())),
+            Value::Str(srepr_obj(&printed(), ReprSettings::default())),
+            Value::Str(latex_obj(&printed(), LatexSettings::default())),
+        ]),
+        _ => v.unknown_op(),
+    }
 }

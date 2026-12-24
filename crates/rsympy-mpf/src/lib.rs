@@ -29,6 +29,7 @@ pub mod calculus;
 mod constants;
 pub mod ctx;
 pub mod ctx_bessel;
+pub mod ctx_eig;
 pub mod ctx_elliptic;
 pub mod ctx_expint;
 pub mod ctx_gamma;
