@@ -7,6 +7,7 @@ mod common;
 use std::rc::Rc;
 
 use common::Value;
+use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::testing;
 use rsympy_solvers::ode::single::{SingleODEProblem, solver_map, solver_obj};
 
@@ -32,8 +33,16 @@ fn numbered(text: &str) -> String {
 #[test]
 fn matches_and_solutions() {
     let not_ported =
-        std::env::var("RSYMPY_ODE_UNPORTED").map_or(7, |n| n.parse().expect("a count"));
+        std::env::var("RSYMPY_ODE_UNPORTED").map_or(8, |n| n.parse().expect("a count"));
+    rsympy_solvers::install();
     common::run_partial("ode_single", not_ported, |v| {
+        if v.op == "besselsimp" {
+            let f = dispatch::object("sympy.simplify.simplify.besselsimp", false);
+            let Obj::Expr(e) = dispatch::call(&f, vec![Obj::Expr(v.expr(0))], vec![]) else {
+                unreachable!("an expression")
+            };
+            return Value::Str(numbered(&testing::encode(&e)));
+        }
         let (eq, func) = (v.expr(0), v.expr(1));
         let problem = SingleODEProblem::new(&eq, &func, func.arg(0), true, None, None);
         let (_, class) = solver_map()
@@ -43,7 +52,7 @@ fn matches_and_solutions() {
         let solver = class(Rc::new(problem));
         if v.op == "matches" {
             solver.borrow_mut().matches();
-            let rsympy_core::parsing::Obj::Py(o) = solver_obj(&solver) else {
+            let Obj::Py(o) = solver_obj(&solver) else {
                 unreachable!("an object")
             };
             return Value::Str(numbered(&o.text()));
