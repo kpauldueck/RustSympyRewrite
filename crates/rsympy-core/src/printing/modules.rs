@@ -39,6 +39,7 @@ fn class(o: &Obj) -> Option<&str> {
     };
     let ours = routes_modules::is_class(path)
         || routes_agca::is_class(path)
+        || routes_agca::is_ring(path)
         || numberfields::is_class(path)
         || path == routes_agca::DMF;
     ours.then(|| path.rsplit('.').next().unwrap_or_default())

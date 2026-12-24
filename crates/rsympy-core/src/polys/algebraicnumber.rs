@@ -114,6 +114,13 @@ pub fn new(expr: Source, coeffs: Coeffs, alias: Option<&Expr>, gen_: Option<&Exp
     };
     if let Some(rep0) = rep0 {
         rep = rep.compose(rep0);
+        if dom.is_composite() && !rep.rep.is_empty() {
+            // (`Tuple(*rep.to_list())` does not sympify such elements)
+            raise(
+                ErrorKind::SympifyError,
+                to_sympy(&dom, &rep.rep[0]).to_string(),
+            );
+        }
         scoeffs = rep.rep.iter().map(|c| to_sympy(&dom, c)).collect();
     }
     if rep.degree(0) >= minpoly.rep.degree(0) {

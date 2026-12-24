@@ -1702,14 +1702,23 @@ pub fn unify_gens(f_gens: &[Obj], g_gens: &[Obj]) -> Vec<Obj> {
     let mut next = 0;
     for slot in g.iter_mut() {
         if common.contains(&&*slot) {
-            *slot = common[next].clone();
+            // (generators may come twice)
+            *slot = match common.get(next) {
+                Some(g) => (*g).clone(),
+                None => raise(Kind::IndexError, "list index out of range"),
+            };
             next += 1;
         }
     }
+    let place = |v: &[Obj], c: &Obj| {
+        v.iter()
+            .position(|x| x == c)
+            .unwrap_or_else(|| raise(Kind::ValueError, "the generator is not in list"))
+    };
     let (mut gens, mut f, mut h) = (Vec::new(), 0, 0);
     for c in &common {
-        let i = f + f_gens[f..].iter().position(|x| x == *c).expect("common");
-        let j = h + g[h..].iter().position(|x| x == *c).expect("common");
+        let i = f + place(&f_gens[f..], c);
+        let j = h + place(&g[h..], c);
         gens.extend_from_slice(&f_gens[f..i]);
         gens.extend_from_slice(&g[h..j]);
         gens.push((*c).clone());

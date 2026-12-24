@@ -59,7 +59,13 @@ def shown(v):
         return {"s": f"{cls.__name__}: {v!r}"}
     if cls in (list, tuple):
         return {"l": [shown(x) for x in v]}
-    return {"t": codec.Codec().text(v)}
+    return {"t": renumbered(codec.Codec().text(v))}
+
+
+def renumbered(text):
+    """`text` with the indices of its Dummies counted from 0."""
+    seen = {}
+    return re.sub(r"dummy_index=(\d+)", lambda m: "dummy_index=%d" % seen.setdefault(m[1], len(seen)), text)
 
 
 class Out:

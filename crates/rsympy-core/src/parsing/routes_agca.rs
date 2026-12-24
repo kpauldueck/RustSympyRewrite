@@ -91,7 +91,7 @@ pub(super) fn order_obj(o: &Order) -> Obj {
     }
 }
 
-pub(super) fn is_ring(path: &str) -> bool {
+pub(crate) fn is_ring(path: &str) -> bool {
     [GLOBAL, LOCAL, FIELD].contains(&path)
 }
 

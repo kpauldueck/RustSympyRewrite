@@ -1,10 +1,13 @@
 //! `sympy.polys.numberfields.basis`: the ring of integers of a number field
 //! by Zassenhaus's "Round 2".
 
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 use rsympy_num::Int;
 use rsympy_poly::Dom;
+use rsympy_poly::domain::AlgField;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -82,6 +85,7 @@ fn second_enlargement(h: &Rc<Submodule>, p: &Int, q: &Int) -> (Rc<Submodule>, Rc
 }
 
 /// What [`round_two`] finds.
+#[derive(Clone)]
 pub struct RoundTwo {
     /// The ring of integers, in the power basis of `T`.
     pub order: Rc<Submodule>,
@@ -92,14 +96,32 @@ pub struct RoundTwo {
     pub radical: Option<(Int, Rc<Submodule>)>,
 }
 
-/// `round_two(K, radicals)`.
+thread_local! {
+    /// What is known of the fields in use (`K._maximal_order`,
+    /// `K._discriminant` and `K._nilradicals_mod_p`).
+    static KNOWN: RefCell<Vec<(Weak<AlgField>, RoundTwo)>> = const { RefCell::new(vec![]) };
+}
+
+/// `round_two(K, radicals)`; a field keeps the answer, so that its ring of
+/// integers is one object.
 pub fn round_two_of(k: &Dom) -> RoundTwo {
     let Dom::Alg(f) = k else {
         not_ported("round_two of a field that is no algebraic field")
     };
-    let g = crate::polys::domains::generator(f);
-    let g = crate::polys::algebraicnumber::number(&g).expect("K.ext");
-    enlarge(&g.minpoly_of_element(), Some(k))
+    let known = KNOWN.with_borrow_mut(|known| {
+        known.retain(|(field, _)| field.strong_count() > 0);
+        let mut known = known.iter();
+        known
+            .find(|(field, _)| std::ptr::eq(field.as_ptr(), Arc::as_ptr(f)))
+            .map(|(_, r)| r.clone())
+    });
+    known.unwrap_or_else(|| {
+        let g = crate::polys::domains::generator(f);
+        let g = crate::polys::algebraicnumber::number(&g).expect("K.ext");
+        let r = enlarge(&g.minpoly_of_element(), Some(k));
+        KNOWN.with_borrow_mut(|known| known.push((Arc::downgrade(f), r.clone())));
+        r
+    })
 }
 
 /// `round_two(T, radicals)`.

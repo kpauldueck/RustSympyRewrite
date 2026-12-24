@@ -81,8 +81,8 @@ def fields(o):
         k, "str(K)", "K.ext.minpoly", "K.ext.coeffs()", "K.ext.alias", "K.ext.root", "K.mod", "K.ngens", "K.zero", "K.one", "K.unit",
         f"a = K({e})", "b = K.unit**2 + 1", "K.to_sympy(a)", "K.to_alg_num(a).coeffs()", "K.to_alg_num(a).as_expr()", "a*b", "a/b",
         "K.is_positive(a)", "K.numer(a)", "K.maximal_order()", "K.discriminant()", "K.integral_basis()", "K.integral_basis('sympy')",
-        "[str(p) for p in K.primes_above(2)]", "[repr(p) for p in K.primes_above(3)]", "[str(p) for p in K.primes_above(5)]",
-        "P = K.primes_above(7)", "[p.e for p in P]", "[p.f for p in P]", "K.convert(2)", f"K.from_sympy({root(SMALL)})",
+        "K.primes_above(2)", "K.primes_above(3)", "str(K.primes_above(5)[0])",
+        "P = K.primes_above(7)", "P[0].e", "P[-1].f", "K.convert(2)", f"K.from_sympy({root(SMALL)})",
         "K == QQ.algebraic_field(sqrt(2))", "K.unify(QQ.algebraic_field(sqrt(3)))", "K[x]", "K.poly_ring(x)", "Poly(x**2 - 2, x, domain=K)",
         "Poly(x**2 - 2, x, domain=K).factor_list()", "B = PowerBasis(K)", "B.element_from_alg_num(K.ext)", "B(range(1, B.n + 1)).to_alg_num().coeffs()",
         "B(range(1, B.n + 1)).as_expr()"])

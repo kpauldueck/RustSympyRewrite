@@ -885,7 +885,7 @@ fn ideal_method(p: &PrimeIdeal, name: &str, mut args: Args) -> Obj {
             anp(rep, modulus)
         }
         "reduce_alg_num" => {
-            let e = from_alg_num(&p.order.parent.power_basis(), &one(args, "a"));
+            let e = from_alg_num(p.order.parent.power_basis(), &one(args, "a"));
             to_alg_num(&p.as_submodule().reduce_element(&e))
         }
         _ => not_ported(format!("the method PrimeIdeal.{name}")),

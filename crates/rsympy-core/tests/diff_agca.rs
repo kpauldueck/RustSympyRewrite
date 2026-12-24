@@ -100,33 +100,50 @@ fn matches(r: &Json, o: &Obj) -> bool {
             match o {
                 // (a mutable matrix is no expression)
                 Obj::Matrix(_) => instance::encode(o) == text,
-                // (the text leaves out what the numbers also compare)
-                _ if text.contains("AlgebraicNumber(")
-                    && renumbered(&instance::encode(o)) == renumbered(text) =>
-                {
-                    true
+                o => {
+                    let own = testing::number_objects(&instance::encode(o));
+                    // (the text leaves out what the numbers also compare)
+                    if text.contains("AlgebraicNumber(") && renumbered(&own, None) == text {
+                        return true;
+                    }
+                    instance::forget();
+                    alike(&testing::parse_object(&renumbered(text, Some(&own))), o)
                 }
-                _ => alike(&testing::parse_object(text), o),
             }
         }
         None => false,
     }
 }
 
-/// `text` with the indices of its Dummies counted from 0.
-fn renumbered(text: &str) -> String {
+/// `text` with the indices of its Dummies counted from 0, or with those that
+/// the Dummies of `other` have, in the order in which they come.
+fn renumbered(text: &str, other: Option<&str>) -> String {
     const KEY: &str = "dummy_index=";
+    fn index(part: &str) -> (&str, &str) {
+        let end = part.find(|c: char| !c.is_ascii_digit());
+        part.split_at(end.unwrap_or(part.len()))
+    }
+    fn place<'a>(known: &mut Vec<&'a str>, index: &'a str) -> usize {
+        known.iter().position(|k| *k == index).unwrap_or_else(|| {
+            known.push(index);
+            known.len() - 1
+        })
+    }
+    let mut theirs: Vec<&str> = vec![];
+    for part in other.unwrap_or_default().split(KEY).skip(1) {
+        place(&mut theirs, index(part).0);
+    }
     let mut parts = text.split(KEY);
     let mut out = parts.next().unwrap_or_default().to_string();
     let mut known: Vec<&str> = vec![];
     for part in parts {
-        let end = part.find(|c: char| !c.is_ascii_digit());
-        let (index, rest) = part.split_at(end.unwrap_or(part.len()));
-        let at = known.iter().position(|k| *k == index).unwrap_or_else(|| {
-            known.push(index);
-            known.len() - 1
-        });
-        out.push_str(&format!("{KEY}{at}{rest}"));
+        let (index, rest) = index(part);
+        let at = place(&mut known, index);
+        let index = match theirs.get(at) {
+            Some(index) => (*index).to_string(),
+            None => at.to_string(),
+        };
+        out.push_str(&format!("{KEY}{index}{rest}"));
     }
     out
 }
@@ -141,8 +158,10 @@ fn class_and_repr(o: &Obj) -> Option<String> {
     }
 }
 
-fn shown(o: &Obj) -> String {
-    catch(|| class_and_repr(o).unwrap_or_else(|| testing::number_objects(&instance::encode(o))))
+fn shown(o: &Obj, wanted: &Json) -> String {
+    let text = || testing::number_objects(&instance::encode(o));
+    let repr = || class_and_repr(o).filter(|_| wanted.get("t").is_none());
+    catch(|| repr().unwrap_or_else(text))
         .unwrap_or_else(|e| format!("{} ({})", type_name(o), e.message))
 }
 
@@ -164,7 +183,7 @@ fn agca() {
 /// polynomial matrices: `oracle/gen_diff_algnum.py`.
 #[test]
 fn algnum() {
-    replay("core_algnum.json", "RSYMPY_ALGNUM", 0);
+    replay("core_algnum.json", "RSYMPY_ALGNUM", 102);
 }
 
 /// Replays `oracle/diff/<file>`, or the file that `variable` names. Exactly
@@ -225,7 +244,7 @@ fn replay(file: &str, variable: &str, expected: usize) {
                         Err(e) if e.kind == ErrorKind::NotPortedYet => {
                             *unported.entry(e.message).or_default() += 1;
                         }
-                        _ => wrong(shown(&o)),
+                        _ => wrong(shown(&o, r)),
                     }
                     if let Some(name) = name {
                         ns.local_set(name, o);

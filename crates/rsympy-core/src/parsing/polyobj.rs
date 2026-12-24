@@ -319,7 +319,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
         Dom::Alg(_) => match one() {
             Obj::List(l) => {
                 let v = l.borrow().iter().map(|c| convert(&Dom::QQ, c)).collect();
-                k.convert_from(&El::Alg(v), k)
+                k.convert_from(&El::Alg(rsympy_poly::densebasic::dup_strip(v)), k)
             }
             a => k.convert_from(&convert(&Dom::QQ, a), &Dom::QQ),
         },
