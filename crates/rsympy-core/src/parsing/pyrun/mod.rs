@@ -2011,19 +2011,7 @@ impl Code {
                 continue;
             }
             const HANDLED: &str = "<the exception being handled>";
-            let path = match e.kind {
-                ErrorKind::PrintMethodNotImplementedError => {
-                    "sympy.printing.codeprinter.PrintMethodNotImplementedError".to_string()
-                }
-                ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
-                kind => format!("builtins.{}", kind.python_name()),
-            };
-            let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
-            if RAISED.take().is_some_and(|s| s == e.message) && e.kind != ErrorKind::KeyError
-                || e.kind == ErrorKind::PrintMethodNotImplementedError
-            {
-                object.set(EXACT, Obj::Bool(true));
-            }
+            let object = exception_object(&e);
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));
             let name = h.get("name").str();
@@ -2074,6 +2062,43 @@ fn raise_object(i: &Instance) -> ! {
     match exception_class(&i.class()) {
         Some(kind) => raise(kind, message),
         None => not_ported("raising an exception of this class"),
+    }
+}
+
+/// The exception that Python code sees for an error.
+fn exception_object(e: &SympyError) -> Rc<Instance> {
+    let path = match e.kind {
+        ErrorKind::PrintMethodNotImplementedError => {
+            "sympy.printing.codeprinter.PrintMethodNotImplementedError".to_string()
+        }
+        ErrorKind::Failed => "sympy.testing.pytest.Failed".to_string(),
+        kind => format!("builtins.{}", kind.python_name()),
+    };
+    let object = Instance::new(&path, Obj::tuple(vec![Obj::str(&e.message)]), vec![]);
+    if RAISED.take().is_some_and(|s| s == e.message) && e.kind != ErrorKind::KeyError
+        || e.kind == ErrorKind::PrintMethodNotImplementedError
+    {
+        object.set(EXACT, Obj::Bool(true));
+    }
+    object
+}
+
+/// `raises(expectedException, code)`.
+pub(super) fn raises(expected: &Obj, code: &Obj) -> Obj {
+    if matches!(code, Obj::Str(_)) {
+        type_error("'raises(xxx, \"code\")' has been phased out");
+    }
+    if !code.callable() {
+        type_error("raises() expects a callable for the 2nd argument.");
+    }
+    match catch(|| eval::call(code, vec![], vec![])) {
+        Ok(_) => raise(ErrorKind::Failed, "DID NOT RAISE"),
+        Err(e) if is_caught(&e, expected) => Obj::Inst(Instance::new(
+            super::objects::EXCEPTION_INFO,
+            Obj::None,
+            vec![("value", Obj::Inst(exception_object(&e)))],
+        )),
+        Err(e) => reraise(e),
     }
 }
 

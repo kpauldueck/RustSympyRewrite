@@ -131,7 +131,7 @@ pub(crate) const OPTIONS: &str = "sympy.polys.polyoptions.Options";
 /// What SymPy's own `raises` gives.
 const FAILED: &str = "sympy.testing.pytest.Failed";
 const PRINT_ERROR: &str = "sympy.printing.codeprinter.PrintMethodNotImplementedError";
-const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
+pub(super) const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
 
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
