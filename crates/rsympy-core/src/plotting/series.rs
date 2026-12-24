@@ -127,7 +127,7 @@ fn to_int(x: &V) -> V {
 }
 
 /// `float(x)`.
-fn to_float(x: &V) -> f64 {
+pub(super) fn to_float(x: &V) -> f64 {
     if let Value::I(x) = Value::from(x.0.clone()).numpy() {
         return x as f64;
     }

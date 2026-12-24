@@ -80,6 +80,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
     &crate::plotting::intervalmath::OBJECTS,
+    &crate::plotting::textplot::OBJECTS,
     &crate::plotting::utils::OBJECTS,
     &crate::plotting::series::OBJECTS,
     &super::mixins::PRINTABLE,

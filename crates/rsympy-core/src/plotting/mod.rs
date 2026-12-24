@@ -6,4 +6,5 @@ mod generated_numpy;
 pub(crate) mod intervalmath;
 pub(crate) mod numeric;
 pub(crate) mod series;
+pub(crate) mod textplot;
 pub(crate) mod utils;
