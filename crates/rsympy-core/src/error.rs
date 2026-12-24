@@ -135,6 +135,13 @@ pub enum ErrorKind {
     NonPositiveDefiniteMatrixError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
+    /// `sympy.parsing.latex.errors.LaTeXParsingError`, a plain `Exception`
+    /// subclass.
+    LaTeXParsingError,
+    // `lark.exceptions`, plain `Exception` subclasses
+    UnexpectedCharacters,
+    UnexpectedEOF,
+    VisitError,
     NotPortedYet,
 }
 
@@ -222,6 +229,10 @@ impl ErrorKind {
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::PoleError => "PoleError",
+            ErrorKind::LaTeXParsingError => "LaTeXParsingError",
+            ErrorKind::UnexpectedCharacters => "UnexpectedCharacters",
+            ErrorKind::UnexpectedEOF => "UnexpectedEOF",
+            ErrorKind::VisitError => "VisitError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

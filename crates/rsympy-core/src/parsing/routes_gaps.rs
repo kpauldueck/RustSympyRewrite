@@ -868,6 +868,10 @@ fn nargs(n: &functions::Nargs) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`.
 pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
+    let args = match super::frontends::lark::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let args = match routes_classes::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
