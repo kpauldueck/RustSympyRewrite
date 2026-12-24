@@ -916,8 +916,8 @@
     25
   ],
   "ntheory/tests/test_factor_.py": [
-    32,
-    75326
+    33,
+    75335
   ],
   "ntheory/tests/test_generate.py": [
     10,
@@ -1640,8 +1640,8 @@
     164
   ],
   "polys/tests/test_polyoptions.py": [
-    45,
-    230
+    46,
+    235
   ],
   "polys/tests/test_polyroots.py": [
     30,
