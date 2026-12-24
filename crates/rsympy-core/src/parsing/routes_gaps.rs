@@ -31,6 +31,7 @@ use super::dispatch;
 use super::eval::{
     self, Args, index, is_plain, py_eq, sympify_expr, sympify_strict, type_error, type_name,
 };
+use super::namespace::NsKind;
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
@@ -838,6 +839,9 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let Obj::Entry(entry) = obj else {
         return None;
     };
+    if name == "__name__" && entry.kind == NsKind::Type {
+        return entry.target.rsplit('.').next().map(Obj::str);
+    }
     if entry.target == "sympy.core.add.global_parameters" {
         return Some(Obj::Bool(match name {
             "exp_is_pow" => ctx::exp_is_pow(),
@@ -1458,8 +1462,10 @@ pub(super) fn contains(e: &Expr, item: &Obj) -> Option<bool> {
 pub(super) fn subscript(e: &Expr, idx: &Obj) -> Option<Obj> {
     let at = |o: &Obj| given(Some(o.clone())).map(|o| small(&o, "an index"));
     Some(expr(match (e.cls(), idx) {
-        (C::Tuple, Obj::Slice(v)) => containers::tuple_slice(e, at(&v.0), at(&v.1), at(&v.2)),
-        (C::Tuple, i) => match index(i) {
+        (C::Tuple | C::ExprCondPair, Obj::Slice(v)) => {
+            containers::tuple_slice(e, at(&v.0), at(&v.1), at(&v.2))
+        }
+        (C::Tuple | C::ExprCondPair, i) => match index(i) {
             Some(i) => containers::tuple_item(e, i.as_i64().unwrap_or(i64::MAX)),
             None => type_error("tuple indices must be integers or slices"),
         },
@@ -1486,7 +1492,7 @@ pub(super) fn iterate(e: &Expr, limit: usize) -> Option<(Vec<Obj>, bool)> {
         {
             return None;
         }
-        C::Tuple => return Some((exprs(e.args().to_vec()), true)),
+        C::Tuple | C::ExprCondPair => return Some((exprs(e.args().to_vec()), true)),
         C::Dict => return Some((exprs(containers::dict_keys(e)), true)),
         _ if e.is_a(Tag::Set) => sets::iter::iter(e),
         _ => return None,

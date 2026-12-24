@@ -88,6 +88,15 @@ fn area(path: &str) -> Option<&'static ObjectArea> {
     AREAS.iter().find(|a| path.starts_with(a.prefix)).copied()
 }
 
+/// [`area`] for the class that defines a member: a class of a package can
+/// have a matrix class as its base.
+fn owner_area(path: &str) -> Option<&'static ObjectArea> {
+    if path.starts_with("sympy.matrices.") {
+        return Some(&super::matobj::SUBCLASSES);
+    }
+    area(path)
+}
+
 /// Whether this is an object of a class that an area ports. ([`super::objects`]
 /// has the others.)
 pub(crate) fn handles(o: &Obj) -> Option<&Rc<Inst>> {
@@ -215,10 +224,10 @@ pub(super) fn call_method(obj: &Rc<Inst>, name: &str, mut args: Args) -> Obj {
         return super::eval::call(&f, args.pos, args.kw);
     };
     match member {
-        Member::Method => area(owner)
+        Member::Method => owner_area(owner)
             .and_then(|a| (a.method)(owner, name, obj, &mut args))
             .unwrap_or_else(|| missing(owner, name)),
-        Member::Static | Member::Class => area(owner)
+        Member::Static | Member::Class => owner_area(owner)
             .and_then(|a| (a.class_method)(owner, name, obj.path(), &mut args))
             .unwrap_or_else(|| missing(owner, name)),
         _ => {
@@ -234,7 +243,7 @@ pub(super) fn call_on_class(path: &str, name: &str, mut args: Args) -> Obj {
     let class = super::instance::ObjClass::Known(row);
     args.name = name.to_string();
     match class.lookup(name) {
-        Some((owner, Member::Static | Member::Class)) => area(owner)
+        Some((owner, Member::Static | Member::Class)) => owner_area(owner)
             .and_then(|a| (a.class_method)(owner, name, path, &mut args))
             .unwrap_or_else(|| missing(owner, name)),
         Some((owner, Member::Method)) => {
@@ -243,7 +252,7 @@ pub(super) fn call_on_class(path: &str, name: &str, mut args: Args) -> Obj {
                 type_error(format!("{name}() missing 1 required positional argument"));
             }
             match args.pos.remove(0) {
-                Obj::Inst(i) => area(owner)
+                Obj::Inst(i) => owner_area(owner)
                     .and_then(|a| (a.method)(owner, name, &i, &mut args))
                     .unwrap_or_else(|| missing(owner, name)),
                 _ => missing(owner, name),
@@ -261,7 +270,7 @@ pub(crate) fn special(obj: &Rc<Inst>, name: &str, args: Vec<Obj>) -> Option<Obj>
     }
     let mut args = arguments(name, args);
     Some(
-        area(owner)
+        owner_area(owner)
             .and_then(|a| (a.method)(owner, name, obj, &mut args))
             .unwrap_or_else(|| missing(owner, name)),
     )
@@ -276,7 +285,7 @@ pub(crate) fn getattr(obj: &Rc<Inst>, name: &str) -> Obj {
     if let Some((owner, member)) = found {
         match member {
             Member::Property => {
-                return area(owner)
+                return owner_area(owner)
                     .and_then(|a| (a.property)(owner, name, obj))
                     .unwrap_or_else(|| missing(owner, name));
             }
@@ -324,7 +333,7 @@ fn value(owner: &str, name: &str, m: Member) -> Obj {
         Member::Bool(b) => Obj::Bool(b),
         Member::Int(i) => int(i),
         Member::Str(s) => Obj::str(s),
-        _ => area(owner)
+        _ => owner_area(owner)
             .and_then(|a| (a.class_value)(owner, name))
             .unwrap_or_else(|| missing(owner, name)),
     }
@@ -346,7 +355,7 @@ pub(super) fn class_attribute(class: &Obj, path: &str, name: &str) -> Option<Obj
 /// `obj.name = value`.
 pub fn setattr(obj: &Rc<Inst>, name: &str, value: Obj) {
     if let Some((owner, Member::Property)) = obj.class.lookup(name) {
-        area(owner)
+        owner_area(owner)
             .and_then(|a| (a.set_property)(owner, name, obj, &value))
             .unwrap_or_else(|| missing(owner, &format!("{name} = ...")));
         return;
@@ -539,7 +548,9 @@ pub fn setitem(obj: &Obj, index: &Obj, value: Obj) {
                 None => not_ported("list assignment with this index"),
             }
         }
-        o => not_ported(format!("item assignment to a {}", type_name(o))),
+        o => {
+            super::dispatch::set_subscript(o, index, &value);
+        }
     }
 }
 

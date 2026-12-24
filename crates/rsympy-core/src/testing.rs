@@ -904,8 +904,12 @@ impl Parser<'_> {
         while !self.eat(b'}') {
             let k = self.string();
             self.expect(b':');
-            let v = self.value();
-            out.push((k, self.object(v)));
+            let rep = if k == "_rep" { self.matrix_rep() } else { None };
+            let v = rep.unwrap_or_else(|| {
+                let v = self.value();
+                self.object(v)
+            });
+            out.push((k, v));
             self.eat(b',');
         }
         out

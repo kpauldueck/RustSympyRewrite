@@ -1,7 +1,7 @@
 //! `sympy.physics.control`: linear time invariant systems.
 
-mod latex;
 mod lti;
+mod printing;
 
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
@@ -35,7 +35,8 @@ pub(crate) static AREA: Area = Area {
         _ => None,
     },
     text: lti::text,
-    latex: |p, e, _| latex::latex(p, e),
+    latex: |p, e, _| printing::latex(p, e),
+    pretty: printing::pretty,
     ..Area::NONE
 };
 

@@ -20,6 +20,17 @@ use super::generated_namespace::CALLABLE_CLASSES;
 use super::instance::Inst;
 use super::namespace::{NsEntry, NsKind, Truth};
 
+/// A printer of `sympy.printing` (or `LatexPrinter`) as an object.
+pub struct PrinterObj {
+    /// Its class, by the dotted path.
+    pub class: &'static str,
+    /// `_settings`, all of them.
+    pub settings: Vec<(String, Obj)>,
+    /// `mangled_symbols` of an `FCodePrinter`: what it has printed so far
+    /// decides the names of the next symbols.
+    pub mangled: RefCell<Vec<(Expr, Expr)>>,
+}
+
 /// A Python object.
 #[derive(Clone)]
 pub enum Obj {
@@ -68,7 +79,7 @@ pub enum Obj {
     MadeClass(Rc<super::instance::MadeClass>),
     /// `sympy.printing.numpy.NumPyPrinter(settings)`: the class and all its
     /// settings.
-    Printer(Rc<(&'static str, Vec<(String, Obj)>)>),
+    Printer(Rc<PrinterObj>),
     /// A `Domain` of `sympy.polys`.
     Domain(Dom),
     /// A `PolyRing` of `sympy.polys.rings`.
@@ -133,7 +144,7 @@ impl fmt::Debug for Obj {
             Obj::Iter(_) => f.write_str("<generator>"),
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
             Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
-            Obj::Printer(p) => write!(f, "<{}>", p.0),
+            Obj::Printer(p) => write!(f, "<{}>", p.class),
             Obj::Domain(d) => write!(f, "{d:?}"),
             Obj::Ring(r) => write!(f, "{r:?}"),
             Obj::Field(r) => write!(f, "field {r:?}"),

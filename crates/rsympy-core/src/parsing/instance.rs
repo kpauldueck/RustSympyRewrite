@@ -32,6 +32,7 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::matrices::{Dom, Mat};
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -443,6 +444,9 @@ pub(crate) fn set_decoded(n: u64, o: Obj) {
 // ---------------------------------------------------------------------------
 // writing
 
+pub(crate) const DOMAIN_MATRIX: &str = "sympy.polys.matrices.domainmatrix.DomainMatrix";
+pub(crate) const SDM: &str = "sympy.polys.matrices.sdm.SDM";
+
 /// The numbers given to objects in the texts of one answer.
 #[derive(Default)]
 struct Writer {
@@ -689,11 +693,54 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         out.push_str(&super::pyrepr::str_repr(k));
         out.push_str(": ");
         match v {
+            Obj::Matrix(m) if k == "_rep" => write_domain_matrix(out, m),
             Obj::Int(c) if frame && k == "index" => out.push_str(&format!("Count_({c})")),
             v => write(out, v),
         }
     });
     out.push_str("})");
+}
+
+/// `matrix._rep`: a `DomainMatrix` that holds an `SDM`.
+fn write_domain_matrix(out: &mut String, m: &Rc<RefCell<Mat>>) {
+    let at = Rc::as_ptr(m) as *const u8 as u64;
+    let m = &m.borrow().rep;
+    let mut rows: Vec<(usize, Vec<String>)> = vec![];
+    for ((i, j), e) in m.items() {
+        let e = match m.dom {
+            Dom::EXRAW => crate::testing::encode(e),
+            Dom::QQ => format!("MPQ_({}, {})", e.p(), e.q()),
+            Dom::ZZ => e.p().to_string(),
+        };
+        let item = format!("{j}: {e}");
+        match rows.last_mut() {
+            Some((k, row)) if *k == i => row.push(item),
+            _ => rows.push((i, vec![item])),
+        }
+    }
+    let rows: Vec<String> = rows
+        .iter()
+        .map(|(i, r)| format!("{i}: {{{}}}", r.join(", ")))
+        .collect();
+    let (rows, r, c, dom) = (rows.join(", "), m.rows, m.cols, m.dom);
+    if dom != Dom::EXRAW {
+        out.push_str(&format!(
+            "DomainMatrix_(SDM_({{{rows}}}, ({r}, {c}), {dom:?}))"
+        ));
+        return;
+    }
+    // an ordinary object to the recorder, with another inside
+    let (n, old) = writer(|w| w.number(CONTAINER, at));
+    if old {
+        out.push_str(&format!("Ref_({n})"));
+        return;
+    }
+    let (inner, _) = writer(|w| w.number(CONTAINER, at + 1));
+    out.push_str(&format!(
+        "New_({n}, '{DOMAIN_MATRIX}', None, {{'rep': New_({inner}, '{SDM}', {{{rows}}}, \
+         {{'shape': ({r}, {c}, ), 'rows': {r}, 'cols': {c}, 'domain': EXRAW}}), \
+         'shape': ({r}, {c}, ), 'domain': EXRAW}})"
+    ));
 }
 
 /// `New_(...)` or `Ref_(...)` for an expression that has more state than its

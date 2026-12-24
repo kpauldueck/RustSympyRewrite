@@ -20,7 +20,7 @@ const BEAM: &str = "sympy.physics.optics.gaussopt.BeamParameter";
 /// `Matrix(x)`.
 fn matrix(x: &V) -> V {
     match &x.0 {
-        Obj::Inst(_) => not_ported("a RayTransferMatrix as a matrix"),
+        Obj::Inst(_) => f("Matrix", args![x.attr("_rep")]),
         _ => f("Matrix", args![x]),
     }
 }
@@ -33,9 +33,10 @@ fn of_shape(x: &V, rows: i64, cols: i64) -> Option<V> {
 
 fn new_of(cls: &str, m: &V) -> V {
     let obj = Inst::bare(cls);
-    for name in ["rows", "cols", "_rep"] {
+    for name in ["rows", "cols"] {
         obj.set(name, m.attr(name).0);
     }
+    obj.set("_rep", m.0.clone()); // (see matobj::SUBCLASSES)
     v(Obj::Inst(obj))
 }
 

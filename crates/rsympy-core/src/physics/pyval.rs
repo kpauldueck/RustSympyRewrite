@@ -133,6 +133,20 @@ impl<T: Py> PartialEq<T> for V {
 }
 
 impl V {
+    pub fn int(i: i64) -> V {
+        V(int(i))
+    }
+
+    /// `self**2`.
+    pub fn squared(&self) -> V {
+        self.pow(2)
+    }
+
+    /// `-self`.
+    pub fn neg(&self) -> V {
+        -self
+    }
+
     pub fn op(&self, sign: &str, other: impl Py) -> V {
         V(dispatch::binary(sign, &self.0, &other.py()))
     }
