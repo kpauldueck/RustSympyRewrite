@@ -324,4 +324,4 @@ fn ode_core_against_sympy() {
 
 /// How many vectors reach unported code. A ratchet: lower it when porting
 /// makes more of them pass.
-const UNPORTED: usize = 41;
+const UNPORTED: usize = 33;

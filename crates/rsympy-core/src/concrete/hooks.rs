@@ -221,7 +221,7 @@ pub fn factor(e: &Expr) -> Expr {
     if e.mul_args().iter().all(gen_power) {
         return e.clone();
     }
-    not_ported("factor (sympy.polys)")
+    crate::polys::polytools::factor(e)
 }
 
 /// `together(e)`.
