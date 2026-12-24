@@ -224,7 +224,7 @@ impl PrettyPrinter {
                 self.print_seq(all(sorted_objs(v)), &SEQ)
                     .brackets(self.sym, "{", "}", true)
             }),
-            Obj::Other(o) => self.print_other(o),
+            Obj::Other(o) => self.nested(|| self.print_other(o)),
             Obj::Matrix(m) => self.nested(|| self.print_mat(m, "[", "]")),
             // _print_FunctionClass
             Obj::UndefFunction(u) => Pict::from(self.sym.pretty_symbol(&u.name, false)),

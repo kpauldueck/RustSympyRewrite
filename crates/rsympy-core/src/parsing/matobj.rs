@@ -1209,6 +1209,11 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {
+                // (`scalar_mul`, for what is no `Collection`)
+                Obj::None if op == Kind::Mult => raise(
+                    ErrorKind::SympifyError,
+                    "cannot sympify object of type 'NoneType'",
+                ),
                 Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Set(_) | Obj::Dict(_) => {
                     // *: a sequence is repeated by a number only
                     type_error("unsupported operand type(s) for a matrix");

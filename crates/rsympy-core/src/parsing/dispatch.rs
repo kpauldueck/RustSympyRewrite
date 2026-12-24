@@ -294,6 +294,10 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
         ),
+        Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not iterable", eval::type_name(obj)),
+        ),
         o => not_ported(format!("iterating over a {}", eval::type_name(o))),
     }
 }
