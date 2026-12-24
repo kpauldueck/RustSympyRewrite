@@ -17,7 +17,7 @@
   ],
   "assumptions/tests/test_query.py": [
     65,
-    4446
+    4451
   ],
   "assumptions/tests/test_refine.py": [
     16,
@@ -584,8 +584,8 @@
     234
   ],
   "integrals/tests/test_failing_integrals.py": [
-    3,
-    251
+    4,
+    252
   ],
   "integrals/tests/test_heurisch.py": [
     31,
@@ -1064,8 +1064,8 @@
     2332
   ],
   "physics/mechanics/tests/test_jointsmethod.py": [
-    7,
-    393
+    8,
+    396
   ],
   "physics/mechanics/tests/test_kane.py": [
     9,
@@ -2328,8 +2328,8 @@
     238
   ],
   "vector/tests/test_integrals.py": [
-    3,
-    246
+    4,
+    247
   ],
   "vector/tests/test_operators.py": [
     4,

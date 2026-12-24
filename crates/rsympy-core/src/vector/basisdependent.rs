@@ -490,6 +490,11 @@ pub fn simplify(e: &Expr) -> Expr {
     map_components(e, deps::simplify)
 }
 
+/// `BasisDependent.simplify(**kwargs)`.
+pub fn simplify_with(e: &Expr, options: &crate::simplify::SimplifyOptions) -> Expr {
+    map_components(e, |v| crate::simplify::simplify_with(v, options))
+}
+
 /// `BasisDependent.trigsimp()`.
 pub fn trigsimp(e: &Expr) -> Expr {
     map_components(e, deps::trigsimp)

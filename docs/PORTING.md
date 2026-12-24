@@ -367,10 +367,34 @@ have bound counts as not ported too. Each difference is asked again with other
 hash seeds, and is left out if SymPy itself changes its answer.
 `oracle/docs_baseline.json` holds, for each package, how many statements are not
 the same (another answer, or not ported yet); these numbers only go down
-(`./ci.sh docs --update`).
+(`./ci.sh docs --update`). SymPy has
+numpy only for what uses `plotting`, `physics.control` or
+`physics.continuum_mechanics` (`Numpy` in `oracle/fuzz.py`), and never
+matplotlib: there `plot` draws with characters.
 
 It finds other things than SymPy's tests do: what a function does with
 arguments it is seldom called with, and how unusual objects print.
+
+## The source of SymPy's own tests
+
+`./ci.sh suite` replays recordings: each call of a test from a fresh state,
+with the arguments that SymPy had. `./ci.sh direct` gives rsympy the source of
+the test instead. rsympy reads it as Python and runs it, imports and helpers
+included, and the test's own `assert`s decide. So it also finds what a
+recording cannot show (identity, state, what one call does to the next), and
+it needs no recording. `./ci.sh direct sympy.sets --show` lists all tests of a
+package that do not pass, with the reason; `./ci.sh direct --explain
+sympy.sets.tests.test_sets.test_Union` runs one test statement by statement
+and prints the first that fails. The reasons:
+
+- `not ported`, `error`, `panic`, `timeout` (20 s for a test): rsympy. An
+  `AssertionError` is a difference from SymPy.
+- `cannot be given`: the test needs a module of Python (`pickle`, `os`, ...)
+  or an object that `oracle/suite/codec.py` cannot write.
+- `needs a package`: SymPy skips the test here too.
+
+`oracle/direct_baseline.json` holds how many tests of each package pass; these
+numbers only go up (`./ci.sh direct --update`).
 
 ## Every public name of SymPy
 

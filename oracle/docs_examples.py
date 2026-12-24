@@ -44,12 +44,23 @@ import urllib.request
 import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 
+fuzz.Numpy.load()
+# (`sympy.testing.pytest` does other things where it is installed)
+sys.modules["pytest"] = None
+
 # (these set how everything prints from then on, or start a prompt)
 PROMPT = ("init_printing", "init_session", "interactive_traversal")
 SOURCE = pathlib.Path(__file__).resolve().parent / ".sympy_source" / "sympy-1.14.0.tar.gz"
 SOURCE_URL = ("https://files.pythonhosted.org/packages/83/d3/"
               "803453b36afefb7c2bb238361cd4ae6125a569b4db67cd9e79846ba2d68c/sympy-1.14.0.tar.gz")
 SOURCE_SHA256 = "d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517"
+
+
+def loaded(name):
+    """The module, as if numpy was not there: that is only for SymPy itself."""
+    if name.split(".")[0] == "numpy":
+        raise ImportError(name)
+    return importlib.import_module(name)
 
 
 def importable(module, name):
@@ -74,7 +85,7 @@ def described(o):
 
     if isinstance(o, types.ModuleType):
         return None
-    for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo"):
+    for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo", "true", "false", "EmptySet", "Reals"):
         if isinstance(name, str) and name in sympy.__all__ and getattr(sympy, name) is o:
             return f"sympy {name}"
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
@@ -125,9 +136,10 @@ def value_of(o):
     return None
 
 
-def session(examples):
+def session(examples, left_out=None, encode=None):
     """The steps of these examples for `ask.rs`. What needs a module that
-    rsympy has no part of is left out."""
+    rsympy has no part of is left out; `left_out` collects its names.
+    `encode` may write other objects that are imported, or gives None."""
     steps, modules, unknown = [], {}, set()
 
     def bind(name, o):
@@ -143,6 +155,8 @@ def session(examples):
             steps.append(["run", f"{name} = {ast.unparse(value)}"])
         elif what := described(o):
             steps.append(["import", f"{what} as {name}"])
+        elif encode and (written := encode(o)):
+            steps.append(["value", name, written])
         else:
             unknown.add(name)
 
@@ -161,7 +175,7 @@ def session(examples):
             if isinstance(node, ast.Import):
                 for a in node.names:
                     try:
-                        o = importlib.import_module(a.name)
+                        o = loaded(a.name)
                     except ImportError:
                         o = sys  # (a module that is not known here)
                     bind(a.asname or a.name.split(".")[0],
@@ -169,8 +183,8 @@ def session(examples):
                 continue
             if isinstance(node, ast.ImportFrom):
                 try:
-                    module = importlib.import_module(node.module)
-                except (ImportError, TypeError):
+                    module = loaded(node.module)
+                except (ImportError, TypeError, AttributeError):
                     module = None
                 for a in node.names:
                     if a.name == "*" and node.module == "sympy":
@@ -194,6 +208,8 @@ def session(examples):
             inline = Modules(modules)
             node = inline.visit(node)
             if used & unknown or inline.unknown or any(n in code for n in PROMPT):
+                if left_out is not None:
+                    left_out.update(used & unknown or {"a module"})
                 unknown |= stored
                 continue
             unknown -= stored
@@ -355,7 +371,7 @@ def main(args):
     if update:
         best = {a: min(n, before.get(a, n)) for a, n in sorted(now.items())}
         baseline.write_text(json.dumps(best, indent=1) + "\n")
-    elif worse := [a for a, n in now.items() if n > before.get(a, 0)]:
+    if worse := [a for a, n in now.items() if n > before.get(a, 0)]:
         sys.exit(f"more examples than before are not the same in: {', '.join(worse)}")
 
 

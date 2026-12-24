@@ -27,6 +27,7 @@ use crate::generated_assumptions::{KNOWN_DICT, KNOWN_FACTS, NAMES, Q_ATTRIBUTES}
 use crate::logic::boolalg::{conjuncts, not};
 use crate::logic::dpll2;
 use crate::numbers::s;
+use crate::parsing::pyrun::predicates;
 
 pub mod cnf;
 pub mod facts;
@@ -52,6 +53,9 @@ pub fn q_attribute(name: &str) -> Option<Expr> {
 
 /// `predicate.name`.
 pub fn name(p: &Expr) -> String {
+    if p.python().is_some() {
+        return predicates::name(p);
+    }
     if p.is_cls(C::UndefinedPredicate) {
         return p.arg(0).to_string();
     }
@@ -60,6 +64,14 @@ pub fn name(p: &Expr) -> String {
         .find(|(c, _)| p.is_cls(*c))
         .map(|(_, n)| n.to_string())
         .expect("a predicate")
+}
+
+/// Whether the predicate is a `BinaryRelation`.
+fn relates(p: &Expr) -> bool {
+    match p.python() {
+        Some(_) => predicates::is_relation(p),
+        None => is_binary_relation(p.cls()),
+    }
 }
 
 /// Whether the class is a `BinaryRelation`.
@@ -78,7 +90,7 @@ pub fn is_binary_relation(cls: C) -> bool {
 /// `predicate(*args)`.
 pub fn apply(p: &Expr, args: Vec<Expr>) -> Expr {
     let mut all = Vec::with_capacity(args.len() + 1);
-    let cls = if is_binary_relation(p.cls()) {
+    let cls = if relates(p) {
         if args.len() != 2 {
             raise(
                 ErrorKind::ValueError,
@@ -90,7 +102,7 @@ pub fn apply(p: &Expr, args: Vec<Expr>) -> Expr {
         }
         C::AppliedBinaryRelation
     } else {
-        if p.is_cls(C::UndefinedPredicate) && args.len() != 1 {
+        if p.is_cls(C::UndefinedPredicate) && p.python().is_none() && args.len() != 1 {
             raise(
                 ErrorKind::TypeError,
                 "UndefinedPredicate.__call__() takes 2 positional arguments",
@@ -185,11 +197,23 @@ pub fn negated_predicate(cls: C) -> C {
 /// `rel.reversed`, `rel.negated`, `rel.reversedsign` of an
 /// AppliedBinaryRelation.
 pub fn reversed(e: &Expr) -> Expr {
+    if function(e).python().is_some() {
+        return match predicates::reversed(function(e)) {
+            Some(p) => apply(&p, vec![e.arg(2).clone(), e.arg(1).clone()]),
+            None => e.clone(),
+        };
+    }
     relation(reversed_predicate(function(e).cls()), e.arg(2), e.arg(1))
 }
 
 /// See [`reversed`].
 pub fn negated(e: &Expr) -> Expr {
+    if function(e).python().is_some() {
+        return match predicates::negated(function(e)) {
+            Some(p) => apply(&p, arguments(e).to_vec()),
+            None => raw(C::Not, vec![e.clone()]),
+        };
+    }
     relation(negated_predicate(function(e).cls()), e.arg(1), e.arg(2))
 }
 
@@ -199,6 +223,12 @@ pub fn reversedsign(e: &Expr) -> Expr {
         return e.clone();
     }
     let [a, b] = [e.arg(1), e.arg(2)].map(crate::ops::neg);
+    if function(e).python().is_some() {
+        return match predicates::reversed(function(e)) {
+            Some(p) => apply(&p, vec![a, b]),
+            None => e.clone(),
+        };
+    }
     relation(reversed_predicate(function(e).cls()), &a, &b)
 }
 
@@ -451,6 +481,9 @@ pub fn eval_ask(e: &Expr, assumptions: &Expr) -> Option<bool> {
 /// `predicate.eval(args, assumptions)`.
 pub fn eval(p: &Expr, args: &[Expr], assumptions: &Expr) -> Option<bool> {
     use crate::relational as r;
+    if p.python().is_some() {
+        return predicates::evaluate(p, args, assumptions);
+    }
     if p.is_cls(C::UndefinedPredicate) {
         // it asks the deprecated `handlers`, of which there are none here
         crate::ctx::warn_deprecated();

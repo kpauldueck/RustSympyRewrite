@@ -2,13 +2,13 @@
 //!
 //! The classes keep Python's attributes (`_loads`, ...) in the order Python
 //! sets them. What they compute goes through `solve`, `linsolve`, `limit`
-//! and `integrate` by name. Drawing and plotting need a plotting backend and
-//! are not ported.
+//! and `integrate` by name.
 
 mod arch;
 mod beam;
 mod beam3d;
 mod cable;
+mod drawing;
 mod truss;
 
 use crate::parsing::areas::Area;
@@ -26,7 +26,11 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: PATH,
     method: |owner, name, obj, args| {
         let me = v(Obj::Inst(obj.clone()));
-        match owner.strip_prefix(PATH)? {
+        let class = owner.strip_prefix(PATH)?;
+        if let Some(x) = drawing::method(class, &me, name, args) {
+            return Some(x.0);
+        }
+        match class {
             "arch.Arch" => arch::method(&me, name, args),
             "beam.Beam" => beam::method(&me, name, args),
             "beam.Beam3D" => beam3d::method(&me, name, args),

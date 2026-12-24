@@ -493,7 +493,11 @@ pub(super) fn items(e: &Expr) -> Vec<Obj> {
         C::PowerSet => ends(e.arg(0)),
         _ => ends(e),
     };
-    if !ends && sets::is_iterable(e) != Some(false) {
+    // (`is_iterable` is false for a Range without end, which has an `iter`)
+    let endless = e.is_cls(C::Range)
+        && range::size(e).is_cls(C::Infinity)
+        && !matches!(e.arg(0).cls(), C::Infinity | C::NegativeInfinity);
+    if !ends && (endless || sets::is_iterable(e) != Some(false)) {
         not_ported(format!(
             "iterating over a {} that may not end",
             e.class_name()

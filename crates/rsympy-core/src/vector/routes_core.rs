@@ -25,6 +25,7 @@ use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrun::Closure;
 use crate::parsing::routes::{basic, dict, expr, exprs, flag, fuzzy, given, small, sympified};
+use crate::parsing::routes_simp::simplify_options;
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -202,6 +203,14 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     ) {
         // expr._eval_simplify(**kwargs), expr._eval_trigsimp(**opts)
         let f = match args.pos.as_slice() {
+            [Obj::Expr(e)]
+                if Family::of(e).is_some()
+                    && !args.kw.is_empty()
+                    && target.ends_with(".simplify") =>
+            {
+                let e = e.clone();
+                bd::simplify_with(&e, &simplify_options(&mut args))
+            }
             [Obj::Expr(e)] if Family::of(e).is_some() && args.kw.is_empty() => {
                 match target.rsplit('.').next() {
                     Some("simplify") => bd::simplify(e),
@@ -409,6 +418,9 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let r = match name {
         "doit" => Some(e.doit(&hints(&args))),
         "evalf" | "n" => return Ok(expr(evalf(e, args))),
+        "simplify" if args.pos.is_empty() => {
+            Some(bd::simplify_with(e, &simplify_options(&mut args)))
+        }
         "simplify" | "trigsimp" | "factor" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported(format!("{name} with arguments"));

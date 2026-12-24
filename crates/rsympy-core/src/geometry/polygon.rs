@@ -825,8 +825,13 @@ pub fn bisectors(e: &Expr, prec: Option<i64>) -> PyDict<Expr, Expr> {
         return triangle_bisectors(e);
     }
     if is_regular(e) {
-        // p.args are not the vertices
-        attribute_error("'NotImplementedType' object has no attribute 'x'");
+        // p.args are not the vertices, but the center, the radius, ...
+        let radius = e.arg(1).class_name();
+        let center = e.arg(0).class_name();
+        raise(
+            ErrorKind::TypeError,
+            format!("unsupported operand type(s) for -: '{radius}' and '{center}'"),
+        );
     }
     let mut pts = e.args().to_vec();
     pts.push(pts[0].clone()); // close it

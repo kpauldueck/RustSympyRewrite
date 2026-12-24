@@ -21,8 +21,8 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
             };
             let (w, h) = (size(w, 55), size(h, 21));
             let (expr, a, b) = (V(expr?), V(a?), V(b?));
-            if path.ends_with("textplot") {
-                print(&expr, &a, &b, w, h);
+            if path.ends_with(".textplot") {
+                textplot(&expr, &a, &b, w, h);
                 return Some(Obj::None);
             }
             let lines = textplot_str(&expr, &a, &b, w, h);
@@ -158,9 +158,9 @@ fn rescale(y: &[Option<Number>], h: usize, mi: Number, ma: Number) -> Vec<Option
 }
 
 /// `textplot(expr, a, b, W, H)`, which prints the plot.
-pub(super) fn print(expr: &V, a: &V, b: &V, w: usize, h: usize) {
+pub(super) fn textplot(expr: &V, a: &V, b: &V, w: usize, h: usize) {
     for line in textplot_str(expr, a, b, w, h) {
-        println!("{line}");
+        crate::parsing::pyrun::print(&(line + "\n"));
     }
 }
 

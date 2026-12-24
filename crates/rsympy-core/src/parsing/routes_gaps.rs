@@ -681,6 +681,16 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if name == "__name__" && entry.kind == NsKind::Type {
         return entry.target.rsplit('.').next().map(Obj::str);
     }
+    let class = eval::basic_class(entry)?;
+    // (those of the class `type` are not in the table)
+    let known = matches!(name, "mro" | "register") || name.starts_with('_');
+    if !known && !super::calls::class_has(class, name) {
+        let class = crate::generated::CLASSES[class as usize].name;
+        raise(
+            ErrorKind::AttributeError,
+            format!("type object '{class}' has no attribute '{name}'"),
+        );
+    }
     None
 }
 

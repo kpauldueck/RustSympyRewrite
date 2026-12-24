@@ -79,7 +79,7 @@ mod routes_sdm;
 mod routes_sequences;
 mod routes_series;
 mod routes_sets;
-mod routes_simp;
+pub(crate) mod routes_simp;
 mod routes_special;
 mod routes_subresultants;
 mod routes_trig;

@@ -201,13 +201,16 @@ fn new(mut args: Args) -> GroebnerBasis {
         type_error("groebner() missing 1 required positional argument: 'F'");
     }
     let f = args.pos.remove(0);
+    let opt = Options::build(&args.pos, &args.kw);
     let f = match &f {
-        Obj::Set(v) => Some(v.to_vec()),
-        f => items(f),
+        Obj::Set(v) => v.to_vec(),
+        f => items(f).unwrap_or_else(|| match f {
+            Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
+            _ => not_ported("groebner of this object"),
+        }),
     };
-    let f = f.unwrap_or_else(|| not_ported("groebner of this object"));
     let f: Vec<Expr> = f.iter().map(sympify_expr).collect();
-    groebner(&f, &Options::build(&args.pos, &args.kw))
+    groebner(&f, &opt)
 }
 
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {

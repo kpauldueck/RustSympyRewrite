@@ -144,7 +144,7 @@ fn to_complex(x: &V) -> (f64, f64) {
 }
 
 /// `latex(x)`.
-fn latex(x: &V) -> V {
+pub(crate) fn latex(x: &V) -> V {
     if matches!(&x.0, Obj::Inst(_)) || callable(x) {
         // (the repr of a function, which has its address)
         not_ported("the LaTeX of a Python function");

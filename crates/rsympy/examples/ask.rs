@@ -10,7 +10,8 @@
 //! crash does; the caller starts it again behind that line.
 //!
 //! A line that is a JSON list is a session: `["import", "class ... as X"]`,
-//! `["import", "*"]` and `["run", statement]`, answered by a list with one
+//! `["import", "*"]`, `["value", name, object]` (as `oracle/suite/codec.py`
+//! writes it) and `["run", statement]`, answered by a list with one
 //! item for each of its statements: null, or the answer of an expression,
 //! with what was printed under "printed".
 
@@ -30,6 +31,9 @@ use rsympy::core::printing::{obj_from_py, str::sstr_obj};
 use rsympy::core::{ErrorKind, catch, ctx, polys, testing};
 use rsympy::{LatexSettings, StrSettings, SympifyOptions, sympify_str_with};
 use serde_json::{Value as Json, json};
+
+#[path = "../tests/common/decode.rs"]
+mod decode;
 
 /// Seconds of real time for one line or statement, unless set in `RSYMPY_ASK_LIMIT`.
 const LIMIT: u64 = 20;
@@ -143,6 +147,10 @@ fn session(steps: &[Json]) -> Vec<Json> {
         };
         next();
         match (kind, code) {
+            ("value", name) => match attempt(|| decode::decode(&step[2])) {
+                Ok(object) => session.bind(name, object),
+                Err(e) => out.push(e),
+            },
             ("import", "*") => session.import_all(),
             ("import", line) => {
                 let (name, object) = import(line);

@@ -59,7 +59,7 @@ pub(crate) fn str(p: &StrPrinter, method: &str, e: &Expr) -> Option<String> {
             }
             Some(plain())
         }
-        "_print_Function" if is_undefined(e) => Some(plain().replace("(t)", "")),
+        "_print_Function" if is_undefined(e) => Some(plain().replace(&format!("({})", time()), "")),
         "_print_Function" => Some(format!(
             "{}({})",
             e.class_name(),
@@ -159,7 +159,7 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
             let settings = str_settings(args);
             let text = StrPrinter::vector(settings, false).print_obj(&printed(args));
             if text != "None" {
-                crate::ctx::print_out(&text);
+                crate::parsing::pyrun::print(&(text + "\n"));
             }
             return Some(Obj::None);
         }

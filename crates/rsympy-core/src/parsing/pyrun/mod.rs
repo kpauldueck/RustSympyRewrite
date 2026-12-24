@@ -20,6 +20,7 @@ pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
+pub(crate) mod predicates;
 mod values;
 
 pub(crate) use classes::singleton;
@@ -1874,6 +1875,9 @@ impl Code {
             "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
             "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
             "sympy.core.parameters._exp_is_pow" => crate::ctx::with_exp_is_pow(flag(), run),
+            "sympy.matrices.utilities.dotprodsimp" => {
+                crate::matrices::simp::with_dotprodsimp(Some(flag()), run)
+            }
             // (rsympy has no warnings)
             "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
             "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {

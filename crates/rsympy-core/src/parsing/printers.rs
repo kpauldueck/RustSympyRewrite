@@ -25,7 +25,7 @@ use crate::printing::{Obj as P, obj_from_py, setting_from_py};
 
 use super::code_printers;
 use super::dispatch;
-use super::eval::{Args, py_eq, type_name};
+use super::eval::{Args, type_name};
 use super::instance::{Member, ObjClass, class_row};
 use super::objects::stringpict;
 use super::pyobj::Obj;
@@ -327,13 +327,6 @@ pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
         return code_printers::attribute(p, name);
     }
     instance_attribute(p, name).unwrap_or_else(|| base_attribute(p, name))
-}
-
-/// Whether `p` is what `StrPrinter()` gives.
-pub(super) fn is_usual_str(p: &PrinterObj) -> bool {
-    p.class == STR
-        && p.python.is_none()
-        && py_eq(&p.settings.borrow(), &dict(default_settings(STR)))
 }
 
 /// `target(settings)` for the class of a printer.
@@ -968,6 +961,7 @@ pub(crate) fn names_of(o: &P) -> Vec<String> {
             None => match o {
                 Obj::Complex(..) => list(&["complex"]),
                 Obj::Inst(i) => (i.class.mro()).map(|p| short(p).to_string()).collect(),
+                o if matches!(type_name(o).as_ref(), "complex") => list(&["complex"]),
                 o => not_ported(format!("a printer of Python code at a {}", type_name(o))),
             },
         },
@@ -1185,6 +1179,14 @@ pub(crate) fn is_unknown(printer: &str, printmethod: &str, o: &Obj) -> bool {
         found_name(printer, &class_names(&c)).is_none()
             && classes::own_attribute(&c, printmethod).is_none()
     })
+}
+
+/// The expression that stands for `o`, an object of a class that Python code
+/// derives from `Function` without a method `printmethod`.
+pub(crate) fn python_function(o: &Obj, printmethod: &str) -> Option<crate::expr::Expr> {
+    let c = python_class(o)?;
+    (is_function_class(&c) && classes::own_attribute(&c, printmethod).is_none())
+        .then(|| super::pyrun::nodes::node(o))?
 }
 
 /// Whether the class derives from `Function`.
