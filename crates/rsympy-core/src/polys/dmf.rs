@@ -239,10 +239,20 @@ impl Dmf {
 
     /// `f == g`.
     pub fn py_eq(&self, g: Operand<'_>) -> bool {
+        // The denominator, an element of the unified domain, is compared with
+        // the 1 of f.dom, and in Python these are not equal in every pair.
+        let one = |k: &Dom| {
+            *k == self.dom
+                || match k {
+                    Dom::ZZI | Dom::QQI | Dom::Alg(_) => false,
+                    Dom::RR(_) | Dom::CC(_) => self.dom != Dom::QQ,
+                    _ => true,
+                }
+        };
         let same = || match g {
             Operand::Dmp(g) => {
                 let (f, g) = self.unify_poly(g);
-                dmp_one_p(&f.den, self.lev, &self.dom) && f.num == g
+                one(&f.dom) && dmp_one_p(&f.den, self.lev, &f.dom) && f.num == g
             }
             Operand::Dmf(g) => {
                 let (f, g) = self.unify(g);

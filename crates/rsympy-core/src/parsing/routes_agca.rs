@@ -1762,14 +1762,7 @@ fn nested_repr(k: &Dom, v: &[El]) -> String {
         (_, El::List(v)) => nested_repr(k, v),
         (Dom::ZZ, El::Int(n)) => n.to_string(),
         (Dom::QQ, El::Rat(q)) => format!("MPQ({},{})", q.numer(), q.denom()),
-        (Dom::FF(f), El::Ff(n)) => {
-            let class = if f.symmetric {
-                "SymmetricModularInteger"
-            } else {
-                "ModularInteger"
-            };
-            format!("{class}Mod{}({n})", f.modulus)
-        }
+        (Dom::FF(f), El::Ff(n)) => domains::modular_repr(f, n),
         _ => not_ported("repr() of a DMP over this domain"),
     };
     format!("[{}]", v.iter().map(item).collect::<Vec<_>>().join(", "))

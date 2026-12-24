@@ -35,6 +35,10 @@ fn names() -> Namespace {
         let o = dispatch::object(&format!("sympy.polys.{target}"), class);
         ns.local_set(name, o);
     }
+    for (name, target) in [("srepr", "repr.srepr"), ("latex", "latex.latex")] {
+        let o = dispatch::object(&format!("sympy.printing.{target}"), false);
+        ns.local_set(name, o);
+    }
     for name in ["x", "y", "z", "t"] {
         ns.local_set(
             name,
@@ -96,7 +100,7 @@ fn run<T>(f: impl FnOnce() -> T) -> Result<T, SympyError> {
 
 #[test]
 fn agca() {
-    const NOT_PORTED: usize = 42;
+    const NOT_PORTED: usize = 38;
     let other = std::env::var_os("RSYMPY_AGCA");
     let path = other.clone().map_or_else(
         || {

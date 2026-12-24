@@ -316,6 +316,8 @@ impl LatexPrinter {
                     false => format!(r"\frac{{{}}}{{{}}}", part(&f.numer), part(&f.denom)),
                 }
             }
+            // emptyPrinter
+            El::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", super::str_of(&to_sympy(k, c))),
             _ => not_ported("LatexPrinter for this element of a domain"),
         }
     }
@@ -341,6 +343,8 @@ impl LatexPrinter {
                 let (k, v) = over(r);
                 format!(r"{k}\left({v}\right)")
             }
+            // emptyPrinter
+            Dom::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", domains::name(k)),
             _ => not_ported("LatexPrinter for this domain"),
         }
     }

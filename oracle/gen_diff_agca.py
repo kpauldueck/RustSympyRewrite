@@ -37,7 +37,7 @@ from sympy.polys.matrices.eigen import dom_eigenvects, dom_eigenvects_to_sympy  
 from sympy.polys.polyclasses import DMF, DMP  # noqa: E402
 
 R = random.Random()
-NAMES = {n: getattr(sympy, n) for n in "ZZ QQ RR GF Poly Matrix EX Rational S ilex sqrt sin ZZ_I QQ_I CC EXRAW".split()}
+NAMES = {n: getattr(sympy, n) for n in "ZZ QQ RR GF Poly Matrix EX Rational S ilex sqrt sin ZZ_I QQ_I CC EXRAW srepr latex".split()}
 NAMES |= dict(zip("xyzt", sympy.symbols("x y z t")))
 NAMES |= dict(homomorphism=homomorphism, FiniteExtension=FiniteExtension, DMP=DMP, DMF=DMF, DomainMatrix=DomainMatrix,
               dom_eigenvects=dom_eigenvects, dom_eigenvects_to_sympy=dom_eigenvects_to_sympy,
@@ -371,7 +371,7 @@ def extensions(o):
               "K.set_domain(GF(7))", "K.set_domain(QQ[t])", "K.drop(x)", "K.drop(t)", "K.quo(a, b)", "K.exquo(a, b)", "K.is_unit(a)",
               "K.is_negative(a)", "K.to_sympy(a)", f"K.from_sympy({q})", f"K.convert({c})", "K.convert(d, L)", "K.convert(d)",
               "K.unify(QQ)", "K.unify(L)", "QQ.unify(K)", "K.unify(QQ[y])", "K.convert(QQ(1, 2), QQ)", "QQ.convert(a, K)",
-              "QQ[x].convert(a, K)", "K.poly_ring(t)" if False else "K.characteristic()", f"({c}) in K", "K.is_Exact", "K.convert(L.one, L)")])
+              "QQ[x].convert(a, K)", "K.poly_ring(t)" if False else "K.characteristic()", f"({c}) in K", "K.is_Exact", "K.convert(L.one, L)"), *some(2, "srepr(K)", "srepr([a])", "srepr(a.rep)", "latex(K)", "srepr(b)", "latex(a)")])
 
 
 def eigen(o):

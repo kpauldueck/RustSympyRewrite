@@ -274,6 +274,12 @@ pub fn name(k: &Dom) -> String {
     }
 }
 
+/// `repr` of the element `n` of `f`.
+pub fn modular_repr(f: &rsympy_poly::domain::FiniteField, n: &rsympy_num::Int) -> String {
+    let symmetric = if f.symmetric { "Symmetric" } else { "" };
+    format!("{symmetric}ModularIntegerMod{}({n})", f.modulus)
+}
+
 /// `K.poly_ring(*gens)`.
 pub fn poly_ring(k: &Dom, gens: &[Expr]) -> Dom {
     k.poly_ring(wrap_all(gens), Order::Lex)
