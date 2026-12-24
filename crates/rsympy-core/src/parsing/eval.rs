@@ -1923,6 +1923,9 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         }
         Obj::Bytes(_) | Obj::PyRange(..) => not_ported(format!("indexing a {}", type_name(obj))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
+        Obj::Entry(e) if e.target == super::printers::PRECEDENCE => {
+            subscript(&super::printers::precedence_table(), idx)
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
         }

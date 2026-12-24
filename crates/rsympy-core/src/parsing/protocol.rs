@@ -96,10 +96,13 @@ const AREAS: &[&ObjectArea] = &[
     &super::objects::printing_helpers::GTK,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
-    &super::mixins::LATEX,
 ];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {
+    // ([`super::printers`] has all of these)
+    if super::printers::is_printer(path) {
+        return None;
+    }
     AREAS.iter().find(|a| path.starts_with(a.prefix)).copied()
 }
 

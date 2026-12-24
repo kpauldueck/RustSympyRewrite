@@ -180,6 +180,38 @@ const FREE: &[&str] = &[
     "emptyPrinter",
 ];
 
+/// `sympy.printing.precedence.PRECEDENCE`.
+pub(super) const PRECEDENCE: &str = "sympy.printing.precedence.PRECEDENCE";
+
+pub(super) fn precedence_table() -> Obj {
+    let all = [
+        ("Lambda", 1),
+        ("Xor", 10),
+        ("Or", 20),
+        ("And", 30),
+        ("Relational", 35),
+        ("Add", 40),
+        ("Mul", 50),
+        ("Pow", 60),
+        ("Func", 70),
+        ("Not", 100),
+        ("Atom", 1000),
+        ("BitwiseOr", 36),
+        ("BitwiseXor", 37),
+        ("BitwiseAnd", 38),
+    ];
+    let pair = |(k, v): (&str, i64)| (Obj::str(k), Obj::Int(v.into()));
+    Obj::dict(all.into_iter().map(pair).collect())
+}
+
+/// `type(printer)`.
+pub(super) fn class_of(p: &PrinterObj) -> Obj {
+    match &p.python {
+        Some(c) => classes::object(c),
+        None => dispatch::object(p.class, true),
+    }
+}
+
 /// Methods that the printers' own methods call: their callers here would not
 /// notice another definition.
 const CALLED: &[&str] = &[
@@ -230,6 +262,16 @@ const CALLED: &[&str] = &[
     "_print_tuple",
 ];
 
+/// Whether methods of the class call `self.<name>` for a name of [`CALLED`].
+fn is_called(class: &str, name: &str) -> bool {
+    match class {
+        REPR => false,
+        // (LaTeX and pretty: for a MatrixSymbol, which asks for it)
+        STR | STR_REPR | LATEX | PRETTY => name != "_print_Symbol",
+        _ => true,
+    }
+}
+
 /// The names that the class (and those in Python before the printer class)
 /// defines: [`NotPortedYet`](ErrorKind::NotPortedYet) for those that would
 /// change what the printer's own methods do.
@@ -239,7 +281,8 @@ fn check_class(class: &str, c: &Rc<PyClass>) {
         for (name, _) in p.class().expect("a class").attributes() {
             let name = name.as_str();
             let known = FREE.contains(&name)
-                || name.starts_with("_print_") && !CALLED.contains(&name)
+                || name.starts_with("_print_")
+                    && !(CALLED.contains(&name) && is_called(class, name))
                 || member(class, name).is_none() && !is_code(class);
             // (code printers set some attributes in `__init__`)
             let attribute = is_code(class)
@@ -552,7 +595,11 @@ impl PrinterObj {
                 Engine::Repr(p)
             }
             "PrettyPrinter" | "VectorPrettyPrinter" => {
-                let st = pretty_settings(&mut args);
+                let mut st = pretty_settings(&mut args);
+                // `_use_unicode`: the setting only turns it on
+                if st.use_unicode != Some(true) {
+                    st.use_unicode = Some(stringpict::symbology().unicode);
+                }
                 let mut p = match vector {
                     true => PrettyPrinter::vector(st),
                     false => PrettyPrinter::new(st),
@@ -717,6 +764,12 @@ pub(super) fn method(p: &Rc<PrinterObj>, name: &str, mut args: Args) -> Obj {
                 (Some(v), Some(Obj::Str(sep))) => Obj::str(&e.stringify(&v, &sep, level)),
                 _ => not_ported("stringify of these objects"),
             }
+        }
+        ("reprify", Engine::Repr(e)) => {
+            let [items, sep] = args.bind(["args", "sep"], 2);
+            let items = dispatch::iterate(&items.expect("required"));
+            let items: Vec<String> = items.iter().map(|o| e.print_obj(&obj_from_py(o))).collect();
+            Obj::str(&items.join(&as_text(sep.expect("required"))))
         }
         (_, e) if name.starts_with("_print_") => {
             let P::Expr(x) = expr(&mut args) else {
@@ -1015,6 +1068,19 @@ pub(crate) fn text(
             let v = crate::printing::sorted_objs(&v);
             let v: Vec<String> = v.into_iter().map(print).collect();
             format!("{}({})", c.name, v.join(", "))
+        }
+        // (its name, as the class is an attribute of no module)
+        Some("_print_Function") if p.class == REPR && own_name => {
+            format!("{}({})", c.name, comma())
+        }
+        // `emptyPrinter`
+        None if p.class == REPR
+            && c.is_basic()
+            && ["args", "__srepr__"]
+                .iter()
+                .all(|n| classes::own_attribute(&c, n).is_none()) =>
+        {
+            format!("{}({})", c.name, comma())
         }
         None if is_str && !c.is_basic() => match classes::builtin("str", o) {
             Some(Obj::Str(s)) => s.to_string(),

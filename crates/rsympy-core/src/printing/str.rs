@@ -404,7 +404,11 @@ impl StrPrinter {
             "_print_GoldenRatio" => self.print_GoldenRatio(e),
             "_print_TribonacciConstant" => self.print_TribonacciConstant(e),
             "_print_Symbol" => self.print_Symbol(e),
-            "_print_RandomSymbol" => self.print(e.arg(0)),
+            "_print_RandomSymbol" => match e.arg(0).name() {
+                // `_print_Symbol` of this class, not of one derived from it
+                Some(_) if self.custom.is_some() => self.bare(e.arg(0)),
+                _ => self.print(e.arg(0)),
+            },
             "_print_RandomDomain" => {
                 format!("Domain: {}", self.print(&crate::stats::rv::as_boolean(e)))
             }

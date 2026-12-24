@@ -468,13 +468,14 @@ fn print(printer: &str, settings: Vec<(String, Obj)>, o: &Obj) -> Option<String>
     if printer != "StrPrinter" || !settings.is_empty() {
         return None;
     }
-    // StrPrinter._print_LatticeOp and _print_Function
+    // StrPrinter._print_LatticeOp, _print_Function and _print_Basic
     let Obj::Inst(i) = o else {
         return None;
     };
     let args = i.args();
     let known = match base(&c)? {
         LATTICE => true,
+        "sympy.core.basic.Basic" => true,
         t => t == FUNCTION || function_class(t).is_some(),
     };
     if !known || classes::own_attribute(&c, "func").is_some() {

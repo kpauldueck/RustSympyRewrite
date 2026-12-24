@@ -365,7 +365,7 @@ impl PrettyPrinter {
                     .iter()
                     .map(|a| self.print_obj(&super::obj_from_py(a)).into());
                 let args = self.print_seq(args.collect(), &SEQ).parens(self.sym);
-                let func = Pict::from(self.sym.pretty_symbol(&c.name, false));
+                let func = self.name_pict(&c.name);
                 self.application(func, args)
             }
             // emptyPrinter
@@ -439,7 +439,7 @@ impl PrettyPrinter {
             "_print_UniversalSet" => Pict::from(sym.atom_or("Universe", "UniversalSet")),
             "_print_GoldenRatio" => self.print_constant("phi", "GoldenRatio"),
             "_print_EulerGamma" => self.print_constant("gamma", "EulerGamma"),
-            "_print_Catalan" => Pict::from("G"),
+            "_print_Catalan" => self.name_pict("G"),
             "_print_Tr" => row!["Tr(", self.print(e.arg(0)), ")"],
             "_print_Str" => Pict::from(e.name().expect("a Str")),
             "_print_Rational" => self.print_Rational(e),
@@ -714,7 +714,7 @@ impl PrettyPrinter {
             // sets
             "_print_SetExpr" => {
                 let set = self.print(arg(e, 0)).parens(sym);
-                Pict::from("SetExpr").right(set)
+                self.name_pict("SetExpr").right(set)
             }
             "_print_ElementwiseApplyFunction" => {
                 let func = arg(e, 0);
@@ -758,7 +758,7 @@ impl PrettyPrinter {
             },
             "_print_Intersection" => {
                 self.print_set_op(e.args(), sym.atom_or("Intersection", "n"), |s| {
-                    matches!(s.cls(), C::ProductSet | C::Union | C::Complement)
+                    set_flag(s) && matches!(s.cls(), C::ProductSet | C::Union | C::Complement)
                 })
             }
             "_print_Union" => self.print_set_op(e.args(), sym.atom_or("Union", "U"), |s| {
@@ -930,7 +930,7 @@ impl PrettyPrinter {
         let func = match name {
             // A function without a name is printed itself
             "" => Pict::from("").parens(self.sym),
-            name => Pict::from(self.sym.pretty_symbol(name, false)),
+            name => self.name_pict(name),
         };
         let args = self.print_seq(exprs(args), &SEQ).parens(self.sym);
         self.application(func, args)
@@ -1013,7 +1013,15 @@ impl PrettyPrinter {
         if self.unicode() {
             return Pict::from(self.sym.pretty_symbol(greek, false));
         }
-        Pict::from(name)
+        self.name_pict(name)
+    }
+
+    /// `self._print(Symbol(name))`.
+    pub(super) fn name_pict(&self, name: &str) -> Pict {
+        match self.custom {
+            Some(_) => self.print(&crate::symbol::symbol(name)),
+            None => Pict::from(self.sym.pretty_symbol(name, false)),
+        }
     }
 
     /// `_print_Rational`.

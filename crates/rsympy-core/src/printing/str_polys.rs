@@ -11,7 +11,7 @@ use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
 use crate::combinatorics::perm;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::holonomic::ring::Ring;
@@ -353,7 +353,8 @@ impl LatexPrinter {
                 let (k, v) = over(r);
                 format!(r"{k}\left({v}\right)")
             }
-            _ => not_ported("LatexPrinter for this domain"),
+            // emptyPrinter
+            k => domains::name(k),
         }
     }
 
@@ -361,6 +362,7 @@ impl LatexPrinter {
     pub(super) fn print_other(&self, o: &Obj) -> String {
         match o {
             Obj::Domain(k) => self.latex_domain(k),
+            Obj::Dmp(_) => no_ring(),
             Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
             // _print_PolynomialRingBase
             o if let Some(r) = Ring::of(o) => {
@@ -484,7 +486,8 @@ impl PrettyPrinter {
             Dom::CC(p) => float("Complexes", "CC", *p),
             Dom::Poly(r) => over(r, "[", "]"),
             Dom::Frac(r) => over(r, "(", ")"),
-            _ => not_ported("PrettyPrinter for this domain"),
+            // emptyPrinter
+            k => Pict::from(domains::name(k)),
         }
     }
 
@@ -509,6 +512,7 @@ impl PrettyPrinter {
     pub(super) fn print_other(&self, o: &Obj) -> Pict {
         match o {
             Obj::Domain(k) => self.pretty_domain(k),
+            Obj::Dmp(_) => no_ring(),
             Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
             }
@@ -531,4 +535,12 @@ impl PrettyPrinter {
             },
         }
     }
+}
+
+/// `_print_DMP` of the LaTeX and pretty printers: `if p.ring is not None`.
+fn no_ring() -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        "'DMP_Python' object has no attribute 'ring'",
+    )
 }

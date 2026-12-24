@@ -40,7 +40,7 @@ pub(crate) fn pretty_settings(args: &mut Args) -> PrettySettings {
                     _ => FullPrec::False,
                 }
             }
-            "use_unicode" => st.use_unicode = Some(v.truthy()),
+            "use_unicode" => st.use_unicode = (!matches!(v, Obj::None)).then(|| v.truthy()),
             "wrap_line" => {
                 // `is False`
                 st.wrap_line = !matches!(v, Obj::Bool(false));

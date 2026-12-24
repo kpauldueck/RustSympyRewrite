@@ -544,7 +544,11 @@ impl LatexPrinter {
                 if let Some(name) = self.settings.symbol_names.get(e) {
                     return name.clone();
                 }
-                self.print(e.arg(0))
+                match e.arg(0).name() {
+                    // `_print_Symbol` of this class, not of one derived from it
+                    Some(_) if self.custom.is_some() => self.bare(e.arg(0)),
+                    _ => self.print(e.arg(0)),
+                }
             }
             "_print_RandomDomain" => format!(
                 r"\text{{Domain: }}{}",
@@ -1097,6 +1101,14 @@ impl LatexPrinter {
 
     /// `_print_MatrixSymbol`.
     pub(super) fn print_MatrixSymbol(&self, e: &Expr) -> String {
+        if self
+            .custom
+            .as_ref()
+            .is_some_and(|c| c.defines("_print_Symbol"))
+        {
+            // (`self._print_Symbol(expr, style=...)`)
+            not_ported("a MatrixSymbol with another _print_Symbol");
+        }
         if let Some(name) = self.settings.symbol_names.get(e) {
             return name.clone();
         }
