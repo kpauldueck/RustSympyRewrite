@@ -225,7 +225,7 @@ fn text(c: &El) -> String {
         }
         El::Poly(p) => poly_text(p),
         El::Frac(f) => frac_text(f),
-        El::Ex(_) | El::List(_) => unreachable!("no element"),
+        El::Ex(_) | El::Ext(_) | El::List(_) => unreachable!("no element"),
     }
 }
 

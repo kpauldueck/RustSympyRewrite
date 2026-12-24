@@ -6186,6 +6186,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // SingleDomain
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RandomDomain",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // MatrixDomain
     PrintInfo {
         repr_print: "emptyPrinter",

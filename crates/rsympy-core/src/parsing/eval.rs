@@ -1565,6 +1565,14 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     if let Some(v) = super::core::order(op, a, b) {
         return v;
     }
+    if let Some(o) = super::routes_agca::order(a, b) {
+        return Obj::Bool(match op {
+            CmpOp::Lt => o.is_lt(),
+            CmpOp::Le => o.is_le(),
+            CmpOp::Gt => o.is_gt(),
+            CmpOp::Ge => o.is_ge(),
+        });
+    }
     if let Some(v) = super::pyrun::classes::order(op, a, b) {
         return v;
     }

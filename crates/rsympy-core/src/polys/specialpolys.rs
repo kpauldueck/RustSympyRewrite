@@ -175,3 +175,104 @@ pub fn symmetric_poly(n: usize, gens: &[Expr]) -> Expr {
         .map(product)
         .collect())
 }
+
+/// `swinnerton_dyer_poly(n, x)`, as an expression (`swinnerton_dyer_as_poly`
+/// is it with `polys=True`).
+pub fn swinnerton_dyer_poly(n: i64, x: &Expr) -> Expr {
+    match small_swinnerton_dyer(n, x) {
+        Some(e) => e,
+        None => super::numberfields::minimal_polynomial(&square_roots(n), x, true, None),
+    }
+}
+
+/// `swinnerton_dyer_poly(n, x, polys=True)`: a PurePoly up to 3 only.
+pub fn swinnerton_dyer_as_poly(n: i64, x: &Expr) -> Poly {
+    match small_swinnerton_dyer(n, x) {
+        Some(e) => Poly {
+            pure: true,
+            ..Poly::with_gens(&e, std::slice::from_ref(x))
+        },
+        None => super::numberfields::minimal_poly(&square_roots(n), x, true, None),
+    }
+}
+
+/// `sqrt(2) + sqrt(3) + ...`, n of them.
+fn square_roots(n: i64) -> Expr {
+    let mut p = Int::ONE;
+    let roots = (0..n).map(|_| {
+        p = rsympy_ntheory::nextprime(&p);
+        crate::radsimp::sqrt(&Expr::integer(p.clone()))
+    });
+    add(roots.collect())
+}
+
+fn small_swinnerton_dyer(n: i64, x: &Expr) -> Option<Expr> {
+    if n <= 0 {
+        raise(
+            ErrorKind::ValueError,
+            format!("Cannot generate Swinnerton-Dyer polynomial of order {n}"),
+        );
+    }
+    let terms: &[(i64, i64)] = match n {
+        1 => &[(1, 2), (-2, 0)],
+        2 => &[(1, 4), (-10, 2), (1, 0)],
+        3 => &[(1, 8), (-40, 6), (352, 4), (-960, 2), (576, 0)],
+        _ => return None,
+    };
+    let term = |(c, e): &(i64, i64)| ops::mul(&Expr::integer(*c), &ops::pow(x, &Expr::integer(*e)));
+    Some(add(terms.iter().map(term).collect()))
+}
+
+/// `[y_0, y_1, ..., y_n]`.
+fn fateman_gens(n: usize) -> Vec<Expr> {
+    (0..=n)
+        .map(|i| crate::symbol::symbol(&format!("y_{i}")))
+        .collect()
+}
+
+/// `fateman_poly_F_1(n)`: a trivial gcd.
+pub fn fateman_poly_f_1(n: usize) -> (Poly, Poly, Poly) {
+    let ys = fateman_gens(n);
+    if n == 0 {
+        raise(ErrorKind::IndexError, "list index out of range");
+    }
+    let (y0, y1) = (&ys[0], &ys[1]);
+    let int = |c: i64| Expr::integer(c);
+    let square = |y: &Expr| ops::pow(y, &int(2));
+    let u = ops::add(y0, &add(ys[1..].to_vec()));
+    let v = ops::add(&square(y0), &add(ys[1..].iter().map(square).collect()));
+    let plus = |e: &Expr, c: i64| ops::add(e, &int(c));
+    let f = ops::mul(&plus(&u, 1), &plus(&u, 2));
+    let last = ops::mul(&ops::mul(&int(-3), y1), &square(y0));
+    let last = plus(&ops::add(&last, &square(y1)), -1);
+    let g = ops::mul(&plus(&v, 1), &last);
+    let of = |e: &Expr| Poly::with_gens(e, &ys);
+    (of(&f), of(&g), of(&int(1)))
+}
+
+/// `fateman_poly_F_2(n)`: linearly dense quartic inputs.
+pub fn fateman_poly_f_2(n: usize) -> (Poly, Poly, Poly) {
+    let ys = fateman_gens(n);
+    fateman_squares(&ys[0], &add(ys[1..].to_vec()), &ys)
+}
+
+/// `fateman_poly_F_3(n)`: sparse inputs.
+pub fn fateman_poly_f_3(n: usize) -> (Poly, Poly, Poly) {
+    let ys = fateman_gens(n);
+    let e = Expr::integer(n as i64 + 1);
+    let powers: Vec<Expr> = ys.iter().map(|y| ops::pow(y, &e)).collect();
+    fateman_squares(&powers[0], &add(powers[1..].to_vec()), &ys)
+}
+
+/// `(H*F, H*G, H)` for the squares H of `y + u + 1`, F of `y - u - 2` and G
+/// of `y + u + 2`.
+fn fateman_squares(y: &Expr, u: &Expr, gens: &[Expr]) -> (Poly, Poly, Poly) {
+    let square = |e: Expr, c: i64| {
+        let e = ops::add(&e, &Expr::integer(c));
+        Poly::with_gens(&ops::pow(&e, &Expr::integer(2)), gens)
+    };
+    let h = square(ops::add(y, u), 1);
+    let f = square(ops::sub(y, u), -2);
+    let g = square(ops::add(y, u), 2);
+    (h.mul(&f), h.mul(&g), h)
+}

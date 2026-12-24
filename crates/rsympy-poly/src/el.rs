@@ -118,6 +118,9 @@ pub enum El {
     Cplx(Box<Mpc>),
     /// An algebraic field: `ANP.to_list()`, a dense polynomial over QQ.
     Alg(Dup),
+    /// A finite extension: `ExtensionElement.rep`, a dense polynomial over
+    /// its ground domain.
+    Ext(Dup),
     /// A polynomial ring.
     Poly(Box<PolyElem>),
     /// A field of fractions.
@@ -142,7 +145,7 @@ impl El {
             El::GaussQ(z) => !(z.0.is_zero() && z.1.is_zero()),
             El::Real(x) => *x != rsympy_mpf::FZERO,
             El::Cplx(z) => rsympy_mpf::mpc_is_nonzero(z),
-            El::Alg(v) | El::List(v) => !v.is_empty(),
+            El::Alg(v) | El::Ext(v) | El::List(v) => !v.is_empty(),
             El::Poly(p) => !p.d.is_empty(),
             El::Frac(f) => !f.numer.d.is_empty(),
             El::Ex(e) => e.0.is_nonzero(),
@@ -189,7 +192,9 @@ impl PartialEq for El {
             (El::GaussQ(a), El::GaussQ(b)) => a == b,
             (El::Real(a), El::Real(b)) => mpf_eq(a, b),
             (El::Cplx(a), El::Cplx(b)) => mpf_eq(&a.0, &b.0) && mpf_eq(&a.1, &b.1),
-            (El::Alg(a), El::Alg(b)) | (El::List(a), El::List(b)) => a == b,
+            (El::Alg(a), El::Alg(b)) | (El::Ext(a), El::Ext(b)) | (El::List(a), El::List(b)) => {
+                a == b
+            }
             (El::Poly(a), El::Poly(b)) => a == b,
             (El::Frac(a), El::Frac(b)) => a == b,
             (El::Ex(a), El::Ex(b)) => a == b,
@@ -209,7 +214,7 @@ impl Hash for El {
             El::GaussQ(a) => a.hash(h),
             El::Real(a) => a.hash(h),
             El::Cplx(a) => a.hash(h),
-            El::Alg(a) | El::List(a) => a.hash(h),
+            El::Alg(a) | El::Ext(a) | El::List(a) => a.hash(h),
             El::Poly(a) => a.hash(h),
             El::Frac(a) => {
                 a.numer.hash(h);
@@ -231,6 +236,7 @@ impl fmt::Debug for El {
             El::Real(a) => write!(f, "{a:?}"),
             El::Cplx(a) => write!(f, "{a:?}"),
             El::Alg(a) => write!(f, "ANP({a:?})"),
+            El::Ext(a) => write!(f, "ExtElem({a:?})"),
             El::List(a) => f.debug_list().entries(a).finish(),
             El::Poly(a) => write!(f, "{:?}", a.d),
             El::Frac(a) => write!(f, "{:?}/{:?}", a.numer.d, a.denom.d),

@@ -138,6 +138,7 @@ CLASSES = [
     ("CircularOrthogonalEnsembleModel", random_matrix_models.CircularOrthogonalEnsembleModel),
     ("CircularSymplecticEnsembleModel", random_matrix_models.CircularSymplecticEnsembleModel),
     ("RandomDomain", rv.RandomDomain),
+    ("SingleDomain", rv.SingleDomain),
     ("MatrixDomain", rv.MatrixDomain),
     ("PSpace", rv.PSpace),
     ("RandomSymbol", rv.RandomSymbol),
