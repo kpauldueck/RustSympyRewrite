@@ -258,8 +258,7 @@ fn to_tokens(code: &str) -> Vec<Tok> {
         while let Some(start) = split.find("(*") {
             match split.find("*)") {
                 Some(end) if end >= start => {
-                    // ("(*)" ends where it starts: the text after it is kept
-                    // from the comment's own ")" on)
+                    // (as in SymPy, "(*)" is a whole comment)
                     split = format!("{}{}", &split[..start], &split[end + 2..]);
                 }
                 _ => syntax_error("mismatch in comment (*  *) code"),
@@ -1079,7 +1078,7 @@ fn compile_dictionary(dic: &[(Obj, Obj)]) -> Vec<(Obj, Obj)> {
         // search Mathematica function name
         let chars: Vec<char> = fm.chars().collect();
         let invalid = || value_error(format!("'{fm}' function form is invalid."));
-        let (start, name_end) = search_function(&chars).unwrap_or_else(|| invalid());
+        let (start, name_end) = search_function(&chars).unwrap_or_else(invalid);
         let (args, end) = get_args(&chars, name_end);
         // function side check. (e.g.) '2*Func[x]' is invalid.
         if start != 0 || end != chars.len() {
@@ -1127,8 +1126,7 @@ fn compile_dictionary(dic: &[(Obj, Obj)]) -> Vec<(Obj, Obj)> {
         ]);
         dict_set(&d, &key, entry);
     }
-    let items = d.borrow().clone();
-    items
+    d.borrow().clone()
 }
 
 /// `parser.translations`

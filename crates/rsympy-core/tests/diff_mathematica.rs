@@ -89,7 +89,7 @@ fn transformation(v: &Value) -> Obj {
         let words: Vec<String> = words.split(' ').map(|w| format!("'{w}',")).collect();
         let predicate = format!(
             "PyFunction_('lambda s: s not in words and splittable(s)', {{'words': ({}), \
-             'splittable': Global_('{module}._token_splittable')}})",
+             'splittable': {module}._token_splittable}})",
             words.concat()
         );
         return function(
@@ -206,5 +206,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn mathematica_matches_sympy() {
-    run_partial("mathematica", 0, replay);
+    run_partial("mathematica", 28, replay);
 }
