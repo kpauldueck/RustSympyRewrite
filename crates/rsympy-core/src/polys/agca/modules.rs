@@ -145,7 +145,7 @@ impl Ring {
     }
 
     /// The old ring below.
-    fn base(&self) -> &Rc<OldRing> {
+    pub fn base(&self) -> &Rc<OldRing> {
         match self {
             Ring::Old(r) => r,
             Ring::Quotient(q) => &q.ring,
@@ -612,8 +612,8 @@ pub struct Sub {
 /// `_gb` and `_gbe`.
 #[derive(Clone, Default)]
 pub struct Groebner {
-    gb: Option<Rc<Vec<Sdm>>>,
-    gbe: Option<Rc<Vec<Sdm>>>,
+    pub gb: Option<Rc<Vec<Sdm>>>,
+    pub gbe: Option<Rc<Vec<Sdm>>>,
 }
 
 /// The keywords of a `SubModulePolyRing`.

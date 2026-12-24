@@ -1,7 +1,8 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_agca.json`
 //! (`sympy.polys.agca`, the old polynomial rings, `DMF` and what goes with
 //! them), small programs whose every statement is compared; see
-//! `oracle/gen_diff_agca.py`. `RSYMPY_AGCA=<file>` replays another file of
+//! `oracle/gen_diff_agca.py`; and `core_algnum.json`, programs of the same
+//! kind. `RSYMPY_AGCA=<file>` replays another file of
 //! that script instead, for which any number of statements may be unported.
 
 use std::collections::BTreeMap;
@@ -30,6 +31,38 @@ fn names() -> Namespace {
         ),
         ("FreeModule", "agca.modules.FreeModule"),
         ("FreeModulePolyRing", "agca.modules.FreeModulePolyRing"),
+        (
+            "minimal_polynomial",
+            "numberfields.minpoly.minimal_polynomial",
+        ),
+        ("galois_group", "numberfields.galoisgroups.galois_group"),
+        (
+            "tschirnhausen_transformation",
+            "numberfields.galoisgroups.tschirnhausen_transformation",
+        ),
+        (
+            "field_isomorphism",
+            "numberfields.subfield.field_isomorphism",
+        ),
+        (
+            "primitive_element",
+            "numberfields.subfield.primitive_element",
+        ),
+        ("to_number_field", "numberfields.subfield.to_number_field"),
+        (
+            "is_isomorphism_possible",
+            "numberfields.subfield.is_isomorphism_possible",
+        ),
+        ("PowerBasis", "numberfields.modules.PowerBasis"),
+        (
+            "ModuleEndomorphism",
+            "numberfields.modules.ModuleEndomorphism",
+        ),
+        (
+            "InnerEndomorphism",
+            "numberfields.modules.InnerEndomorphism",
+        ),
+        ("PolyMatrix", "polymatrix.MutablePolyDenseMatrix"),
     ] {
         let class = name.starts_with(char::is_uppercase) && name != "FiniteExtension";
         let o = dispatch::object(&format!("sympy.polys.{target}"), class);
@@ -67,11 +100,52 @@ fn matches(r: &Json, o: &Obj) -> bool {
             match o {
                 // (a mutable matrix is no expression)
                 Obj::Matrix(_) => instance::encode(o) == text,
-                _ => alike(&testing::parse_object(text), o),
+                o => {
+                    let own = testing::number_objects(&instance::encode(o));
+                    // (the text leaves out what the numbers also compare)
+                    if text.contains("AlgebraicNumber(") && renumbered(&own, None) == text {
+                        return true;
+                    }
+                    instance::forget();
+                    alike(&testing::parse_object(&renumbered(text, Some(&own))), o)
+                }
             }
         }
         None => false,
     }
+}
+
+/// `text` with the indices of its Dummies counted from 0, or with those that
+/// the Dummies of `other` have, in the order in which they come.
+fn renumbered(text: &str, other: Option<&str>) -> String {
+    const KEY: &str = "dummy_index=";
+    fn index(part: &str) -> (&str, &str) {
+        let end = part.find(|c: char| !c.is_ascii_digit());
+        part.split_at(end.unwrap_or(part.len()))
+    }
+    fn place<'a>(known: &mut Vec<&'a str>, index: &'a str) -> usize {
+        known.iter().position(|k| *k == index).unwrap_or_else(|| {
+            known.push(index);
+            known.len() - 1
+        })
+    }
+    let mut theirs: Vec<&str> = vec![];
+    for part in other.unwrap_or_default().split(KEY).skip(1) {
+        place(&mut theirs, index(part).0);
+    }
+    let mut parts = text.split(KEY);
+    let mut out = parts.next().unwrap_or_default().to_string();
+    let mut known: Vec<&str> = vec![];
+    for part in parts {
+        let (index, rest) = index(part);
+        let at = place(&mut known, index);
+        let index = match theirs.get(at) {
+            Some(index) => (*index).to_string(),
+            None => at.to_string(),
+        };
+        out.push_str(&format!("{KEY}{index}{rest}"));
+    }
+    out
 }
 
 fn class_and_repr(o: &Obj) -> Option<String> {
@@ -84,8 +158,10 @@ fn class_and_repr(o: &Obj) -> Option<String> {
     }
 }
 
-fn shown(o: &Obj) -> String {
-    catch(|| class_and_repr(o).unwrap_or_else(|| testing::number_objects(&instance::encode(o))))
+fn shown(o: &Obj, wanted: &Json) -> String {
+    let text = || testing::number_objects(&instance::encode(o));
+    let repr = || class_and_repr(o).filter(|_| wanted.get("t").is_none());
+    catch(|| repr().unwrap_or_else(text))
         .unwrap_or_else(|e| format!("{} ({})", type_name(o), e.message))
 }
 
@@ -100,12 +176,24 @@ fn run<T>(f: impl FnOnce() -> T) -> Result<T, SympyError> {
 
 #[test]
 fn agca() {
-    const NOT_PORTED: usize = 38;
-    let other = std::env::var_os("RSYMPY_AGCA");
+    replay("core_agca.json", "RSYMPY_AGCA", 38);
+}
+
+/// Algebraic numbers and fields, Galois groups, endomorphisms of modules and
+/// polynomial matrices: `oracle/gen_diff_algnum.py`.
+#[test]
+fn algnum() {
+    replay("core_algnum.json", "RSYMPY_ALGNUM", 102);
+}
+
+/// Replays `oracle/diff/<file>`, or the file that `variable` names. Exactly
+/// `expected` statements are not ported.
+fn replay(file: &str, variable: &str, expected: usize) {
+    let other = std::env::var_os(variable);
     let path = other.clone().map_or_else(
         || {
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-            root.join("../../oracle/diff/core_agca.json")
+            root.join("../../oracle/diff").join(file)
         },
         Into::into,
     );
@@ -156,7 +244,7 @@ fn agca() {
                         Err(e) if e.kind == ErrorKind::NotPortedYet => {
                             *unported.entry(e.message).or_default() += 1;
                         }
-                        _ => wrong(shown(&o)),
+                        _ => wrong(shown(&o, r)),
                     }
                     if let Some(name) = name {
                         ns.local_set(name, o);
@@ -195,7 +283,7 @@ fn agca() {
     );
     println!("{compared} statements, {missing} not ported");
     assert!(
-        other.is_some() || missing == NOT_PORTED,
-        "{missing} statements are not ported, {NOT_PORTED} expected: update the number in diff_agca.rs if it went down"
+        other.is_some() || missing == expected,
+        "{missing} statements are not ported, {expected} expected: update the number in diff_agca.rs if it went down"
     );
 }

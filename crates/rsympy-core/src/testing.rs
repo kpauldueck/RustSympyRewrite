@@ -20,6 +20,7 @@
 //! is the inverse; `Debug` for [`Expr`] uses it. The oracle side is
 //! `oracle/exprenc.py`.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
@@ -40,6 +41,7 @@ use crate::parsing::{
     strategies,
 };
 use crate::plotting::{array, numeric};
+use crate::polys::algebraicnumber;
 use crate::py::PyDict;
 use crate::series::gruntz::SubsSet;
 use crate::symbol;
@@ -88,6 +90,22 @@ pub fn parse_object(text: &str) -> Obj {
 /// The inverse of [`parse_object`].
 pub fn encode_object(o: &Obj) -> String {
     instance::encode(o)
+}
+
+/// The expression of an object of a class that a test derives, or of a Tuple
+/// that holds some.
+fn node_or_tuple(o: &Obj) -> Option<Expr> {
+    if let Obj::Inst(i) = o
+        && i.is(objects::TUPLE)
+    {
+        let args = i.args();
+        let args = args.iter().map(|a| match a {
+            Obj::Expr(e) => Some(e.clone()),
+            a => node_or_tuple(a),
+        });
+        return args.collect::<Option<_>>().map(crate::containers::tuple);
+    }
+    pyrun::nodes::node(o)
 }
 
 const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";
@@ -237,13 +255,14 @@ pub fn class_by_path(path: &str) -> Option<C> {
 /// A name, its `assumption=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
-/// A `Function`'s name, its `fact=bool` keywords, its `nargs=` and its
-/// `_imp_=`.
+/// A `Function`'s name, its `fact=bool` keywords, its `nargs=`,
+/// its `_imp_=` and its `args=`.
 type FunctionArgs = (
     String,
     Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
     Option<Implementation>,
+    Option<Vec<Expr>>,
 );
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
@@ -899,10 +918,13 @@ impl Parser<'_> {
         if matches!(name.as_str(), "New_" | "Ref_") {
             return match self.numbered(&name) {
                 Obj::Expr(e) => e,
-                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                o => node_or_tuple(&o).unwrap_or_else(|| {
                     not_ported(format!("{o:?} among the args of an expression"))
                 }),
             };
+        }
+        if name == "AlgebraicNumber" {
+            return self.algebraic_number();
         }
         if let "Poly" | "PurePoly" = name.as_str() {
             return self.poly(name == "PurePoly");
@@ -1035,6 +1057,26 @@ impl Parser<'_> {
         }
     }
 
+    /// `AlgebraicNumber(root, [coeffs])`, whose name is read already.
+    fn algebraic_number(&mut self) -> Expr {
+        self.expect(b'(');
+        let root = self.expr();
+        self.expect(b',');
+        let Obj::List(coeffs) = self.list() else {
+            unreachable!("a list")
+        };
+        self.expect(b')');
+        let coeffs: Vec<Expr> = coeffs
+            .borrow()
+            .iter()
+            .map(|o| match o {
+                Obj::Expr(e) => e.clone(),
+                _ => self.fail("the coefficients of an AlgebraicNumber"),
+            })
+            .collect();
+        algebraicnumber::plain(&root, &coeffs)
+    }
+
     /// `[a, b]`.
     fn list(&mut self) -> Obj {
         let list = Obj::list(vec![]);
@@ -1165,12 +1207,16 @@ impl Parser<'_> {
             _ => match self.new_object(n, known.is_none()) {
                 Obj::Inst(i) if crate::parsing::domainmatrix::is_class(i.path()) => {
                     let made = crate::parsing::domainmatrix::from_instance(&i);
-                    instance::set_decoded(n, made.clone());
+                    if known.is_none() {
+                        instance::set_decoded(n, made.clone());
+                    }
                     made
                 }
                 Obj::Inst(i) if crate::parsing::numberfields::is_class(i.path()) => {
                     let made = crate::parsing::numberfields::from_instance(&i);
-                    instance::set_decoded(n, made.clone());
+                    if known.is_none() {
+                        instance::set_decoded(n, made.clone());
+                    }
                     made
                 }
                 Obj::Inst(i) if i.is(routes_puiseux::POLY) => {
@@ -1181,7 +1227,9 @@ impl Parser<'_> {
                 Obj::Inst(i) if routes_agca::is_class(i.path()) => {
                     let made = routes_agca::from_instance(&i);
                     instance::complete(|o| routes_agca::completed(o, &i, &made));
-                    instance::set_decoded(n, made.clone());
+                    if known.is_none() {
+                        instance::set_decoded(n, made.clone());
+                    }
                     made
                 }
                 o => o,
@@ -1248,7 +1296,12 @@ impl Parser<'_> {
             if first {
                 instance::set_decoded(n, o.clone());
             }
-            let captured = self.attributes();
+            let mut captured = self.attributes();
+            if self.eat(b',') {
+                let defaults = self.value();
+                let defaults = self.object(defaults);
+                captured.push((pyrun::Closure::DEFAULTS.to_string(), defaults));
+            }
             if let Obj::Run(p) = &o
                 && let pyrun::PyObj::Closure(f) = &**p
                 && !captured.is_empty()
@@ -1332,6 +1385,7 @@ impl Parser<'_> {
                     }
                     None if crate::parsing::objects::known(&path)
                         || path == objects::OPTIONS
+                        || path == "builtins.object"
                         || crate::parsing::domainmatrix::is_class(&path)
                         || path == array::PATH
                         || crate::parsing::numberfields::is_class(&path)
@@ -1350,7 +1404,7 @@ impl Parser<'_> {
                             .into_iter()
                             .map(|a| match self.object(a) {
                                 Obj::Expr(e) => e,
-                                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                                o => node_or_tuple(&o).unwrap_or_else(|| {
                                     not_ported(format!("{o:?} among the args of an expression"))
                                 }),
                             })
@@ -1596,7 +1650,7 @@ impl Parser<'_> {
                 Arg { key: Some(k), .. } => not_ported(format!("an object written with {k}=")),
                 Arg {
                     val: Val::Obj(o), ..
-                } => pyrun::nodes::node(&o).unwrap_or_else(|| {
+                } => node_or_tuple(&o).unwrap_or_else(|| {
                     not_ported(format!("{o:?} among the args of an expression"))
                 }),
                 _ => self.fail("expected an expression argument"),
@@ -1618,6 +1672,7 @@ impl Parser<'_> {
         let mut facts = Vec::new();
         let mut nargs = None;
         let mut implementation = None;
+        let mut own_args = None;
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1638,18 +1693,29 @@ impl Parser<'_> {
                 (Some("_imp_"), Val::Obj(Obj::Run(p))) if let pyrun::PyObj::Static(f) = &**p => {
                     implementation = Some(Implementation::new(f));
                 }
+                (Some("args"), Val::Tuple(items)) => {
+                    let one = |x: &Val| match x {
+                        Val::Expr(e) => e.clone(),
+                        _ => self.fail("args=(expression, ...)"),
+                    };
+                    own_args = Some(items.iter().map(one).collect());
+                }
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, implementation)
+        (name.clone(), facts, nargs, implementation, own_args)
     }
 
     /// `Function('name', ...)`, the function itself.
     fn function(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
         use crate::functions::application;
-        let (name, facts, nargs, implementation) = self.function_args(args);
+        let (name, facts, nargs, implementation, own_args) = self.function_args(args);
         let f = application::undefined_function_with(&name, &facts, nargs);
+        let f = match own_args {
+            Some(args) => application::with_args(&f, args),
+            None => f,
+        };
         match implementation {
             Some(i) => application::implemented(&f, i),
             None => f,
@@ -1726,6 +1792,46 @@ impl Parser<'_> {
 
 // ---------------------------------------------------------------------------
 // encoding
+
+thread_local! {
+    /// Whether every attribute of an `AlgebraicNumber` is written that the
+    /// text of its root and coefficients leaves out.
+    static WHOLE_NUMBERS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The recorder writes the whole state of the `AlgebraicNumber`s for some of
+/// the tests only (`strict` in oracle/suite/codec.py).
+pub fn whole_numbers(on: bool) {
+    WHOLE_NUMBERS.set(on);
+}
+
+fn write_algebraic_number(out: &mut String, e: &Expr) {
+    let a = algebraicnumber::number(e)
+        .unwrap_or_else(|| not_ported("the text of an AlgebraicNumber without attributes"));
+    if WHOLE_NUMBERS.get() && !a.is_plain() {
+        let node = |p: Option<&crate::polys::Poly>| p.map_or(Obj::None, |p| Obj::Expr(p.expr()));
+        let attrs = [
+            ("rep", Obj::Dmp(Rc::new(a.data.rep.clone()))),
+            ("root", Obj::Expr(a.root().clone())),
+            (
+                "alias",
+                a.alias().map_or(Obj::None, |x| Obj::Expr(x.clone())),
+            ),
+            ("minpoly", node(Some(&a.data.minpoly))),
+            ("_own_minpoly", node(a.data.own_minpoly.get())),
+        ];
+        instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
+        return;
+    }
+    out.push_str("AlgebraicNumber(");
+    write_expr(out, a.root());
+    out.push_str(", [");
+    for (i, c) in a.coeffs().iter().enumerate() {
+        out.push_str(if i > 0 { ", " } else { "" });
+        write_expr(out, c);
+    }
+    out.push_str("])");
+}
 
 fn write_expr(out: &mut String, e: &Expr) {
     if let Some(o) = crate::parsing::pyrun::nodes::object(e) {
@@ -1848,6 +1954,10 @@ fn write_expr(out: &mut String, e: &Expr) {
             }
             return;
         }
+        C::AlgebraicNumber => {
+            write_algebraic_number(out, e);
+            return;
+        }
         // (their args say nothing about `auto` and the order)
         C::RootSum
             if let Some(r) = crate::polys::rootoftools::RootSum::of(e).filter(|r| !r.auto) =>
@@ -1967,6 +2077,10 @@ fn needs_state(e: &Expr) -> bool {
         .attrs()
         .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
     e.symbol_data().is_some_and(|d| d.extra.is_some())
+        // (a number that is not equal to what its text makes)
+        || WHOLE_NUMBERS.get()
+            && algebraicnumber::number(e)
+                .is_some_and(|a| a.alias().is_some() || e.arg(1).args() != a.coeffs())
         || e.python().is_some()
         || attrs && !silent
         || matches!(e.cls(), C::CoordinateSym | C::Pauli)
@@ -2040,6 +2154,14 @@ fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
     if let Some(f) = &u.implementation {
         out.push_str(", _imp_=Static_(");
         instance::write(out, &f.object());
+        out.push(')');
+    }
+    if let Some(args) = &u.args {
+        out.push_str(", args=(");
+        for a in args {
+            write_expr(out, a);
+            out.push_str(", ");
+        }
         out.push(')');
     }
     for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {

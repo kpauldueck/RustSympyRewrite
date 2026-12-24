@@ -62,7 +62,7 @@ fn from_literal(l: &Literal) -> Obj {
     Obj::Inst(Instance::new(LITERAL, Obj::None, attributes))
 }
 
-fn cnf(o: &Obj) -> Cnf {
+pub(in crate::parsing) fn cnf(o: &Obj) -> Cnf {
     match o {
         Obj::Inst(i) if i.is(CNF) => Cnf::from_clauses(
             items(&i.get("clauses"))
@@ -73,7 +73,7 @@ fn cnf(o: &Obj) -> Cnf {
     }
 }
 
-fn from_cnf(c: &Cnf) -> Obj {
+pub(in crate::parsing) fn from_cnf(c: &Cnf) -> Obj {
     let clause =
         |c: &Clause| Obj::FrozenSet(Rc::new(c.literals().iter().map(from_literal).collect()));
     let clauses = set(c.clauses().iter().map(clause).collect());
@@ -226,6 +226,7 @@ pub(super) fn static_method(name: &str, mut args: Args) -> Obj {
 
 pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj> {
     Some(match (i.path(), name) {
+        (path, _) if has_static(path, name) => static_method(name, args),
         (PROP_KB, "tell") => {
             let [s] = args.bind(["sentence"], 1).map(required);
             tell(i, &s);

@@ -1,6 +1,9 @@
 //! Routes to `sympy.assumptions` and to `sympy.logic` beyond `boolalg`
 //! (see [`super::routes`]).
 
+use std::rc::Rc;
+
+use crate::assumptions::cnf::Cnf;
 use crate::assumptions::{self as asm, lra_satask, refine, satask};
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -9,6 +12,7 @@ use crate::logic::{boolalg, dpll, inference};
 use crate::numbers::s;
 
 use super::eval::{Args, sympify, sympify_expr};
+use super::objects::logic as objects;
 use super::pyobj::{Obj, PyIter};
 
 fn fuzzy(v: Option<bool>) -> Obj {
@@ -403,6 +407,28 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 known.is_none_or(|k| k.truthy()),
                 iterations,
             ))
+        }
+        "satask.get_relevant_clsfacts" => {
+            let [exprs, facts] = args.bind(["exprs", "relevant_facts"], 1);
+            let exprs = super::utilities::items(&exprs.expect("required"));
+            let exprs: Vec<Expr> = exprs.iter().map(sympify_expr).collect();
+            let mut facts = given(facts).map_or_else(Cnf::default, |f| objects::cnf(&f));
+            let new = satask::relevant_clsfacts(&exprs, &mut facts);
+            Obj::tuple(vec![
+                Obj::Set(Rc::new(new.into_iter().map(Obj::Expr).collect())),
+                objects::from_cnf(&facts),
+            ])
+        }
+        "facts.single_fact_lookup" => {
+            let [keys, cnf] = args.bind(["known_facts_keys", "known_facts_cnf"], 2);
+            let keys = super::utilities::items(&keys.expect("required"));
+            let keys: Vec<Expr> = keys.iter().map(sympify_expr).collect();
+            let row = |(k, v): (Expr, Vec<Expr>)| {
+                let v = v.into_iter().map(Obj::Expr).collect();
+                (Obj::Expr(k), Obj::Set(Rc::new(v)))
+            };
+            let rows = asm::single_fact_lookup(&keys, &sympify_expr(&cnf.expect("required")));
+            Obj::dict(rows.into_iter().map(row).collect())
         }
         "lra_satask.lra_satask" => {
             let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);

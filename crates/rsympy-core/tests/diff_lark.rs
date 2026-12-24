@@ -23,7 +23,7 @@ fn value(v: &Parsed) -> Value {
 #[test]
 fn lark() {
     // two determinants of numbers under `evaluate(False)` wait for `cancel`
-    run_partial("lark", 2, |v| {
+    run_partial("lark", 0, |v| {
         let s = v.str(0);
         if v.op == "tree" {
             return Value::Str(format!("{:?}", lark::parse_tree(s)));

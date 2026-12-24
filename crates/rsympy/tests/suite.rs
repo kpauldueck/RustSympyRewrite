@@ -366,6 +366,8 @@ fn same_hash(a: &Obj, b: &Obj) -> bool {
     use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
     let hasher = BuildHasherDefault::<DefaultHasher>::default();
     match (a, b) {
+        // (the hash of a polygon here says nothing about the order of its vertices)
+        (Obj::Expr(a), Obj::Expr(b)) if matches!(a.class_name(), "Polygon" | "Triangle") => a == b,
         (Obj::Expr(a), Obj::Expr(b)) => hasher.hash_one(a) == hasher.hash_one(b),
         _ => dispatch::binary("==", a, b).truthy(),
     }
@@ -505,6 +507,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ "obj": [kind, text] })
         }
+        Obj::Method(_) => json!({"obj": ["builtins.method", instance::encode(o)]}),
         Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::encode(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();
@@ -548,9 +551,6 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
-        Obj::Method(m) if matches!(&m.0, Obj::Inst(i) if i.path() == "random.Random") => {
-            json!({"obj": ["builtins.method", testing::encode_object(o)]})
-        }
         Obj::Slice(s) => json!({"slice": [encode(&s.0), encode(&s.1), encode(&s.2)]}),
         o => match testing::encode_obj(o) {
             Some((kind, text)) => json!({"obj": [kind, text]}),
@@ -954,6 +954,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         }
     }
     ctx::seterr(flag("seterr").unwrap_or(false));
+    ctx::set_mp_prec(ev["c"].get("mp_prec").and_then(Json::as_i64));
     for (attribute, value) in ev["c"]
         .get("class")
         .and_then(Json::as_object)
@@ -1077,6 +1078,7 @@ fn replay(line: &str) -> Outcome {
     ctx::reset();
     instance::forget();
     ANY_ORDER.set(ev.get("u").is_some());
+    testing::whole_numbers(line.contains("'sympy.core.numbers.AlgebraicNumber', ("));
     let nothing = json!({"none": null});
     let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))

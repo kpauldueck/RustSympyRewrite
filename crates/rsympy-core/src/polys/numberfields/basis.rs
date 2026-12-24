@@ -1,10 +1,13 @@
 //! `sympy.polys.numberfields.basis`: the ring of integers of a number field
 //! by Zassenhaus's "Round 2".
 
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 use rsympy_num::Int;
 use rsympy_poly::Dom;
+use rsympy_poly::domain::AlgField;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -82,6 +85,7 @@ fn second_enlargement(h: &Rc<Submodule>, p: &Int, q: &Int) -> (Rc<Submodule>, Rc
 }
 
 /// What [`round_two`] finds.
+#[derive(Clone)]
 pub struct RoundTwo {
     /// The ring of integers, in the power basis of `T`.
     pub order: Rc<Submodule>,
@@ -92,20 +96,55 @@ pub struct RoundTwo {
     pub radical: Option<(Int, Rc<Submodule>)>,
 }
 
+thread_local! {
+    /// What is known of the fields in use (`K._maximal_order`,
+    /// `K._discriminant` and `K._nilradicals_mod_p`).
+    static KNOWN: RefCell<Vec<(Weak<AlgField>, RoundTwo)>> = const { RefCell::new(vec![]) };
+}
+
+/// `round_two(K, radicals)`; a field keeps the answer, so that its ring of
+/// integers is one object.
+pub fn round_two_of(k: &Dom) -> RoundTwo {
+    let Dom::Alg(f) = k else {
+        not_ported("round_two of a field that is no algebraic field")
+    };
+    let known = KNOWN.with_borrow_mut(|known| {
+        known.retain(|(field, _)| field.strong_count() > 0);
+        let mut known = known.iter();
+        known
+            .find(|(field, _)| std::ptr::eq(field.as_ptr(), Arc::as_ptr(f)))
+            .map(|(_, r)| r.clone())
+    });
+    known.unwrap_or_else(|| {
+        let g = crate::polys::domains::generator(f);
+        let g = crate::polys::algebraicnumber::number(&g).expect("K.ext");
+        let r = enlarge(&g.minpoly_of_element(), Some(k));
+        KNOWN.with_borrow_mut(|known| known.push((Arc::downgrade(f), r.clone())));
+        r
+    })
+}
+
 /// `round_two(T, radicals)`.
 pub fn round_two(t: &Poly) -> RoundTwo {
+    enlarge(t, None)
+}
+
+fn enlarge(t: &Poly, k: Option<&Dom>) -> RoundTwo {
     if !t.is_univariate() || !t.rep.is_irreducible() || !(t.dom().is_zz() || t.dom().is_qq()) {
         raise(
             ErrorKind::ValueError,
             "Round 2 requires an irreducible univariate polynomial over ZZ or QQ.",
         );
     }
+    let whole_t = t.clone();
     let (t, _) = t.make_monic_over_integers_by_scaling_roots();
     let n = t.degree(0).unwrap_or(0);
     let d = integer(&t.discriminant().as_expr());
     let modulus = d.abs();
     let (_, mut primes) = extract_fundamental_discriminant(&d);
-    let theta = PowerBasis::new(&t);
+    // (`PowerBasis(K)` has the polynomial of the generator, which is not
+    // scaled)
+    let theta = PowerBasis::within(k.map_or(&t, |_| &whole_t), k);
     let whole = Module::Power(theta.clone());
     let mut h = whole.whole_submodule();
     let mut radical = None;

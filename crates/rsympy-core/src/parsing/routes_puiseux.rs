@@ -11,11 +11,11 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::polys::domains::unwrap_all;
 use crate::polys::puiseux::{Exponents, PuiseuxPoly};
 
+use super::anp::in_field;
 use super::areas::Area;
 use super::ast::Kind;
 use super::eval::{self, Args, type_name};
 use super::ext::PyObject;
-use super::numberfields::in_field;
 use super::polyobj::{convert, elem, mpq, own_domain, poly_elem, py_eq, rational};
 use super::pyobj::Obj;
 use super::routes_domains::ring_of;

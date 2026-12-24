@@ -3,6 +3,7 @@
 
 use crate::error::{ErrorKind, not_ported, raise};
 
+use super::super::ast::Kind;
 use super::super::dispatch;
 use super::super::eval::{self, Args, py_eq};
 use super::super::instance::Instance;
@@ -52,6 +53,9 @@ fn new_minimal(mut args: Args) -> Obj {
         (rows, Some(cols), Some(mat)) => (rows, cols, mat),
         _ => not_ported("a _MinimalMatrix of these arguments"),
     };
+    if minimal(&mat).is_some() {
+        return mat; // (the same rows)
+    }
     if !matches!(mat, Obj::List(_) | Obj::Tuple(_)) {
         not_ported("a _MinimalMatrix of other than a list");
     }
@@ -86,6 +90,17 @@ fn new_minimal(mut args: Args) -> Obj {
 pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
     match target {
         MINIMAL => Ok(new_minimal(args)),
+        "sympy.polys.densebasic.dup_apply_pairs" | "sympy.polys.densebasic.dmp_apply_pairs" => {
+            let v = args.pos.as_slice();
+            let (u, k) = match v {
+                [_, _, _, _, k] => (0, k),
+                [_, _, _, _, Obj::Int(u), k] => (u.as_i64().unwrap_or(-1), k),
+                _ => return Err(args),
+            };
+            let zero = dispatch::attribute(k, "zero");
+            let more = dispatch::iterate(&v[3]);
+            Ok(apply_pairs(&v[0], &v[1], &v[2], &more, u, &zero))
+        }
         "sympy.matrices.common._matrixify" => match args.pos.as_slice() {
             [mat @ Obj::Inst(m)] if m.path() == objects::MPMATRIX => {
                 let rows = dispatch::iterate(&m.base());
@@ -116,6 +131,43 @@ pub(super) fn call(target: &str, args: Args) -> Result<Obj, Args> {
             _ => Err(args),
         },
         _ => Err(args),
+    }
+}
+
+/// `dmp_apply_pairs(f, g, h, args, u, K)`.
+fn apply_pairs(f: &Obj, g: &Obj, h: &Obj, args: &[Obj], u: i64, zero: &Obj) -> Obj {
+    let (mut f, mut g) = (dispatch::iterate(f), dispatch::iterate(g));
+    let nothing = (0..u).fold(zero.clone(), |o, i| match i {
+        0 => Obj::list(vec![]),
+        _ => Obj::list(vec![o]),
+    });
+    while f.len() < g.len() {
+        f.insert(0, nothing.clone());
+    }
+    while g.len() < f.len() {
+        g.insert(0, nothing.clone());
+    }
+    let pair = |(a, b): (Obj, Obj)| match u {
+        0 => {
+            let args = [&[a, b], args].concat();
+            eval::call(h, args, vec![])
+        }
+        _ => apply_pairs(&a, &b, h, args, u - 1, zero),
+    };
+    let v: Vec<Obj> = f.into_iter().zip(g).map(pair).collect();
+    // `dmp_strip`
+    fn is_zero(o: &Obj, u: i64) -> bool {
+        match u {
+            0 => !o.truthy(),
+            1 => dispatch::iterate(o).is_empty(),
+            _ => matches!(dispatch::iterate(o).as_slice(), [o] if is_zero(o, u - 1)),
+        }
+    }
+    let first = v.iter().position(|o| !is_zero(o, u));
+    match first {
+        Some(i) => Obj::list(v[i..].to_vec()),
+        None if u == 0 => Obj::list(vec![]),
+        None => Obj::list(vec![nothing]),
     }
 }
 
@@ -151,6 +203,36 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     })
 }
 
+/// `m[i, j]` where one of them at least is a slice.
+fn part(m: &Instance, i: &Obj, j: &Obj) -> Obj {
+    let size = |name: &str| match m.get(name) {
+        Obj::Int(n) => n.as_i64().unwrap_or(0),
+        _ => not_ported("a _MinimalMatrix of this shape"),
+    };
+    let places = |n: i64, key: &Obj| {
+        let all = Obj::list((0..n).map(int).collect());
+        match (eval::subscript(&all, key), key) {
+            (Obj::List(l), Obj::Slice(_)) => l.borrow().clone(),
+            (o, Obj::Int(_)) => vec![o],
+            _ => not_ported("a _MinimalMatrix at this index"),
+        }
+    };
+    let (rows, cols) = (places(size("rows"), i), places(size("cols"), j));
+    let shape = [&rows, &cols].map(|v| int(v.len() as i64));
+    let (mat, width) = (m.get("mat"), int(size("cols")));
+    let at = |i: &Obj, j: &Obj| {
+        let row = eval::binop(Kind::Mult, i, &width);
+        eval::subscript(&mat, &eval::binop(Kind::Add, &row, j))
+    };
+    let flat = (rows.iter())
+        .flat_map(|i| cols.iter().map(move |j| (i, j)))
+        .map(|(i, j)| at(i, j))
+        .collect();
+    let [rows, cols] = shape;
+    let state = vec![("mat", Obj::tuple(flat)), ("rows", rows), ("cols", cols)];
+    Obj::Inst(Instance::new(MINIMAL, Obj::None, state))
+}
+
 pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
     if let Some(w) = wrapper(o) {
         let rows = wrapped_rows(w);
@@ -182,6 +264,7 @@ pub(super) fn subscript(o: &Obj, key: &Obj) -> Option<Obj> {
                 };
                 Obj::Int(&(i * &cols) + j)
             }
+            [i, j] => return Some(part(m, i, j)),
             _ => not_ported("a _MinimalMatrix at this index"),
         },
         key => key.clone(),

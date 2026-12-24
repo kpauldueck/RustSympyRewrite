@@ -850,6 +850,14 @@ pub(super) fn multiset_partitions(multiset: &Obj, m: Option<i64>) -> Vec<Obj> {
     }
     let seq = match multiset {
         Obj::Str(s) if s.chars().count() == 1 => Seq::new(&Obj::list(vec![multiset.clone()])),
+        // (its slices would be ranges)
+        Obj::PyRange(..) if m != Some(1) => {
+            let v = crate::parsing::dispatch::iterate(multiset);
+            if v.len() < 2 {
+                not_ported("the partitions of a short range");
+            }
+            Seq::new(&Obj::list(v))
+        }
         o => Seq::new(o),
     };
     let n = seq.len();

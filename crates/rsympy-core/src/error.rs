@@ -105,6 +105,8 @@ pub enum ErrorKind {
     ModularGCDFailed,
     HomomorphismFailed,
     IsomorphismFailed,
+    /// `sympy.polys.numberfields.galoisgroups.MaxTriesException`.
+    MaxTriesException,
     ExtraneousFactors,
     EvaluationFailed,
     RefinementFailed,
@@ -339,6 +341,7 @@ impl ErrorKind {
             ErrorKind::ModularGCDFailed => "ModularGCDFailed",
             ErrorKind::HomomorphismFailed => "HomomorphismFailed",
             ErrorKind::IsomorphismFailed => "IsomorphismFailed",
+            ErrorKind::MaxTriesException => "MaxTriesException",
             ErrorKind::ExtraneousFactors => "ExtraneousFactors",
             ErrorKind::EvaluationFailed => "EvaluationFailed",
             ErrorKind::RefinementFailed => "RefinementFailed",

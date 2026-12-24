@@ -7174,6 +7174,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_RootSum",
     },
+    // AlgebraicNumber
+    CompareInfo {
+        class_key: (5, 0, "AlgebraicNumber"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_AlgebraicNumber",
+    },
     // FunctionBase
     CompareInfo {
         class_key: (4, 0, "Function"),
@@ -8822,6 +8833,116 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         sorted_args: "Basic._sorted_args",
         as_ordered_factors: "Expr.as_ordered_factors",
         as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // ContinuousDomain
+    CompareInfo {
+        class_key: (5, 0, "ContinuousDomain"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_RandomDomain",
+    },
+    // FiniteDomain
+    CompareInfo {
+        class_key: (5, 0, "FiniteDomain"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_RandomDomain",
+    },
+    // ConditionalDomain
+    CompareInfo {
+        class_key: (5, 0, "ConditionalDomain"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_RandomDomain",
+    },
+    // StochasticProcess
+    CompareInfo {
+        class_key: (5, 0, "StochasticProcess"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // DiscreteTimeStochasticProcess
+    CompareInfo {
+        class_key: (5, 0, "DiscreteTimeStochasticProcess"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ContinuousTimeStochasticProcess
+    CompareInfo {
+        class_key: (5, 0, "ContinuousTimeStochasticProcess"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // MarkovProcess
+    CompareInfo {
+        class_key: (5, 0, "MarkovProcess"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // CountingProcess
+    CompareInfo {
+        class_key: (5, 0, "CountingProcess"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // RandomMatrixEnsembleModel
+    CompareInfo {
+        class_key: (5, 0, "RandomMatrixEnsembleModel"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // MatrixDistribution
+    CompareInfo {
+        class_key: (5, 0, "MatrixDistribution"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
         str_print: "_print_Basic",
     },
     // CoordSys3D

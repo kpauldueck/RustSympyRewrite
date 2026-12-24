@@ -29,7 +29,11 @@ const INVERSE: &str = "sympy.polys.orderings.InverseOrder";
 const PRODUCT: &str = "sympy.polys.orderings.ProductOrder";
 const GETTER: &str = "sympy.polys.orderings._ItemGetter";
 
-const ORDERS: [&str; 5] = [LEX, GRLEX, GREVLEX, INVERSE, PRODUCT];
+/// A product of an order for the index in front of a monomial and one for the
+/// rest.
+pub(super) const MODULE_ORDER: &str = "sympy.polys.agca.modules.ModuleOrder";
+
+const ORDERS: [&str; 6] = [LEX, GRLEX, GREVLEX, INVERSE, PRODUCT, MODULE_ORDER];
 
 /// Whether objects of this class are modelled here.
 pub(super) fn known(path: &str) -> bool {
@@ -60,7 +64,7 @@ fn parts(o: &Obj) -> Option<(&'static str, Obj)> {
             let class = ORDERS.into_iter().find(|c| *c == path)?;
             let what = match class {
                 INVERSE => i.get("O"),
-                PRODUCT => i.get("args"),
+                PRODUCT | MODULE_ORDER => i.get("args"),
                 _ => Obj::None,
             };
             (class, what)
@@ -144,6 +148,12 @@ fn key(o: &Obj, m: &Obj) -> Obj {
                     let m = seq.iter().map(|i| eval::subscript(m, i)).collect();
                     key(o, &Obj::tuple(m))
                 }
+                Obj::Entry(f) if f.target == "sympy.polys.agca.modules._subs0" => {
+                    key(o, &eval::subscript(m, &int(0)))
+                }
+                Obj::Entry(f) if f.target == "sympy.polys.agca.modules._subs1" => {
+                    key(o, &Obj::tuple(list().split_off(1)))
+                }
                 Obj::None => type_error("'NoneType' object is not callable"),
                 l => key(o, &eval::call(l, vec![m.clone()], vec![])),
             };
@@ -171,7 +181,7 @@ fn is_global(o: &Obj) -> Option<bool> {
     };
     match class {
         INVERSE => is_global(&what).map(|g| !g),
-        PRODUCT => {
+        PRODUCT | MODULE_ORDER => {
             let v: Vec<_> = pairs(&what).iter().map(|p| is_global(&p.0)).collect();
             [true, false]
                 .into_iter()
@@ -186,7 +196,7 @@ pub(super) fn order_text(o: &Obj, repr: bool) -> Option<String> {
     let (class, what) = parts(o)?;
     let name = class.rsplit('.').next().unwrap_or(class);
     Some(match class {
-        PRODUCT => {
+        PRODUCT | MODULE_ORDER => {
             let part = |p: &(Obj, Obj)| {
                 order_text(&p.0, repr)
                     .unwrap_or_else(|| not_ported("the text of this ProductOrder"))
@@ -599,12 +609,21 @@ fn modules(name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-fn call(target: &str, args: Args) -> Result<Obj, Args> {
+fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix(MODULE) {
         return orderings(name, args);
     }
     if let Some(name) = target.strip_prefix(SDM) {
         return modules(name, args);
+    }
+    if target == MODULE_ORDER {
+        let [o1, o2, top] = args.bind(["o1", "o2", "TOP"], 3);
+        let top = top.expect("required").truthy();
+        return Ok(super::routes_modules::module_order(
+            o1.expect("required"),
+            o2.expect("required"),
+            top,
+        ));
     }
     Err(args)
 }
@@ -619,7 +638,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         "is_global" => is_global(o).map_or(Obj::None, Obj::Bool),
         "is_default" => Obj::Bool(class == LEX),
         "O" if class == INVERSE => what,
-        "args" if class == PRODUCT => what,
+        "args" if [PRODUCT, MODULE_ORDER].contains(&class) => what,
         _ if name.starts_with("__") => return None,
         _ => raise(
             ErrorKind::AttributeError,

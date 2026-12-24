@@ -835,6 +835,7 @@ fn factor_options(args: &mut Args) -> (FactorOpts, Option<Obj>, bool) {
         use_rho: on(args.take("use_rho")),
         use_pm1: on(args.take("use_pm1")),
         use_ecm: true,
+        verbose: false,
     };
     if flag(args.take("verbose"), false) {
         not_ported("factorrat(verbose=True)");

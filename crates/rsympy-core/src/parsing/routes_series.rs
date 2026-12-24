@@ -1,7 +1,8 @@
 //! Routes of the series methods of `Expr` and `series.series`: see [`super::routes`].
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::ClassId as C;
 use crate::generated::{Method, Tag};
 use crate::numbers::s;
 use crate::series::protocol;
@@ -53,6 +54,14 @@ fn series(
 ) -> Obj {
     if matches!(n, Some(Obj::None)) {
         return lseries(e, x, x0, dir, logx, cdir);
+    }
+    if matches!(&n, Some(Obj::Expr(n)) if n.is_cls(C::Infinity)) && e.is_Function() {
+        // (`range(n)`)
+        let x = optional(x);
+        if x.as_ref().is_none_or(|x| e.args().contains(x)) {
+            raise(ErrorKind::TypeError, "Cannot convert oo to int");
+        }
+        not_ported("a series of oo terms");
     }
     expr(protocol::series(
         e,

@@ -80,6 +80,7 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &super::polymatrix::OBJECTS,
     &super::frontends::ast_parser::OBJECTS,
     &super::frontends::mathematica::OBJECTS,
     &super::frontends::maxima::OBJECTS,

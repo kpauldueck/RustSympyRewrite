@@ -950,7 +950,15 @@ pub fn is_opaque(e: &NsEntry) -> bool {
     ) || matches!(
         e.target,
         "object:SingletonRegistry" | "object:NotImplementedType"
-    )
+    ) || is_enum_member(e.target)
+}
+
+/// Whether this is the path of a member of an `Enum` of SymPy.
+fn is_enum_member(path: &str) -> bool {
+    let class = path
+        .rsplit_once('.')
+        .and_then(|(c, _)| super::instance::class_row(c));
+    class.is_some_and(|c| c.mro.contains(&"enum.Enum"))
 }
 
 /// `operator.index(o)` for the objects that have `__index__`.
@@ -1379,6 +1387,13 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
         (Obj::Run(x), Obj::Run(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        // the same method of the same function
+        (Obj::Method(x), Obj::Method(y))
+            if x.1 == y.1
+                && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g)) if std::rc::Rc::ptr_eq(f, g)) =>
+        {
+            true
+        }
         (Obj::Run(x), Obj::Run(y))
             if let (PyObj::Closure(f), PyObj::Closure(g)) = (&**x, &**y)
                 && (&f.module, &f.name, f.index) == (&g.module, &g.name, g.index) =>
@@ -1411,6 +1426,23 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     x.len() == y.len()
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
+                }
+                (
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                    Obj::Dict(_),
+                )
+                | (
+                    Obj::Dict(_),
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
+                ) => false,
+                // (the sort keys of one function, which may have been read twice)
+                (Obj::Method(x), Obj::Method(y))
+                    if x.1 == "__str__"
+                        && y.1 == "__str__"
+                        && matches!((&x.0, &y.0), (Obj::Lambda(f), Obj::Lambda(g))
+                            if f.source.is_some() && f.source == g.source) =>
+                {
+                    true
                 }
                 (
                     Obj::Dict(_)
@@ -2856,6 +2888,10 @@ fn new_function(args: Args) -> Obj {
     };
     let (nargs, mut kw): (Vec<_>, Vec<_>) =
         args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
+    let own_args = (kw
+        .iter()
+        .position(|(k, v)| k == "args" && matches!(v, Obj::Tuple(_))))
+    .map(|i| super::dispatch::iterate(&kw.remove(i).1));
     let imp = (kw.iter().position(|(k, _)| k == "_imp_")).map(|i| match kw.remove(i).1 {
         Obj::Run(p) => match &*p {
             PyObj::Static(f) => f.clone(),
@@ -2879,6 +2915,10 @@ fn new_function(args: Args) -> Obj {
             undefined_function_from_symbol(e, &function_assumptions(&kw), nargs)
         }
         _ => type_error("expecting string or Symbol for name"),
+    };
+    let f = match own_args {
+        Some(v) => functions::application::with_args(&f, v.iter().map(sympify_expr).collect()),
+        None => f,
     };
     Obj::UndefFunction(match imp {
         Some(imp) => functions::application::implemented(

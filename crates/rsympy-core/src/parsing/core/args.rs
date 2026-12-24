@@ -10,6 +10,7 @@ use crate::functions;
 use crate::generated::{CLASSES as INFO, ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::stats::stochastic;
 use crate::symbol;
 
 use super::super::eval::{Args, sympify_expr, sympify_strict};
@@ -79,6 +80,59 @@ fn checked(target: &str, args: &mut Args) -> Option<Expr> {
             let symbols = crate::sets::finite_set(symbols.iter().map(sympify_strict).collect());
             let rest = v.map(|o| node_arg(&o));
             node(cls, std::iter::once(symbols).chain(rest).collect())
+        }
+        // (RandomDomain.__new__)
+        C::ContinuousDomain | C::FiniteDomain => {
+            let [symbols, set] = args.bind(["symbols", "set"], 1);
+            let symbols = super::dispatch::iterate(&symbols.expect("required"));
+            let symbols = crate::sets::finite_set(symbols.iter().map(sympify_strict).collect());
+            let rest = set.map(|o| node_arg(&o));
+            node(cls, std::iter::once(symbols).chain(rest).collect())
+        }
+        C::SingleDomain => {
+            let [symbol, set] = args.bind(["symbol", "set"], 2);
+            let [symbol, set] = [symbol, set].map(|o| node_arg(&o.expect("required")));
+            if !symbol.is_Symbol() {
+                raise(ErrorKind::AssertionError, "");
+            }
+            node(cls, vec![symbol, set])
+        }
+        C::ConditionalDomain => {
+            let [domain, condition] = args.bind(["fulldomain", "condition"], 2);
+            let [domain, condition] = [domain, condition].map(|o| node_arg(&o.expect("required")));
+            crate::stats::rv::conditional_domain(cls, &domain, &condition)
+        }
+        C::StochasticProcess
+        | C::DiscreteTimeStochasticProcess
+        | C::ContinuousTimeStochasticProcess
+        | C::MarkovProcess
+        | C::CountingProcess => {
+            let [sym, states] = args.bind(["sym", "state_space"], 1);
+            let sym = stochastic::symbol_converter(&sym.expect("required"));
+            let states = states.map_or_else(crate::sets::reals, |s| stochastic::set_converter(&s));
+            node(cls, vec![sym, states])
+        }
+        C::RandomMatrixEnsembleModel => {
+            let [sym, dim] = args.bind(["sym", "dim"], 2);
+            let sym = stochastic::symbol_converter(&sym.expect("required"));
+            let dim = sympified(dim);
+            if dim.is_integer() == Some(false) {
+                raise(
+                    ErrorKind::ValueError,
+                    format!(
+                        "Dimension of the random matrices must be integers, received {dim} instead."
+                    ),
+                );
+            }
+            node(cls, vec![sym, dim])
+        }
+        C::MatrixDistribution => {
+            args.no_more_keywords();
+            let arg = |o: &Obj| match o {
+                Obj::List(_) => not_ported("a MatrixDistribution of a list"),
+                o => sympify_strict(o),
+            };
+            node(cls, args.pos.iter().map(arg).collect())
         }
         C::MatrixDomain => {
             let [symbol, set] = args.bind(["symbol", "set"], 2);
@@ -235,7 +289,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         && e.info().area
     {
         let own = BARE.contains(&e.cls())
-            || matches!(e.cls(), C::AtomicExpr | C::NumberSymbol | C::Multigamma);
+            || matches!(
+                e.cls(),
+                C::AtomicExpr | C::NumberSymbol | C::Multigamma | C::GFunction
+            );
         let of_basic = |name| {
             super::super::members::owner(e.info().path, name) == Some("sympy.core.basic.Basic")
         };
@@ -301,6 +358,10 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) if x.is(objects::NDARRAY) && y.is(objects::NDARRAY) => {
             Some(super::super::eval::py_eq(&x.base(), &y.base()))
+        }
+        // (G_Function._hashable_content: its lists of parameters)
+        (Obj::Expr(x), Obj::Expr(y)) if x.is_cls(C::GFunction) && y.is_cls(C::GFunction) => {
+            Some(x == y)
         }
         _ => None,
     }

@@ -80,6 +80,7 @@ from sympy.core import numbers
 from sympy.core.singleton import S, Singleton
 from sympy.external.pythonmpq import PythonMPQ
 from sympy.matrices.matrixbase import MatrixBase
+from sympy.polys.agca.extensions import ExtElem, FiniteExtension
 from sympy.polys.domains.domain import Domain
 from sympy.polys.fields import FracElement, FracField
 from sympy.polys.matrices import DomainMatrix
@@ -94,7 +95,7 @@ from sympy.tensor.array import NDimArray
 import exprenc
 import pysource
 
-MAX_TEXT = 200_000
+MAX_TEXT = 4_000_000  # longer texts are not written down
 
 # Whether numpy's arrays and the functions `lambdify` returned are written down
 # (see `numeric.py`): only in the files that need them.
@@ -103,11 +104,11 @@ NUMERIC = False
 
 def for_file(rel):
     """Sets the module up for a test file."""
-    global NUMERIC, MAX_TEXT
+    global NUMERIC
     if rel.startswith(("plotting/tests/", "physics/control/tests/test_control_plots")):
         import numeric
         if numeric.np is not None:
-            NUMERIC, MAX_TEXT = numeric, 4_000_000
+            NUMERIC = numeric
             numeric.watch_lambdify()
 
 
@@ -213,6 +214,8 @@ from sympy.vector.vector import BaseVector  # noqa: E402
 
 # classes of exprenc's namespace whose args may not say all about an object
 LOSE_STATE = ("RootSum", "GroebnerBasis")
+# and classes outside of it (IndexedIntegral keeps what its Dummies stand for)
+LOSE_STATE_OUTSIDE = ("IndexedIntegral",)
 
 
 class _Text(exprenc._Encoder):
@@ -729,6 +732,8 @@ def _domain_text(K, p):
         ext = _tuple(p(e) for e in K.orig_ext)
         alias = getattr(K.ext, "alias", None)
         return f"AlgField_({_domain_text(K.dom, p)}, {ext}, {p(alias) if alias is not None else None})"
+    if type(K) is FiniteExtension:
+        return f"ExtField_({_structured(K.modulus, p)})"
     raise Unencodable(f"a {type_path(type(K))}")
 
 
@@ -808,6 +813,9 @@ def _structured(v, p):
         return f"DMP_({_nested(v.to_list(), p)}, {_domain_text(v.dom, p)}, {v.lev})"
     if isinstance(v, DMF):
         return f"DMF_({_nested(v.num, p)}, {_nested(v.den, p)}, {_domain_text(v.dom, p)}, {v.lev})"
+    if type(v) is ExtElem:
+        # (inside a polynomial; as a value of its own it is a New_)
+        return f"ExtElement_({_nested(v.rep.to_list(), p)}, {_domain_text(v.ext, p)})"
     if isinstance(v, ANP):
         return (f"ANP_({_nested(v.to_list(), p)}, {_nested(v.mod_to_list(), p)}, "
                 f"{_domain_text(v.dom, p)})")
@@ -907,8 +915,14 @@ class _Dotted:
         return _build_generic(cls, [_undot(a) for a in args])
 
 
+# exprenc builds without evaluation with functions named like the classes;
+# where a class itself stands in a text, it is meant
+_CLASS_OF = {id(f): exprenc._NS[name] for name, f in exprenc._RAW_NS.items()
+             if f is not exprenc._NS[name]}
+
+
 def _undot(v):
-    return resolve(v.path) if isinstance(v, _Dotted) else v
+    return resolve(v.path) if isinstance(v, _Dotted) else _CLASS_OF.get(id(v), v)
 
 
 def _namespace():
@@ -994,9 +1008,18 @@ def _namespace():
         if isinstance(cls, type) and issubclass(cls, LatticeOp):
             ns[name] = lattice(cls)
     ns.update(Add=assoc(sp.Add), Mul=assoc(sp.Mul))
+
+    def wild(name, exclude=(), properties=(), **kw):
+        return exprenc._RAW_NS["Wild"](name, exclude=[_undot(x) for x in exclude],
+                                       properties=properties, **kw)
+
+    ns.update(Wild=wild, Tuple=lambda *args, new=ns["Tuple"]: new(*map(_undot, args)))
     for cls in (sp.MutableDenseMatrix, sp.ImmutableDenseMatrix,
                 sp.MutableSparseMatrix, sp.ImmutableSparseMatrix):
-        ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
+        ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, (
+            # (from a list, SparseMatrix takes a matrix as a block)
+            lambda i, j: flat[int(i * c + j)])
+            if any(isinstance(x, sp.MatrixBase) for x in flat) else list(flat))
     for name in ("ImmutableDenseNDimArray", "MutableDenseNDimArray",
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = nd_array(getattr(sp, name))
@@ -1015,7 +1038,8 @@ def _namespace():
         MPQ_=PythonMPQ, PolyElement_=poly_element,
         FracElement_=lambda f, n, d: f.raw_new(n, d),
         DMP_=DMP, DMF_=lambda n, d, dom, lev: DMF.new((n, d), dom, lev),
-        ANP_=ANP, Poly=poly,
+        ANP_=ANP, Poly=poly, ExtField_=FiniteExtension,
+        ExtElement_=lambda rep, K: ExtElem(DMP(rep, K.domain, 0), K),
         PurePoly=lambda *a: poly(*a, cls=sp.PurePoly),
         DomainMatrix_=DomainMatrix.from_rep,
         DDM_=lambda rows, shape, dom: DDM(rows, shape, dom),
@@ -1099,6 +1123,8 @@ def _new(n, path, base, attributes):
         OBJECTS[n] = v
         b = base()
         fill = {dict: dict.update, list: list.extend, set: set.update}[type(b)]
+        if cls is collections.OrderedDict:
+            fill = cls.update
         _LATER.append(lambda: fill(v, b))
     else:
         v = None
@@ -1506,6 +1532,8 @@ class Codec:
                 raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")
             if text.startswith("sympy.") and hasattr(v, "__dict__"):
                 self._check_state(v, back)
+                if type(v).__name__ in LOSE_STATE_OUTSIDE and self._loses(v, back):
+                    raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")
         except Unencodable:
             raise
         except KeyError:
@@ -1691,6 +1719,8 @@ def settings():
         out["polys"] = changed
     if numbers._errdict["divide"]:
         out["seterr"] = True  # 0/0 raises
+    if mpmath.mp.prec != 53:
+        out["mp_prec"] = mpmath.mp.prec
     data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
     if data._substitutions_dict or data._substitutions_dict_tensmul:
         # the (deprecated) components set with `A.data = ...`
@@ -1722,6 +1752,7 @@ def apply_settings(ctx):
     if isinstance(facts := ctx.get("assuming"), dict):
         global_assumptions.update(decode(facts))
     numbers._errdict["divide"] = ctx.get("seterr", False)
+    mpmath.mp.prec = ctx.get("mp_prec", 53)
     data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
     for d, v in zip((data._substitutions_dict, data._substitutions_dict_tensmul),
                     ctx.get("tensor_data", ({"dict": []}, {"dict": []}))):
@@ -1858,6 +1889,10 @@ def _any_order(text):
     return ast.dump(Order().visit(ast.parse(text, mode="eval")))
 
 
+# the indices of the Dummies made while a test is recorded (see record.py)
+SHOWN_DUMMY = re.compile(r"(?<!\d)731\d{4}(?!\d)")
+
+
 def number_dummies(inputs, output):
     """Renumbers the Dummies of one event's JSON texts.
 
@@ -1893,4 +1928,6 @@ def number_dummies(inputs, output):
             count[k] += 1
         return m[1] + table[k, m[2]]
 
-    return inputs, _INDEX.sub(new, output)
+    output = _INDEX.sub(new, output)
+    # a text may show the index of a Dummy of the inputs (C code's `i_7310005`)
+    return inputs, SHOWN_DUMMY.sub(lambda m: table.get(("Dummy", m[0]), m[0]), output)

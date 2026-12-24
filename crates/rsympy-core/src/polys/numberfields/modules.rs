@@ -84,6 +84,8 @@ pub enum Module {
 /// The module that the powers of a root of a monic irreducible polynomial
 /// over ZZ generate.
 pub struct PowerBasis {
+    /// `K`: the field, if it was made from one.
+    pub field: Option<Dom>,
     pub t: Poly,
     pub n: usize,
     pub tab: RefCell<Option<MultTab>>,
@@ -130,8 +132,15 @@ fn closure_failure(message: &str) -> ! {
 
 impl PowerBasis {
     pub fn new(t: &Poly) -> Rc<PowerBasis> {
+        PowerBasis::within(t, None)
+    }
+
+    /// `PowerBasis(T)`, or `PowerBasis(K)` where `t` is the minimal
+    /// polynomial of the generator of `K`.
+    pub fn within(t: &Poly, field: Option<&Dom>) -> Rc<PowerBasis> {
         let t = t.set_domain(&Dom::ZZ);
         Rc::new(PowerBasis {
+            field: field.cloned(),
             n: degree(&t),
             t,
             tab: RefCell::default(),
@@ -619,7 +628,7 @@ impl std::ops::Deref for Element {
 }
 
 /// `a * b` where the two have a common ancestor.
-fn product(a: &Element, b: &Element) -> Element {
+pub fn product(a: &Element, b: &Element) -> Element {
     a.mul(b)
         .unwrap_or_else(|| raise(ErrorKind::TypeError, "elements of different fields"))
 }
@@ -847,6 +856,17 @@ impl Element {
         Poly::from_list(c, &Dom::ZZ, &Options::with_gens(std::slice::from_ref(x)))
     }
 
+    /// `generator`: the alias of the field's primitive element, or the
+    /// variable of the polynomial of the power basis.
+    pub fn symbol(&self) -> Expr {
+        let basis = self.module.power_basis();
+        let alias = match &basis.field {
+            Some(Dom::Alg(k)) => k.alias.as_ref().map(crate::polys::domains::unwrap),
+            _ => None,
+        };
+        alias.unwrap_or_else(|| basis.t.gens[0].clone())
+    }
+
     /// `poly(x)`.
     pub fn poly(&self, x: Option<&Expr>) -> Poly {
         quo_int(&self.numerator(x), &self.denom)
@@ -977,7 +997,11 @@ pub fn inner_matrix(domain: &Module, x: &Element, modulus: Option<&Int>) -> Doma
 
 /// The same endomorphism in the endomorphism ring: its matrix as a column.
 pub fn represent_inner(domain: &Module, x: &Element) -> DomainMatrix {
-    let m = inner_matrix(domain, x, None);
+    stacked(inner_matrix(domain, x, None))
+}
+
+/// The columns of a matrix below each other.
+pub fn stacked(m: DomainMatrix) -> DomainMatrix {
     let n = m.shape().1;
     if n == 0 {
         return m;

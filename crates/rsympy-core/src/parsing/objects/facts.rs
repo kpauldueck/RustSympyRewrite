@@ -39,11 +39,29 @@ pub(in crate::parsing) fn default_dict(factory: &str, pairs: Vec<(Obj, Obj)>) ->
     ))
 }
 
-/// The pairs of a dict, `defaultdict` or `FactKB`.
+pub(super) const ORDERED_DICT: &str = "collections.OrderedDict";
+pub(super) const CHAIN_MAP: &str = "collections.ChainMap";
+
+/// The pairs of a dict, `defaultdict`, `OrderedDict`, `ChainMap` or `FactKB`.
 pub(in crate::parsing) fn pairs_of(o: &Obj) -> Option<Vec<(Obj, Obj)>> {
     match o {
         Obj::Dict(d) => Some(d.borrow().clone()),
-        Obj::Inst(i) if i.is(DEFAULT_DICT) || i.is(KB) => pairs_of(&i.base()),
+        Obj::Inst(i) if [DEFAULT_DICT, ORDERED_DICT, KB].iter().any(|c| i.is(c)) => {
+            pairs_of(&i.base())
+        }
+        // (the keys of the last map come first, the value of the first map counts)
+        Obj::Inst(i) if i.is(CHAIN_MAP) => {
+            let mut out: Vec<(Obj, Obj)> = Vec::new();
+            for map in items(&i.get("maps")).iter().rev() {
+                for (k, v) in pairs_of(map)? {
+                    match out.iter_mut().find(|(x, _)| py_eq(x, &k)) {
+                        Some((_, old)) => *old = v,
+                        None => out.push((k, v)),
+                    }
+                }
+            }
+            Some(out)
+        }
         _ => None,
     }
 }
@@ -60,6 +78,7 @@ pub(super) fn item(i: &Instance, k: &Obj) -> Obj {
         Some(Obj::Entry(e)) if e.target == "builtins.int" => int(0),
         Some(Obj::Entry(e)) if e.target == "builtins.set" => set(vec![]),
         Some(Obj::Entry(e)) if e.target == "builtins.list" => Obj::list(vec![]),
+        Some(Obj::Entry(e)) if e.target == "builtins.frozenset" => Obj::FrozenSet(Rc::default()),
         Some(_) => not_ported("a defaultdict with this factory"),
         None => raise(ErrorKind::KeyError, format!("{k:?}")),
     };

@@ -10,7 +10,7 @@ use rsympy_poly::Order;
 use super::areas::Area;
 use super::dispatch;
 use super::eval::{self, Args, new_set, py_eq, type_error, type_name};
-use super::instance::Instance;
+use super::instance::{self, Instance};
 use super::namespace::NsKind;
 use super::pyobj::Obj;
 use super::routes_domains::items;
@@ -387,6 +387,7 @@ fn pairs(o: &Obj) -> Option<Pairs> {
             Obj::Dict(d) => Some(d),
             _ => None,
         },
+        Obj::Options(x) => Some(Rc::new(RefCell::new(instance::option_items(x)))),
         _ => None,
     }
 }

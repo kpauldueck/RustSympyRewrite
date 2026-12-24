@@ -218,7 +218,7 @@ fn built(args: &Obj) -> Vec<Obj> {
     dispatch::iterate(args).into_iter().map(build).collect()
 }
 
-fn lra_rational(value: Vec<Obj>) -> Obj {
+pub(super) fn lra_rational(value: Vec<Obj>) -> Obj {
     let value = vec![("value", Obj::tuple(value))];
     Obj::Inst(Instance::new(LRA_RATIONAL, Obj::None, value))
 }

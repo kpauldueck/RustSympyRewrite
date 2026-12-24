@@ -1220,6 +1220,7 @@ fn power_factors(b_pos: &Int) -> Vec<(Int, Int)> {
                 use_rho: false,
                 use_pm1: false,
                 use_ecm: true,
+                verbose: false,
             };
             rsympy_ntheory::factorint(nt, b_pos, &opts)
                 .iter()

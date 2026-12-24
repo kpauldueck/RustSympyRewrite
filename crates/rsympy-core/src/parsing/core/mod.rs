@@ -9,15 +9,19 @@ pub(crate) mod basics;
 mod evalfs;
 mod extras;
 mod funcs;
+pub(crate) mod lra;
 mod misc;
 pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
 mod pyhash;
+pub(crate) mod registry;
 mod rules;
+mod sandbox;
 mod sieve;
 mod small;
 mod textplot;
+pub(crate) mod views;
 
 use crate::expr::Expr;
 
@@ -38,14 +42,16 @@ pub(crate) const AREA: Area = Area {
             .or_else(|| funcs::binop(op, a, b))
             .or_else(|| misc::binop(op, a, b))
             .or_else(|| small::binop(op, a, b))
+            .or_else(|| views::binop(a, b))
     },
     unary: |op, a| mpnum::unary(Some(op), a),
     eq,
-    iterate: odd::iterate,
+    iterate: |o| odd::iterate(o).or_else(|| views::iterate(o)),
     subscript: |o, i| {
         sieve::subscript(o, i)
             .or_else(|| rules::subscript(o, i))
             .or_else(|| odd::subscript(o, i))
+            .or_else(|| registry::subscript(o, i))
     },
     contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
     ..Area::NONE
@@ -55,7 +61,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 13] = [
+    let parts: [Call; 15] = [
         args::call,
         assume::call,
         basics::call,
@@ -65,7 +71,9 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         misc::call,
         ntheory::call,
         odd::call,
+        registry::call,
         rules::call,
+        sandbox::call,
         sieve::call,
         small::call,
         textplot::call,
@@ -81,17 +89,21 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Method; 10] = [
+    let parts: [Method; 14] = [
         assume::method,
         basics::method,
         evalfs::method,
         extras::method,
         funcs::method,
+        lra::method,
         misc::method,
         odd::method,
+        registry::method,
         rules::method,
+        sandbox::method,
         sieve::method,
         small::method,
+        views::method,
     ];
     let mut args = args;
     for part in parts {
@@ -121,6 +133,8 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         .or_else(|| misc::eq(a, b))
         .or_else(|| extras::eq(a, b))
         .or_else(|| odd::eq(a, b))
+        .or_else(|| views::eq(a, b))
+        .or_else(|| lra::eq(a, b))
 }
 
 /// `a < b` and the others, before [`super::eval::order`]'s own rules.
@@ -135,11 +149,14 @@ pub(super) fn order(op: crate::relational::CmpOp, a: &Obj, b: &Obj) -> Option<Ob
 pub(super) fn known(path: &str) -> bool {
     [
         args::CLASSES,
-        extras::CLASSES,
+        lra::CLASSES,
         odd::CLASSES,
+        registry::CLASSES,
         rules::CLASSES,
+        sandbox::CLASSES,
         sieve::CLASSES,
         small::CLASSES,
+        views::CLASSES,
         &[VECTORIZE],
     ]
     .iter()
@@ -148,7 +165,7 @@ pub(super) fn known(path: &str) -> bool {
 
 /// The classes of the instances known here that derive from `Basic`.
 pub(super) fn is_basic(path: &str) -> bool {
-    args::CLASSES.contains(&path)
+    args::CLASSES.contains(&path) || sandbox::CLASSES.contains(&path)
 }
 
 /// `bool(i)`, for the objects of [`known`] classes.

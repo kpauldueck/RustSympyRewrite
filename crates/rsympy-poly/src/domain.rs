@@ -99,8 +99,10 @@ pub struct AlgField {
     pub ops: &'static dyn ExOps,
     /// `orig_ext`: the elements given.
     pub orig_ext: Vec<Obj>,
-    /// `ext`: the primitive element, an `AlgebraicNumber`.
+    /// `ext.root`: the primitive element.
     pub ext: Obj,
+    /// `ext.alias`: the name it is printed by.
+    pub alias: Option<Obj>,
     /// `mod.to_list()`: its minimal polynomial over QQ.
     pub modulus: Dup,
     /// The powers of `ext` as expressions, once they are known
@@ -148,7 +150,7 @@ impl PartialEq for Dom {
             | (Dom::EXRAW(_), Dom::EXRAW(_)) => true,
             (Dom::FF(a), Dom::FF(b)) => a.modulus == b.modulus,
             (Dom::RR(a), Dom::RR(b)) | (Dom::CC(a), Dom::CC(b)) => a == b,
-            (Dom::Alg(a), Dom::Alg(b)) => Arc::ptr_eq(a, b) || a.ext == b.ext,
+            (Dom::Alg(a), Dom::Alg(b)) => Arc::ptr_eq(a, b) || a.ext == b.ext && a.alias == b.alias,
             (Dom::Ext(a), Dom::Ext(b)) => Arc::ptr_eq(a, b) || a == b,
             (Dom::Poly(a), Dom::Poly(b)) | (Dom::Frac(a), Dom::Frac(b)) => {
                 Arc::ptr_eq(a, b) || a == b
@@ -1700,14 +1702,23 @@ pub fn unify_gens(f_gens: &[Obj], g_gens: &[Obj]) -> Vec<Obj> {
     let mut next = 0;
     for slot in g.iter_mut() {
         if common.contains(&&*slot) {
-            *slot = common[next].clone();
+            // (generators may come twice)
+            *slot = match common.get(next) {
+                Some(g) => (*g).clone(),
+                None => raise(Kind::IndexError, "list index out of range"),
+            };
             next += 1;
         }
     }
+    let place = |v: &[Obj], c: &Obj| {
+        v.iter()
+            .position(|x| x == c)
+            .unwrap_or_else(|| raise(Kind::ValueError, "the generator is not in list"))
+    };
     let (mut gens, mut f, mut h) = (Vec::new(), 0, 0);
     for c in &common {
-        let i = f + f_gens[f..].iter().position(|x| x == *c).expect("common");
-        let j = h + g[h..].iter().position(|x| x == *c).expect("common");
+        let i = f + place(&f_gens[f..], c);
+        let j = h + place(&g[h..], c);
         gens.extend_from_slice(&f_gens[f..i]);
         gens.extend_from_slice(&g[h..j]);
         gens.push((*c).clone());

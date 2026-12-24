@@ -33,7 +33,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::plotting::numeric;
-use crate::polys::options::{Extension, Value};
+use crate::polys::options::{Extension, Options, Value};
 use crate::py::intern;
 
 use super::eval::type_name;
@@ -464,6 +464,9 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Method_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
+        || text.starts_with("Keys_(")
+        || text.starts_with("Values_(")
+        || text.starts_with("ItemsView_(")
         || text.starts_with("Tuple(")
         || text.starts_with("Cycle_(")
         || text.starts_with("ImmutableDenseNDimArray(")
@@ -490,8 +493,8 @@ struct Writer {
     /// The attributes of number fields, by address, and what is there: an
     /// address must not get another object while the answer is written.
     fields: super::numberfields::Instances,
-    /// Those of finite extensions.
-    extensions: super::routes_agca::Instances,
+    /// Those of modules and quotient rings.
+    modules: super::routes_agca::Instances,
     kept: Vec<Obj>,
     numbers: HashMap<(u8, u64), u64>,
     /// What the text at hand added to `numbers`.
@@ -633,7 +636,7 @@ fn write_dict(out: &mut String, items: &[(Obj, Obj)]) {
 }
 
 /// The dict that `Options` is.
-fn option_items(opt: &crate::polys::options::Options) -> Vec<(Obj, Obj)> {
+pub(super) fn option_items(opt: &Options) -> Vec<(Obj, Obj)> {
     let value = |v| match v {
         Value::Flag(b) => Obj::Bool(b),
         Value::Gens(v) => Obj::tuple(v.iter().cloned().map(Obj::Expr).collect()),
@@ -652,7 +655,7 @@ fn option_items(opt: &crate::polys::options::Options) -> Vec<(Obj, Obj)> {
 }
 
 /// The same as a dict.
-pub fn options_dict(opt: &crate::polys::options::Options) -> Obj {
+pub fn options_dict(opt: &Options) -> Obj {
     Obj::dict(option_items(opt))
 }
 
@@ -685,7 +688,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::FrozenSet(v) => write_set(out, "FrozenSet_", v),
         Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
         Obj::Expr(e) => {
-            writer(|w| w.extensions.of(o));
+            writer(|w| w.modules.of(o));
             out.push_str(&crate::testing::encode(e));
         }
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
@@ -719,7 +722,7 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
-        o if let Some(i) = writer(|w| w.extensions.of(o)) => {
+        o if let Some(i) = writer(|w| w.modules.of(o)) => {
             writer(|w| w.kept.push(o.clone()));
             write_instance(out, &i);
         }
@@ -831,7 +834,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         });
         return;
     }
-    if let Some(text) = super::core::mpnum::text(i).or_else(|| super::frontends::pattern::text(i)) {
+    if let Some(text) = super::core::mpnum::text(i)
+        .or_else(|| super::frontends::pattern::text(i))
+        .or_else(|| super::core::views::text(i))
+    {
         out.push_str(&text);
         return;
     }
@@ -1026,7 +1032,16 @@ fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
 fn write_closure(out: &mut String, at: &Rc<PyObj>, f: &pyrun::Closure) {
     if write_code(out, "Closure_", Rc::as_ptr(at) as usize, &f.name) {
         out.push_str(&format!("'{}', '{}', {}, ", f.module, f.name, f.index));
-        write_names(out, &f.captured.borrow());
+        let mut captured = f.captured.borrow().clone();
+        let defaults = captured
+            .iter()
+            .position(|(k, _)| k == pyrun::Closure::DEFAULTS);
+        let defaults = defaults.map(|i| captured.remove(i).1);
+        write_names(out, &captured);
+        if let Some(v) = defaults {
+            out.push_str(", ");
+            write(out, &v);
+        }
         out.push(')');
     }
 }

@@ -139,6 +139,9 @@ pub struct Closure {
 }
 
 impl Closure {
+    /// The name in `captured` that stands for the tuple of default values.
+    pub const DEFAULTS: &'static str = "";
+
     pub fn object(module: &str, name: &str, index: i64, captured: Vec<(String, Obj)>) -> Obj {
         Obj::Run(Rc::new(PyObj::Closure(Closure {
             module: module.to_string(),
@@ -175,6 +178,11 @@ impl Native {
     /// What it returned adds a function to the dispatcher.
     pub const REGISTER: &'static str = "sympy.multipledispatch.dispatcher.Dispatcher.register";
     pub const DISPATCH: &'static str = "sympy.multipledispatch.core.dispatch";
+    /// What it made is `lambda x: multiplier * x`.
+    pub const MULTIPLY: &'static str =
+        "sympy.polys.numberfields.modules.InnerEndomorphism.__init__";
+    /// What it gives with other things is `lambda rep: ANP(rep, mod, dom)`.
+    pub const UNIFY: &'static str = "sympy.polys.polyclasses.ANP.unify";
     /// The functions whose result holds just their arguments: their module
     /// and qualified name, that result's name, and the arguments'.
     const RETURNED: [(
@@ -182,7 +190,19 @@ impl Native {
         &'static str,
         &'static str,
         &'static [&'static str],
-    ); 6] = [
+    ); 8] = [
+        (
+            "sympy.polys.numberfields.modules",
+            Self::MULTIPLY,
+            "<lambda>",
+            &["multiplier"],
+        ),
+        (
+            "sympy.polys.polyclasses",
+            Self::UNIFY,
+            "<lambda>",
+            &["dom", "mod"],
+        ),
         (
             "sympy.parsing.sympy_parser",
             Self::SPLIT,
