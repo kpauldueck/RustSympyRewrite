@@ -938,9 +938,10 @@ fn side_equals(side: &Expr, other: &Expr) -> Option<bool> {
     equals(side, other)
 }
 
-/// `Expr.equals(self, other)`, as far as the difference is known to be
-/// zero, has no `Add` to simplify, evaluates to a number other than zero,
-/// or takes different values at 0 and 1 (what `is_constant` tries first).
+/// `Expr.equals(self, other)`. Answered here if the difference is known to
+/// be zero, has no `Add` to simplify, evaluates to a number other than zero,
+/// or takes different values at 0 and 1 (what `is_constant` tries first);
+/// the rest needs `simplify`.
 pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
     if !other.is_a(Tag::Expr) {
         return Some(false);
@@ -958,7 +959,7 @@ pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
             && diff.arg(0).is_Rational()
             && diff.arg(1).is_Symbol());
     if !simple && !takes_nonzero_value(&diff) {
-        not_ported("Expr.equals: simplify of the difference");
+        return crate::rounding::expr_equals(e, other);
     }
     // if there is no expanding to be done after simplifying
     // then this can't be a zero

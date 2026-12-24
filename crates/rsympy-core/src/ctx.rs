@@ -126,6 +126,7 @@ pub fn reset() {
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
+    crate::compare::clear_sort_keys();
     crate::assumptions::set_global_assumptions(Vec::new());
     crate::integrals::manual::reset();
 }
