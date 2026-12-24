@@ -22,7 +22,7 @@ fn optional(v: &Vector, i: usize) -> Option<Expr> {
 #[test]
 fn special_series() {
     let x = symbol::symbol("x");
-    run_partial("specseries", 3, |v| {
+    run_partial("specseries", 9, |v| {
         Value::Expr(match v.op.as_str() {
             "taylor_term" => {
                 let previous: Vec<Expr> = (2..v.args.len()).map(|i| v.expr(i)).collect();
@@ -37,7 +37,7 @@ fn special_series() {
             }
             "nseries" => {
                 let (logx, cdir) = (optional(v, 2), v.expr(3));
-                protocol::eval_nseries(&v.expr(0), &x, small(v, 1), logx.as_ref(), &cdir)
+                protocol::eval_nseries(&v.expr(0), &x, &v.expr(1), logx.as_ref(), &cdir)
             }
             "is_meromorphic" => return Value::fuzzy(is_meromorphic(&v.expr(0), &x, &v.expr(1))),
             op @ ("tractable" | "tractable_at") => {

@@ -138,7 +138,7 @@ pub(super) fn gamma_order_aseries(
     let mut all = vec![order_];
     all.extend_from_slice(args0);
     let p = as_polygamma(e);
-    head_of(&p).eval_aseries(&p, n, &all, x, logx)
+    head_of(&p).eval_aseries(&p, &int(n), &all, x, logx)
 }
 
 /// `digamma._eval_as_leading_term(x, logx, cdir)` and `trigamma`'s.
