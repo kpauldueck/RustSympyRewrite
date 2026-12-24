@@ -377,23 +377,31 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "continued_fraction.continued_fraction_convergents" => {
             let [cf] = args.bind(["cf"], 1);
-            let Some(Obj::List(l)) = &cf else {
-                not_ported("the convergents of other than a list")
+            let cf = required(cf);
+            let list = match &cf {
+                Obj::List(l) => Some(l.borrow().clone()),
+                Obj::Tuple(t) => Some(t.to_vec()),
+                _ => None,
             };
-            let mut terms = l.borrow().clone();
-            if terms.is_empty() {
+            if list.as_ref().is_some_and(Vec::is_empty) {
                 raise(ErrorKind::IndexError, "list index out of range");
             }
-            // enough of an endless list for any test
-            if let Some(Obj::List(period)) = terms.last().cloned() {
-                terms.pop();
-                let period = period.borrow().clone();
-                while terms.len() < 64 && !period.is_empty() {
-                    terms.extend(period.iter().cloned());
+            // if isinstance(cf[-1], list): the last one goes round for ever
+            let period = match list.as_ref().and_then(|v| v.last()) {
+                Some(Obj::List(period)) => period.borrow().clone(),
+                _ => vec![],
+            };
+            let terms: Box<dyn Iterator<Item = Obj>> = match list {
+                Some(mut v) => {
+                    if matches!(v.last(), Some(Obj::List(_))) {
+                        v.pop();
+                    }
+                    Box::new(v.into_iter().chain(period.into_iter().cycle()))
                 }
-            }
-            let terms: Vec<Expr> = terms.iter().map(number).collect();
-            Obj::list(convergents(&terms).into_iter().map(expr).collect())
+                // (a generator, taken one by one)
+                None => super::super::pyrun::items(&cf),
+            };
+            Obj::iter(convergents(terms.map(|o| number(&o))).map(expr))
         }
         "continued_fraction.continued_fraction_reduce" => {
             let [cf] = args.bind(["cf"], 1);
@@ -1831,20 +1839,18 @@ fn number(o: &Obj) -> Expr {
 /// `continued_fraction_iterator(x)`, up to 64 terms.
 fn iterator(x: &Expr) -> Obj {
     if let Some(r) = x.as_rational() {
-        return Obj::list(rational_terms(&r));
+        return Obj::iter(rational_terms(&r).into_iter());
     }
-    let mut x = x.clone();
-    let mut out = Vec::new();
-    while out.len() < 12 {
+    let mut rest = Some(x.clone());
+    Obj::iter(std::iter::from_fn(move || {
+        let x = rest.take()?;
         let i = functions::floor(&x);
-        out.push(expr(i.clone()));
-        x = ops::sub(&x, &i);
-        if x == s::zero() {
-            break;
+        let x = ops::sub(&x, &i);
+        if x != s::zero() {
+            rest = Some(ops::div(&s::one(), &x));
         }
-        x = ops::div(&s::one(), &x);
-    }
-    Obj::list(out)
+        Some(expr(i))
+    }))
 }
 
 fn rational_terms(r: &Rational) -> Vec<Obj> {
@@ -1858,17 +1864,16 @@ fn rational_terms(r: &Rational) -> Vec<Obj> {
     out
 }
 
-fn convergents(terms: &[Expr]) -> Vec<Expr> {
+fn convergents(terms: impl Iterator<Item = Expr>) -> impl Iterator<Item = Expr> {
     let step = |a: &Expr, x: &Expr, y: &Expr| ops::add(&ops::mul(a, x), y);
     let (mut p2, mut q2) = (s::zero(), s::one());
     let (mut p1, mut q1) = (s::one(), s::zero());
-    let mut out = Vec::new();
-    for a in terms {
-        let (p, q) = (step(a, &p1, &p2), step(a, &q1, &q2));
-        out.push(ops::div(&p, &q));
+    terms.map(move |a| {
+        let (p, q) = (step(&a, &p1, &p2), step(&a, &q1, &q2));
+        let out = ops::div(&p, &q);
         (p2, q2) = (std::mem::replace(&mut p1, p), std::mem::replace(&mut q1, q));
-    }
-    out
+        out
+    })
 }
 
 fn is_half(e: &Expr) -> bool {
@@ -2014,7 +2019,7 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
 }
 
 fn reduce(mut terms: Vec<Expr>, mut period: Vec<Expr>) -> Expr {
-    let last = |terms: &[Expr]| convergents(terms).pop().unwrap_or_else(s::zero);
+    let last = |terms: &[Expr]| convergents(terms.iter().cloned()).last().unwrap_or_else(s::zero);
     if period.is_empty() {
         return without_minus(last(&terms));
     }
