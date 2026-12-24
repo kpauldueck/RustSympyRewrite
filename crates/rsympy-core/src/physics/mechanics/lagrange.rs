@@ -50,8 +50,7 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
                 .zip(coordinates)
                 .filter_map(|(o, name)| Some((name, o?)))
                 .collect();
-            let linearizer =
-                V(Obj::Inst(obj.clone())).mk("to_linearizer", vec![], to_linearizer);
+            let linearizer = V(Obj::Inst(obj.clone())).mk("to_linearizer", vec![], to_linearizer);
             linearize(&linearizer, other)
         }
         "solve_multipliers" => {
@@ -164,8 +163,15 @@ impl Lagrange<'_> {
             "hol_coneqs",
             "nonhol_coneqs",
         ];
-        let [lagrangian, qs, forcelist, bodies, frame, hol_coneqs, nonhol_coneqs] =
-            args.bind(names, 2).map(|o| V(o.unwrap_or(Obj::None)));
+        let [
+            lagrangian,
+            qs,
+            forcelist,
+            bodies,
+            frame,
+            hol_coneqs,
+            nonhol_coneqs,
+        ] = args.bind(names, 2).map(|o| V(o.unwrap_or(Obj::None)));
         self.set("_L", &matrix(vec![sympify(&lagrangian.0)]));
         self.set("eom", &V(Obj::None));
         for name in ["_m_cd", "_m_d", "_f_cd", "_f_d", "lam_coeffs"] {
@@ -251,8 +257,7 @@ impl Lagrange<'_> {
             for (i, qd) in qds.items().iter().enumerate() {
                 let (velocities, forces) = f_list_parser(&forcelist, &frame);
                 let terms = velocities.iter().zip(&forces);
-                let terms =
-                    terms.map(|(v, f)| v.m("diff", args![qd, frame]).m("dot", args![f]));
+                let terms = terms.map(|(v, f)| v.m("diff", args![qd, frame]).m("dot", args![f]));
                 term4.put(i as i64, sum(terms));
             }
         }
@@ -269,14 +274,7 @@ impl Lagrange<'_> {
     }
 
     /// `LagrangesMethod.to_linearizer`.
-    fn to_linearizer(
-        &self,
-        q_ind: &V,
-        qd_ind: &V,
-        q_dep: &V,
-        qd_dep: &V,
-        linear_solver: Obj,
-    ) -> V {
+    fn to_linearizer(&self, q_ind: &V, qd_ind: &V, q_dep: &V, qd_dep: &V, linear_solver: Obj) -> V {
         // Compose vectors
         let q = self.get("q");
         let u = self.a("_qdots");

@@ -243,9 +243,8 @@ fn linear_eq_to_matrix(mut args: Args) -> Obj {
         b.push(ops::neg(&row.pop().expect("the constant term")));
         a.extend(row);
     }
-    let new = |cols: usize, flat: Vec<Expr>| {
-        wrap(Mat::new(MatClass::Dense, equations.len(), cols, flat))
-    };
+    let new =
+        |cols: usize, flat: Vec<Expr>| wrap(Mat::new(MatClass::Dense, equations.len(), cols, flat));
     Obj::tuple(vec![new(symbols.len(), a), new(1, b)])
 }
 

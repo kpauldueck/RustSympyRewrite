@@ -69,9 +69,7 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
         }
         "linearize" => {
             args.take("new_method");
-            let linear_solver = args
-                .take("linear_solver")
-                .unwrap_or_else(|| Obj::str("LU"));
+            let linear_solver = args.take("linear_solver").unwrap_or_else(|| Obj::str("LU"));
             if !args.pos.is_empty() {
                 type_error("linearize() takes 1 positional argument");
             }
@@ -145,9 +143,7 @@ pub(crate) fn property(_owner: &str, name: &str, obj: &Rc<Inst>) -> Option<Obj> 
         "mass_matrix_full" => {
             km.check_formed();
             let (o, n) = (km.get("u").len(), km.get("q").len());
-            let kinematic = km
-                .get("mass_matrix_kin")
-                .m("row_join", args![zeros(n, o)]);
+            let kinematic = km.get("mass_matrix_kin").m("row_join", args![zeros(n, o)]);
             let dynamic = zeros(o, n).m("row_join", args![km.get("mass_matrix")]);
             kinematic.m("col_join", args![dynamic]).0
         }
@@ -373,9 +369,7 @@ impl Kane<'_> {
 
         // The kinematic differential equations should be linear in both q'
         // and u so check for u and q' in the components.
-        let all = k_ku
-            .m("row_join", args![k_kqdot])
-            .m("row_join", args![f_k]);
+        let all = k_ku.m("row_join", args![k_kqdot]).m("row_join", args![f_k]);
         let dy_syms = V(find_dynamicsymbols(&all.0, None, None)).members();
         let mut nonlin_vars = u.items();
         nonlin_vars.extend(qdot.items());
@@ -574,11 +568,7 @@ impl Kane<'_> {
                     for k in 0..o {
                         add(&mm, at(j, k), &mass * dot(&temp, &partials[0][k]));
                     }
-                    add(
-                        &non_mm,
-                        v(j as i64),
-                        dot(&inertial_force, &partials[0][j]),
-                    );
+                    add(&non_mm, v(j as i64), dot(&inertial_force, &partials[0][j]));
                 }
             }
         }

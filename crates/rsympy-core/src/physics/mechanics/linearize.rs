@@ -202,7 +202,11 @@ impl Linearizer<'_> {
         }
         // Compute combination permutation matrix for computing A and B
         let p_col1 = stack([&self.a("_Pqi"), &zeros(o + k, minus(n, l))]);
-        let p_col2 = stack([&zeros(n, minus(o, m)), &self.a("_Pui"), &zeros(k, minus(o, m))]);
+        let p_col2 = stack([
+            &zeros(n, minus(o, m)),
+            &self.a("_Pui"),
+            &zeros(k, minus(o, m)),
+        ]);
         self.set("perm_mat", beside(p_col1, p_col2));
     }
 
@@ -267,9 +271,7 @@ impl Linearizer<'_> {
         set(ok, "_A_uqc", &|| -jacobian(f("a"), "q"));
         let ok = n != 0 && dynamic;
         set(ok, "_M_uqd", &|| jacobian(f("3"), "_qd_dup"));
-        set(ok, "_A_uqd", &|| {
-            -jacobian(f("2") + f("3") + f("4"), "q")
-        });
+        set(ok, "_A_uqd", &|| -jacobian(f("2") + f("3") + f("4"), "q"));
         let ok = o != 0 && m != 0;
         set(ok, "_M_uuc", &|| jacobian(f("a"), "_ud"));
         set(ok, "_A_uuc", &|| -jacobian(f("a"), "u"));
@@ -307,11 +309,7 @@ impl Linearizer<'_> {
             ]));
         }
         if o != 0 {
-            columns.push(stack([
-                &zeros(n, o),
-                &self.a("_M_uuc"),
-                &self.a("_M_uud"),
-            ]));
+            columns.push(stack([&zeros(n, o), &self.a("_M_uuc"), &self.a("_M_uud")]));
         }
         if k != 0 && (o != 0 || n == 0) {
             columns.push(stack([&zeros(n + m, k), &self.a("_M_uld")]));

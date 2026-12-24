@@ -1625,8 +1625,14 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
     };
     if let Obj::Entry(e) = o {
         let cls = matrix_class(e.target).expect("a matrix class");
-        return class_method(cls, name, args)
-            .unwrap_or_else(|_| not_ported(format!("{}.{name}", cls.name())));
+        return class_method(cls, name, args).unwrap_or_else(|mut args| {
+            // `Matrix.solve(A, b)` is `A.solve(b)`
+            if !args.pos.first().is_some_and(is_matrix) {
+                not_ported(format!("{}.{name}", cls.name()));
+            }
+            let m = args.pos.remove(0);
+            method(&m, name, args.pos, args.kw)
+        });
     }
     let m = matrix(o).expect("a matrix");
     if is_missing(m.cls, name) {

@@ -88,11 +88,13 @@ pub(crate) fn function(path: &str, args: &mut Args) -> Option<Obj> {
             Obj::None
         }
         "inertia" | "inertia_of_point_mass" => {
-            // (moved; the old name warns)
+            // (moved)
+            crate::ctx::warn_deprecated();
             let name = path.strip_prefix(MODULE).expect("matched above");
             return super::inertia::function(&format!("{INERTIA_MODULE}{name}"), args);
         }
         "gravity" => {
+            crate::ctx::warn_deprecated();
             return super::loads::function("sympy.physics.mechanics.loads.gravity", args);
         }
         "mechanics_printing" => dispatch::call(
@@ -148,10 +150,7 @@ pub(super) fn linear_solve(linear_solver: &pyval::V, a: &pyval::V, b: &pyval::V)
 
 /// `_f_list_parser(fl, ref_frame)`: the velocities in the frame of the points
 /// and frames that the loads act on, and the loads.
-pub(super) fn f_list_parser(
-    fl: &pyval::V,
-    ref_frame: &pyval::V,
-) -> (Vec<pyval::V>, Vec<pyval::V>) {
+pub(super) fn f_list_parser(fl: &pyval::V, ref_frame: &pyval::V) -> (Vec<pyval::V>, Vec<pyval::V>) {
     if !fl.truthy() {
         return (vec![], vec![]);
     }
