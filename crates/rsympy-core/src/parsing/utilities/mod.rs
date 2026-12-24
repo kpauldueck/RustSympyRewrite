@@ -257,6 +257,11 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
 /// `iterable(o)`, with the default exclude of strings and dicts.
 pub(crate) fn iterable(o: &Obj) -> bool {
     match o {
+        // a `Force` is a tuple
+        Obj::Inst(i) if matches!(i.base(), Obj::Tuple(_) | Obj::List(_)) => true,
+        Obj::Inst(i) if super::protocol::handles(o).is_some() => ["__iter__", "__getitem__"]
+            .iter()
+            .any(|n| i.class.lookup(n).is_some()),
         Obj::List(_)
         | Obj::Tuple(_)
         | Obj::Set(_)

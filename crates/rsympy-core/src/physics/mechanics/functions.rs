@@ -15,6 +15,7 @@ use crate::parsing::instance::{Inst, int};
 use crate::parsing::matobj;
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
+pub(super) use crate::parsing::utilities::iterable as is_iterable;
 use crate::physics::mechanics::inertia::DYADIC;
 use crate::physics::mechanics::loads::{FRAME, POINT, VECTOR};
 use crate::physics::mechanics::particle::PARTICLE;
@@ -331,21 +332,6 @@ pub(crate) fn find_dynamicsymbols(
             .cloned()
             .collect(),
     )
-}
-
-/// `iterable(o)`, for the objects that come here.
-pub(super) fn is_iterable(o: &Obj) -> bool {
-    match o {
-        Obj::Expr(e) => e.is_cls(C::Tuple) || !e.is_a(Tag::Expr),
-        Obj::None
-        | Obj::Bool(_)
-        | Obj::Int(_)
-        | Obj::Float(_)
-        | Obj::Str(_)
-        | Obj::Inst(_)
-        | Obj::Entry(_) => false,
-        _ => true,
-    }
 }
 
 /// The items of an argument that may be one object, several or `None`. (The

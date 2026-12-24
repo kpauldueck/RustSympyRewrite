@@ -473,7 +473,7 @@ fn partial_velocity(vel_vecs: &Obj, gen_speeds: &Obj) -> V {
     let gen_speeds = v(gen_speeds).items();
     let mut vec_partials = vec![];
     for vel in v(vel_vecs).items() {
-        let mut partials = vec![vector::zero(); gen_speeds.len()];
+        let mut partials: Vec<V> = gen_speeds.iter().map(|_| vector::zero()).collect();
         for part in vel.attr("args").items() {
             let (components, axes) = (part.at(0), part.at(1).items());
             let mat = f("linear_eq_to_matrix", args![components, gen_speeds]).at(0);
