@@ -47062,8 +47062,554 @@
    ]
   ],
   [
+   "hyperexpand",
+   "Add(Dummy('x', real=True, dummy_index=0), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Dummy('x', real=True, dummy_index=0), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-1), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Add(Integer(-1), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-1), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Integer(-1), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))",
+   [
+    "Add(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-1), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Integer(-1), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-2), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Add(Integer(-2), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-2), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Integer(-2), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-2), cos(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Integer(-2), cos(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(-3), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))",
+   [
+    "Add(Integer(-3), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(1), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Add(Integer(1), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(1), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Integer(1), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(1), Mul(Integer(3), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Integer(1), Mul(Integer(3), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))",
+   [
+    "Add(Integer(1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(1), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Integer(1), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Integer(4), Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))))",
+   [
+    "Add(Integer(4), Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Mul(Integer(-1), pi), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Add(Mul(Integer(-1), pi), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Mul(Integer(-1), sin(Mul(Symbol('y'), Dummy('x', real=True, dummy_index=0)))), sin(Mul(Symbol('y'), Add(Mul(Integer(2), pi, Pow(Abs(Symbol('y')), Integer(-1))), Dummy('x', real=True, dummy_index=0)))))",
+   [
+    "Add(Mul(Integer(-1), sin(Mul(Symbol('y'), Dummy('x', real=True, dummy_index=0)))), sin(Mul(Symbol('y'), Add(Mul(Integer(2), pi, Pow(Abs(Symbol('y')), Integer(-1))), Dummy('x', real=True, dummy_index=0)))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Mul(Integer(2), pi), Mul(Pow(Integer(2), Rational(1, 2)), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Mul(Integer(2), pi), Mul(Pow(Integer(2), Rational(1, 2)), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Pow(cos(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6)), Pow(sin(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6)))",
+   [
+    "Add(Pow(cos(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6)), Pow(sin(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Rational(-1, 2), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Rational(-1, 2), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Symbol('y'), Mul(Integer(2), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(Symbol('y'), Mul(Integer(2), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(Symbol('y'), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))",
+   [
+    "Add(Symbol('y'), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(cos(Dummy('x', real=True, dummy_index=0)), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(cos(Dummy('x', real=True, dummy_index=0)), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(cos(Mul(Integer(2), pi, Dummy('x', real=True, dummy_index=0))), sin(Mul(pi, Dummy('x', real=True, dummy_index=0))))",
+   [
+    "Add(cos(Mul(Integer(2), pi, Dummy('x', real=True, dummy_index=0))), sin(Mul(pi, Dummy('x', real=True, dummy_index=0))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(exp(Mul(Integer(2), I, Dummy('x', real=True, dummy_index=0))), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(exp(Mul(Integer(2), I, Dummy('x', real=True, dummy_index=0))), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Add(sin(Mul(pi, Dummy('x', real=True, dummy_index=0))), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Add(sin(Mul(pi, Dummy('x', real=True, dummy_index=0))), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Integer(0)",
+   [
+    "Integer(0)"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Add(Integer(-3), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Add(Integer(-3), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Dummy('x', real=True, dummy_index=0), sin(Mul(Integer(3), Dummy('x', real=True, dummy_index=0))))",
+   [
+    "Mul(Dummy('x', real=True, dummy_index=0), sin(Mul(Integer(3), Dummy('x', real=True, dummy_index=0))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(-1), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Integer(-1), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))",
+   [
+    "Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(-1), tan(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Mul(Integer(-1), tan(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(2), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Integer(2), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(2), pi)",
+   [
+    "Mul(Integer(2), pi)"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(2), pi, Add(Integer(2), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Mul(Integer(2), pi, Add(Integer(2), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(2), pi, Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Integer(2), pi, Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(3), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Integer(3), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(3), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Mul(Integer(3), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Integer(4), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Integer(4), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Pow(Add(Integer(-1), Dummy('x', real=True, dummy_index=0)), Integer(-1)), Add(Integer(1), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Mul(Pow(Add(Integer(-1), Dummy('x', real=True, dummy_index=0)), Integer(-1)), Add(Integer(1), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Pow(Add(Integer(-2), cos(Dummy('x', real=True, dummy_index=0))), Integer(-1)), Add(Integer(1), sin(Dummy('x', real=True, dummy_index=0))))",
+   [
+    "Mul(Pow(Add(Integer(-2), cos(Dummy('x', real=True, dummy_index=0))), Integer(-1)), Add(Integer(1), sin(Dummy('x', real=True, dummy_index=0))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Pow(Add(Integer(1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Integer(-1)), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Pow(Add(Integer(1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Integer(-1)), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Pow(Dummy('x', real=True, dummy_index=0), Integer(-1)), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Mul(Pow(Dummy('x', real=True, dummy_index=0), Integer(-1)), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Pow(Integer(2), Rational(1, 2)), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Pow(Integer(2), Rational(1, 2)), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Rational(1, 3), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Rational(1, 3), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Symbol('y'), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(Symbol('y'), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(Symbol('y'), Pow(Abs(Symbol('y')), Integer(-1)), Add(Mul(Integer(2), pi), Mul(Abs(Symbol('y')), Dummy('x', real=True, dummy_index=0))))",
+   [
+    "Mul(Symbol('y'), Pow(Abs(Symbol('y')), Integer(-1)), Add(Mul(Integer(2), pi), Mul(Abs(Symbol('y')), Dummy('x', real=True, dummy_index=0))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(cos(Dummy('x', real=True, dummy_index=0)), tan(Symbol('y')))",
+   [
+    "Mul(cos(Dummy('x', real=True, dummy_index=0)), tan(Symbol('y')))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(cos(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), sin(Mul(Integer(2), Dummy('x', real=True, dummy_index=0))))",
+   [
+    "Mul(cos(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), sin(Mul(Integer(2), Dummy('x', real=True, dummy_index=0))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(pi, Add(Integer(2), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Mul(pi, Add(Integer(2), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(pi, Dummy('x', real=True, dummy_index=0))",
+   [
+    "Mul(pi, Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Mul(sin(Dummy('x', real=True, dummy_index=0)), tan(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Mul(sin(Dummy('x', real=True, dummy_index=0)), tan(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Add(Integer(-1), Dummy('x', real=True, dummy_index=0)), Integer(-1))",
+   [
+    "Pow(Add(Integer(-1), Dummy('x', real=True, dummy_index=0)), Integer(-1))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Add(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Integer(-1))",
+   [
+    "Pow(Add(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Integer(-1))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Add(Integer(-2), cos(Dummy('x', real=True, dummy_index=0))), Integer(-1))",
+   [
+    "Pow(Add(Integer(-2), cos(Dummy('x', real=True, dummy_index=0))), Integer(-1))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Add(Integer(1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Integer(-1))",
+   [
+    "Pow(Add(Integer(1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))), Integer(-1))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Add(Integer(4), Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))), Rational(1, 2))",
+   [
+    "Pow(Add(Integer(4), Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2)))), Rational(1, 2))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Dummy('x', real=True, dummy_index=0), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Pow(Dummy('x', real=True, dummy_index=0), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Dummy('x', real=True, dummy_index=0), Integer(-1))",
+   [
+    "Pow(Dummy('x', real=True, dummy_index=0), Integer(-1))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Dummy('x', real=True, dummy_index=0), Integer(2))",
+   [
+    "Pow(Dummy('x', real=True, dummy_index=0), Integer(2))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Dummy('x', real=True, dummy_index=0), Rational(1, 2))",
+   [
+    "Pow(Dummy('x', real=True, dummy_index=0), Rational(1, 2))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Dummy('x', real=True, dummy_index=0), Rational(1, 3))",
+   [
+    "Pow(Dummy('x', real=True, dummy_index=0), Rational(1, 3))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Integer(2), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Pow(Integer(2), Mul(Integer(-1), Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Integer(2), sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "Pow(Integer(2), sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(Symbol('y'), Integer(-1))",
+   [
+    "Pow(Symbol('y'), Integer(-1))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(cos(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6))",
+   [
+    "Pow(cos(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(log(Dummy('x', real=True, dummy_index=0)), Integer(-1))",
+   [
+    "Pow(log(Dummy('x', real=True, dummy_index=0)), Integer(-1))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(sin(Dummy('x', real=True, dummy_index=0)), Dummy('x', real=True, dummy_index=0))",
+   [
+    "Pow(sin(Dummy('x', real=True, dummy_index=0)), Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(sin(Dummy('x', real=True, dummy_index=0)), Integer(2))",
+   [
+    "Pow(sin(Dummy('x', real=True, dummy_index=0)), Integer(2))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(sin(Dummy('x', real=True, dummy_index=0)), Integer(3))",
+   [
+    "Pow(sin(Dummy('x', real=True, dummy_index=0)), Integer(3))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(sin(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6))",
+   [
+    "Pow(sin(Mul(Integer(4), Dummy('x', real=True, dummy_index=0))), Integer(6))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "Pow(tan(Add(Integer(1), Mul(Integer(3), Dummy('x', real=True, dummy_index=0)))), Integer(2))",
+   [
+    "Pow(tan(Add(Integer(1), Mul(Integer(3), Dummy('x', real=True, dummy_index=0)))), Integer(2))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "exp(Dummy('x', real=True, dummy_index=0))",
+   [
+    "exp(Dummy('x', real=True, dummy_index=0))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "exp(Mul(I, Dummy('x', real=True, dummy_index=0)))",
+   [
+    "exp(Mul(I, Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "exp(Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))))",
+   [
+    "exp(Mul(Integer(-1), Pow(Dummy('x', real=True, dummy_index=0), Integer(2))))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "exp(Mul(Integer(2), I, Dummy('x', real=True, dummy_index=0)))",
+   [
+    "exp(Mul(Integer(2), I, Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "exp(Pow(Dummy('x', real=True, dummy_index=0), Integer(-1)))",
+   [
+    "exp(Pow(Dummy('x', real=True, dummy_index=0), Integer(-1)))"
+   ]
+  ],
+  [
+   "hyperexpand",
+   "exp(sin(Dummy('x', real=True, dummy_index=0)))",
+   [
+    "exp(sin(Dummy('x', real=True, dummy_index=0)))"
+   ]
+  ],
+  [
    "lcm",
-   "[Integer(1), Integer(1)]",
+   "Integer(1) | Integer(1)",
    [
     "Integer(1)"
    ]
