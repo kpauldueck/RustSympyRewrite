@@ -462,6 +462,10 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
             }
         }
         Obj::Inst(i) if small::ours(i) => small::method(i, name, args),
+        Obj::Inst(i) if i.is(super::routes_cse::EPATH) => {
+            let mut args = args;
+            super::routes_cse::epath_method(i, name, &mut args)
+        }
         Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
         Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
         Obj::Inst(i) if lie::ours(i) => {
@@ -1035,6 +1039,8 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
             return fp::py_str(i).unwrap_or_default();
         }
+        Obj::Inst(i) if let Some(t) = factors::py_str(i) => return t,
+        Obj::Inst(i) if let Some(t) = super::routes_integrals::operator_text(i) => return t,
         Obj::Inst(i) if small::py_str(i).is_some() && !repr => {
             return small::py_str(i).unwrap_or_default();
         }

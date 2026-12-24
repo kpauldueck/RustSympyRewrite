@@ -96,7 +96,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.simplify.simplify._real_to_rational" => {
             let [e, tolerance, conversion] =
                 args.bind(["expr", "tolerance", "rational_conversion"], 1);
-            let e = basic(e, "_real_to_rational");
+            let e = sympify_expr(&e.expect("required"));
             let tolerance = given(tolerance).map(|t| read_tolerance(&t));
             let (conversion, known) = read_conversion(conversion);
             if !known && tolerance.is_none() && e.has_cls(C::Float) {
@@ -535,6 +535,16 @@ impl PathValue for Obj {
             o => name == "object" || type_name(o) == name,
         }
     }
+}
+
+/// `epath_object.name(...)`.
+pub(super) fn epath_method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
+    if !i.is(EPATH) || name != "select" {
+        return None;
+    }
+    let [e] = args.bind(["expr"], 1);
+    let path = compile_path(Some(i.get("_path")));
+    Some(Obj::list(path.select(&e.expect("required"))))
 }
 
 /// The methods of [`call_method`].

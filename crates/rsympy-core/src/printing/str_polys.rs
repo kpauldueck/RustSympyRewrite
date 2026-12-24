@@ -377,6 +377,8 @@ impl LatexPrinter {
                     .unwrap_or_else(|| self.print_obj(&super::Obj::Str(py::str(o))))
             }
             o if modules::is_ours(o) => self.print_module(o),
+            o if let Some(p) = others::partition(o) => self.print(&p),
+            o if let Some(t) = others::latex_basic(o, &|x| self.print_obj(&obj_from_py(x))) => t,
             Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
                 let items = others::word_items(i);
                 let items: Vec<String> = items
@@ -526,6 +528,7 @@ impl PrettyPrinter {
             Obj::Inst(i) if handles(o).is_some() => {
                 protocol::pretty(i, self).unwrap_or_else(|| Pict::from(py::str(o)))
             }
+            o if let Some(p) = others::partition(o) => self.print(&p),
             o if modules::is_ours(o) => self.print_module(o),
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),

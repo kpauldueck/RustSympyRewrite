@@ -1532,6 +1532,19 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             let (a, n, m) = (residue_of(a, &m), need(n), need(m));
             Obj::Bool(ok(with_nt(|c| residue::is_nthpow_residue(c, &a, &n, &m))))
         }
+        "_nthroot_mod1" => {
+            let [s, q, p, all] = args.bind(["s", "q", "p", "all_roots"], 4);
+            let [s, q, p] = [s, q, p].map(whole);
+            let roots = ok(with_nt(|c| residue::nthroot_mod1(c, &s, &q, &p)));
+            match flag(all, false) {
+                true => int_list(roots),
+                false => Obj::Int(roots.into_iter().min().expect("a root")),
+            }
+        }
+        "_sqrt_mod_tonelli_shanks" => {
+            let [a, p] = args.bind(["a", "p"], 2).map(whole);
+            Obj::Int(ok(with_nt(|c| residue::sqrt_mod_tonelli_shanks(c, &a, &p))))
+        }
         "_nthroot_mod_prime_power" => {
             let [a, n, p, k] = args.bind(["a", "n", "p", "k"], 4).map(whole);
             let k = size(&k) as u64;

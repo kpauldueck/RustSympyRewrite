@@ -26,6 +26,25 @@ pub(super) fn ours(i: &Instance) -> bool {
     i.is(FACTORS) || i.is(TERM)
 }
 
+/// `str(o)` of a `Factors` or a `Term`.
+pub(super) fn py_str(i: &Instance) -> Option<String> {
+    if i.is(FACTORS) {
+        let factors = factors(i).factors;
+        let mut keys: Vec<Expr> = factors.keys().cloned().collect();
+        crate::compare::sorted_default(&mut keys);
+        let text = |k: &Expr| {
+            let v = from_exponent(factors.get(k).expect("a key"));
+            format!("{k}: {}", super::py_str(&v, false))
+        };
+        let items: Vec<String> = keys.iter().map(text).collect();
+        return Some(format!("Factors({{{}}})", items.join(", ")));
+    }
+    i.is(TERM).then(|| {
+        let parts = ["coeff", "numer", "denom"].map(|n| super::py_str(&i.get(n), false));
+        format!("Term({})", parts.join(", "))
+    })
+}
+
 fn exponent(o: &Obj) -> Exponent {
     match o {
         Obj::Int(i) => Exponent::Int(i.clone()),

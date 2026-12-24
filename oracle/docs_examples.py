@@ -25,6 +25,7 @@ import re
 import sys
 import tempfile
 
+import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 
 LONGEST = 1500

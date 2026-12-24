@@ -278,6 +278,15 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             }
             Obj::None
         }
+        (ENCODED_CNF, "add_from_cnf") => {
+            let [c] = args.bind(["cnf"], 1).map(required);
+            let mut e = to_encoded(&Obj::Inst(i.clone()))?;
+            e.add_from_cnf(&cnf(&c));
+            for (k, v) in encoded(&e) {
+                i.set(k, v);
+            }
+            Obj::None
+        }
         (CONTEXT, "add") => {
             args.no_more_keywords();
             let mut v = items(&i.base());

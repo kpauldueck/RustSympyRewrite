@@ -257,19 +257,27 @@ pub(super) fn entry(e: &Expr, i: &Expr, j: &Expr) -> Expr {
 }
 
 /// `e.schur(mat)`, with `mat` the number of the block.
-pub fn schur(e: &Expr, mat: usize) -> Expr {
+pub fn schur(e: &Expr, mat: usize, generalized: bool) -> Expr {
     let Some([a, b, c, d]) = four(e) else {
         raise(
             ErrorKind::ShapeError,
             "Schur Complement can only be calculated for 2x2 block matrices",
         );
     };
-    match mat {
-        0 => complement(&a, &b, &c, &d),
-        1 => complement(&b, &a, &d, &c),
-        2 => complement(&c, &d, &a, &b),
-        _ => complement(&d, &c, &b, &a),
+    // the block, the other one of its row, of its column, and the last one
+    let (a, b, c, d) = match mat {
+        0 => (a, b, c, d),
+        1 => (b, a, d, c),
+        2 => (c, d, a, b),
+        _ => (d, c, b, a),
+    };
+    if !generalized {
+        return complement(&a, &b, &c, &d);
     }
+    // the Moore-Penrose inverse
+    let t = transpose_method(&a);
+    let inv = ops::mul(&inverse(&ops::mul(&t, &a)), &t);
+    ops::sub(&d, &mul3(&c, &inv, &b))
 }
 
 fn bc_unpack(e: &Expr) -> Expr {
@@ -425,7 +433,7 @@ fn blockinverse_2x2(e: &Expr) -> Expr {
     let Some(f) = choose_formula(&v) else {
         return e.clone();
     };
-    let mi = inverse(&schur(arg, f));
+    let mi = inverse(&schur(arg, f, false));
     let [a, b, c, d] = v;
     let m = |v: &[&Expr]| v[1..].iter().fold(v[0].clone(), |acc, x| ops::mul(&acc, x));
     let neg = |x: &Expr| ops::neg(x);
@@ -595,7 +603,7 @@ pub fn decomposition(e: &Expr, name: &str) -> Vec<Expr> {
             let (ip, iq) = (special::identity(&br), special::identity(&bc));
             vec![
                 two(ip.clone(), z, ops::mul(&c, &ai), iq.clone()),
-                diag(a, schur(e, 0)),
+                diag(a, schur(e, 0, false)),
                 two(ip, ops::mul(&ai, &b), zt, iq),
             ]
         }
@@ -604,14 +612,14 @@ pub fn decomposition(e: &Expr, name: &str) -> Vec<Expr> {
             let (ip, iq) = (special::identity(&rows(&a)), special::identity(&bc));
             vec![
                 two(ip.clone(), ops::mul(&b, &di), zt, iq.clone()),
-                diag(schur(e, 3), d),
+                diag(schur(e, 3, false), d),
                 two(ip, z, ops::mul(&di, &c), iq),
             ]
         }
         _ => {
             let a = ops::pow(&a, &s::half());
             let ai = inverse(&a);
-            let q = ops::pow(&schur(e, 0), &s::half());
+            let q = ops::pow(&schur(e, 0, false), &s::half());
             vec![
                 two(a.clone(), z, ops::mul(&c, &ai), q.clone()),
                 two(a, ops::mul(&ai, &b), zt, q),

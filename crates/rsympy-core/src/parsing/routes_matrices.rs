@@ -802,9 +802,7 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "schur" => {
             let [mat, generalized] = args.bind(["mat", "generalized"], 0);
-            if generalized.is_some_and(|v| v.truthy()) {
-                not_ported("schur with generalized=True");
-            }
+            let generalized = generalized.is_some_and(|v| v.truthy());
             let mat = match mat {
                 None => 0,
                 Some(Obj::Str(t)) if t.len() == 1 && "ABCD".contains(&*t) => {
@@ -812,7 +810,7 @@ pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 }
                 Some(_) => not_ported("schur with this mat"),
             };
-            expr(blockmatrix::schur(e, mat))
+            expr(blockmatrix::schur(e, mat, generalized))
         }
         "LDUdecomposition" | "UDLdecomposition" | "LUdecomposition" => {
             plain(args);

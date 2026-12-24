@@ -15,6 +15,7 @@ import pathlib
 import pkgutil
 import warnings
 
+import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import sympy
 
 OUT = (pathlib.Path(__file__).parent.parent

@@ -8,6 +8,8 @@ use std::rc::Rc;
 use crate::containers::tuple;
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::numbers::s;
+use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, sympify_expr};
 use crate::parsing::instance::Instance;
@@ -364,6 +366,43 @@ pub(super) fn apply_operators(mut args: Args) -> Obj {
 }
 
 /// The methods of these classes.
+/// `str(operator)`; `None` for another object, or one that keeps no text.
+pub(in super::super) fn text(i: &Instance) -> Option<String> {
+    let class = i.path().strip_prefix("sympy.simplify.hyperexpand.")?;
+    let coeff = |k: usize| {
+        let all = dispatch::method(&i.get("_poly"), "all_coeffs", vec![], vec![]);
+        sympify_expr(&dispatch::iterate(&all)[k])
+    };
+    let (one, name) = (s::one(), |n: &str| crate::physics::py::str(&i.get(n)));
+    let inverse = || ops::div(&one, &coeff(0));
+    let of = |what: &str, names: &[&str]| {
+        let lists: Vec<String> = names.iter().map(|n| name(n)).collect();
+        format!("<{what} index #{} of {}.>", name("_i"), lists.join(", "))
+    };
+    let four = ["_an", "_ap", "_bm", "_bq"];
+    Some(match class {
+        "MultOperator" => return None,
+        "ShiftA" => format!("<Increment upper {}.>", inverse()),
+        "ShiftB" => format!("<Decrement lower {}.>", ops::add(&inverse(), &one)),
+        "UnShiftA" => of("Decrement upper", &["_ap", "_bq"]),
+        "UnShiftB" => of("Increment lower", &["_ap", "_bq"]),
+        "MeijerShiftA" => format!("<Increment upper b={}.>", coeff(1)),
+        "MeijerShiftB" => format!("<Decrement upper a={}.>", ops::sub(&one, &coeff(1))),
+        "MeijerShiftC" => format!("<Increment lower b={}.>", ops::neg(&coeff(1))),
+        "MeijerShiftD" => format!("<Decrement lower a={}.>", ops::add(&coeff(1), &one)),
+        "MeijerUnShiftA" => of("Decrement upper b", &four),
+        "MeijerUnShiftB" => of("Increment upper a", &four),
+        "MeijerUnShiftC" => of("Decrement lower b", &four),
+        "MeijerUnShiftD" => of("Increment lower a", &four),
+        "ReduceOrder" => format!(
+            "<Reduce order by cancelling upper {} with lower {}.>",
+            name("_a"),
+            name("_b")
+        ),
+        _ => return None,
+    })
+}
+
 pub(in super::super) fn method(i: &Rc<Instance>, name: &str, args: &Args) -> Option<Obj> {
     if name != "apply" || !known(i.path()) || i.find("_poly").is_none() {
         return None;
