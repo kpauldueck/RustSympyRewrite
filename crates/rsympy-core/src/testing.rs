@@ -57,6 +57,8 @@ pub fn parse(text: &str) -> Expr {
     v
 }
 
+const PERMUTATION_GROUP: &str = "sympy.combinatorics.perm_groups.PermutationGroup";
+
 /// Parses the text of any Python object in the recorder's form
 /// (`oracle/suite/codec.py`): what [`parse`] reads, containers, and objects
 /// written with their state.
@@ -622,6 +624,13 @@ impl Parser<'_> {
                             {
                                 return Val::Class(Pattern::Class(c));
                             }
+                            // (an abstract class: Function, Number)
+                            if self.peek() != Some(b'(')
+                                && let Some(o @ Obj::Entry(e)) = namespace::default_global_obj(name)
+                                && e.kind == namespace::NsKind::Type
+                            {
+                                return Val::Obj(o);
+                            }
                             self.pos = save;
                         }
                     }
@@ -1013,6 +1022,39 @@ impl Parser<'_> {
         out
     }
 
+    /// `New_`'s args and state of a PermutationGroup: what it remembers of
+    /// its own answers is left out, but not a base or presentation, since the
+    /// group has others.
+    fn permutation_group(&mut self, n: u64, first: bool) -> Obj {
+        self.expect(b',');
+        let args = self.value();
+        let Obj::Tuple(args) = self.object(args) else {
+            self.fail("the args of a group")
+        };
+        let g = Obj::Inst(Inst::plain(PERMUTATION_GROUP, args.to_vec()));
+        if first {
+            instance::set_decoded(n, g.clone());
+        }
+        self.expect(b',');
+        const CHOSEN: [&str; 9] = [
+            "_elements",
+            "_base",
+            "_strong_gens",
+            "_strong_gens_slp",
+            "_basic_orbits",
+            "_transversals",
+            "_transversal_slp",
+            "_random_gens",
+            "_fp_presentation",
+        ];
+        for (k, v) in self.attributes() {
+            if CHOSEN.contains(&k.as_str()) && v.truthy() {
+                not_ported(format!("a PermutationGroup that has {k}"));
+            }
+        }
+        g
+    }
+
     /// `New_`'s class, base and attributes.
     fn new_object(&mut self, n: u64, first: bool) -> Obj {
         let class = match self.peek() {
@@ -1021,6 +1063,7 @@ impl Parser<'_> {
                 match instance::class_row(&path) {
                     Some(row) => ObjClass::Known(row),
                     None if crate::parsing::objects::known(&path) => ObjClass::of_path(&path),
+                    None if path == PERMUTATION_GROUP => return self.permutation_group(n, first),
                     None => {
                         // a Basic that its args do not rebuild
                         self.expect(b',');

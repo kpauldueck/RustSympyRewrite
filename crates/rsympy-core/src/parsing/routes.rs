@@ -263,15 +263,11 @@ pub(super) fn class_named(cls: C) -> Obj {
     let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),
-        _ if CLASSES[cls as usize].area => {
-            super::dispatch::object(CLASSES[cls as usize].path, true)
-        }
         _ if name == "Permutation" || name == "AppliedPermutation" => {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
-        _ => dispatch::hidden_class(name)
-            .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
+        _ => super::dispatch::object(CLASSES[cls as usize].path, true),
     }
 }
 
@@ -1510,6 +1506,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
+            // (toward zero)
+            o if let Some(q) = super::polyobj::rational(&o) => {
+                Obj::Int(q.numer().div_rem_trunc(q.denom()).expect("not zero").0)
+            }
             o => not_ported(format!("int() of a {}", type_name(&o))),
         },
         "float" | "complex" => match one(&args) {
@@ -1522,6 +1522,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
+            o if name == "float"
+                && let Some(q) = super::polyobj::rational(&o) =>
+            {
+                let x = rounding::py_float(&Expr::rational(q.numer().clone(), q.denom().clone()));
+                if !x.is_finite() {
+                    not_ported("float() of a large PythonMPQ");
+                }
+                Obj::Float(x)
+            }
             o => not_ported(format!("{name}() of a {}", type_name(&o))),
         },
         "round" => {
@@ -1572,6 +1581,24 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
             best
+        }
+        "print" => {
+            let mut word = |key, default: &str| match given(args.take(key)) {
+                None => default.to_string(),
+                Some(Obj::Str(s)) => s.to_string(),
+                Some(o) => type_error(format!(
+                    "{key} must be None or a string, not {}",
+                    type_name(&o)
+                )),
+            };
+            let (sep, end) = (word("sep", " "), word("end", "\n"));
+            args.take("flush");
+            args.no_more_keywords();
+            let items: Vec<String> = (args.pos.iter())
+                .map(|o| super::pyrun::text(o, "str"))
+                .collect();
+            super::pyrun::print(&(items.join(&sep) + &end));
+            Obj::None
         }
         "sorted" => {
             let key = given(args.take("key"));

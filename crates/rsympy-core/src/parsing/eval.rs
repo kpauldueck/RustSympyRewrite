@@ -885,7 +885,10 @@ pub(crate) fn index(o: &Obj) -> Option<Int> {
         o @ Obj::Inst(_) => match super::pyrun::index(o)? {
             Obj::Int(i) => Some(i),
             Obj::Bool(b) => Some(Int::from(i64::from(b))),
-            o => type_error(format!("__index__ returned non-int (type {})", type_name(&o))),
+            o => type_error(format!(
+                "__index__ returned non-int (type {})",
+                type_name(&o)
+            )),
         },
         _ => None,
     }
@@ -1163,6 +1166,27 @@ pub(crate) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
 }
 
+/// `e.args == o` for what is no SymPy object.
+fn args_eq(e: &Expr, o: &Obj) -> Option<bool> {
+    Some(match o {
+        Obj::Tuple(t) => {
+            let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
+            seq_eq(&args, t)
+        }
+        Obj::None
+        | Obj::Int(_)
+        | Obj::Float(_)
+        | Obj::Complex(..)
+        | Obj::Str(_)
+        | Obj::List(_)
+        | Obj::Dict(_)
+        | Obj::Set(_)
+        | Obj::PyRange(..)
+        | Obj::Ellipsis => false,
+        _ => return None,
+    })
+}
+
 /// `a == b`, as a `bool`.
 pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
     if let Some(v) = areas::eq(a, b) {
@@ -1189,6 +1213,12 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
             {
                 v
             }
+            // Tuple.__eq__: self.args == other
+            _ if matches!(e.cls(), C::Tuple | C::TupleArg | C::ExprCondPair)
+                && let Some(v) = args_eq(e, o) =>
+            {
+                v
+            }
             Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
                 if !is_plain(e) {
                     not_ported(format!("{} == a Python number", e.class_name()));
@@ -1206,11 +1236,6 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
             Obj::Tuple(_) if is_plain(e) => {
                 sympify_strict(o);
                 false
-            }
-            // Tuple.__eq__: self.args == other
-            Obj::Tuple(t) if e.is_cls(C::Tuple) => {
-                let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
-                seq_eq(&args, t)
             }
             // no converter for the class of a class
             Obj::None => false,
@@ -1447,6 +1472,10 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             }
             if num(o).is_some() && e.is_cls(C::AccumulationBounds) {
                 return symbolic_order(e, op, relational::richcmp(e, &sympify_strict(o), op));
+            }
+            // FiniteSet.__lt__ raises it, and no other set has an order
+            if e.is_a(Tag::Set) && (num(o).is_some() || matches!(o, Obj::None | Obj::Str(_))) {
+                fail();
             }
             if !is_plain(e)
                 || matches!(o, Obj::Dict(_) | Obj::Set(_))

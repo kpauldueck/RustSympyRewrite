@@ -71,6 +71,35 @@ pub(in crate::parsing) fn index(o: &Obj) -> Option<Obj> {
     classes::index(o)
 }
 
+thread_local! {
+    /// What `print` writes to: the open `capture`s' texts.
+    static PRINTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Writes to `sys.stdout`, which only `capture` puts anywhere.
+pub(in crate::parsing) fn print(text: &str) {
+    PRINTED.with_borrow_mut(|p| match p.last_mut() {
+        Some(p) => p.push_str(text),
+        None => not_ported("printing to the terminal"),
+    });
+}
+
+/// `sympy.utilities.iterables.capture(func)`.
+pub(in crate::parsing) fn capture(func: &Obj) -> String {
+    struct Open;
+    impl Drop for Open {
+        fn drop(&mut self) {
+            PRINTED.with_borrow_mut(|p| p.pop());
+        }
+    }
+    PRINTED.with_borrow_mut(|p| p.push(String::new()));
+    let open = Open;
+    super::eval::call(func, vec![], vec![]);
+    let text = PRINTED.with_borrow_mut(|p| p.last_mut().map(std::mem::take));
+    drop(open);
+    text.expect("open until here")
+}
+
 /// Objects that only running code makes.
 pub enum PyObj {
     Class(Rc<PyClass>),

@@ -527,7 +527,10 @@ fn number_all(text: &str, ev: &Json) -> String {
 fn hash_names(text: &str) -> Vec<std::ops::Range<usize>> {
     let mut found: Vec<_> = ["result_", "out_"]
         .iter()
-        .flat_map(|key| text.match_indices(key).map(move |(i, _)| (i, i + key.len())))
+        .flat_map(|key| {
+            text.match_indices(key)
+                .map(move |(i, _)| (i, i + key.len()))
+        })
         .filter(|(i, _)| {
             let before = text[..*i].chars().next_back();
             !before.is_some_and(|c| c.is_alphanumeric() || c == '_')

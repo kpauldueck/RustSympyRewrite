@@ -313,7 +313,11 @@ fn outside_has(class: &Obj, name: &str) -> bool {
             let share = [C::Symbol, C::Integral, C::Add];
             name != "_eval_derivative" && share.iter().all(|c| calls::class_has(*c, name))
         };
-        let inherited = if expr { of_expr() } else { calls::class_has(C::Basic, name) };
+        let inherited = if expr {
+            of_expr()
+        } else {
+            calls::class_has(C::Basic, name)
+        };
         return own.contains(&name) || filter || inherited;
     }
     match eval::basic_class(e) {
@@ -514,9 +518,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 }
             }
         }),
-        Obj::Entry(e)
-            if e.kind == NsKind::Type && matches!(name, "__name__" | "__qualname__") =>
-        {
+        Obj::Entry(e) if e.kind == NsKind::Type && matches!(name, "__name__" | "__qualname__") => {
             e.target.strip_prefix("builtins.").map(Obj::str)
         }
         // object.__new__, Basic.__new__
@@ -955,14 +957,22 @@ pub(super) fn divmod(a: &Obj, b: &Obj) -> Option<Obj> {
             return Some(v);
         }
     } else if foreign_operand(a, b).is_some() {
-        not_ported(format!("divmod of a {} and a {}", type_name(a), type_name(b)));
+        not_ported(format!(
+            "divmod of a {} and a {}",
+            type_name(a),
+            type_name(b)
+        ));
     }
     if class_of(b).is_some() {
         if let Some(v) = special(b, "__rdivmod__", vec![a.clone()]) {
             return Some(v);
         }
     } else if foreign_operand(b, a).is_some() {
-        not_ported(format!("divmod of a {} and a {}", type_name(a), type_name(b)));
+        not_ported(format!(
+            "divmod of a {} and a {}",
+            type_name(a),
+            type_name(b)
+        ));
     }
     type_error(format!(
         "unsupported operand type(s) for divmod(): '{}' and '{}'",

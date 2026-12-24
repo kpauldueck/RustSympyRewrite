@@ -1371,6 +1371,10 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
     let int_tuple = |v: Vec<i64>| Obj::tuple(v.into_iter().map(int).collect());
     let int_list = |v: Vec<i64>| Obj::list(v.into_iter().map(int).collect());
     Ok(match name {
+        "capture" => {
+            let [f] = args.bind(["func"], 1);
+            Obj::str(&super::super::pyrun::capture(&f.expect("required")))
+        }
         "is_palindromic" => {
             let [s, i, j] = args.bind(["s", "i", "j"], 1);
             let s = Seq::new(&s.expect("required"));

@@ -1646,6 +1646,27 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
                 let log = name == "_eval_matrix_log_jblock";
                 return wrap(super::matrix_tools::jordan_block_function(&m, log));
             }
+            "print_nonzero" => {
+                let [symb] = args.bind(["symb"], 0);
+                let mark = symb.map_or("X".to_string(), |s| super::pyrun::text(&s, "str"));
+                let cell = |i, j| match eval::py_eq(
+                    &Obj::Expr(m.get(i, j).clone()),
+                    &Obj::Int(0.into()),
+                ) {
+                    true => " ",
+                    false => mark.as_str(),
+                };
+                let rows: Vec<String> = (0..m.rows())
+                    .map(|i| {
+                        format!(
+                            "[{}]",
+                            (0..m.cols()).map(|j| cell(i, j)).collect::<String>()
+                        )
+                    })
+                    .collect();
+                super::pyrun::print(&(rows.join("\n") + "\n"));
+                return Obj::None;
+            }
             "is_nilpotent" => {
                 let _: [Option<Obj>; 0] = args.bind([], 0);
                 return Obj::Bool(m.is_nilpotent());

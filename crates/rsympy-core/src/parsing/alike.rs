@@ -68,9 +68,7 @@ impl Comparison {
             (Obj::Inst(x), Obj::Inst(y)) => self.within(x, y, Self::instances),
             (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
             (Obj::Lambda(x), Obj::Lambda(y)) => self.within(x, y, Self::functions),
-            (Obj::Py(x), Obj::Py(y))
-                if let (PyObj::Native(m), PyObj::Native(n)) = (&**x, &**y) =>
-            {
+            (Obj::Py(x), Obj::Py(y)) if let (PyObj::Native(m), PyObj::Native(n)) = (&**x, &**y) => {
                 m.target == n.target && self.all(&m.captured, &n.captured)
             }
             (Obj::Py(x), Obj::Py(y)) => match (x.class(), y.class()) {
@@ -85,7 +83,8 @@ impl Comparison {
     }
 
     fn dicts(&mut self, x: &[(Obj, Obj)], y: &[(Obj, Obj)]) -> bool {
-        let mut same = |(k, v): &(Obj, Obj), (l, w): &(Obj, Obj)| self.alike(k, l) && self.alike(v, w);
+        let mut same =
+            |(k, v): &(Obj, Obj), (l, w): &(Obj, Obj)| self.alike(k, l) && self.alike(v, w);
         if x.len() != y.len() {
             return false;
         }
@@ -93,10 +92,8 @@ impl Comparison {
             return true;
         }
         self.any_order
-            && x.iter().all(|(k, v)| {
-                y.iter()
-                    .any(|(l, w)| self.alike(k, l) && self.alike(v, w))
-            })
+            && x.iter()
+                .all(|(k, v)| y.iter().any(|(l, w)| self.alike(k, l) && self.alike(v, w)))
     }
 
     /// The same names with values that are alike.

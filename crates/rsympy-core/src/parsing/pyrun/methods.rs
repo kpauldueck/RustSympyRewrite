@@ -269,6 +269,16 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                         ),
                     })
                     .collect(),
+                Obj::Elem(_) if type_name(o) == "PolyElement" => {
+                    let pairs = dispatch::method(o, "items", vec![], vec![]);
+                    dispatch::iterate(&pairs)
+                        .iter()
+                        .map(|p| match dispatch::iterate(p).as_slice() {
+                            [k, v] => (k.clone(), v.clone()),
+                            _ => unreachable!("pairs"),
+                        })
+                        .collect()
+                }
                 o => not_ported(format!("dict() of a {}", type_name(o))),
             };
             let kw = std::mem::take(&mut args.kw);

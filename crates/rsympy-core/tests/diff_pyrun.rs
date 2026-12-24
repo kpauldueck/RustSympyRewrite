@@ -27,8 +27,9 @@ fn names() -> Vec<(String, Obj)> {
             native("sympy.core.decorators", "call_highest_priority"),
         ),
     ];
-    for name in "Symbol Function Expr Basic Integer Abs Add sin cos Matrix S sympify refine sstr srepr"
-        .split(' ')
+    for name in
+        "Symbol Function Expr Basic Integer Abs Add sin cos Matrix S sympify refine sstr srepr"
+            .split(' ')
     {
         let o = namespace::default_global_obj(name).expect("a name of SymPy");
         names.push((name.to_string(), o));

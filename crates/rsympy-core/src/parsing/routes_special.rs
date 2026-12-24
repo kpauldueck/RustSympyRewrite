@@ -41,7 +41,7 @@ fn items(o: &Obj) -> Vec<Obj> {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None => {
             type_error(format!("'{}' object is not iterable", type_name(o)))
         }
-        _ => not_ported(format!("iterating over a {}", type_name(o))),
+        _ => super::dispatch::iterate(o),
     }
 }
 

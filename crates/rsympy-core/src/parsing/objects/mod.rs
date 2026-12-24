@@ -56,10 +56,17 @@ pub(crate) const ARRAY: &str = "array.array";
 
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
+/// What SymPy's own `raises` gives.
+const EXCEPTION_INFO: &str = "sympy.testing.pytest.ExceptionInfo";
+
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
     "collections.defaultdict",
     ARRAY,
+    EXCEPTION_INFO,
+    // (what an ExceptionInfo holds)
+    "builtins.NotImplementedError",
+    "builtins.ValueError",
     logic::CNF,
     logic::CONTEXT,
     logic::ENCODED_CNF,
@@ -357,6 +364,15 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     }
     if !involved(o) && !has_static(o, name) {
         return None;
+    }
+    if let Obj::Inst(i) = o
+        && is_basic(i.path())
+    {
+        match name {
+            "func" | "__class__" => return Some(super::dispatch::object(i.path(), true)),
+            "args" if i.path() != NDARRAY => return Some(Obj::tuple(i.args())),
+            _ => {}
+        }
     }
     if let Obj::Expr(e) = o {
         return perm::attribute(e, name);
@@ -701,6 +717,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
         // (they have no `__bool__` and no `__len__`)
         Obj::Inst(i)
             if [
+                EXCEPTION_INFO,
                 logic::CNF,
                 logic::ENCODED_CNF,
                 logic::LITERAL,

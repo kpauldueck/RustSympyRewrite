@@ -210,6 +210,17 @@ fn int_of(o: &Obj) -> Int {
     }
 }
 
+/// The number that a `PythonMPQ` is.
+pub(super) fn rational(o: &Obj) -> Option<Rational> {
+    match o {
+        Obj::Elem(e) if e.0.is_qq() => match &e.1 {
+            El::Rat(q) => Some(q.clone()),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// `PythonMPQ(p, q)`.
 pub(super) fn mpq(args: &[Obj]) -> Obj {
     let bad = || -> ! { type_error("PythonMPQ() requires numeric or string argument") };

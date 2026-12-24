@@ -287,7 +287,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let items = |o: &Obj| match o {
                 Obj::Tuple(v) => v.to_vec(),
                 Obj::List(v) => v.borrow().clone(),
-                _ => not_ported(format!("subs with the items of a {}", type_name(o))),
+                o => super::dispatch::iterate(o),
             };
             let pair = |o: &Obj| match items(o).as_slice() {
                 [o, n] => (old(o), new(n)),
@@ -319,6 +319,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ErrorKind::ValueError,
                     "a single argument that is no iterable",
                 ),
+                [o @ Obj::Set(_)] => SubsArgs::Unordered(items(o).iter().map(pair).collect()),
                 [o] => SubsArgs::Sequence(items(o).iter().map(pair).collect()),
                 _ => unreachable!("checked above"),
             };
