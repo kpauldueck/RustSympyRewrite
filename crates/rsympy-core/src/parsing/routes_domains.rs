@@ -21,7 +21,7 @@ use super::polyobj::{
 };
 use super::pyobj::Obj;
 use super::routes::{flag, given};
-use super::routes_algnum;
+use super::{dispatch, routes_algnum};
 
 fn attribute_error(o: &Obj, name: &str) -> ! {
     let known = ["from_", "monomial_", "leading_expv", "dup_", "dmp_", "gf_"];
