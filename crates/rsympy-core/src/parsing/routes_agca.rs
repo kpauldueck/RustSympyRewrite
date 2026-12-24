@@ -194,7 +194,12 @@ pub(super) fn completed(o: &Obj, ext: &Rc<Instance>, made: &Obj) -> Option<Obj> 
     let (Obj::Inst(i), Obj::Domain(k)) = (o, made) else {
         return None;
     };
-    if !i.is(EXT_ELEMENT) || !matches!(i.get("ext"), Obj::Inst(e) if Rc::ptr_eq(&e, ext)) {
+    // (an element that is still being read has no attributes yet)
+    let has = |name: &str| i.attributes().iter().any(|(k, _)| k == name);
+    if !i.is(EXT_ELEMENT)
+        || !has("ext")
+        || !matches!(i.get("ext"), Obj::Inst(e) if Rc::ptr_eq(&e, ext))
+    {
         return None;
     }
     match i.get("rep") {
@@ -404,7 +409,9 @@ fn extension_attributes(
 /// The text of `o`, if the codec writes it by its attributes because of an
 /// extension in it.
 pub(crate) fn state_text(o: &Obj) -> Option<String> {
-    let i = Instances::default().of(o)?;
+    // (dropping it clears the instances)
+    let mut instances = Instances::default();
+    let i = instances.of(o)?;
     Some(instance::text(&Obj::Inst(i)))
 }
 
