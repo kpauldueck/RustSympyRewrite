@@ -82,7 +82,11 @@ pub fn rational_algorithm(
             continue;
         }
         let (mut coeff, mut sep) = (s::zero(), s::zero());
-        for t in polyhooks::apart_with(&diff, Some(x), full).add_args() {
+        let mut terms = polyhooks::apart_with(&diff, Some(x), full);
+        if has(&terms, &[Pattern::Class(C::RootSum)]) {
+            terms = terms.doit(&Hints::default());
+        }
+        for t in terms.add_args() {
             match geometric_coefficient(&t, x, k) {
                 Some(ak) => coeff = ops::add(&coeff, &ak),
                 None => sep = ops::add(&sep, &t),

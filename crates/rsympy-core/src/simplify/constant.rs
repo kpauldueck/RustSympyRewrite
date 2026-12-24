@@ -196,6 +196,12 @@ fn pow_is_constant(pow: &Expr, wrt: &[Expr], simplify_: bool) -> Option<bool> {
 /// `self.is_constant(*wrt, **flags)`.
 pub fn is_constant_with(e: &Expr, wrt: &[Expr], flags: ConstantFlags) -> Constancy {
     let known = |b: bool| Constancy::Known(Some(b));
+    if e.is_Number() {
+        return known(true);
+    }
+    if e.is_Symbol() {
+        return known(!wrt.is_empty() && !wrt.contains(e));
+    }
     if e.is_Pow() {
         return Constancy::Known(pow_is_constant(e, wrt, flags.simplify));
     }

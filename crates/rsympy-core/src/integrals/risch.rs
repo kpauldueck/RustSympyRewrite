@@ -10,7 +10,6 @@ pub mod build;
 pub mod extension;
 pub mod integrate;
 pub mod reduce;
-pub mod rootsum;
 
 pub use build::{BuildOptions, First, integer_powers};
 pub use extension::{

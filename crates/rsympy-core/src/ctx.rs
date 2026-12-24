@@ -123,6 +123,7 @@ pub fn reset() {
     WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();
+    rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();

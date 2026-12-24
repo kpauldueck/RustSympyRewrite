@@ -250,12 +250,9 @@ pub fn guess_generating_function(
 /// `rational_interpolate(data, degnum, X)` with `data` the pairs `(1, v[0])`,
 /// `(2, v[1])`, ...
 fn rational_interpolate(v: &[Rational], degnum: usize, x: &Expr) -> Expr {
-    let data: Vec<(Expr, Expr)> = v
-        .iter()
-        .enumerate()
-        .map(|(i, y)| (Expr::integer(i as i64 + 1), Expr::from_rational(y)))
-        .collect();
-    crate::polys::polyfuncs::rational_interpolate(&data, degnum, x)
+    let xs: Vec<Expr> = (1..=v.len()).map(|i| Expr::integer(i as i64)).collect();
+    let ys: Vec<Expr> = v.iter().map(Expr::from_rational).collect();
+    crate::polys::polyfuncs::rational_interpolate(&xs, &ys, degnum, x)
 }
 
 /// `guess(l, all, evaluate, niter, variables)`.

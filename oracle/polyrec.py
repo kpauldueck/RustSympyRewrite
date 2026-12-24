@@ -1,5 +1,7 @@
 """Records SymPy's answers to the calls that `rsympy_core::polyhooks` stands
-for, so the code around them can be tested before `sympy.polys` is ported.
+for and that are not ported yet (hyperexpand, gammasimp, the solvers), so the
+code around them can be tested before. When a hook calls the real function,
+take it out of `HOOKS`.
 
     with recording(answers):
         out = trigsimp(e)
@@ -18,10 +20,6 @@ import re
 import sys
 
 from sympy.core.sympify import sympify
-from sympy.polys import polytools, rationaltools
-from sympy.polys.numberfields import minimal_polynomial
-from sympy.polys.numberfields.minpoly import _minimal_polynomial_sq
-from sympy.polys.partfrac import apart
 from sympy.simplify.gammasimp import _gammasimp, gammasimp
 from sympy.simplify.hyperexpand import hyperexpand
 from sympy.solvers.solvers import solve
@@ -31,45 +29,26 @@ from exprenc import enc
 
 class Hook:
     """What a hook stands for: the function, the keywords it is always
-    called with (other calls are not recorded), its answer as a list, and the
-    exceptions that are an answer without items."""
+    called with (other calls are not recorded), and its answer as a list."""
 
-    def __init__(self, function, keywords=None, answer=lambda out: [out],
-                 nothing=()):
+    def __init__(self, function, keywords=None, answer=lambda out: [out]):
         self.function = function
         self.keywords = keywords or {}
         self.answer = answer
-        self.nothing = nothing
 
 
 # by the hook's name
 HOOKS = {
-    "cancel": Hook(polytools.cancel),
-    "factor": Hook(polytools.factor),
-    "gcd": Hook(polytools.gcd),
-    "lcm": Hook(polytools.lcm),
-    "together": Hook(rationaltools.together),
-    "apart": Hook(apart),
     "gammasimp": Hook(gammasimp),
     "_gammasimp": Hook(_gammasimp, {"as_comb": True}),
     "hyperexpand": Hook(hyperexpand),
-    "reduced": Hook(polytools.reduced, {"field": True, "expand": False},
-                    lambda out: [*out[0], out[1]], ("ComputationFailed",)),
-    "minimal_polynomial_is_symbol": Hook(
-        minimal_polynomial, {}, lambda out: [str(out.is_Symbol)],
-        ("NotAlgebraic", "NotImplementedError")),
-    "minimal_polynomial_sq": Hook(
-        _minimal_polynomial_sq, {},
-        lambda out: [] if out is None else [out]),
     "solve": Hook(solve, {"simplify": False}, list),
     "solve_default": Hook(solve, {}, list),
 }
 
-# modules outside sympy.simplify whose polys calls are hooks too (the polys
-# modules themselves for the imports inside functions)
-EXTRA = {"sympy.polys", "sympy.polys.polytools", "sympy.polys.rationaltools",
-         "sympy.polys.partfrac", "sympy.polys.numberfields",
-         "sympy.solvers", "sympy.solvers.solvers", "sympy.core.exprtools",
+# modules outside sympy.simplify that call hooks (the solvers themselves for
+# the imports inside functions)
+EXTRA = {"sympy.solvers", "sympy.solvers.solvers", "sympy.core.exprtools",
          "sympy.series.limits", "sympy.series.gruntz", "sympy.series.order",
          "sympy.series.formal", "sympy.series.sequences",
          "sympy.series.limitseq", "sympy.calculus.util"}
@@ -136,8 +115,7 @@ def _wrap(answers, hooks):
             except Exception as exc:
                 error = type(exc).__name__
                 if wanted:
-                    record(answers, name, given, [],
-                           [] if error in hook.nothing else [f"!{error}"])
+                    record(answers, name, given, [], [f"!{error}"])
                 raise
             if wanted:
                 record(answers, name, given, [], hook.answer(out))

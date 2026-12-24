@@ -8,6 +8,7 @@ use rsympy_poly::{Dom, El, Order};
 use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{self, to_sympy};
 use crate::polys::numberfields as nf;
@@ -312,7 +313,17 @@ fn gcd_or_lcm(name: &str, mut args: Args) -> Obj {
         }
         let opt = Options::build(&args.pos, &args.kw);
         if seq.is_empty() && !bare {
-            not_ported("the gcd of an empty list with generators");
+            let own = if is_gcd { s::zero() } else { s::one() };
+            if opt.gens.is_empty() {
+                raise(
+                    ErrorKind::ComputationFailed,
+                    format!("{name}() failed without generators"),
+                );
+            }
+            if opt.polys() {
+                return node(Poly::from_basic(&own, &opt));
+            }
+            return Obj::Expr(own);
         }
         if seq.is_empty() && is_gcd {
             // domain.zero, an int
@@ -823,13 +834,6 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             if let Some(m) = matrix {
                 return Ok(super::matobj::wrap(m.applyfunc(&mut |e| a.apart(e))));
             }
-            if f.is_a(Tag::Relational) {
-                let v = f.args().iter().map(|e| a.apart(e)).collect();
-                return Ok(Obj::Expr(f.func(v)));
-            }
-            if !f.is_a(Tag::Expr) {
-                not_ported("apart of this object");
-            }
             Obj::Expr(a.apart(&f))
         }
         "numberfields.minpoly.minimal_polynomial" | "numberfields.minpoly.minpoly" => {
@@ -848,6 +852,37 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Expr(nf::minimal_polynomial(&ex, &x, compose, k.as_ref()))
             }
         }
+        "numberfields.minpoly._choose_factor" if args.pos.len() == 3 && args.kw.is_empty() => {
+            let factors = super::routes_domains::items(&args.pos[0]);
+            let factors = factors.unwrap_or_else(|| type_error("a list expected"));
+            let factors: Vec<Poly> = (factors.iter())
+                .map(|f| match f {
+                    Obj::Expr(f) if Poly::of(f).is_some() => Poly::of(f).expect("a Poly").clone(),
+                    _ => not_ported("_choose_factor of other factors"),
+                })
+                .collect();
+            let (x, v) = (sympify_expr(&args.pos[1]), sympify_expr(&args.pos[2]));
+            node(nf::choose_factor(&factors, &x, &v, &Dom::QQ))
+        }
+        "numberfields.minpoly._separate_sq" => {
+            let [p] = args.bind(["p"], 1);
+            let p = sympify_expr(&p.expect("required"));
+            Obj::Expr(nf::separate_sq(&p).unwrap_or(p))
+        }
+        "numberfields.minpoly._minpoly_op_algebraic_element"
+            if args.pos.len() == 5 && args.kw.is_empty() =>
+        {
+            let op = match &args.pos[0] {
+                Obj::Entry(e) if e.target == "sympy.core.add.Add" => nf::Op::Add,
+                Obj::Entry(e) if e.target == "sympy.core.mul.Mul" => nf::Op::Mul,
+                _ => raise(ErrorKind::NotImplementedError, "option not available"),
+            };
+            let [a, b, x] = [1, 2, 3].map(|i| sympify_expr(&args.pos[i]));
+            let Obj::Domain(dom) = &args.pos[4] else {
+                type_error("a Domain expected")
+            };
+            Obj::Expr(nf::minpoly_op(op, &a, &b, &x, dom, None, None))
+        }
         "numberfields.subfield.primitive_element" => {
             let ex = flag(args.take("ex"), false);
             let p = flag(args.take("polys"), false);
@@ -864,7 +899,11 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 (g, c, None)
             };
             let g = if p {
-                node(Poly { pure, ..g })
+                // with ex the polynomial is not made anew by `cls`
+                node(Poly {
+                    pure: pure && !ex,
+                    ..g
+                })
             } else {
                 Obj::Expr(g.as_expr())
             };

@@ -1,7 +1,7 @@
 //! The reductions: `canonical_representation`, `hermite_reduce`,
 //! `polynomial_reduce`, `residue_reduce`, `laurent_series` and what uses it.
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
 use crate::ops;
@@ -16,7 +16,7 @@ use super::extension::{
     derivation_basic_with, derivation_with, frac_in, gcdex_diophantine, inverses, must_poly,
     no_poly, poly_int, poly_of, splitfactor,
 };
-use super::rootsum::root_sum;
+use crate::polys::rootoftools;
 
 /// A fraction `(fa, fd)`.
 pub type Frac = (Poly, Poly);
@@ -190,9 +190,15 @@ pub fn polynomial_reduce(p: &Poly, de: &DifferentialExtension) -> (Poly, Poly) {
     (q, p)
 }
 
-/// `polytools.real_roots(f)`, for roots that need no `CRootOf`.
+/// `RootSum(poly, Lambda(var, expr), quadratic=quadratic)`.
+pub(crate) fn root_sum(poly: &Poly, var: &Expr, expr: &Expr, quadratic: bool) -> Expr {
+    let func = |x: &Expr| expr.subs(var, x);
+    rootoftools::root_sum(&poly.expr(), Some(&func), None, true, quadratic)
+}
+
+/// `polytools.real_roots(f)`.
 fn real_roots(f: &Poly) -> Vec<Expr> {
-    super::rootsum::simple_real_roots(f).unwrap_or_else(|| not_ported("real_roots: CRootOf"))
+    f.real_roots(true)
 }
 
 /// `laurent_series(a, d, F, n, DE)`: `None` for the `0` SymPy returns when
@@ -343,7 +349,8 @@ pub fn recognize_log_derivative(
     // TODO also consider the complex roots which should
     // turn the flag false
     sp.iter()
-        .all(|(s, _)| super::rootsum::integer_real_roots(&must_poly(s, one(z))))
+        .flat_map(|(s, _)| real_roots(&must_poly(s, one(z))))
+        .all(|i| i.is_Integer())
 }
 
 /// `residue_reduce(a, d, DE, z=z, invert=invert)`: the logarithmic part
@@ -477,7 +484,7 @@ pub fn residue_reduce_to_basic(h: &[Frac], de: &DifferentialExtension, z: &Expr)
     h.iter().fold(s::zero(), |sum, a| {
         let l = crate::functions::log(&a.1.as_expr()).subs(z, &i);
         let f = ops::mul(&i, &subs_list(&l, &s));
-        ops::add(&sum, &root_sum(&must_poly(&a.0, one(z)), &i, &f))
+        ops::add(&sum, &root_sum(&must_poly(&a.0, one(z)), &i, &f, false))
     })
 }
 
@@ -489,6 +496,6 @@ pub fn residue_reduce_derivation(h: &[Frac], de: &DifferentialExtension, z: &Exp
     h.iter().fold(s::zero(), |sum, a| {
         let d = derivation(&a.1, de).as_expr().subs(z, &i);
         let f = ops::div(&ops::mul(&i, &d), &a.1.as_expr().subs(z, &i));
-        ops::add(&sum, &root_sum(&must_poly(&a.0, one(z)), &i, &f))
+        ops::add(&sum, &root_sum(&must_poly(&a.0, one(z)), &i, &f, false))
     })
 }

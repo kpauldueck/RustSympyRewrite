@@ -3,9 +3,9 @@
 use crate::add::add;
 use crate::functions::ceiling;
 use crate::functions::special::series::{leading_exponent, order_of};
-use crate::series::function::{eval_nseries as function_nseries, range_stop};
+use crate::series::function::range_stop;
 use crate::series::hooks::prelude::*;
-use crate::series::protocol::eval_nseries_to;
+use crate::series::protocol::eval_nseries;
 
 /// `polylog._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn polylog_nseries(
@@ -29,7 +29,7 @@ pub(super) fn polylog_nseries(
         if yes(ex.is_positive()) {
             let newn = ceiling(&(n / &ex));
             let o = order_of(x, n);
-            let r = remove_o(&eval_nseries_to(z, x, n, logx, cdir));
+            let r = remove_o(&eval_nseries(z, x, n, logx, cdir));
             if is(&r, C::Zero) {
                 return o;
             }
@@ -42,5 +42,5 @@ pub(super) fn polylog_nseries(
             return add(terms) + o;
         }
     }
-    function_nseries(e, x, n, logx, cdir)
+    function_eval_nseries(e, x, n, logx, cdir)
 }

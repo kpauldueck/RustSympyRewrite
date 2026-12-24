@@ -587,6 +587,8 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
             let p = crate::polys::poly::Poly::of(e).expect("a Poly");
             Some(crate::polys::poly::eval_subs(p, old, new))
         }
+        // don't allow subs to change anything
+        "ComplexRootOf" => Some(e.clone()),
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
         _ if e.is_a(Tag::GeometryEntity) => {

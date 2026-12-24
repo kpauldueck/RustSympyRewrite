@@ -204,13 +204,16 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         }
         // Basic.__new__(cls, *args)
         C::Basic => raw(C::Basic, args),
-        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
+        C::UnevaluatedExpr | C::SetExpr if args.len() == 1 => raw(e.cls(), args),
         C::Poly | C::PurePoly => {
             // Poly(expr, *gens): the domain is found anew
             let p = crate::polys::poly::Poly::with_gens(&args[0], &args[1..]);
             let pure = e.cls() == C::PurePoly;
             crate::polys::poly::Poly { pure, ..p }.expr()
         }
+        C::GroebnerBasis => crate::polys::groebner::GroebnerBasis::from_args(&args).expr(),
+        C::ComplexRootOf => crate::polys::rootoftools::RootOf::from_args(&args),
+        C::RootSum => crate::polys::rootoftools::RootSum::from_args(&args),
         cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
             .contains(&(cls as u16)) =>
         {

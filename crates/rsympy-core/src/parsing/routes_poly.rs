@@ -372,7 +372,22 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 "LC" if o.is_none() => x(p.lc()),
                 "LC" => coeff(v.first()),
                 "EC" => coeff(v.last()),
-                _ => not_ported("Monomial objects"),
+                _ => {
+                    // LM, EM, LT and ET
+                    let (m, c) = if name.starts_with('L') {
+                        v.first()
+                    } else {
+                        v.last()
+                    }
+                    .expect("a term");
+                    let gens = Obj::tuple(p.gens.iter().cloned().map(Obj::Expr).collect());
+                    let m = super::routes_monomials::new(m, gens);
+                    if name.ends_with('T') {
+                        pair(m, x(c.clone()))
+                    } else {
+                        m
+                    }
+                }
             };
         }
         "div" | "rem" | "quo" | "exquo" | "half_gcdex" | "gcdex" | "invert" => {
@@ -1149,8 +1164,8 @@ pub(super) fn numerical_roots(p: &Poly, [n, steps, cleanup]: [Option<Obj>; 3]) -
             _ => type_error("nroots() needs integers"),
         },
     };
-    let (n, steps) = (int(n, 15), int(steps, 50).max(0) as usize);
+    let (n, steps) = (int(n, 15), int(steps, 50));
     let cleanup = cleanup.is_none_or(|c| c.truthy());
-    let v = crate::polys::nroots::nroots(p, n, steps, cleanup);
+    let v = p.nroots(n, steps, cleanup);
     Obj::list(v.into_iter().map(Obj::Expr).collect())
 }

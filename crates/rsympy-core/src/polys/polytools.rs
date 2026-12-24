@@ -472,7 +472,7 @@ fn factors_product(factors: &Symbolic) -> Expr {
     )
 }
 
-/// `hasattr(e, '_eval_factor')`
+/// `hasattr(e, '_eval_factor')`.
 fn has_eval_factor(e: &Expr) -> bool {
     e.is_integral() || e.is_cls(C::Sum)
 }

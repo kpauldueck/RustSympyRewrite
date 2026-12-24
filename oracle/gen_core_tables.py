@@ -309,6 +309,7 @@ CLASSES = [
     ("Airyaiprime", sp.airyaiprime),
     ("Airybiprime", sp.airybiprime),
     ("Marcumq", sp.marcumq),
+    ("Multigamma", sp.multigamma),
     ("Jacobi", sp.jacobi),
     ("Gegenbauer", sp.gegenbauer),
     ("ChebyshevtRoot", sp.chebyshevt_root),

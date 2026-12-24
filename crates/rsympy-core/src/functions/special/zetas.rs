@@ -244,7 +244,7 @@ impl Head for PolylogHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::polylog_nseries;
+        nseries = series::polylog_nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {

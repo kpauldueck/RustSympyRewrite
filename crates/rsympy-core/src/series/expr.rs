@@ -16,7 +16,8 @@ use crate::order::order;
 use crate::symbol::dummy;
 
 use super::outside::{limit_at_zero, simplify};
-use super::protocol::{eval_as_leading_term, eval_nseries_to};
+use super::protocol::{eval_as_leading_term, eval_nseries};
+use super::sequences::cacheit;
 
 /// `O(x**n, x)`.
 pub(crate) fn order_term(x: &Expr, n: &Expr) -> Expr {
@@ -106,15 +107,20 @@ pub(crate) fn clear_cache() {
 
 /// `e.as_leading_term(x, logx=logx, cdir=cdir)`.
 pub fn as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+    if e.is_cls(C::TupleArg) {
+        // `TupleArg.as_leading_term(*x, logx=logx, cdir=cdir)`
+        let args = e.args().iter();
+        return e.func(args.map(|f| as_leading_term(f, x, logx, cdir)).collect());
+    }
     // (the results depend on the global parameters)
     if !crate::ctx::evaluate() || !crate::ctx::distribute() || crate::ctx::exp_is_pow() {
-        return compute_leading_term(e, x, logx, cdir);
+        return cacheit(|| compute_leading_term(e, x, logx, cdir));
     }
     let key = (e.clone(), x.clone(), logx.cloned(), cdir.clone());
     if let Some(v) = LEADING_TERMS.with(|c| c.borrow().get(&key).cloned()) {
         return v;
     }
-    let v = compute_leading_term(e, x, logx, cdir);
+    let v = cacheit(|| compute_leading_term(e, x, logx, cdir));
     LEADING_TERMS.with(|c| {
         let mut c = c.borrow_mut();
         if c.len() >= CACHE_SIZE {
@@ -368,7 +374,7 @@ pub fn series(
 
     // nseries handling
     let n = &Expr::integer(n);
-    let nseries = |n: &Expr| eval_nseries_to(e, x, n, logx, &cdir);
+    let nseries = |n: &Expr| eval_nseries(e, x, n, logx, &cdir);
     let number = |e: &Expr| {
         getn(e).unwrap_or_else(|| raise(ErrorKind::TypeError, "unsupported operand: 'NoneType'"))
     };

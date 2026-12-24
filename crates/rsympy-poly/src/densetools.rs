@@ -540,18 +540,23 @@ pub fn dmp_lift(f: &[El], u: usize, k: &Dom) -> El {
 
 /// `dup_sign_variations(f, K)`.
 pub fn dup_sign_variations(f: &[El], k: &Dom) -> i64 {
-    if !(k.is_zz() || k.is_qq() || k.is_rr()) {
-        if k.is_alg() || k.is_composite() {
-            crate::error::not_ported("dup_sign_variations over a domain of numbers like pi");
-        }
+    let unsupported = || {
         raise(
             Kind::DomainError,
             format!("sign variation counting not supported over {k:?}"),
-        );
-    }
+        )
+    };
+    let is_negative = |a: &El| match k {
+        Dom::ZZ | Dom::QQ | Dom::RR(_) => k.is_negative(a),
+        Dom::Alg(field) => (field.ops.below_zero(k, a)).unwrap_or_else(&unsupported),
+        k if k.is_composite() => {
+            crate::error::not_ported("dup_sign_variations over a domain of numbers like pi")
+        }
+        _ => unsupported(),
+    };
     let (mut prev, mut n) = (k.zero(), 0);
     for c in f {
-        if k.is_negative(&k.mul(c, &prev)) {
+        if is_negative(&k.mul(c, &prev)) {
             n += 1;
         }
         if c.truthy() {

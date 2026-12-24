@@ -14,7 +14,6 @@ use crate::number_methods as nm;
 use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
-use crate::simplify::constant::{Constancy, ConstantFlags, is_constant_with};
 
 use super::calls;
 use super::eval::{Args, index, sympify, sympify_expr, sympify_strict, type_error, type_name};
@@ -24,13 +23,12 @@ use super::routes_gaps::{dict, expr, exprs, flag, fuzzy, given, int, items, pair
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     match name {
+        // (of two Rationals: routes_core has the others)
         "gcd" | "lcm" | "cofactors" | "factors" | "limit_denominator" => e.is_Rational(),
         "invert" | "floor" | "ceiling" | "__rmod__" => e.is_Number(),
         "epsilon_eq" => e.is_Float(),
         "approximation_interval" | "_as_mpf_val" => e.is_a(Tag::NumberSymbol),
-        "_evalf" | "is_algebraic_expr" | "is_constant" | "as_terms" | "_random" => {
-            e.is_a(Tag::Expr)
-        }
+        "_evalf" | "is_algebraic_expr" | "as_terms" | "_random" => e.is_a(Tag::Expr),
         "period" => e.is_a(Tag::TrigonometricFunction),
         "inverse" => e.is_a(Tag::Function),
         "_eval_is_extended_negative" | "_eval_is_extended_positive" => {
@@ -80,9 +78,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     Ok(match name {
         "gcd" | "lcm" | "cofactors" => {
             let o = one(&mut args);
-            if !o.is_Rational() {
-                not_ported(format!("{}.{name} of a {}", e.class_name(), o.class_name()));
-            }
             match name {
                 "gcd" => expr(nm::rational_gcd(e, &o)),
                 "lcm" => expr(nm::rational_lcm(e, &o)),
@@ -97,6 +92,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             }
         }
         "factors" => {
+            let visual = flag(args.take("visual"), false);
+            if visual && e.is_cls(C::One) {
+                return Ok(expr(e.clone()));
+            }
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported("Rational.factors with options");
             }
@@ -184,12 +183,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 syms.iter().flat_map(Expr::free_symbols).collect()
             };
             fuzzy(is_algebraic_expr(e, &syms))
-        }
-        "is_constant" => {
-            let simplify = flag(args.take("simplify"), true);
-            args.no_more_keywords();
-            let wrt = args.sympify();
-            fuzzy(is_constant(e, &wrt, simplify))
         }
         "as_terms" => {
             bare(&mut args);
@@ -332,30 +325,6 @@ fn is_algebraic_expr(e: &Expr, syms: &[Expr]) -> Option<bool> {
         }
         _ if e.is_a(Tag::AtomicExpr) => Some(true),
         _ => (syms.contains(e) || !has(e)).then_some(true),
-    }
-}
-
-/// `self.is_constant(*wrt, simplify=simplify)`, where it is decided before
-/// anything is simplified.
-fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
-    if e.is_Number() {
-        return Some(true);
-    }
-    if e.is_a(Tag::Symbol) {
-        return Some(!wrt.is_empty() && !wrt.contains(e));
-    }
-    let free = e.free_symbols();
-    if e.is_number() || free.is_empty() || !wrt.is_empty() && !wrt.iter().any(|x| free.contains(x))
-    {
-        return Some(true);
-    }
-    let flags = ConstantFlags {
-        simplify,
-        failing_number: false,
-    };
-    match is_constant_with(e, wrt, flags) {
-        Constancy::Known(v) => v,
-        Constancy::Number(_) => unreachable!("only for failing_number"),
     }
 }
 
@@ -625,14 +594,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.intfunc.isqrt" => {
             let [n] = args.bind(["n"], 1);
-            let n = match required(n) {
-                Obj::Int(n) => n,
-                _ => not_ported("isqrt of this object"),
-            };
-            Obj::Int(
-                n.isqrt()
-                    .unwrap_or_else(|| raise(ErrorKind::ValueError, "n must be nonnegative")),
-            )
+            super::routes_core::isqrt(&required(n))
         }
         "sympy.core.intfunc.igcd_lehmer" => {
             let [a, b] = args

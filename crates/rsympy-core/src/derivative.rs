@@ -705,6 +705,10 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
             std::slice::from_ref(v),
             EVALUATED,
         )),
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            Some(r.eval_derivative(v))
+        }
         // self.func(*[a.diff(s) for a in self.args])
         "Add" => Some(e.func(e.args().iter().map(|a| a.diff(v)).collect())),
         "Mul" => {
@@ -879,7 +883,12 @@ pub fn function_fdiff(e: &Expr, argindex: usize) -> Expr {
 
 /// `hints.get('deep', True)`.
 pub(crate) fn is_deep(hints: &Hints) -> bool {
-    match hints.get("deep") {
+    is_on(hints, "deep")
+}
+
+/// `hints.get(name, True)`.
+pub(crate) fn is_on(hints: &Hints, name: &str) -> bool {
+    match hints.get(name) {
         None => true,
         Some(HintValue::Bool(b)) => *b,
         Some(HintValue::None) => false,

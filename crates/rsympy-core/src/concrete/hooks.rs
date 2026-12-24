@@ -317,8 +317,8 @@ pub(crate) fn residue(e: &Expr, x: &Expr, x0: &Expr) -> Expr {
 }
 
 /// `poly.sqf_part().all_roots()`.
-pub(crate) fn all_roots_of_sqf_part(_p: &Poly) -> Vec<Expr> {
-    not_ported("Poly.all_roots (sympy.polys)")
+pub(crate) fn all_roots_of_sqf_part(p: &Poly) -> Vec<Expr> {
+    p.sqf_part().all_roots(true)
 }
 
 /// `roots(poly)`.

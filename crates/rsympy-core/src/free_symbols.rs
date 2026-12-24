@@ -15,6 +15,13 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
         "Basic" => return None,
+        // CRootOf currently only works with univariate expressions
+        // whose poly attribute should be a PurePoly with no free symbols
+        "ComplexRootOf" => (),
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            out = r.free_symbols();
+        }
         "Symbol" | "Idx" | "MatrixSymbol" | "BaseVector" | "BaseScalar" => out.push(e.clone()),
         // set().union(*(i.free_symbols for i in self if i.is_Matrix...))
         "MatrixBase" => {

@@ -484,6 +484,11 @@ impl Reader<'_> {
             "sympy.lex" | "sympy.grlex" | "sympy.grevlex" => {
                 Obj::Order(rsympy_poly::Order::from_name(&text[6..]))
             }
+            _ if text.starts_with("float('") => match text[7..].trim_end_matches("')").parse() {
+                Ok(x) => Obj::Float(x),
+                Err(_) => not_ported("this float in an object"),
+            },
+            _ if text.starts_with("builtins.") => dispatch::object(text, true),
             // a class or a function by its name
             _ if text.starts_with("sympy.") && !text.contains('(') => {
                 let last = text.rsplit('.').next().unwrap_or_default();
@@ -495,10 +500,6 @@ impl Reader<'_> {
                 && let Some(f) = crate::testing::parse_function(text) =>
             {
                 Obj::UndefFunction(f)
-            }
-            _ if let Some(x) = text.strip_prefix("float('") => {
-                let x = x.strip_suffix("')").and_then(|x| x.parse().ok());
-                Obj::Float(x.unwrap_or_else(|| self.fail("expected a float")))
             }
             // (a domain, a ring, an element of one)
             _ => crate::testing::parse_obj(text)

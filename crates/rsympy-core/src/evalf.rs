@@ -196,6 +196,35 @@ fn fastlog(x: Option<&Mpf>) -> Acc {
     }
 }
 
+/// `_evalf_with_bounded_error(x, eps, m)`: `x` to within `eps`, or within
+/// `2**(-m)` without it.
+pub fn evalf_with_bounded_error(x: &Expr, eps: Option<&Expr>, m: i64) -> Res {
+    let parts = |r: Res| match r {
+        Res::Quad(q) => (q.re, q.im),
+        Res::ComplexInfinity => raise(ErrorKind::TypeError, "cannot unpack ComplexInfinity"),
+    };
+    let mut m = Acc::from(m);
+    if let Some(eps) = eps {
+        if !(eps.is_Rational() || eps.is_Float()) || eps.is_extended_positive() != Some(true) {
+            raise(ErrorKind::ValueError, "eps must be positive");
+        }
+        let inverse = ops::div(&s::one(), eps);
+        m = fastlog(
+            parts(evalf_(&inverse, 1, &mut Options::default()))
+                .0
+                .as_ref(),
+        );
+    }
+    let (c, d) = parts(evalf_(x, 1, &mut Options::default()));
+    let n = fastlog(c.as_ref()).max(fastlog(d.as_ref())) + 1;
+    // If x is 0, then n is MINUS_INF, and p will be 1. Otherwise,
+    // n - 1 bits get us past the integer parts of a and b, and +1 accounts for
+    // the factor of <= sqrt(2) that is |x|/max(|a|, |b|).
+    let p = i64::try_from((m + n + 1).max(1));
+    let p = p.unwrap_or_else(|_| not_ported("evalf to so many bits"));
+    evalf_(x, p, &mut Options::default())
+}
+
 /// `pure_complex(v, or_real)`: `(a, b)` when `v` is `a + I*b` with Numbers
 /// `a` and `b` (`b` nonzero), or `(v, 0)` for a Number `v` when `or_real`.
 pub fn pure_complex(v: &Expr, or_real: bool) -> Option<(Expr, Expr)> {
@@ -232,7 +261,7 @@ fn iszero(x: &Mpf) -> bool {
 
 /// `complex_accuracy(result)`: the relative accuracy of a complex number
 /// with given accuracies for the real and imaginary parts.
-fn complex_accuracy(q: &Quad) -> Acc {
+pub fn complex_accuracy(q: &Quad) -> Acc {
     let none = || -> ! {
         raise(
             ErrorKind::TypeError,
@@ -1611,6 +1640,29 @@ fn quad_to_mpmath(q: Res) -> Mpm {
     }
 }
 
+/// `fastlog(evalf(x, 1, {})[0])`: `|x| < 2^n`.
+pub fn log_bound(x: &Expr) -> i64 {
+    match evalf_(x, 1, &mut Options::default()) {
+        Res::Quad(q) => to_prec(fastlog(q.re.as_ref())),
+        Res::ComplexInfinity => not_ported("log_bound of zoo"),
+    }
+}
+
+/// `|ev(a) - ev(b)|**2 < bound`, where `ev` evaluates with an error below
+/// `2^(-m)` (`Poly.same_root`).
+pub fn close_with_bounded_error(a: &Expr, b: &Expr, m: i64, bound: &Expr) -> bool {
+    use rsympy_mpf::{ctx, pynum::N as Num};
+    let ev = |x: &Expr| match quad_to_mpmath(evalf_with_bounded_error(x, None, m)) {
+        Mpm::Mpf(x) => (Num::from(x), Num::from(FZERO)),
+        Mpm::Mpc(x, y) => (Num::from(x), Num::from(y)),
+        Mpm::Int(_) => unreachable!("an evaluated number"),
+    };
+    let ((x, y), (u, v)) = (ev(a), ev(b));
+    // (mpmath's own precision)
+    let d = ctx::workprec(53, || (&x - &u).pow(2) + (&y - &v).pow(2));
+    ops::lt(&float_new(d.raw_mpf(), 53, true), bound).truthy()
+}
+
 /// `x._to_mpmath(prec, allow_ints)`.
 pub fn to_mpmath(x: &Expr, prec: i64, allow_ints: bool) -> Mpm {
     if !matches!(x.method_owner(Method::ToMpmath), "EvalfMixin") {
@@ -1816,6 +1868,14 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
         "AssocOp" => Some(assoc_eval_evalf(x, prec)),
         "Mul" => Some(mul_eval_evalf(x, prec)),
         "Pow" => pow_eval_evalf(x, prec),
+        "ComplexRootOf" => {
+            let r = crate::polys::rootoftools::RootOf::of(x).expect("a CRootOf");
+            Some(r.eval_evalf(prec))
+        }
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(x).expect("a RootSum");
+            Some(r.eval_evalf(prec))
+        }
         "Relational" => Some(x.func(x.args().iter().map(|a| evalf_prec(a, prec)).collect())),
         "Set" | "Interval" | "FiniteSet" => Some(crate::sets::eval_evalf(x, prec)),
         "" => raise(

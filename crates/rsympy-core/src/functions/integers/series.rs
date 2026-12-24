@@ -41,7 +41,7 @@ pub(super) fn leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr)
 }
 
 /// `_eval_nseries` of `floor` and `ceiling`.
-pub(super) fn nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+pub(super) fn nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let arg = e.arg(0);
     let mut arg0 = at_zero(arg, x);
     let mut r = at_zero(e, x);
@@ -51,7 +51,7 @@ pub(super) fn nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Ex
     }
     if yes(arg0.is_infinite()) {
         let series = eval_nseries(arg, x, n, logx, cdir);
-        let o = if n <= 0 {
+        let o = if ops::le(n, &s::zero()).truthy() {
             big_o(&s::one(), x)
         } else if e.is_cls(C::Floor) {
             accumbounds::new(&s::negative_one(), &s::zero())

@@ -123,6 +123,8 @@ pub(crate) fn py_ge(a: &Expr, b: &Expr) -> bool {
 pub enum Exponent {
     /// A Python `int`.
     Int(Int),
+    /// A Python `float`.
+    Float(f64),
     /// A SymPy object.
     Expr(Expr),
 }
@@ -137,6 +139,7 @@ impl Exponent {
     pub fn to_expr(&self) -> Expr {
         match self {
             Exponent::Int(i) => Expr::integer(i.clone()),
+            Exponent::Float(x) => crate::numbers::float_from_f64(*x),
             Exponent::Expr(e) => e.clone(),
         }
     }
@@ -144,7 +147,7 @@ impl Exponent {
     /// `_isnumber(self)`: a Python int or a SymPy Number.
     pub fn is_number(&self) -> bool {
         match self {
-            Exponent::Int(_) => true,
+            Exponent::Int(_) | Exponent::Float(_) => true,
             Exponent::Expr(e) => e.is_Number(),
         }
     }
@@ -153,6 +156,7 @@ impl Exponent {
     pub fn truthy(&self) -> bool {
         match self {
             Exponent::Int(i) => !i.is_zero(),
+            Exponent::Float(x) => *x != 0.0,
             Exponent::Expr(e) => e.truthy(),
         }
     }
@@ -166,6 +170,8 @@ impl Exponent {
                 e.is_Integer() && e.p() == *i
             }
             (Exponent::Expr(a), Exponent::Expr(b)) => a == b,
+            (Exponent::Float(a), Exponent::Float(b)) => a == b,
+            _ => crate::numbers::py_eq(&self.to_expr(), &other.to_expr()),
         }
     }
 
@@ -174,6 +180,10 @@ impl Exponent {
     pub fn add(&self, other: &Exponent) -> Exponent {
         match (self, other) {
             (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a + b),
+            (Exponent::Float(a), Exponent::Float(b)) => Exponent::Float(a + b),
+            (Exponent::Int(_), Exponent::Float(_)) | (Exponent::Float(_), Exponent::Int(_)) => {
+                int_and_float()
+            }
             _ => Exponent::Expr(ops::add(&self.to_expr(), &other.to_expr())),
         }
     }
@@ -182,6 +192,10 @@ impl Exponent {
     pub fn sub(&self, other: &Exponent) -> Exponent {
         match (self, other) {
             (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a - b),
+            (Exponent::Float(a), Exponent::Float(b)) => Exponent::Float(a - b),
+            (Exponent::Int(_), Exponent::Float(_)) | (Exponent::Float(_), Exponent::Int(_)) => {
+                int_and_float()
+            }
             _ => Exponent::Expr(ops::sub(&self.to_expr(), &other.to_expr())),
         }
     }
@@ -190,6 +204,7 @@ impl Exponent {
     pub fn neg(&self) -> Exponent {
         match self {
             Exponent::Int(a) => Exponent::Int(-a),
+            Exponent::Float(a) => Exponent::Float(-a),
             Exponent::Expr(e) => Exponent::Expr(ops::neg(e)),
         }
     }
@@ -198,6 +213,10 @@ impl Exponent {
     pub fn mul(&self, other: &Exponent) -> Exponent {
         match (self, other) {
             (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a * b),
+            (Exponent::Float(a), Exponent::Float(b)) => Exponent::Float(a * b),
+            (Exponent::Int(_), Exponent::Float(_)) | (Exponent::Float(_), Exponent::Int(_)) => {
+                int_and_float()
+            }
             _ => Exponent::Expr(ops::mul(&self.to_expr(), &other.to_expr())),
         }
     }
@@ -206,6 +225,7 @@ impl Exponent {
     pub fn mul_int(&self, n: &Int) -> Exponent {
         match self {
             Exponent::Int(a) => Exponent::Int(a * n),
+            Exponent::Float(_) => int_and_float(),
             Exponent::Expr(e) => Exponent::Expr(ops::mul(e, &Expr::integer(n.clone()))),
         }
     }
@@ -246,6 +266,7 @@ impl Exponent {
     fn extract_additively(&self, c: &Exponent) -> Option<Expr> {
         match self {
             Exponent::Int(_) => int_has_no("extract_additively"),
+            Exponent::Float(_) => not_ported("a float exponent in extract_additively"),
             Exponent::Expr(e) => e.extract_additively(&c.to_expr()),
         }
     }
@@ -255,9 +276,14 @@ impl Exponent {
     fn as_coeff_Add(&self) -> (Expr, Expr) {
         match self {
             Exponent::Int(_) => int_has_no("as_coeff_Add"),
+            Exponent::Float(_) => not_ported("a float exponent in as_coeff_Add"),
             Exponent::Expr(e) => e.as_coeff_Add(false),
         }
     }
+}
+
+fn int_and_float() -> ! {
+    not_ported("arithmetic of an int and a float exponent")
 }
 
 fn int_has_no(attr: &str) -> ! {
@@ -754,6 +780,16 @@ impl Factors {
     /// `defaultdict(int)`): a copy, with numeric powers of -1, 1 and I
     /// made canonical.
     pub fn from_dict(d: &PyDict<Expr, Exponent>, defaultdict: bool) -> Factors {
+        Factors::from_dict_with(d, defaultdict, &[])
+    }
+
+    /// The same if the keys `units` were Python floats equal to 1 or -1,
+    /// which count as those.
+    pub fn from_dict_with(
+        d: &PyDict<Expr, Exponent>,
+        defaultdict: bool,
+        units: &[Expr],
+    ) -> Factors {
         let mut factors = d.clone();
 
         // `factors in (None, S.One)` compares the dict with 1, which
@@ -775,7 +811,9 @@ impl Factors {
 
         let handle: Vec<Expr> = factors
             .keys()
-            .filter(|k| k.is_cls(C::ImaginaryUnit) || k.is_cls(C::NegativeOne) || k.is_cls(C::One))
+            .filter(|k| {
+                matches!(k.cls(), C::ImaginaryUnit | C::NegativeOne | C::One) || units.contains(k)
+            })
             .cloned()
             .collect();
         if !handle.is_empty() {
@@ -1553,7 +1591,14 @@ pub fn gcd_terms(e: &Expr, isprimitive: bool, clear: bool, fraction: bool) -> Ex
         gcd_terms(a, isprimitive, clear, fraction)
     }
 
-    // (SymPy's Dict, which gets its values handled, is not ported)
+    if e.is_cls(C::Dict) {
+        // Dict(*[(k, handle(v)) for k, v in terms.args])
+        let item = |i: &Expr| {
+            let v = handle(i.arg(1), isprimitive, clear, fraction);
+            i.func(vec![i.arg(0).clone(), v])
+        };
+        return e.func(e.args().iter().map(item).collect());
+    }
     e.func(
         e.args()
             .iter()

@@ -27,8 +27,9 @@ pub fn together(e: &Expr) -> Expr {
 }
 
 /// `CRootOf.all_roots(Poly(e, x))`.
-pub fn all_roots(_e: &Expr, _x: &Expr) -> Vec<Expr> {
-    not_ported("CRootOf.all_roots")
+pub fn all_roots(e: &Expr, x: &Expr) -> Vec<Expr> {
+    let p = crate::polys::poly::Poly::with_gens(e, std::slice::from_ref(x));
+    p.all_roots(true)
 }
 
 /// `cancel(e)`.

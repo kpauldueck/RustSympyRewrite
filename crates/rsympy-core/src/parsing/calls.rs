@@ -50,6 +50,7 @@ pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
             ("deep", v) => deep = v.truthy(),
             ("modulus", _) => not_ported("expand with a modulus"),
             (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+            (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
             _ => not_ported("expand with this hint"),
         }
     }
@@ -95,7 +96,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
-        return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
+        return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     if let Some(v) = super::routes_matrices::attribute(e, name) {
         return v;
@@ -305,6 +306,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     SubsItem::Class(_) => n.clone(),
                 };
             }
+            if let Some(v) = super::routes_core::subs_with_class(e, &args.pos, simultaneous) {
+                return v;
+            }
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {
                     raise(ErrorKind::SympifyError, "a list");
@@ -330,11 +334,11 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             };
             let pairs = match args.pos.as_slice() {
                 [o, n] => SubsArgs::Pair(old(o), new(n)),
+                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Dict(d)] => {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
                 }
-                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Expr(d)] if d.is_cls(C::Dict) => SubsArgs::Unordered(
                     d.args()
                         .iter()
@@ -425,6 +429,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ("modulus", Obj::None) => {}
                     ("modulus", v) => modulus = Some(super::eval::sympify_expr(v)),
                     (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+                    (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
                     _ => not_ported("expand with this hint"),
                 }
             }

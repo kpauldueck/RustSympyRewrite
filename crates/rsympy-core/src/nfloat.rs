@@ -48,8 +48,15 @@ pub fn nfloat(expr: &Expr, n: i64, exponent: bool) -> Expr {
     if expr.is_Relational() {
         return expr.func(all(expr.args()));
     }
-    // (There is no RootOf yet.)
-    let mut rv = expr.clone();
+    // watch out for RootOf instances that don't like to have
+    // their exponents replaced with Dummies and also sometimes have
+    // problems with evaluating at low precision (issue 6393)
+    let roots = atoms(expr, &[Pattern::Class(C::ComplexRootOf)]);
+    let roots: PyDict<Expr, Expr> = roots
+        .into_iter()
+        .map(|r| (r.clone(), evalf(&r, n)))
+        .collect();
+    let mut rv = expr.xreplace(&roots);
     if exponent {
         rv = evalf(&rv, n);
         // Pow._eval_evalf special cases Integer exponents so if

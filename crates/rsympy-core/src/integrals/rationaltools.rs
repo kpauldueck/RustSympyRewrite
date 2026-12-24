@@ -102,7 +102,7 @@ pub fn ratint_with(f: &Quotient, x: &Expr, real: Option<bool>) -> Expr {
             };
             let term = known.unwrap_or_else(|| {
                 let func = ops::mul(&t, &log(&h.as_expr()));
-                super::risch::rootsum::root_sum_with(q, &t, &func, true)
+                super::risch::reduce::root_sum(q, &t, &func, true)
             });
             eps = ops::add(&eps, &term);
         }
