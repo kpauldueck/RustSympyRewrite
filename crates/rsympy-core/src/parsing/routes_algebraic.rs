@@ -153,6 +153,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         "root" => Obj::Expr(a.root.clone()),
         "alias" => a.alias.clone().map_or(Obj::None, Obj::Expr),
         "minpoly" => node(a.minpoly.clone()),
+        "is_number" => Obj::Bool(true),
         "is_aliased" => Obj::Bool(a.alias.is_some()),
         "is_primitive_element" => Obj::Bool(a.is_primitive_element()),
         _ => return None,

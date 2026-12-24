@@ -157,6 +157,9 @@ fn has_shape(e: &Expr) -> Option<Vec<Expr>> {
 
 /// `e.shape`, or the `AttributeError`.
 fn own_shape(e: &Expr) -> Option<Vec<Expr>> {
+    if is_rankless(e) {
+        return None;
+    }
     match has_shape(e) {
         Some(_) => get_shape(e),
         None => attribute_error(e, "shape"),
@@ -176,6 +179,23 @@ pub(crate) fn get_rank(e: &Expr) -> usize {
         C::Indexed => e.args().len() - 1,
         C::IndexedBase if get_shape(e).is_none() => not_ported("the rank of a base without shape"),
         _ => known_shape(e).len(),
+    }
+}
+
+/// Whether the rank is the -1 of an `IndexedBase` without shape. Only the
+/// constructors that keep their args as they are can use it.
+fn is_rankless(e: &Expr) -> bool {
+    e.is_cls(C::IndexedBase) && get_shape(e).is_none()
+}
+
+/// `_get_subranks(e)`, for its errors alone.
+fn check_subranks(e: &Expr) {
+    match e.cls() {
+        C::ArrayTensorProduct => e.args().iter().for_each(check_subranks),
+        _ if is_rankless(e) => {}
+        _ => {
+            get_subranks(e);
+        }
     }
 }
 
@@ -392,7 +412,7 @@ fn known_shape_of_own(e: &Expr) -> Vec<Expr> {
 
 /// `ArrayTensorProduct(*args)`.
 pub(crate) fn tensor_product_node(args: Vec<Expr>) -> Expr {
-    for a in &args {
+    for a in args.iter().filter(|a| !is_rankless(a)) {
         get_rank(a);
     }
     raw(C::ArrayTensorProduct, args)
@@ -493,7 +513,9 @@ pub(crate) fn tensor_product(args: Vec<Expr>) -> Expr {
 
 /// `ArrayAdd(*args)`.
 pub(crate) fn add_node(args: Vec<Expr>) -> Expr {
-    let ranks: HashSet<usize> = args.iter().map(get_rank).collect();
+    // (`None` is the rank -1)
+    let rank = |a: &Expr| (!is_rankless(a)).then(|| get_rank(a));
+    let ranks: HashSet<Option<usize>> = args.iter().map(rank).collect();
     if ranks.len() != 1 {
         value_error("summing arrays of different ranks");
     }
@@ -879,7 +901,7 @@ pub(crate) fn diagonal_node(e: &Expr, groups: Groups, allow_trivial: bool) -> Ex
     if groups.is_empty() {
         return e.clone();
     }
-    get_subranks(e);
+    check_subranks(e);
     with_groups(C::ArrayDiagonal, e, groups)
 }
 
@@ -1067,7 +1089,7 @@ fn validate_contraction(shape: &[Expr], groups: &Groups) {
 /// `ArrayContraction(expr, *contraction_indices)`.
 pub(crate) fn contraction_node(e: &Expr, groups: Groups) -> Expr {
     let groups = sort_groups(groups);
-    get_subranks(e);
+    check_subranks(e);
     if let Some(shape) = get_shape(e) {
         validate_contraction(&shape, &groups);
     }

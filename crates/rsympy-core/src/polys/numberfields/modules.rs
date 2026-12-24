@@ -876,6 +876,19 @@ impl Element {
         Poly::from_list(c, &Dom::ZZ, &Options::with_gens(std::slice::from_ref(x)))
     }
 
+    /// `generator`: the alias of the field's generator, else `T.gen`.
+    pub fn generator(&self) -> Expr {
+        let p = self.module.power_basis();
+        let alias = p.field.as_ref().and_then(|k| field_ext(k).alias);
+        alias.unwrap_or_else(|| p.t.gens[0].clone())
+    }
+
+    /// `as_expr(x)`.
+    pub fn as_expr(&self, x: Option<&Expr>) -> Expr {
+        let x = x.cloned().unwrap_or_else(|| self.generator());
+        self.poly(Some(&x)).as_expr()
+    }
+
     /// `poly(x)`.
     pub fn poly(&self, x: Option<&Expr>) -> Poly {
         quo_int(&self.numerator(x), &self.denom)

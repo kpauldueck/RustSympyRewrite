@@ -869,16 +869,9 @@ fn element_attribute(e: &Element, name: &str) -> Option<Obj> {
         "QQ_col" => wrap(e.qq_col()),
         "T" if e.power => poly(&e.module.power_basis().t),
         "is_rational" if e.power => Obj::Bool(e.is_rational()),
-        "generator" if e.power => Obj::Expr(generator(e)),
+        "generator" if e.power => Obj::Expr(e.generator()),
         _ => return None,
     })
-}
-
-/// `PowerBasisElement.generator`.
-fn generator(e: &Element) -> Expr {
-    let p = e.module.power_basis();
-    let alias = p.field.as_ref().and_then(|k| field_ext(k).alias);
-    alias.unwrap_or_else(|| p.t.gens[0].clone())
 }
 
 fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
@@ -928,8 +921,7 @@ fn element_method(e: &Element, name: &str, mut args: Args) -> Obj {
         }
         "as_expr" if e.power => {
             let [x] = args.bind(["x"], 0);
-            let x = expr_of(x).unwrap_or_else(|| generator(e));
-            Obj::Expr(e.poly(Some(&x)).as_expr())
+            Obj::Expr(e.as_expr(expr_of(x).as_ref()))
         }
         "norm" if e.power => {
             let [t] = args.bind(["T"], 0);
