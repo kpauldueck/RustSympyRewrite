@@ -20,7 +20,7 @@ use crate::error::{ErrorKind, SympyError, SympyResult};
 use atn::Atn;
 use grammar::Grammar;
 use lexer::Report;
-use parser::{Memo, Parser};
+use parser::{Memo, Parser, STACK_SIZE};
 
 /// `antlr4.Token`
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -190,21 +190,42 @@ impl Language {
     }
 
     /// `parser.<rule>()`, or `None` if a listener raised, and the errors.
-    fn run(self, rule: usize, input: &str, raise: bool) -> (Option<Ctx>, Vec<Report>) {
+    fn run(self, rule: usize, input: &str, raise: bool) -> Outcome {
+        self.run_here(rule, input, raise, false).unwrap_or_else(|| {
+            let thread = std::thread::Builder::new().stack_size(STACK_SIZE);
+            let run = || {
+                self.run_here(rule, input, raise, true)
+                    .expect("room enough")
+            };
+            let done = std::thread::scope(|scope| {
+                let thread = thread.spawn_scoped(scope, run);
+                thread.expect("cannot start the parser thread").join()
+            });
+            done.unwrap_or_else(|error| std::panic::resume_unwind(error))
+        })
+    }
+
+    /// The same, or `None` if the input nests too deeply for a stack that is
+    /// not `roomy`.
+    fn run_here(self, rule: usize, input: &str, raise: bool, roomy: bool) -> Option<Outcome> {
         let (lexer, parser) = self.networks();
         let cell = match self {
             Language::Latex => &LATEX_MEMO,
             Language::Autolev => &AUTOLEV_MEMO,
         };
-        let mut p = Parser::new(self.grammar(), lexer, parser, cell.take(), input, raise);
+        let memo = cell.take();
+        let mut p = Parser::new(self.grammar(), lexer, parser, memo, input, raise, roomy);
         let tree = p.run(rule).ok();
+        let overflowed = p.overflowed;
         let (reports, memo) = p.memo();
         if memo.contexts.count() < MAX_MEMO {
             cell.set(memo);
         }
-        (tree, reports)
+        (!overflowed).then_some((tree, reports))
     }
 }
+
+type Outcome = (Option<Ctx>, Vec<Report>);
 
 /// Start again when the memo holds this many stacks.
 const MAX_MEMO: usize = 100_000;

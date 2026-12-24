@@ -15,13 +15,21 @@ use super::predict::Dfa;
 use super::{Ctx, Node, Syntax, Token};
 use crate::error::{ErrorKind, raise};
 
-/// Python's recursion limit, less what is on its stack anyway: every rule is
-/// at least one Python call.
-const MAX_DEPTH: usize = 950;
+/// Python's recursion limit, less what is on its stack anyway. Every rule is
+/// a Python call, and so is every step of `PredictionContextFromRuleContext`.
+/// (Its predictions nest too, so in some places it gives up earlier.)
+const MAX_DEPTH: usize = 990;
+
+/// This many nested rules fit on any thread's stack.
+const INLINE_DEPTH: usize = 150;
+
+/// The stack for more, also in an unoptimised build. Only the pages used are
+/// ever committed.
+pub(super) const STACK_SIZE: usize = 256 << 20;
 
 /// Why a rule did not run to its end.
 pub(super) enum Stop {
-    /// A listener raised.
+    /// A listener raised, or this stack is too small.
     Abort,
     /// `RecognitionException`; boxed, because it goes through every `Result`.
     Recognition(Box<Recognition>),
@@ -93,10 +101,21 @@ pub(super) struct Parser {
     tree: Vec<Context>,
     precedences: Vec<i32>,
     depth: usize,
+    /// Whether there is a stack of `STACK_SIZE`.
+    roomy: bool,
+    /// Whether it stopped because there is not.
+    pub overflowed: bool,
     // DefaultErrorStrategy
     recovering: bool,
     last_error_index: Option<usize>,
     last_error_states: Vec<i32>,
+}
+
+fn too_deep() -> ! {
+    raise(
+        ErrorKind::RecursionError,
+        "maximum recursion depth exceeded",
+    )
 }
 
 /// The local variables of a generated method.
@@ -117,7 +136,9 @@ impl Parser {
         mut memo: Memo,
         input: &str,
         raise: bool,
+        roomy: bool,
     ) -> Parser {
+        memo.contexts.tallest = 0;
         memo.dfas.resize_with(atn.decisions.len(), Dfa::default);
         Parser {
             grammar,
@@ -131,6 +152,8 @@ impl Parser {
             tree: Vec::new(),
             precedences: vec![0],
             depth: 0,
+            roomy,
+            overflowed: false,
             recovering: false,
             last_error_index: None,
             last_error_states: Vec::new(),
@@ -242,17 +265,24 @@ impl Parser {
         }
     }
 
+    /// Stop where a recursion as deep as `depth` rules would not fit.
+    pub fn check_depth(&mut self, depth: usize) -> Done {
+        if depth > MAX_DEPTH {
+            too_deep();
+        }
+        if depth > INLINE_DEPTH && !self.roomy {
+            self.overflowed = true;
+            return Err(Stop::Abort);
+        }
+        Ok(())
+    }
+
     // -- the generated methods --
 
     /// The method of a rule: `self.<rule>(precedence)`.
     fn rule(&mut self, index: usize, precedence: i32) -> Result<usize, Stop> {
         self.depth += 1;
-        if self.depth > MAX_DEPTH {
-            raise(
-                ErrorKind::RecursionError,
-                "maximum recursion depth exceeded",
-            );
-        }
+        self.check_depth(self.depth)?;
         let rule = &self.grammar.rules[index];
         let (parent, parent_state) = (self.ctx, self.state);
         let localctx = self.new_context(index, rule.label, parent, parent_state);
@@ -697,6 +727,9 @@ impl Parser {
             let Some(parent) = c.parent else { break };
             states.push(self.follow(c.invoking));
             ctx = Some(&self.tree[parent]);
+        }
+        if self.depth + states.len() > MAX_DEPTH {
+            too_deep();
         }
         let mut out = EMPTY;
         for s in states.into_iter().rev() {

@@ -282,6 +282,7 @@ impl Parser {
                     }
                 };
             }
+            self.check_depth(self.contexts.tallest)?;
             previous = target;
             if t != EOF {
                 self.stream.consume()?;
@@ -425,6 +426,7 @@ impl Parser {
             if viable.len() == 1 {
                 return Ok(*viable.first().expect("one"));
             }
+            self.check_depth(self.contexts.tallest)?;
             previous = reach;
             if t != EOF {
                 self.stream.consume()?;
