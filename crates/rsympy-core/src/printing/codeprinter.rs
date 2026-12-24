@@ -18,6 +18,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_codeprinters::{PRINT_NAMES, PRINTERS};
+use crate::generated_printing::PRINT_INFO;
 use crate::numbers::s;
 use crate::parsing::Obj as Py;
 use crate::parsing::printers::{self, Custom, PrinterObj, python_class};
@@ -440,6 +441,7 @@ impl CodePrinter {
     pub(super) fn int_setting(&self, name: &str) -> Option<i64> {
         match self.setting(name)? {
             Obj::Int(i) => i.as_i64(),
+            Obj::Expr(e) if e.is_Integer() => e.p().as_i64(),
             _ => None,
         }
     }
@@ -675,6 +677,9 @@ impl CodePrinter {
                         None => self.method("Integer", e),
                     }
                 }
+                "_print_Quantity" | "_print_Dimension" => {
+                    crate::parsing::areas::sympystr(&self.base, e).expect("a class of units")
+                }
                 name => self.base.method(name, e),
             },
             "CodePrinter" => match self.node_method(name, e) {
@@ -725,7 +730,10 @@ impl CodePrinter {
 
     /// `self.emptyPrinter(e)`: `repr(e)`.
     fn empty_printer(&self, e: &Expr) -> String {
-        str_of(e)
+        if PRINT_INFO[e.cls() as usize].repr_print == "Token._sympyrepr" {
+            return super::repr::srepr(e);
+        }
+        crate::tensor::printing::py_str(e)
     }
 
     // ----- doprint -----
@@ -734,6 +742,25 @@ impl CodePrinter {
     /// `(name, value)` pairs, unsupported objects and the text.
     pub fn doprint(&self, e: &Expr) -> Obj {
         let e = handle_unevaluated_expr(e);
+        if e.is_cls(C::StreamToken) && matches!(self.language(), "C" | "C++" | "Fortran") {
+            // (the name of a stream is no `str`)
+            raise(
+                ErrorKind::AttributeError,
+                "'String' object has no attribute 'splitlines'",
+            );
+        }
+        if self.language() == "Fortran"
+            && e.is_a(Tag::Token)
+            && let Some("FCodePrinter._print_Type") = PRINT_NAMES[e.cls() as usize]
+                .iter()
+                .find_map(|n| self.find_method(n))
+            && self.print(&e) == str_of(e.arg(0))
+        {
+            raise(
+                ErrorKind::AttributeError,
+                "'String' object has no attribute 'splitlines'",
+            );
+        }
         if self.info.name == "NumExprPrinter" && !e.is_a(Tag::CodegenAST) {
             // expr = NumExprEvaluate(expr)
             return self.finish(|| {
@@ -1366,6 +1393,22 @@ impl CodePrinter {
 }
 
 impl Derived for CodePrinter {
+    fn own_add(&self, e: &Expr, order: &str) -> Option<String> {
+        match self.find_method("Add")? {
+            "FCodePrinter._print_Add" => raise(
+                ErrorKind::TypeError,
+                "FCodePrinter._print_Add() got an unexpected keyword argument 'order'",
+            ),
+            m if m.starts_with("StrPrinter.") => None,
+            "RustCodePrinter._print_Add" => {
+                let sum = super::rust::with_float_terms(e);
+                Some(self.base.print_Add(&sum, Some(order)))
+            }
+            "GLSLPrinter._print_Add" if self.flag("use_operators") => None,
+            m => Some(self.call(m, e)),
+        }
+    }
+
     /// The method `Printer._print` finds for a SymPy object.
     fn dispatch(&self, e: &Expr) -> String {
         if self.base.print_level() > 900 {
@@ -1389,6 +1432,17 @@ impl Derived for CodePrinter {
             }
         }
         let names = PRINT_NAMES[e.cls() as usize];
+        if self.info.printmethod == "_sympystr" {
+            // (`CodePrinter` itself)
+            if let Some(text) = crate::vector::sympystr(&self.base, e) {
+                return text;
+            }
+            if e.has_hooks()
+                && let Some(text) = crate::parsing::areas::sympystr(&self.base, e)
+            {
+                return text;
+            }
+        }
         if e.has_own(self.info.printmethod) {
             if e.is_instance("sympy.physics.biomechanics.curve.CharacteristicCurveFunction") {
                 // CharacteristicCurveFunction._print_code

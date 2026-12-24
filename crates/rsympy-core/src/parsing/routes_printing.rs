@@ -144,11 +144,68 @@ pub(crate) fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj 
             false => no_replace(),
         }
     }
+    if let Some(text) = object_text(p, expr, assign_to) {
+        return py_from_obj(&match assign_to {
+            Obj::None => p.doprint_printed(text),
+            to => {
+                p.doprint_printed_assign(&text, &target(&Obj::Expr(crate::numbers::s::one()), to))
+            }
+        });
+    }
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
         Obj::List(_) | Obj::Tuple(_) => p.doprint_block(&code_block(expr, assign_to)),
-        to => p.doprint_assign(&sympify_expr(expr), &target(expr, to)),
+        to => {
+            let to = target(expr, to);
+            p.doprint_assign(&sympify_expr(expr), &to)
+        }
     })
+}
+
+/// What `p` prints for an object that is no expression here, if this
+/// answers it.
+fn object_text(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Option<String> {
+    let class = match expr {
+        Obj::Entry(e) if super::eval::basic_class(e).is_some() => {
+            match assign_to {
+                // expr.replace(re, ...)
+                Obj::None if p.takes_any() => {
+                    raise(ErrorKind::TypeError, "'property' object is not iterable")
+                }
+                Obj::None => raise(
+                    ErrorKind::TypeError,
+                    "Basic.replace() missing 1 required positional argument: 'value'",
+                ),
+                // Assignment(assign_to, expr)
+                Obj::Str(_) => raise(ErrorKind::SympifyError, "a class"),
+                _ => return None,
+            }
+        }
+        Obj::Inst(i) => i.class.name().to_string(),
+        Obj::Kind(_) | Obj::Elem(_) => String::new(),
+        // (one that can be changed)
+        Obj::Array(_) | Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) if p.takes_any() => {
+            String::new()
+        }
+        _ => return None,
+    };
+    let text = || crate::printing::str::sstr_obj(&obj_from_py(expr), Default::default());
+    match (&*class, assign_to) {
+        ("PermutationGroup" | "Partition", _) if p.prints_mpi() => None,
+        ("PermutationGroup" | "Partition", Obj::None | Obj::Str(_)) => Some(text()),
+        ("IntegerPartition", Obj::None | Obj::Str(_)) if p.is_strict() => raise(
+            ErrorKind::PrintMethodNotImplementedError,
+            "Unsupported: <class 'sympy.combinatorics.partitions.IntegerPartition'>",
+        ),
+        ("IntegerPartition", _) => not_ported("an IntegerPartition as code"),
+        // NumExprEvaluate(expr) takes any object
+        (_, Obj::None) if p.takes_any() => match &*class {
+            "Vector" => not_ported("NumExprPrinter with a Vector"),
+            "Dyadic" => raise(ErrorKind::TypeError, "A Dyadic must be supplied"),
+            _ => Some(text()),
+        },
+        _ => None,
+    }
 }
 
 /// `target(settings)` for the class of a code printer.
@@ -276,6 +333,31 @@ fn items(o: &Obj) -> Option<Vec<Obj>> {
         }
         _ => None,
     }
+}
+
+/// `tree(node, assumptions)`, also for an object that is no node here.
+fn tree(o: &Obj, assumptions: bool) -> String {
+    if let Obj::Expr(_) = o {
+        return dot::tree(&obj_from_py(o), assumptions);
+    }
+    if let Obj::Entry(class) = o
+        && super::members::owner(class.target, "args").is_some()
+    {
+        raise(ErrorKind::TypeError, "'property' object is not iterable");
+    }
+    if matches!(o, Obj::Kind(_)) || matches!(o, Obj::Inst(i) if i.class.name() == "Cycle") {
+        raise(ErrorKind::AttributeError, "no attribute 'args'");
+    }
+    let args = super::dispatch::iterate(&super::dispatch::attribute(o, "args"));
+    let subtrees: Vec<String> = args.iter().map(|a| tree(a, assumptions)).collect();
+    if assumptions {
+        not_ported("tree with assumptions: the facts found so far");
+    }
+    let text = super::dispatch::object("builtins.str", true);
+    let Obj::Str(text) = super::dispatch::call(&text, vec![o.clone()], vec![]) else {
+        unreachable!("str() gives a string")
+    };
+    format!("{}: {text}\n", super::eval::type_name(o)) + &dot::pprint_nodes(&subtrees)
 }
 
 /// What `_handle_assign_to` assigns `expr` to.
@@ -617,8 +699,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.printing.tree.tree" => {
             let [e, assumptions] = args.bind(["node", "assumptions"], 1);
-            let e = obj_from_py(&e.expect("required"));
-            Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
+            let (e, assumptions) = (e.expect("required"), assumptions.is_none_or(|a| a.truthy()));
+            Obj::str(&tree(&e, assumptions))
         }
         _ if printers::is_printer(target) => printers::new(target, args),
         "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => call_smtlib(args),

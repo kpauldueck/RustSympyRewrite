@@ -18,6 +18,7 @@ import ast
 import builtins
 import collections
 import contextlib
+import functools
 import importlib
 import io
 import json
@@ -32,6 +33,7 @@ import signal
 import subprocess
 import sys
 import time
+import types
 import warnings
 
 warnings.simplefilter("ignore")
@@ -46,6 +48,8 @@ TEXTS = ("repr", "str", "latex", "pretty")
 
 class Problems:
     """Random SymPy code; the methods named in KINDS each give a line."""
+
+    functions = None
 
     def __init__(self, seed):
         self.r = random.Random(seed)
@@ -542,6 +546,155 @@ class Problems:
             f"trigsimp({e}, method={self.p('groebner', 'combined', 'fu', 'old')!r})", f"({e}).subs(x, {self.p('pi/6', 'pi/4', 'pi/2', 'pi', '2*pi/3')})",
             f"exptrigsimp({self.p('exp(I*x) + exp(-I*x)', 'exp(x) - exp(-x)', '(exp(x) - exp(-x))/(exp(x) + exp(-x))')})", f"{self.p('sin', 'cos', 'tan')}({i})")
 
+    # -- the printers
+
+    def applied(self, d=0):
+        """A function class of SymPy's with arguments of its number."""
+        import sympy
+
+        if self.functions is None:
+            found = [n for n in sorted(sympy.functions.__all__) if isinstance(getattr(sympy, n, None), sympy.core.function.FunctionClass)
+                     and n not in ("Piecewise", "Function")]
+            Problems.functions = [(n, sorted(map(int, a)) if (a := getattr(sympy, n).nargs) and a.is_finite_set else [1, 2, 3])
+                                  for n in found]
+        name, counts = self.p(*self.functions)
+        args = ", ".join(self.e(d) for _ in range(self.p(*counts)))
+        return f"{name}({args}{self.p('', '', ', evaluate=False')})"
+
+    def printed(self):
+        """What a printer may get: all kinds of expressions, and some more."""
+        a, b = (self.p(self.e(1), self.e(1), self.e(0), self.applied()) for _ in range(2))
+        sym = self.p("x", "y", "Symbol('x_1')", "Symbol('lamda')", "Symbol('if')", "Symbol('beta_1', real=True)")
+        rel = f"{self.p('Eq', 'Ne', 'Lt', 'Le', 'Gt', 'Ge')}({a}, {b}, evaluate=False)"
+        A = self.p("MatrixSymbol('A', 2, 2)", "MatrixSymbol('A', 3, 3)", "MatrixSymbol('M', n, n)")
+        i = "Idx('i', 3)"
+        return self.p(
+            self.e(2), self.e(2), self.e(3), self.applied(), self.applied(1), self.applied(1), f"{self.applied()}*{self.applied()}",
+            f"{self.applied()}**{self.p('2', '-1', 'x', '1/2', '-1/2', 'n')}", f"{a}/{self.applied()}", rel,
+            f"sympify({json.dumps(self.e(2))}, evaluate=False)", f"sympify({json.dumps(self.e(3))}, evaluate=False)",
+            f"Mul({a}, {b}, {self.num()}, evaluate=False)", f"Add({a}, {b}, {self.num()}, evaluate=False)", f"Pow({a}, {b}, evaluate=False)",
+            f"Mul({a}, Pow({b}, -1, evaluate=False), evaluate=False)", f"Mul({self.num()}, Pow({self.num()}, {self.num()}, evaluate=False), {a}, evaluate=False)",
+            f"Piecewise(({a}, x {self.p('<', '>', '<=')} {self.num()}), ({b}, {self.p('True', 'y > 0', 'Eq(x, y)')}))",
+            f"Piecewise(({a}, And(x > 0, y < 1)), ({b}, Or(x < 0, Eq(y, 0))), (0, True))", f"{self.p('And', 'Or', 'Xor', 'Implies', 'Nand', 'Equivalent')}({rel}, x > {self.num()})",
+            f"Not({rel})", f"ITE(x > 0, {a}, {b})", self.p("x & y | ~z", "x >> y", "true", "false", "~(x & y)", "x ^ y"),
+            f"Integral({a}, {self.p('x', '(x, 0, 1)', '(x, 0, 1), (y, 0, x)', '(x, a)')})", f"Sum({a}, (k, {self.p('0', '1')}, {self.p('n', '10', 'oo')}))",
+            f"Product({a}, (k, 1, n))", f"Derivative({self.p('f(x)', 'f(x, y)', a, 'f(2*x)')}, {self.p('x', '(x, 2)', 'x, y')}, evaluate=False)",
+            f"Limit({a}, x, 0)", f"Subs(Derivative(f(x), x), x, {self.num()})", self.mat(self.p(1, 2, 3), self.p(1, 2, 3)), f"ImmutableMatrix([[{a}, {b}]])",
+            f"SparseMatrix([[0, {a}], [{b}, 0]])", A, f"{A}.T", f"{A}**-1", f"{A}*{A}", f"{a}*{A} + {A}", f"{A}[0, 1]", f"{A}**2", f"Trace({A})", f"Determinant({A})",
+            f"{A}[0, 0] + {a}", f"HadamardProduct({A}, {A})", f"Identity(2)", "ZeroMatrix(2, 3)", "BlockMatrix([[Identity(2), ZeroMatrix(2, 2)]])",
+            f"IndexedBase('b')[{i}]*{a}", f"IndexedBase('b', shape=(3, 4))[{i}, Idx('j', 4)]", f"NDimArray([[{a}, {b}], [1, 2]])",
+            f"Lambda(({self.p('x,', 'x, y')}), {a})", f"Tuple({a}, {b})", f"[{a}, {b}]", f"({a}, {b})", f"{{{sym}: {a}}}", f"FiniteSet({a}, {b})",
+            f"Interval(0, {self.p('1', 'oo')}, True)", "S.Reals", "Range(0, 10, 2)", f"Contains(x, {self.p('Interval(0, 1)', 'S.Integers', 'S.Reals')})",
+            f"{sym} + {a}", f"{sym}*{a}", f"Float('{self.r.uniform(-9, 9) * 10 ** self.p(0, 0, 5, -7, 20)!r}', {self.p(5, 15, 17, 30)})", f"Rational({self.r.randint(-50, 50)}, 7)*{a}",
+            f"Dummy('d')", f"Wild('w')", self.p("oo", "-oo", "nan", "zoo", "I", "pi", "E", "GoldenRatio", "Catalan", "EulerGamma", "TribonacciConstant"),
+            f"Assignment({sym}, {a})", f"Mod({a}, {b}, evaluate=False)", f"UnevaluatedExpr({a})/{b}", f"O(x**2) + {a}", f"Poly({self.poly('x', 3)}, x)",
+            f"{self.p('Max', 'Min')}({a}, {b}, {self.num()})", f"({a}) % ({b})", f"KroneckerDelta(x, {self.p('y', '1')})", f"sign({a}, evaluate=False)", f"Heaviside(x, {self.num()})")
+
+    def exotic(self):
+        """An object of a class that only some printers know."""
+        a, b = (self.p(self.e(1), self.e(0), self.num(), self.var()) for _ in range(2))
+        k, m, n = (self.p("0", "1", "2", "3", "n", "k") for _ in range(3))
+        S = self.p("Interval(0, 1)", "Interval.open(a, oo)", "S.Integers", "S.Naturals", "S.Reals", "S.Complexes", "S.EmptySet", "FiniteSet(1, x)", "Range(0, 7, 3)", "Range(n)")
+        A = self.p("MatrixSymbol('A', 2, 2)", "MatrixSymbol('A_1', n, n)", "Identity(2)", "MatrixSymbol('C', 2, 2)")
+        B = self.p("MatrixSymbol('B', 2, 2)", "ZeroMatrix(2, 2)", "OneMatrix(2, 2)", "Matrix([[1, x], [y, 2]])")
+        N = "ReferenceFrame('N')"
+        C = "CoordSys3D('C')"
+        v = f"({a}*{N}.x + {b}*{self.p(N + '.y', N + '.z', N + '.x')})"
+        w = f"({a}*{C}.i + {b}*{self.p(C + '.j', C + '.k', C + '.x*' + C + '.i')})"
+        q = self.p(f"Ket({self.p(chr(39) + 'psi' + chr(39), a)})", f"Bra({self.p(chr(39) + 'phi' + chr(39), a)})", "Operator('A')", "Dagger(Operator('B'))", "JzKet(1, 0)", "JxBra(1/2, -1/2)",
+                   "HermitianOperator('H')", "UnitaryOperator('U')", "JzKetCoupled(1, 0, (1, 1))", "Jz", "Jplus", "J2", "Qubit('010')", "QubitBra('1')", "IntQubit(5)", "X(0)", "CNOT(1, 0)", "H(1)", "T(0)",
+                   "QFT(0, 2)", "BosonOp('a')", "FermionOp('c')", "BosonFockKet(1)", "SigmaZ()", "SigmaX('s')", "OuterProduct(Ket('a'), Bra('b'))", "InnerProduct(Bra('b'), Ket('a'))",
+                   "Rotation(a, 0, 1)", "XKet()", "PxBra()", "Density([Ket('a'), 1])", "IdentityOperator()", "TimeDepKet('psi', 't')", "Wavefunction(x**2, x)", "UGate((0,), Matrix([[1, 0], [0, 1]]))")
+        r = self.p("Operator('A')", "Operator('B')", q)
+        var = self.p("Variable('v', type=float64)", "Variable('w')", "Variable('i', type=integer)", "Pointer('p')", "Element('m', (1, 2))")
+        code = self.p(
+            f"Declaration({var})", f"Declaration(Variable(x, value={a}, type=real))", f"For(k, Range(0, {self.num()}), [Assignment(x, {a})])", f"While(x < {self.num()}, [Assignment(x, {a}), break_])",
+            f"CodeBlock(Assignment(x, {a}), Assignment(y, {b}))", f"FunctionPrototype(real, 'g', [{var}])", f"FunctionDefinition(real, 'g', [Variable(x, type=real)], [Return({a})])", f"FunctionCall('g', [{a}])",
+            f"AddAugmentedAssignment(x, {a})", f"aug_assign(x, {self.p(chr(39) + '*' + chr(39), chr(39) + '-' + chr(39), chr(39) + '/' + chr(39))}, {b})", f"Return({a})", f"Print([{a}, {b}])", "Comment('a note')",
+            "QuotedString('text')", "Scope([Assignment(x, 1)])", "Stream('stderr')", "none", "float64", "complex64", "int16", "FloatType('own', 80, nmant=63, nexp=15)", var, "break_", "continue_",
+            f"Assignment({var}, {a})", "Str('s')")
+        T = "TensorIndexType('L', dummy_name='L')"
+        i0, i1 = (f"{self.p('', '-')}TensorIndex('{n}', {T})" for n in "ij")
+        H = f"TensorHead('H', [{T}, {T}])"
+        return self.p(
+            # matrix expressions
+            f"({A} + {B})", f"{A}*{B}", f"({A} + {B})*{B}", f"({A}*{B}).T", f"({A} + {B})**2", f"({A}*{B}).I", f"Inverse({A} + {B})" if "Matrix(" not in B else f"Inverse({A})", f"Adjoint({A}*{A})", f"KroneckerProduct({A}, {B})", f"HadamardProduct({A}, {A} + {B})",
+            f"HadamardPower({A}, {a})", f"{a}*{A} - {b}*{B}", f"Trace({A} + {B})", f"Determinant({A}*{A})", f"{A}[{m}, {n}]" if "Identity" not in A else f"{A}[0, 1]", f"({A}*{A})[0, 1]", f"{A}[0, :]", f"{A}[:1, 1:]", f"BlockMatrix([[{A}, {A}]])", f"BlockDiagMatrix({A}, Identity(3))",
+            f"DiagMatrix(MatrixSymbol('d', 2, 1))", f"DiagonalMatrix({A})", f"FunctionMatrix(2, 3, Lambda((k, n), {a}))", f"MatPow({A}, {a}, evaluate=False)", f"MatMul({a}, {A}, {B}, evaluate=False)", f"MatAdd({A}, {B}, evaluate=False)", f"{A}.applyfunc(sin)", f"DotProduct(Matrix([1, x]), Matrix([y, 2]))",
+            f"Integral({A}, (x, 0, 1))", f"Derivative(Trace({A}), {A})", "PermutationMatrix(Permutation(1, 0))", f"ArrayContraction(ArrayTensorProduct({A}, {A}), (1, 2))", f"ArrayDiagonal(ArrayTensorProduct({A}, {A}), (0, 2))", f"PermuteDims(ArrayTensorProduct({A}, {A}), Permutation([0, 2, 1, 3]))",
+            f"ArrayAdd({A}, {A}.T)", "ArraySymbol('Q', (2, 3, 2))", "ArraySymbol('Q', (2, 3, 2))[0, 1, 1]", f"ImmutableSparseNDimArray([[{a}, 0], [0, {b}]])", f"MutableDenseNDimArray([[[{a}, 1], [2, {b}]], [[1, 2], [3, 4]]])", "ZeroArray(2, 3)", "OneArray(2, 3)",
+            # sets, logic, calculus
+            f"Union({S}, {S}, evaluate=False)", f"Intersection({S}, {S}, evaluate=False)", f"Complement({S}, {S}, evaluate=False)", f"SymmetricDifference({S}, {S}, evaluate=False)", f"{S} * {S}", f"ProductSet({S}, {S}, {S})", f"PowerSet({S})", f"ImageSet(Lambda(x, {a}), {S})",
+            f"ImageSet(Lambda((x, y), {a}), {S}, {S})", f"ConditionSet(x, {self.p('x > ', 'x < ', 'Eq(x, ')}{b}{')' if False else ''}, {S})".replace("Eq(x, " + b, f"Eq(x, {b})"), f"ComplexRegion(Interval(0, 1) * Interval(0, 2*pi), polar={self.p(True, False)})", "S.Rationals", "S.Naturals0", f"AccumBounds({self.num()}, {self.num()})".replace("I", "1"),
+            f"Exists(x, x > 0)" if False else f"Q.positive({a})", f"Q.prime(x) & ~Q.even(y)", f"ForAll(x)" if False else f"Contains({a}, {S}, evaluate=False)", f"DisjointUnion({S}, {S})", "S.UniversalSet", "FiniteSet((1, x), (y, 2))",
+            f"SeqFormula({a}, (k, 0, {self.p('oo', '5')}))", f"SeqPer(({a}, {b}, 1), (k, 0, {self.p('oo', '5')}))", f"SeqAdd(SeqPer((1, 2), (n, 0, oo)), SeqFormula(n**2))", f"fourier_series({self.p('x', 'x**2', 'cos(x)', 'x**3')}, (x, -pi, pi))", f"fps({self.p('exp(x)', 'sin(x)', '1/(1 - x)', 'atan(x)', 'log(1 + x)')})",
+            f"O({a}, x)", f"O(x + y, (x, 0), (y, 0))", f"Limit({a}, x, {self.p('0', 'oo')}, {self.p(chr(39) + '-' + chr(39), chr(39) + '+-' + chr(39), chr(39) + '+' + chr(39))})", f"LaplaceTransform({a}, t, s)" if False else f"LaplaceTransform({a}, x, y)", f"FourierTransform({a}, x, k)", f"InverseMellinTransform(f(x), x, y, (0, 1))",
+            f"Subs({a}, (x, y), ({b}, 1))", f"Derivative(f(x, y), (x, {k}), y)", "f(x).diff(x)*f(x)", "Function('g')(x, y).diff(x, 2, y)", f"Integral({a}, (x, y, {k}), z)", f"Sum({a}*(-1)**k, (k, 0, n), (n, 1, 3))", f"Product({a} + k, (k, 1, oo))",
+            # polynomials, special functions
+            f"meijerg([[{a}], [1, 2]], [[{b}], [{k}]], {self.var()})", f"hyper([{a}, 1], [{b}, 2], {self.var()})", "appellf1(a, 1, 2, y, x, y)", f"rootof(x**5 - x + {self.r.randint(1, 5)}, {self.r.randint(0, 4)})", f"RootSum(x**5 + x + {self.r.randint(2, 7)}, Lambda(x, {a}))",
+            f"Poly({self.poly('x', 3)}, x, {self.p('modulus=5', 'domain=QQ', 'domain=ZZ', 'domain=RR')})", f"Poly({self.poly('x', 2)} + y, x, y)", f"groebner([x**2 + y, x*y - 1], x, y, order={self.p(chr(39) + 'lex' + chr(39), chr(39) + 'grlex' + chr(39))})", self.p("ZZ", "QQ", "RR", "CC", "GF(5)", "ZZ[x]", "QQ.frac_field(x, y)", "QQ.algebraic_field(sqrt(2))", "EX", "ZZ_I"),
+            f"ring('x,y', ZZ)[1]**2 + 3*ring('x,y', ZZ)[2]", "field('x,y', QQ)[1]/(field('x,y', QQ)[2] + 1)", f"Ynm({m}, {n}, x, y)", f"Znm({m}, {n}, x, y)", f"KroneckerDelta({m}, {n})", f"LeviCivita({k}, {m}, n)", f"SingularityFunction(x, {a}, {self.r.randint(-2, 3)})", f"Piecewise(({a}, Contains(x, {S})), ({b}, True))",
+            f"mathieuc(a, {m}, x)", f"DiracDelta(x, {self.r.randint(0, 2)})", f"polylog({a}, x)", f"elliptic_pi({m}, x, y)", f"Chi(x)*Shi(y)", f"stieltjes({m}, x)", f"dirichlet_eta({a})", f"jacobi({k}, {m}, {n}, x)", f"assoc_laguerre({k}, {m}, x)", "ConstantSymbol('c')" if False else "TribonacciConstant",
+            # quantum
+            q, q, f"{q}*{r}", f"{a}*{q}", f"Commutator({r}, Operator('B'))", f"AntiCommutator({r}, Operator('B'))", f"TensorProduct({q}, {q})", f"Dagger({r})", f"Operator('A')*{r} + {b}*Operator('B')", f"Operator('A')**{self.p('2', 'n')}", f"CG({m}, {n}, {k}, 1, {m}, {n})", f"Wigner3j({m}, {n}, {k}, 1, {m}, {n})", f"Wigner6j({m}, {n}, {k}, 1, {m}, {n})",
+            f"Wigner9j(1, 2, 3, 4, 5, 6, 7, {m}, 9)", "ComplexSpace(2)", "HilbertSpace()*FockSpace()", "ComplexSpace(2)**x", "L2(Interval(0, oo))", "ComplexSpace(2) + FockSpace()", f"Commutator({r}, Operator('B'))**2", "WignerD(1, 1, 0, a, x, y)", "Rotation.d(1, 1, 0, x)",
+            # vectors, units, stats, others
+            v, v, f"dynamicsymbols('q')", "dynamicsymbols('q').diff()", f"dynamicsymbols('q')*{N}.x", f"({N}.x | {N}.y)", f"{a}*({N}.x | {N}.x) + ({N}.y | {N}.z)", w, w, f"Gradient({C}.x*{C}.y)", f"Divergence({w})", f"Curl({w})", f"Cross({w}, {C}.i)", f"Dot({w}, {C}.i)", f"Laplacian({C}.x**2)", f"{a}*({C}.i | {C}.j)", f"{C}.x*{a}", f"{C}.origin",
+            f"{a}*{self.p('meter', 'kilogram', 'newton', 'second', 'joule')}", "meter/second**2", "speed_of_light", "Quantity('Q', abbrev='q')", "Dimension('length')**2", "Normal('X', 0, 1)", f"Expectation(Normal('X', 0, 1) + {a})", "Variance(Normal('X', 0, 1))", "Covariance(Normal('X', 0, 1), Normal('Y', 0, 1))", "Probability(Normal('X', 0, 1) > 1)", "Normal('X', 0, 1).pspace",
+            f"Permutation({self.p('[1, 0, 2]', '1, 2', '[[0, 1], [2, 3]]', '[2, 0, 1, 3]')})", "Cycle(1, 2)", "PermutationGroup([Permutation(1, 2), Permutation(0, 1)])", "SymmetricGroup(3)", "Partition([1, 2], [3])", "IntegerPartition([3, 1, 1])", "FreeGroup('a, b')" if False else "free_group('a b')[1]**2",
+            "Object('A')", "NamedMorphism(Object('A'), Object('B'), 'f')", "IdentityMorphism(Object('A'))", "Category('K')", "Diagram([NamedMorphism(Object('A'), Object('B'), 'f')])", "Point(x, 1)", "Segment((0, 0), (1, 2))", "Circle((0, 0), 2)", "Triangle((0, 0), (1, 0), (0, 1))", "Ray((0, 0), (1, 1))", "Ellipse((0, 0), x, 1)",
+            f"TransferFunction({a}, {self.p('x + 1', 'x**2 + 2*x')}, x)", "Series(TransferFunction(1, x, x), TransferFunction(x, x + 2, x))", "Parallel(TransferFunction(1, x, x), TransferFunction(x, x + 2, x))", "Feedback(TransferFunction(1, x, x), TransferFunction(x, x + 2, x))", "TransferFunctionMatrix([[TransferFunction(1, x, x)], [TransferFunction(x, x + 2, x)]])",
+            f"{H}({i0}, {i1})", f"{a}*{H}({i0}, {i1})", f"{H}({i0}, {i1})*{H}(-({i1}), TensorIndex('k', {T}))", f"PartialDerivative({H}({i0}, {i1}), {H}(TensorIndex('k', {T}), TensorIndex('l', {T})))", f"{H}({i0}, {i1}) + {H}({i1}, {i0})", T, H, "R2.x", "R2.dx", "R2.e_x", "TensorProduct(R2.dx, R2.dy)" if False else "WedgeProduct(R2.dx, R2.dy)", "Differential(R2.x*R2.y)", "BaseScalarField(R2_r, 0)",
+            # code
+            code, code, code, code, code, code, "CRootOf(x**3 + x + 1, 0)", "Order(x)", "UndefinedKind", "NumberKind", "MatrixKind(NumberKind)", "Mul", "sin", "f", "Symbol", "Integer", "None", "True", "0.1", "'text'", "range(3)" if False else "{1, x}", "frozenset([x, y])")
+
+    def printers_exotic(self):
+        return self.printers(True)
+
+    def printers(self, exotic=False):
+        """`printed()` (or `exotic()`) as each printer shows it, with some of its settings."""
+        e = self.exotic() if exotic else self.printed()
+
+        def settings(*options):
+            return "".join(", " + o for o in options if self.chance(1 / (len(options) + 1)))
+        name = self.p(
+            "ccode", "ccode", "cxxcode", "fcode", "fcode", "glsl_code", "jscode", "julia_code", "octave_code", "maple_code", "mathematica_code", "rcode", "rust_code",
+            "pycode", "pycode", "NumPyPrinter", "SciPyPrinter", "MpmathPrinter", "SymPyPrinter", "TensorflowPrinter", "TorchPrinter", "JaxPrinter", "CuPyPrinter", "LambdaPrinter",
+            "NumExprPrinter", "IntervalPrinter", "CmathPrinter", "smtlib_code", "mathml", "mathml", "python", "dotprint", "tree", "latex", "latex", "latex", "pretty", "pretty", "sstr", "sstrrepr", "srepr",
+            "vlatex", "vsprint", "vpprint", "sstr", "repr", "print_ccode", "multiline_latex", "pprint")
+        if name.endswith("Printer"):
+            if name in ("LambdaPrinter", "NumExprPrinter", "IntervalPrinter"):
+                return f"{name}().doprint({e})"
+            return f"{name}({{{settings(repr('fully_qualified_modules') + ': False', repr('precision') + ': 8').lstrip(', ')}}}).doprint({e})"
+        given = {
+            "ccode": ("standard=" + self.p("'c89'", "'c99'", "'c11'"), "precision=8", "assign_to='r'", "contract=False", "human=False", "user_functions={'f': 'fun', 'sin': 'mysin'}", "dereference=[x]"),
+            "cxxcode": ("standard=" + self.p("'c++98'", "'c++11'", "'c++17'"), "assign_to='r'", "precision=5"),
+            "fcode": ("standard=" + self.p("66", "77", "90", "95", "2003", "2008"), "source_format=" + self.p("'free'", "'fixed'"), "assign_to='r'", "precision=8", "human=False", "contract=False", "name_mangling=False", "user_functions={'f': 'fun'}"),
+            "glsl_code": ("use_operators=False", "zero='0'", "assign_to='r'", "mat_nested=True", "glsl_types=False"),
+            "jscode": ("assign_to='r'", "precision=5", "human=False", "user_functions={'f': 'fun'}"),
+            "julia_code": ("assign_to='r'", "inline=False", "precision=5", "human=False", "contract=False"),
+            "octave_code": ("assign_to='r'", "inline=False", "precision=5", "human=False", "contract=False"),
+            "maple_code": ("assign_to='r'", "inline=False", "precision=5"), "mathematica_code": ("user_functions={'f': 'Fun'}",),
+            "rcode": ("assign_to='r'", "precision=5", "contract=False"), "rust_code": ("assign_to='r'", "precision=5", "contract=False"),
+            "pycode": ("fully_qualified_modules=False", "standard='python3'", "precision=5", "allow_unknown_functions=True"),
+            "smtlib_code": ("auto_assert=False", "auto_declare=False", "precision=5"),
+            "mathml": ("printer='presentation'", "printer='presentation'", "mul_symbol='times'", "root_notation=False", "fold_short_frac=True", "ln_notation=True", "mat_delim='('", "inv_trig_style='full'", "fold_frac_powers=True"),
+            "latex": ("mode=" + self.p("'inline'", "'equation'", "'equation*'"), "fold_short_frac=True", "fold_frac_powers=True", "fold_func_brackets=True", "mul_symbol=" + self.p("'dot'", "'times'", "'ldot'"),
+                      "ln_notation=True", "inv_trig_style=" + self.p("'full'", "'power'"), "root_notation=False", "order=" + self.p("'lex'", "'grlex'", "'rev-lex'", "'none'"), "long_frac_ratio=" + self.p("1", "2"),
+                      "mat_str='array'", "mat_delim=" + self.p("'('", "''"), "itex=True", "symbol_names={x: 'q'}", "imaginary_unit=" + self.p("'j'", "'ri'", "'tj'"), "gothic_re_im=True", "decimal_separator='comma'",
+                      "parenthesize_super=False", "mat_symbol_style='bold'", "diff_operator=" + self.p("'rd'", "'td'"), "adjoint_style='star'", "full_prec=True", "min=-2, max=2", "perm_cyclic=False", "disable_split_super_sub=True"),
+            "pretty": ("use_unicode=False", "use_unicode=True", "order=" + self.p("'lex'", "'rev-lex'", "'none'"), "wrap_line=False", "use_unicode_sqrt_char=False", "num_columns=40", "root_notation=False", "full_prec=True", "mat_symbol_style='bold'", "imaginary_unit='j'"),
+            "sstr": ("order=" + self.p("'lex'", "'grlex'", "'rev-lex'", "'none'"), "full_prec=" + self.p("True", "False"), "sympy_integers=True", "abbrev=True", "min=-2, max=2", "dps=5"),
+            "sstrrepr": ("order='lex'", "full_prec=True"), "srepr": ("order=" + self.p("'lex'", "'none'"),),
+            "vlatex": ("mode='inline'", "fold_short_frac=True"), "vpprint": ("use_unicode=False",), "dotprint": ("atom=lambda x: False",),
+            
+        }.get(name, ())
+        if name == "tree":
+            return f"tree({e}, assumptions=False)"
+        if name == "multiline_latex":
+            return f"multiline_latex(x, {e}, {self.p(1, 2, 3)}{settings('use_dots=True', 'environment=' + self.p(repr('eqnarray'), repr('IEEEeqnarray')))})"
+        return f"{name.removeprefix('print_') if name == 'print_ccode' else name.replace('pprint', 'pretty') if name == 'pprint' else name}({e}{settings(*given)})"
+
     def stats(self):
         a, b = self.p("0", "1", "2", "-1", "a"), self.p("1", "2", "3", "1/2")
         x = self.p(f"Normal('X', {a}, {b})", f"Uniform('X', 0, {b})", f"Exponential('X', {b})", "Die('X', 6)", f"Binomial('X', {self.p(3, 5)}, 1/{self.p(2, 3)})",
@@ -916,7 +1069,7 @@ KINDS = {
     "integral": 4, "limit": 4, "series": 3, "sums": 3, "ode": 3, "trig": 4, "stats": 3, "shapes": 3,
     "sets": 3, "transforms": 2, "assume": 3,
     "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
-    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4,
+    "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4, "printers": 6, "printers_exotic": 6,
 }
 # where the names are that `from sympy import *` does not give
 HOMES = {
@@ -935,9 +1088,39 @@ HOMES = {
     "logic.boolalg": "Xnor to_anf distribute_and_over_or distribute_or_over_and to_int_repr is_nnf is_cnf is_dnf ANFform"
     " gateinputcount truth_table term_to_integer",
     "logic.inference": "valid entails", "solvers.simplex": "linprog lpmin lpmax",
+    "printing.glsl": "glsl_code", "printing.maple": "maple_code", "printing.rcode": "rcode", "printing.pycode": "MpmathPrinter SymPyPrinter CmathPrinter",
+    "printing.numpy": "NumPyPrinter SciPyPrinter CuPyPrinter JaxPrinter", "printing.tensorflow": "TensorflowPrinter", "printing.pytorch": "TorchPrinter",
+    "printing.lambdarepr": "LambdaPrinter NumExprPrinter IntervalPrinter", "printing.dot": "dotprint", "printing.tree": "tree", "printing.str": "sstrrepr",
+    "printing.smtlib": "smtlib_code", "physics.vector.printing": "vlatex vsprint vpprint",
+    "matrices.expressions": "HadamardProduct HadamardPower KroneckerProduct DiagMatrix DiagonalMatrix FunctionMatrix DotProduct PermutationMatrix OneMatrix",
+    "tensor.array.expressions.array_expressions": "ArrayContraction ArrayTensorProduct ArrayDiagonal PermuteDims ArrayAdd ArraySymbol ZeroArray OneArray",
+    "tensor.tensor": "TensorIndexType TensorIndex TensorHead", "tensor.toperators": "PartialDerivative",
+    "physics.quantum": "Ket Bra Operator Dagger HermitianOperator UnitaryOperator OuterProduct InnerProduct IdentityOperator TimeDepKet Commutator AntiCommutator TensorProduct HilbertSpace FockSpace ComplexSpace L2",
+    "physics.quantum.spin": "JzKet JxBra JzKetCoupled Jz Jplus J2 Rotation WignerD", "physics.quantum.qubit": "Qubit QubitBra IntQubit", "physics.quantum.gate": "X CNOT H T UGate", "physics.quantum.qft": "QFT",
+    "physics.quantum.boson": "BosonOp BosonFockKet", "physics.quantum.fermion": "FermionOp", "physics.quantum.pauli": "SigmaZ SigmaX", "physics.quantum.cartesian": "XKet PxBra", "physics.quantum.density": "Density",
+    "physics.quantum.state": "Wavefunction", "physics.quantum.cg": "CG Wigner3j Wigner6j Wigner9j", "physics.vector": "ReferenceFrame dynamicsymbols", "vector": "CoordSys3D Gradient Divergence Curl Cross Dot Laplacian",
+    "physics.units": "meter kilogram newton second joule speed_of_light Quantity Dimension", "stats": "Normal", "stats.symbolic_probability": "Expectation Variance Covariance Probability",
+    "combinatorics": "Permutation Cycle PermutationGroup SymmetricGroup Partition IntegerPartition free_group", "categories": "Object NamedMorphism IdentityMorphism Category Diagram",
+    "physics.control.lti": "TransferFunction Series Parallel Feedback TransferFunctionMatrix", "diffgeom": "WedgeProduct Differential BaseScalarField", "diffgeom.rn": "R2 R2_r",
+    "codegen.ast": "Assignment Variable Pointer Element Declaration For While CodeBlock FunctionPrototype FunctionDefinition FunctionCall AddAugmentedAssignment aug_assign Return Print Comment QuotedString Scope Stream none float64"
+    " complex64 int16 integer real FloatType break_ continue_", "core.symbol": "Str", "core.kind": "UndefinedKind NumberKind", "matrices.kind": "MatrixKind", "series.sequences": "SeqAdd SeqPer SeqFormula",
+    "integrals.transforms": "LaplaceTransform FourierTransform InverseMellinTransform", "calculus.accumulationbounds": "AccumBounds", "polys.rings": "ring", "polys.fields": "field",
 }
 HOMES = {name: module for module, names in HOMES.items() for name in names.split()}
 FACTS = ("positive", "real", "integer", "negative", "nonzero", "nonnegative", "imaginary")
+
+
+@functools.cache
+def home(name):
+    """The line that imports a name of HOMES, from the module that has it."""
+    path = f"sympy.{HOMES[name]}"
+    thing = getattr(importlib.import_module(path), name)
+    if isinstance(thing, (type, types.FunctionType)):
+        module, own = thing.__module__, thing.__qualname__
+        if getattr(importlib.import_module(module), own, None) is thing:
+            path = f"{module}.{own}"
+            return f"{'class' if isinstance(thing, type) else 'function'} {path} as {name}"
+    return f"sympy {HOMES[name]}.{name} as {name}"
 
 
 def problem(seed, kinds):
@@ -954,7 +1137,7 @@ def problem(seed, kinds):
                 code = re.sub(rf"(?<![\w'.]){name}(?![\w'=])", symbol, code)
     if "\n" not in code:
         used = [w for w in dict.fromkeys(re.findall(r"(?<![\w'.])[A-Za-z_]\w*", code)) if w in HOMES]
-        code = "".join(f"{'class' if w[0].isupper() else 'function'} sympy.{HOMES[w]}.{w} as {w}\n" for w in used) + code
+        code = "".join(home(w) + "\n" for w in used) + code
     return kind, code
 
 

@@ -101,6 +101,10 @@ pub(super) trait Derived {
     fn dispatch(&self, e: &Expr) -> String;
     /// The method for any Python object.
     fn print_py(&self, o: &Obj) -> String;
+    /// Its own `_print_Add(e, order=...)`, if it has one.
+    fn own_add(&self, _e: &Expr, _order: &str) -> Option<String> {
+        None
+    }
 }
 
 /// A `StrPrinter(settings)`.
@@ -284,6 +288,15 @@ impl StrPrinter {
             Obj::Expr(_) => unreachable!("SymPy objects are dispatched by class"),
             Obj::Matrix(m) => self.print_mat(m),
             Obj::Str(s) => self.print_str(s),
+            // _print_Basic
+            Obj::Other(o @ crate::parsing::Obj::Inst(i))
+                if i.class.name() == "IntegerPartition" =>
+            {
+                use crate::parsing::dispatch;
+                let args = dispatch::iterate(&dispatch::attribute(o, "args"));
+                let args = args.iter().map(|a| self.print_obj(&super::obj_from_py(a)));
+                format!("IntegerPartition({})", args.collect::<Vec<_>>().join(", "))
+            }
             Obj::List(v) => format!("[{}]", self.stringify_objs(v)),
             Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),
             Obj::Tuple(v) => format!("({})", self.stringify_objs(v)),
@@ -367,19 +380,22 @@ impl StrPrinter {
         if let Some(text) = self.custom_text(&Obj::Expr(e.clone())) {
             return text;
         }
+        // (a derived printer looks for a method of another name)
+        if let Some(p) = self.derived() {
+            return p.dispatch(e);
+        }
         if e.info().area
             && let Some(t) = crate::vector::sympystr(self, e)
         {
             return t;
         }
-        match self.derived() {
-            Some(p) => p.dispatch(e),
-            None if e.has_hooks()
+        match () {
+            () if e.has_hooks()
                 && let Some(s) = crate::parsing::areas::sympystr(self, e) =>
             {
                 s
             }
-            None => {
+            () => {
                 let method = COMPARE_INFO[e.cls() as usize].str_print;
                 if self.vector
                     && let Some(text) = crate::physics::vector::printing::str(self, method, e)
@@ -529,11 +545,12 @@ impl StrPrinter {
                 self.print(&a.printed())
             }
             "_print_ComplexRootOf" => {
-                let f = self.print_Add(e.arg(0), Some("lex"));
-                format!("CRootOf({f}, {})", self.print(e.arg(1)))
+                let f = self.print_sum(e.arg(0), "lex");
+                // ('%d', whatever the printer makes of an Integer)
+                format!("CRootOf({f}, {})", str_of(e.arg(1)))
             }
             "_print_RootSum" => {
-                let mut args = vec![self.print_Add(e.arg(0), Some("lex"))];
+                let mut args = vec![self.print_sum(e.arg(0), "lex")];
                 if !crate::functions::lambda::is_identity_function(e.arg(1)) {
                     args.push(self.print(e.arg(1)));
                 }
@@ -734,6 +751,12 @@ impl StrPrinter {
             return crate::py::repr_str(s);
         }
         s.to_string()
+    }
+
+    /// `self._print_Add(expr, order=order)`.
+    pub(super) fn print_sum(&self, e: &Expr, order: &str) -> String {
+        let own = self.derived().and_then(|p| p.own_add(e, order));
+        own.unwrap_or_else(|| self.print_Add(e, Some(order)))
     }
 
     /// `_print_Add(expr, order)`.

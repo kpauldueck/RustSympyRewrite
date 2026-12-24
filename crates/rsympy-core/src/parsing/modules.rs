@@ -252,7 +252,7 @@ pub(super) fn module(path: &str) -> Obj {
 }
 
 /// `from module import name`.
-pub(super) fn import_from(module: &str, name: &str) -> Obj {
+pub fn import_from(module: &str, name: &str) -> Obj {
     let module = match module {
         "pytest" => "sympy.testing.pytest",
         module => module,

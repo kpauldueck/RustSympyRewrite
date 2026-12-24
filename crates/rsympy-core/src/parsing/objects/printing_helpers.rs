@@ -231,13 +231,71 @@ fn with_look<T>(
     })
 }
 
+/// The functions of `sympy.printing.dot` for an object that is no Basic,
+/// such as a list.
+fn dot_of_object(name: &str, args: &mut Args) -> Option<Obj> {
+    let first = if name == "purestr" { "x" } else { "expr" };
+    let o = match args.pos.first() {
+        Some(o) => o.clone(),
+        None => args.kw.iter().find(|(k, _)| k == first)?.1.clone(),
+    };
+    if matches!(o, Obj::Expr(_)) {
+        return None;
+    }
+    Some(match name {
+        "dotnode" => {
+            let names = ["expr", "styles", "labelfunc", "pos", "repeat"];
+            let [_, styles, labelfunc, pos, repeat] = args.bind(names, 1);
+            let style = styles.map_or(vec![], |styles| attributes(&styleof(&o, &styles)));
+            let label = match labelfunc {
+                None => str_of(&o),
+                Some(f) => str_of(&eval::call(&f, vec![o.clone()], vec![])),
+            };
+            let repeat = repeat.is_none_or(|r| r.truthy());
+            let line = dot::node_line(style, label, str_of(&o), &position(pos), repeat);
+            Obj::str(&line)
+        }
+        "dotedges" if args.pos.len() + args.kw.len() == 1 => Obj::list(vec![]),
+        "purestr" => {
+            let [_, with_args] = args.bind(["x", "with_args"], 1);
+            let text = Obj::str(&str_of(&o));
+            match with_args.is_some_and(|w| w.truthy()) {
+                true => Obj::tuple(vec![text, Obj::tuple(vec![])]),
+                false => text,
+            }
+        }
+        "dotprint" if args.pos.len() + args.kw.len() == 1 => match &o {
+            Obj::Entry(e) if eval::basic_class(e).is_some() => {
+                raise(ErrorKind::TypeError, "'property' object is not iterable")
+            }
+            // (its `args` are tuples)
+            Obj::Inst(i) if matches!(i.class.name(), "Vector" | "Dyadic") => {
+                let text = str_of(&o);
+                let node = dot::node_line(vec![], text.clone(), text, &[], true);
+                Obj::str(&dot::graph(vec![], &[node], &[]))
+            }
+            Obj::Inst(i) if i.class.name() != "Cycle" => return None,
+            _ => raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'args'", type_name(&o)),
+            ),
+        },
+        _ => return None,
+    })
+}
+
 fn dot_function(path: &str, args: &mut Args) -> Option<Obj> {
-    Some(match path.rsplit('.').next().expect("a name") {
+    let name = path.rsplit('.').next().expect("a name");
+    if let Some(o) = dot_of_object(name, args) {
+        return Some(o);
+    }
+    Some(match name {
         "styleof" => {
             let [e, styles] = args.bind(["expr", "styles"], 1);
             let e = e.expect("required");
             Obj::dict(match styles {
                 Some(styles) => styleof(&e, &styles),
+                None if !matches!(e, Obj::Expr(_)) => vec![],
                 None => dot::styleof(&dot_expr(Some(e)))
                     .iter()
                     .map(|(k, v)| (Obj::str(k), Obj::str(v)))

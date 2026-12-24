@@ -118,6 +118,12 @@ impl Given {
 
     /// `e.atoms(*types)`.
     fn atoms(&self, types: &[Pattern]) -> Vec<Expr> {
+        if self.expr().is_some_and(|e| e.permutation().is_some()) {
+            raise(
+                ErrorKind::TypeError,
+                "Permutation.atoms() takes 1 positional argument but 3 were given",
+            );
+        }
         let mut all: Vec<Expr> = Vec::new();
         for x in self.parts.iter().flat_map(|e| atoms(e, types)) {
             if !all.contains(&x) {
@@ -785,6 +791,9 @@ pub fn smtlib_code(exprs: &[Obj], options: &Options) -> String {
         for e in exprs {
             for s in e.free_symbols() {
                 if get(&p.known_constants, &Obj::Expr(s.clone())).is_none() {
+                    if s.is_cls(C::BaseVector) {
+                        raise(ErrorKind::AttributeError, "no attribute 'name'");
+                    }
                     let name = s.name().map_or_else(|| format_of(&s), str::to_string);
                     constants.push((name, s));
                 }
