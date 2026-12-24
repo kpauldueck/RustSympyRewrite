@@ -110,8 +110,8 @@ static AREAS: &[&Area] = &[
     &crate::physics::wigner::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
-    &super::routes_integrals::AREA,
     &super::routes_integrals::indexed::AREA,
+    &super::routes_integrals::AREA,
 ];
 
 /// Methods of the packages' classes that take no `self`: a first argument of

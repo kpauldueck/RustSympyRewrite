@@ -460,7 +460,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             crate::containers::dict(items.iter().map(pair).collect())
         }
         // lambda x: FiniteSet(*x)
-        Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
+        Obj::Set(v) | Obj::FrozenSet(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
             _ => unreachable!("FiniteSet makes a set"),
         },

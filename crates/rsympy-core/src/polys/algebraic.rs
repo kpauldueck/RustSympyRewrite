@@ -52,6 +52,7 @@ impl std::hash::Hash for AlgebraicNumber {
 }
 
 /// The first parameter of `AlgebraicNumber`.
+#[derive(Clone)]
 pub enum Source {
     /// `(minpoly, root)`.
     Pair(Poly, Expr),

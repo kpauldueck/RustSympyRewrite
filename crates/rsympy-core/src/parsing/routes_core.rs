@@ -1065,6 +1065,12 @@ fn applied_undef(target: &str, args: Args) -> Result<Obj, Args> {
     if v.iter().any(|a| matches!(a, Obj::UndefFunction(_))) {
         type_error("Invalid argument: expecting an expression, not UndefinedFunction");
     }
+    if v.iter().any(|a| matches!(a, Obj::List(_))) {
+        raise(
+            ErrorKind::AttributeError,
+            "'list' object has no attribute 'is_commutative'",
+        );
+    }
     let v: Vec<Expr> = v.iter().map(sympify_expr).collect();
     if v.iter().any(|a| a.has_cls(C::Float)) {
         not_ported("AppliedUndef of a Float");

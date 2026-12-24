@@ -81,7 +81,9 @@ pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
     let has = class_has(e.cls(), name);
     // (a WildFunction sets some of its attributes itself)
-    let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_');
+    // (no class of sympy.stats sets attributes in an __init__)
+    let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_')
+        || e.info().path.starts_with("sympy.stats.");
     if !has && e.info().area && !known {
         // (what its __init__ sets is not in the table)
         not_ported(format!("the attribute {name} of a {}", e.class_name()));

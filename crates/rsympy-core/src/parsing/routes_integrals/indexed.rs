@@ -1,6 +1,8 @@
 //! `sympy.sandbox.indexed_integrals`: `IndexedIntegral`, an Integral over
 //! indexed objects.
 
+use std::rc::Rc;
+
 use crate::concrete::{self, Limit};
 use crate::expr::{AttrValue, Expr};
 use crate::functions::Hints;
@@ -84,9 +86,29 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     Ok(Obj::Expr(new(function, limits)))
 }
 
+/// The `Integral` of the same args.
+fn plain(e: &Expr) -> Expr {
+    crate::construct::raw(C::Integral, e.args().to_vec())
+}
+
 fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     match o {
-        Obj::Expr(e) if e.is_cls(C::IndexedIntegral) => e.attr(name).map(AttrValue::to_obj),
+        Obj::Expr(e) if e.is_cls(C::IndexedIntegral) => match name {
+            "doit" => Some(Obj::Method(Rc::new((o.clone(), name.to_string())))),
+            // the properties of Integral
+            "function"
+            | "limits"
+            | "variables"
+            | "free_symbols"
+            | "bound_symbols"
+            | "is_number"
+            | "has_finite_limits"
+            | "has_infinite_limits"
+            | "has_reversed_limits" => {
+                Some(crate::parsing::eval::getattr(&Obj::Expr(plain(e)), name))
+            }
+            _ => e.attr(name).map(AttrValue::to_obj),
+        },
         _ => None,
     }
 }
@@ -95,7 +117,6 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     match o {
         Obj::Expr(e) if e.is_cls(C::IndexedIntegral) && name == "doit" => {
             let [] = args.bind([], 0);
-            let plain = crate::construct::raw(C::Integral, e.args().to_vec());
             let mut back = PyDict::new();
             if let Some(AttrValue::Dict(v)) = e.attr("_indexed_reverse_repl") {
                 for (k, v) in v {
@@ -104,7 +125,12 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                     }
                 }
             }
-            Ok(Obj::Expr(plain.doit(&Hints::default()).xreplace(&back)))
+            Ok(Obj::Expr(plain(e).doit(&Hints::default()).xreplace(&back)))
+        }
+        // (the function and the limits decide it, as for an Integral)
+        Obj::Expr(e) if e.is_cls(C::IndexedIntegral) && name == "_eval_is_zero" => {
+            let v = crate::integrals::eval_is_zero(e);
+            Ok(v.map_or(Obj::None, Obj::Bool))
         }
         _ => Err(args),
     }

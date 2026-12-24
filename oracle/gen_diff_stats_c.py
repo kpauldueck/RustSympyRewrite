@@ -405,7 +405,8 @@ def alarm(*_):
     raise Skip("too long")
 
 
-def main():
+def run(area, doc):
+    """Writes the vectors of `programs()` as those of `area`."""
     warnings.simplefilter("ignore")
     signal.signal(signal.SIGALRM, alarm)
     names = {n: [p, isinstance(SPACE[n], type)] for n, p in NAMES.items()}
@@ -423,8 +424,8 @@ def main():
             signal.alarm(0)
     for why, texts in skipped.items():
         print(len(texts), why, texts[:3])
-    write("stats_c", vs, __doc__.split("\n\n")[0].replace("\n", " "))
+    write(area, vs, doc)
 
 
 if __name__ == "__main__":
-    main()
+    run("stats_c", __doc__.split("\n\n")[0].replace("\n", " "))

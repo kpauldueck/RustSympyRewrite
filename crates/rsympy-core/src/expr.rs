@@ -613,7 +613,13 @@ impl Expr {
         args: Vec<Expr>,
         attrs: Vec<(&'static str, AttrValue)>,
     ) -> Expr {
-        Expr::make(cls, Data::Attrs(Arc::new(Attrs(attrs))), args)
+        let data = Data::Attrs(Arc::new(Attrs(attrs)));
+        if let (ClassId::IndexedIntegral, [f, ..]) = (cls, args.as_slice()) {
+            // (AddWithLimits.__new__ sets it, as `construct::raw` does)
+            let c = f.is_commutative();
+            return Expr::make_full(cls, data, args, CLASS_DEFAULTS[cls as usize], Some(c));
+        }
+        Expr::make(cls, data, args)
     }
 
     /// All the [`Attrs`], if it is a node that can have them.

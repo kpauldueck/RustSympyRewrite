@@ -48,6 +48,12 @@ pub(super) fn coeffs_of(o: &Obj) -> Coeffs {
 
 /// The first argument of `AlgebraicNumber`, as `sympify` leaves it.
 fn source(o: &Obj, gen_: Option<&Expr>) -> Source {
+    if let Obj::List(_) = o {
+        raise(
+            ErrorKind::AttributeError,
+            "'list' object has no attribute 'is_AlgebraicNumber'",
+        );
+    }
     Source::new(&sympify_expr(o), gen_)
 }
 
@@ -79,7 +85,12 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             .retain(|(k, _)| matches!(k.as_str(), "expr" | "coeffs" | "alias"));
         let [e, coeffs, alias] = args.bind(["expr", "coeffs", "alias"], 1);
         let e = source(&e.expect("required"), gen_.as_ref());
-        let coeffs = given(coeffs).map_or(Coeffs::Root, |c| coeffs_of(&c));
+        let coeffs = given(coeffs);
+        if coeffs.as_ref().is_some_and(|c| items(c).is_none()) {
+            // (the minimal polynomial is worked out first)
+            AlgebraicNumber::new(e.clone(), Coeffs::Root, None);
+        }
+        let coeffs = coeffs.map_or(Coeffs::Root, |c| coeffs_of(&c));
         // (`alias or alias0`)
         let alias = given(alias).filter(Obj::truthy);
         let alias = alias.as_ref().map(alias_of);
@@ -146,14 +157,30 @@ fn of(o: &Obj) -> Option<&AlgebraicNumber> {
     }
 }
 
+/// The names that [`method`] answers.
+const METHODS: [&str; 10] = [
+    "as_expr",
+    "as_poly",
+    "coeffs",
+    "field_element",
+    "minpoly_of_element",
+    "native_coeffs",
+    "primitive_element",
+    "to_algebraic_integer",
+    "to_primitive_element",
+    "to_root",
+];
+
 fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     let a = of(o)?;
     Some(match name {
+        _ if METHODS.contains(&name) => Obj::Method(Rc::new((o.clone(), name.to_string()))),
         "rep" => Obj::Dmp(Rc::new(a.rep.clone())),
         "root" => Obj::Expr(a.root.clone()),
         "alias" => a.alias.clone().map_or(Obj::None, Obj::Expr),
         "minpoly" => node(a.minpoly.clone()),
         "is_number" => Obj::Bool(true),
+        "free_symbols" => Obj::Set(Rc::new(vec![])),
         "is_aliased" => Obj::Bool(a.alias.is_some()),
         "is_primitive_element" => Obj::Bool(a.is_primitive_element()),
         _ => return None,
@@ -213,8 +240,14 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "to_root" => {
             let [radicals, minpoly] = args.bind(["radicals", "minpoly"], 0);
-            let minpoly = given(minpoly).map(|p| match &p {
+            let minpoly = given(minpoly).filter(Obj::truthy);
+            let as_is = a.is_primitive_element() && AlgebraicNumber::of(&a.root).is_none();
+            let minpoly = minpoly.filter(|_| !as_is).map(|p| match &p {
                 Obj::Expr(e) if let Some(p) = Poly::of(e) => p.clone(),
+                Obj::Expr(e) => raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'all_roots'", e.class_name()),
+                ),
                 o => not_ported(format!("to_root with a {} as minpoly", type_name(o))),
             });
             let r = a.to_root(flag(radicals, true), minpoly.as_ref());
