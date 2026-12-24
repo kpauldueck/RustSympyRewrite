@@ -234,6 +234,10 @@ fn own(e: &Expr, known: &HashMap<Expr, Expr>) -> Expr {
     {
         return e.clone();
     }
+    if e.is_cls(C::Dict) {
+        // (the table has the items in the order of its dict)
+        return crate::containers::dict(args);
+    }
     crate::construct::raw(e.cls(), args)
 }
 
@@ -319,15 +323,6 @@ pub(super) fn dimension_system_maps(e: &Expr) -> Option<Maps> {
 
 pub(super) fn set_dimension_system_maps(e: &Expr, maps: Maps) {
     with(|s| s.dimension_systems.insert(e.address(), (e.clone(), maps)));
-}
-
-/// The maps of a recorded `DimensionSystem`.
-pub(crate) fn read_maps(e: &Expr, dimensions: &Obj, scale_factors: &Obj) {
-    let maps = Maps {
-        dimensions: dimensions.clone(),
-        scale_factors: scale_factors.clone(),
-    };
-    set_dimension_system_maps(e, maps);
 }
 
 /// `quantity._is_prefixed`.

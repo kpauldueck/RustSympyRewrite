@@ -105,17 +105,72 @@ fn value(o: &Obj) -> Value {
     }
 }
 
+/// The value of `f()`, for the body of `f` and the names it sees.
+fn run(body: &str, names: Vec<(String, Obj)>) -> Value {
+    let lines: Vec<String> = (body.split('\n'))
+        .map(|line| format!("    {line}"))
+        .collect();
+    let f = function(&format!("def f():\n{}", lines.join("\n")), names);
+    value(&dispatch::call(&Obj::Lambda(f), vec![], vec![]))
+}
+
 #[test]
 fn python_code_matches_python() {
-    run_partial("pyrun", 3, |v| match v.op.as_str() {
-        "run" => {
-            let lines: Vec<String> = (v.str(0).split('\n'))
-                .map(|line| format!("    {line}"))
-                .collect();
-            let f = function(&format!("def f():\n{}", lines.join("\n")), names());
-            let call = Obj::Lambda(f);
-            value(&dispatch::call(&call, vec![], vec![]))
+    run_partial("pyrun", 4, |v| match v.op.as_str() {
+        "run" => run(v.str(0), names()),
+        _ => v.unknown_op(),
+    });
+}
+
+/// `MORE` in `oracle/gen_diff_pycode.py`: the module of a name.
+fn printer_module(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "CodePrinter" => "sympy.printing.codeprinter",
+        "PythonCodePrinter" | "MpmathPrinter" | "SymPyPrinter" | "CmathPrinter" => {
+            "sympy.printing.pycode"
         }
+        "NumPyPrinter" | "SciPyPrinter" | "CuPyPrinter" | "JaxPrinter" => "sympy.printing.numpy",
+        "LambdaPrinter" | "NumExprPrinter" | "IntervalPrinter" | "lambdarepr" => {
+            "sympy.printing.lambdarepr"
+        }
+        "OctaveCodePrinter" => "sympy.printing.octave",
+        "JuliaCodePrinter" => "sympy.printing.julia",
+        "MapleCodePrinter" => "sympy.printing.maple",
+        "MCodePrinter" => "sympy.printing.mathematica",
+        "latex" => "sympy.printing.latex",
+        "split_super_sub" | "requires_partial" => "sympy.printing.conventions",
+        _ => return None,
+    })
+}
+
+/// What the names of `body` stand for in `oracle/gen_diff_pycode.py`.
+fn printer_names(body: &str) -> Vec<(String, Obj)> {
+    let words = body.split(|c: char| !c.is_alphanumeric() && c != '_');
+    let words: std::collections::BTreeSet<&str> = words.collect();
+    let object = |name: &str| {
+        if let Some(types) = name.strip_prefix("CALL_") {
+            let types: Vec<String> = types.split('_').map(|t| format!("builtins.{t}")).collect();
+            let text = format!("Callable_({})", types.join(", "));
+            return Some(rsympy_core::testing::parse_object(&text));
+        }
+        if let Some(module) = printer_module(name) {
+            let class = name.ends_with("Printer");
+            return Some(dispatch::object(&format!("{module}.{name}"), class));
+        }
+        namespace::default_global_obj(name)
+    };
+    words
+        .into_iter()
+        .filter_map(|name| Some((name.to_string(), object(name)?)))
+        .collect()
+}
+
+/// The printers of Python and of the languages of mathematics (see
+/// `oracle/gen_diff_pycode.py`).
+#[test]
+fn printers_match_sympy() {
+    run_partial("pycode", 0, |v| match v.op.as_str() {
+        "run" => run(v.str(0), printer_names(v.str(0))),
         _ => v.unknown_op(),
     });
 }

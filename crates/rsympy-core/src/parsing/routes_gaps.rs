@@ -142,6 +142,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "tuple_count" | "index" if e.is_cls(C::Tuple) => true,
         "get" | "keys" | "values" | "items" => e.is_cls(C::Dict),
         "rcall" => true,
+        "_eval_is_commutative" => matches!(e.cls(), C::Add | C::Mul | C::MatMul),
         "_new_rawargs" | "as_two_terms" | "_matches_commutative" => {
             matches!(e.cls(), C::Add | C::Mul)
         }
@@ -184,6 +185,15 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "doit_numerically" if e.is_Derivative() => {
             let z0 = one(&mut args, "z0");
             expr(crate::random::doit_numerically(e, &z0))
+        }
+        "_eval_is_commutative" => {
+            none(&mut args);
+            // _fuzzy_group(a.is_commutative for a in self.args)
+            let all: Vec<_> = e.args().iter().map(Expr::is_commutative).collect();
+            match all.contains(&None) {
+                true => Obj::None,
+                false => Obj::Bool(!all.contains(&Some(false))),
+            }
         }
         "doit" => {
             if !args.pos.is_empty() {
@@ -518,7 +528,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 _ => None,
             };
         }
-        (C::Integral | C::NonElementaryIntegral | C::Sum | C::Product, _) => {
+        (C::Integral | C::NonElementaryIntegral | C::IndexedIntegral | C::Sum | C::Product, _) => {
             let discrete = !e.is_integral();
             return Some(match name {
                 "function" => return arg(0),
@@ -663,7 +673,7 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if name == "__name__" && entry.kind == NsKind::Type {
         return entry.target.rsplit('.').next().map(Obj::str);
     }
-    routes_misc::class_attribute(eval::basic_class(entry)?, name)
+    None
 }
 
 /// `nargs` as the set SymPy keeps it as.
@@ -1022,7 +1032,7 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             functions::piecewise::expr_cond_pair_args(&args.sympify())
         }
-        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => {
+        C::Integral | C::NonElementaryIntegral | C::IndexedIntegral | C::Sum | C::Product => {
             // a None or a list among the limits
             args.no_more_keywords();
             let Some((f, rest)) = args.pos.split_first() else {

@@ -12,6 +12,7 @@ use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, sympify_expr, sympify_strict, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, exprs, flag, given, pair, sympified};
+use crate::testing::class_by_path;
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -39,6 +40,17 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     Ok(expr(match name {
+        "StochasticProcess"
+        | "DiscreteTimeStochasticProcess"
+        | "ContinuousTimeStochasticProcess"
+        | "MarkovProcess"
+        | "CountingProcess" => {
+            // (**kwargs are ignored)
+            args.kw.retain(|(k, _)| k == "sym" || k == "state_space");
+            let [sym, states] = args.bind(["sym", "state_space"], 1);
+            let cls = class_by_path(target).expect("a class of the table");
+            st::base_process(cls, &sym.expect("required"), states.as_ref())
+        }
         "DiscreteMarkovChain" | "ContinuousMarkovChain" => {
             let (cls, matrix) = if name == "DiscreteMarkovChain" {
                 (C::DiscreteMarkovChain, "trans_probs")
@@ -213,7 +225,10 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         "density" => {
             let [x] = args.bind(["x"], 1);
             let x = sympified(x);
-            if p.is_a(Tag::MarkovProcess) {
+            if !matches!(
+                p.cls(),
+                C::BernoulliProcess | C::PoissonProcess | C::WienerProcess | C::GammaProcess
+            ) {
                 type_error("Density.__new__() missing 1 required positional argument: 'expr'");
             }
             Ok(expr(st::density(p, &x)))
@@ -221,6 +236,26 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         "joint_distribution" => {
             args.no_more_keywords();
             Ok(expr(st::joint_distribution(p, &args.sympify())))
+        }
+        // StochasticProcess's own: probability(condition) and
+        // expectation(condition, given_condition)
+        "probability" if is_plain(p) => {
+            args.bind(["condition"], 1);
+            raise(ErrorKind::NotImplementedError, "")
+        }
+        "expectation" if is_plain(p) => {
+            args.bind(["condition", "given_condition"], 2);
+            raise(
+                ErrorKind::NotImplementedError,
+                "Abstract method for expectation queries.",
+            )
+        }
+        "sample" if !st::is_markov_chain(p) && !p.is_cls(C::BernoulliProcess) => {
+            args.bind::<0>([], 0);
+            raise(
+                ErrorKind::NotImplementedError,
+                "Abstract method for sampling queries.",
+            )
         }
         "probability" | "expectation" => {
             let first = if name == "probability" {
@@ -246,6 +281,16 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => Err(args),
     }
+}
+
+/// Whether `probability` and `expectation` are those of `StochasticProcess`.
+fn is_plain(p: &Expr) -> bool {
+    matches!(
+        p.cls(),
+        C::StochasticProcess
+            | C::DiscreteTimeStochasticProcess
+            | C::ContinuousTimeStochasticProcess
+    )
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
@@ -288,7 +333,13 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 (C::DiscreteMarkovChain | C::ContinuousMarkovChain, "number_of_states") => {
                     return Some(expr(st::number_of_states(p)));
                 }
-                (C::DiscreteMarkovChain | C::ContinuousMarkovChain, "_state_index") => 1,
+                (C::MarkovProcess, "number_of_states") => {
+                    raise(ErrorKind::IndexError, "tuple index out of range")
+                }
+                (
+                    C::DiscreteMarkovChain | C::ContinuousMarkovChain | C::MarkovProcess,
+                    "_state_index",
+                ) => 1,
                 (C::DiscreteMarkovChain | C::ContinuousMarkovChain, "index_of") => {
                     let d = st::index_of(p);
                     let value = |v: &Expr| Obj::Int(v.as_int().expect("an index").clone());

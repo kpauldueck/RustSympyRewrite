@@ -139,7 +139,11 @@ fn main() {
             for (i, line) in std::io::stdin().lines().enumerate() {
                 let code: String = serde_json::from_str(&line.expect("stdin")).expect("JSON");
                 LINE.store(i as u64 + 1, Ordering::Relaxed);
-                let a = answer(&code);
+                // (these modules rename the class `adjoint`)
+                let dagger = code.contains("sympy.physics.quantum.");
+                let (a, _) = ctx::with_adjoint_is_dagger(dagger, || {
+                    ctx::capture_output(|| answer(&code)) // (what the code prints)
+                });
                 LINE.store(0, Ordering::Relaxed);
                 println!("{a}");
             }

@@ -16,9 +16,12 @@ mod lie;
 pub(in crate::parsing) mod logic;
 mod nt;
 pub(crate) mod perm;
+pub(crate) mod printing_helpers;
 mod random;
 mod sat;
 mod small;
+pub(crate) mod stringpict;
+pub(crate) mod tableform;
 pub(super) mod unify;
 
 pub(super) use factors::divmod;
@@ -553,6 +556,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     }
     if let Obj::Expr(e) = o {
         return perm::attribute(e, name);
+    }
+    if let Obj::Entry(e) = o
+        && e.target == "sympy.combinatorics.permutations.Permutation"
+        && name == "print_cyclic"
+    {
+        return Some(Obj::None);
     }
     if let Obj::Entry(e) = o
         && is_galois(o)
@@ -1120,7 +1129,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if arrays::ours(i) && arrays::py_str(i).is_some() => {
             return arrays::py_str(i).unwrap_or_default();
         }
-        Obj::Inst(i) if small::py_str(i).is_some() && (!repr || i.is(small::PRUFER)) => {
+        Obj::Inst(i)
+            if small::py_str(i).is_some()
+                && (!repr || i.is(small::PRUFER) || i.is(small::PARTITION)) =>
+        {
             return small::py_str(i).unwrap_or_default();
         }
         _ => {}

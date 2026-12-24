@@ -1941,10 +1941,9 @@ fn symbolic_poles(s: &V) -> Vec<f64> {
             }
         }
     }
-    if poles.len() > 1 {
-        not_ported("the order of a set: several poles");
-    }
-    poles.iter().map(to_float).collect()
+    // list(set(poles))
+    let poles = Obj::Set(Rc::new(poles.into_iter().map(|p| p.0).collect()));
+    V(poles).items().iter().map(to_float).collect()
 }
 
 /// `Line2DBaseSeries._insert_exclusions(points)`: a nan at each excluded

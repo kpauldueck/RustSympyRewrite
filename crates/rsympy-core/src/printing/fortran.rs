@@ -292,6 +292,19 @@ impl CodePrinter {
         self.base.print_Pow(e, false)
     }
 
+    /// `_lead`, a dict.
+    pub fn lead(&self) -> [(&'static str, &'static str); 3] {
+        let l = self.fortran_lead();
+        [("code", l.code), ("cont", l.cont), ("comment", l.comment)]
+    }
+
+    /// `_pad_leading_columns(lines)`.
+    pub fn pad_leading_columns(&self, lines: Vec<String>) -> Vec<String> {
+        let lead = self.fortran_lead();
+        let pad = |l: &String| pad_leading_columns(&lead, l);
+        lines.iter().map(pad).collect()
+    }
+
     /// `_format_code(lines)`.
     pub(super) fn format_fortran(&self, code: Vec<String>) -> Vec<String> {
         self.wrap_fortran(self.indent_fortran(code))
@@ -300,7 +313,7 @@ impl CodePrinter {
     /// `_wrap_fortran(lines)`: wrap long Fortran lines. A comment line is
     /// split at white space. Code lines are split with a more complex rule
     /// to give nice results.
-    fn wrap_fortran(&self, lines: Vec<String>) -> Vec<String> {
+    pub fn wrap_fortran(&self, lines: Vec<String>) -> Vec<String> {
         let lead = self.fortran_lead();
         let trailing = if lead.code.is_empty() { " &" } else { "" };
         let mut result = Vec::new();
@@ -382,11 +395,9 @@ impl CodePrinter {
             level -= starts(DEC);
             let width = level * 3 + if free { cont_padding } else { 0 };
             let padded = format!("{}{line}", " ".repeat(width.max(0) as usize));
-            new_code.push(match padded.strip_prefix('!') {
-                _ if free => padded,
-                // _pad_leading_columns
-                Some(comment) => format!("{}{}", lead.comment, comment.trim_start()),
-                None => format!("{}{padded}", lead.code),
+            new_code.push(match free {
+                true => padded,
+                false => pad_leading_columns(&lead, &padded),
             });
             cont_padding = if line.ends_with('&') || line.ends_with("&\n") {
                 6
@@ -399,6 +410,13 @@ impl CodePrinter {
             true => new_code,
             false => self.wrap_fortran(new_code),
         }
+    }
+}
+
+fn pad_leading_columns(lead: &Lead, line: &str) -> String {
+    match line.strip_prefix('!') {
+        Some(comment) => format!("{}{}", lead.comment, comment.trim_start()),
+        None => format!("{}{line}", lead.code),
     }
 }
 

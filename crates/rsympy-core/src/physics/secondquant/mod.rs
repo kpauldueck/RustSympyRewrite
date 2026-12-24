@@ -266,6 +266,15 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             None => return Err(args),
         },
         "apply_operator" => states::apply_operator(e, &one(&mut args, "state")),
+        // (`_only_above_fermi` asks `i` itself)
+        "up" | "down"
+            if states::is_fermion_class(e.cls()) && matches!(args.pos[..], [Obj::Int(_)]) =>
+        {
+            raise(
+                ErrorKind::AttributeError,
+                "'int' object has no attribute 'is_number'",
+            )
+        }
         "up" if states::is_state_class(e.cls()) => states::up(e, &one(&mut args, "i")),
         "down" if states::is_state_class(e.cls()) => states::down(e, &one(&mut args, "i")),
         "doit" => {

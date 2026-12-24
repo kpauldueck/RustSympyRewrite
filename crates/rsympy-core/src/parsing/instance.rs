@@ -297,6 +297,10 @@ impl Instance {
 
     /// `isinstance(self, cls)`, for the class's dotted path.
     pub fn is_instance(&self, path: &str) -> bool {
+        if let ObjClass::Python(c) = &self.class {
+            let class = super::dispatch::object(path, true);
+            return pyrun::issubclass(&pyrun::classes::object(c), &class);
+        }
         self.class.mro().any(|p| p == path)
     }
 
@@ -412,6 +416,7 @@ pub fn reset() {
     let kept = KEPT.with(|k| std::mem::take(&mut *k.borrow_mut()));
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop((kept, decoded));
+    pyrun::class_nodes::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
     begin_answer();
@@ -667,6 +672,8 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         Obj::Int(i) => out.push_str(&i.to_string()),
         Obj::Float(x) => out.push_str(&format!("float('{}')", super::pyrepr::float_repr(*x))),
         Obj::Str(s) => out.push_str(&super::pyrepr::str_repr(s)),
+        Obj::PyRange(a, b, 1) => out.push_str(&format!("range({a}, {b})")),
+        Obj::PyRange(a, b, c) => out.push_str(&format!("range({a}, {b}, {c})")),
         Obj::Tuple(t) => {
             out.push('(');
             for x in t.iter() {
@@ -782,7 +789,6 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
                 _ => out.push_str(e.target),
             }
         }
-        Obj::PyRange(..) => out.push_str(&format!("{o:?}")),
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
         Obj::Iter(it) if let Some(state) = it.numbered_state() => {
             out.push_str("numbered_symbols_(");
@@ -791,6 +797,9 @@ pub(crate) fn write(out: &mut String, o: &Obj) {
         }
         Obj::Py(p) if !p.text().starts_with("New_(") => out.push_str(&p.text()),
         o => match crate::testing::encode_obj(o) {
+            Some((_, text)) if let Some(m) = super::domainmatrix::as_matrix(o) => {
+                write_matrix(out, m, &text)
+            }
             // (its parts have numbers of their own)
             Some((_, text)) if !text.starts_with("New_(") => out.push_str(&text),
             _ => not_ported(format!("writing a {}", type_name(o))),
@@ -814,6 +823,31 @@ fn anonymous(o: &Obj) -> String {
     write(&mut out, o);
     writer(|w| w.blank = old);
     out
+}
+
+/// Writes a DomainMatrix or its `rep`, whose own `text` numbers them from 1.
+fn write_matrix(out: &mut String, m: &super::domainmatrix::MatrixObj, text: &str) {
+    let parts = text.matches("New_(").count();
+    let whole = usize::from(text.starts_with("New_(1, 'sympy.polys.matrices.domainmatrix"));
+    if parts == 0 {
+        out.push_str(text);
+        return;
+    }
+    if parts != 1 + whole {
+        not_ported("writing a DomainMatrix of objects with state");
+    }
+    // (two numbers, as the matrix does not keep its `rep` as an object)
+    let at = std::ptr::from_ref(m).addr() as u64;
+    let mut text = text.to_string();
+    for part in 0..parts {
+        let (n, old) = writer(|w| w.number(CONTAINER, at + part as u64));
+        if old {
+            out.push_str(&format!("Ref_({n})"));
+            return;
+        }
+        text = text.replacen(&format!("New_({}, ", part + 1), &format!("New#({n}, "), 1);
+    }
+    out.push_str(&text.replace("New#(", "New_("));
 }
 
 fn write_instance(out: &mut String, i: &Rc<Instance>) {
@@ -911,12 +945,36 @@ pub(crate) fn write_expr_state(
     args: &[Expr],
     attributes: &[(&str, Obj)],
 ) {
+    let class = |out: &mut String| out.push_str(&format!("'{path}'"));
+    write_state(out, id, &class, args, attributes);
+}
+
+/// The same for a node whose class Python code defines.
+pub(crate) fn write_node(
+    out: &mut String,
+    id: usize,
+    class: &Obj,
+    args: &[Expr],
+    attributes: &[(&str, Obj)],
+) {
+    write_state(out, id, &|out| write(out, class), args, attributes);
+}
+
+fn write_state(
+    out: &mut String,
+    id: usize,
+    class: &dyn Fn(&mut String),
+    args: &[Expr],
+    attributes: &[(&str, Obj)],
+) {
     let (n, old) = writer(|w| w.number(CONTAINER, id as u64));
     if old {
         out.push_str(&format!("Ref_({n})"));
         return;
     }
-    out.push_str(&format!("New_({n}, '{path}', ("));
+    out.push_str(&format!("New_({n}, "));
+    class(out);
+    out.push_str(", (");
     for a in args {
         write(out, &Obj::Expr(a.clone()));
         out.push_str(", ");

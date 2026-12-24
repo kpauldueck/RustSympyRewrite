@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::{Module, args_cnc, call, lookup, objs};
+use super::{Module, args_cnc, call, objs};
 use crate::add::add;
 use crate::error::{ErrorKind, catch, not_ported, raise};
 use crate::expr::{Data, Expr};
@@ -176,6 +176,14 @@ fn class_method(class: &str, name: &str, _: C, a: &Args) -> Option<Obj> {
             Some(Obj::Expr(trace(e, &indices)))
         }
         Obj::Int(_) | Obj::Float(_) => Some(a.pos[0].clone()),
+        // hasattr(expr, 'trace') and callable(expr.trace)
+        o @ Obj::Inst(_) => {
+            use crate::parsing::eval;
+            let f =
+                crate::error::catch_kind(ErrorKind::AttributeError, || eval::getattr(o, "trace"));
+            let f = f.filter(Obj::callable)?;
+            Some(eval::call(&f, vec![], vec![]))
+        }
         _ => None,
     }
 }
@@ -196,7 +204,7 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         ),
         "is_number" => Obj::Bool(true),
         "doit" => {
-            if of.info().area && lookup(of.cls(), "_eval_trace").is_some() {
+            if of.info().area && super::has(of, "_eval_trace") {
                 let options = vec![("indices".to_string(), Obj::Expr(indices.clone()))];
                 call(of, "_eval_trace", vec![], &options)
             } else {
