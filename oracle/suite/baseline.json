@@ -2048,8 +2048,8 @@
     6120
   ],
   "solvers/tests/test_solveset.py": [
-    180,
-    9080
+    182,
+    9082
   ],
   "stats/sampling/tests/test_sample_continuous_rv.py": [
     0,
@@ -2300,8 +2300,8 @@
     3
   ],
   "utilities/tests/test_wester.py": [
-    237,
-    4126
+    239,
+    4131
   ],
   "vector/tests/test_coordsysrect.py": [
     11,
