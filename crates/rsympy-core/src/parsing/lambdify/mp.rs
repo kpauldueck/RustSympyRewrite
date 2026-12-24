@@ -12,6 +12,7 @@ use super::super::eval::{Args, type_name};
 use super::super::pyobj::Obj;
 use super::mpmatrix;
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
 use crate::functions::application::mpmath_call;
 use crate::generated::ClassId as C;
 
@@ -72,6 +73,23 @@ pub(super) fn converted(o: &Obj) -> Value {
     ok(mp::convert(&num(o)))
 }
 
+/// `Add._mpc_`, `Mul._mpc_` and `ImaginaryUnit._mpc_`.
+fn complex_parts(e: &Expr) -> Option<(Mpf, Mpf)> {
+    let (re, rest) = match e.is_Add() {
+        true => e.as_coeff_Add(false),
+        false => (crate::numbers::s::zero(), e.clone()),
+    };
+    let (im, unit) = rest.as_coeff_Mul(false);
+    if !unit.is_cls(C::ImaginaryUnit) {
+        return None;
+    }
+    let part = |n: Expr| {
+        let n = super::super::calls::new_float(&Obj::Expr(n), None, None);
+        n.as_float().map(|f| f.0.clone())
+    };
+    Some((part(re)?, part(im)?))
+}
+
 fn num(o: &Obj) -> Num {
     if let Some(v) = value(o) {
         return Num::Val(v);
@@ -88,6 +106,7 @@ fn num(o: &Obj) -> Num {
         }
         // (registered as a `numbers.Rational`, which `convert` rounds down)
         Obj::Expr(e) if e.is_Rational() => Num::Mpq(e.p(), e.q()),
+        Obj::Expr(e) if let Some(z) = complex_parts(e) => Num::Val(Value::Mpc(z)),
         o => raise(
             ErrorKind::TypeError,
             format!("cannot create mpf from a {}", type_name(o)),

@@ -670,6 +670,17 @@ fn number(name: &str, args: Args) -> Result<Obj, Args> {
 // ---------------------------------------------------------------------------
 // methods
 
+/// Whether it is a method that [`method`] knows, of an object that nothing
+/// but its own methods and operators changes.
+pub(in crate::parsing) fn is_plain(o: &Obj, name: &str) -> bool {
+    match o {
+        Obj::List(_) => LIST.contains(&name),
+        Obj::Dict(_) => DICT.contains(&name),
+        Obj::Str(_) => STR.contains(&name),
+        _ => false,
+    }
+}
+
 const LIST: &[&str] = &[
     "append", "extend", "insert", "remove", "pop", "clear", "index", "count", "sort", "reverse",
     "copy",
@@ -773,7 +784,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     )
 }
 
-pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+pub(in crate::parsing) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     match o {
         Obj::List(l) if LIST.contains(&name) => Ok(list_method(l, name, args)),
         Obj::Dict(d) if DICT.contains(&name) => Ok(dict_method(d, name, args)),

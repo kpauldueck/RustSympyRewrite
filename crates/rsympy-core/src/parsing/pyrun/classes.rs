@@ -83,6 +83,7 @@ impl PyClass {
         let first = self.source.as_ref().map_or(&[][..], |s| &s.1);
         let names = self.outer.names.borrow();
         names
+            .list
             .iter()
             .filter(|(n, v)| {
                 let own =
@@ -208,7 +209,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
             b => not_ported(format!("a class derived from {b:?}")),
         }
     }
-    let scope = Scope::new(ScopeKind::Class, Some(code.0.clone()), vec![]);
+    let scope = Scope::new(ScopeKind::Class, Some(code.0.clone()), Rc::default());
     match Code(scope.clone()).block(&node.children("body")) {
         Flow::Next => {}
         _ => unreachable!("the compiler rejects return outside a function"),
@@ -216,7 +217,7 @@ pub(super) fn define(code: &mut Code, n: &N, source: Option<(String, Vec<(String
     let made = Rc::new(PyClass {
         name: node.get("name").str().expect("a name").to_string(),
         bases,
-        attributes: RefCell::new(scope.names.borrow().clone()),
+        attributes: RefCell::new(scope.names.borrow().list.clone()),
         source,
         outer: code.0.clone(),
         singleton,
