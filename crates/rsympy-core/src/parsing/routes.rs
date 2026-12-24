@@ -984,7 +984,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            let seq = seq.expect("required");
+            // (what an iterator has left is looked at more than once here)
+            let seq = match seq.expect("required") {
+                Obj::Iter(i) => Obj::list(dispatch::iterate(&Obj::Iter(i))),
+                o => o,
+            };
             let warn = flag(warn, false);
             let default = flag(default, true);
             if given(keys.clone()).is_some() || !default {

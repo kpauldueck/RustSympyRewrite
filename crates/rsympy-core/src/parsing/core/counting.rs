@@ -318,7 +318,8 @@ fn nt(n: &Obj, k: Option<Int>, k_obj: &Obj) -> Obj {
         if keys.len() <= 1 {
             return nt(&int(keys.len() as i64), k, k_obj);
         }
-        histogram(n)
+        // `n = range(u)`: they are all different
+        vec![1; keys.len()]
     } else {
         let m = histogram(n);
         if m.len() <= 1 {

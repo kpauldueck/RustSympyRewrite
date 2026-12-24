@@ -51,6 +51,45 @@ fn generator(items: Vec<Obj>) -> Obj {
     Obj::Iter(Rc::new(PyIter::new(items.into_iter())))
 }
 
+/// A generator function's result: `f` runs when the first item is asked
+/// for, and an error comes after the items before it.
+fn delayed(f: impl FnOnce(&mut Vec<Obj>) + 'static) -> Obj {
+    let mut f = Some(f);
+    let mut found = Vec::new().into_iter();
+    let mut error = None;
+    Obj::iter(std::iter::from_fn(move || {
+        if let Some(f) = f.take() {
+            let mut out = Vec::new();
+            error = crate::error::catch(|| f(&mut out)).err();
+            found = out.into_iter();
+        }
+        found.next().or_else(|| match error.take() {
+            Some(e) => crate::error::reraise(e),
+            None => None,
+        })
+    }))
+}
+
+/// What a generator yields that gives a list and goes on to change it: each
+/// step is the number of the list and what it holds then; `ends` is what the
+/// lists hold when the generator has left them. So `list(g)` has one list
+/// many times, as in SymPy.
+fn changing(steps: Vec<(usize, Vec<Obj>)>, ends: Vec<Vec<Obj>>) -> Obj {
+    let lists: Vec<Obj> = ends.iter().map(|_| Obj::list(vec![])).collect();
+    let mut steps = steps.into_iter();
+    let mut ends = ends.into_iter().enumerate().peekable();
+    Obj::iter(std::iter::from_fn(move || {
+        let step = steps.next();
+        let now = step.as_ref().map_or(usize::MAX, |s| s.0);
+        while let Some((i, end)) = ends.next_if(|(i, _)| *i < now) {
+            *lists[i].as_list().borrow_mut() = end;
+        }
+        let (i, items) = step?;
+        *lists[i].as_list().borrow_mut() = items;
+        Some(lists[i].clone())
+    }))
+}
+
 /// `len(o)`.
 fn len(o: &Obj) -> usize {
     match o {
@@ -69,6 +108,9 @@ fn len(o: &Obj) -> usize {
 
 /// The items of `for x in o`.
 pub(super) fn items(o: &Obj) -> Vec<Obj> {
+    if let Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) = o {
+        type_error(format!("'{}' object is not iterable", type_name(o)));
+    }
     dispatch::iterate(o)
 }
 
@@ -92,7 +134,8 @@ impl Seq {
             Obj::Str(_) => SeqKind::Str,
             Obj::List(_) => SeqKind::List,
             Obj::Tuple(_) => SeqKind::Tuple,
-            Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) => {
+            // (an iterator has no len() either)
+            Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) | Obj::Iter(_) => {
                 type_error(format!("'{}' object is not subscriptable", type_name(o)))
             }
             o => not_ported(format!("indexing a {}", type_name(o))),
@@ -270,23 +313,7 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
 
 /// `ordered(seq, keys, default, warn)`.
 pub(super) fn ordered_with(seq: Obj, keys: Obj, default: bool, warn: bool) -> Obj {
-    // (a generator: an error comes after the items before it)
-    let mut found: Option<std::vec::IntoIter<Obj>> = None;
-    let mut error = None;
-    Obj::iter(std::iter::from_fn(move || {
-        let items = found.get_or_insert_with(|| {
-            let mut out = Vec::new();
-            let r = crate::error::catch(|| {
-                ordered_into(&mut out, items(&seq), &keys, default, warn);
-            });
-            error = r.err();
-            out.into_iter()
-        });
-        items.next().or_else(|| match error.take() {
-            Some(e) => crate::error::reraise(e),
-            None => None,
-        })
-    }))
+    delayed(move |out| ordered_into(out, items(&seq), &keys, default, warn))
 }
 
 fn ordered_into(out: &mut Vec<Obj>, seq: Vec<Obj>, keys: &Obj, default: bool, warn: bool) {
@@ -347,7 +374,14 @@ pub(super) fn iterable(o: &Obj) -> bool {
         Obj::Expr(e) => match e.info().name {
             // Set.__iter__ exists for these, and raises or not when called
             "Tuple" | "FiniteSet" | "Dict" | "EmptySet" => true,
-            _ if e.is_a(Tag::Set) => not_ported(format!("iterable() of a {}", e.class_name())),
+            // (iter() of these gives a generator, whatever they are)
+            "Integers" | "Naturals" | "Naturals0" | "Range" => true,
+            _ if e.is_a(Tag::Set) => {
+                match crate::parsing::members::hasattr(&Obj::Expr(e.clone()), "__iter__") {
+                    Some(false) => false,
+                    _ => not_ported(format!("iterable() of a {}", e.class_name())),
+                }
+            }
             _ if eval::is_plain(e) => false,
             "Indexed" | "Idx" | "AccumulationBounds" | "Order" | "Poly" | "PurePoly" => false,
             n => not_ported(format!("iterable() of a {n}")),

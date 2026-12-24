@@ -670,7 +670,9 @@ fn combinations_of(g: &[(Obj, i64)], n: i64, out: &mut dyn FnMut(Vec<Obj>)) {
         return;
     }
     if n < 0 {
-        not_ported("multiset_combinations of a negative size");
+        // `[k]*n` of every item
+        g.iter().for_each(|_| out(vec![]));
+        return;
     }
     for (i, (k, v)) in g.iter().enumerate() {
         let mut v = *v;
@@ -889,9 +891,9 @@ pub(super) fn partitions(
     }
 }
 
-fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(Vec<i64>)) {
+fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(i64, Vec<i64>)) {
     if n < 1 || m.is_some_and(|m| m < 1) {
-        out(vec![]);
+        out(0, vec![]);
         return;
     }
     let Some(m) = m else {
@@ -911,34 +913,34 @@ fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(Ve
             while x <= y {
                 a[v] = x;
                 a[w] = y;
-                out(a[..=w].to_vec());
+                out(0, a[..=w].to_vec());
                 x += 1;
                 y -= 1;
             }
             a[v] = x + y;
             y = a[v] - 1;
-            out(a[..w].to_vec());
+            out(0, a[..w].to_vec());
         }
         return;
     };
     if m == 1 {
-        out(vec![n]);
+        out(0, vec![n]);
     } else if n == m {
-        out(vec![1; n as usize]);
+        out(0, vec![1; n as usize]);
     } else {
         for b in 1..=n / m {
             let x = n - b * m;
-            let mut with = |ax: Vec<i64>| {
+            let mut with = |_: i64, ax: Vec<i64>| {
                 let mut a = vec![b; m as usize];
                 let from = a.len() - ax.len();
                 for (p, i) in a[from..].iter_mut().zip(&ax) {
                     *p = i + b;
                 }
-                out(a);
+                out(b, a);
             };
             if x == 0 {
                 if sort {
-                    with(vec![]);
+                    with(0, vec![]);
                 }
             } else if !sort && x <= m {
                 ordered_partitions(x, None, false, &mut with);
@@ -951,7 +953,7 @@ fn ordered_partitions(n: i64, m: Option<i64>, sort: bool, out: &mut dyn FnMut(Ve
     }
 }
 
-fn binary_partitions(n: i64) -> Vec<Vec<i64>> {
+fn binary_partitions(n: i64) -> (Vec<Vec<i64>>, Vec<i64>) {
     if n < 1 {
         value_error("math domain error"); // log2(n)
     }
@@ -993,8 +995,7 @@ fn binary_partitions(n: i64) -> Vec<Vec<i64>> {
             }
         }
     }
-    out.push(vec![1; n as usize]);
-    out
+    (out, partition)
 }
 
 /// `[[multiset[j] for j in part] for part in parts]` for an assignment of
@@ -1227,6 +1228,19 @@ fn set_derangements(s: &[Obj]) -> Vec<Vec<Obj>> {
             .filter(|p| !p.iter().zip(s).any(|(i, j)| py_eq(i, j)))
             .collect(),
     }
+}
+
+/// The items of `multiset_derangements(s)`. An iterator is used up by the
+/// first look at it, which leads to one error or the other.
+fn derangements_source(s: &Obj) -> Vec<Obj> {
+    let v = items(s);
+    if let Obj::Iter(_) = s {
+        if v.is_empty() || !v.iter().all(hashable) {
+            value_error("max() iterable argument is empty");
+        }
+        len(s);
+    }
+    v
 }
 
 fn multiset_derangements(s: &[Obj]) -> Vec<Vec<Obj>> {
@@ -1549,7 +1563,64 @@ fn common(args: Args, suffix: bool) -> Obj {
     }
 }
 
-pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
+/// The functions with a `yield`: their parameters, and how many of them must
+/// be given. (`uniq` and `numbered_symbols` make each item when it is asked
+/// for.)
+const GENERATORS: &[(&str, &[&str], usize)] = &[
+    ("prefixes", &["seq"], 1),
+    ("postfixes", &["seq"], 1),
+    ("multiset_combinations", &["m", "n", "g"], 2),
+    ("multiset_permutations", &["m", "size", "g"], 1),
+    ("_set_partitions", &["n"], 1),
+    ("multiset_partitions", &["multiset", "m"], 1),
+    ("partitions", &["n", "m", "k", "size"], 1),
+    ("ordered_partitions", &["n", "m", "sort"], 1),
+    ("binary_partitions", &["n"], 1),
+    ("generate_bell", &["n"], 1),
+    ("generate_involutions", &["n"], 1),
+    ("multiset_derangements", &["s"], 1),
+    ("generate_derangements", &["s"], 1),
+    ("necklaces", &["n", "k", "free"], 2),
+    ("bracelets", &["n", "k"], 2),
+    ("generate_oriented_forest", &["n"], 1),
+    ("sequence_partitions", &["l", "n"], 2),
+    ("sequence_partitions_empty", &["l", "n"], 2),
+    ("kbins", &["l", "k", "ordered"], 2),
+    ("permute_signs", &["t"], 1),
+    ("rotations", &["s", "dir"], 1),
+];
+
+/// Whether Python can bind these arguments.
+fn binds(args: &Args, names: &[&str], required: usize) -> bool {
+    let given = args.pos.len();
+    let by_name = |n: &&str| args.kw.iter().any(|(k, _)| k == n);
+    given <= names.len()
+        && !names[..given].iter().any(by_name)
+        && (args.kw.iter()).all(|(k, _)| names.contains(&k.as_str()))
+        && names[..required].iter().skip(given).all(by_name)
+}
+
+pub(super) fn call(name: &str, args: Args) -> Result<Obj, Args> {
+    let generator = GENERATORS.iter().find(|g| g.0 == name);
+    let Some((name, _, _)) = generator.filter(|(_, names, n)| binds(&args, names, *n)) else {
+        return call_now(name, args);
+    };
+    // the body runs when the first item is asked for
+    let mut args = Some(args);
+    let mut running = None;
+    Ok(Obj::iter(std::iter::from_fn(move || {
+        if let Some(args) = args.take() {
+            let made = call_now(name, args);
+            running = Some(made.unwrap_or_else(|_| unreachable!("it is ported")));
+        }
+        match &running {
+            Some(Obj::Iter(i)) => i.next(),
+            _ => None,
+        }
+    })))
+}
+
+fn call_now(name: &str, mut args: Args) -> Result<Obj, Args> {
     let lists = |v: Vec<Vec<Obj>>| generator(v.into_iter().map(Obj::list).collect());
     let int_tuple = |v: Vec<i64>| Obj::tuple(v.into_iter().map(int).collect());
     let int_list = |v: Vec<i64>| Obj::list(v.into_iter().map(int).collect());
@@ -1749,6 +1820,9 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             if matches!(&seq, Obj::Set(v) | Obj::FrozenSet(v) if v.len() > 1) {
                 not_ported("the subsets of a set, in the order of its hash table");
             }
+            if matches!(k, None | Some(Obj::None)) {
+                len(&seq); // (a TypeError for an iterator)
+            }
             let v = items(&seq);
             let repeat = repetition.is_some_and(|r| r.truthy());
             let sizes = match small_or_none(k, "a size") {
@@ -1934,11 +2008,26 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [n] = args.bind(["n"], 1);
             let n = small(&n.expect("required"), "a number of items").max(0);
             let mut out = Vec::new();
-            set_partitions(n as usize, &mut |nc, q| {
-                let q = q.iter().map(|i| int(*i as i64)).collect();
-                out.push(Obj::tuple(vec![int(nc as i64), Obj::list(q)]));
+            let mut counts = Vec::new();
+            // (after the last one q stays as it is)
+            let mut last = Vec::new();
+            let r = crate::error::catch(|| {
+                set_partitions(n as usize, &mut |nc, q| {
+                    counts.push(int(nc as i64));
+                    last = q.iter().map(|i| int(*i as i64)).collect::<Vec<_>>();
+                    out.push((0, last.clone()));
+                });
             });
-            generator(out)
+            let q = changing(out, vec![last]);
+            let mut counts = counts.into_iter();
+            let mut error = r.err();
+            Obj::iter(std::iter::from_fn(move || match counts.next() {
+                Some(nc) => Some(Obj::tuple(vec![nc, dispatch::next(&q)?])),
+                None => match error.take() {
+                    Some(e) => crate::error::reraise(e),
+                    None => None,
+                },
+            }))
         }
         "multiset_partitions" => {
             let [ms, m] = args.bind(["multiset", "m"], 1);
@@ -1966,19 +2055,41 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "ordered_partitions" => {
             let [n, m, sort] = args.bind(["n", "m", "sort"], 1);
-            let mut out = Vec::new();
-            ordered_partitions(
-                small(&n.expect("required"), "a number"),
-                small_or_none(m, "a number of parts"),
-                sort.is_none_or(|s| s.truthy()),
-                &mut |p| out.push(int_list(p)),
-            );
-            generator(out)
+            let n = small(&n.expect("required"), "a number");
+            let m = small_or_none(m, "a number of parts");
+            let sort = sort.is_none_or(|s| s.truthy());
+            let ints = |p: Vec<i64>| p.into_iter().map(int).collect::<Vec<_>>();
+            match m {
+                // `a`, one list for each smallest part b
+                Some(m) if m > 1 && n >= 1 && n != m => {
+                    let (mut out, mut ends) = (Vec::new(), Vec::new());
+                    ordered_partitions(n, Some(m), sort, &mut |b, p| {
+                        while ends.len() < b as usize {
+                            ends.push(ints(vec![ends.len() as i64 + 1; m as usize]));
+                        }
+                        out.push((b as usize - 1, ints(p)));
+                    });
+                    changing(out, ends)
+                }
+                _ => {
+                    let mut out = Vec::new();
+                    ordered_partitions(n, m, sort, &mut |_, p| out.push(int_list(p)));
+                    generator(out)
+                }
+            }
         }
         "binary_partitions" => {
             let [n] = args.bind(["n"], 1);
             let n = small(&n.expect("required"), "a number");
-            generator(binary_partitions(n).into_iter().map(int_list).collect())
+            let ints = |p: Vec<i64>| p.into_iter().map(int).collect::<Vec<_>>();
+            let (steps, end) = binary_partitions(n);
+            let steps = steps.into_iter().map(|p| (0, ints(p)));
+            // (the last one is a list of its own)
+            let ones = vec![int(1); n as usize];
+            changing(
+                steps.chain([(1, ones.clone())]).collect(),
+                vec![ints(end), ones],
+            )
         }
         "random_derangement" => {
             let [t, choice, strict] = args.bind(["t", "choice", "strict"], 1);
@@ -2043,16 +2154,24 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "multiset_derangements" => {
             let [s] = args.bind(["s"], 1);
-            lists(multiset_derangements(&items(&s.expect("required"))))
+            let s = derangements_source(&s.expect("required"));
+            let found = multiset_derangements(&s);
+            // `rv`, one list that ends as `[None]*n`
+            if s.iter().all(hashable) && multiset(&s).len() < s.len() {
+                let steps = found.into_iter().map(|v| (0, v)).collect();
+                changing(steps, vec![vec![Obj::None; s.len()]])
+            } else {
+                lists(found)
+            }
         }
         "generate_derangements" => {
             let [s] = args.bind(["s"], 1);
             let s = s.expect("required");
-            let v = items(&s);
             lists(if has_dups(&s) {
-                multiset_derangements(&v)
+                multiset_derangements(&derangements_source(&s))
             } else {
-                set_derangements(&v)
+                len(&s); // (a TypeError for an iterator)
+                set_derangements(&items(&s))
             })
         }
         "necklaces" | "bracelets" => {
@@ -2062,11 +2181,18 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let [n, k] = args.bind(["n", "k"], 2);
                 [n, k, Some(Obj::Bool(true))]
             };
-            let v = necklaces(
-                small(&n.expect("required"), "a length"),
-                small(&k.expect("required"), "a number of colours"),
-                free.is_some_and(|f| f.truthy()),
-            );
+            let n = small(&n.expect("required"), "a length");
+            let k = small(&k.expect("required"), "a number of colours");
+            if n < 0 {
+                return Ok(delayed(|out| {
+                    out.push(Obj::tuple(vec![]));
+                    raise(ErrorKind::IndexError, "list index out of range");
+                }));
+            }
+            if k < 0 && n > 0 {
+                not_ported("necklaces of a negative number of colours"); // (no end)
+            }
+            let v = necklaces(n, k, free.is_some_and(|f| f.truthy()));
             generator(v.into_iter().map(int_tuple).collect())
         }
         "generate_oriented_forest" => {
@@ -2184,24 +2310,13 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [i, include] = args.bind(["i", "include"], 1);
             let i = i.expect("required");
             let has_getitem = match &i {
-                Obj::List(_)
-                | Obj::Tuple(_)
-                | Obj::Str(_)
-                | Obj::Dict(_)
-                | Obj::Bytes(_)
-                | Obj::PyRange(..) => true,
                 Obj::Matrix(_) => true,
-                Obj::Expr(e) => {
-                    e.class_name() == "Tuple" || crate::matrices::expressions::is_matrix(e)
-                }
-                _ => false,
+                Obj::Expr(e) if crate::matrices::expressions::is_matrix(e) => true,
+                Obj::Expr(e) if eval::is_plain(e) => false,
+                Obj::Iter(_) => false,
+                o => crate::parsing::members::hasattr(o, "__getitem__")
+                    .unwrap_or_else(|| not_ported(format!("is_sequence of a {}", type_name(o)))),
             };
-            if let Obj::Expr(e) = &i
-                && !eval::is_plain(e)
-                && !has_getitem
-            {
-                not_ported(format!("is_sequence of a {}", e.class_name()));
-            }
             Obj::Bool(
                 has_getitem && iterable(&i)
                     || include
