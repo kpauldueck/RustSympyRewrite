@@ -661,6 +661,26 @@ pub fn minimal_polynomial_is_symbol(e: &Expr) -> Option<bool> {
     }
 }
 
+/// `solve(e, x)`: the solutions as a list of expressions.
+pub fn solve(e: &Expr, x: &Expr) -> Vec<Expr> {
+    match recorded("solve_default", &[e.clone(), x.clone()], &[]) {
+        Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
+        None => not_ported("solve (sympy.solvers)"),
+    }
+}
+
+/// `_minimal_polynomial_sq(p, n, x)` of `sympy.polys.numberfields.minpoly`.
+pub fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr> {
+    match recorded(
+        "minimal_polynomial_sq",
+        &[p.clone(), n.clone(), x.clone()],
+        &[],
+    ) {
+        Some(v) => v.first().map(|t| testing::parse(t)),
+        None => not_ported("_minimal_polynomial_sq (sympy.polys)"),
+    }
+}
+
 /// `solve(e, surd, simplify=False)`; `None` for `NotImplementedError`.
 pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
     catch_kind(ErrorKind::NotImplementedError, || {
