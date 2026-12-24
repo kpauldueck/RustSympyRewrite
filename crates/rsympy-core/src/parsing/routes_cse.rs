@@ -351,7 +351,11 @@ fn call_cse(mut args: Args) -> Obj {
             },
             ignore: ignore.as_ref().map_or_else(Vec::new, expressions),
         };
-        let (r, e) = cse_list(e, options);
+        let (r, e) = cse_list(
+            e,
+            options,
+            matches!(&optimizations, Some(Obj::Str(_))),
+        );
         match given(postprocess.clone()) {
             None => Obj::tuple(vec![r, e]),
             Some(f) => dispatch::call(&f, vec![r, e], vec![]),
@@ -366,7 +370,7 @@ fn call_cse(mut args: Args) -> Obj {
 
 /// `cse(exprs, ...)` before `postprocess`, for a Python object: the members
 /// of a list that are no SymPy objects stay as they are.
-fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
+fn cse_list(e: &Obj, options: CseOptions, basic_optimizations: bool) -> (Obj, Obj) {
     let items = match e {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) => vec![sympify(e)],
         Obj::Expr(_) | Obj::Matrix(_) => vec![e.clone()],
@@ -383,7 +387,12 @@ fn cse_list(e: &Obj, options: CseOptions) -> (Obj, Obj) {
             o => o.as_expr().cloned(),
         })
         .collect();
+    let is_number = |o: &Obj| matches!(o, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Str(_));
     if own.len() < items.len() && !options.optimizations.is_empty() {
+        if basic_optimizations && items.iter().any(is_number) {
+            // (the first thing that sub_pre asks)
+            raise(ErrorKind::AttributeError, "object has no attribute 'atoms'");
+        }
         not_ported("cse of a Python object with optimizations");
     }
     let (r, reduced) = cse::cse(&own, options);

@@ -135,8 +135,8 @@ def make():
         v = vector(pool, n) if R.random() < 0.95 else explicit(pool, 2, 2)
         return R.choice([
             f"_forward_jacobian({v}, {wrt})", f"_forward_jacobian({v}, {wrt})",
-            f"_forward_jacobian_norm_in_cse_out({v}, {wrt})", "_forward_jacobian_cse(*cse(V), " + wrt + ")",
-            "_remove_cse_from_derivative(*cse(V))"]), {"V": v}
+            f"_forward_jacobian_norm_in_cse_out({v}, {wrt})", "_forward_jacobian_cse(cse(V)[0], cse(V)[1], " + wrt + ")",
+            "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"]), {"V": v}
     if kind == "nc":
         return f"nc_simplify({word()}{R.choice(['', '', ', deep=False'])})", {}
     if kind == "simplify":

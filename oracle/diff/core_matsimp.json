@@ -1141,7 +1141,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -1555,7 +1555,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), (x, y, z))"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], (x, y, z))"
     }
    ],
    "params": {
@@ -2480,7 +2480,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -2714,7 +2714,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [x])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [x])"
     }
    ],
    "params": {
@@ -2752,7 +2752,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -3061,7 +3061,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), (x, y, z))"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], (x, y, z))"
     }
    ],
    "params": {
@@ -3132,7 +3132,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -3895,7 +3895,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -3951,7 +3951,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [x + y])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [x + y])"
     }
    ],
    "params": {
@@ -4770,7 +4770,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -4995,7 +4995,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -5317,7 +5317,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -5737,7 +5737,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [f(x), x])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [f(x), x])"
     }
    ],
    "params": {
@@ -5853,7 +5853,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -5998,7 +5998,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [x + y])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [x + y])"
     }
    ],
    "params": {
@@ -6062,7 +6062,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [f(x), x])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [f(x), x])"
     }
    ],
    "params": {
@@ -6285,7 +6285,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -6334,7 +6334,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), (x, y, z))"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], (x, y, z))"
     }
    ],
    "params": {
@@ -6456,7 +6456,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [x + y])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [x + y])"
     }
    ],
    "params": {
@@ -7928,7 +7928,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), x)"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], x)"
     }
    ],
    "params": {
@@ -8362,7 +8362,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [x, y])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [x, y])"
     }
    ],
    "params": {
@@ -8511,7 +8511,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [f(x), x])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [f(x), x])"
     }
    ],
    "params": {
@@ -9070,7 +9070,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), (x, y, z))"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], (x, y, z))"
     }
    ],
    "params": {
@@ -9318,7 +9318,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -9629,7 +9629,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -9771,7 +9771,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), ImmutableMatrix([[z, x]]))"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], ImmutableMatrix([[z, x]]))"
     }
    ],
    "params": {
@@ -10065,7 +10065,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [f(x), x])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [f(x), x])"
     }
    ],
    "params": {
@@ -10176,7 +10176,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [x, y])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [x, y])"
     }
    ],
    "params": {
@@ -11064,7 +11064,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -12275,7 +12275,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), [x, y])"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], [x, y])"
     }
    ],
    "params": {
@@ -12569,7 +12569,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -13654,7 +13654,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_forward_jacobian_cse(*cse(V), ImmutableMatrix([[z, x]]))"
+     "str": "_forward_jacobian_cse(cse(V)[0], cse(V)[1], ImmutableMatrix([[z, x]]))"
     }
    ],
    "params": {
@@ -13934,7 +13934,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -14083,7 +14083,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -14113,7 +14113,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -14871,7 +14871,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -14997,7 +14997,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {
@@ -16018,7 +16018,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "_remove_cse_from_derivative(*cse(V))"
+     "str": "_remove_cse_from_derivative(cse(V)[0], cse(V)[1])"
     }
    ],
    "params": {

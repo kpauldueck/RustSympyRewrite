@@ -7,7 +7,7 @@
 use crate::basic::{Pattern, atoms, has};
 use crate::calculus::singularities::singularities;
 use crate::derivative::diff;
-use crate::error::{ErrorKind, SympyError, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, SympyError, catch_kind, raise};
 use crate::expand;
 use crate::expr::Expr;
 use crate::facts::Fact;
