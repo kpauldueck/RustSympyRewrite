@@ -1672,7 +1672,8 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         let opts = super::routes_simp::simplify_options(&mut args);
         let [] = args.bind([], 0);
         for ((i, j), e) in m.todok() {
-            rc.borrow_mut().set(i, j, crate::simplify::simplify_with(&e, &opts));
+            rc.borrow_mut()
+                .set(i, j, crate::simplify::simplify_with(&e, &opts));
         }
         return Obj::None;
     }

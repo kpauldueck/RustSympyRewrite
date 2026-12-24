@@ -907,7 +907,11 @@ fn matrix_back(e: Expr, original: &Expr) -> Expr {
     let mut back = Mat::from_dok(MatClass::Sparse, rows, cols, vec![]);
     for item in e.args() {
         let place = item.arg(0);
-        back.set(index(place.arg(0)), index(place.arg(1)), item.arg(1).clone());
+        back.set(
+            index(place.arg(0)),
+            index(place.arg(1)),
+            item.arg(1).clone(),
+        );
     }
     back.to_expr()
 }

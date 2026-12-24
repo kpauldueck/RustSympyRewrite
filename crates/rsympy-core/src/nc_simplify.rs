@@ -186,10 +186,7 @@ pub fn nc_simplify(expr: &Expr, deep: bool) -> Expr {
     let doit = |e: Expr| e.doit(&Hints::default());
     if cls.is_pow(expr) {
         if deep {
-            return doit(cls.pow(
-                &nc_simplify(expr.arg(0), true),
-                expr.arg(1),
-            ));
+            return doit(cls.pow(&nc_simplify(expr.arg(0), true), expr.arg(1)));
         }
         return expr.clone();
     }
@@ -338,7 +335,10 @@ fn best_contraction(
             if m[end - 1][0].contains(&l) {
                 p = ops::add(&p, &one);
                 end += l;
-            } else if cls.pow_base(&args[end]).is_some_and(|b| b.args() == subterm) {
+            } else if cls
+                .pow_base(&args[end])
+                .is_some_and(|b| b.args() == subterm)
+            {
                 // for cases like a*b*a*b*(a*b)**2*a*b
                 p = ops::add(&p, args[end].arg(1));
                 end += 1;
