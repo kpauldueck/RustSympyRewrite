@@ -34,7 +34,11 @@ impl PSpaceOps for PSpaces {
     fn domain(&self, ps: &Expr) -> Expr {
         let rvs = random_symbols(ps.arg(1));
         if rvs.is_empty() {
-            not_ported("class SingleDomain");
+            let args = [
+                ps.arg(0).clone(),
+                rv::distribution_ops(ps.arg(1)).set(ps.arg(1)),
+            ];
+            return rv::new(C::SingleDomain, &args).expect("a class with a port");
         }
         rv::product_domain(rvs.iter().map(|r| rv::domain(pspace_of(r))).collect())
     }
