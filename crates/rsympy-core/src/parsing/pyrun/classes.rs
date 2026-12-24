@@ -966,6 +966,7 @@ pub(in crate::parsing) fn set_attribute(o: &Obj, name: &str, v: Obj) {
                 type_name(o)
             ),
         ),
+        Obj::Matrix(m) => crate::parsing::matobj::give_attribute(m, name, v),
         o => not_ported(format!(
             "setting the attribute {name} of a {}",
             type_name(o)

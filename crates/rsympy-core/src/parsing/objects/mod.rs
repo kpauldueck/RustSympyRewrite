@@ -110,6 +110,7 @@ pub(crate) fn module_name(o: &Obj) -> Option<Rc<str>> {
 /// `module.name`
 fn module_attribute(module: &str, name: &str) -> Obj {
     match (module, name) {
+        (_, "__dict__") => Obj::Py(Rc::new(ModuleDict(module.into()))),
         ("math" | "cmath" | "numpy", "pi") => Obj::Float(std::f64::consts::PI),
         ("math" | "cmath" | "numpy", "e") => Obj::Float(std::f64::consts::E),
         ("math" | "cmath" | "numpy", "inf") => Obj::Float(f64::INFINITY),
@@ -118,6 +119,53 @@ fn module_attribute(module: &str, name: &str) -> Obj {
             false,
         ),
         _ => super::modules::attribute(module, name),
+    }
+}
+
+/// `module.__dict__`: which names it has and what they are.
+struct ModuleDict(Rc<str>);
+
+impl super::ext::PyObject for ModuleDict {
+    fn class(&self) -> &'static str {
+        "builtins.dict"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the __dict__ of a module")
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        match other {
+            Obj::Py(o) => o.as_any().downcast_ref::<Self>().map_or_else(
+                || not_ported("comparing the __dict__ of a module"),
+                |o| o.0 == self.0,
+            ),
+            _ => not_ported("comparing the __dict__ of a module"),
+        }
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        let Obj::Str(name) = item else {
+            return Some(false);
+        };
+        let there = super::modules::member(&self.0, name).is_some();
+        // (the table of the names is not complete)
+        Some(there || not_ported(format!("whether the module {} has {name}", self.0)))
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        match idx {
+            Obj::Str(name) => super::modules::attribute(&self.0, name),
+            _ => not_ported("indexing the __dict__ of a module"),
+        }
     }
 }
 
@@ -1140,7 +1188,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
     if matches!(o, Obj::Inst(i) if printers::ours(i) || arrays::ours(i)) {
         return true;
     }
-    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
+    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) || module_name(o).is_some() {
         return true;
     }
     if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {

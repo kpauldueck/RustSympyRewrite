@@ -142,6 +142,12 @@ pub trait PyObject {
         not_ported(format!("indexing a {}", self.class()))
     }
 
+    /// `item in obj`; None where the class does not say.
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        let _ = item;
+        None
+    }
+
     /// `obj[idx] = value`.
     fn set_item(&self, idx: &Obj, value: &Obj) {
         let _ = (idx, value);

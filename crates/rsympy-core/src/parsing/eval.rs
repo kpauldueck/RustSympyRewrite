@@ -1621,6 +1621,9 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Dmp(x), Obj::Dmp(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::UndefFunction(x), Obj::UndefFunction(y)) if x == y => {
             std::sync::Arc::ptr_eq(x, y)
                 || not_ported("whether two equal functions are the same object")
@@ -1642,6 +1645,11 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
 /// `item in container`.
 pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     if let Some(v) = areas::contains(container, item) {
+        return v;
+    }
+    if let Obj::Py(o) = container
+        && let Some(v) = o.contains(item)
+    {
         return v;
     }
     if objects::involved(container) {
@@ -1931,7 +1939,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         return Obj::Bool(v);
     }
     if matobj::is_matrix(obj) {
-        return matobj::attribute(obj, name);
+        return matobj::given_attribute(obj, name).unwrap_or_else(|| matobj::attribute(obj, name));
     }
     if let Some(v) = objects::getattr(obj, name) {
         return v;

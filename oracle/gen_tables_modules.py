@@ -73,7 +73,7 @@ def code(o, places):
         return "{%s}" % ", ".join(f"{k}: {v}" for k, v in pairs) if all(k and v for k, v in pairs) else None
     what = docs_examples.recorded(o)
     if type(o) not in (tuple, list, set) and isinstance(what, dict) and "expr" in what:
-        text = what["expr"]
+        text = re.sub(r"(Permutation\(\[[\d, ]*\], )(?=\d)", r"\1size=", what["expr"])
         return None if re.search(r"_\(|dummy_index|[a-z]\.[a-zA-Z]", text) else text
     brackets = {tuple: "(%s)", list: "[%s]", set: "{%s}"}.get(type(o))
     if not brackets or o == set():

@@ -7,19 +7,24 @@ use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
+use rsympy_num::Int;
+
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::ext::PyObject;
 use crate::parsing::pyobj::Obj;
+use crate::parsing::pyrun::library;
 use crate::parsing::stringio::{STRING_IO, StringIO};
 use crate::parsing::utilities::textwrap;
 
-const MODULES: [&str; 8] = [
+const MODULES: [&str; 10] = [
     "inspect",
     "io",
     "os",
     "os.path",
+    "pathlib",
+    "pickle",
     "shutil",
     "tempfile",
     "textwrap",
@@ -292,6 +297,14 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Py(Rc::new(FilePath(path)))
         }
+        "pickle.dumps" => {
+            let [o, protocol] = args.bind(["obj", "protocol"], 1);
+            dumps(o.expect("required"), protocol)
+        }
+        "pickle.loads" => {
+            let [data] = args.bind(["data"], 1);
+            loads(&data.expect("required"))
+        }
         "os.getcwd" => {
             args.bind([], 0);
             Obj::str(&shown(&cwd()))
@@ -351,4 +364,59 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// An I/O operation on a closed file.
 pub(in crate::parsing) fn closed() -> ! {
     raise(ErrorKind::ValueError, "I/O operation on closed file")
+}
+
+/// What `pickle.dumps` gave: `bytes`, of which only `pickle.loads` knows
+/// what is in them.
+struct Pickled(Obj);
+
+impl PyObject for Pickled {
+    fn class(&self) -> &'static str {
+        "builtins.bytes"
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the bytes of pickle.dumps")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing the bytes of pickle.dumps")
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+}
+
+/// `pickle.dumps(o, protocol)`.
+fn dumps(o: Obj, protocol: Option<Obj>) -> Obj {
+    let old = match protocol {
+        None | Some(Obj::None) => false,
+        Some(Obj::Int(p)) if p >= Int::ZERO && p <= Int::from(5) => p < Int::from(2),
+        _ => not_ported("this protocol of pickle"),
+    };
+    match &o {
+        Obj::Expr(_) if old => raise(
+            ErrorKind::NotImplementedError,
+            "Only pickle protocol 2 or higher is supported by SymPy",
+        ),
+        _ if old => not_ported("pickle.dumps with an old protocol"),
+        // (Python finds a function by its name, if it can)
+        Obj::Lambda(_) => not_ported("pickle.dumps of a function"),
+        _ => {}
+    }
+    Obj::Py(Rc::new(Pickled(library::copy(&o, true))))
+}
+
+fn loads(data: &Obj) -> Obj {
+    match data {
+        Obj::Py(p) if let Some(p) = p.as_any().downcast_ref::<Pickled>() => {
+            library::copy(&p.0, true)
+        }
+        _ => not_ported("pickle.loads of other bytes"),
+    }
 }

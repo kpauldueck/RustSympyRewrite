@@ -442,7 +442,7 @@ def xthreaded(func):
 ";
 
 /// `copy.copy(o)` or `copy.deepcopy(o)`.
-fn copy(o: &Obj, deep: bool) -> Obj {
+pub(crate) fn copy(o: &Obj, deep: bool) -> Obj {
     let part = |o: &Obj| if deep { copy(o, deep) } else { o.clone() };
     match o {
         Obj::List(l) => Obj::list(l.borrow().iter().map(part).collect()),
@@ -462,7 +462,14 @@ fn copy(o: &Obj, deep: bool) -> Obj {
         | Obj::None
         | Obj::FrozenSet(_)
         | Obj::Entry(_)
+        | Obj::Domain(_)
+        | Obj::Order(_)
         | Obj::Lambda(_) => o.clone(),
+        Obj::Elem(e) => Obj::Elem(Rc::new((**e).clone())),
+        Obj::Dmp(p) => Obj::Dmp(Rc::new((**p).clone())),
+        Obj::Inst(i) if i.is(crate::parsing::domainmatrix::DOMAIN_MATRIX) => {
+            dispatch::method(o, "copy", vec![], vec![])
+        }
         o if crate::parsing::matobj::is_matrix(o) => dispatch::method(o, "copy", vec![], vec![]),
         o => not_ported(format!("a copy of a {}", eval::type_name(o))),
     }

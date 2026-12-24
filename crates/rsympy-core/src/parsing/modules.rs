@@ -187,6 +187,7 @@ pub(super) fn member(module: &str, name: &str) -> Option<Obj> {
     })
 }
 
+const PERMUTATION: &str = "sympy.combinatorics.permutations.Permutation";
 const CARTAN_TYPE: &str = "sympy.liealgebras.CartanType";
 
 /// The constant at this path, if it was made.
@@ -220,6 +221,7 @@ fn constant(path: String, kind: &str, text: &str) -> Obj {
         (":", _) => {
             let mut code = super::pyrun::Session::default();
             code.import_all();
+            code.bind("Permutation", dispatch::object(PERMUTATION, true));
             for root in ["sympy", "math", "cmath", "operator", "itertools", "mpmath"] {
                 code.bind(root, objects::module(root));
             }
