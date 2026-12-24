@@ -42,23 +42,23 @@ pub(crate) static AREA: Area = Area {
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.physics.vector.",
     method: |owner, name, obj, args| match owner {
-        vector::VECTOR => vector::method(name, obj, args),
-        dyadic::DYADIC => dyadic::method(name, obj, args),
         frame::FRAME => frame::method(name, obj, args),
         point::POINT => point::method(name, obj, args),
+        vector::VECTOR => vector::method(name, obj, args),
+        dyadic::DYADIC => dyadic::method(name, obj, args),
         _ => None,
     },
     property: |owner, name, obj| match owner {
+        frame::FRAME => frame::property(name, obj),
         vector::VECTOR => vector::property(name),
         dyadic::DYADIC => dyadic::property(name),
-        frame::FRAME => frame::property(name, obj),
         _ => None,
     },
     function: |path, args| {
         let (module, name) = path.rsplit_once('.')?;
         match module {
-            "sympy.physics.vector.fieldfunctions" => fieldfunctions::function(name, args),
             "sympy.physics.vector.functions" => functions::function(name, args),
+            "sympy.physics.vector.fieldfunctions" => fieldfunctions::function(name, args),
             _ => None,
         }
     },

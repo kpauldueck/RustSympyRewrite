@@ -22,10 +22,10 @@ use crate::physics::pyval::{V, args, call, dict, f, fk, sympify, v};
 use crate::symbol::symbol_subclass;
 
 use super::functions::time;
+use super::vector::{self, check_vector, is_vector};
 
 pub(crate) const FRAME: &str = "sympy.physics.vector.frame.ReferenceFrame";
 pub(crate) const COORDINATE: &str = "sympy.physics.vector.frame.CoordinateSym";
-const VECTOR: &str = "sympy.physics.vector.vector.Vector";
 
 /// `_check_frame(other)`.
 pub(crate) fn check_frame(other: &Obj) {
@@ -37,48 +37,20 @@ pub(crate) fn check_frame(other: &Obj) {
     }
 }
 
-/// `Vector([(numbers, frame)])` for numbers that are not all 0, or `Vector(0)`.
-fn vector(part: Option<(V, &Obj)>) -> V {
-    let args = part.map(|(numbers, frame)| Obj::tuple(vec![numbers.0, frame.clone()]));
-    let args = Obj::list(args.into_iter().collect());
-    V(Obj::Inst(Inst::new(
-        VECTOR,
-        Obj::None,
-        vec![("args", args)],
-    )))
-}
-
-/// `Vector(0)`.
-pub(super) fn zero_vector() -> V {
-    vector(None)
-}
-
 /// What the setters do with a value: `if value == 0: value = Vector(0)`, then
 /// `_check_vector(value)`.
 pub(super) fn vector_value(value: Obj) -> V {
     let value = match v(&value) == 0 {
-        true => zero_vector(),
+        true => vector::zero(),
         false => V(value),
     };
-    check_vector(&value);
+    check_vector(&value.0);
     value
 }
 
-fn is_vector(o: &V) -> bool {
-    isinstance(&o.0, VECTOR)
-}
-
-/// `_check_vector(other)`.
-pub(super) fn check_vector(other: &V) {
-    if !is_vector(other) {
-        type_error("A Vector must be supplied");
-    }
-}
-
 /// `Vector([(Matrix(numbers), frame)])`.
-fn new_vector(numbers: Vec<V>, frame: &Obj) -> V {
-    let part = Obj::tuple(args![immutable(numbers), frame]);
-    call(VECTOR, args![vec![part]], vec![])
+fn new_vector(numbers: Vec<V>, frame: &V) -> V {
+    vector::vector(vec![(immutable(numbers), frame.clone())])
 }
 
 /// `ImmutableMatrix(items)`.
@@ -123,7 +95,7 @@ pub(super) fn path(a: &Rc<Inst>, other: &Obj, lists: &str, num: i64) -> Option<V
 /// Adds up `dict[next]` along a path, `dict` being the attribute of each
 /// object on it.
 pub(super) fn sum_along(path: &[Rc<Inst>], attribute: &str) -> V {
-    path.windows(2).fold(zero_vector(), |sum, w| {
+    path.windows(2).fold(vector::zero(), |sum, w| {
         sum + v(w[0].attr(attribute)).at(Obj::Inst(w[1].clone()))
     })
 }
@@ -200,10 +172,13 @@ fn init(this: &Rc<Inst>, args: &mut Args) {
     let dlist = Obj::list(vec![positions, velocities, accelerations]);
     this.set("_dlist", dlist);
     this.set("_cur", int(0));
-    let me = Obj::Inst(this.clone());
+    let me = V(Obj::Inst(this.clone()));
     for (i, axis) in ["_x", "_y", "_z"].into_iter().enumerate() {
         let column: Vec<i64> = (0..3).map(|j| i64::from(i == j)).collect();
-        this.set(axis, vector(Some((immutable(column), &me))).0);
+        this.set(
+            axis,
+            vector::vector(vec![(immutable(column), me.clone())]).0,
+        );
     }
     let names = match three_strings(variables) {
         Some((_, names)) => names,
@@ -271,7 +246,7 @@ fn w_diff_dcm(this: &V, otherframe: &V) -> V {
         let w = f("expand", args![angvelmat.at(i)]);
         fk("trigsimp", args![w], vec![("recursive", Obj::Bool(true))])
     });
-    new_vector(numbers.to_vec(), &otherframe.0)
+    new_vector(numbers.to_vec(), otherframe)
 }
 
 /// `self.variable_map(otherframe)`.
@@ -353,11 +328,11 @@ fn t_diff(x: &V) -> V {
 /// `self.orient_axis(parent, axis, angle)`.
 fn orient_axis(this: &V, parent: &V, axis: V, angle: V) {
     check_frame(&parent.0);
-    let (axis, angle) = match !is_vector(&axis) && is_vector(&angle) {
+    let (axis, angle) = match !is_vector(&axis.0) && is_vector(&angle.0) {
         true => (angle, axis),
         false => (axis, angle),
     };
-    check_vector(&axis);
+    check_vector(&axis.0);
     let theta = sympify(&angle.0);
     if axis.m("dt", args![parent]) != 0 {
         raise(ErrorKind::ValueError, "Axis cannot be time-varying.");
@@ -446,7 +421,7 @@ fn rotation_order(order: &V) -> String {
 
 /// `sympify` for all that is no `Vector`.
 fn sympified(items: &V) -> Vec<V> {
-    let one = |x: &V| match is_vector(x) {
+    let one = |x: &V| match is_vector(&x.0) {
         true => x.clone(),
         false => sympify(&x.0),
     };
@@ -515,7 +490,7 @@ fn orient_quaternion(this: &V, parent: &V, numbers: &V) {
     let w1 = 2 * (q1d * q0 + q2d * q3 - q3d * q2 - q0d * q1);
     let w2 = 2 * (q2d * q0 + q3d * q1 - q1d * q3 - q0d * q2);
     let w3 = 2 * (q3d * q0 + q1d * q2 - q2d * q1 - q0d * q3);
-    set_wvec(this, parent, new_vector(vec![w1, w2, w3], &this.0));
+    set_wvec(this, parent, new_vector(vec![w1, w2, w3], this));
 }
 
 /// What `orient` and `orientnew` share: they call the method for `rot_type`.
