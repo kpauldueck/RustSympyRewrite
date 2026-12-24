@@ -321,10 +321,7 @@ impl Ddm {
             for i in rank + 1..rows {
                 let multiplier = lu[i][j].clone();
                 for c in j + 1..cols {
-                    let n = k.sub(
-                        &k.mul(&pivot, &lu[i][c]),
-                        &k.mul(&lu[rank][c], &multiplier),
-                    );
+                    let n = k.sub(&k.mul(&pivot, &lu[i][c]), &k.mul(&lu[rank][c], &multiplier));
                     lu[i][c] = k.exquo(&n, &denominator);
                 }
             }
@@ -411,14 +408,7 @@ impl Ddm {
         }
         let (l, u, swaps) = self.lu();
         let mut x = Ddm::zeros((self.shape.1, b.shape.1), &self.domain);
-        ilu_solve(
-            &mut x.rows,
-            &l.rows,
-            &u.rows,
-            &swaps,
-            &b.rows,
-            &self.domain,
-        );
+        ilu_solve(&mut x.rows, &l.rows, &u.rows, &swaps, &b.rows, &self.domain);
         x
     }
 
@@ -430,11 +420,8 @@ impl Ddm {
 
     fn zero_where(&self, at: impl Fn(usize, usize) -> bool) -> bool {
         let zero = self.domain.zero();
-        let row = |(i, r): (usize, &Vec<El>)| {
-            r.iter()
-                .enumerate()
-                .all(|(j, e)| !at(i, j) || *e == zero)
-        };
+        let row =
+            |(i, r): (usize, &Vec<El>)| r.iter().enumerate().all(|(j, e)| !at(i, j) || *e == zero);
         self.rows.iter().enumerate().all(row)
     }
 
@@ -813,7 +800,11 @@ pub fn berk(mat: &[Vec<El>], k: &Dom) -> Rows {
 /// Raises `NotPortedYet` for elements that are not of the domain: SymPy
 /// computes with whatever the lists hold.
 pub fn check_elements(rows: &[Vec<El>], k: &Dom) {
-    if rows.iter().flatten().any(|e| elements_differ(e, k) && !tolerated(e, k)) {
+    if rows
+        .iter()
+        .flatten()
+        .any(|e| elements_differ(e, k) && !tolerated(e, k))
+    {
         not_ported("a DDM with elements of another domain");
     }
 }

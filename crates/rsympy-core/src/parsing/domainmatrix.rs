@@ -280,7 +280,9 @@ fn read_dok(k: &Dom, o: &Obj) -> Vec<((usize, usize), El)> {
         type_error("expected a dict")
     };
     let d = d.borrow();
-    d.iter().map(|(p, e)| (shape_of(p), element(k, e))).collect()
+    d.iter()
+        .map(|(p, e)| (shape_of(p), element(k, e)))
+        .collect()
 }
 
 /// `((places), shape)`, the `data` of `to_flat_nz`.
@@ -313,10 +315,7 @@ fn fmt_of(o: Option<Obj>) -> Option<Fmt> {
     match given(o)? {
         Obj::Str(s) if &*s == "sparse" => Some(Fmt::Sparse),
         Obj::Str(s) if &*s == "dense" => Some(Fmt::Dense),
-        _ => raise(
-            ErrorKind::ValueError,
-            "fmt should be 'sparse' or 'dense'",
-        ),
+        _ => raise(ErrorKind::ValueError, "fmt should be 'sparse' or 'dense'"),
     }
 }
 
@@ -536,9 +535,7 @@ impl MatrixObj {
                 .collect()
         };
         let tuple = |v: Vec<DomainMatrix>| Obj::tuple(v.into_iter().map(wrap).collect());
-        let with_den = |k: &Dom, (x, d): (DomainMatrix, El)| {
-            Obj::tuple(vec![wrap(x), elem(k, d)])
-        };
+        let with_den = |k: &Dom, (x, d): (DomainMatrix, El)| Obj::tuple(vec![wrap(x), elem(k, d)]);
         Ok(match name {
             "to_dense" => wrap(m.to_dense()),
             "to_sparse" => wrap(m.to_sparse()),
@@ -575,11 +572,7 @@ impl MatrixObj {
                 let [dod, domain] = args.bind(["dod", "domain"], 1);
                 let k = given(domain).map_or(k, |d| domain_of(&d));
                 let map = read_map(&k, &dod.expect("required"));
-                let out = Sdm::from_dok(
-                    Sdm::new(map, m.shape(), &k).items(),
-                    m.shape(),
-                    &k,
-                );
+                let out = Sdm::from_dok(Sdm::new(map, m.shape(), &k).items(), m.shape(), &k);
                 wrap(DomainMatrix::from(out).to_fmt(m.fmt()))
             }
             "flat" => row_obj(&k, &m.to_ddm().to_list_flat()),
@@ -729,9 +722,7 @@ impl MatrixObj {
         }
         let m = self.get();
         let k = m.domain().clone();
-        let with = |m: DomainMatrix, v: &[usize]| {
-            Obj::tuple(vec![wrap_rep(m), Obj::list(ints(v))])
-        };
+        let with = |m: DomainMatrix, v: &[usize]| Obj::tuple(vec![wrap_rep(m), Obj::list(ints(v))]);
         if args.pos.is_empty()
             && let Some(v) = self.question(name)
         {
@@ -868,10 +859,7 @@ impl MatrixObj {
             "to_list_flat" => row_obj(&k, &m.to_ddm().to_list_flat()),
             "to_flat_nz" => {
                 let (elements, places) = m.to_flat_nz();
-                Obj::tuple(vec![
-                    row_obj(&k, &elements),
-                    places_obj(&places, m.shape()),
-                ])
+                Obj::tuple(vec![row_obj(&k, &elements), places_obj(&places, m.shape())])
             }
             "to_dod" => map_obj(&k, &m.to_sdm().map),
             "to_dok" => {
@@ -1593,10 +1581,7 @@ fn from_list(rows: &Obj, k: &Dom) -> DomainMatrix {
         };
         element(k, &v)
     };
-    let rows: Rows = rows
-        .iter()
-        .map(|r| r.iter().map(conv).collect())
-        .collect();
+    let rows: Rows = rows.iter().map(|r| r.iter().map(conv).collect()).collect();
     let shape = (rows.len(), cols);
     DomainMatrix::dense(rows, shape, k)
 }
@@ -1615,7 +1600,11 @@ fn from_items(shape: Shape, items: &[((usize, usize), Expr)], opt: &Options) -> 
 /// A class method, `class.name(*args)`.
 fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
     let raw = class != DOMAIN_MATRIX;
-    let fmt = if class == DDM { Fmt::Dense } else { Fmt::Sparse };
+    let fmt = if class == DDM {
+        Fmt::Dense
+    } else {
+        Fmt::Sparse
+    };
     let out = |m: DomainMatrix| {
         if raw {
             wrap_rep(m.to_fmt(fmt))
@@ -1711,11 +1700,19 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "from_list" if class == DDM => {
             let [r, s, k] = args.bind(["rowslist", "shape", "domain"], 3);
-            wrap_rep(new_dense(&required(r), &required(s), &domain_of(&required(k))))
+            wrap_rep(new_dense(
+                &required(r),
+                &required(s),
+                &domain_of(&required(k)),
+            ))
         }
         "new" if class == SDM => {
             let [r, s, k] = args.bind(["sdm", "shape", "domain"], 3);
-            wrap_rep(new_sparse(&required(r), &required(s), &domain_of(&required(k))))
+            wrap_rep(new_sparse(
+                &required(r),
+                &required(s),
+                &domain_of(&required(k)),
+            ))
         }
         "from_list" if raw => {
             let [r, s, k] = args.bind(["ddm", "shape", "domain"], 3);
@@ -1759,7 +1756,11 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
                 let Obj::Dict(row) = row else {
                     type_error("expected a dict")
                 };
-                found.extend(row.borrow().iter().map(|(j, e)| (small(i), small(j), e.clone())));
+                found.extend(
+                    row.borrow()
+                        .iter()
+                        .map(|(j, e)| (small(i), small(j), e.clone())),
+                );
             }
             let outside = |i: i64, n: usize| i < 0 || i as usize >= n;
             if d.borrow().iter().any(|(i, _)| outside(small(i), shape.0)) {
@@ -2140,10 +2141,15 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
             let k = domain_of(&required(k));
             let (m, _) = sparse_map(&required(m), Some(&k));
             let p = sdm::berk(&m, size(&required(n)), &k);
-            dict(p.iter().map(|(i, e)| (int(*i), elem(&k, e.clone()))).collect())
+            dict(
+                p.iter()
+                    .map(|(i, e)| (int(*i), elem(&k, e.clone())))
+                    .collect(),
+            )
         }
         "lll.ddm_lll" | "lll.ddm_lll_transform" | "lll._ddm_lll" => {
-            let transform = name == "lll.ddm_lll_transform" || flag(args.take("return_transform"), false);
+            let transform =
+                name == "lll.ddm_lll_transform" || flag(args.take("return_transform"), false);
             let [x, delta] = args.bind(["x", "delta"], 1);
             let x = required(x);
             let Some(m) = as_matrix(&x).filter(|m| m.raw()).map(MatrixObj::get) else {

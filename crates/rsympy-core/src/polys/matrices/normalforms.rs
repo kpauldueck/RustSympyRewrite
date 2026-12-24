@@ -207,9 +207,8 @@ fn decompose(mut m: Rows, k: &Dom, shape: Shape, full: bool) -> (Vec<El>, Option
                 d = g;
                 let alpha = k.neg(&k.div(&a, &d).0);
                 let beta = k.neg(&k.div(&b, &d).0);
-                let step = |a: &El, b: &El, c: &El, d: &El| {
-                    [a.clone(), b.clone(), c.clone(), d.clone()]
-                };
+                let step =
+                    |a: &El, b: &El, c: &El, d: &El| [a.clone(), b.clone(), c.clone(), d.clone()];
                 add_rows(s, i, i + 1, &step(&one, &zero, &x, &one), k);
                 add_columns(t, i, i + 1, &step(&one, &y, &zero, &one), k);
                 add_rows(s, i, i + 1, &step(&one, &alpha, &zero, &one), k);

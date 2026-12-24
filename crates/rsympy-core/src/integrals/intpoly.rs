@@ -8,6 +8,7 @@ use crate::compare::py_sort_by;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::geometry::{line, point, polygon};
 use crate::holonomic::py::{add, dict, div, eq, get, items, mul, no_attribute, num, pow, set, sub};
 use crate::holonomic::py::{index, len, sym, test};
 use crate::numbers::s;
@@ -49,13 +50,7 @@ fn sum(items: impl Iterator<Item = Obj>) -> Obj {
 
 /// `isinstance(o, Polygon)`.
 pub(crate) fn is_polygon(o: &Obj) -> bool {
-    match o {
-        Obj::Expr(e) if e.is_cls(C::RegularPolygon) => {
-            not_ported("the vertices of a RegularPolygon (sympy.geometry)")
-        }
-        Obj::Expr(e) => e.is_cls(C::Polygon) || e.is_cls(C::Triangle),
-        _ => false,
-    }
+    matches!(o, Obj::Expr(e) if polygon::is_polygon(e))
 }
 
 fn is_point(e: &Expr) -> bool {
@@ -70,9 +65,10 @@ fn coordinates(p: &Obj) -> Vec<Obj> {
     }
 }
 
-fn args_of(o: &Obj) -> Vec<Obj> {
+/// `poly.vertices`.
+fn vertices_of(o: &Obj) -> Vec<Obj> {
     match o {
-        Obj::Expr(e) => e.args().iter().cloned().map(obj).collect(),
+        Obj::Expr(e) => polygon::vertices(e).into_iter().map(obj).collect(),
         _ => unreachable!("a Polygon"),
     }
 }
@@ -88,34 +84,29 @@ fn points(o: &Obj) -> [Obj; 2] {
     }
 }
 
-/// `Point(*coordinates)` for coordinates that it keeps.
-fn point(c: Vec<Obj>) -> Expr {
+/// `Point(*coordinates)`.
+fn point_of(c: &[Obj]) -> Expr {
     let c: Vec<Expr> = c.iter().map(sym).collect();
-    if c.iter().any(|e| e.has_cls(C::Float) || !e.is_number()) {
-        not_ported("Point (sympy.geometry) of coordinates that are Floats or no numbers");
-    }
-    let class = if c.len() == 2 { C::Point2D } else { C::Point3D };
-    crate::construct::raw(class, c)
+    point::new(&crate::containers::tuple(c), None, None)
 }
 
-/// `Segment2D(p, q)`.
-fn segment(p: Option<Vec<Obj>>, q: Option<Vec<Obj>>) -> Obj {
+/// `Segment2D(p, q)` for two results of `intersection`.
+fn segment(p: Option<&[Obj]>, q: Option<&[Obj]>) -> Obj {
     let (Some(p), Some(q)) = (p, q) else {
-        not_ported("Segment2D (sympy.geometry) between parallel lines");
+        raise(
+            ErrorKind::TypeError,
+            "Expecting sequence of coordinates, not `NoneType`",
+        );
     };
-    let (p, q) = (point(p), point(q));
-    obj(match p == q {
-        true => p,
-        false => crate::construct::raw(C::Segment2D, vec![p, q]),
-    })
+    obj(line::segment(&point_of(p), &point_of(q)))
 }
 
 /// `poly.sides`.
-fn sides(vertices: &[Obj]) -> Vec<Obj> {
-    let next = vertices.iter().cycle().skip(1);
-    let ends = vertices.iter().zip(next);
-    ends.map(|(p, q)| obj(crate::construct::raw(C::Segment2D, vec![sym(p), sym(q)])))
-        .collect()
+fn sides(o: &Obj) -> Vec<Obj> {
+    match o {
+        Obj::Expr(e) => polygon::sides(e).into_iter().map(obj).collect(),
+        _ => unreachable!("a Polygon"),
+    }
 }
 
 /// A hyperplane: `(a, b)`.
@@ -168,7 +159,9 @@ pub(crate) fn polytope_integrate(poly: &Obj, expr: &Obj, clockwise: bool, max_de
                 "clockwise=True works for only 2-PolytopeV-representation input",
             );
         }
-        poly = polygon(point_sort(&poly, &Obj::None, true));
+        let sorted = point_sort(&poly, &Obj::None, true);
+        let sorted: Vec<Expr> = sorted.iter().map(sym).collect();
+        poly = obj(polygon::polygon_with(&sorted, Some(false)));
     }
     let hp: Vec<Plane>;
     let facets: Vec<Obj>;
@@ -177,7 +170,7 @@ pub(crate) fn polytope_integrate(poly: &Obj, expr: &Obj, clockwise: bool, max_de
     if is_polygon(&poly) {
         // Vertex Representation (2D case)
         hp = plane_parameters(&poly, None);
-        facets = sides(&args_of(&poly));
+        facets = sides(&poly);
         is_3d = false;
     } else {
         let all = items(&poly);
@@ -198,7 +191,7 @@ pub(crate) fn polytope_integrate(poly: &Obj, expr: &Obj, clockwise: bool, max_de
                 .map(|i| planes_meet(&hp[(i + n - 1) % n], &hp[i]))
                 .collect();
             facets = (0..n)
-                .map(|i| segment(meets[i].clone(), meets[(i + 1) % n].clone()))
+                .map(|i| segment(meets[i].as_deref(), meets[(i + 1) % n].as_deref()))
                 .collect();
             is_3d = false;
         } else {
@@ -267,25 +260,6 @@ pub(crate) fn polytope_integrate(poly: &Obj, expr: &Obj, clockwise: bool, max_de
         set(&mut result, poly, value);
     }
     dict(result)
-}
-
-/// `Polygon(*points, evaluate=False)` where no point is superfluous.
-fn polygon(p: Vec<Obj>) -> Obj {
-    let n = p.len();
-    let c: Vec<Vec<Obj>> = p.iter().map(coordinates).collect();
-    for i in 0..n {
-        let (a, b, c) = (&c[i], &c[(i + 1) % n], &c[(i + 2) % n]);
-        let side = |i: usize, p: &[Obj]| sub(&p[i], &a[i]);
-        let det = sub(
-            &mul(&side(0, b), &side(1, c)),
-            &mul(&side(1, b), &side(0, c)),
-        );
-        if sym(&det).is_zero() != Some(false) {
-            not_ported("Polygon (sympy.geometry) with three points on a line");
-        }
-    }
-    let class = if n == 3 { C::Triangle } else { C::Polygon };
-    obj(crate::construct::raw(class, p.iter().map(sym).collect()))
 }
 
 /// `nsimplify(e)` for what it does not change: monomials without Floats,
@@ -778,7 +752,7 @@ pub(crate) fn hyperplane_parameters(poly: &Obj, vertices: Option<&[Obj]>) -> Obj
 fn plane_parameters(poly: &Obj, vertices: Option<&[Obj]>) -> Vec<Plane> {
     let gcd = |v: Vec<Obj>| polytools("gcd_list", vec![Obj::list(v)]);
     if is_polygon(poly) {
-        let v: Vec<Vec<Obj>> = args_of(poly).iter().map(coordinates).collect();
+        let v: Vec<Vec<Obj>> = vertices_of(poly).iter().map(coordinates).collect();
         let next = v.iter().cycle().skip(1);
         return (v.iter().zip(next))
             .map(|(v1, v2)| {
@@ -977,7 +951,7 @@ pub(crate) fn monomials(expr: &Obj) -> Vec<Obj> {
 /// `point_sort(poly, normal, clockwise)`.
 pub(crate) fn point_sort(poly: &Obj, normal: &Obj, clockwise: bool) -> Vec<Obj> {
     let mut pts = match is_polygon(poly) {
-        true => args_of(poly),
+        true => vertices_of(poly),
         false => items(poly),
     };
     let n = pts.len();
@@ -992,8 +966,8 @@ pub(crate) fn point_sort(poly: &Obj, normal: &Obj, clockwise: bool) -> Vec<Obj> 
         let all = pts.iter().map(|p| coordinates(p)[i].clone());
         div(&sum(all), &num(n as i64))
     };
-    let center = point((0..dim.min(3)).map(mean).collect());
-    let center = coordinates(&obj(center));
+    let center: Vec<Obj> = (0..dim.min(3)).map(mean).collect();
+    let center = coordinates(&obj(point_of(&center)));
     let holds = |op: &str, a: &Obj, b: &Obj| test(op, a, b);
     // whether `compare(a, b)` is `-order`; `None` for neither
     let before = |a: &Obj, b: &Obj| -> bool {

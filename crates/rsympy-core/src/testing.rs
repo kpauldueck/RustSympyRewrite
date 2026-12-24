@@ -36,7 +36,9 @@ use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
-pub use polys::{domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms};
+pub use polys::{
+    domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
+};
 
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
 ///
