@@ -207,7 +207,7 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
                 Some(s) => printed_text(&s),
             };
             return match expr.expect("required") {
-                Obj::Expr(e) if e.is_Pow() => {
+                Obj::Expr(e) => {
                     let rational = rational.is_some_and(|r| r.truthy());
                     Obj::str(&printer.print_python_Pow(&e, rational, &sqrt))
                 }

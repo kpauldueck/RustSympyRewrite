@@ -18,6 +18,7 @@ use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::pyobj::Obj;
+use crate::polys::rootoftools::{RootSum, root_sum};
 use crate::relational::{gts, lts};
 use crate::symbol::{dummy, dummy_with_index, symbol, wild};
 
@@ -580,7 +581,7 @@ pub fn inverse_laplace_transform_(
 }
 
 /// `_fast_inverse_laplace(e, s, t)`: the fast inverse Laplace transform of a
-/// rational function. (Its RootSum is not ported.)
+/// rational function or a `RootSum`.
 pub fn fast_inverse_laplace(e: &Expr, sv: &Expr, t: &Expr) -> Expr {
     fn fail() -> ! {
         raise(ErrorKind::NotImplementedError, "")
@@ -617,6 +618,11 @@ pub fn fast_inverse_laplace(e: &Expr, sv: &Expr, t: &Expr) -> Expr {
         }
         fail()
     }
-    // (a RootSum is the one more case)
+    if let Some(sum) = RootSum::of(e) {
+        let (variable, expr) = (sum.fun.arg(0).arg(0), sum.fun.arg(1));
+        let expr = hooks::together(&ilt(expr));
+        let fun = |_: &Expr| crate::functions::lambda::lambda(variable, &expr);
+        return root_sum(&sum.poly.expr(), Some(&fun), None, true, false);
+    }
     fail()
 }

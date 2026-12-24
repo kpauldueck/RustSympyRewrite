@@ -418,7 +418,30 @@ fn wigner_d(jj: Twice, alpha: &Expr, beta: &Obj, gamma: &Expr) -> Vec<Vec<Expr>>
 
 /// Twice the J of `wigner_d_small`.
 fn doubled_j(j: Option<Obj>) -> Twice {
-    let j = sympify_expr(&j.expect("required"));
+    let j = j.expect("required");
+    let no_index = |class: &str| {
+        raise(
+            ErrorKind::TypeError,
+            format!("'{class}' object cannot be interpreted as an integer"),
+        )
+    };
+    if matches!(j, Obj::Float(_)) {
+        no_index("float");
+    }
+    let j = sympify_expr(&j);
+    // range(2*J + 1)
+    let size = Expr::integer(2) * &j + 1;
+    if size.is_Rational() || size.is_Float() {
+        if !size.is_Integer() {
+            no_index(&size.class_name());
+        }
+        if size.is_negative() == Some(true) {
+            raise(
+                ErrorKind::ValueError,
+                format!("Cannot create a {size} x {size} matrix. Both dimensions must be positive"),
+            );
+        }
+    }
     twice(&j)
         .filter(|n| j.is_Rational() && *n >= 0)
         .unwrap_or_else(|| not_ported(format!("wigner_d_small with J = {j}")))

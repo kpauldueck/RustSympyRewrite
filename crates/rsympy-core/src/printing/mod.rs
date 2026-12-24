@@ -128,6 +128,19 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
     }
 }
 
+/// `(e.base, e.exp)`, for the methods that print a `Pow` and that take
+/// anything with these attributes.
+fn base_exp(e: &Expr) -> (Expr, Expr) {
+    if e.is_Pow() {
+        return (e.arg(0).clone(), e.arg(1).clone());
+    }
+    if e.is_cls(C::Exp) {
+        return (S::exp1(), e.arg(0).clone());
+    }
+    crate::parsing::calls::check_attribute(e, "exp");
+    not_ported(format!("the exponent of a {}", e.class_name()))
+}
+
 /// The plain matrix in an object of a class derived from a matrix class
 /// (`FlatMirror`), which `_print_MatrixBase` prints without its class.
 pub(crate) fn plain_matrix(o: &crate::parsing::Obj) -> Option<Obj> {

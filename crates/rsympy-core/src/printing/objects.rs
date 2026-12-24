@@ -171,7 +171,7 @@ fn str_printer(_: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<O
         }
         "_print_Pow" => {
             let [e, rational] = args.bind(["expr", "rational"], 1);
-            let e = basic(&e?).filter(Expr::is_Pow)?;
+            let e = basic(&e?)?;
             printer.print_Pow(&e, rational.is_some_and(|r| r.truthy()))
         }
         name => {

@@ -952,7 +952,7 @@ impl StrPrinter {
     /// `_print_Pow(expr, rational)`.
     pub fn print_Pow(&self, e: &Expr, rational: bool) -> String {
         let precedence = prec(e) as i32;
-        let (base, exp) = (e.arg(0), e.arg(1));
+        let (base, exp) = &super::base_exp(e);
 
         if exp.is_cls(C::Half) && !rational {
             return format!("sqrt({})", self.print(base));
