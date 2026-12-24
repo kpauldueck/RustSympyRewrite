@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use rsympy_num::Int;
 
-use crate::combinatorics::group::{self as gr, Group, P, Prec, Transversal};
+use crate::combinatorics::group::{self as gr, Bsgs, Group, P, Prec, Transversal};
 use crate::combinatorics::named;
 use crate::combinatorics::perm::{self as pm};
 use crate::expr::Expr;
@@ -57,17 +57,7 @@ pub(super) fn read(i: &Rc<Instance>) -> Group {
 /// `PermutationGroup(*args)` with what it remembers of its own answers, as far
 /// as that changes the type or the way of later ones.
 pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
-    const CHOSEN: [&str; 9] = [
-        "_elements",
-        "_base",
-        "_strong_gens",
-        "_strong_gens_slp",
-        "_basic_orbits",
-        "_transversals",
-        "_transversal_slp",
-        "_random_gens",
-        "_fp_presentation",
-    ];
+    const CHOSEN: [&str; 3] = ["_elements", "_random_gens", "_fp_presentation"];
     let i = Instance::plain(GROUP, args);
     let g = read(&i);
     for (k, v) in state {
@@ -87,7 +77,47 @@ pub(crate) fn with_state(args: Vec<Obj>, state: &[(String, Obj)]) -> Obj {
             _ => {}
         }
     }
+    if let Some(found) = found_bsgs(g.degree, state) {
+        g.set_bsgs(found);
+    }
     Obj::Inst(i)
+}
+
+/// The base and strong generating set among the attributes, `None` before
+/// `schreier_sims()`.
+fn found_bsgs(degree: usize, state: &[(String, Obj)]) -> Option<Bsgs> {
+    let get = |name: &str| (state.iter()).find_map(|(k, v)| (k == name).then_some(v));
+    let base = get("_base").filter(|v| v.truthy())?;
+    let list = |name: &str| get(name).map(items).unwrap_or_default();
+    let dict_of = |o: &Obj| match o {
+        Obj::Dict(d) => d.borrow().clone(),
+        _ => not_ported("a PermutationGroup with a word that is no dict"),
+    };
+    let numbers = |o: &Obj| items(o).iter().map(point).collect::<Vec<_>>();
+    let mut found = Bsgs {
+        base: numbers(base),
+        strong_gens: get("_strong_gens").map(ps).unwrap_or_default(),
+        words: get("_strong_gens_slp")
+            .map(dict_of)
+            .unwrap_or_default()
+            .iter()
+            .map(|(k, v)| (p(k), ps(v)))
+            .collect(),
+        orbits: list("_basic_orbits").iter().map(numbers).collect(),
+        transversals: get("_transversals")
+            .map(|t| transversals(degree, t))
+            .unwrap_or_default(),
+    };
+    for (t, words) in (found.transversals.iter_mut()).zip(list("_transversal_slp")) {
+        let words = dict_of(&words);
+        t.words = (0..degree)
+            .map(|at| match words.iter().find(|(k, _)| point(k) == at) {
+                Some((_, v)) => numbers(v),
+                None => vec![],
+            })
+            .collect();
+    }
+    Some(found)
 }
 
 pub(super) fn is_group(o: &Obj) -> bool {

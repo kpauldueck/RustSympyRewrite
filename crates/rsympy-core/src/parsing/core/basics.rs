@@ -197,6 +197,25 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos[0] = Obj::tuple(items(&args.pos[0]).expect("a list"));
             dispatch::call(&dispatch::object(target, true), args.pos, args.kw)
         }
+        "sympy.core.random._randint" | "sympy.core.random._randrange"
+            if matches!(args.pos.as_slice(), [Obj::Int(_)]) && args.kw.is_empty() =>
+        {
+            // (the method of the generator that all of SymPy shares)
+            let Some(Obj::Int(seed)) = args.pos.pop() else {
+                unreachable!("just seen")
+            };
+            let state = ctx::with_nt(|nt| {
+                nt.rng.seed(&seed);
+                super::super::matobj_more::generator_state(&nt.rng)
+            });
+            let rng = Obj::Inst(super::super::instance::Instance::new(
+                super::super::objects::RANDOM,
+                state,
+                vec![],
+            ));
+            let name = target.rsplit("._").next().expect("a name");
+            Obj::Method(Rc::new((rng, name.to_string())))
+        }
         "sympy.core.random.seed" => {
             let [a, _version] = args.bind(["a", "version"], 0);
             match given(a) {

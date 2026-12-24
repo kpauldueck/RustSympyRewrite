@@ -790,6 +790,11 @@ impl Group {
         *self.bsgs.borrow_mut() = Rc::new(out);
     }
 
+    /// Remembers a base and strong generating set found before.
+    pub fn set_bsgs(&self, found: Bsgs) {
+        *self.bsgs.borrow_mut() = Rc::new(found);
+    }
+
     /// What `schreier_sims()` finds, once.
     pub fn bsgs(&self) -> Rc<Bsgs> {
         if self.bsgs.borrow().transversals.is_empty() {

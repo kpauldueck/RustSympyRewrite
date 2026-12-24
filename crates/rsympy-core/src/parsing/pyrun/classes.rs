@@ -324,6 +324,14 @@ fn outside_has(class: &Obj, name: &str) -> bool {
         };
         return own.contains(&name) || filter || inherited;
     }
+    // (Python's own classes know nothing of SymPy's names)
+    if matches!(
+        e.target,
+        "builtins.tuple" | "builtins.float" | "sympy.core.sympify.CantSympify"
+    ) && (name == "__sympy__" || !name.starts_with("__") && name.starts_with('_'))
+    {
+        return false;
+    }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
         None => not_ported(format!(
@@ -544,7 +552,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             e.target.strip_prefix("builtins.").map(Obj::str)
         }
         // object.__new__, Basic.__new__
-        Obj::Entry(e) if e.kind == NsKind::Type && name == "__new__" => {
+        Obj::Entry(e)
+            if e.kind == NsKind::Type
+                && (name == "__new__" || derived::is_tuple_operator(e.target, name)) =>
+        {
             Some(Obj::Method(Rc::new((o.clone(), name.to_string()))))
         }
         o => super::methods::attribute(o, name),
@@ -612,6 +623,13 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     {
         return new_outside(o, args);
     }
+    if let Obj::Entry(e) = o
+        && derived::is_tuple_operator(e.target, name)
+        && let [me, other] = args.pos.as_slice()
+    {
+        let refused = || super::super::dispatch::object("builtins.NotImplemented", false);
+        return Ok(derived::tuple_add(me, other, name == "__radd__").unwrap_or_else(refused));
+    }
     if let Some(v) = multidispatch::method(o, name, &args) {
         return Ok(v);
     }
@@ -649,6 +667,13 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         "builtins.object" => Obj::None,
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
+        }
+        "builtins.tuple" if args.kw.is_empty() && args.pos.len() < 2 => {
+            let items = args.pos.pop().map(|o| dispatch::iterate(&o));
+            Obj::tuple(items.unwrap_or_default())
+        }
+        "builtins.float" if matches!(args.pos.as_slice(), [Obj::Float(_)]) => {
+            args.pos.pop().expect("one")
         }
         t => not_ported(format!("{t}.__new__ for a class derived from it")),
     };
@@ -897,6 +922,11 @@ pub(in crate::parsing) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     }
     let name = operator_name(op);
     let (left, right) = (format!("__{name}__"), format!("__r{name}__"));
+    if derived::answers_first(b, &right, a)
+        && let Some(v) = special(b, &right, vec![a.clone()])
+    {
+        return Some(v);
+    }
     if class_of(a).is_some() {
         if let Some(v) = special(a, &left, vec![b.clone()]) {
             return Some(v);
@@ -924,6 +954,12 @@ pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
             Some(e) => Some(Obj::Expr(e)),
             None => not_ported(format!("a {} in an expression", c.name)),
         };
+    }
+    // (sympify refuses these)
+    if (mro(&c).iter())
+        .any(|b| matches!(b, Obj::Entry(e) if e.target == "sympy.core.sympify.CantSympify"))
+    {
+        return None;
     }
     let has = |n: &str| !matches!(find(&c, n, None), Found::Nothing);
     if ["__sympy__", "flat", "shape", "__array__", "dtype"]

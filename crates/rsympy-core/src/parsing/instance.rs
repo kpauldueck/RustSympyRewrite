@@ -460,6 +460,7 @@ pub fn is_instance(text: &str) -> bool {
         || text.starts_with("Gen_(")
         || text.starts_with("numbered_symbols_(")
         || text.starts_with("Random_(")
+        || text.starts_with("Method_(")
         || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
         || text.starts_with("Keys_(")

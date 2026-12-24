@@ -184,8 +184,8 @@
     84
   ],
   "combinatorics/tests/test_schur_number.py": [
-    1,
-    38
+    2,
+    39
   ],
   "combinatorics/tests/test_subsets.py": [
     2,
@@ -200,8 +200,8 @@
     27
   ],
   "combinatorics/tests/test_util.py": [
-    6,
-    92
+    8,
+    94
   ],
   "concrete/tests/test_delta.py": [
     27,
@@ -224,12 +224,12 @@
     4113
   ],
   "core/tests/test_args.py": [
-    757,
-    8408
+    774,
+    8492
   ],
   "core/tests/test_arit.py": [
     97,
-    4982
+    4983
   ],
   "core/tests/test_assumptions.py": [
     77,
@@ -252,8 +252,8 @@
     2
   ],
   "core/tests/test_containers.py": [
-    13,
-    225
+    14,
+    229
   ],
   "core/tests/test_count_ops.py": [
     4,
@@ -272,8 +272,8 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    54,
-    2206
+    55,
+    2207
   ],
   "core/tests/test_expand.py": [
     16,
@@ -292,8 +292,8 @@
     181
   ],
   "core/tests/test_function.py": [
-    80,
-    2198
+    81,
+    2201
   ],
   "core/tests/test_kind.py": [
     7,
@@ -352,8 +352,8 @@
     5993
   ],
   "core/tests/test_sorting.py": [
-    1,
-    8
+    2,
+    9
   ],
   "core/tests/test_subs.py": [
     66,
@@ -364,8 +364,8 @@
     13181
   ],
   "core/tests/test_sympify.py": [
-    39,
-    564
+    40,
+    566
   ],
   "core/tests/test_traversal.py": [
     3,
@@ -933,7 +933,7 @@
   ],
   "ntheory/tests/test_qs.py": [
     5,
-    93
+    94
   ],
   "ntheory/tests/test_residue.py": [
     2,

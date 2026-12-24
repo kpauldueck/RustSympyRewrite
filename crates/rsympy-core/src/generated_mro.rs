@@ -803,6 +803,16 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Covariance", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Covariance
     &["Moment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Moment
     &["CentralMoment", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CentralMoment
+    &["ContinuousDomain", "RandomDomain", "Basic", "Printable", "object"], // ContinuousDomain
+    &["FiniteDomain", "RandomDomain", "Basic", "Printable", "object"], // FiniteDomain
+    &["ConditionalDomain", "RandomDomain", "Basic", "Printable", "object"], // ConditionalDomain
+    &["StochasticProcess", "Basic", "Printable", "object"], // StochasticProcess
+    &["DiscreteTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // DiscreteTimeStochasticProcess
+    &["ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // ContinuousTimeStochasticProcess
+    &["MarkovProcess", "StochasticProcess", "Basic", "Printable", "object"], // MarkovProcess
+    &["CountingProcess", "ContinuousTimeStochasticProcess", "StochasticProcess", "Basic", "Printable", "object"], // CountingProcess
+    &["RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // RandomMatrixEnsembleModel
+    &["MatrixDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // MatrixDistribution
     &["CoordSys3D", "Basic", "Printable", "object"], // CoordSys3D
     &["Del", "Basic", "Printable", "object"], // Del
     &["BaseDyadic", "Dyadic", "BasisDependent", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // BaseDyadic

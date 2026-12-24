@@ -89,6 +89,22 @@ pub fn encode_object(o: &Obj) -> String {
     instance::encode(o)
 }
 
+/// The expression of an object of a class that a test derives, or of a Tuple
+/// that holds some.
+fn node_or_tuple(o: &Obj) -> Option<Expr> {
+    if let Obj::Inst(i) = o
+        && i.is(objects::TUPLE)
+    {
+        let args = i.args();
+        let args = args.iter().map(|a| match a {
+            Obj::Expr(e) => Some(e.clone()),
+            a => node_or_tuple(a),
+        });
+        return args.collect::<Option<_>>().map(crate::containers::tuple);
+    }
+    pyrun::nodes::node(o)
+}
+
 const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";
 
 /// Parses the recorded form of a `gruntz.SubsSet`:
@@ -891,7 +907,7 @@ impl Parser<'_> {
         if matches!(name.as_str(), "New_" | "Ref_") {
             return match self.numbered(&name) {
                 Obj::Expr(e) => e,
-                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                o => node_or_tuple(&o).unwrap_or_else(|| {
                     not_ported(format!("{o:?} among the args of an expression"))
                 }),
             };
@@ -1337,7 +1353,7 @@ impl Parser<'_> {
                             .into_iter()
                             .map(|a| match self.object(a) {
                                 Obj::Expr(e) => e,
-                                o => crate::parsing::pyrun::nodes::node(&o).unwrap_or_else(|| {
+                                o => node_or_tuple(&o).unwrap_or_else(|| {
                                     not_ported(format!("{o:?} among the args of an expression"))
                                 }),
                             })
@@ -1581,7 +1597,7 @@ impl Parser<'_> {
                 Arg { key: Some(k), .. } => not_ported(format!("an object written with {k}=")),
                 Arg {
                     val: Val::Obj(o), ..
-                } => pyrun::nodes::node(&o).unwrap_or_else(|| {
+                } => node_or_tuple(&o).unwrap_or_else(|| {
                     not_ported(format!("{o:?} among the args of an expression"))
                 }),
                 _ => self.fail("expected an expression argument"),
